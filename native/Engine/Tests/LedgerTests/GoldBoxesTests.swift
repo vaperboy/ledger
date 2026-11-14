@@ -132,14 +132,29 @@ final class GoldBoxesTests: XCTestCase {
         }
     }
 
-    func testEliteIsTheDearestBoxAndBundleWithTheBestOdds() {
-        let paid: [BoxKind] = BoxKind.allCases.filter { $0.isPaid && $0 != .elite }
-        XCTAssertTrue(paid.allSatisfy { $0.price < BoxKind.elite.price })
+    func testAnEliteTierIsTheDearestOfItsFamilyWithTheBestOdds() {
+        func share(_ k: BoxKind, _ r: BoxRarity) -> Double { BoxOdds.rarityPercent(k).first { $0.rarity == r }?.percent ?? 0 }
+        func epicUp(_ k: BoxKind) -> Double { share(k, .epic) + share(k, .legendary) }
+        let families: [[BoxKind]] = [[.cabinet, .grand, .elite], [.cardBasic, .cardPremium, .cardElite], [.eventBasic, .eventPremium, .eventElite]]
+        XCTAssertEqual(Set(families.flatMap { $0 }), Set(BoxKind.allCases.filter { $0.isPaid }), "every paid box sits in one family")
+        for f in families {
+            XCTAssertEqual(f.map(\.price), f.map(\.price).sorted(), "\(f)")
+            XCTAssertEqual(Set(f.map(\.price)).count, f.count, "\(f): three different prices")
+            XCTAssertLessThan(epicUp(f[0]), epicUp(f[1]), "\(f)")
+            XCTAssertLessThan(epicUp(f[1]), epicUp(f[2]), "\(f)")
+            XCTAssertLessThan(share(f[1], .legendary), share(f[2], .legendary), "\(f)")
+        }
+        // An event box costs more than the usual box of its tier and is never less generous at the top.
+        for (usual, event) in zip(families[0], families[2]) {
+            XCTAssertGreaterThan(event.price, usual.price, "\(event)")
+            XCTAssertGreaterThanOrEqual(epicUp(event), epicUp(usual), "\(event)")
+        }
+        XCTAssertTrue(BoxKind.allCases.allSatisfy { $0.price <= BoxKind.eventElite.price }, "the Elite event box is the dearest box")
+        XCTAssertGreaterThanOrEqual(share(.eventElite, .legendary), share(.elite, .legendary))
         let elite: BoxBundle? = GoldStore.boxBundles.first { $0.kind == .elite }
         XCTAssertNotNil(elite)
         XCTAssertTrue(GoldStore.boxBundles.allSatisfy { $0.kind == .elite || $0.price < (elite?.price ?? 0) })
-        func share(_ k: BoxKind, _ r: BoxRarity) -> Double { BoxOdds.rarityPercent(k).first { $0.rarity == r }?.percent ?? 0 }
-        for k in BoxKind.standard + BoxKind.events where k != .elite { XCTAssertGreaterThan(share(.elite, .legendary), share(k, .legendary), "\(k)") }
+        XCTAssertTrue(GoldStore.boxBundles.allSatisfy { !$0.kind.isEvent }, "event boxes are sold one at a time")
     }
 
     func testCashSitsBelowTheRarestRows() {
@@ -158,28 +173,67 @@ final class GoldBoxesTests: XCTestCase {
 
     func testEventBoxesDropOnlyTheirOwnExclusivesAtEpicAndAbove() {
         XCTAssertGreaterThanOrEqual(EventBoxes.sets.count, 12)
+        XCTAssertEqual(BoxKind.events, [.eventBasic, .eventPremium, .eventElite])
         var all: Set<String> = []
+        func items(_ b: EventBox, _ r: BoxRarity) -> Set<String> { Set(EventBoxes.cosmetics.filter { b.items.contains($0.id) && $0.rarity == r }.map(\.id)) }
         for s in EventBoxes.sets {
-            XCTAssertEqual(s.boxes.map(\.slot), [1, 2, 3, 4, 5, 6], s.id)
+            XCTAssertEqual(s.boxes.map(\.tier), [.basic, .premium, .elite], s.id)
+            XCTAssertEqual(s.items.count, 18, s.id)
+            for id in s.items { XCTAssertTrue(all.insert(id).inserted, "\(id) is in two events") }
+            guard s.boxes.count == 3 else { continue }
+            let basic: EventBox = s.boxes[0], premium: EventBox = s.boxes[1], elite: EventBox = s.boxes[2]
             for b in s.boxes {
-                XCTAssertGreaterThanOrEqual(b.items.count, 3, b.id)
-                for id in b.items { XCTAssertTrue(all.insert(id).inserted, "\(id) is in two event boxes") }
+                XCTAssertEqual(Set(b.items).count, b.items.count, b.id)
+                XCTAssertTrue(Set(b.items).isSubset(of: Set(s.items)), "\(b.id) drops an item of another event")
             }
+            XCTAssertEqual(Set(elite.items), Set(s.items), "\(s.id): the Elite box drops everything")
+            XCTAssertEqual(items(elite, .epic).count, 12, s.id)
+            XCTAssertEqual(items(elite, .legendary).count, 6, s.id)
+            XCTAssertTrue(items(basic, .legendary).isEmpty, "\(s.id): no legendary in the Basic box")
+            XCTAssertTrue((2...6).contains(items(basic, .epic).count), s.id)
+            XCTAssertTrue(Set(basic.items).isSubset(of: Set(premium.items)), s.id)
+            XCTAssertGreaterThan(items(premium, .epic).count, items(basic, .epic).count, s.id)
+            XCTAssertLessThan(items(premium, .epic).count, 12, s.id)
+            XCTAssertTrue((1...5).contains(items(premium, .legendary).count), s.id)
         }
-        let exclusive: Set<String> = Set(EventBoxes.cosmetics.filter { $0.rarity >= .epic }.map(\.id))
-        XCTAssertEqual(exclusive, all)
+        XCTAssertEqual(all.count, 216)
+        XCTAssertEqual(Set(EventBoxes.cosmetics.map(\.id)), all)
+        XCTAssertTrue(EventBoxes.cosmetics.allSatisfy { $0.rarity >= .epic && $0.source == .event })
+        // A tier's rows only promise rarities it holds.
+        XCTAssertFalse(BoxOdds.rows(.eventBasic).contains { $0.rarity == .legendary })
         for r in BoxRarity.allCases { XCTAssertTrue(GoldCosmetics.boxPool(r, owned: []).allSatisfy { !all.contains($0.id) }) }
         XCTAssertTrue(StoreRotation.eligible().allSatisfy { !all.contains($0.id) })
         XCTAssertTrue(SeasonRewards.everything.allSatisfy { !all.contains($0.id) })
         let day: Int = EventBoxes.epochDay + 3
         XCTAssertEqual(EventBoxes.current(day: day).map(\.id), EventBoxes.current(day: day + 10).map(\.id))
         XCTAssertNotEqual(EventBoxes.current(day: day).map(\.id), EventBoxes.current(day: day + EventBoxes.rotationDays).map(\.id))
-        for n in 0..<400 {
-            let r = BoxOdds.open(.event3, pity: BoxPity(), ownedCosmetics: [], seed: "ev\(n)").result
-            if r.rarity >= .epic, case .cosmetic(let id) = r.content {
-                XCTAssertTrue(EventBoxes.box(.event3)?.items.contains(id) ?? false, id)
+        XCTAssertEqual(EventBoxes.current(day: day).count, 3)
+        XCTAssertEqual(EventBoxes.currentSet(day: day)?.id, EventBoxes.sets.first?.id)
+        for kind in BoxKind.events {
+            let mine: Set<String> = Set(EventBoxes.box(kind)?.items ?? [])
+            XCTAssertFalse(mine.isEmpty, "\(kind)")
+            var exclusives = 0
+            for n in 0..<400 {
+                let r = BoxOdds.open(kind, pity: BoxPity(), ownedCosmetics: [], seed: "ev\(kind.rawValue)\(n)").result
+                guard case .cosmetic(let id) = r.content else { continue }
+                if r.rarity >= .epic { XCTAssertTrue(mine.contains(id), id); exclusives += 1 } else { XCTAssertFalse(all.contains(id), id) }
             }
+            XCTAssertGreaterThan(exclusives, 0, "\(kind) gave none of its exclusives")
         }
+    }
+
+    func testRetiredEventBoxesReadAsThePremiumEventBox() throws {
+        for old in ["event1", "event2", "event3", "event4", "event5", "event6"] {
+            XCTAssertEqual(BoxKind(stored: old), .eventPremium)
+            XCTAssertNil(BoxKind(rawValue: old))
+        }
+        XCTAssertEqual(BoxKind(stored: "elite"), .elite)
+        XCTAssertNil(BoxKind(stored: "nonsense"))
+        let decoded: [BoxKind] = try JSONDecoder().decode([BoxKind].self, from: Data("[\"event4\",\"cabinet\",\"eventElite\"]".utf8))
+        XCTAssertEqual(decoded, [.eventPremium, .cabinet, .eventElite])
+        XCTAssertThrowsError(try JSONDecoder().decode([BoxKind].self, from: Data("[\"nonsense\"]".utf8)))
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode([BoxKind.eventBasic]), as: UTF8.self), "[\"eventBasic\"]")
+        XCTAssertEqual(BoxKind.currentStock(["event1": 2, "event6": 1, "eventPremium": 1, "cabinet": 3]), ["eventPremium": 4, "cabinet": 3])
     }
 
     func testStoreAccess() {

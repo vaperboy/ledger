@@ -3,7 +3,7 @@
  "goldPerNok": 1,
  "gameNokPerGold": 1000,
  "gold": {
-  "boxes": {"free": 0, "cabinet": 25, "grand": 75, "elite": 200, "cardBasic": 15, "cardPremium": 50, "cardElite": 150, "event1": 100, "event2": 100, "event3": 100, "event4": 100, "event5": 100, "event6": 100},
+  "boxes": {"free": 0, "cabinet": 25, "grand": 75, "elite": 200, "cardBasic": 15, "cardPremium": 50, "cardElite": 150, "eventBasic": 40, "eventPremium": 110, "eventElite": 260},
   "boxBundles": [
    {"kind": "cabinet", "count": 5, "price": 110},
    {"kind": "cabinet", "count": 10, "price": 200},

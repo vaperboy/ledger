@@ -108,13 +108,16 @@ def main():
     event_sets, event_boxes, event_items = [], [], []
     for pos, s in enumerate(events["sets"]):
         event_sets.append((pos, s["id"], s["title"], s["art"]))
+        rarity = {}
+        for e in s["items"]:
+            rarity[e["id"]] = e["rarity"]
+            if e["id"] not in seen:
+                cosmetic_rows.append((e["id"], e["kind"], e["rarity"], "event", None, "classic", False))
+                seen.add(e["id"])
         for b in s["boxes"]:
-            event_boxes.append((b["id"], s["id"], b["slot"], b["title"]))
-            for e in b["items"]:
-                event_items.append((e["id"], b["id"], e["rarity"]))
-                if e["id"] not in seen:
-                    cosmetic_rows.append((e["id"], e["kind"], e["rarity"], "event", None, "classic", False))
-                    seen.add(e["id"])
+            event_boxes.append((b["id"], s["id"], b["tier"], "event" + b["tier"].capitalize()))
+            for item in b["items"]:
+                event_items.append((b["id"], item, rarity[item]))
     for a in avatars:
         if a["id"] in seen:
             continue
@@ -147,8 +150,8 @@ def main():
                 seen.add(rid)
     out.append(rows("store_cosmetics", ["id", "kind", "rarity", "source", "price", "theme", "bound"], cosmetic_rows))
     out.append(rows("store_event_sets", ["pos", "id", "title", "art"], event_sets))
-    out.append(rows("store_event_boxes", ["id", "set_id", "slot", "title"], event_boxes))
-    out.append(rows("store_event_items", ["item_id", "box_id", "rarity"], event_items))
+    out.append(rows("store_event_boxes", ["id", "set_id", "tier", "kind"], event_boxes))
+    out.append(rows("store_event_items", ["box_id", "item_id", "rarity"], event_items))
     out.append(rows("store_seasons", ["season", "theme", "founder", "starts"], season_rows))
     out.append(rows("store_pass_rewards", ["season", "track", "tier", "reward_id", "kind", "amount"], pass_rows))
     out.append(rows("store_level_rewards", ["level", "gold"], [(r["level"], r["gold"]) for r in levels]))

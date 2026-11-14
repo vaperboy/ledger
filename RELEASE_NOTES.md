@@ -1,4 +1,5 @@
 # What's new
+- Event boxes now come in three kinds like the other boxes: Basic, Premium and Elite under the event's name, each with its own odds and loot (Elite drops every event item); a new event every two weeks, and event boxes you already hold became Premium event boxes
 - Equipment now shows real photos in their setting (114 new pictures), with the right picture per trade for car wash, pressure washer, grain dryer, hotel lift, drain camera, pipe tools, dental scanner and pallet racking; season 1 has its crown box picture
 - Simpler price popup: just the price, one result line and Done (suppliers and product stats live on their own screens); no more computer rival companies in Ventures or new-company text, and one place to open another outlet
 - Your company's backdrop now shows behind all of its menus (sections, hiring, suppliers, insurance, boards) and a group company's pages, as a still picture under a dark fade so text stays easy to read
@@ -7,7 +8,7 @@
 - Inviting a co-owner lists only your real friends
 - New art: outfits, faces, hair styles, backdrops, flairs, store offers, packs and box opening animations
 - New Store prices that make sense: Basic, Premium and Elite boxes (Elite has the best odds and its own bundle), the rarest box prizes are cosmetics, and a guaranteed epic now costs more than three Premium boxes; a bought bundle opens box by box with a "Skip to results" summary
-- Six event boxes with their own exclusive epic and legendary items, changing every two weeks; most starter clothes are now found with mission rewards (what you already have stays yours)
+- Most starter clothes are now found with mission rewards (what you already have stays yours)
 - Redeem gift codes at the top of the Store: gold, cosmetics or boxes, with a reward popup
 - Brighter Store: clear offer cards with big reward icons and prices, a new cosmetics shelf every day (never Battle Pass items), a small "watch an ad for gold" button on Home and the Store, open Supporter perks, and one Redeem a code field for beta keys
 - Battle pass grows to 50 tiers with more costumes, Season 3 "Riviera Summer" starts on its own by date, 38 new store cosmetics, Creator and Beta tester badges, work uniforms per trade, and animated legendary items

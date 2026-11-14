@@ -1,18 +1,34 @@
 import Foundation
 import GameCore
 
-/// One event box of a set: a box slot (event1 to event6) with its own name and its exclusive epic and legendary items.
+/// The three boxes of an event, mirroring the Basic, Premium and Elite boxes.
+public enum EventTier: String, CaseIterable, Sendable {
+    case basic, premium, elite
+    public var title: String { rawValue.capitalized }
+    public var kind: BoxKind {
+        switch self {
+        case .basic: return .eventBasic
+        case .premium: return .eventPremium
+        case .elite: return .eventElite
+        }
+    }
+}
+
+/// One box of an event: a tier of the set with the exclusive epic and legendary items it can drop.
 public struct EventBox: Equatable, Sendable, Identifiable {
     public var id: String
-    public var slot: Int
-    public var title: String
+    public var tier: EventTier
     public var setID: String
     public var setTitle: String
-    /// The set's box picture (Content/art/<art>.png); drawn as a plain box until the file exists.
+    /// The set's box picture (Content/art/<art>.png), shared by its three boxes; drawn as a plain box until the file exists.
     public var art: String
     public var colors: [UInt32]
     public var items: [String]
-    public var kind: BoxKind { BoxKind.event(slot) ?? .event1 }
+    public var kind: BoxKind { tier.kind }
+    /// "Basic", "Premium" or "Elite".
+    public var title: String { tier.title }
+    /// The box with its event, as in "Neon Nights Elite box".
+    public var fullTitle: String { setTitle + " " + tier.title + " box" }
 }
 
 public struct EventSet: Equatable, Sendable, Identifiable {
@@ -20,11 +36,14 @@ public struct EventSet: Equatable, Sendable, Identifiable {
     public var title: String
     public var art: String
     public var colors: [UInt32]
+    /// Basic, Premium and Elite, in that order.
     public var boxes: [EventBox]
+    /// Every exclusive item of the set.
+    public var items: [String]
 }
 
-/// Six event boxes on sale together, changing every rotationDays days from the epoch (UTC days). The server picks the same set from the
-/// same file; its answer wins when it has sent one.
+/// The event on sale: one set with three boxes, changing every rotationDays days from the epoch (UTC days). The server picks the same set
+/// from the same file; its answer wins when it has sent one.
 public enum EventBoxes {
     private static let file: JSONValue = ContentFile.load("boxes", "events")
 
@@ -33,18 +52,20 @@ public enum EventBoxes {
 
     public static let sets: [EventSet] = file["sets"].array.map { (s: JSONValue) -> EventSet in
         let setID: String = s["id"].string
-        let boxes: [EventBox] = s["boxes"].array.map { (b: JSONValue) -> EventBox in
-            EventBox(id: b["id"].string, slot: b["slot"].int, title: b["title"].string, setID: setID, setTitle: s["title"].string, art: s["art"].string,
-                     colors: ContentFile.colors(b["colors"]), items: b["items"].array.map { (i: JSONValue) -> String in i["id"].string })
+        let colors: [UInt32] = ContentFile.colors(s["colors"])
+        var boxes: [EventBox] = []
+        for tier in EventTier.allCases {
+            guard let b = s["boxes"].array.first(where: { (b: JSONValue) -> Bool in b["tier"].string == tier.rawValue }) else { continue }
+            boxes.append(EventBox(id: b["id"].string, tier: tier, setID: setID, setTitle: s["title"].string, art: s["art"].string, colors: colors,
+                                  items: b["items"].array.map { (i: JSONValue) -> String in i.string }))
         }
-        return EventSet(id: setID, title: s["title"].string, art: s["art"].string, colors: ContentFile.colors(s["colors"]), boxes: boxes)
+        return EventSet(id: setID, title: s["title"].string, art: s["art"].string, colors: colors, boxes: boxes,
+                        items: s["items"].array.map { (i: JSONValue) -> String in i["id"].string })
     }
 
     /// Every event item as a cosmetic (source .event). Only event boxes give them.
     public static let cosmetics: [GoldCosmetic] = file["sets"].array.flatMap { (s: JSONValue) -> [GoldCosmetic] in
-        s["boxes"].array.flatMap { (b: JSONValue) -> [GoldCosmetic] in
-            b["items"].array.map { (e: JSONValue) -> GoldCosmetic in GoldCosmetics.parse(e, source: .event) }
-        }
+        s["items"].array.map { (e: JSONValue) -> GoldCosmetic in GoldCosmetics.parse(e, source: .event) }
     }
 
     /// Today as a UTC era day on the trusted clock, the day the server rotates by.
@@ -71,23 +92,27 @@ public enum EventBoxes {
         return sets[((r % sets.count) + sets.count) % sets.count]
     }
 
-    public static func current(day: Int? = nil) -> [EventBox] { set(rotation: currentRotation(day: day))?.boxes ?? [] }
+    /// The event on sale.
+    public static func currentSet(day: Int? = nil) -> EventSet? { set(rotation: currentRotation(day: day)) }
+
+    /// The three boxes on sale: Basic, Premium, Elite.
+    public static func current(day: Int? = nil) -> [EventBox] { currentSet(day: day)?.boxes ?? [] }
 
     public static func box(_ kind: BoxKind, day: Int? = nil) -> EventBox? {
-        guard let slot = kind.eventSlot else { return nil }
-        return current(day: day).first { $0.slot == slot }
+        guard let tier = kind.eventTier else { return nil }
+        return current(day: day).first { $0.tier == tier }
     }
 
     /// The first UTC day of the next rotation.
     public static func nextChangeDay(day: Int? = nil) -> Int { epochDay + (currentRotation(day: day) + 1) * rotationDays }
 
-    /// The event box an item belongs to, in any set.
-    public static func home(of itemID: String) -> EventBox? {
-        for s in sets { for b in s.boxes where b.items.contains(itemID) { return b } }
-        return nil
-    }
+    /// The event an item belongs to.
+    public static func home(of itemID: String) -> EventSet? { sets.first { $0.items.contains(itemID) } }
 
-    /// Unowned exclusive items of one rarity in the box of a slot.
+    /// The lowest tier of its event that drops an item.
+    public static func firstTier(of itemID: String) -> EventTier? { home(of: itemID)?.boxes.first { $0.items.contains(itemID) }?.tier }
+
+    /// Unowned exclusive items of one rarity in the box of a tier.
     public static func pool(_ kind: BoxKind, _ rarity: BoxRarity, owned: Set<String>, day: Int? = nil) -> [GoldCosmetic] {
         guard let b = box(kind, day: day) else { return [] }
         return cosmetics.filter { (c: GoldCosmetic) -> Bool in b.items.contains(c.id) && c.rarity == rarity && !owned.contains(c.id) }

@@ -50,12 +50,10 @@ struct ServerStoreInfo: Codable, Equatable, Sendable {
         var resetsAt: Double
     }
 
-    /// The event boxes on sale: the rotation number and the first server day of the next one.
+    /// The event on sale: the rotation number and the first server day of the next one.
     struct Events: Codable, Equatable, Sendable {
-        struct Box: Codable, Equatable, Sendable { var slot: Int; var id: String; var title: String }
         var rotation: Int
         var nextDay: Int
-        var boxes: [Box]
     }
 
     /// Rewarded-ad gold right now, with the plain and supporter terms the Store explains.

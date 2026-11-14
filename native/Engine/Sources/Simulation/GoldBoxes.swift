@@ -16,32 +16,52 @@ public enum BoxKind: String, Codable, CaseIterable, Sendable, Identifiable {
     case cardBasic
     case cardPremium
     case cardElite
-    /// The six event box slots; what each holds changes with the event rotation (EventBoxes).
-    case event1, event2, event3, event4, event5, event6
+    /// The three boxes of the running event; what they hold changes with the event rotation (EventBoxes).
+    case eventBasic, eventPremium, eventElite
     public var id: String { rawValue }
-    public var title: String { EventBoxes.box(self)?.title ?? BoxCatalog.entries[rawValue]?.title ?? rawValue }
+    public var title: String { EventBoxes.box(self)?.fullTitle ?? BoxCatalog.entries[rawValue]?.title ?? rawValue }
     /// The gold price: the server's when it has sent one, else the content table.
     public var price: Int { BoxCatalog.entries[rawValue] == nil ? 0 : GoldPrices.box(rawValue) }
     public var theme: String { BoxCatalog.entries[rawValue]?.theme ?? ItemThemes.classicID }
     public var isPaid: Bool { price > 0 }
     public var isCardPack: Bool { self == .cardBasic || self == .cardPremium || self == .cardElite }
-    public var eventSlot: Int? {
+    public var eventTier: EventTier? {
         switch self {
-        case .event1: return 1
-        case .event2: return 2
-        case .event3: return 3
-        case .event4: return 4
-        case .event5: return 5
-        case .event6: return 6
+        case .eventBasic: return .basic
+        case .eventPremium: return .premium
+        case .eventElite: return .elite
         default: return nil
         }
     }
-    public var isEvent: Bool { eventSlot != nil }
-    public static func event(_ slot: Int) -> BoxKind? { events.first { $0.eventSlot == slot } }
+    public var isEvent: Bool { eventTier != nil }
     /// Season, Basic, Premium and Elite boxes.
     public static var standard: [BoxKind] { allCases.filter { !$0.isCardPack && !$0.isEvent } }
     public static var cardPacks: [BoxKind] { allCases.filter { $0.isCardPack } }
-    public static var events: [BoxKind] { [.event1, .event2, .event3, .event4, .event5, .event6] }
+    public static var events: [BoxKind] { EventTier.allCases.map { $0.kind } }
+
+    /// Box ids of the six event boxes sold before events had tiers; a stored one counts as a Premium event box.
+    public static let retiredEventIDs: Set<String> = ["event1", "event2", "event3", "event4", "event5", "event6"]
+
+    /// A stored box id, with a retired event box read as the Premium event box.
+    public init?(stored raw: String) {
+        guard let kind = BoxKind.retiredEventIDs.contains(raw) ? BoxKind.eventPremium : BoxKind(rawValue: raw) else { return nil }
+        self = kind
+    }
+
+    public init(from decoder: Decoder) throws {
+        let raw: String = try decoder.singleValueContainer().decode(String.self)
+        guard let kind = BoxKind(stored: raw) else {
+            throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: decoder.codingPath, debugDescription: "unknown box " + raw))
+        }
+        self = kind
+    }
+
+    /// A stock of boxes by id with retired event boxes added to the Premium event box.
+    public static func currentStock(_ stock: [String: Int]) -> [String: Int] {
+        var out: [String: Int] = [:]
+        for (id, n) in stock { out[BoxKind(stored: id)?.rawValue ?? id, default: 0] += n }
+        return out
+    }
 }
 
 public enum BoxPrizeClass: Equatable, Sendable {
@@ -247,7 +267,7 @@ public enum BoxOdds {
         case .money(let m):
             content = .money(m)
         case .cosmetic:
-            // An event box's epic and legendary rows are its own exclusive items.
+            // An event box's epic and legendary rows are the exclusive items of its tier.
             let exclusive: Bool = kind.isEvent && row.rarity >= .epic
             let pool: [GoldCosmetic] = exclusive ? EventBoxes.pool(kind, row.rarity, owned: ownedCosmetics) : GoldCosmetics.boxPool(row.rarity, owned: ownedCosmetics)
             if pool.isEmpty { content = .artifact(artifact(row.rarity, itemRoll, serialRoll)) }

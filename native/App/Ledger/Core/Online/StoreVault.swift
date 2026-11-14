@@ -40,7 +40,7 @@ actor GoldVault {
         for p in roster { map[p.id] = p.displayName }
         names = map
         if let data = defaults.data(forKey: key), let s = try? JSONDecoder().decode(Saved.self, from: data) {
-            wallet = s.wallet; boxes = s.boxes; pity = s.pity; firstPurchaseDone = s.firstPurchaseDone
+            wallet = s.wallet; boxes = BoxKind.currentStock(s.boxes); pity = s.pity; firstPurchaseDone = s.firstPurchaseDone
             cabinet = s.cabinet; opened = s.opened
             deliveries = s.deliveries ?? DeliveryLedger()
             if s.cashAuctions == true {
