@@ -39,9 +39,7 @@ final class ScreenShotsTests: FeatureTourCase {
         let test: String = name.components(separatedBy: " test").last.map { (t: String) -> String in String(t.prefix(1)) } ?? "X"
         testDeadline = Date().addingTimeInterval(13 * 60)
         if fresh && !Self.firstRunAllowed { return }
-        // The Store walk plays as the mock administrator, whose unlimited gold lets a box be opened.
-        let admin: [String] = name.contains("StoreSeason") ? ["-mock-admin"] : []
-        app.launchArguments = fresh ? [] : Self.showcaseArguments + admin
+        app.launchArguments = fresh ? [] : Self.showcaseArguments
         let began: Date = Date()
         app.launch()
         let launched: Int = Int(Date().timeIntervalSince(began))
