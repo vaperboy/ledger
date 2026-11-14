@@ -131,7 +131,8 @@ final class AutoHireTests: XCTestCase {
                     let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
                     Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 3)
                     _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
-                    if let i = s.companyIndex(id) { s.companies[i].managerID = 0 }
+                    // A played game: the owner has chosen how to sell, so the shop is not held back as an untended one.
+                    if let i = s.companyIndex(id) { s.companies[i].managerID = 0; s.companies[i].set("chose", 1) }
                 }
                 var seen = Set(e.state.company(id)!.staff.map { $0.id })
                 let startStaff: Int = seen.count

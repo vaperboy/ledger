@@ -89,6 +89,8 @@ final class NewPlayerStartTests: XCTestCase {
             var e = try fresh(code, seed: 7)
             let id = try XCTUnwrap(e.state.companies.first?.id)
             let start = e.state.company(id)?.cash ?? 0
+            // The first-run guide has every player set a price on day one; a shop left without one is held back and is not the default start.
+            e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].set("chose", 1) } }
             var cash: [Double] = []
             var firstBelow: String = ""
             for day in 0..<91 {

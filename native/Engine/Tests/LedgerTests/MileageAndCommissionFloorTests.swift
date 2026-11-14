@@ -102,6 +102,8 @@ final class MileageAndCommissionFloorTests: XCTestCase {
             do { let ci = s.companyIndex(id)!; var st = s.companies[ci].staff; if let k = st.firstIndex(where: { $0.id == pid }) { st[k].happyUntilWeek = s.week + 60; s.companies[ci].staff = st } }
             var flags = s.company(id)!.value("flags"); flags["noquit"] = 1; s.companies[s.companyIndex(id)!].set("flags", flags)
             Ledger.move(&s, .company(id), 5_000_000, why: "Test funds")
+            // The owner has chosen how to sell, so the agency trades at full capacity.
+            s.companies[s.companyIndex(id)!].set("chose", 1)
         }
         XCTAssertTrue(e.contractPropose(companyID: id, personID: pid, proposal: .init(.payBasis, choice: "com")).changedTerms)
         var accrued = 0.0, weeks = 0

@@ -46,6 +46,10 @@ final class IntegrationBalanceTests: XCTestCase {
 
     func testEightWeekRunAfterAddingAnItemMatchesTheEstimate() throws {
         var (e, id) = try engine(weeks: 70)
+        // The owner has chosen how to sell, so the shop is tended both when the estimate is made and while the item sells.
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].set("chose", 1) } }
+        e.week()
+        XCTAssertFalse(e.data.balance.firstYear.untended(e.state))
         try giveAdvisorDuty(&e, id)
         let opt = try XCTUnwrap(e.newItemOptions(companyID: id, isService: false).options.first)
         let estimate = try XCTUnwrap(opt.profitChange)
