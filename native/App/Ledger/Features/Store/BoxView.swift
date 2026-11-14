@@ -509,7 +509,7 @@ struct HaulEntry: Identifiable {
             switch r.content {
             case .cosmetic(let id):
                 let c: GoldCosmetic? = GoldCosmetics.cosmetic(id)
-                entry = HaulEntry(id: "c|" + id, kind: .cosmetic, title: c?.item.title ?? "Cosmetic", rarity: r.rarity, detail: c?.item.kind.label ?? "Cosmetic", cosmetic: c)
+                entry = HaulEntry(id: "c|" + id, kind: .cosmetic, title: c?.item.title ?? "Cosmetic", rarity: r.rarity, detail: c?.kindLabel ?? "Cosmetic", cosmetic: c)
             case .artifact(let item):
                 let def: ArtifactDef? = ArtifactCatalog.def(item.defID)
                 entry = HaulEntry(id: "a|" + item.id, kind: .artifact, title: def?.name ?? "Artifact", rarity: r.rarity, detail: ArtifactCatalog.label(item), artifact: def, item: item)
