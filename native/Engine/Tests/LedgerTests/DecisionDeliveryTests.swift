@@ -137,6 +137,40 @@ final class DecisionDeliveryTests: XCTestCase {
         XCTAssertGreaterThan(seen.count, 1)
     }
 
+    func testDecisionsKeepComingWhenTheyAreAnswered() throws {
+        var (e, _) = try cafe(seed: 33)
+        var asked: Set<Int> = []
+        for _ in 0..<28 {
+            e.nextDay()
+            for m in e.popupDecisions {
+                asked.insert(m.id)
+                e.answer(messageID: m.id, option: 0)
+            }
+        }
+        XCTAssertGreaterThanOrEqual(asked.count, 28 / (DailyBeat.decisionGapDays + 2), "\(asked.count) decisions in four weeks")
+    }
+
+    func testADecisionParkedWithLaterDoesNotHoldBackTheNext() throws {
+        var (e, _) = try cafe()
+        let lib = e.events
+        var first: String?
+        e.update { s, d, c in
+            s.inbox.removeAll { $0.status == "open" }
+            s.day = 0
+            first = DailyBeat.ensure(&s, fresh: [], library: lib, data: d, context: c)
+        }
+        XCTAssertNotNil(first)
+        for m in e.popupDecisions { e.deferDecision(messageID: m.id) }
+        var next: String?
+        e.update { s, d, c in
+            s.day = DailyBeat.decisionGapDays
+            let busy = Message(raw: ["title": .string("News"), "status": .string("done")])
+            next = DailyBeat.ensure(&s, fresh: [busy], library: lib, data: d, context: c)
+        }
+        let id = try XCTUnwrap(next, "a question is due again although one waits in the inbox")
+        XCTAssertFalse((lib[id] ?? EventPack.byID[id]?.event)?.options.isEmpty ?? true, "the due one is a question")
+    }
+
     func testNoFillerWithoutTheLadder() throws {
         var (e, _) = try cafe()
         let lib = e.events

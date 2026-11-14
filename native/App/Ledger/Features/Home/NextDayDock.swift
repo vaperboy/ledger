@@ -15,14 +15,17 @@ struct NextDayDock: View {
     private var blockID: Int? { store.blockingMessageID }
 
     var body: some View {
-        HStack(spacing: Theme.Space.s) { storeButton; pill }
-            .frame(maxWidth: .infinity, alignment: .trailing)
-            .padding(.trailing, Theme.Space.page)
-            .onChange(of: store.isAdvancing) { _, running in
-                guard running else { return }
-                dayRing = 0
-                if reduceMotion { dayRing = 1 } else { withAnimation(.linear(duration: 0.35)) { dayRing = 1 } }
-            }
+        // Ticks once a second so the wait for the next ready day counts down.
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            HStack(spacing: Theme.Space.s) { storeButton; pill(engine.dayPace()) }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.trailing, Theme.Space.page)
+        .onChange(of: store.isAdvancing) { _, running in
+            guard running else { return }
+            dayRing = 0
+            if reduceMotion { dayRing = 1 } else { withAnimation(.linear(duration: 0.35)) { dayRing = 1 } }
+        }
     }
 
     private var storeButton: some View {
@@ -42,11 +45,12 @@ struct NextDayDock: View {
         .accessibilityIdentifier("home-store")
     }
 
-    private var pill: some View {
+    private func pill(_ pace: DayPacing.Status) -> some View {
         let busy: Bool = store.isAdvancing
         let day: Int = min(7, engine.state.day + 1)
-        let title: String = over ? "Game over" : busy ? "Running" : blockID != nil ? "Answer first" : "Next day"
-        let caption: String = "Day \(day) of 7"
+        let resting: Bool = !over && !busy && blockID == nil && pace.ready < 1
+        let title: String = over ? "Game over" : busy ? "Running" : blockID != nil ? "Answer first" : resting ? "Next day in \(Int(pace.wait.rounded(.up)))s" : "Next day"
+        let caption: String = resting ? "Your companies are running" : "Day \(day) of 7"
         let fraction: Double = busy ? dayRing : 0
         return Button {
             Haptics.tap()
@@ -76,6 +80,7 @@ struct NextDayDock: View {
         .buttonStyle(PressableStyle())
         .coachAnchor(.nextDay)
         .disabled(over || (busy || (blockID == nil && store.reportSheet != nil)))
+        .opacity(resting ? 0.7 : 1)
         .accessibilityLabel(title)
         .accessibilityValue(caption)
         .accessibilityIdentifier("next-day")
