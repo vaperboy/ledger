@@ -30,7 +30,9 @@ extension ArtLibrary {
             guard FileManager.default.fileExists(atPath: path) else { continue }
             // The two paper packs tear open late in their clip; every other clip opens within its first second.
             let late: Bool = name == "cardBasic" || name == "cardPremium"
-            let gold: Bool = name == "cabinet" || name == "free" || name == "cardElite"
+            let gold: Bool = name == "cabinet" || name == "free" || name == "cardElite" || name == "elite"
+            // The Elite chest glows for two seconds before its lid lifts.
+            if name == "elite" { return OpeningClip(url: URL(fileURLWithPath: path), lead: 2.2, peak: 3.1, goldGlow: gold) }
             return OpeningClip(url: URL(fileURLWithPath: path), lead: late ? 1.6 : 0.6, peak: late ? 3.6 : 2.6, goldGlow: gold)
         }
         return nil
