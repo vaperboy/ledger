@@ -64,15 +64,23 @@ public enum MarketTips {
         candidates(s, data: data).sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.id < $1.id }.first
     }
 
+    static func line(_ tip: Tip) -> String { "Tip: " + tip.text }
+
     public static func runDay(_ s: inout GameState, data: GameData) {
         guard s.week >= firstWeek else { return }
         let today = s.week * 7 + s.day
         var st = s.rest[key] ?? .object([:])
         guard st["d"].isNull || st["d"].int != today else { return }
-        guard let tip = best(s, data: data) else { return }
         st["d"] = .number(Double(today))
+        // Each tip (one company and one kind of change) is told at most once a week, so the paper never repeats it with new figures.
+        var told: [String] = st["tw"].int == s.week ? st["told"].array.map { $0.string } : []
+        let ranked: [Tip] = candidates(s, data: data).sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.id < $1.id }
+        guard let tip = ranked.first(where: { (t: Tip) -> Bool in !told.contains(t.id) }) else { s.rest[key] = st; return }
+        told.append(tip.id)
         st["id"] = .string(tip.id)
+        st["tw"] = .number(Double(s.week))
+        st["told"] = .array(told.map { JSONValue.string($0) })
         s.rest[key] = st
-        s.news("Tip: " + tip.text, tone: "n")
+        s.news(line(tip), tone: "n")
     }
 }

@@ -41,7 +41,13 @@ public enum Press {
 
     public struct FrontPage: Equatable, Sendable { public var week: Int; public var headline: String; public var deck: String; public var side: [String] }
     public static func frontPages(_ s: GameState) -> [FrontPage] {
-        state(s)["iss"].array.map { FrontPage(week: $0["w"].int, headline: $0["head"].string, deck: $0["deck"].string, side: $0["side"].array.map { $0.string }) }
+        state(s)["iss"].array.map { (i: JSONValue) -> FrontPage in
+            // The side lines never repeat the headline or each other, also in issues printed before that was the rule.
+            let head: String = i["head"].string
+            var seen: Set<String> = [NewsText.subject(head)]
+            let side: [String] = i["side"].array.map { $0.string }.filter { (t: String) -> Bool in seen.insert(NewsText.subject(t)).inserted }
+            return FrontPage(week: i["w"].int, headline: head, deck: i["deck"].string, side: side)
+        }
     }
 
     static func issue(_ s: inout GameState) {
@@ -51,8 +57,11 @@ public enum Press {
             let q = p["quote"].string
             s.rest["pr28"] = p; add(&s, priority: 4.5, head: "\(sur): \"\(q)\"", deck: "An interview with \(s.player.name)."); p = state(s); p["quote"] = .null
         }
-        for n in (s.rest["news"]?.array ?? []).prefix(6) where n["w"].int == s.week { s.rest["pr28"] = p; add(&s, priority: 1, head: n["t"].string); p = state(s) }
+        // Daily tips are advice, not front-page news.
+        for n in (s.rest["news"]?.array ?? []).prefix(6) where n["w"].int == s.week && !n["t"].string.hasPrefix("Tip: ") { s.rest["pr28"] = p; add(&s, priority: 1, head: n["t"].string); p = state(s) }
+        var printed: Set<String> = []
         let cands = p["cand"].array.filter { s.week - $0["w"].int <= 1 }.sorted { $0["pri"].double > $1["pri"].double }
+            .filter { (c: JSONValue) -> Bool in printed.insert(NewsText.subject(c["head"].string)).inserted }
         p["cand"] = .array([])
         if let top = cands.first {
             var iss = p["iss"].array

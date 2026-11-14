@@ -31,6 +31,11 @@ def q(v):
     return "'" + str(v).replace("'", "''") + "'"
 
 
+def use(c):
+    """A backdrop's group (profile or company); null for every other kind. A backdrop without one goes to the player card."""
+    return c.get("use", "profile") if c.get("kind") == "backdrop" else None
+
+
 def rows(table, cols, values):
     if not values:
         return ""
@@ -99,11 +104,11 @@ def main():
         if price is None and src == "store":
             price = gold["cosmetics"].get(c["rarity"])
         earned = src not in ("box", "collection", "free")
-        cosmetic_rows.append((c["id"], c["kind"], c["rarity"], src, price, c.get("theme", "classic"), bool(c.get("bound")) or earned))
+        cosmetic_rows.append((c["id"], c["kind"], c["rarity"], src, price, c.get("theme", "classic"), bool(c.get("bound")) or earned, use(c)))
         seen.add(c["id"])
     for c in cos["retired"]:
         if c["id"] not in seen:
-            cosmetic_rows.append((c["id"], c["kind"], c["rarity"], "retired", None, c.get("theme", "classic"), True))
+            cosmetic_rows.append((c["id"], c["kind"], c["rarity"], "retired", None, c.get("theme", "classic"), True, use(c)))
             seen.add(c["id"])
     event_sets, event_boxes, event_items = [], [], []
     for pos, s in enumerate(events["sets"]):
@@ -112,7 +117,7 @@ def main():
         for e in s["items"]:
             rarity[e["id"]] = e["rarity"]
             if e["id"] not in seen:
-                cosmetic_rows.append((e["id"], e["kind"], e["rarity"], "event", None, "classic", False))
+                cosmetic_rows.append((e["id"], e["kind"], e["rarity"], "event", None, "classic", False, use(e)))
                 seen.add(e["id"])
         for b in s["boxes"]:
             event_boxes.append((b["id"], s["id"], b["tier"], "event" + b["tier"].capitalize()))
@@ -122,11 +127,11 @@ def main():
         if a["id"] in seen:
             continue
         price = gold["cosmetics"].get(a.get("tier", "common")) if a.get("unlock") == "gold" else None
-        cosmetic_rows.append((a["id"], "avatar", a.get("tier", "common"), "avatar", price, "classic", True))
+        cosmetic_rows.append((a["id"], "avatar", a.get("tier", "common"), "avatar", price, "classic", True, None))
         seen.add(a["id"])
     for r in retired:
         if r["id"] not in seen:
-            cosmetic_rows.append((r["id"], "avatar" if r["id"].startswith("av.") else "retired", "common", "retired", None, "classic", True))
+            cosmetic_rows.append((r["id"], "avatar" if r["id"].startswith("av.") else "retired", "common", "retired", None, "classic", True, None))
             seen.add(r["id"])
     pass_rows = []
     season_rows = []
@@ -146,9 +151,9 @@ def main():
                 rid = r["artifact"]
             pass_rows.append((num, "p" if r.get("premium") else "f", r["tier"], rid, kind, amount))
             if kind not in ("box", "gold", "xp", "profileCard", "companyCard", "artifact") and rid not in seen:
-                cosmetic_rows.append((rid, kind, r.get("rarity", "common"), "season", None, r.get("theme", theme), bool(r.get("bound"))))
+                cosmetic_rows.append((rid, kind, r.get("rarity", "common"), "season", None, r.get("theme", theme), bool(r.get("bound")), use(r)))
                 seen.add(rid)
-    out.append(rows("store_cosmetics", ["id", "kind", "rarity", "source", "price", "theme", "bound"], cosmetic_rows))
+    out.append(rows("store_cosmetics", ["id", "kind", "rarity", "source", "price", "theme", "bound", "backdrop_use"], cosmetic_rows))
     out.append(rows("store_event_sets", ["pos", "id", "title", "art"], event_sets))
     out.append(rows("store_event_boxes", ["id", "set_id", "tier", "kind"], event_boxes))
     out.append(rows("store_event_items", ["box_id", "item_id", "rarity"], event_items))

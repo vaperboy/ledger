@@ -157,6 +157,7 @@ extension PhoneApp {
         case .atlas: return .atlas
         case .marketplace: return .marketplace
         case .world: return .civic
+        case .admin: return .control
         }
     }
 
