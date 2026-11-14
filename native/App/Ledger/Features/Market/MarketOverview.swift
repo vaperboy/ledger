@@ -15,6 +15,7 @@ struct MarketOverviewPage: View {
             let lines: [MarketUI.CompanyLine] = store.memo("mk.lines") { MarketData.companyLines($0) } ?? []
             ScrollScreen(spacing: Theme.Space.m, top: Theme.Space.s) {
                 hero(lines)
+                PlayerCompetitorsSection(markets: store.memo("mk.rivalMarkets") { CompetitorMarket.mine($0) } ?? [])
                 companies(lines)
                 movers(e)
                 signals("Opportunities", store.memo("mk.opps") { MarketData.opportunities($0) } ?? [])
