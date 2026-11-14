@@ -122,6 +122,12 @@ struct AuditEntry: Codable, Identifiable, Hashable, Sendable {
         case "confirm": return "Change confirmed"
         case "reject": return "Change rejected"
         case "admin_granted": return "Administrator added"
+        case "store_price": return "Store price changed"
+        case "offer_limit": return "Purchase limit changed"
+        case "gift_created": return "Gift code made"
+        case "player_grant": return "Sent to a player"
+        case "event_force": return "Event set forced"
+        case "admin_self": return "Test tool used"
         default: return action.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }

@@ -311,8 +311,10 @@ final class ItemModelsTests: XCTestCase {
     func testCompanyBackdropIsKeptPerCompany() throws {
         var (e, a) = try engine()
         XCTAssertEqual(e.companyBackdrop(companyID: a), "")
-        XCTAssertEqual(e.setCompanyBackdrop(companyID: a, id: "gold.backdrop.fog"), .applied)
-        XCTAssertEqual(e.companyBackdrop(companyID: a), "gold.backdrop.fog")
+        XCTAssertEqual(e.setCompanyBackdrop(companyID: a, id: "gold.backdrop.brickloft"), .applied)
+        XCTAssertEqual(e.companyBackdrop(companyID: a), "gold.backdrop.brickloft")
+        XCTAssertTrue(e.setCompanyBackdrop(companyID: a, id: "gold.backdrop.fog").isRefused, "a profile backdrop never goes behind a company")
+        XCTAssertEqual(e.companyBackdrop(companyID: a), "gold.backdrop.brickloft")
         XCTAssertEqual(e.setCompanyBackdrop(companyID: a, id: ""), .applied)
         XCTAssertEqual(e.companyBackdrop(companyID: a), "")
         XCTAssertTrue(e.setCompanyBackdrop(companyID: 999_999, id: "x").isRefused)

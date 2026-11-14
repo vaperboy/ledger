@@ -158,11 +158,12 @@ struct CompanyCustomiseView: View {
 
     private func bannerGrid(_ e: GameEngine, _ co: Company) -> some View {
         var seen = Set<String>()
+        let current: String = e.companyBackdrop(companyID: co.id)
+        // Company backdrops only; one from before the split stays listed while it is on, so it can be taken off.
         let all: [SeasonReward] = (SeasonRewards.all + GoldCosmetics.all.map { (g: GoldCosmetic) -> SeasonReward in g.item })
-            .filter { (r: SeasonReward) -> Bool in r.kind == .backdrop && seen.insert(r.id).inserted }
+            .filter { (r: SeasonReward) -> Bool in r.kind == .backdrop && (r.fitsCompany || r.id == current) && seen.insert(r.id).inserted }
         let owned: [SeasonReward] = all.filter { (r: SeasonReward) -> Bool in season.pass.owned.contains(r.id) }.sorted { $0.title < $1.title }
         let shut: [SeasonReward] = all.filter { (r: SeasonReward) -> Bool in !season.pass.owned.contains(r.id) }
-        let current: String = e.companyBackdrop(companyID: co.id)
         let id: Int = co.id
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
             Text("Fills the top of this company everywhere it is shown.").textStyle(.caption, tint: Theme.inkSoft)

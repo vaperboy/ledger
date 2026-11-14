@@ -210,7 +210,7 @@ struct SeasonView: View {
                         RewardThumb(item: Unlockable(r), size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.title).textStyle(.headline)
-                            Text(r.kind.label + ". " + r.detail).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+                            Text(r.kindLabel + ". " + r.detail).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
                         }
                         Spacer(minLength: 8)
                         if r.kind.isEquippable {

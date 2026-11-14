@@ -287,7 +287,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         if track == .premium && !isPlus { return .needsPlus }
         claimed.insert(Self.key(track, t)); owned.insert(r.id)
         if r.kind == .xp { addBonus(r.amount) }
-        if equipped[r.kind.rawValue] == nil && r.kind.isEquippable { equipped[r.kind.rawValue] = r.id }
+        if equipped[r.kind.rawValue] == nil && r.kind.isEquippable && r.fitsPlayerCard { equipped[r.kind.rawValue] = r.id }
         return .claimed(r)
     }
 
@@ -350,7 +350,8 @@ public struct SeasonPass: Codable, Equatable, Sendable {
 
     @discardableResult
     public mutating func equip(_ id: String, replacing: Bool = false) -> EquipOutcome {
-        guard owned.contains(id), let r = SeasonRewards.item(id), r.kind.isEquippable else { return .notOwned }
+        // A company backdrop never goes on the player card.
+        guard owned.contains(id), let r = SeasonRewards.item(id), r.kind.isEquippable, r.fitsPlayerCard else { return .notOwned }
         if let other = wornElsewhere(id) {
             guard replacing else { return .wornElsewhere(save: other) }
             release(id, from: other)
@@ -392,7 +393,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public mutating func grantOwned(_ id: String) {
         guard let r = SeasonRewards.item(id) else { return }
         owned.insert(id)
-        if equipped[r.kind.rawValue] == nil && r.kind.isEquippable { equipped[r.kind.rawValue] = id }
+        if equipped[r.kind.rawValue] == nil && r.kind.isEquippable && r.fitsPlayerCard { equipped[r.kind.rawValue] = id }
     }
 
     public var bonusSaveSlots: Int {

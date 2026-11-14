@@ -621,6 +621,18 @@ final class StoreSession {
         return true
     }
 
+    /// The server the Admin app talks to: only for an administrator account on the online server.
+    var adminServer: SupabaseOnlineService? { isAdmin ? remote?.online : nil }
+
+    /// Takes the store state an Admin app answer carries, so prices, limits and events show at once.
+    func adoptAdminAnswer(_ data: Data) {
+        guard let remote, let snap = try? remote.snapshot(data) else { return }
+        adopt(snap)
+    }
+
+    /// Fetches the store state again, after an Admin app change that does not carry it.
+    func refreshAfterAdmin() async { await refreshServer() }
+
     enum CodeResult: Equatable { case admin, beta(Int), gift(ServerGiftReward), alreadyAdmin, betaUsed, giftUsed, expired, owned, invalid, locked, offline }
 
     /// Spends a typed code: an administrator code, a beta key or a gift code. Only the server can check it.

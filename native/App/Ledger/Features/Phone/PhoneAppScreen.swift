@@ -104,6 +104,8 @@ struct PhoneAppContent: View {
             SettingsView().appScreen(title: app.title, subtitle: app.subtitle)
         case .profile:
             ProfileView()
+        case .admin:
+            AdminApp()
         }
     }
 }
