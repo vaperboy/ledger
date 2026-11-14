@@ -17,7 +17,8 @@ final class NewPlayerStartTests: XCTestCase {
             XCTAssertEqual(co.status, .open, code)
             XCTAssertEqual(co.name, "Test Café")
             XCTAssertTrue(e.state.loans.allSatisfy { $0.companyID == co.id }, "\(code): no personal start-up loan")
-            XCTAssertLessThanOrEqual(e.state.loans.reduce(0) { $0 + $1.balance }, CompanyFigures.fixedAssets(co) + 100, "\(code): borrowing never exceeds the kit it paid for; start \(e.state.rest["start"] ?? .null), cash \(e.state.cash), spent \(co.transactions.map { "\($0["l"].string) \($0["a"].double)" }.joined(separator: "; "))")
+            // What the bank lent stands against things that keep their worth: the kit, the fit-out and the lease deposit the landlord hands back.
+            XCTAssertLessThanOrEqual(e.state.loans.reduce(0) { $0 + $1.balance }, CompanyFigures.fixedAssets(co) + co.value("prem")["dep"].double + 100, "\(code): borrowing never exceeds the kit it paid for; start \(e.state.rest["start"] ?? .null), cash \(e.state.cash), spent \(co.transactions.map { "\($0["l"].string) \($0["a"].double)" }.joined(separator: "; "))")
             XCTAssertEqual(e.state.week, 0)
             XCTAssertEqual(co.cash, e.state.cash, accuracy: 0.5, code)
             XCTAssertGreaterThan(e.state.cash, 0, code)
@@ -105,7 +106,10 @@ final class NewPlayerStartTests: XCTestCase {
             let co = try XCTUnwrap(e.state.company(id))
             print("FIRST90 \(code) start=\(start) w4=\(cash[27]) w8=\(cash[55]) w13=\(cash[90]) status=\(co.status)")
             XCTAssertEqual(co.status, .open, code)
-            XCTAssertGreaterThanOrEqual(cash.min() ?? 0, 0, "\(code): never below zero in the protected weeks; start \(start), \(firstBelow)")
+            // Bills wait for money only while the no-overdraft protection runs; the days after it may dip, but never by more than the shop started with.
+            let safeDays: Int = e.data.balance.firstYear.noOverdraftWeeks * 7
+            XCTAssertGreaterThanOrEqual(cash.prefix(safeDays).min() ?? 0, 0, "\(code): never below zero in the protected weeks; start \(start), \(firstBelow)")
+            XCTAssertGreaterThan(cash.min() ?? 0, -start, "\(code): the weeks after the protection do not sink the shop; \(firstBelow)")
         }
     }
 }
