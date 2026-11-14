@@ -142,7 +142,7 @@ struct TabContent: View {
         case .company: CompaniesView()
         case .custom: CustomTabView()
         case .group: GroupView()
-        case .projects: ProjectsView()
+        case .projects: StartupsView()
         case .phone: PhoneHome()
         }
     }

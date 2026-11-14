@@ -470,7 +470,7 @@ final class OnlineSession {
         await shares.refresh(self)
         for o in shares.unseenOffers() {
             store.tell("\(o.chairName ?? "A player") invites you into \(o.companyName)",
-                       "You are offered \(PartnerShareText.percent(o.pct)) for \(PartnerShareText.money(o.price, o.currency)). Open Ventures to read the offer and answer.", tone: "good")
+                       "You are offered \(PartnerShareText.percent(o.pct)) for \(PartnerShareText.money(o.price, o.currency)). Open Market, under Invest, to read the offer and answer.", tone: "good")
         }
     }
 

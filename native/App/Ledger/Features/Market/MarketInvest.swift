@@ -9,6 +9,7 @@ struct MarketInvestPage: View {
     @Environment(\.outsidePalette) private var P
     var open: (MarketRoute) -> Void
     @State private var ownerKey: String = "all"
+    @Environment(OnlineSession.self) private var online
 
     var body: some View {
         if let e = store.engine {
@@ -24,6 +25,8 @@ struct MarketInvestPage: View {
                                   selection: $ownerKey, identifier: { (k: String) -> String in "invest-owner-\(k)" })
                 }
                 positions(p, cur)
+                InvestOffersSection(engine: e)
+                PartnerSharesSection(part: .holdings)
                 MarketLabel(title: "Fund manager")
                 LedgerRow(leading: .glyph(Glyph.person), leadingTint: P.inkSoft, title: e.fundManager?.name ?? "Fund manager",
                           subtitle: e.fundManager.map { (m: FinanceManager.Account) -> String in "\(m.mandate.title) mandate" } ?? "",
@@ -34,6 +37,7 @@ struct MarketInvestPage: View {
                     .padding(.horizontal, Theme.Space.page).padding(.vertical, Theme.Space.s)
                     .background(P.ground.opacity(0.96))
             }
+            .task { await PartnerSharesModel.shared.refresh(online) }
         }
     }
 
@@ -78,6 +82,7 @@ struct PositionPage: View {
     @Environment(\.outsidePalette) private var P
     var positionID: String
     @State private var next: MarketRoute?
+    @State private var fundSale: Int?
 
     var body: some View {
         Group {
@@ -91,6 +96,9 @@ struct PositionPage: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) { actions(p).padding(.horizontal, Theme.Space.page).padding(.vertical, Theme.Space.s).background(P.ground.opacity(0.96)) }
                 .appScreen(title: p.name, subtitle: "\(p.ownerName) \u{00B7} \(p.assetClass.word)")
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
+                .centerSheet(isPresented: Binding(get: { fundSale != nil }, set: { if !$0 { fundSale = nil } }), category: .medium, tone: .investment) {
+                    if let id = fundSale { FundSellSheet(fundID: id).environmentObject(store) }
+                }
             } else {
                 EmptyState(glyph: Glyph.invest, title: "Nothing held here any more")
                     .appScreen(title: "Position", subtitle: "Market \u{00B7} Invest")
@@ -125,7 +133,7 @@ struct PositionPage: View {
     @ViewBuilder private func notes(_ p: MarketUI.Position) -> some View {
         switch p.assetClass {
         case .crypto: Text("Very volatile").textStyle(.caption, tint: P.warn)
-        case .startup: Text("Sells at 72% of value").textStyle(.caption)
+        case .startup: Text("Sold under Startups, in Your shares").textStyle(.caption)
         case .privateEquity: Text("Sells whole, at a discount").textStyle(.caption)
         case .fund, .deposit, .groupStake, .partnership, .managed:
             if let n = p.sellNote { Text(n.tidyText).textStyle(.caption).lineLimit(1) }
@@ -136,6 +144,9 @@ struct PositionPage: View {
         VStack(spacing: Theme.Space.xs) {
             if p.assetClass == .managed {
                 PrimaryAction(title: "Manage", identifier: "position-manage") { next = .fundManager }
+            } else if p.sellable, p.assetClass == .privateEquity, let id = Int(p.id.split(separator: ":").last ?? "") {
+                // A fund stake sells on the secondary market, where the buyer can be asked for more.
+                PrimaryAction(title: "Sell", identifier: "position-sell") { fundSale = id }
             } else if p.sellable {
                 PrimaryAction(title: "Sell", identifier: "position-sell") { next = .sell(p.id) }
             }

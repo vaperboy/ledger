@@ -6,24 +6,23 @@ import Finance
 import Events
 import Simulation
 
-struct VenturesSoftwareSection: View {
+/// The software product an IT company builds and sells, on that company's own screen. Each company has its own choices.
+struct CompanySoftwareSection: View {
     @EnvironmentObject var store: GameStore
     var engine: GameEngine
+    var company: Company
     @State private var type = SoftwareProducts.types.first?.id ?? ""
     @State private var model = "sub"
     @State private var pending: PendingAction?
 
+    static func applies(_ co: Company, _ e: GameEngine) -> Bool {
+        SoftwareProducts.canBuild(co) || (e.softwareProduct(companyID: co.id) != nil && co.status.isLive)
+    }
+
     var body: some View {
-        let builders = engine.state.companies.filter { SoftwareProducts.canBuild($0) || (engine.softwareProduct(companyID: $0.id) != nil && $0.status.isLive) }
-        return Group {
-            if !builders.isEmpty {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    Text("Software").capsLabel(Theme.inkFaint)
-                    ForEach(builders) { co in
-                        if let p = engine.softwareProduct(companyID: co.id) { product(co, p) } else { start(co) }
-                    }
-                }
-            }
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            Text("Software").capsLabel(Theme.inkFaint)
+            if let p = engine.softwareProduct(companyID: company.id) { product(company, p) } else { start(company) }
         }
         .confirmAction($pending)
     }
@@ -69,26 +68,6 @@ struct VenturesSoftwareSection: View {
                         store.act { $0.setSoftwareSelfCoding(companyID: co.id, on: p.selfHours == 0) }
                         store.show(p.selfHours > 0 ? "You stopped coding on it." : "You code 20 hours a week on it.", tone: "n")
                     }.buttonStyle(SecondaryButtonStyle(size: .compact))
-                }
-                if engine.canRaiseFunding(companyID: co.id) {
-                    let wait = engine.weeksUntilNextPitch(companyID: co.id)
-                    let ask = engine.suggestedFundingAmount(companyID: co.id)
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                            Text("Raise money for \(co.name)").textStyle(.body)
-                            Text(wait > 0 ? "Pitch again in \(wait.weeksText)." : "Investors: \(engine.investorInterest(companyID: co.id).word). Asks for about \(cur.tidyShort(ask)) for new shares.")
-                                .textStyle(.caption, tint: wait > 0 ? Theme.warn : Theme.inkFaint)
-                        }
-                        Spacer(minLength: 8)
-                        Button("Pitch") {
-                            switch store.act({ $0.pitchToInvestors(companyID: co.id, amount: ask) }) {
-                            case .offers(let n)?: Haptics.success(); store.show("\(n) investor\(n == 1 ? "" : "s") made an offer: the offers wait with the company.", tone: "good")
-                            case .none?: store.show("No investor bit this time.", tone: "warn")
-                            case .tooSoon(let w)?: store.show("Too soon to pitch again: \(w.weeksText) to go.", tone: "n")
-                            default: store.show("This company cannot pitch to investors.", tone: "warn")
-                            }
-                        }.buttonStyle(SecondaryButtonStyle(size: .compact)).disabled(wait > 0)
-                    }
                 }
                 HStack {
                     Text("Customers pay").textStyle(.caption)

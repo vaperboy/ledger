@@ -131,6 +131,7 @@ struct CompanyDetailView: View {
             if JointVenturePartnersCard.applies(co, e) {
                 if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: e, company: co) } else { LevelLockCard(feature: .jointVentures) }
             }
+            if CompanySoftwareSection.applies(co, e) { CompanySoftwareSection(engine: e, company: co).id(co.id) }
         case .team:
             CompanyTeam(engine: e, company: co)
         case .manage:

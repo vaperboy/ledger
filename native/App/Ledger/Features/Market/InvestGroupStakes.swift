@@ -6,43 +6,17 @@ import Finance
 import Events
 import Simulation
 
-struct VenturesGroupsSection: View {
+/// A stake in a big company offered at a meeting: buy it partly on a bank loan, ask for a discount, or walk away.
+struct BigMeetingOfferBlock: View {
     @EnvironmentObject var store: GameStore
     var engine: GameEngine
-    @Binding var open: String?
-    @Binding var sheet: VentureSheet?
-    @Binding var pending: PendingAction?
+    var offer: BigMeeting.Offer
+    @State private var open = false
+    @State private var pending: PendingAction?
 
     var body: some View {
+        let o: BigMeeting.Offer = offer
         let cur: Currency = engine.homeCurrency
-        let big: [BigMeeting.Stake] = engine.bigMeetingStakes
-        let groups: [GroupDeals.Stake] = engine.groupStakes
-        let offer: BigMeeting.Offer? = engine.bigMeetingOffer
-        return LedgerSection("Group stakes") {
-            VStack(alignment: .leading, spacing: 0) {
-                if let o = offer { offerBlock(o, cur) }
-                ForEach(Array(big.enumerated()), id: \.element.id) { item in
-                    if item.offset > 0 || offer != nil { Hairline() }
-                    LedgerRow(title: item.element.name,
-                              subtitle: "\(Int(item.element.pct))% \u{00B7} \(cur.tidyShort(item.element.yearlyProfitShare)) a year profit share",
-                              value: cur.tidyShort(item.element.value))
-                }
-                ForEach(Array(groups.enumerated()), id: \.element.id) { item in
-                    let s: GroupDeals.Stake = item.element
-                    let gain: Double = s.value - s.cost
-                    if item.offset > 0 || offer != nil || !big.isEmpty { Hairline() }
-                    LedgerRow(title: s.name,
-                              subtitle: "\(Int(saturating: (s.ownership * 100).rounded()))% since \(GameCalendar.dateString(week: s.sinceWeek))",
-                              value: cur.tidyShort(s.value),
-                              valueNote: (gain >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(gain)) + " on cost", valueNoteTint: Theme.change(gain))
-                }
-            }
-        }
-    }
-
-    private func offerBlock(_ o: BigMeeting.Offer, _ cur: Currency) -> some View {
-        let key: String = "g\(o.id)"
-        let isOpen: Bool = open == key
         let fin = engine.bigMeetingFinancing(price: o.price)
         let weeksLeft: Int = max(0, o.expiresWeek - engine.state.week)
         return VStack(alignment: .leading, spacing: 0) {
@@ -50,8 +24,8 @@ struct VenturesGroupsSection: View {
                       subtitle: "From \(o.seller), \(o.sellerCompany) \u{00B7} \(weeksLeft.weeksText) left",
                       value: cur.tidyShort(o.price),
                       pill: "Offer", pillTone: .good,
-                      chevron: false, identifier: "ventures-group-offer") { open = isOpen ? nil : key }
-            if isOpen {
+                      chevron: false, identifier: "invest-group-offer") { open.toggle() }
+            if open {
                 VStack(alignment: .leading, spacing: Theme.Space.s) {
                     FigureCard(items: [
                         .init(label: "Price", value: cur.tidyShort(o.price)),
@@ -73,6 +47,7 @@ struct VenturesGroupsSection: View {
                 .padding(.bottom, Theme.Space.m)
             }
         }
+        .confirmAction($pending)
     }
 
     private func askBuy(_ o: BigMeeting.Offer, _ own: Double, _ cur: Currency) {

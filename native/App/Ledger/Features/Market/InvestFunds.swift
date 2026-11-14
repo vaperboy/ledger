@@ -12,7 +12,7 @@ struct InvestOffersSection: View {
     @EnvironmentObject var store: GameStore
     @Environment(\.outsidePalette) private var P
     var engine: GameEngine
-    @State private var fundOffer: String?
+    @State private var fundOffer: FundSheetID?
 
     var body: some View {
         let cur: Currency = engine.homeCurrency
@@ -33,8 +33,7 @@ struct InvestOffersSection: View {
                 }
             }
         }
-        .centerSheet(item: Binding(get: { fundOffer.map { (id: String) -> FundSheetID in FundSheetID(id: id) } }, set: { fundOffer = $0?.id }),
-                     title: "", category: .medium, tone: .investment) { (s: FundSheetID) in FundCommitSheet(offerID: s.id).environmentObject(store) }
+        .centerSheet(item: $fundOffer, title: "", category: .medium, tone: .investment) { (s: FundSheetID) in FundCommitSheet(offerID: s.id).environmentObject(store) }
     }
 
     private func offerRow(_ o: PrivateEquity.Offer, _ cur: Currency) -> some View {
@@ -42,7 +41,7 @@ struct InvestOffersSection: View {
                   subtitle: "\(PrivateEquity.styles[o.style]?.name ?? o.style) \u{00B7} \(o.trackRecord)",
                   value: cur.tidyShort(o.minimum), valueNote: "smallest commitment",
                   pill: "Commit", pillTone: .good,
-                  identifier: "invest-fund-offer-\(o.id)") { fundOffer = o.id }
+                  identifier: "invest-fund-offer-\(o.id)") { fundOffer = FundSheetID(id: o.id) }
     }
 }
 
