@@ -1,8 +1,5 @@
 import SwiftUI
 import Simulation
-#if canImport(UIKit)
-import UIKit
-#endif
 
 /// The running event: its name with the time left, and its Basic, Premium and Elite boxes with exclusive epic and legendary items.
 struct EventBoxesSection: View {
@@ -18,7 +15,6 @@ struct EventBoxesSection: View {
                 ForEach(boxes) { (b: EventBox) in
                     NavigationLink { BoxView(kind: b.kind, paidBoxesAllowed: true) } label: { EventBoxTile(box: b) }
                         .buttonStyle(PressableStyle())
-                        .adminPrice(kind: "box", id: b.kind.rawValue, current: b.kind.price)
                         .accessibilityIdentifier("store-event-" + b.kind.rawValue)
                 }
             }
@@ -36,7 +32,7 @@ struct EventBoxTile: View {
 
     var body: some View {
         StoreTile(title: box.title, tint: box.tier.tint, ring: box.tier == .elite) {
-            EventBoxArt(box: box, size: 96).padding(.top, 6)
+            BoxPicture(kind: box.kind, size: 96).padding(.top, 6)
         } price: {
             StorePriceBar(gold: box.kind.price, minHeight: 36)
         }
@@ -62,71 +58,6 @@ extension EventTier {
         case .premium: return Color(hex: 0xD9DEE8)
         case .elite: return StoreColors.yellow
         }
-    }
-}
-
-/// The set's box picture when its file exists, else the drawn box in the event's colours.
-struct EventBoxArt: View {
-    var box: EventBox
-    var size: CGFloat
-
-    var body: some View {
-        #if canImport(UIKit)
-        if let img = ArtAsset.uiImage(box.art) {
-            Image(uiImage: img).resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
-        } else {
-            BoxPicture(kind: box.kind, size: size)
-        }
-        #else
-        BoxPicture(kind: box.kind, size: size)
-        #endif
-    }
-}
-
-// MARK: Administrator prices
-
-/// A small pencil at the right end of a store price for administrators, clear of the tile's name: type a new price for
-/// every player, or go back to the catalogue price.
-private struct AdminPriceEdit: ViewModifier {
-    var kind: String
-    var id: String
-    var current: Int
-    private let session = StoreSession.shared
-    @State private var editing = false
-    @State private var text = ""
-
-    func body(content: Content) -> some View {
-        content.overlay(alignment: .bottomTrailing) {
-            if session.isAdmin {
-                Button { text = String(current); editing = true } label: {
-                    Image(systemName: "pencil").font(.caption.weight(.black)).foregroundStyle(StoreColors.priceInk)
-                        .frame(width: 30, height: 36).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Change the price")
-                .accessibilityIdentifier("admin-price-" + kind + "-" + id)
-            }
-        }
-        .alert("Price for everyone", isPresented: $editing) {
-            TextField("Gold", text: $text).keyboardType(.numberPad)
-            Button("Save") { save(Int(text.filter { $0.isNumber })) }
-            Button("Catalogue price") { save(nil) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Now \(StoreText.gold(current)). Every player pays the new price from their next store refresh.")
-        }
-    }
-
-    private func save(_ price: Int?) {
-        if let price, price <= 0 { return }
-        Task { if await session.setPrice(kind: kind, id: id, price: price) { Haptics.success() } }
-    }
-}
-
-extension View {
-    /// Lets an administrator change this store price (kind: box, bundle, item, rarity or service).
-    func adminPrice(kind: String, id: String, current: Int) -> some View {
-        modifier(AdminPriceEdit(kind: kind, id: id, current: current))
     }
 }
 
@@ -222,9 +153,9 @@ struct BundleOpenSequence: View {
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
                     ForEach(entries) { (e: HaulEntry) in
                         HStack(spacing: Theme.Space.s) {
-                            Text(e.count > 1 ? "\(e.count)x" : "").textStyle(.caption, numeric: true).frame(width: 28, alignment: .leading)
+                            RewardThumb(item: e.unlockable, size: 40)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(e.title).textStyle(.body, weight: .semibold).lineLimit(1)
+                                Text(e.count > 1 ? "\(e.count)x " + e.title : e.title).textStyle(.body, weight: .semibold).lineLimit(1)
                                 Text(e.line).textStyle(.caption, tint: e.rarity.tint)
                             }
                             Spacer(minLength: 0)

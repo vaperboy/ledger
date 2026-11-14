@@ -34,94 +34,6 @@ extension BoxRarity {
     }
 }
 
-/// One thing an offer gives, drawn as a coloured icon with its amount.
-struct StoreReward: Identifiable {
-    enum Kind { case gold, box, money, cosmetic, tier, card, premium, slot }
-    var kind: Kind
-    var amount: String
-    var caption: String = ""
-    /// A picture shown in place of the drawn icon, such as the box itself.
-    var art: String = ""
-    var id: String { "\(kind)" + amount + caption }
-
-    var tint: Color {
-        switch kind {
-        case .gold: return StoreColors.yellow
-        case .box: return StoreColors.orange
-        case .money: return StoreColors.green
-        case .cosmetic: return StoreColors.purple
-        case .tier: return StoreColors.cyan
-        case .card: return StoreColors.blue
-        case .premium: return StoreColors.pink
-        case .slot: return StoreColors.violet
-        }
-    }
-
-    var symbol: String {
-        switch kind {
-        case .gold: return "circle.circle.fill"
-        case .box: return "shippingbox.fill"
-        case .money: return "banknote.fill"
-        case .cosmetic: return "tshirt.fill"
-        case .tier: return "star.fill"
-        case .card: return "rectangle.portrait.fill"
-        case .premium: return "crown.fill"
-        case .slot: return "square.stack.3d.up.fill"
-        }
-    }
-
-    static func gold(_ n: Int) -> StoreReward { StoreReward(kind: .gold, amount: "+\(n.formatted())", caption: "gold") }
-    static func boxes(_ n: Int, _ kind: BoxKind) -> StoreReward { StoreReward(kind: .box, amount: "+\(n)", caption: kind.title, art: BoxPicture.name(kind)) }
-}
-
-/// A reward as the Store shows it everywhere: a big coloured icon, the amount in bold under it.
-struct RewardIcon: View {
-    var reward: StoreReward
-    var size: CGFloat = 46
-    /// A pack picture shown in place of the drawn coin or note.
-    var art: String = ""
-
-    var body: some View {
-        VStack(spacing: 4) {
-            ZStack {
-                RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(StoreColors.gradient(reward.tint))
-                if let picture = StoreArt.image(art.isEmpty ? reward.art : art) {
-                    picture.resizable().scaledToFit().padding(size * 0.04)
-                } else if reward.kind == .gold {
-                    StoreCoin(size: size * 0.62)
-                } else {
-                    Image(systemName: reward.symbol).font(.system(size: size * 0.46, weight: .bold)).foregroundStyle(.white)
-                }
-            }
-            .frame(width: size, height: size)
-            .overlay(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
-            Text(reward.amount).font(.headline.weight(.heavy)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6)
-            if !reward.caption.isEmpty {
-                Text(reward.caption).font(.caption2.weight(.semibold)).foregroundStyle(.white.opacity(0.85)).lineLimit(1).minimumScaleFactor(0.7)
-            }
-        }
-        .frame(minWidth: size + 12)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(reward.amount + " " + reward.caption)
-    }
-}
-
-/// Just the coloured tile of a reward, for places that print the amount themselves.
-struct RewardTile: View {
-    var kind: StoreReward.Kind
-    var size: CGFloat
-
-    var body: some View {
-        let r = StoreReward(kind: kind, amount: "")
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(StoreColors.gradient(r.tint))
-            if kind == .gold { StoreCoin(size: size * 0.62) } else { Image(systemName: r.symbol).font(.system(size: size * 0.46, weight: .bold)).foregroundStyle(.white) }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
 /// A yellow price button: a gold price, or any label such as an App Store price. Tiles use the lower one.
 struct StorePriceLabel: View {
     var text: String
@@ -238,12 +150,12 @@ struct BoxPicture: View {
     static func name(_ kind: BoxKind) -> String { EventBoxes.box(kind)?.art ?? "box." + kind.rawValue }
 }
 
-/// One thing inside an offer, shown as a small picture with its amount.
+/// One thing inside an offer: the shared reward thumbnail with its amount, or a symbol for what has no reward picture.
 struct StoreInside: Identifiable {
-    var art: String = ""
+    var item: Unlockable? = nil
     var symbol: String = "shippingbox.fill"
     var amount: String
-    var id: String { art + symbol + amount }
+    var id: String { (item?.title ?? symbol) + amount }
 }
 
 struct StoreInsideRow: View {
@@ -253,9 +165,16 @@ struct StoreInsideRow: View {
     var body: some View {
         HStack(spacing: Theme.Space.s) {
             ForEach(items) { (i: StoreInside) in
-                HStack(spacing: 2) {
-                    StoreItemPicture(name: i.art, symbol: i.symbol, size: size)
+                HStack(spacing: 3) {
+                    if let item = i.item {
+                        RewardThumb(item: item, size: size, opensPreview: false)
+                    } else {
+                        Image(systemName: i.symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.white)
+                            .frame(width: size, height: size)
+                            .background(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous).fill(Color.black.opacity(0.35)))
+                    }
                     Text(i.amount).font(.caption.weight(.heavy)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
+                        .shadow(color: .black.opacity(0.6), radius: 2)
                 }
             }
         }

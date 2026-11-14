@@ -141,40 +141,14 @@ struct RedeemGiftRow: View {
 }
 
 extension ServerGiftReward {
-    /// The coloured reward tiles for what a gift code gave: gold, boxes, then new cosmetics.
-    var tiles: [StoreReward] {
-        var out: [StoreReward] = []
-        if gold > 0 { out.append(StoreReward.gold(gold)) }
+    /// What a gift code gave, as the shared rewards: gold, each box, then new cosmetics.
+    var unlockables: [Unlockable] {
+        var out: [Unlockable] = []
+        if gold > 0 { out.append(.gold(gold)) }
         for kind in BoxKind.allCases {
-            if let n = boxes[kind.rawValue], n > 0 { out.append(StoreReward.boxes(n, kind)) }
+            if let n = boxes[kind.rawValue], n > 0 { out += Array(repeating: Unlockable.box(kind), count: min(n, 10)) }
         }
-        for id in items {
-            let name: String = GoldCosmetics.cosmetic(id)?.item.title ?? "Item"
-            out.append(StoreReward(kind: .cosmetic, amount: "+1", caption: name))
-        }
+        for id in items { out.append(Unlockable(itemID: id) ?? .other("A cosmetic")) }
         return out
-    }
-}
-
-/// The popup after a gift code: the rewards as coloured tiles.
-struct GiftReceivedCard: View {
-    var reward: ServerGiftReward
-    var onDone: () -> Void
-
-    var body: some View {
-        VStack(spacing: Theme.Space.m) {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("YOU GOT").font(.caption.weight(.heavy)).foregroundStyle(.white.opacity(0.8))
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Theme.Space.s, alignment: .top)], alignment: .leading, spacing: Theme.Space.m) {
-                    ForEach(reward.tiles) { (r: StoreReward) in RewardIcon(reward: r, size: 52) }
-                }
-            }
-            .padding(Theme.Space.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(StoreColors.gradient(StoreColors.violet)))
-            Button { Haptics.tap(); onDone() } label: { StorePriceLabel(text: "Done") }
-                .buttonStyle(PressableStyle())
-                .accessibilityIdentifier("gift-done")
-        }
     }
 }

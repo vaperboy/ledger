@@ -173,8 +173,8 @@ struct StoreOffersSection: View {
         let bundle: SeasonBundle = GoldStore.seasonBundle
         let left: Int = season.pass.daysLeft(today: season.today)
         var inside: [StoreInside] = [StoreInside(symbol: "crown.fill", amount: "Premium")]
-        for b in bundle.boxes { inside.append(StoreInside(art: BoxPicture.name(b.kind), amount: "+\(b.count)")) }
-        if bundle.gold > 0 { inside.append(StoreInside(art: "reward.gold.55", symbol: "circle.circle.fill", amount: "+" + bundle.gold.formatted())) }
+        for b in bundle.boxes { inside.append(StoreInside(item: .box(b.kind), amount: "+\(b.count)")) }
+        if bundle.gold > 0 { inside.append(StoreInside(item: .gold(bundle.gold), amount: "+" + bundle.gold.formatted())) }
         let ends: Date? = Calendar.current.date(byAdding: .day, value: max(1, left), to: Calendar.current.startOfDay(for: Date()))
         return StoreHero(title: "Season \(season.pass.seasonNumber) Battle Pass", fact: "One season. Nothing renews.", inside: inside,
                          tint: StoreColors.pink, ends: ends, art: "offer.battlepass") {
@@ -196,13 +196,12 @@ struct StoreOffersSection: View {
     private func bundleOffer(_ b: BoxBundle, limit: ServerStoreInfo.OfferLimit?) -> some View {
         let closed: Bool = limit?.soldOut ?? false
         let fact: String = closed ? (limit?.back ?? "") : "\(b.savingPercent)% off"
-        return StoreHero(title: "\(b.count) \(b.kind.title)es", fact: fact, inside: [StoreInside(art: BoxPicture.name(b.kind), amount: "x\(b.count)")],
+        return StoreHero(title: "\(b.count) \(b.kind.title)es", fact: fact, inside: [StoreInside(item: .box(b.kind), amount: "x\(b.count)")],
                          tint: StoreColors.orange, tag: "BEST SAVING", ends: closed ? nil : limit?.resets, art: b.offerArt, item: BoxPicture.name(b.kind)) {
             StoreTileBar(left: limit?.bar(wide: true) ?? "", height: 48) {
                 if !closed {
                     Button { Haptics.tap(); ask(.boxBundle(b)) } label: { StorePriceBar(gold: b.price, minHeight: 48) }
                         .buttonStyle(PressableStyle())
-                        .adminPrice(kind: "bundle", id: b.id, current: b.price)
                         .accessibilityIdentifier("store-featured-bundle")
                 }
             }
@@ -241,7 +240,7 @@ struct StoreBundlesSection: View {
         let scene: Image? = StoreArt.image(b.offerArt)
         let fact: String = closed ? (limit?.back ?? "") : "\(b.savingPercent)% off"
         return Button { Haptics.tap(); ask(.boxBundle(b)) } label: {
-            StoreTile(title: "\(b.count) \(b.kind.title)es", fact: fact, inside: [StoreInside(art: BoxPicture.name(b.kind), amount: "x\(b.count)")],
+            StoreTile(title: "\(b.count) \(b.kind.title)es", fact: fact, inside: [StoreInside(item: .box(b.kind), amount: "x\(b.count)")],
                       left: limit?.bar(wide: wide) ?? "", tint: StoreColors.green, height: wide ? 230 : 190, fills: scene != nil, wide: wide,
                       barHeight: wide ? 44 : 36) {
                 if let scene { StoreFill(picture: scene) } else { BoxPicture(kind: b.kind, size: wide ? 150 : 104).padding(.top, 4) }
@@ -251,7 +250,6 @@ struct StoreBundlesSection: View {
         }
         .buttonStyle(PressableStyle())
         .disabled(closed)
-        .adminPrice(kind: "bundle", id: b.id, current: b.price)
         .accessibilityIdentifier("store-bundle-\(b.id)")
     }
 }
@@ -272,7 +270,6 @@ struct StoreShelfSection: View {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3), spacing: Theme.Space.s) {
                     ForEach(picks) { (p: ShelfPick) in
                         ShelfTile(pick: p, owned: owned.contains(p.id)) { ask(.cosmetic(p.item)) }
-                            .adminPrice(kind: "item", id: p.id, current: p.price)
                     }
                 }
                 .padding(.horizontal, Theme.Space.m)
@@ -304,7 +301,7 @@ struct ShelfTile: View {
         let c: GoldCosmetic = pick.item
         Button { Haptics.tap(); buy() } label: {
             StoreTile(title: c.item.title, tag: c.rarity.title.uppercased(), tagTint: Color.white, tint: c.rarity.storeTint) {
-                ItemArt(cosmetic: c, size: 80).padding(.top, 20)
+                RewardPicture(item: Unlockable(c), size: 92).padding(.top, 18)
             } price: {
                 if owned {
                     Text("OWNED").font(.caption.weight(.heavy)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 36)

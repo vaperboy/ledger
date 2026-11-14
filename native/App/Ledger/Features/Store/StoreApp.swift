@@ -5,11 +5,10 @@ import Simulation
 struct StoreApp: View {
     @Environment(OnlineSession.self) private var online
     @Environment(PurchaseManager.self) private var purchases
+    @EnvironmentObject private var store: GameStore
     private let session = StoreSession.shared
     @State private var showRedeem = false
     @State private var redeemStart = ""
-    @State private var gift: ServerGiftReward?
-    @State private var showGift = false
     @State private var showAppleCode = false
     @State private var showInfo = false
     @State private var pending: PendingAction?
@@ -46,11 +45,8 @@ struct StoreApp: View {
         .centerSheet(item: $bundleRun, title: "Opening your bundle", size: .tallBleed) { (r: BundleRun) in BundleOpenSequence(run: r) }
         .centerSheet(isPresented: $showRedeem, title: "Redeem a code") {
             RedeemCodeCard(startCode: redeemStart,
-                           onGift: { (reward: ServerGiftReward) in showRedeem = false; StorePurchase.afterPopup { gift = reward; showGift = true } },
+                           onGift: { (reward: ServerGiftReward) in showRedeem = false; StorePurchase.afterPopup { store.showRewards("Gift received", reward.unlockables) } },
                            onAppleCode: purchases.offerCodesAvailable ? { showRedeem = false; StorePurchase.afterPopup { showAppleCode = true } } : nil)
-        }
-        .centerSheet(isPresented: $showGift, title: "Gift received") {
-            if let gift { GiftReceivedCard(reward: gift, onDone: { showGift = false }) }
         }
         .offerCodeRedemption(isPresented: $showAppleCode) { _ in Task { await purchases.codeRedeemed() } }
         .task { await session.load(); await purchases.loadProducts() }
@@ -74,7 +70,6 @@ struct StoreApp: View {
             ForEach(kinds, id: \.self) { (kind: BoxKind) in
                 NavigationLink { BoxView(kind: kind, paidBoxesAllowed: true) } label: { BoxTile(kind: kind) }
                     .buttonStyle(PressableStyle())
-                    .adminPrice(kind: "box", id: kind.rawValue, current: kind.price)
                     .accessibilityIdentifier("store-box-" + kind.rawValue)
             }
         }
