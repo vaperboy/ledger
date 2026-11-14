@@ -395,6 +395,9 @@ final class StoreSession {
 
     var canSellForCash: Bool { purse?() != nil }
 
+    /// False while auctions cannot run: with the wallet on the server the auction house is shut, so nothing can be listed or bid on.
+    var auctionsOpen: Bool { !(market is ClosedAuctionService) }
+
     func quickPrice(_ item: ArtifactItem) -> Int {
         AuctionRules.quickSalePrice(ArtifactCatalog.def(item.defID)?.rarity ?? .common, priceLevel: priceLevel)
     }
