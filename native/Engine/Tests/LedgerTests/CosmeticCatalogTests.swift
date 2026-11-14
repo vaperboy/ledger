@@ -383,4 +383,55 @@ final class CosmeticCatalogTests: XCTestCase {
         let manifest: JSONValue = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url))
         for k in VehicleCatalog.allArtKeys where !VehicleCatalog.isPlaceholder(k) { XCTAssertFalse(manifest["cells"][k].isNull, "\(k) is not a cell of the items sheet") }
     }
+
+    // MARK: backdrop groups
+
+    private var everyBackdrop: [SeasonReward] {
+        var seen = Set<String>()
+        return (SeasonRewards.everything + GoldCosmetics.everything.map(\.item)).filter { $0.kind == .backdrop && seen.insert($0.id).inserted }
+    }
+
+    func testEveryBackdropHasExactlyOneUseAndItsLabel() {
+        let all: [SeasonReward] = everyBackdrop
+        XCTAssertGreaterThanOrEqual(all.count, 140)
+        for r in all {
+            XCTAssertNotNil(r.use, r.id)
+            XCTAssertNotEqual(r.fitsPlayerCard, r.fitsCompany, "\(r.id) fits exactly one place")
+            XCTAssertEqual(r.kindLabel, r.use == .company ? "Company backdrop" : "Profile backdrop", r.id)
+        }
+        XCTAssertGreaterThanOrEqual(all.filter { $0.use == .profile }.count, 60)
+        XCTAssertGreaterThanOrEqual(all.filter { $0.use == .company }.count, 60)
+        let outfit: SeasonReward? = GoldCosmetics.everything.first { $0.item.kind == .outfit }?.item
+        XCTAssertNil(outfit?.use)
+        XCTAssertEqual(outfit?.kindLabel, "Outfit")
+    }
+
+    func testBothBackdropGroupsAreSoldAtEveryRarityAndInEveryEvent() {
+        let pool: [GoldCosmetic] = GoldCosmetics.everything.filter { ($0.source == .store || $0.source == .box) && $0.item.kind == .backdrop }
+        for rarity in [BoxRarity.common, .rare, .epic, .legendary] {
+            let p: Int = pool.filter { $0.rarity == rarity && $0.item.use == .profile }.count
+            let c: Int = pool.filter { $0.rarity == rarity && $0.item.use == .company }.count
+            XCTAssertGreaterThan(p, 0, "profile \(rarity)")
+            XCTAssertGreaterThan(c, 0, "company \(rarity)")
+            XCTAssertLessThanOrEqual(abs(p - c), 2, "\(rarity): \(p) profile and \(c) company backdrops")
+        }
+        for set in EventBoxes.sets {
+            let items: [SeasonReward] = set.items.compactMap { GoldCosmetics.cosmetic($0)?.item }.filter { $0.kind == .backdrop }
+            for rarity in [BoxRarity.epic, .legendary] {
+                let p: Int = items.filter { $0.rarity == rarity && $0.use == .profile }.count
+                let c: Int = items.filter { $0.rarity == rarity && $0.use == .company }.count
+                XCTAssertEqual(p, c, "\(set.id) \(rarity): \(p) profile and \(c) company backdrops")
+            }
+        }
+    }
+
+    func testACompanyBackdropNeverGoesOnThePlayerCard() {
+        var p = SeasonPass(today: 20_000)
+        p.grantOwned("gold.backdrop.brickloft")
+        XCTAssertNil(p.equipped["backdrop"], "a company backdrop is not put on the card")
+        let refused: SeasonPass.EquipOutcome = p.equip("gold.backdrop.brickloft")
+        XCTAssertEqual(refused, .notOwned)
+        p.grantOwned("gold.backdrop.fog")
+        XCTAssertEqual(p.equipped["backdrop"], "gold.backdrop.fog")
+    }
 }

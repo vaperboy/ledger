@@ -271,7 +271,23 @@ final class WorldLifeTests: XCTestCase {
             s.day = 1
             MarketTips.runDay(&s, data: data)
         }
-        XCTAssertEqual((e.state.rest["news"]?.array ?? []).count, after + 1)
+        let told: [JSONValue] = (e.state.rest["news"]?.array ?? []).filter { $0["t"].string.contains("Supplier prices for") }
+        XCTAssertEqual(told.count, 1, "one report per subject a week")
+        XCTAssertLessThanOrEqual((e.state.rest["news"]?.array ?? []).count, after + 1)
+    }
+
+    func testNewsKeepsTheLatestReportPerSubjectAWeek() throws {
+        var e = try trading().0
+        e.update { s, _, _ in
+            s.rest["news"] = .array([])
+            s.news("Tip: Something in town is lifting demand for Gym by about 19%. Be ready.")
+            s.news("Tip: Something in town is lifting demand for Gym by about 25%. Be ready.")
+            s.news("Tip: Demand for Gym is about 18% below normal this season.")
+        }
+        let list: [String] = (e.state.rest["news"]?.array ?? []).map { $0["t"].string }
+        XCTAssertEqual(list.count, 2)
+        XCTAssertTrue(list.contains { $0.contains("25%") })
+        XCTAssertFalse(list.contains { $0.contains("19%") })
     }
 
     func testCheaperSuppliersGiveABuyingTipAndNothingHappensWithoutNews() throws {

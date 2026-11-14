@@ -36,8 +36,10 @@ struct PlayerNewsSection: View {
             worthALook
             filterBar
             let list = rows
-            if list.isEmpty {
-                Text(loaded ? emptyText : "Loading").textStyle(.body, tint: P.inkSoft)
+            if list.isEmpty && !loaded {
+                OnlineWaiting { Task { await load() } }.padding(.vertical, 24)
+            } else if list.isEmpty {
+                Text(emptyText).textStyle(.body, tint: P.inkSoft)
                     .frame(maxWidth: .infinity).padding(.vertical, 36)
             } else {
                 ForEach(Array(list.enumerated()), id: \.element.event.id) { (i: Int, r: (event: PlayerEvent, text: String)) in
@@ -175,6 +177,8 @@ struct PlayerNewsSection: View {
 
     private func load() async {
         events = await feed.service.events(now: Date())
+        // The events are the page; requests, the world and auctions only add to it, so a slow one never holds the list back.
+        loaded = true
         if online.isSignedIn {
             requests = (try? await online.service.friends().incoming.count) ?? 0
             await online.syncWorld(store: store)

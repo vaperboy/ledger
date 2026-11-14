@@ -172,4 +172,13 @@ final class ServerCatalogTests: XCTestCase {
         let cosmetics: Set<String> = Set(rows("store_cosmetics", in: sql).map { $0[0] })
         for c in GoldCosmetics.everything where c.source == .box || c.source == .store { XCTAssertTrue(cosmetics.contains(c.id), c.id) }
     }
+
+    func testTheServerKnowsTheGroupOfEveryBackdrop() throws {
+        let sql: String = try catalog()
+        let server: [String: String] = Dictionary(rows("store_cosmetics", in: sql).filter { $0.count >= 8 && $0[1] == "backdrop" }.map { ($0[0], $0[7]) },
+                                                  uniquingKeysWith: { (a: String, _: String) -> String in a })
+        for c in GoldCosmetics.everything where c.item.kind == .backdrop {
+            XCTAssertEqual(server[c.id], c.item.use?.rawValue, "\(c.id); run supabase/tools/store_catalog.py into a new migration")
+        }
+    }
 }

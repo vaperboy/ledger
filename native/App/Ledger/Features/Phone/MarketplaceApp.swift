@@ -203,12 +203,17 @@ struct MarketplaceApp: View {
         } else if let id = playerListingID {
             PlayerListingPage(model: players, listingID: id, onClose: { playerListingID = nil })
         } else {
-            switch mode {
-            case .nearby: nearbyPage
-            case .players: playersPage
-            case .deals: MarketDealsView(model: players)
-            case .sell: MarketSellView(model: players, onOpenItem: { (id: String) in itemID = id })
-            }
+            // The chips above stay put; each mode is a page that slides with the finger.
+            SegmentPager(items: Mode.allCases, selection: $mode) { (m: Mode) in modePage(m) }
+        }
+    }
+
+    @ViewBuilder private func modePage(_ m: Mode) -> some View {
+        switch m {
+        case .nearby: nearbyPage
+        case .players: playersPage
+        case .deals: MarketDealsView(model: players)
+        case .sell: MarketSellView(model: players, onOpenItem: { (id: String) in itemID = id })
         }
     }
 
@@ -313,10 +318,10 @@ struct MarketplaceTile: View {
     var today: Int
 
     var body: some View {
-        let key: String = listing.art.isEmpty ? (ArtLibrary.itemKey(group: "", familyKey: listing.family, seed: listing.id) ?? "") : ArtLibrary.vehicleCell(listing.art)
+        let key: String = listing.art.isEmpty ? ListingFormat.photoKey(listing.family, listing.id) : ArtLibrary.vehicleCell(listing.art)
         let ago: Int = max(0, today - listing.postedDay)
         let agoText: String = ago == 0 ? "today" : (ago == 1 ? "yesterday" : "\(ago) days ago")
-        return MarketCard(photoKey: key, badge: "Used", title: listing.title, detail: "\(listing.city) \u{00B7} \(agoText)", price: price,
+        return MarketCard(photoKey: key, photo: ListingFormat.photo(listing.family), badge: "Used", title: listing.title, detail: "\(listing.city) \u{00B7} \(agoText)", price: price,
                           seller: listing.sellerName, avatar: PlayerAvatar(name: listing.sellerName, isYou: false, size: 30),
                           note: refused ? "Not selling to you" : "")
     }

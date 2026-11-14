@@ -112,7 +112,8 @@ final class GameStore: ObservableObject {
     static func saveID(_ s: GameState) -> String { "seed" + String(s.seed) }
     func memo<T>(_ key: String, _ compute: (GameEngine) -> T) -> T? {
         guard let e = engine else { return nil }
-        if let v = memoBox[key] as? T { return v }
+        // Look the key up first: a missing key cast straight to an optional T reads as a stored nil and nothing is ever computed.
+        if let held = memoBox[key], let v = held as? T { return v }
         let v: T = compute(e)
         memoBox[key] = v
         return v
@@ -701,6 +702,10 @@ final class GameStore: ObservableObject {
                 last = .app(.market)
             }
             next = Self.collapse(old, pushing: last)
+            // A link straight to a Manage page lands on the company with that page above it, so back goes one level at a time.
+            if case .companyPart(let id, let section, let part) = last, section == .operations, let ops = OpsPart(rawValue: part), ops != .setup {
+                next = Self.collapse(Self.collapse(old, pushing: .companyAt(id, .operations)), pushing: .ops(id, ops.rawValue))
+            }
         }
         guard next != old else { return }
         stacks[tab] = next

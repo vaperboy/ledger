@@ -128,6 +128,14 @@ enum SupabaseWire {
         case "holder_cap": return .rejected("No outside holder may own more than a fifth of a company.")
         case "value_jump": return .rejected("The company's value can move at most 10% a report.")
         case "invalid_value": return .rejected("That figure is not allowed.")
+        case "featured_offer": return .rejected("The featured offer always keeps a limit.")
+        case "empty_gift": return .rejected("Add gold, an item or a box.")
+        case "invalid_expiry": return .rejected("The last day cannot be in the past.")
+        case "invalid_gift_item", "duplicate_gift_item": return .rejected("That item cannot be given: only items sold or won in boxes, never Battle Pass rewards.")
+        case "invalid_gift_box": return .rejected("That box cannot be given.")
+        case "invalid_gift_gold", "invalid_gift_uses": return .rejected("Check the gold and the number of accounts.")
+        case "unknown_player": return .rejected("That player no longer exists.")
+        case "unknown_action": return .rejected("That tool does not exist.")
         case "invalid_office": return .rejected("Check the office name, city and fee.")
         case "own_office": return .rejected("You cannot hire your own office.")
         case "currency_mismatch": return .rejected("This office is paid in another currency.")
@@ -210,6 +218,7 @@ enum SupabaseWire {
         case "invalid_request", "too_many_accounts": return .rejected("That did not work. Try again.")
         default:
             if key.hasPrefix("listing_") { return .rejected("That offer is not available.") }
+            if key.hasPrefix("auction_") { return .rejected(AuctionWireText.message(key)) }
         }
         if code == "23514", (message + hint).contains("display_name") { return .nameRejected("Use 2 to 20 letters, numbers and . - _ ' only.") }
         if code == "23505", (message + hint).contains("friendships") { return .requestPending }

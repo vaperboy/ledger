@@ -250,16 +250,3 @@ enum ServerStoreCache {
 
     static var lastServerTime: Double { UserDefaults.standard.double(forKey: timeKey) }
 }
-
-/// Auctions run against the shared cabinet, which now lives on the server; the stand-in bidders cannot settle there.
-struct ClosedAuctionService: AuctionService {
-    func refresh(cash: Int, priceLevel: Double) async -> AuctionsSnapshot {
-        AuctionsSnapshot(auctions: [], state: StoreState(), now: Date().timeIntervalSince1970, names: [:], settled: [])
-    }
-    func placeBid(auctionID: String, amount: Int, cash: Int) async throws -> AuctionsSnapshot { throw StoreError.auctionsClosed }
-    func buyNow(auctionID: String, cash: Int) async throws -> AuctionsSnapshot { throw StoreError.auctionsClosed }
-    func list(itemID: String, startPrice: Int, reserve: Int?, buyNow: Int?, duration: AuctionDuration) async throws -> AuctionsSnapshot {
-        throw StoreError.auctionsClosed
-    }
-    func cancel(auctionID: String) async throws -> AuctionsSnapshot { throw StoreError.auctionsClosed }
-}
