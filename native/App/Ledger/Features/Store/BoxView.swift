@@ -1,4 +1,5 @@
 import SwiftUI
+import Businesses
 import Simulation
 
 extension BoxRarity {
@@ -27,8 +28,11 @@ struct BoxPlan {
 struct BoxView: View {
     var kind: BoxKind
     var paidBoxesAllowed: Bool
+    @EnvironmentObject var store: GameStore
     private let session = StoreSession.shared
     @State private var opened: OpenedBox?
+    @State private var showCabinet = false
+    @State private var showWardrobe = false
     @State private var revealedID: UUID?
     @State private var shortOfGold = false
     @State private var shortNeed = 0
@@ -78,14 +82,31 @@ struct BoxView: View {
         .centerSheet(isPresented: $showInfo, title: "Odds and rules", size: .tallBleed) { LootBoxInfoSheet(kind: kind) }
         .centerSheet(item: sheet(batch: false), title: "You opened a box", size: .fitFixed, category: .detail) { (o: OpenedBox) in
             BoxResultCard(opened: o, paidBoxesAllowed: paidAllowed, onShort: { short(for: 1) }, onNew: { opened = $0 }, onRevealed: seen)
+                .environment(\.rewardPlaceOpener, { (place: RewardPlace) in show(place) })
         }
         .centerSheet(item: sheet(batch: true), title: "You opened 10 boxes", size: .tall) { (o: OpenedBox) in
             BoxBatchCard(opened: o, paidBoxesAllowed: paidAllowed, onShort: { short(for: 10) }, onNew: { opened = $0 }, onRevealed: seen)
+                .environment(\.rewardPlaceOpener, { (place: RewardPlace) in show(place) })
         }
         .centerSheet(isPresented: $shortOfGold, title: "Not enough gold") {
             ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; showPacks = true })
         }
         .navigationDestination(isPresented: $showPacks) { StoreApp() }
+        .navigationDestination(isPresented: $showCabinet) { CabinetView() }
+        .navigationDestination(isPresented: $showWardrobe) { CustomiseView() }
+    }
+
+    /// "Show me" on a prize: the result closes first, then the screen that holds the prize opens.
+    private func show(_ place: RewardPlace) {
+        opened = nil
+        let s: GameStore = store
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            switch place {
+            case .cabinet: showCabinet = true
+            case .wardrobe: showWardrobe = true
+            case .wallet, .bank, .pass: s.open(place)
+            }
+        }
     }
 
     private func sheet(batch: Bool) -> Binding<OpenedBox?> {
@@ -214,15 +235,12 @@ struct BoxResultCard: View {
         }
     }
 
-    /// What the prize is and what can be done with it; the picture above gives up height for these lines.
+    /// What the prize is, what it does and what can be done with it; the picture above gives up height for these lines.
     private func details(_ r: BoxResult) -> some View {
-        VStack(spacing: Theme.Space.xs) {
-            HStack(spacing: Theme.Space.s) {
-                RarityTag(rarity: r.rarity)
-                if let tag = newTag(r) { StoreTag(text: tag.text, tint: tag.tint) }
-            }
-            content(r)
-            prizeActions(r)
+        let item: Unlockable = Unlockable(r)
+        return VStack(spacing: Theme.Space.xs) {
+            RewardFacts(item: item, extra: extra(r), rarity: r.rarity)
+            prizeActions(r, item)
             if r.guaranteed { Text("This was your guaranteed rare.").textStyle(.caption).lineLimit(1).minimumScaleFactor(0.7) }
             ForEach(opened.opening.completed, id: \.id) { (c: ArtifactCollection) in
                 Text("Collection complete: \(c.name). Reward: \(GoldCosmetics.cosmetic(c.rewardID)?.item.title ?? "a cosmetic").")
@@ -230,6 +248,16 @@ struct BoxResultCard: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+
+    /// The short fact beside the rarity: the piece's number, a new look, a doubled prize.
+    private func extra(_ r: BoxResult) -> String {
+        switch r.content {
+        case .artifact(let item): return ArtifactCatalog.label(item)
+        case .cosmetic: return "New"
+        case .gold(_, let doubled): return doubled ? "Doubled" : ""
+        case .money: return ""
+        }
     }
 
     private func play() async {
@@ -274,14 +302,6 @@ struct BoxResultCard: View {
         }
     }
 
-    private func newTag(_ r: BoxResult) -> (text: String, tint: Color)? {
-        switch r.content {
-        case .cosmetic, .artifact: return ("New!", Theme.gain)
-        case .gold: return ("Gold added", Theme.gold)
-        case .money: return ("Cash prize", Theme.gain)
-        }
-    }
-
     /// The box while it opens, then the prize card. It takes whatever height the text below leaves, and the card shrinks with it.
     private func stage(_ r: BoxResult) -> some View {
         GeometryReader { (g: GeometryProxy) in
@@ -299,8 +319,9 @@ struct BoxResultCard: View {
 
     private func stageBody(_ r: BoxResult, size: CGSize) -> some View {
         let tint: Color = r.rarity.tint
-        let cardWidth: CGFloat = max(60, min(118, (size.height - 20) / 1.4))
-        let spread: CGFloat = min(size.width, cardWidth * 2.4)
+        // the prize card is as tall as the stage allows, so the picture on it is big
+        let cardWidth: CGFloat = max(60, min(190, (size.height - 16) / 1.4, size.width * 0.62))
+        let spread: CGFloat = min(size.width, cardWidth * 2.1)
         return ZStack {
             if shown {
                 // the prize sits in gas and light of its own rarity colour, with no frame round it
@@ -329,32 +350,17 @@ struct BoxResultCard: View {
         .frame(width: size.width, height: size.height)
     }
 
-    @ViewBuilder private func content(_ r: BoxResult) -> some View {
-        switch r.content {
-        case .cosmetic(let id):
-            let c: GoldCosmetic? = GoldCosmetics.cosmetic(id)
-            Text(c?.item.title ?? "A cosmetic").textStyle(.title).multilineTextAlignment(.center).lineLimit(2)
-            Text(c?.item.kind.label ?? "Cosmetic").textStyle(.caption).multilineTextAlignment(.center)
-        case .artifact(let item):
-            let def: ArtifactDef? = ArtifactCatalog.def(item.defID)
-            Text(def?.name ?? "Artifact").textStyle(.title).multilineTextAlignment(.center).lineLimit(2)
-            Text(ArtifactCatalog.label(item)).textStyle(.headline, tint: r.rarity.tint, numeric: true)
-            Text("Added to your cabinet.").textStyle(.caption, tint: Theme.gain).multilineTextAlignment(.center)
-        case .gold(let g, let doubled):
-            GoldAmount(amount: g, style: .display)
-            if doubled { Text("Doubled: this was a rare double.").textStyle(.caption, tint: Theme.gain) }
-        case .money:
-            Text("A cash prize").textStyle(.title).multilineTextAlignment(.center)
-            Text("Paid into your personal account in the game. It never buys gold.").textStyle(.caption).multilineTextAlignment(.center)
+    /// "Use now" for what can be put on, where it went for the rest, and selling for a piece.
+    private func prizeActions(_ r: BoxResult, _ item: Unlockable) -> some View {
+        VStack(spacing: Theme.Space.xs) {
+            if case .artifact(let piece) = r.content {
+                if desk.fates[piece.id] == nil { RewardUseBar(item: item) }
+                PieceActions(item: piece, desk: desk)
+            } else {
+                RewardUseBar(item: item)
+            }
         }
-    }
-
-    @ViewBuilder private func prizeActions(_ r: BoxResult) -> some View {
-        switch r.content {
-        case .artifact(let item): PieceActions(item: item, desk: desk).frame(maxWidth: 320).padding(.top, Theme.Space.xs)
-        case .cosmetic(let id): EquipNowButton(id: id).frame(maxWidth: 320).padding(.top, Theme.Space.xs)
-        case .gold, .money: EmptyView()
-        }
+        .frame(maxWidth: 320)
     }
 
     private var canAgain: Bool {
@@ -384,6 +390,7 @@ struct BoxResultCard: View {
 
 enum PieceFate: Equatable {
     case sold(Int)
+    case listed
 }
 
 @MainActor @Observable
@@ -408,57 +415,76 @@ final class PieceDesk {
         busy = false
     }
 
+    func markListed(_ item: ArtifactItem) { fates[item.id] = .listed }
 }
 
 struct PieceActions: View {
     var item: ArtifactItem
     var desk: PieceDesk
     @EnvironmentObject var store: GameStore
-    @Environment(\.popupClose) private var popupClose
     private let session = StoreSession.shared
+    @State private var listing: ArtifactItem?
 
     var body: some View {
         if let fate = desk.fates[item.id] {
             switch fate {
             case .sold(let price): Text("Sold for \(session.money(price)). The cash is in your account.").textStyle(.caption, tint: Theme.gain).multilineTextAlignment(.center)
+            case .listed: Text("Up for auction. Follow it in the Auctions app.").textStyle(.caption, tint: Theme.gain).multilineTextAlignment(.center)
             }
         } else if item.isBound {
             LockNote(text: "Bound to your account: it cannot be sold or traded.")
         } else if session.canSellForCash && StoreGate.access(countryCode: nil) != .hidden {
             HStack(spacing: Theme.Space.s) {
-                Button { Task { await desk.sell([item]) } } label: { Text("Sell for \(session.money(session.quickPrice(item)))").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
-                    .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
-                    .disabled(desk.busy)
-                    .accessibilityIdentifier("piece-sell")
-                Button { Haptics.tap(); popupClose?(); store.openApp(.auctions, request: .auctionListing(item.id)) } label: { Text("Auction").frame(maxWidth: .infinity) }
-                    .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
-                    .disabled(desk.busy)
-                    .accessibilityIdentifier("piece-auction")
+                sell
+                auction
+            }
+            // The listing opens right here, over the prize, so it never depends on another screen being reached.
+            .centerSheet(item: $listing, title: "Put it up for auction") { (piece: ArtifactItem) in
+                ListingCard(item: piece) { (listed: Bool) in
+                    listing = nil
+                    if listed { desk.markListed(piece) }
+                }
             }
         } else {
             Text("Open a game to sell it for cash.").textStyle(.caption).multilineTextAlignment(.center)
         }
     }
-}
 
-struct EquipNowButton: View {
-    var id: String
-    @ObservedObject private var season = SeasonModel.shared
-    @State private var pending: PendingAction?
-
-    var body: some View {
-        if let r = SeasonRewards.item(id), r.kind.isEquippable {
-            if season.pass.equipped[r.kind.rawValue] == id {
-                Button {} label: { Text("Equipped").frame(maxWidth: .infinity) }
-                    .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true, passive: true))
-                    .disabled(true)
-            } else {
-                Button { Haptics.success(); season.equipAsking(id, pending: $pending) } label: { Text("Equip now").frame(maxWidth: .infinity) }
-                    .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
-                    .accessibilityIdentifier("equip-now")
-                    .confirmAction($pending)
-            }
+    /// Selling is the main action for a collection piece; a card has "Use now" above it, so its Sell is the quieter button.
+    @ViewBuilder private var sell: some View {
+        let label = Text("Sell for \(session.money(session.quickPrice(item)))").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
+        if CardCatalog.def(forItem: item.id) != nil {
+            Button { Task { await desk.sell([item]) } } label: { label }
+                .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
+                .disabled(desk.busy)
+                .accessibilityIdentifier("piece-sell")
+        } else {
+            Button { Task { await desk.sell([item]) } } label: { label }
+                .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
+                .disabled(desk.busy)
+                .accessibilityIdentifier("piece-sell")
         }
+    }
+
+    /// Auction opens the listing. While the auction house is shut or still locked by level, the button says so instead.
+    @ViewBuilder private var auction: some View {
+        if !session.auctionsOpen {
+            off("Auctions closed")
+        } else if !store.levelOpen(.auctions) {
+            off("Auction at level \(FeatureUnlocks.unlockLevel(.auctions))")
+        } else {
+            Button { Haptics.tap(); listing = item } label: { Text("Auction").frame(maxWidth: .infinity) }
+                .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
+                .disabled(desk.busy)
+                .accessibilityIdentifier("piece-auction")
+        }
+    }
+
+    private func off(_ text: String) -> some View {
+        Button {} label: { Text(text).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
+            .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true, passive: true))
+            .disabled(true)
+            .accessibilityIdentifier("piece-auction-off")
     }
 }
 
@@ -504,6 +530,19 @@ struct HaulEntry: Identifiable {
         return order.compactMap { map[$0] }.sorted { (a: HaulEntry, b: HaulEntry) -> Bool in
             if a.rarity.rank != b.rarity.rank { return a.rarity.rank > b.rarity.rank }
             return a.title != b.title ? a.title < b.title : a.id < b.id
+        }
+    }
+
+    /// The entry as the shared reward type, for its picture and its "Use now".
+    var unlockable: Unlockable {
+        switch kind {
+        case .cosmetic:
+            return cosmetic.map { (c: GoldCosmetic) -> Unlockable in Unlockable(c) } ?? .other(title)
+        case .artifact:
+            if let item { return .piece(item) }
+            return artifact.map { (d: ArtifactDef) -> Unlockable in .pieceDef(d) } ?? .other(title)
+        case .gold: return .gold(goldTotal)
+        case .cash: return .cash("Cash prize")
         }
     }
 
@@ -681,21 +720,25 @@ struct BoxBatchCard: View {
         let tint: Color = e.rarity.tint
         return VStack(spacing: Theme.Space.s) {
             HStack(spacing: Theme.Space.s) {
-                icon(e)
+                RewardThumb(item: e.unlockable, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(e.title).textStyle(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(e.unlockable.kindLine).textStyle(.caption, tint: Theme.inkSoft).lineLimit(1).minimumScaleFactor(0.7)
                     Text(panelNote(e)).textStyle(.caption, tint: tint).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            switch e.kind {
-            case .artifact: if let item = e.item { PieceActions(item: item, desk: desk) }
-            case .cosmetic: if let c = e.cosmetic { EquipNowButton(id: c.id) }
-            case .gold, .cash: EmptyView()
-            }
+            if sold(e) == nil { RewardUseBar(item: e.unlockable, showsPlace: e.kind == .artifact).id(e.id) }
+            if let item = e.item { PieceActions(item: item, desk: desk) }
         }
         .padding(Theme.Space.s)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).fill(Theme.inset))
+    }
+
+    /// What became of a piece that was sold or listed from this haul.
+    private func sold(_ e: HaulEntry) -> PieceFate? {
+        guard let item = e.item else { return nil }
+        return desk.fates[item.id]
     }
 
     private func panelNote(_ e: HaulEntry) -> String {
@@ -703,7 +746,7 @@ struct BoxBatchCard: View {
         case .artifact:
             guard let item = e.item else { return e.line }
             return e.rarity.title + ", " + ArtifactCatalog.label(item) + ". Market " + session.money(AuctionMarket.suggestedStart(e.rarity, priceLevel: session.priceLevel))
-        case .cosmetic: return e.rarity.title + " " + e.detail.lowercased() + ". In your wardrobe."
+        case .cosmetic: return e.rarity.title + ". In your wardrobe."
         case .gold: return "Added to your gold."
         case .cash: return "Paid into your personal account."
         }
@@ -716,16 +759,16 @@ struct BoxBatchCard: View {
         if h.gold > 0 { parts.append(StoreText.gold(h.gold)) }
         let cash: Int = opened.opening.results.filter { if case .money = $0.content { return true } else { return false } }.count
         if cash > 0 { parts.append(cash == 1 ? "1 cash prize" : "\(cash) cash prizes") }
-        return parts.joined(separator: ", ") + ". Tap a piece to sell, auction or wear it."
+        return parts.joined(separator: ", ") + ". Tap one to use, sell or auction it."
     }
 
     private func tile(_ e: HaulEntry, chosen: Bool) -> some View {
         let tint: Color = e.rarity.tint
-        let fate: PieceFate? = e.item.flatMap { desk.fates[$0.id] }
+        let fate: PieceFate? = sold(e)
         return Button { Haptics.choose(); pick = e.id } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: Theme.Space.xs) {
-                    icon(e)
+                    RewardThumb(item: e.unlockable, size: 34, opensPreview: false)
                     Spacer(minLength: 0)
                     if e.count > 1 { Text("x\(e.count)").textStyle(.headline, tint: tint, numeric: true) }
                 }
@@ -747,18 +790,8 @@ struct BoxBatchCard: View {
     private func fateLine(_ fate: PieceFate?) -> String? {
         switch fate {
         case .sold(let price): return "Sold, " + session.money(price)
+        case .listed: return "At auction"
         case nil: return nil
-        }
-    }
-
-    @ViewBuilder private func icon(_ e: HaulEntry) -> some View {
-        switch e.kind {
-        case .cosmetic:
-            if let c = e.cosmetic { ItemArt(reward: c.item, rarity: c.rarity, size: 26) } else { Image(systemName: "paintpalette.fill").frame(width: 26, height: 26) }
-        case .artifact:
-            if let d = e.artifact { ItemArt(artifact: d, size: 26) } else { LedgerGlyph(glyph: Glyph.luxury, size: 22, tint: Theme.ink) }
-        case .gold: StoreCoin(size: 24)
-        case .cash: Image(systemName: "banknote.fill").font(.system(size: 20)).foregroundStyle(Theme.ink).frame(width: 26, height: 26)
         }
     }
 

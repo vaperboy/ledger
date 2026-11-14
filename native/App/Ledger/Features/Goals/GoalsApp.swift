@@ -126,7 +126,7 @@ struct GoalsPassStrip: View {
                 ProgressLine(fraction: pass.tierProgress, tint: Theme.gold, height: 5)
                 if let upcoming {
                     HStack(spacing: Theme.Space.s) {
-                        ItemArt(reward: upcoming, size: 28)
+                        RewardThumb(item: Unlockable(upcoming), size: 30, opensPreview: false)
                         Text("Next reward, level \(upcoming.tier): \(upcoming.title)").textStyle(.caption, tint: Theme.ink).lineLimit(1)
                     }
                 }
@@ -195,7 +195,12 @@ struct GoalRowView: View {
                                 Text(line.detail.tidyMoney).textStyle(.caption).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                             }
                             if let words = rewardWords {
-                                Text(words).textStyle(.caption, tint: Theme.accent).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                                HStack(alignment: .center, spacing: Theme.Space.xs) {
+                                    ForEach(Array(rewardItems.enumerated()), id: \.offset) { (_: Int, it: Unlockable) in
+                                        RewardThumb(item: it, size: 28, opensPreview: false, dimmed: line.done && line.claim == nil)
+                                    }
+                                    Text(words).textStyle(.caption, tint: Theme.accent).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                                }
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -233,6 +238,14 @@ struct GoalRowView: View {
         }
     }
 
+    /// The pictures of what the goal pays: the outfit or other reward it names, and its cash.
+    private var rewardItems: [Unlockable] {
+        var out: [Unlockable] = []
+        if !line.reward.isEmpty { out.append(Unlockable.goalReward(line.reward)) }
+        if let c = line.claim, c.cash > 0 { out.append(.cash("+" + store.short(c.cash))) }
+        return out
+    }
+
     private var rewardWords: String? {
         var parts: [String] = []
         if !line.reward.isEmpty { parts.append(line.reward) }
@@ -263,10 +276,13 @@ struct MissionRowView: View {
         return kind + ", " + length + ". " + GoalsFeed.progressWords(entry.fraction)
     }
 
-    private var reward: String {
-        var parts: [String] = ["+\(entry.xp) XP", "+" + store.short(entry.cash)]
-        if entry.gold > 0 { parts.append("+\(entry.gold) gold") }
-        return parts.joined(separator: "   ")
+    /// What the mission pays, each with its picture: XP, cash and gold.
+    private var rewards: some View {
+        HStack(spacing: Theme.Space.m) {
+            RewardChip(item: .xp(entry.xp), text: "+\(entry.xp) XP", size: 26)
+            RewardChip(item: .cash("+" + store.short(entry.cash)), text: "+" + store.short(entry.cash), size: 26)
+            if entry.gold > 0 { RewardChip(item: .gold(entry.gold), text: "+\(entry.gold)", size: 26) }
+        }
     }
 
     var body: some View {
@@ -277,7 +293,7 @@ struct MissionRowView: View {
                     Text(entry.title.tidyMoney).textStyle(.headline, tint: entry.claimed ? Theme.inkSoft : nil)
                         .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     Text(meta).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-                    if !entry.claimed { Text(reward).textStyle(.caption, tint: Theme.accent, numeric: true).fixedSize(horizontal: false, vertical: true) }
+                    if !entry.claimed { rewards }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if entry.ready {

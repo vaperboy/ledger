@@ -150,25 +150,30 @@ struct SeasonView: View {
             let claimed: Bool = pass.isClaimed(track, tier: t)
             let ready: Bool = pass.canClaim(track, tier: t, isPlus: premium)
             let locked: Bool = track == .premium && !premium
-            Button { tap(track, t) } label: {
-                HStack(alignment: .center, spacing: 8) {
-                    ItemArt(reward: r, size: 34)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(r.title).textStyle(.caption, tint: Theme.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                        Text(claimed ? "Claimed" : ready ? "Claim" : locked ? "Premium" : "Tier \(t)").textStyle(.label, tint: ready ? accent : Theme.inkFaint)
+            // The picture opens the preview; the words beside it claim the tier.
+            HStack(alignment: .center, spacing: 8) {
+                RewardThumb(item: Unlockable(r), size: 44, dimmed: claimed)
+                Button { tap(track, t) } label: {
+                    HStack(alignment: .center, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(r.title).textStyle(.caption, tint: Theme.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                            Text(claimed ? "Claimed" : ready ? "Claim" : locked ? "Premium" : "Tier \(t)").textStyle(.label, tint: ready ? accent : Theme.inkFaint)
+                        }
+                        Spacer(minLength: 0)
+                        if claimed { LedgerGlyph(glyph: Glyph.check, size: 12, tint: Theme.gain) }
+                        else if locked { LedgerGlyph(glyph: Glyph.lock, size: 12, tint: Theme.inkFaint) }
                     }
-                    Spacer(minLength: 0)
-                    if claimed { LedgerGlyph(glyph: Glyph.check, size: 12, tint: Theme.gain) }
-                    else if locked { LedgerGlyph(glyph: Glyph.lock, size: 12, tint: Theme.inkFaint) }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
-                .padding(8)
-                .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.surface))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(ready ? accent : Theme.line, lineWidth: ready ? 1.5 : 1))
-                .opacity(claimed || ready || t <= pass.tier ? 1 : 0.72)
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel("\(track == .premium ? "Premium" : "Free") tier \(t): \(r.title). \(claimed ? "Claimed" : ready ? "Ready to claim" : locked ? "Locked, part of the premium track" : "Not reached yet")")
             }
-            .buttonStyle(PressableStyle())
-            .accessibilityLabel("\(track == .premium ? "Premium" : "Free") tier \(t): \(r.title). \(claimed ? "Claimed" : ready ? "Ready to claim" : locked ? "Locked, part of the premium track" : "Not reached yet")")
+            .padding(6)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.surface))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(ready ? accent : Theme.line, lineWidth: ready ? 1.5 : 1))
+            .opacity(claimed || ready || t <= pass.tier ? 1 : 0.72)
         } else {
             Color.clear.frame(maxWidth: .infinity, minHeight: 1)
         }
@@ -185,21 +190,10 @@ struct SeasonView: View {
         if !got.isEmpty { announce(got) }
     }
 
+    /// What was claimed is shown with its picture, what it is, and a way to use it at once.
     private func announce(_ rewards: [SeasonReward]) {
         Haptics.success()
-        let text: String = rewards.count <= 3 ? rewards.map(effect).joined(separator: "\n") : "\(rewards.count) rewards, including \(effect(rewards[0]))"
-        store.tell(rewards.count == 1 ? "Reward claimed" : "Rewards claimed", text, tone: "good")
-    }
-
-    private func effect(_ r: SeasonReward) -> String {
-        switch r.kind {
-        case .gold: return "\(r.title) added to your gold wallet in the Store."
-        case .box: return "\(r.title) waiting in the Store, free to open."
-        case .profileCard, .companyCard: return "\(r.title) added to your cabinet. Wear it in Customise."
-        case .artifact: return "\(r.title) added to your cabinet."
-        case .xp: return "\(r.title) added to your pass."
-        default: return "\(r.title) added to your collection."
-        }
+        store.showRewards(rewards.count == 1 ? "Reward claimed" : "\(rewards.count) rewards claimed", rewards.map { (r: SeasonReward) -> Unlockable in Unlockable(r) })
     }
 
     private var collection: [SeasonReward] { SeasonRewards.all.filter { pass.owned.contains($0.id) && $0.kind != .box && $0.kind != .gold && $0.kind != .profileCard && $0.kind != .companyCard && $0.kind != .artifact && $0.kind != .xp } }
@@ -213,7 +207,7 @@ struct SeasonView: View {
                 ForEach(collection) { r in
                     let on: Bool = pass.equipped[r.kind.rawValue] == r.id
                     HStack(alignment: .top, spacing: 10) {
-                        ItemArt(reward: r, rarity: GoldCosmetics.cosmetic(r.id)?.rarity, size: 36)
+                        RewardThumb(item: Unlockable(r), size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.title).textStyle(.headline)
                             Text(r.kind.label + ". " + r.detail).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
