@@ -1,4 +1,11 @@
 # What's new
+- One way to move around every app and company screen: tabs slide sideways under your finger and tapping a tab slides too, the back button goes back exactly one step, and a swipe from the left edge always goes back one step (out of the app from its first page), also in TechPro, AirStay, Bank, World, News, Goals, Rankings and Marketplace
+- The World app's Government tab opens again instead of hanging on "Opening the state's books"; its header and tabs stay put while the pages slide
+- Suppliers and the other Manage pages are their own step, so going back from a supplier returns to the supplier list instead of jumping past it
+- News no longer repeats the same tip: each tip about a company is printed at most once a week, tips stay off the front page, and the headline is never repeated in the lines and cards below it
+- Market shows the other players' companies in your trade and city (and the rest of the country): how they price, how big they are and how they are doing, with a tap through to the owner's profile; offline it shows the last list it saw
+- Rankings: Net worth and Trading result are pages you swipe between
+- Online lists that take too long now say so with a Try again button instead of loading forever
 - Rewards show what they are: missions, battle pass tiers, level rewards, goals and box results show the real picture of the outfit, backdrop, flair, card, box, gold or XP in a frame of its rarity colour; tap a picture for a bigger preview on your own character, with a "Use now" button for anything you can wear or apply
 - Box results say what you got and what it does ("Outfit, wear it on your character"), show the prize big, and let you use it at once or see where it went with "Show me"; the glow behind the prize has no straight edges any more, and the Auction button opens the listing right there (or says when auctions are closed or still locked)
 - Event boxes and the Elite box have their own pictures: 12 event box designs, 70 event backdrops, 48 flairs and 79 event outfits, plus the Elite box's own crowned chest and opening animation

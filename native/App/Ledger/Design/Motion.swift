@@ -55,6 +55,7 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
     static let shared = SwipeBackDelegate()
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if Self.pagerPastFirst(under: gestureRecognizer) { return false }
         if SwipeBackSteps.shared.stepIfAny() { return false }
         var responder: UIResponder? = gestureRecognizer.view
         while let r = responder {
@@ -62,6 +63,31 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
             responder = r.next
         }
         return false
+    }
+
+    /// A sideways pager under the finger that is past its first page takes the swipe to go back a page; on its first page the edge swipe goes back.
+    private static func pagerPastFirst(under g: UIGestureRecognizer) -> Bool {
+        guard let root = g.view else { return false }
+        var v: UIView? = root.hitTest(g.location(in: root), with: nil)
+        while let cur = v, cur !== root {
+            if let sv = cur as? UIScrollView, sv.isPagingEnabled, sv.contentSize.width > sv.bounds.width + 1, sv.contentOffset.x > 1 { return true }
+            v = cur.superview
+        }
+        return false
+    }
+
+    /// Scroll views and sideways pagers wait for the edge swipe, so a drag from the left edge always goes back first.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        otherGestureRecognizer is UIPanGestureRecognizer && otherGestureRecognizer.view is UIScrollView
+    }
+}
+
+extension UINavigationController {
+    /// Every stack takes the same back swipe, also on screens that hide the bar or draw their own back button.
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = SwipeBackDelegate.shared
+        interactivePopGestureRecognizer?.isEnabled = true
     }
 }
 
@@ -90,6 +116,7 @@ private final class SwipeBackHookController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         navigationController?.interactivePopGestureRecognizer?.delegate = SwipeBackDelegate.shared
+        navigationController?.interactivePopGestureRecognizer?.isEnabled = true
         register()
     }
     override func viewWillDisappear(_ animated: Bool) {

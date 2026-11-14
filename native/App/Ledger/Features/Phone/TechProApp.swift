@@ -70,6 +70,8 @@ struct TechProApp: View {
     @State private var itemID = ""
     @State private var offerKey = ""
     @State private var groupFrom: Step = .store
+    /// Where the basket was opened from, so back returns there and not to the store front.
+    @State private var basketFrom: Step = .store
     @State private var basket: [StoreOrders.Line] = []
     @State private var delivery: StoreOrders.Delivery = .standard
     @State private var receiptID = 0
@@ -87,7 +89,7 @@ struct TechProApp: View {
         page
             .confirmAction($pending)
             .outsideScreen(P)
-            .swipeBackEnabled(canStep: { step != .store }, step: { back() })
+            .swipeBackEnabled(canStep: { !showsTabs }, step: { back() })
             .safeAreaInset(edge: .top, spacing: 0) { VStack(spacing: 0) { band; if showsTabs { tabBar } } }
             .onAppear { start() }
             .onChange(of: store.appRequest) { _, _ in take() }
@@ -103,7 +105,7 @@ struct TechProApp: View {
     }
 
     private var band: some View {
-        ShopBand(title: "TechPro", glyph: Glyph.techPro, color: P.accent, onBack: { back() }, backLabel: step == .store ? "Back to Phone" : "Back") {
+        ShopBand(title: "TechPro", glyph: Glyph.techPro, color: P.accent, onBack: { back() }, backLabel: showsTabs ? "Back to Phone" : "Back") {
             cartButton
         }
         .environment(\.outsidePalette, P)
@@ -113,7 +115,7 @@ struct TechProApp: View {
         if step != .placed && step != .payment {
             Button {
                 Haptics.tap()
-                step = .basket
+                openBasket()
             } label: {
                 LedgerGlyph(glyph: Glyph.cart, size: Theme.Icon.medium, tint: P.ink)
                     .frame(width: 44, height: 44)
@@ -201,16 +203,14 @@ struct TechProApp: View {
 
     private func back() {
         switch step {
-        case .store: dismiss()
-        case .category: step = .store
+        // Every tab is the app's root, so back from any of them leaves the app.
+        case .store, .category, .orders, .owned: dismiss()
         case .suppliers: step = groupFrom
         case .product: step = .suppliers
-        case .basket: step = .store
+        case .basket: step = basketFrom
         case .checkout: step = .basket
         case .payment: step = .checkout
         case .placed: step = .store
-        case .orders: step = .store
-        case .owned: step = .store
         }
     }
 
@@ -372,9 +372,14 @@ struct TechProApp: View {
         .accessibilityIdentifier("tp-tile-\(n.equipmentID)")
     }
 
+    private func openBasket() {
+        if step != .basket && step != .checkout { basketFrom = step }
+        step = .basket
+    }
+
     private func showItem(_ equipmentID: String) {
         itemID = equipmentID
-        groupFrom = step == .category || step == .owned ? step : .store
+        groupFrom = showsTabs ? step : .store
         step = .suppliers
     }
 
@@ -485,7 +490,7 @@ struct TechProApp: View {
 
     private func productView(_ e: GameEngine, _ co: Company) -> some View {
         TechProProduct(companyID: co.id, equipmentID: itemID, offerKey: offerKey, basketCount: basket.count, onBack: { step = .suppliers },
-                       onAdd: { (line: StoreOrders.Line) in addToBasket(line) }, onBasket: { step = .basket })
+                       onAdd: { (line: StoreOrders.Line) in addToBasket(line) }, onBasket: { openBasket() })
             .id(itemID + offerKey + String(co.id))
     }
 

@@ -41,6 +41,7 @@ struct BankApp: View {
         }
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
+        .swipeBackEnabled()
         .ledgerBackground()
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
