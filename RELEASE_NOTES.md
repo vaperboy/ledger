@@ -1,4 +1,5 @@
 # What's new
+- Outfits fit the character: every outfit now sits on the same shoulders and neck as your face, with no leftover skin, cut edges or collars over the chin, whatever face, hair and outfit you combine
 - Ventures is now Startups: open a startup with your own pitch, build and launch it, and let other players back it in three stages held in escrow; back theirs and resell your shares near their value (online, quiet markets are filled by other founders and backers at a believable pace)
 - Funds, group stakes and shares in other players' companies are in Market, under Invest; votes and buyback answers for shared companies are in Group, where a Projects tab with Active, Bids and Done appears once a company takes projects
 - A software company's product is on that company's own screen, and changing a startup's price steps from its usual price instead of compounding
