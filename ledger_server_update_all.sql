@@ -1,4 +1,5 @@
--- Ledger server update: store prices, elite and event boxes, purchase limits, new faces, three event tiers, player suppliers.
+-- Ledger server update: everything since the gift codes. Store ladder, elite and event boxes, limits, faces, event tiers,
+-- player suppliers, admin app, backdrop groups, startups between players, market competitors and player auctions.
 -- Each part runs only if it is not on the server yet. All or nothing.
 begin;
 create schema if not exists private;
@@ -5951,6 +5952,3144 @@ set constraints all immediate;
 raise notice '0043 applied';
 end if;
 insert into private.ledger_updates(name) values ('0043') on conflict do nothing;
+if not exists (select 1 from private.ledger_updates where name='0044') and (to_regprocedure('public.admin_console()') is null) then
+execute $m0044$
+-- The Admin app: one place for every administrator power. Store prices, offer limits, gift codes, grants to a player,
+-- the event rotation, test tools on the administrator's own account and the audit log. Every call here is for
+-- administrators only (private.require_admin, the guard of admin_set_price) and every change is written to admin_audit.
+
+-- Gift codes made in the app keep a note, the last four characters of the plain code and who made them, so the list can
+-- tell them apart. The plain code itself is never stored.
+alter table private.gift_codes add column note text not null default '' check (char_length(note) <= 80);
+alter table private.gift_codes add column hint text check (hint ~ '^[A-Z0-9]{4}$');
+alter table private.gift_codes add column created_by uuid references auth.users (id) on delete set null;
+
+-- An event set an administrator forced on their own account to test it before its turn. Nobody else sees it.
+create table private.admin_event_force (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  set_id text not null,
+  at timestamptz not null default now()
+);
+revoke all on private.admin_event_force from public, anon, authenticated;
+
+-- The set the calling administrator forced, when it still exists; null for everyone else.
+create or replace function private.forced_event_set() returns text language sql stable security definer set search_path = '' as $$
+  select f.set_id from private.admin_event_force f
+   where f.user_id = auth.uid() and private.is_admin(f.user_id)
+     and exists (select 1 from private.store_event_sets s where s.id = f.set_id);
+$$;
+
+-- The set the rotation shows on a day, whatever anyone forced.
+create or replace function private.event_set_plain(p_day int) returns text language sql stable security definer set search_path = '' as $$
+  select s.id from private.store_event_sets s
+   where s.pos = (((private.event_rotation(p_day) % (select count(*) from private.store_event_sets)::int)
+                   + (select count(*) from private.store_event_sets)::int) % (select count(*) from private.store_event_sets)::int);
+$$;
+
+-- The set on sale: the forced one for an administrator testing it, else the rotation's.
+create or replace function private.event_set(p_day int default private.era_day()) returns text language sql stable security definer set search_path = '' as $$
+  select coalesce(private.forced_event_set(), private.event_set_plain(p_day));
+$$;
+
+-- The event as the app reads it (as 0041). With a forced set the rotation number is moved to one that lands on that set,
+-- since the app picks the set from the rotation; the next change stays the real one.
+create or replace function private.store_events(p_day int default private.era_day()) returns jsonb language sql stable security definer set search_path = '' as $$
+  with n as (select greatest(1, count(*))::int as n from private.store_event_sets),
+       f as (select s.pos from private.store_event_sets s where s.id = private.forced_event_set()),
+       r as (select private.event_rotation(p_day) as r)
+  select jsonb_build_object(
+    'rotation', (select case when exists (select 1 from f) then r.r + ((((select f.pos from f) - r.r) % n.n) + n.n) % n.n else r.r end from r, n),
+    'forced', exists (select 1 from f),
+    'set', private.event_set(p_day),
+    'title', (select s.title from private.store_event_sets s where s.id = private.event_set(p_day)),
+    'nextDay', private.store_setting('eventEpochDay') + (private.event_rotation(p_day) + 1) * private.store_setting('eventRotationDays'),
+    'boxes', coalesce((select jsonb_agg(jsonb_build_object('slot', array_position(array['basic', 'premium', 'elite'], b.tier), 'tier', b.tier,
+                                                           'kind', b.kind, 'id', b.id, 'title', initcap(b.tier))
+                                        order by array_position(array['basic', 'premium', 'elite'], b.tier))
+                         from private.store_event_boxes b where b.set_id = private.event_set(p_day)), '[]'::jsonb));
+$$;
+
+-- Midnight UTC at the start of an era day, in seconds since 1970.
+create or replace function private.era_day_epoch(p_day int) returns double precision language sql immutable set search_path = '' as $$
+  select extract(epoch from ((date '0001-01-01' + (p_day - 1))::timestamp at time zone 'utc'))::double precision;
+$$;
+
+-- Every price an administrator can change, with the catalogue price beside the one in force. Items: save slots, today's
+-- shelf and any item that has its own administrator price.
+create or replace function private.admin_prices() returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(x.row order by x.sort, x.row ->> 'id'), '[]'::jsonb) from (
+    select 1 as sort, jsonb_build_object('kind', 'box', 'id', k.kind, 'catalogue', k.price, 'current', private.box_price(k.kind),
+                                         'overridden', private.override_price('box', k.kind) is not null) as row
+      from private.store_box_kinds k where k.price > 0
+    union all
+    select 2, jsonb_build_object('kind', 'bundle', 'id', b.id, 'catalogue', b.price, 'current', private.bundle_price(b.id),
+                                 'overridden', private.override_price('bundle', b.id) is not null)
+      from private.store_box_bundles b
+    union all
+    select 3, jsonb_build_object('kind', 'rarity', 'id', r.rarity, 'catalogue', r.price, 'current', private.rarity_price(r.rarity),
+                                 'overridden', private.override_price('rarity', r.rarity) is not null)
+      from private.store_rarity_prices r
+    union all
+    select 4, jsonb_build_object('kind', 'item', 'id', c.id,
+                                 'catalogue', case when c.kind = 'saveSlot' then c.price
+                                                   else coalesce((select r.price from private.store_rarity_prices r where r.rarity = c.rarity), c.price) end,
+                                 'current', private.cosmetic_price(c.id),
+                                 'overridden', private.override_price('item', c.id) is not null)
+      from private.store_cosmetics c
+     where c.source in ('store', 'box', 'avatar') and not exists (select 1 from private.store_pass_rewards p where p.reward_id = c.id)
+       and ((c.kind = 'saveSlot' and c.source = 'store' and c.price is not null)
+            or private.override_price('item', c.id) is not null
+            or exists (select 1 from private.store_shelf(private.era_day()) s where s.id = c.id))
+    union all
+    select 5, jsonb_build_object('kind', 'service', 'id', s.id, 'catalogue', s.price, 'current', private.service_price(s.id),
+                                 'overridden', private.override_price('service', s.id) is not null)
+      from private.store_services s
+  ) x;
+$$;
+
+-- Every box bundle and paid money pack, with its purchase limit when it has one.
+create or replace function private.admin_offers() returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(o.row order by o.row ->> 'kind', o.row ->> 'id'), '[]'::jsonb) from (
+    select jsonb_build_object('kind', 'bundle', 'id', b.id, 'price', private.bundle_price(b.id), 'cap', l.cap, 'period', l.period,
+                              'featured', coalesce(l.featured, false)) as row
+      from private.store_box_bundles b left join private.store_offer_limits l on l.kind = 'bundle' and l.id = b.id
+    union all
+    select jsonb_build_object('kind', 'money', 'id', m.id, 'price', m.gold, 'cap', l.cap, 'period', l.period, 'featured', coalesce(l.featured, false))
+      from private.store_money_packs m left join private.store_offer_limits l on l.kind = 'money' and l.id = m.id
+     where not m.free
+  ) o;
+$$;
+
+-- The rotation now and next, every set, and the set the calling administrator forced.
+create or replace function private.admin_events() returns jsonb language sql stable security definer set search_path = '' as $$
+  with d as (select private.era_day() as today,
+                    private.store_setting('eventEpochDay') + (private.event_rotation(private.era_day()) + 1) * private.store_setting('eventRotationDays') as next)
+  select jsonb_build_object(
+    'current', private.event_set_plain(d.today),
+    'next', private.event_set_plain(d.next),
+    'nextAt', private.era_day_epoch(d.next),
+    'forced', private.forced_event_set(),
+    'sets', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'title', s.title) order by s.pos) from private.store_event_sets s), '[]'::jsonb))
+  from d;
+$$;
+
+-- Gift codes, newest first, with how often each was used. Never the code itself.
+create or replace function private.admin_gifts() returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', g.code_id, 'note', g.note, 'hint', g.hint, 'gold', g.gold, 'items', to_jsonb(g.items), 'boxes', g.boxes,
+           'uses', g.max_uses, 'used', g.used_count,
+           'redeemed', (select count(*) from private.gift_redemptions d where d.code_id = g.code_id),
+           'expiresAt', case when g.expires_at is null then null else extract(epoch from g.expires_at)::double precision end,
+           'expired', g.expires_at is not null and g.expires_at <= now(),
+           'createdAt', extract(epoch from g.created_at)::double precision,
+           'by', coalesce(private.display_name(g.created_by), '')) order by g.created_at desc, g.code_id), '[]'::jsonb)
+    from (select * from private.gift_codes order by created_at desc limit 200) g;
+$$;
+
+-- Everything the Admin app shows, in one answer.
+create or replace function public.admin_console() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_admin();
+begin
+  return jsonb_build_object('prices', private.admin_prices(), 'offers', private.admin_offers(), 'events', private.admin_events(),
+                            'gifts', private.admin_gifts(), 'audit', private.audit_json(null, 50));
+end $$;
+
+-- A purchase limit for a box bundle or paid money pack: cap 1 to 1000 per day or week; a null cap removes the limit.
+-- The featured bundle keeps a limit: it is the Offers card.
+create or replace function public.admin_set_limit(p_kind text, p_id text, p_cap int, p_period text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_admin(); old private.store_offer_limits;
+begin
+  if not coalesce(case p_kind
+       when 'bundle' then exists (select 1 from private.store_box_bundles b where b.id = p_id)
+       when 'money' then exists (select 1 from private.store_money_packs m where m.id = p_id and not m.free)
+       else false end, false) then
+    raise exception 'unknown_item' using errcode = 'P0001';
+  end if;
+  select * into old from private.store_offer_limits l where l.kind = p_kind and l.id = p_id for update;
+  if p_cap is null then
+    if old.featured then raise exception 'featured_offer' using errcode = 'P0001'; end if;
+    delete from private.store_offer_limits where kind = p_kind and id = p_id;
+  else
+    if p_cap < 1 or p_cap > 1000 or p_period is null or p_period not in ('day', 'week') then raise exception 'invalid_value' using errcode = 'P0001'; end if;
+    insert into private.store_offer_limits (kind, id, cap, period) values (p_kind, p_id, p_cap, p_period)
+      on conflict (kind, id) do update set cap = excluded.cap, period = excluded.period;
+  end if;
+  perform private.audit(uid, 'offer_limit', p_kind || ':' || p_id,
+                        case when old.kind is null then null else jsonb_build_object('cap', old.cap, 'period', old.period) end,
+                        case when p_cap is null then null else jsonb_build_object('cap', p_cap, 'period', p_period) end, 'purchase limit changed');
+  return jsonb_build_object('ok', true, 'offers', private.admin_offers(), 'state', private.store_state_for(uid));
+end $$;
+
+-- A new gift code made on the server: the plain code is in this answer only; the database keeps its salted hash like
+-- every other code (0037). p_expiry is the last day it works (UTC), or null for no expiry.
+create or replace function public.admin_create_gift(p_gold int, p_items text[], p_boxes jsonb, p_uses int, p_expiry date, p_note text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_admin(); alphabet text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; raw bytea; body text := ''; i int := 0;
+        b int; v_code text; v_norm text; v_salt text; v_id uuid; v_note text := trim(coalesce(p_note, ''));
+begin
+  if char_length(v_note) > 80 then raise exception 'invalid_value' using errcode = 'P0001'; end if;
+  if p_expiry is not null and p_expiry < private.utc_today() then raise exception 'invalid_expiry' using errcode = 'P0001'; end if;
+  -- Twelve characters from 31 letters and digits; bytes of 248 and above are skipped so every character is equally likely.
+  while char_length(body) < 12 loop
+    if raw is null or i >= length(raw) then raw := extensions.gen_random_bytes(32); i := 0; end if;
+    b := get_byte(raw, i);
+    i := i + 1;
+    if b < 248 then body := body || substr(alphabet, 1 + b % 31, 1); end if;
+  end loop;
+  v_code := 'LEDGER-' || substr(body, 1, 4) || '-' || substr(body, 5, 4) || '-' || substr(body, 9, 4);
+  v_norm := upper(regexp_replace(v_code, '[^A-Za-z0-9]', '', 'g'));
+  v_salt := encode(extensions.gen_random_bytes(16), 'hex');
+  perform private.add_gift_codes(array[v_salt || ':' || encode(extensions.digest(v_salt || ':' || v_norm, 'sha256'), 'hex')],
+                                 coalesce(p_gold, 0), coalesce(p_items, '{}'::text[]), coalesce(p_boxes, '{}'::jsonb), p_uses, p_expiry);
+  select r.id into v_id from private.redeem_codes r where r.kind = 'gift' and r.salt = v_salt;
+  update private.gift_codes set note = v_note, hint = right(v_norm, 4), created_by = uid where code_id = v_id;
+  perform private.audit(uid, 'gift_created', v_id::text, null,
+                        jsonb_build_object('gold', coalesce(p_gold, 0), 'items', to_jsonb(coalesce(p_items, '{}'::text[])), 'boxes', coalesce(p_boxes, '{}'::jsonb),
+                                           'uses', p_uses, 'expiry', p_expiry, 'note', v_note), 'gift code made');
+  return jsonb_build_object('ok', true, 'id', v_id, 'code', v_code, 'gifts', private.admin_gifts());
+end $$;
+
+-- Players by player code (ABC-DEFG), username or name, for a grant.
+create or replace function public.admin_find_players(p_query text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_admin(); q text := trim(coalesce(p_query, ''));
+begin
+  if char_length(q) < 2 or char_length(q) > 40 then return '[]'::jsonb; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'code', p.code, 'name', p.display_name, 'username', p.username)
+                                    order by (upper(p.code) = upper(q)) desc, p.display_name)
+                     from (select * from public.profiles x
+                            where x.deleted_at is null and not x.is_bot
+                              and (upper(x.code) = upper(q) or upper(replace(x.code, '-', '')) = upper(replace(q, '-', ''))
+                                   or lower(x.username) = lower(q) or x.display_name ilike '%' || replace(replace(q, '%', ''), '_', '') || '%')
+                            order by x.display_name limit 20) p), '[]'::jsonb);
+end $$;
+
+-- Gold, one cosmetic and/or boxes for a player, with a reason. Cosmetics follow the gift rules: sold or box items only,
+-- never a Battle Pass reward.
+create or replace function public.admin_grant(p_player uuid, p_gold int, p_item text, p_box text, p_box_count int, p_reason text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_admin(); why text := trim(coalesce(p_reason, '')); p public.profiles; v_gold int := coalesce(p_gold, 0);
+        v_item text := nullif(trim(coalesce(p_item, '')), ''); v_box text := nullif(trim(coalesce(p_box, '')), ''); n int := coalesce(p_box_count, 0); got int := 0;
+begin
+  if char_length(why) < 3 or char_length(why) > 300 then raise exception 'reason_required' using errcode = 'P0001'; end if;
+  select * into p from public.profiles x where x.id = p_player and x.deleted_at is null;
+  if not found then raise exception 'unknown_player' using errcode = 'P0001'; end if;
+  if v_gold < 0 or v_gold > 1000000 then raise exception 'invalid_value' using errcode = 'P0001'; end if;
+  if v_box is not null and (n < 1 or n > 100) then raise exception 'invalid_value' using errcode = 'P0001'; end if;
+  if v_gold = 0 and v_item is null and v_box is null then raise exception 'empty_gift' using errcode = 'P0001'; end if;
+  perform private.gift_check(case when v_item is null then '{}'::text[] else array[v_item] end,
+                             case when v_box is null then '{}'::jsonb else jsonb_build_object(v_box, n) end);
+  perform pg_advisory_xact_lock(hashtext('store:' || p.id::text));
+  perform private.store_credit(p.id, v_gold, 'admin_grant', uid::text);
+  if v_item is not null then
+    insert into public.cosmetic_grants (user_id, cosmetic_id, source) values (p.id, v_item, 'admin') on conflict do nothing;
+    get diagnostics got = row_count;
+  end if;
+  if v_box is not null then perform private.add_boxes(p.id, v_box, n); end if;
+  perform private.audit(uid, 'player_grant', p.code, null,
+                        jsonb_build_object('player', p.id, 'gold', v_gold, 'item', v_item, 'box', v_box, 'boxes', case when v_box is null then 0 else n end), why);
+  return jsonb_build_object('ok', true, 'player', jsonb_build_object('id', p.id, 'code', p.code, 'name', p.display_name),
+                            'gold', v_gold, 'item', v_item, 'itemNew', got > 0, 'box', v_box, 'boxes', case when v_box is null then 0 else n end);
+end $$;
+
+-- Forces an event set on the administrator's own account (null goes back to the rotation). Other players keep the rotation.
+create or replace function public.admin_force_event(p_set text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_admin(); old text;
+begin
+  select set_id into old from private.admin_event_force where user_id = uid;
+  if p_set is null then
+    delete from private.admin_event_force where user_id = uid;
+  else
+    if not exists (select 1 from private.store_event_sets s where s.id = p_set) then raise exception 'unknown_item' using errcode = 'P0001'; end if;
+    insert into private.admin_event_force (user_id, set_id) values (uid, p_set)
+      on conflict (user_id) do update set set_id = excluded.set_id, at = now();
+  end if;
+  perform private.audit(uid, 'event_force', coalesce(p_set, ''), to_jsonb(old), to_jsonb(p_set), 'event set forced on own account');
+  return jsonb_build_object('ok', true, 'events', private.admin_events(), 'state', private.store_state_for(uid));
+end $$;
+
+-- Test tools on the administrator's own account:
+--   gold         adds p_amount gold (1 to 1 000 000)
+--   unlock_all   tops the wallet up and grants every current cosmetic again
+--   reset_daily  forgets today's mission gold and loot, ads, free money, login day and this period's offer purchases
+--   reset_shelf  takes today's shelf items back so they can be bought again
+--   level        server level gold counts again from level p_amount (1 to 100); the app sets the save's level
+create or replace function public.admin_self(p_action text, p_amount int) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_admin(); v_today int := private.era_day(); n int := 0;
+begin
+  perform pg_advisory_xact_lock(hashtext('store:' || uid::text));
+  perform private.wallet(uid);
+  if p_action = 'gold' then
+    if p_amount is null or p_amount < 1 or p_amount > 1000000 then raise exception 'invalid_value' using errcode = 'P0001'; end if;
+    perform private.store_credit(uid, p_amount, 'admin_gold', '');
+    n := p_amount;
+  elsif p_action = 'unlock_all' then
+    perform private.admin_grant_all(uid);
+  elsif p_action = 'reset_daily' then
+    delete from public.mission_gold where user_id = uid and day = v_today;
+    delete from public.mission_drops where user_id = uid and day = v_today;
+    delete from public.ad_claims where user_id = uid and day = v_today;
+    delete from public.money_claims where user_id = uid and kind = 'free' and day = v_today;
+    delete from public.store_offer_buys b where b.user_id = uid
+       and b.period_key = (select private.offer_period_key(l.period) from private.store_offer_limits l where l.kind = b.kind and l.id = b.id);
+    update public.gold_wallets set streak_day = v_today - 1 where user_id = uid and streak_day = v_today;
+  elsif p_action = 'reset_shelf' then
+    delete from public.cosmetic_grants where user_id = uid and cosmetic_id in (select s.id from private.store_shelf(v_today) s);
+    get diagnostics n = row_count;
+  elsif p_action = 'level' then
+    if p_amount is null or p_amount < 1 or p_amount > 100 then raise exception 'invalid_value' using errcode = 'P0001'; end if;
+    update public.gold_wallets set level_gold_paid = least(level_gold_paid, p_amount), level_day = 0 where user_id = uid;
+    n := p_amount;
+  else
+    raise exception 'unknown_action' using errcode = 'P0001';
+  end if;
+  perform private.audit(uid, 'admin_self', p_action, null, jsonb_build_object('amount', n), 'test tool on own account');
+  return jsonb_build_object('ok', true, 'action', p_action, 'amount', n, 'state', private.store_state_for(uid));
+end $$;
+
+revoke execute on function private.forced_event_set(), private.event_set_plain(int), private.era_day_epoch(int), private.admin_prices(),
+  private.admin_offers(), private.admin_events(), private.admin_gifts(), private.event_set(int), private.store_events(int)
+  from public, anon, authenticated;
+revoke execute on function public.admin_console(), public.admin_set_limit(text, text, int, text),
+  public.admin_create_gift(int, text[], jsonb, int, date, text), public.admin_find_players(text),
+  public.admin_grant(uuid, int, text, text, int, text), public.admin_force_event(text), public.admin_self(text, int)
+  from public, anon;
+grant execute on function public.admin_console(), public.admin_set_limit(text, text, int, text),
+  public.admin_create_gift(int, text[], jsonb, int, date, text), public.admin_find_players(text),
+  public.admin_grant(uuid, int, text, text, int, text), public.admin_force_event(text), public.admin_self(text, int)
+  to authenticated;
+
+$m0044$;
+set constraints all immediate;
+raise notice '0044 applied';
+end if;
+insert into private.ledger_updates(name) values ('0044') on conflict do nothing;
+if not exists (select 1 from private.ledger_updates where name='0045') and (true) then
+execute $m0045$
+-- Backdrops come in two groups: profile backdrops go behind the player card, company backdrops behind a company.
+-- Every backdrop in the catalogue names its group; ownership and what is worn now do not change.
+alter table private.store_cosmetics add column backdrop_use text check (backdrop_use in ('profile', 'company'));
+
+-- store catalog begin (generated by supabase/tools/store_catalog.py; do not edit by hand)
+truncate private.store_box_kinds, private.store_box_rows, private.store_box_bundles, private.store_items, private.store_collections,
+  private.store_cosmetics, private.store_seasons, private.store_pass_rewards, private.store_level_rewards, private.store_level_cards, private.store_retired,
+  private.store_gold_products, private.store_money_packs, private.store_services, private.store_rarity_prices,
+  private.store_event_sets, private.store_event_boxes, private.store_event_items;
+insert into private.store_box_kinds (kind, price, card_pack) values
+  ('free', 0, false),
+  ('cabinet', 25, false),
+  ('grand', 75, false),
+  ('elite', 200, false),
+  ('cardBasic', 15, true),
+  ('cardPremium', 50, true),
+  ('cardElite', 150, true),
+  ('eventBasic', 40, false),
+  ('eventPremium', 110, false),
+  ('eventElite', 260, false);
+
+insert into private.store_box_rows (kind, pos, rarity, prize, amount, weight) values
+  ('free', 1, 'common', 'gold', 1, 3000),
+  ('free', 2, 'common', 'money', 1000, 50),
+  ('free', 3, 'common', 'artifact', 0, 3450),
+  ('free', 4, 'common', 'cosmetic', 0, 1500),
+  ('free', 5, 'rare', 'gold', 2, 500),
+  ('free', 6, 'rare', 'money', 5000, 30),
+  ('free', 7, 'rare', 'artifact', 0, 800),
+  ('free', 8, 'rare', 'cosmetic', 0, 370),
+  ('free', 9, 'epic', 'artifact', 0, 150),
+  ('free', 10, 'epic', 'cosmetic', 0, 100),
+  ('free', 11, 'legendary', 'artifact', 0, 30),
+  ('free', 12, 'legendary', 'cosmetic', 0, 20),
+  ('cabinet', 1, 'common', 'gold', 5, 1400),
+  ('cabinet', 2, 'common', 'artifact', 0, 2800),
+  ('cabinet', 3, 'common', 'cosmetic', 0, 2800),
+  ('cabinet', 4, 'rare', 'money', 1000, 200),
+  ('cabinet', 5, 'rare', 'gold', 8, 400),
+  ('cabinet', 6, 'rare', 'artifact', 0, 900),
+  ('cabinet', 7, 'rare', 'cosmetic', 0, 800),
+  ('cabinet', 8, 'epic', 'artifact', 0, 200),
+  ('cabinet', 9, 'epic', 'cosmetic', 0, 350),
+  ('cabinet', 10, 'legendary', 'artifact', 0, 20),
+  ('cabinet', 11, 'legendary', 'cosmetic', 0, 130),
+  ('grand', 1, 'common', 'gold', 6, 500),
+  ('grand', 2, 'common', 'artifact', 0, 2500),
+  ('grand', 3, 'common', 'cosmetic', 0, 1500),
+  ('grand', 4, 'rare', 'money', 2000, 200),
+  ('grand', 5, 'rare', 'gold', 12, 400),
+  ('grand', 6, 'rare', 'artifact', 0, 1900),
+  ('grand', 7, 'rare', 'cosmetic', 0, 1300),
+  ('grand', 8, 'epic', 'artifact', 0, 700),
+  ('grand', 9, 'epic', 'cosmetic', 0, 600),
+  ('grand', 10, 'legendary', 'artifact', 0, 100),
+  ('grand', 11, 'legendary', 'cosmetic', 0, 300),
+  ('elite', 1, 'common', 'gold', 10, 300),
+  ('elite', 2, 'common', 'cosmetic', 0, 700),
+  ('elite', 3, 'rare', 'money', 5000, 200),
+  ('elite', 4, 'rare', 'gold', 20, 400),
+  ('elite', 5, 'rare', 'artifact', 0, 1400),
+  ('elite', 6, 'rare', 'cosmetic', 0, 2000),
+  ('elite', 7, 'epic', 'artifact', 0, 1200),
+  ('elite', 8, 'epic', 'cosmetic', 0, 2300),
+  ('elite', 9, 'legendary', 'artifact', 0, 300),
+  ('elite', 10, 'legendary', 'cosmetic', 0, 1200),
+  ('cardBasic', 1, 'common', 'profileCard', 0, 3650),
+  ('cardBasic', 2, 'common', 'companyCard', 0, 3650),
+  ('cardBasic', 3, 'rare', 'profileCard', 0, 1100),
+  ('cardBasic', 4, 'rare', 'companyCard', 0, 1100),
+  ('cardBasic', 5, 'epic', 'profileCard', 0, 200),
+  ('cardBasic', 6, 'epic', 'companyCard', 0, 200),
+  ('cardBasic', 7, 'legendary', 'profileCard', 0, 50),
+  ('cardBasic', 8, 'legendary', 'companyCard', 0, 50),
+  ('cardPremium', 1, 'common', 'profileCard', 0, 1800),
+  ('cardPremium', 2, 'common', 'companyCard', 0, 1800),
+  ('cardPremium', 3, 'rare', 'profileCard', 0, 1800),
+  ('cardPremium', 4, 'rare', 'companyCard', 0, 1800),
+  ('cardPremium', 5, 'epic', 'profileCard', 0, 1000),
+  ('cardPremium', 6, 'epic', 'companyCard', 0, 1000),
+  ('cardPremium', 7, 'legendary', 'profileCard', 0, 400),
+  ('cardPremium', 8, 'legendary', 'companyCard', 0, 400),
+  ('cardElite', 1, 'common', 'profileCard', 0, 500),
+  ('cardElite', 2, 'common', 'companyCard', 0, 500),
+  ('cardElite', 3, 'rare', 'profileCard', 0, 1700),
+  ('cardElite', 4, 'rare', 'companyCard', 0, 1700),
+  ('cardElite', 5, 'epic', 'profileCard', 0, 1600),
+  ('cardElite', 6, 'epic', 'companyCard', 0, 1600),
+  ('cardElite', 7, 'legendary', 'profileCard', 0, 1200),
+  ('cardElite', 8, 'legendary', 'companyCard', 0, 1200),
+  ('eventBasic', 1, 'common', 'gold', 5, 1400),
+  ('eventBasic', 2, 'common', 'cosmetic', 0, 5600),
+  ('eventBasic', 3, 'rare', 'money', 1000, 200),
+  ('eventBasic', 4, 'rare', 'gold', 8, 400),
+  ('eventBasic', 5, 'rare', 'cosmetic', 0, 1700),
+  ('eventBasic', 6, 'epic', 'cosmetic', 0, 700),
+  ('eventPremium', 1, 'common', 'gold', 6, 500),
+  ('eventPremium', 2, 'common', 'cosmetic', 0, 4000),
+  ('eventPremium', 3, 'rare', 'money', 2000, 200),
+  ('eventPremium', 4, 'rare', 'gold', 12, 400),
+  ('eventPremium', 5, 'rare', 'cosmetic', 0, 3200),
+  ('eventPremium', 6, 'epic', 'cosmetic', 0, 1300),
+  ('eventPremium', 7, 'legendary', 'cosmetic', 0, 400),
+  ('eventElite', 1, 'common', 'gold', 10, 300),
+  ('eventElite', 2, 'common', 'cosmetic', 0, 700),
+  ('eventElite', 3, 'rare', 'money', 5000, 200),
+  ('eventElite', 4, 'rare', 'gold', 20, 400),
+  ('eventElite', 5, 'rare', 'cosmetic', 0, 3400),
+  ('eventElite', 6, 'epic', 'cosmetic', 0, 3500),
+  ('eventElite', 7, 'legendary', 'cosmetic', 0, 1500);
+
+insert into private.store_box_bundles (id, kind, count, price) values
+  ('cabinetx5', 'cabinet', 5, 110),
+  ('cabinetx10', 'cabinet', 10, 200),
+  ('grandx3', 'grand', 3, 200),
+  ('elitex3', 'elite', 3, 540);
+
+insert into private.store_rarity_prices (rarity, price) values
+  ('common', 20),
+  ('rare', 60),
+  ('epic', 260),
+  ('legendary', 600);
+
+insert into private.store_items (id, kind, rarity, collection, theme, bound) values
+  ('abacus', 'artifact', 'common', 'counting', 'classic', false),
+  ('scales', 'artifact', 'rare', 'counting', 'classic', false),
+  ('strongbox', 'artifact', 'epic', 'counting', 'classic', false),
+  ('seal', 'artifact', 'legendary', 'counting', 'classic', false),
+  ('rope', 'artifact', 'common', 'harbour', 'classic', false),
+  ('lantern', 'artifact', 'rare', 'harbour', 'classic', false),
+  ('chart', 'artifact', 'epic', 'harbour', 'classic', false),
+  ('compass', 'artifact', 'legendary', 'harbour', 'classic', false),
+  ('token', 'artifact', 'common', 'market', 'classic', false),
+  ('banner', 'artifact', 'rare', 'market', 'classic', false),
+  ('bell', 'artifact', 'epic', 'market', 'classic', false),
+  ('weights', 'artifact', 'legendary', 'market', 'classic', false),
+  ('stamp', 'artifact', 'common', 'archive', 'classic', false),
+  ('map', 'artifact', 'rare', 'archive', 'classic', false),
+  ('scroll', 'artifact', 'epic', 'archive', 'classic', false),
+  ('charter', 'artifact', 'legendary', 'archive', 'classic', false),
+  ('spring.egg', 'artifact', 'common', 'spring', 'spring', false),
+  ('spring.blossom', 'artifact', 'rare', 'spring', 'spring', false),
+  ('spring.hare', 'artifact', 'epic', 'spring', 'spring', false),
+  ('spring.jewel', 'artifact', 'legendary', 'spring', 'spring', false),
+  ('card.p.slate', 'profileCard', 'common', null, 'classic', false),
+  ('card.p.olive', 'profileCard', 'common', null, 'classic', false),
+  ('card.p.clay', 'profileCard', 'common', null, 'classic', false),
+  ('card.p.ink', 'profileCard', 'common', null, 'classic', false),
+  ('card.p.twilight', 'profileCard', 'rare', null, 'classic', false),
+  ('card.p.harbour', 'profileCard', 'rare', null, 'classic', false),
+  ('card.p.ember', 'profileCard', 'rare', null, 'founder', false),
+  ('card.p.glass', 'profileCard', 'epic', null, 'classic', false),
+  ('card.p.gilt', 'profileCard', 'epic', null, 'founder', false),
+  ('card.p.aurora', 'profileCard', 'legendary', null, 'founder', false),
+  ('card.p.flare', 'profileCard', 'legendary', null, 'classic', false),
+  ('card.p.tide', 'profileCard', 'legendary', null, 'classic', false),
+  ('card.c.navy', 'companyCard', 'common', null, 'classic', false),
+  ('card.c.forest', 'companyCard', 'common', null, 'classic', false),
+  ('card.c.burgundy', 'companyCard', 'common', null, 'founder', false),
+  ('card.c.charcoal', 'companyCard', 'common', null, 'classic', false),
+  ('card.c.brass', 'companyCard', 'rare', null, 'founder', false),
+  ('card.c.teal', 'companyCard', 'rare', null, 'classic', false),
+  ('card.c.copper', 'companyCard', 'rare', null, 'founder', false),
+  ('card.c.silver', 'companyCard', 'epic', null, 'founder', false),
+  ('card.c.violet', 'companyCard', 'epic', null, 'classic', false),
+  ('card.c.standard', 'companyCard', 'legendary', null, 'classic', false),
+  ('card.c.skyline', 'companyCard', 'legendary', null, 'classic', false),
+  ('card.c.diamond', 'companyCard', 'legendary', null, 'classic', false),
+  ('card.p.meadow', 'profileCard', 'common', null, 'spring', false),
+  ('card.p.blossom', 'profileCard', 'rare', null, 'spring', false),
+  ('card.p.pastel', 'profileCard', 'epic', null, 'spring', false),
+  ('card.p.dawn', 'profileCard', 'legendary', null, 'spring', false),
+  ('card.c.hare', 'companyCard', 'common', null, 'spring', false),
+  ('card.c.regatta', 'companyCard', 'rare', null, 'spring', false),
+  ('card.c.roadster', 'companyCard', 'epic', null, 'spring', false),
+  ('card.c.yacht', 'companyCard', 'legendary', null, 'spring', false);
+
+insert into private.store_level_cards (level, card_id) values
+  (2, 'card.p.slate'),
+  (4, 'card.c.navy'),
+  (6, 'card.p.olive'),
+  (9, 'card.c.forest'),
+  (12, 'card.p.harbour'),
+  (16, 'card.c.teal');
+
+insert into private.store_collections (id, reward_id, theme) values
+  ('counting', 'gold.coll.counting.backdrop', 'classic'),
+  ('harbour', 'gold.coll.harbour', 'classic'),
+  ('market', 'gold.coll.market', 'classic'),
+  ('archive', 'gold.coll.archive', 'classic'),
+  ('spring', 'gold.coll.spring', 'spring');
+
+insert into private.store_cosmetics (id, kind, rarity, source, price, theme, bound, backdrop_use) values
+  ('outfit.shirt', 'outfit', 'common', 'free', null, 'classic', false, null),
+  ('outfit.polo', 'outfit', 'common', 'free', null, 'classic', false, null),
+  ('outfit.hoodie', 'outfit', 'common', 'mission', null, 'classic', true, null),
+  ('outfit.blazer', 'outfit', 'common', 'mission', null, 'classic', true, null),
+  ('outfit.intern', 'outfit', 'common', 'level', null, 'classic', true, null),
+  ('outfit.clerk', 'outfit', 'common', 'level', null, 'classic', true, null),
+  ('outfit.sales', 'outfit', 'common', 'level', null, 'classic', true, null),
+  ('outfit.suit', 'outfit', 'rare', 'level', null, 'classic', true, null),
+  ('outfit.courier', 'outfit', 'common', 'level', null, 'classic', true, null),
+  ('outfit.manager', 'outfit', 'rare', 'level', null, 'classic', true, null),
+  ('outfit.whites', 'outfit', 'common', 'level', null, 'classic', true, null),
+  ('outfit.turtleneck', 'outfit', 'rare', 'level', null, 'classic', true, null),
+  ('outfit.trench', 'outfit', 'rare', 'level', null, 'classic', true, null),
+  ('outfit.vest', 'outfit', 'rare', 'level', null, 'classic', true, null),
+  ('outfit.pinstripe', 'outfit', 'rare', 'level', null, 'classic', true, null),
+  ('outfit.tux', 'outfit', 'rare', 'level', null, 'classic', true, null),
+  ('outfit.camel', 'outfit', 'rare', 'level', null, 'classic', true, null),
+  ('outfit.threepiece', 'outfit', 'rare', 'level', null, 'classic', true, null),
+  ('outfit.bomber', 'outfit', 'rare', 'level', null, 'classic', true, null),
+  ('outfit.velvet', 'outfit', 'epic', 'level', null, 'classic', true, null),
+  ('outfit.mandarin', 'outfit', 'epic', 'level', null, 'classic', true, null),
+  ('outfit.cashmere', 'outfit', 'epic', 'level', null, 'classic', true, null),
+  ('outfit.opera', 'outfit', 'epic', 'level', null, 'classic', true, null),
+  ('outfit.brocade', 'outfit', 'epic', 'level', null, 'classic', true, null),
+  ('outfit.whitetux', 'outfit', 'epic', 'level', null, 'classic', true, null),
+  ('outfit.goldthread', 'outfit', 'epic', 'level', null, 'classic', true, null),
+  ('outfit.tailcoat', 'outfit', 'legendary', 'level', null, 'classic', true, null),
+  ('outfit.rank.shopkeeper', 'outfit', 'common', 'rank', null, 'classic', true, null),
+  ('outfit.rank.trader', 'outfit', 'common', 'rank', null, 'classic', true, null),
+  ('outfit.rank.merchant', 'outfit', 'rare', 'rank', null, 'classic', true, null),
+  ('outfit.rank.entrepreneur', 'outfit', 'rare', 'rank', null, 'classic', true, null),
+  ('outfit.rank.executive', 'outfit', 'rare', 'rank', null, 'classic', true, null),
+  ('outfit.rank.magnate', 'outfit', 'epic', 'rank', null, 'classic', true, null),
+  ('outfit.rank.mogul', 'outfit', 'epic', 'rank', null, 'classic', true, null),
+  ('outfit.rank.tycoon', 'outfit', 'legendary', 'rank', null, 'classic', true, null),
+  ('outfit.goal.regulars', 'outfit', 'common', 'goal', null, 'classic', true, null),
+  ('outfit.goal.coinvest', 'outfit', 'common', 'goal', null, 'classic', true, null),
+  ('outfit.goal.laurelcoat', 'outfit', 'rare', 'goal', null, 'classic', true, null),
+  ('outfit.goal.trophyblazer', 'outfit', 'rare', 'goal', null, 'classic', true, null),
+  ('outfit.goal.bannercardigan', 'outfit', 'rare', 'goal', null, 'classic', true, null),
+  ('outfit.goal.diamondjacket', 'outfit', 'epic', 'goal', null, 'classic', true, null),
+  ('outfit.goal.crowncollar', 'outfit', 'epic', 'goal', null, 'classic', true, null),
+  ('outfit.goal.skylinesuit', 'outfit', 'epic', 'goal', null, 'classic', true, null),
+  ('outfit.goal.bellsleeve', 'outfit', 'common', 'goal', null, 'classic', true, null),
+  ('outfit.goal.sealedlapel', 'outfit', 'rare', 'goal', null, 'classic', true, null),
+  ('outfit.goal.crestblazer', 'outfit', 'epic', 'goal', null, 'classic', true, null),
+  ('outfit.charcoal', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.greyflannel', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.linensuit', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.navypin', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.camelcoat', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.redpower', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.boardroom', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('outfit.chalkstripe', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('outfit.denim', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.bomberjk', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.cableknit', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.trackjk', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.flannel', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.leather', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.smoking', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('outfit.kimono', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.evening', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('outfit.minkcoat', 'outfit', 'legendary', 'box', null, 'classic', false, null),
+  ('outfit.lame', 'outfit', 'legendary', 'box', null, 'classic', false, null),
+  ('outfit.diamondtux', 'outfit', 'legendary', 'box', null, 'classic', false, null),
+  ('outfit.captain', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.aviator', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.baker', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.safari', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.labcoat', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.pirate', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('outfit.racing', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('outfit.astronaut', 'outfit', 'legendary', 'box', null, 'classic', false, null),
+  ('outfit.parka', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.tweed', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.sunlinen', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.rainmac', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.skijacket', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.holiday', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('face.100', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.101', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.102', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.103', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.104', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.105', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.106', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.107', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.108', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.109', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.110', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.111', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.112', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.113', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.114', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.115', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.116', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.117', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.118', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.119', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.120', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.121', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.122', 'face', 'common', 'free', null, 'classic', false, null),
+  ('face.123', 'face', 'common', 'free', null, 'classic', false, null),
+  ('hair.short', 'hair', 'common', 'free', null, 'classic', false, null),
+  ('hair.side', 'hair', 'common', 'mission', null, 'classic', true, null),
+  ('hair.buzz', 'hair', 'common', 'free', null, 'classic', false, null),
+  ('hair.long', 'hair', 'common', 'free', null, 'classic', false, null),
+  ('hair.bun', 'hair', 'common', 'mission', null, 'classic', true, null),
+  ('hair.curly', 'hair', 'common', 'mission', null, 'classic', true, null),
+  ('hair.tail', 'hair', 'common', 'mission', null, 'classic', true, null),
+  ('hair.bald', 'hair', 'common', 'mission', null, 'classic', true, null),
+  ('hair.pompadour', 'hair', 'common', 'store', 20, 'classic', true, null),
+  ('hair.bob', 'hair', 'common', 'store', 20, 'classic', true, null),
+  ('hair.braids', 'hair', 'common', 'store', 20, 'classic', true, null),
+  ('hair.waves', 'hair', 'common', 'store', 20, 'classic', true, null),
+  ('hair.afro', 'hair', 'rare', 'store', 60, 'classic', true, null),
+  ('hair.undercut', 'hair', 'rare', 'store', 60, 'classic', true, null),
+  ('hair.topknot', 'hair', 'rare', 'store', 60, 'classic', true, null),
+  ('hair.pixie', 'hair', 'epic', 'store', 260, 'classic', true, null),
+  ('hair.slicked', 'hair', 'epic', 'store', 260, 'classic', true, null),
+  ('hair.mohawk', 'hair', 'legendary', 'box', null, 'classic', false, null),
+  ('skin.fair', 'skin', 'common', 'free', null, 'classic', false, null),
+  ('skin.light', 'skin', 'common', 'free', null, 'classic', false, null),
+  ('skin.olive', 'skin', 'common', 'free', null, 'classic', false, null),
+  ('skin.tan', 'skin', 'common', 'free', null, 'classic', false, null),
+  ('skin.brown', 'skin', 'common', 'free', null, 'classic', false, null),
+  ('skin.deep', 'skin', 'common', 'free', null, 'classic', false, null),
+  ('gold.backdrop.fog', 'backdrop', 'common', 'store', 20, 'classic', true, 'profile'),
+  ('gold.backdrop.slate', 'backdrop', 'common', 'store', 20, 'classic', true, 'profile'),
+  ('gold.backdrop.sandstone', 'backdrop', 'common', 'store', 20, 'classic', true, 'profile'),
+  ('gold.backdrop.pine', 'backdrop', 'common', 'store', 20, 'classic', true, 'profile'),
+  ('gold.backdrop.harbourdusk', 'backdrop', 'common', 'store', 20, 'classic', true, 'profile'),
+  ('gold.backdrop.brickloft', 'backdrop', 'common', 'store', 20, 'classic', true, 'company'),
+  ('gold.backdrop.paperwhite', 'backdrop', 'common', 'store', 20, 'classic', true, 'company'),
+  ('gold.backdrop.cafeterrace', 'backdrop', 'common', 'store', 20, 'classic', true, 'company'),
+  ('gold.backdrop.greenhouse', 'backdrop', 'common', 'store', 20, 'classic', true, 'company'),
+  ('gold.backdrop.plum', 'backdrop', 'rare', 'store', 60, 'classic', true, 'profile'),
+  ('gold.backdrop.citynight', 'backdrop', 'rare', 'store', 60, 'classic', true, 'company'),
+  ('gold.backdrop.library', 'backdrop', 'rare', 'store', 60, 'classic', true, 'company'),
+  ('gold.backdrop.desert', 'backdrop', 'rare', 'store', 60, 'classic', true, 'profile'),
+  ('gold.backdrop.rainwindow', 'backdrop', 'rare', 'store', 60, 'classic', true, 'company'),
+  ('gold.backdrop.snowpeaks', 'backdrop', 'rare', 'store', 60, 'classic', true, 'profile'),
+  ('gold.backdrop.marketsquare', 'backdrop', 'rare', 'store', 60, 'classic', true, 'company'),
+  ('gold.backdrop.lighthouse', 'backdrop', 'rare', 'store', 60, 'classic', true, 'profile'),
+  ('gold.backdrop.orchardrow', 'backdrop', 'rare', 'store', 60, 'classic', true, 'profile'),
+  ('gold.backdrop.aurora', 'backdrop', 'epic', 'store', 260, 'classic', true, 'profile'),
+  ('gold.backdrop.marbleatrium', 'backdrop', 'epic', 'store', 260, 'classic', true, 'company'),
+  ('gold.backdrop.skyline', 'backdrop', 'epic', 'store', 260, 'classic', true, 'company'),
+  ('gold.backdrop.rooftopdusk', 'backdrop', 'epic', 'store', 260, 'classic', true, 'profile'),
+  ('gold.backdrop.vaultdoor', 'backdrop', 'epic', 'store', 260, 'classic', true, 'company'),
+  ('gold.backdrop.cherrygarden', 'backdrop', 'epic', 'store', 260, 'classic', true, 'profile'),
+  ('gold.backdrop.goldhall', 'backdrop', 'legendary', 'box', null, 'classic', false, 'company'),
+  ('gold.backdrop.nebula', 'backdrop', 'legendary', 'box', null, 'classic', false, 'profile'),
+  ('gold.backdrop.opera', 'backdrop', 'legendary', 'box', null, 'classic', false, 'company'),
+  ('gold.backdrop.crystalcave', 'backdrop', 'legendary', 'box', null, 'classic', false, 'profile'),
+  ('gold.coll.harbour', 'backdrop', 'epic', 'collection', null, 'harbour', false, 'profile'),
+  ('gold.coll.spring', 'backdrop', 'epic', 'collection', null, 'spring', false, 'profile'),
+  ('gold.coll.counting.backdrop', 'backdrop', 'epic', 'collection', null, 'classic', false, 'company'),
+  ('gold.flair.laurel', 'richListFlair', 'rare', 'store', 60, 'classic', true, null),
+  ('gold.flair.spark', 'richListFlair', 'rare', 'store', 60, 'classic', true, null),
+  ('gold.flair.pennant', 'richListFlair', 'rare', 'store', 60, 'classic', true, null),
+  ('gold.flair.ember', 'richListFlair', 'epic', 'store', 260, 'classic', true, null),
+  ('gold.flair.crown', 'richListFlair', 'epic', 'store', 260, 'classic', true, null),
+  ('gold.flair.laurelgold', 'richListFlair', 'epic', 'store', 260, 'classic', true, null),
+  ('gold.flair.comet', 'richListFlair', 'epic', 'store', 260, 'classic', true, null),
+  ('gold.flair.ink', 'richListFlair', 'epic', 'store', 260, 'classic', true, null),
+  ('gold.flair.signet', 'richListFlair', 'epic', 'store', 260, 'classic', true, null),
+  ('gold.flair.coinrain', 'richListFlair', 'epic', 'store', 260, 'classic', true, null),
+  ('gold.flair.sun', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
+  ('gold.flair.diamond', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
+  ('gold.flair.phoenix', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
+  ('gold.flair.dragon', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
+  ('gold.flair.aurora', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
+  ('gold.flair.galaxy', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
+  ('gold.flair.vault', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
+  ('gold.flair.hallofame', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
+  ('gold.flair.plus', 'richListFlair', 'rare', 'plan', null, 'classic', true, null),
+  ('gold.flair.founder', 'richListFlair', 'legendary', 'plan', null, 'classic', true, null),
+  ('gold.coll.archive', 'richListFlair', 'epic', 'collection', null, 'archive', false, null),
+  ('gold.trade.pewter', 'tradePlate', 'common', 'store', 20, 'classic', true, null),
+  ('gold.trade.rose', 'tradePlate', 'epic', 'store', 260, 'classic', true, null),
+  ('gold.coll.market', 'tradePlate', 'epic', 'collection', null, 'market', false, null),
+  ('gold.slot.1', 'saveSlot', 'common', 'store', 75, 'classic', true, null),
+  ('gold.slot.2', 'saveSlot', 'common', 'store', 120, 'classic', true, null),
+  ('gold.slot.3', 'saveSlot', 'common', 'store', 175, 'classic', true, null),
+  ('outfit.oxford', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.chinos', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.fleecevest', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.windbreaker', 'outfit', 'common', 'store', 20, 'classic', true, null),
+  ('outfit.herringbone', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.pilotjk', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.cord', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.peacoat', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.fieldcoat', 'outfit', 'rare', 'store', 60, 'classic', true, null),
+  ('outfit.silkwrap', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('outfit.dinnerrose', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('outfit.cavalry', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('outfit.houndstooth', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('outfit.emeraldvelvet', 'outfit', 'epic', 'store', 260, 'classic', true, null),
+  ('outfit.neonsuit', 'outfit', 'legendary', 'box', null, 'classic', false, null),
+  ('outfit.gildedmail', 'outfit', 'legendary', 'box', null, 'classic', false, null),
+  ('outfit.holotrench', 'outfit', 'legendary', 'box', null, 'classic', false, null),
+  ('outfit.smokecape', 'outfit', 'legendary', 'box', null, 'classic', false, null),
+  ('outfit.sunburst', 'outfit', 'legendary', 'box', null, 'classic', false, null),
+  ('gold.backdrop.bookshelf', 'backdrop', 'common', 'store', 20, 'classic', true, 'company'),
+  ('gold.backdrop.terrace', 'backdrop', 'common', 'store', 20, 'classic', true, 'profile'),
+  ('gold.backdrop.concrete', 'backdrop', 'common', 'store', 20, 'classic', true, 'company'),
+  ('gold.backdrop.yachtdeck', 'backdrop', 'rare', 'store', 60, 'classic', true, 'profile'),
+  ('gold.backdrop.tradingfloor', 'backdrop', 'rare', 'store', 60, 'classic', true, 'company'),
+  ('gold.backdrop.vineyardhills', 'backdrop', 'rare', 'store', 60, 'classic', true, 'profile'),
+  ('gold.backdrop.rooftopgarden', 'backdrop', 'rare', 'store', 60, 'classic', true, 'company'),
+  ('gold.backdrop.operafoyer', 'backdrop', 'epic', 'store', 260, 'classic', true, 'company'),
+  ('gold.backdrop.glasslobby', 'backdrop', 'epic', 'store', 260, 'classic', true, 'company'),
+  ('gold.backdrop.marinasunset', 'backdrop', 'epic', 'store', 260, 'classic', true, 'profile'),
+  ('gold.backdrop.neonstreet', 'backdrop', 'legendary', 'box', null, 'classic', false, 'company'),
+  ('gold.backdrop.observatory', 'backdrop', 'legendary', 'box', null, 'classic', false, 'profile'),
+  ('gold.flair.quill', 'richListFlair', 'rare', 'store', 60, 'classic', true, null),
+  ('gold.flair.bull', 'richListFlair', 'rare', 'store', 60, 'classic', true, null),
+  ('gold.flair.ticker', 'richListFlair', 'epic', 'store', 260, 'classic', true, null),
+  ('gold.flair.monocle', 'richListFlair', 'epic', 'store', 260, 'classic', true, null),
+  ('gold.flair.lightning', 'richListFlair', 'epic', 'store', 260, 'classic', true, null),
+  ('gold.flair.neonhalo', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
+  ('gold.flair.smokering', 'richListFlair', 'legendary', 'box', null, 'classic', false, null),
+  ('face.0', 'face', 'common', 'retired', null, 'classic', true, null),
+  ('face.1', 'face', 'common', 'retired', null, 'classic', true, null),
+  ('face.2', 'face', 'common', 'retired', null, 'classic', true, null),
+  ('face.3', 'face', 'common', 'retired', null, 'classic', true, null),
+  ('face.4', 'face', 'common', 'retired', null, 'classic', true, null),
+  ('face.5', 'face', 'common', 'retired', null, 'classic', true, null),
+  ('face.6', 'face', 'common', 'retired', null, 'classic', true, null),
+  ('face.7', 'face', 'common', 'retired', null, 'classic', true, null),
+  ('face.8', 'face', 'common', 'retired', null, 'classic', true, null),
+  ('face.9', 'face', 'common', 'retired', null, 'classic', true, null),
+  ('face.10', 'face', 'common', 'retired', null, 'classic', true, null),
+  ('face.11', 'face', 'rare', 'retired', null, 'classic', true, null),
+  ('face.12', 'face', 'rare', 'retired', null, 'classic', true, null),
+  ('face.13', 'face', 'rare', 'retired', null, 'classic', true, null),
+  ('face.14', 'face', 'epic', 'retired', null, 'classic', true, null),
+  ('face.15', 'face', 'epic', 'retired', null, 'classic', true, null),
+  ('skin.porcelain', 'skin', 'common', 'retired', null, 'classic', true, null),
+  ('skin.sand', 'skin', 'common', 'retired', null, 'classic', true, null),
+  ('gold.plate.pewter', 'namePlate', 'common', 'retired', null, 'classic', true, null),
+  ('gold.plate.ribbon', 'namePlate', 'common', 'retired', null, 'classic', true, null),
+  ('gold.plate.chalk', 'namePlate', 'common', 'retired', null, 'classic', true, null),
+  ('gold.plate.woodsign', 'namePlate', 'common', 'retired', null, 'classic', true, null),
+  ('gold.plate.tape', 'namePlate', 'common', 'retired', null, 'classic', true, null),
+  ('gold.plate.copper', 'namePlate', 'rare', 'retired', null, 'classic', true, null),
+  ('gold.plate.brassplaque', 'namePlate', 'rare', 'retired', null, 'classic', true, null),
+  ('gold.plate.enamel', 'namePlate', 'rare', 'retired', null, 'classic', true, null),
+  ('gold.plate.slate', 'namePlate', 'rare', 'retired', null, 'classic', true, null),
+  ('gold.plate.neonbar', 'namePlate', 'epic', 'retired', null, 'classic', true, null),
+  ('gold.plate.marbleslab', 'namePlate', 'epic', 'retired', null, 'classic', true, null),
+  ('gold.plate.carbon', 'namePlate', 'epic', 'retired', null, 'classic', true, null),
+  ('gold.plate.onyx', 'namePlate', 'epic', 'retired', null, 'classic', true, null),
+  ('gold.plate.leaf', 'namePlate', 'legendary', 'retired', null, 'classic', true, null),
+  ('gold.plate.mosaic', 'namePlate', 'legendary', 'retired', null, 'classic', true, null),
+  ('gold.coll.counting', 'namePlate', 'epic', 'retired', null, 'classic', true, null),
+  ('plate.ledger', 'namePlate', 'common', 'retired', null, 'classic', true, null),
+  ('plate.brass', 'namePlate', 'common', 'retired', null, 'classic', true, null),
+  ('plate.walnut', 'namePlate', 'common', 'retired', null, 'classic', true, null),
+  ('plate.marble', 'namePlate', 'common', 'retired', null, 'classic', true, null),
+  ('plate.egg', 'namePlate', 'rare', 'retired', null, 'classic', true, null),
+  ('plate.marble.s2', 'namePlate', 'epic', 'retired', null, 'classic', true, null),
+  ('gold.theme.sage', 'theme', 'common', 'retired', null, 'classic', true, null),
+  ('gold.theme.amber', 'theme', 'rare', 'retired', null, 'classic', true, null),
+  ('gold.theme.indigo', 'theme', 'epic', 'retired', null, 'classic', true, null),
+  ('gold.theme.crimson', 'theme', 'legendary', 'retired', null, 'classic', true, null),
+  ('badge.s1.first', 'badge', 'common', 'retired', null, 'classic', true, null),
+  ('badge.s1.cash', 'badge', 'common', 'retired', null, 'founder', true, null),
+  ('theme.dusk', 'theme', 'common', 'retired', null, 'founder', true, null),
+  ('badge.s1.complete', 'badge', 'common', 'retired', null, 'founder', true, null),
+  ('theme.moss', 'theme', 'common', 'retired', null, 'founder', true, null),
+  ('badge.s1.plus', 'badge', 'common', 'retired', null, 'founder', true, null),
+  ('theme.rose', 'theme', 'common', 'retired', null, 'founder', true, null),
+  ('theme.ocean', 'theme', 'common', 'retired', null, 'founder', true, null),
+  ('badge.s1.crown', 'badge', 'common', 'retired', null, 'founder', true, null),
+  ('badge.s2.sprout', 'badge', 'common', 'retired', null, 'spring', true, null),
+  ('badge.s2.complete', 'badge', 'epic', 'retired', null, 'spring', true, null),
+  ('theme.mint', 'theme', 'rare', 'retired', null, 'spring', true, null),
+  ('badge.s2.plus', 'badge', 'rare', 'retired', null, 'spring', true, null),
+  ('theme.lilac', 'theme', 'rare', 'retired', null, 'spring', true, null),
+  ('badge.s2.crown', 'badge', 'legendary', 'retired', null, 'spring', true, null),
+  ('outfit.ev.neon.pixelbomber', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.neon.arcadehall', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.neon.highscoresuit', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.neon.chromesunsetjacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.neon.cassettestar', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.neon.retrowavegrid', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('backdrop.ev.neon.lasergrid', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.neon.prismspark', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.neon.lasertux', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.neon.racingleathers', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.neon.tunergarage', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.neon.exhaustflare', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.neon.glowstickvest', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.neon.basswave', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.neon.djheadlinercoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.neon.hololobby', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.neon.datastreamshirt', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.neon.hologramskyline', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.harvest.applepickerssmock', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.harvest.orcharddusk', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.harvest.harvestkingcoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.harvest.ciderhousewaistcoat', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.harvest.goldencider', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.harvest.cidercellar', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('backdrop.ev.harvest.pumpkinpatch', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.harvest.lanterngourd', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.harvest.pumpkinvelvetsuit', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.harvest.millersjacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.harvest.goldenfields', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.harvest.sheafcrest', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.harvest.mapleflannel', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.harvest.fallingleaf', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.harvest.maplegroverobe', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.harvest.farmersmarket', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.harvest.stallholdersapron', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.harvest.harvestmoonsquare', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.heist.getawayjacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.heist.tunnelescape', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.heist.mastermindcoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.heist.safecrackersvest', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.heist.dialtumbler', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.heist.velvetvault', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('backdrop.ev.heist.diamondshowroom', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.heist.cutdiamond', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.heist.diamondheisttux', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.heist.plannersturtleneck', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.heist.blueprintroom', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.heist.masterkey', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.heist.nightshiftguardcoat', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.heist.lasertripwire', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.heist.vaultkingssuit', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.heist.casinofloor', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.heist.dealerswaistcoat', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.heist.highrollerlounge', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.winter.snowflakeknit', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.winter.snowglobevillage', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.winter.frostcrowncape', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.winter.icebluetailcoat', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.winter.icecrystal', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.winter.icepalacehall', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('backdrop.ev.winter.gingerbreadstreet', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.winter.candycane', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.winter.gingerbreadchefscoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.winter.sleighdriverscoat', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.winter.northernpines', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.winter.silverbells', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.winter.frostedvelvet', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.winter.snowqueenstar', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.winter.wintermonarchrobe', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.winter.firesidelodge', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.winter.cosycardigan', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.winter.galaballroom', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.newyear.sparklersuit', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.newyear.harbourfireworks', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.newyear.grandfinalecoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.newyear.champagnejacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.newyear.bubbles', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.newyear.champagnetower', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('backdrop.ev.newyear.clocktower', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.newyear.countdowndial', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.newyear.midnighttux', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.newyear.confettiblazer', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.newyear.partystreet', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.newyear.confettistorm', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.newyear.ballroomwaistcoat', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.newyear.partypopper', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.newyear.yearoneregalia', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.newyear.rooftopcountdown', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.newyear.freshstartshirt', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.newyear.goldennewdawn', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.alpine.retroskisuit', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.alpine.powderslope', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.alpine.championsskijacket', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.alpine.chaletknit', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.alpine.edelweiss', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.alpine.chaletterrace', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('backdrop.ev.alpine.summitridge', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.alpine.summitflag', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.alpine.mountaineersparka', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.alpine.cablecarjacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.alpine.cablecarvalley', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.alpine.gondolastar', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.alpine.sparobe', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.alpine.steamswirl', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.alpine.alpinespacoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.alpine.glaciercave', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.alpine.mountainguideshell', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.alpine.aurorapeaks', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.lunar.lanternsilkjacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.lunar.lanternstreet', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.lunar.dragondancerobe', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.lunar.jadebuttontunic', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.lunar.jadedisc', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.lunar.jadegarden', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('backdrop.ev.lunar.luckyredcourtyard', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.lunar.luckyenvelope', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.lunar.fortunebrocade', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.lunar.scalepatterncoat', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.lunar.pearlofthedragon', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.lunar.goldendragonsuit', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.lunar.teamastersrobe', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.lunar.teasteam', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.lunar.teahousenight', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.lunar.templegate', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.lunar.fortunesilkshirt', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.lunar.dragonfestivalsky', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.hearts.roseredblazer', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.hearts.rosegardenarch', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.hearts.roseprincecoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.hearts.letterwriterscardigan', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.hearts.sealedletter', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.hearts.writingdesk', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('backdrop.ev.hearts.chocolateshop', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.hearts.truffle', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.hearts.chocolatierscoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.hearts.cupidwingjacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.hearts.cupidsarrow', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.hearts.cloudnine', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.hearts.candlelightvelvet', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.hearts.candleflame', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.hearts.sweetheartgalasuit', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.hearts.parisbalcony', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.hearts.locketwaistcoat', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.hearts.starlitbridge', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.space.flightjumpsuit', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.space.launchpad', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.space.commandersspacesuit', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.space.orbitbomber', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.space.ringedplanet', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.space.earthrise', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('backdrop.ev.space.moonbase', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.space.moonrock', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.space.lunarwalkersuit', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.space.roverengineerscoat', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.space.redplanetdunes', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.space.satellite', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.space.nebulasilkshirt', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.space.shootingstar', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.space.galaxycaptaincoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.space.missioncontrol', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.space.flightdirectorvest', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.space.deepspacewindow', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.carnival.masqueradejacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.carnival.maskedballroom', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.carnival.grandmasqueradecoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.carnival.paradeshirt', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.carnival.paradedrum', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.carnival.paradeavenue', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('backdrop.ev.carnival.featherplaza', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.carnival.peacockplume', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.carnival.plumedshowmansuit', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.carnival.sambasequinjacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.carnival.beachparade', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.carnival.maracas', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.carnival.ringmastercoat', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.carnival.bigtopstar', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.carnival.carnivalkingrobe', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.carnival.canalcarnival', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.carnival.harlequinvest', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.carnival.goldenmaskhall', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.jungle.explorersshirt', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.jungle.rivercamp', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('outfit.ev.jungle.expeditionleadercoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.jungle.templescoutjacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.jungle.carvedglyph', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.jungle.losttemple', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('backdrop.ev.jungle.parrotcanopy', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('flair.ev.jungle.macawfeather', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.jungle.tropicalprintsuit', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.jungle.vinegreenutilityvest', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.jungle.ropebridge', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.jungle.firefly', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.jungle.idolhunterjacket', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.jungle.goldenidol', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.jungle.jadejaguarrobe', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.jungle.hiddenwaterfall', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.jungle.rainforestlinen', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.jungle.emeraldvalley', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.garden.tulipblazer', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.garden.tuliprows', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.garden.gardenprincecoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.garden.topiarygardenervest', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.garden.topiaryswan', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.garden.mazegarden', 'backdrop', 'legendary', 'event', null, 'classic', false, 'profile'),
+  ('backdrop.ev.garden.palmhouse', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.garden.orchid', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.garden.botanistscoat', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.garden.fountainbluesuit', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.garden.fountaincourt', 'backdrop', 'epic', 'event', null, 'classic', false, 'company'),
+  ('flair.ev.garden.waterlily', 'richListFlair', 'legendary', 'event', null, 'classic', false, null),
+  ('outfit.ev.garden.orangerylinen', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('flair.ev.garden.orangeblossom', 'richListFlair', 'epic', 'event', null, 'classic', false, null),
+  ('outfit.ev.garden.royalgardenersrobe', 'outfit', 'legendary', 'event', null, 'classic', false, null),
+  ('backdrop.ev.garden.palacerosegarden', 'backdrop', 'epic', 'event', null, 'classic', false, 'profile'),
+  ('outfit.ev.garden.gardenpartyshirt', 'outfit', 'epic', 'event', null, 'classic', false, null),
+  ('backdrop.ev.garden.goldengategardens', 'backdrop', 'legendary', 'event', null, 'classic', false, 'company'),
+  ('av.briefcase', 'avatar', 'common', 'avatar', null, 'classic', true, null),
+  ('av.coffee', 'avatar', 'common', 'avatar', null, 'classic', true, null),
+  ('av.leaf', 'avatar', 'common', 'avatar', null, 'classic', true, null),
+  ('av.bolt', 'avatar', 'common', 'avatar', null, 'classic', true, null),
+  ('av.star', 'avatar', 'common', 'avatar', null, 'classic', true, null),
+  ('av.sun', 'avatar', 'common', 'avatar', null, 'classic', true, null),
+  ('av.moon', 'avatar', 'common', 'avatar', null, 'classic', true, null),
+  ('av.drop', 'avatar', 'common', 'avatar', null, 'classic', true, null),
+  ('av.hare', 'avatar', 'common', 'avatar', null, 'classic', true, null),
+  ('av.bird', 'avatar', 'common', 'avatar', null, 'classic', true, null),
+  ('av.flame', 'avatar', 'rare', 'avatar', null, 'classic', true, null),
+  ('av.sparkle', 'avatar', 'rare', 'avatar', null, 'classic', true, null),
+  ('av.infinity', 'avatar', 'epic', 'avatar', null, 'classic', true, null),
+  ('av.plus.ink', 'avatar', 'common', 'avatar', null, 'classic', true, null),
+  ('av.pro.gilded', 'avatar', 'epic', 'avatar', null, 'classic', true, null),
+  ('av.founder.quill', 'avatar', 'epic', 'avatar', null, 'classic', true, null),
+  ('av.founder.vault', 'avatar', 'epic', 'avatar', null, 'classic', true, null),
+  ('av.founder.seal', 'avatar', 'legendary', 'avatar', null, 'classic', true, null),
+  ('av.key', 'avatar', 'common', 'retired', null, 'classic', true, null),
+  ('av.paw', 'avatar', 'common', 'retired', null, 'classic', true, null),
+  ('av.tortoise', 'avatar', 'common', 'retired', null, 'classic', true, null),
+  ('av.summit', 'avatar', 'common', 'retired', null, 'classic', true, null),
+  ('av.sailboat', 'avatar', 'common', 'retired', null, 'classic', true, null),
+  ('av.workshop', 'avatar', 'common', 'retired', null, 'classic', true, null),
+  ('av.jet', 'avatar', 'common', 'retired', null, 'classic', true, null),
+  ('av.toast', 'avatar', 'common', 'retired', null, 'classic', true, null),
+  ('av.diamond', 'avatar', 'common', 'retired', null, 'classic', true, null),
+  ('av.goldstar', 'avatar', 'common', 'retired', null, 'classic', true, null),
+  ('av.sleight', 'avatar', 'common', 'retired', null, 'classic', true, null),
+  ('outfit.s1.pennant', 'outfit', 'common', 'season', null, 'classic', true, null),
+  ('backdrop.ledger', 'backdrop', 'common', 'season', null, 'founder', false, 'profile'),
+  ('outfit.s1.cash', 'outfit', 'rare', 'season', null, 'founder', true, null),
+  ('outfit.s1.brass', 'outfit', 'common', 'season', null, 'founder', true, null),
+  ('outfit.s1.dusk', 'outfit', 'epic', 'season', null, 'founder', true, null),
+  ('backdrop.sand', 'backdrop', 'common', 'season', null, 'founder', false, 'profile'),
+  ('outfit.s1.finisher', 'outfit', 'epic', 'season', null, 'founder', true, null),
+  ('outfit.s1.moss', 'outfit', 'rare', 'season', null, 'founder', true, null),
+  ('outfit.s1.walnut', 'outfit', 'common', 'season', null, 'founder', true, null),
+  ('advisor.patience', 'advisorLine', 'common', 'season', null, 'founder', false, null),
+  ('backdrop.dawn', 'backdrop', 'common', 'season', null, 'founder', false, 'profile'),
+  ('outfit.s1.plus', 'outfit', 'rare', 'season', null, 'founder', true, null),
+  ('trade.engraved', 'tradePlate', 'common', 'season', null, 'founder', false, null),
+  ('outfit.s1.rose', 'outfit', 'rare', 'season', null, 'founder', true, null),
+  ('flair.crest', 'richListFlair', 'common', 'season', null, 'founder', false, null),
+  ('advisor.horizon', 'advisorLine', 'common', 'season', null, 'founder', false, null),
+  ('slot.extra', 'saveSlot', 'common', 'season', null, 'founder', false, null),
+  ('backdrop.harbour', 'backdrop', 'common', 'season', null, 'founder', false, 'profile'),
+  ('backdrop.marble', 'backdrop', 'common', 'season', null, 'founder', false, 'profile'),
+  ('outfit.s1.ocean', 'outfit', 'epic', 'season', null, 'founder', true, null),
+  ('trade.gilded', 'tradePlate', 'common', 'season', null, 'founder', false, null),
+  ('outfit.s1.crown', 'outfit', 'legendary', 'season', null, 'founder', true, null),
+  ('outfit.s1.ledgergreen', 'outfit', 'rare', 'season', null, 'founder', true, null),
+  ('backdrop.s1.countinghouse', 'backdrop', 'rare', 'season', null, 'founder', false, 'company'),
+  ('outfit.s1.foundry', 'outfit', 'rare', 'season', null, 'founder', true, null),
+  ('flair.s1.brassseal', 'richListFlair', 'rare', 'season', null, 'founder', false, null),
+  ('outfit.s1.midnight', 'outfit', 'epic', 'season', null, 'founder', true, null),
+  ('backdrop.s1.ledgervault', 'backdrop', 'rare', 'season', null, 'founder', false, 'company'),
+  ('outfit.s1.brassbtn', 'outfit', 'rare', 'season', null, 'founder', true, null),
+  ('flair.s1.founderstar', 'richListFlair', 'epic', 'season', null, 'founder', false, null),
+  ('outfit.s1.inkgold', 'outfit', 'epic', 'season', null, 'founder', true, null),
+  ('backdrop.s1.foundershall', 'backdrop', 'epic', 'season', null, 'founder', false, 'company'),
+  ('outfit.s1.chairman', 'outfit', 'epic', 'season', null, 'founder', true, null),
+  ('flair.s1.inkcrest', 'richListFlair', 'legendary', 'season', null, 'founder', false, null),
+  ('outfit.s1.regalia', 'outfit', 'legendary', 'season', null, 'founder', true, null),
+  ('outfit.s1.clerkvest', 'outfit', 'common', 'season', null, 'founder', true, null),
+  ('outfit.s1.dayone', 'outfit', 'rare', 'season', null, 'founder', true, null),
+  ('backdrop.s1.quietoffice', 'backdrop', 'common', 'season', null, 'founder', false, 'company'),
+  ('outfit.s1.laurelcoat', 'outfit', 'epic', 'season', null, 'founder', true, null),
+  ('outfit.s2.sprout', 'outfit', 'common', 'season', null, 'spring', false, null),
+  ('advisor.s2.spring', 'advisorLine', 'common', 'season', null, 'spring', false, null),
+  ('backdrop.orchard', 'backdrop', 'rare', 'season', null, 'spring', false, 'profile'),
+  ('outfit.s2.fairday', 'outfit', 'epic', 'season', null, 'spring', false, null),
+  ('outfit.s2.mint', 'outfit', 'rare', 'season', null, 'spring', false, null),
+  ('outfit.s2.egg', 'outfit', 'rare', 'season', null, 'spring', false, null),
+  ('advisor.s2.market', 'advisorLine', 'common', 'season', null, 'spring', false, null),
+  ('backdrop.pastel', 'backdrop', 'rare', 'season', null, 'spring', false, 'profile'),
+  ('outfit.s2.plus', 'outfit', 'rare', 'season', null, 'spring', false, null),
+  ('trade.market', 'tradePlate', 'rare', 'season', null, 'spring', false, null),
+  ('outfit.s2.lilac', 'outfit', 'rare', 'season', null, 'spring', false, null),
+  ('flair.egg', 'richListFlair', 'epic', 'season', null, 'spring', false, null),
+  ('advisor.s2.patience', 'advisorLine', 'common', 'season', null, 'spring', false, null),
+  ('backdrop.dawn.s2', 'backdrop', 'epic', 'season', null, 'spring', false, 'profile'),
+  ('backdrop.marble.s2', 'backdrop', 'epic', 'season', null, 'spring', false, 'company'),
+  ('trade.gilded.s2', 'tradePlate', 'epic', 'season', null, 'spring', false, null),
+  ('outfit.s2.crown', 'outfit', 'legendary', 'season', null, 'spring', false, null),
+  ('outfit.s2.daffodil', 'outfit', 'rare', 'season', null, 'spring', false, null),
+  ('backdrop.s2.tulipfield', 'backdrop', 'rare', 'season', null, 'spring', false, 'profile'),
+  ('outfit.s2.tulip', 'outfit', 'rare', 'season', null, 'spring', false, null),
+  ('flair.s2.daisychain', 'richListFlair', 'rare', 'season', null, 'spring', false, null),
+  ('outfit.s2.blossombrocade', 'outfit', 'epic', 'season', null, 'spring', false, null),
+  ('backdrop.s2.greenhouse', 'backdrop', 'rare', 'season', null, 'spring', false, 'company'),
+  ('outfit.s2.harestitch', 'outfit', 'rare', 'season', null, 'spring', false, null),
+  ('flair.s2.petals', 'richListFlair', 'epic', 'season', null, 'spring', false, null),
+  ('outfit.s2.marketlinen', 'outfit', 'epic', 'season', null, 'spring', false, null),
+  ('backdrop.s2.blossomlane', 'backdrop', 'epic', 'season', null, 'spring', false, 'company'),
+  ('outfit.s2.orchardgala', 'outfit', 'epic', 'season', null, 'spring', false, null),
+  ('flair.s2.goldegg', 'richListFlair', 'legendary', 'season', null, 'spring', false, null),
+  ('outfit.s2.mantle', 'outfit', 'legendary', 'season', null, 'spring', false, null),
+  ('outfit.s2.greenhousesmock', 'outfit', 'common', 'season', null, 'spring', false, null),
+  ('outfit.s2.meadowknit', 'outfit', 'rare', 'season', null, 'spring', false, null),
+  ('backdrop.s2.meadow', 'backdrop', 'common', 'season', null, 'spring', false, 'profile'),
+  ('outfit.s2.springfinish', 'outfit', 'epic', 'season', null, 'spring', false, null),
+  ('outfit.s3.deckpolo', 'outfit', 'common', 'season', null, 'riviera', false, null),
+  ('backdrop.s3.promenade', 'backdrop', 'common', 'season', null, 'riviera', false, 'company'),
+  ('outfit.s3.terraceshirt', 'outfit', 'common', 'season', null, 'riviera', false, null),
+  ('backdrop.s3.marinamorning', 'backdrop', 'rare', 'season', null, 'riviera', false, 'profile'),
+  ('outfit.s3.finisher', 'outfit', 'epic', 'season', null, 'riviera', false, null),
+  ('outfit.s3.azurelinen', 'outfit', 'rare', 'season', null, 'riviera', false, null),
+  ('outfit.s3.sailorstripe', 'outfit', 'common', 'season', null, 'riviera', false, null),
+  ('backdrop.s3.azurebay', 'backdrop', 'rare', 'season', null, 'riviera', false, 'profile'),
+  ('outfit.s3.coralblazer', 'outfit', 'rare', 'season', null, 'riviera', false, null),
+  ('flair.s3.seashell', 'richListFlair', 'rare', 'season', null, 'riviera', false, null),
+  ('outfit.s3.harbourwind', 'outfit', 'common', 'season', null, 'riviera', false, null),
+  ('outfit.s3.sunsetsilk', 'outfit', 'rare', 'season', null, 'riviera', false, null),
+  ('outfit.s3.regatta', 'outfit', 'rare', 'season', null, 'riviera', false, null),
+  ('backdrop.s3.cabanabeach', 'backdrop', 'common', 'season', null, 'riviera', false, 'profile'),
+  ('flair.s3.sunglint', 'richListFlair', 'epic', 'season', null, 'riviera', false, null),
+  ('outfit.s3.marinaevening', 'outfit', 'epic', 'season', null, 'riviera', false, null),
+  ('flair.s3.anchor', 'richListFlair', 'rare', 'season', null, 'riviera', false, null),
+  ('backdrop.s3.yachtsunset', 'backdrop', 'epic', 'season', null, 'riviera', false, 'profile'),
+  ('outfit.s3.terracotta', 'outfit', 'rare', 'season', null, 'riviera', false, null),
+  ('backdrop.s3.casinoterrace', 'backdrop', 'rare', 'season', null, 'riviera', false, 'company'),
+  ('outfit.s3.yachtclub', 'outfit', 'rare', 'season', null, 'riviera', false, null),
+  ('outfit.s3.casinotux', 'outfit', 'epic', 'season', null, 'riviera', false, null),
+  ('flair.s3.champagne', 'richListFlair', 'epic', 'season', null, 'riviera', false, null),
+  ('outfit.s3.crown', 'outfit', 'legendary', 'season', null, 'riviera', false, null),
+  ('outfit.s3.seersucker', 'outfit', 'rare', 'season', null, 'riviera', false, null),
+  ('backdrop.s3.lemongrove', 'backdrop', 'rare', 'season', null, 'riviera', false, 'profile'),
+  ('outfit.s3.cabana', 'outfit', 'rare', 'season', null, 'riviera', false, null),
+  ('flair.s3.goldwave', 'richListFlair', 'rare', 'season', null, 'riviera', false, null),
+  ('outfit.s3.cannes', 'outfit', 'epic', 'season', null, 'riviera', false, null),
+  ('backdrop.s3.hillvilla', 'backdrop', 'rare', 'season', null, 'riviera', false, 'company'),
+  ('outfit.s3.dunekaftan', 'outfit', 'rare', 'season', null, 'riviera', false, null),
+  ('flair.s3.beam', 'richListFlair', 'epic', 'season', null, 'riviera', false, null),
+  ('outfit.s3.sapphire', 'outfit', 'epic', 'season', null, 'riviera', false, null),
+  ('backdrop.s3.hotelpool', 'backdrop', 'epic', 'season', null, 'riviera', false, 'company'),
+  ('outfit.s3.whitetux', 'outfit', 'epic', 'season', null, 'riviera', false, null),
+  ('flair.s3.neonpalm', 'richListFlair', 'legendary', 'season', null, 'riviera', false, null),
+  ('outfit.s3.sunsetrobe', 'outfit', 'legendary', 'season', null, 'riviera', false, null),
+  ('outfit.s3.boattee', 'outfit', 'common', 'season', null, 'riviera', false, null),
+  ('outfit.s3.resortshirt', 'outfit', 'rare', 'season', null, 'riviera', false, null),
+  ('backdrop.s3.palmboulevard', 'backdrop', 'common', 'season', null, 'riviera', false, 'company'),
+  ('outfit.s3.seasoncoat', 'outfit', 'epic', 'season', null, 'riviera', false, null);
+
+insert into private.store_event_sets (pos, id, title, art) values
+  (0, 'neon', 'Neon Nights', 'box.event.neon'),
+  (1, 'harvest', 'Harvest Market', 'box.event.harvest'),
+  (2, 'heist', 'Grand Heist', 'box.event.heist'),
+  (3, 'winter', 'Winter Gala', 'box.event.winter'),
+  (4, 'newyear', 'New Year Countdown', 'box.event.newyear'),
+  (5, 'alpine', 'Alpine Lodge', 'box.event.alpine'),
+  (6, 'lunar', 'Lunar Dragon', 'box.event.lunar'),
+  (7, 'hearts', 'Hearts and Roses', 'box.event.hearts'),
+  (8, 'space', 'Space Race', 'box.event.space'),
+  (9, 'carnival', 'Carnival', 'box.event.carnival'),
+  (10, 'jungle', 'Jungle Expedition', 'box.event.jungle'),
+  (11, 'garden', 'Royal Garden', 'box.event.garden');
+
+insert into private.store_event_boxes (id, set_id, tier, kind) values
+  ('ev.neon.basic', 'neon', 'basic', 'eventBasic'),
+  ('ev.neon.premium', 'neon', 'premium', 'eventPremium'),
+  ('ev.neon.elite', 'neon', 'elite', 'eventElite'),
+  ('ev.harvest.basic', 'harvest', 'basic', 'eventBasic'),
+  ('ev.harvest.premium', 'harvest', 'premium', 'eventPremium'),
+  ('ev.harvest.elite', 'harvest', 'elite', 'eventElite'),
+  ('ev.heist.basic', 'heist', 'basic', 'eventBasic'),
+  ('ev.heist.premium', 'heist', 'premium', 'eventPremium'),
+  ('ev.heist.elite', 'heist', 'elite', 'eventElite'),
+  ('ev.winter.basic', 'winter', 'basic', 'eventBasic'),
+  ('ev.winter.premium', 'winter', 'premium', 'eventPremium'),
+  ('ev.winter.elite', 'winter', 'elite', 'eventElite'),
+  ('ev.newyear.basic', 'newyear', 'basic', 'eventBasic'),
+  ('ev.newyear.premium', 'newyear', 'premium', 'eventPremium'),
+  ('ev.newyear.elite', 'newyear', 'elite', 'eventElite'),
+  ('ev.alpine.basic', 'alpine', 'basic', 'eventBasic'),
+  ('ev.alpine.premium', 'alpine', 'premium', 'eventPremium'),
+  ('ev.alpine.elite', 'alpine', 'elite', 'eventElite'),
+  ('ev.lunar.basic', 'lunar', 'basic', 'eventBasic'),
+  ('ev.lunar.premium', 'lunar', 'premium', 'eventPremium'),
+  ('ev.lunar.elite', 'lunar', 'elite', 'eventElite'),
+  ('ev.hearts.basic', 'hearts', 'basic', 'eventBasic'),
+  ('ev.hearts.premium', 'hearts', 'premium', 'eventPremium'),
+  ('ev.hearts.elite', 'hearts', 'elite', 'eventElite'),
+  ('ev.space.basic', 'space', 'basic', 'eventBasic'),
+  ('ev.space.premium', 'space', 'premium', 'eventPremium'),
+  ('ev.space.elite', 'space', 'elite', 'eventElite'),
+  ('ev.carnival.basic', 'carnival', 'basic', 'eventBasic'),
+  ('ev.carnival.premium', 'carnival', 'premium', 'eventPremium'),
+  ('ev.carnival.elite', 'carnival', 'elite', 'eventElite'),
+  ('ev.jungle.basic', 'jungle', 'basic', 'eventBasic'),
+  ('ev.jungle.premium', 'jungle', 'premium', 'eventPremium'),
+  ('ev.jungle.elite', 'jungle', 'elite', 'eventElite'),
+  ('ev.garden.basic', 'garden', 'basic', 'eventBasic'),
+  ('ev.garden.premium', 'garden', 'premium', 'eventPremium'),
+  ('ev.garden.elite', 'garden', 'elite', 'eventElite');
+
+insert into private.store_event_items (box_id, item_id, rarity) values
+  ('ev.neon.basic', 'outfit.ev.neon.pixelbomber', 'epic'),
+  ('ev.neon.basic', 'outfit.ev.neon.chromesunsetjacket', 'epic'),
+  ('ev.neon.basic', 'backdrop.ev.neon.lasergrid', 'epic'),
+  ('ev.neon.basic', 'outfit.ev.neon.racingleathers', 'epic'),
+  ('ev.neon.premium', 'outfit.ev.neon.pixelbomber', 'epic'),
+  ('ev.neon.premium', 'backdrop.ev.neon.arcadehall', 'epic'),
+  ('ev.neon.premium', 'outfit.ev.neon.chromesunsetjacket', 'epic'),
+  ('ev.neon.premium', 'flair.ev.neon.cassettestar', 'epic'),
+  ('ev.neon.premium', 'backdrop.ev.neon.lasergrid', 'epic'),
+  ('ev.neon.premium', 'flair.ev.neon.prismspark', 'epic'),
+  ('ev.neon.premium', 'outfit.ev.neon.racingleathers', 'epic'),
+  ('ev.neon.premium', 'backdrop.ev.neon.tunergarage', 'epic'),
+  ('ev.neon.premium', 'outfit.ev.neon.highscoresuit', 'legendary'),
+  ('ev.neon.premium', 'backdrop.ev.neon.retrowavegrid', 'legendary'),
+  ('ev.neon.premium', 'outfit.ev.neon.lasertux', 'legendary'),
+  ('ev.neon.elite', 'outfit.ev.neon.pixelbomber', 'epic'),
+  ('ev.neon.elite', 'backdrop.ev.neon.arcadehall', 'epic'),
+  ('ev.neon.elite', 'outfit.ev.neon.chromesunsetjacket', 'epic'),
+  ('ev.neon.elite', 'flair.ev.neon.cassettestar', 'epic'),
+  ('ev.neon.elite', 'backdrop.ev.neon.lasergrid', 'epic'),
+  ('ev.neon.elite', 'flair.ev.neon.prismspark', 'epic'),
+  ('ev.neon.elite', 'outfit.ev.neon.racingleathers', 'epic'),
+  ('ev.neon.elite', 'backdrop.ev.neon.tunergarage', 'epic'),
+  ('ev.neon.elite', 'outfit.ev.neon.glowstickvest', 'epic'),
+  ('ev.neon.elite', 'flair.ev.neon.basswave', 'epic'),
+  ('ev.neon.elite', 'backdrop.ev.neon.hololobby', 'epic'),
+  ('ev.neon.elite', 'outfit.ev.neon.datastreamshirt', 'epic'),
+  ('ev.neon.elite', 'outfit.ev.neon.highscoresuit', 'legendary'),
+  ('ev.neon.elite', 'backdrop.ev.neon.retrowavegrid', 'legendary'),
+  ('ev.neon.elite', 'outfit.ev.neon.lasertux', 'legendary'),
+  ('ev.neon.elite', 'flair.ev.neon.exhaustflare', 'legendary'),
+  ('ev.neon.elite', 'outfit.ev.neon.djheadlinercoat', 'legendary'),
+  ('ev.neon.elite', 'backdrop.ev.neon.hologramskyline', 'legendary'),
+  ('ev.harvest.basic', 'outfit.ev.harvest.applepickerssmock', 'epic'),
+  ('ev.harvest.basic', 'outfit.ev.harvest.ciderhousewaistcoat', 'epic'),
+  ('ev.harvest.basic', 'backdrop.ev.harvest.pumpkinpatch', 'epic'),
+  ('ev.harvest.basic', 'outfit.ev.harvest.millersjacket', 'epic'),
+  ('ev.harvest.premium', 'outfit.ev.harvest.applepickerssmock', 'epic'),
+  ('ev.harvest.premium', 'backdrop.ev.harvest.orcharddusk', 'epic'),
+  ('ev.harvest.premium', 'outfit.ev.harvest.ciderhousewaistcoat', 'epic'),
+  ('ev.harvest.premium', 'flair.ev.harvest.goldencider', 'epic'),
+  ('ev.harvest.premium', 'backdrop.ev.harvest.pumpkinpatch', 'epic'),
+  ('ev.harvest.premium', 'flair.ev.harvest.lanterngourd', 'epic'),
+  ('ev.harvest.premium', 'outfit.ev.harvest.millersjacket', 'epic'),
+  ('ev.harvest.premium', 'backdrop.ev.harvest.goldenfields', 'epic'),
+  ('ev.harvest.premium', 'outfit.ev.harvest.harvestkingcoat', 'legendary'),
+  ('ev.harvest.premium', 'backdrop.ev.harvest.cidercellar', 'legendary'),
+  ('ev.harvest.premium', 'outfit.ev.harvest.pumpkinvelvetsuit', 'legendary'),
+  ('ev.harvest.elite', 'outfit.ev.harvest.applepickerssmock', 'epic'),
+  ('ev.harvest.elite', 'backdrop.ev.harvest.orcharddusk', 'epic'),
+  ('ev.harvest.elite', 'outfit.ev.harvest.ciderhousewaistcoat', 'epic'),
+  ('ev.harvest.elite', 'flair.ev.harvest.goldencider', 'epic'),
+  ('ev.harvest.elite', 'backdrop.ev.harvest.pumpkinpatch', 'epic'),
+  ('ev.harvest.elite', 'flair.ev.harvest.lanterngourd', 'epic'),
+  ('ev.harvest.elite', 'outfit.ev.harvest.millersjacket', 'epic'),
+  ('ev.harvest.elite', 'backdrop.ev.harvest.goldenfields', 'epic'),
+  ('ev.harvest.elite', 'outfit.ev.harvest.mapleflannel', 'epic'),
+  ('ev.harvest.elite', 'flair.ev.harvest.fallingleaf', 'epic'),
+  ('ev.harvest.elite', 'backdrop.ev.harvest.farmersmarket', 'epic'),
+  ('ev.harvest.elite', 'outfit.ev.harvest.stallholdersapron', 'epic'),
+  ('ev.harvest.elite', 'outfit.ev.harvest.harvestkingcoat', 'legendary'),
+  ('ev.harvest.elite', 'backdrop.ev.harvest.cidercellar', 'legendary'),
+  ('ev.harvest.elite', 'outfit.ev.harvest.pumpkinvelvetsuit', 'legendary'),
+  ('ev.harvest.elite', 'flair.ev.harvest.sheafcrest', 'legendary'),
+  ('ev.harvest.elite', 'outfit.ev.harvest.maplegroverobe', 'legendary'),
+  ('ev.harvest.elite', 'backdrop.ev.harvest.harvestmoonsquare', 'legendary'),
+  ('ev.heist.basic', 'outfit.ev.heist.getawayjacket', 'epic'),
+  ('ev.heist.basic', 'outfit.ev.heist.safecrackersvest', 'epic'),
+  ('ev.heist.basic', 'backdrop.ev.heist.diamondshowroom', 'epic'),
+  ('ev.heist.basic', 'outfit.ev.heist.plannersturtleneck', 'epic'),
+  ('ev.heist.premium', 'outfit.ev.heist.getawayjacket', 'epic'),
+  ('ev.heist.premium', 'backdrop.ev.heist.tunnelescape', 'epic'),
+  ('ev.heist.premium', 'outfit.ev.heist.safecrackersvest', 'epic'),
+  ('ev.heist.premium', 'flair.ev.heist.dialtumbler', 'epic'),
+  ('ev.heist.premium', 'backdrop.ev.heist.diamondshowroom', 'epic'),
+  ('ev.heist.premium', 'flair.ev.heist.cutdiamond', 'epic'),
+  ('ev.heist.premium', 'outfit.ev.heist.plannersturtleneck', 'epic'),
+  ('ev.heist.premium', 'backdrop.ev.heist.blueprintroom', 'epic'),
+  ('ev.heist.premium', 'outfit.ev.heist.mastermindcoat', 'legendary'),
+  ('ev.heist.premium', 'backdrop.ev.heist.velvetvault', 'legendary'),
+  ('ev.heist.premium', 'outfit.ev.heist.diamondheisttux', 'legendary'),
+  ('ev.heist.elite', 'outfit.ev.heist.getawayjacket', 'epic'),
+  ('ev.heist.elite', 'backdrop.ev.heist.tunnelescape', 'epic'),
+  ('ev.heist.elite', 'outfit.ev.heist.safecrackersvest', 'epic'),
+  ('ev.heist.elite', 'flair.ev.heist.dialtumbler', 'epic'),
+  ('ev.heist.elite', 'backdrop.ev.heist.diamondshowroom', 'epic'),
+  ('ev.heist.elite', 'flair.ev.heist.cutdiamond', 'epic'),
+  ('ev.heist.elite', 'outfit.ev.heist.plannersturtleneck', 'epic'),
+  ('ev.heist.elite', 'backdrop.ev.heist.blueprintroom', 'epic'),
+  ('ev.heist.elite', 'outfit.ev.heist.nightshiftguardcoat', 'epic'),
+  ('ev.heist.elite', 'flair.ev.heist.lasertripwire', 'epic'),
+  ('ev.heist.elite', 'backdrop.ev.heist.casinofloor', 'epic'),
+  ('ev.heist.elite', 'outfit.ev.heist.dealerswaistcoat', 'epic'),
+  ('ev.heist.elite', 'outfit.ev.heist.mastermindcoat', 'legendary'),
+  ('ev.heist.elite', 'backdrop.ev.heist.velvetvault', 'legendary'),
+  ('ev.heist.elite', 'outfit.ev.heist.diamondheisttux', 'legendary'),
+  ('ev.heist.elite', 'flair.ev.heist.masterkey', 'legendary'),
+  ('ev.heist.elite', 'outfit.ev.heist.vaultkingssuit', 'legendary'),
+  ('ev.heist.elite', 'backdrop.ev.heist.highrollerlounge', 'legendary'),
+  ('ev.winter.basic', 'outfit.ev.winter.snowflakeknit', 'epic'),
+  ('ev.winter.basic', 'outfit.ev.winter.icebluetailcoat', 'epic'),
+  ('ev.winter.basic', 'backdrop.ev.winter.gingerbreadstreet', 'epic'),
+  ('ev.winter.basic', 'outfit.ev.winter.sleighdriverscoat', 'epic'),
+  ('ev.winter.premium', 'outfit.ev.winter.snowflakeknit', 'epic'),
+  ('ev.winter.premium', 'backdrop.ev.winter.snowglobevillage', 'epic'),
+  ('ev.winter.premium', 'outfit.ev.winter.icebluetailcoat', 'epic'),
+  ('ev.winter.premium', 'flair.ev.winter.icecrystal', 'epic'),
+  ('ev.winter.premium', 'backdrop.ev.winter.gingerbreadstreet', 'epic'),
+  ('ev.winter.premium', 'flair.ev.winter.candycane', 'epic'),
+  ('ev.winter.premium', 'outfit.ev.winter.sleighdriverscoat', 'epic'),
+  ('ev.winter.premium', 'backdrop.ev.winter.northernpines', 'epic'),
+  ('ev.winter.premium', 'outfit.ev.winter.frostcrowncape', 'legendary'),
+  ('ev.winter.premium', 'backdrop.ev.winter.icepalacehall', 'legendary'),
+  ('ev.winter.premium', 'outfit.ev.winter.gingerbreadchefscoat', 'legendary'),
+  ('ev.winter.elite', 'outfit.ev.winter.snowflakeknit', 'epic'),
+  ('ev.winter.elite', 'backdrop.ev.winter.snowglobevillage', 'epic'),
+  ('ev.winter.elite', 'outfit.ev.winter.icebluetailcoat', 'epic'),
+  ('ev.winter.elite', 'flair.ev.winter.icecrystal', 'epic'),
+  ('ev.winter.elite', 'backdrop.ev.winter.gingerbreadstreet', 'epic'),
+  ('ev.winter.elite', 'flair.ev.winter.candycane', 'epic'),
+  ('ev.winter.elite', 'outfit.ev.winter.sleighdriverscoat', 'epic'),
+  ('ev.winter.elite', 'backdrop.ev.winter.northernpines', 'epic'),
+  ('ev.winter.elite', 'outfit.ev.winter.frostedvelvet', 'epic'),
+  ('ev.winter.elite', 'flair.ev.winter.snowqueenstar', 'epic'),
+  ('ev.winter.elite', 'backdrop.ev.winter.firesidelodge', 'epic'),
+  ('ev.winter.elite', 'outfit.ev.winter.cosycardigan', 'epic'),
+  ('ev.winter.elite', 'outfit.ev.winter.frostcrowncape', 'legendary'),
+  ('ev.winter.elite', 'backdrop.ev.winter.icepalacehall', 'legendary'),
+  ('ev.winter.elite', 'outfit.ev.winter.gingerbreadchefscoat', 'legendary'),
+  ('ev.winter.elite', 'flair.ev.winter.silverbells', 'legendary'),
+  ('ev.winter.elite', 'outfit.ev.winter.wintermonarchrobe', 'legendary'),
+  ('ev.winter.elite', 'backdrop.ev.winter.galaballroom', 'legendary'),
+  ('ev.newyear.basic', 'outfit.ev.newyear.sparklersuit', 'epic'),
+  ('ev.newyear.basic', 'outfit.ev.newyear.champagnejacket', 'epic'),
+  ('ev.newyear.basic', 'backdrop.ev.newyear.clocktower', 'epic'),
+  ('ev.newyear.basic', 'outfit.ev.newyear.confettiblazer', 'epic'),
+  ('ev.newyear.premium', 'outfit.ev.newyear.sparklersuit', 'epic'),
+  ('ev.newyear.premium', 'backdrop.ev.newyear.harbourfireworks', 'epic'),
+  ('ev.newyear.premium', 'outfit.ev.newyear.champagnejacket', 'epic'),
+  ('ev.newyear.premium', 'flair.ev.newyear.bubbles', 'epic'),
+  ('ev.newyear.premium', 'backdrop.ev.newyear.clocktower', 'epic'),
+  ('ev.newyear.premium', 'flair.ev.newyear.countdowndial', 'epic'),
+  ('ev.newyear.premium', 'outfit.ev.newyear.confettiblazer', 'epic'),
+  ('ev.newyear.premium', 'backdrop.ev.newyear.partystreet', 'epic'),
+  ('ev.newyear.premium', 'outfit.ev.newyear.grandfinalecoat', 'legendary'),
+  ('ev.newyear.premium', 'backdrop.ev.newyear.champagnetower', 'legendary'),
+  ('ev.newyear.premium', 'outfit.ev.newyear.midnighttux', 'legendary'),
+  ('ev.newyear.elite', 'outfit.ev.newyear.sparklersuit', 'epic'),
+  ('ev.newyear.elite', 'backdrop.ev.newyear.harbourfireworks', 'epic'),
+  ('ev.newyear.elite', 'outfit.ev.newyear.champagnejacket', 'epic'),
+  ('ev.newyear.elite', 'flair.ev.newyear.bubbles', 'epic'),
+  ('ev.newyear.elite', 'backdrop.ev.newyear.clocktower', 'epic'),
+  ('ev.newyear.elite', 'flair.ev.newyear.countdowndial', 'epic'),
+  ('ev.newyear.elite', 'outfit.ev.newyear.confettiblazer', 'epic'),
+  ('ev.newyear.elite', 'backdrop.ev.newyear.partystreet', 'epic'),
+  ('ev.newyear.elite', 'outfit.ev.newyear.ballroomwaistcoat', 'epic'),
+  ('ev.newyear.elite', 'flair.ev.newyear.partypopper', 'epic'),
+  ('ev.newyear.elite', 'backdrop.ev.newyear.rooftopcountdown', 'epic'),
+  ('ev.newyear.elite', 'outfit.ev.newyear.freshstartshirt', 'epic'),
+  ('ev.newyear.elite', 'outfit.ev.newyear.grandfinalecoat', 'legendary'),
+  ('ev.newyear.elite', 'backdrop.ev.newyear.champagnetower', 'legendary'),
+  ('ev.newyear.elite', 'outfit.ev.newyear.midnighttux', 'legendary'),
+  ('ev.newyear.elite', 'flair.ev.newyear.confettistorm', 'legendary'),
+  ('ev.newyear.elite', 'outfit.ev.newyear.yearoneregalia', 'legendary'),
+  ('ev.newyear.elite', 'backdrop.ev.newyear.goldennewdawn', 'legendary'),
+  ('ev.alpine.basic', 'outfit.ev.alpine.retroskisuit', 'epic'),
+  ('ev.alpine.basic', 'outfit.ev.alpine.chaletknit', 'epic'),
+  ('ev.alpine.basic', 'backdrop.ev.alpine.summitridge', 'epic'),
+  ('ev.alpine.basic', 'outfit.ev.alpine.cablecarjacket', 'epic'),
+  ('ev.alpine.premium', 'outfit.ev.alpine.retroskisuit', 'epic'),
+  ('ev.alpine.premium', 'backdrop.ev.alpine.powderslope', 'epic'),
+  ('ev.alpine.premium', 'outfit.ev.alpine.chaletknit', 'epic'),
+  ('ev.alpine.premium', 'flair.ev.alpine.edelweiss', 'epic'),
+  ('ev.alpine.premium', 'backdrop.ev.alpine.summitridge', 'epic'),
+  ('ev.alpine.premium', 'flair.ev.alpine.summitflag', 'epic'),
+  ('ev.alpine.premium', 'outfit.ev.alpine.cablecarjacket', 'epic'),
+  ('ev.alpine.premium', 'backdrop.ev.alpine.cablecarvalley', 'epic'),
+  ('ev.alpine.premium', 'outfit.ev.alpine.championsskijacket', 'legendary'),
+  ('ev.alpine.premium', 'backdrop.ev.alpine.chaletterrace', 'legendary'),
+  ('ev.alpine.premium', 'outfit.ev.alpine.mountaineersparka', 'legendary'),
+  ('ev.alpine.elite', 'outfit.ev.alpine.retroskisuit', 'epic'),
+  ('ev.alpine.elite', 'backdrop.ev.alpine.powderslope', 'epic'),
+  ('ev.alpine.elite', 'outfit.ev.alpine.chaletknit', 'epic'),
+  ('ev.alpine.elite', 'flair.ev.alpine.edelweiss', 'epic'),
+  ('ev.alpine.elite', 'backdrop.ev.alpine.summitridge', 'epic'),
+  ('ev.alpine.elite', 'flair.ev.alpine.summitflag', 'epic'),
+  ('ev.alpine.elite', 'outfit.ev.alpine.cablecarjacket', 'epic'),
+  ('ev.alpine.elite', 'backdrop.ev.alpine.cablecarvalley', 'epic'),
+  ('ev.alpine.elite', 'outfit.ev.alpine.sparobe', 'epic'),
+  ('ev.alpine.elite', 'flair.ev.alpine.steamswirl', 'epic'),
+  ('ev.alpine.elite', 'backdrop.ev.alpine.glaciercave', 'epic'),
+  ('ev.alpine.elite', 'outfit.ev.alpine.mountainguideshell', 'epic'),
+  ('ev.alpine.elite', 'outfit.ev.alpine.championsskijacket', 'legendary'),
+  ('ev.alpine.elite', 'backdrop.ev.alpine.chaletterrace', 'legendary'),
+  ('ev.alpine.elite', 'outfit.ev.alpine.mountaineersparka', 'legendary'),
+  ('ev.alpine.elite', 'flair.ev.alpine.gondolastar', 'legendary'),
+  ('ev.alpine.elite', 'outfit.ev.alpine.alpinespacoat', 'legendary'),
+  ('ev.alpine.elite', 'backdrop.ev.alpine.aurorapeaks', 'legendary'),
+  ('ev.lunar.basic', 'outfit.ev.lunar.lanternsilkjacket', 'epic'),
+  ('ev.lunar.basic', 'outfit.ev.lunar.jadebuttontunic', 'epic'),
+  ('ev.lunar.basic', 'backdrop.ev.lunar.luckyredcourtyard', 'epic'),
+  ('ev.lunar.basic', 'outfit.ev.lunar.scalepatterncoat', 'epic'),
+  ('ev.lunar.premium', 'outfit.ev.lunar.lanternsilkjacket', 'epic'),
+  ('ev.lunar.premium', 'backdrop.ev.lunar.lanternstreet', 'epic'),
+  ('ev.lunar.premium', 'outfit.ev.lunar.jadebuttontunic', 'epic'),
+  ('ev.lunar.premium', 'flair.ev.lunar.jadedisc', 'epic'),
+  ('ev.lunar.premium', 'backdrop.ev.lunar.luckyredcourtyard', 'epic'),
+  ('ev.lunar.premium', 'flair.ev.lunar.luckyenvelope', 'epic'),
+  ('ev.lunar.premium', 'outfit.ev.lunar.scalepatterncoat', 'epic'),
+  ('ev.lunar.premium', 'backdrop.ev.lunar.pearlofthedragon', 'epic'),
+  ('ev.lunar.premium', 'outfit.ev.lunar.dragondancerobe', 'legendary'),
+  ('ev.lunar.premium', 'backdrop.ev.lunar.jadegarden', 'legendary'),
+  ('ev.lunar.premium', 'outfit.ev.lunar.fortunebrocade', 'legendary'),
+  ('ev.lunar.elite', 'outfit.ev.lunar.lanternsilkjacket', 'epic'),
+  ('ev.lunar.elite', 'backdrop.ev.lunar.lanternstreet', 'epic'),
+  ('ev.lunar.elite', 'outfit.ev.lunar.jadebuttontunic', 'epic'),
+  ('ev.lunar.elite', 'flair.ev.lunar.jadedisc', 'epic'),
+  ('ev.lunar.elite', 'backdrop.ev.lunar.luckyredcourtyard', 'epic'),
+  ('ev.lunar.elite', 'flair.ev.lunar.luckyenvelope', 'epic'),
+  ('ev.lunar.elite', 'outfit.ev.lunar.scalepatterncoat', 'epic'),
+  ('ev.lunar.elite', 'backdrop.ev.lunar.pearlofthedragon', 'epic'),
+  ('ev.lunar.elite', 'outfit.ev.lunar.teamastersrobe', 'epic'),
+  ('ev.lunar.elite', 'flair.ev.lunar.teasteam', 'epic'),
+  ('ev.lunar.elite', 'backdrop.ev.lunar.templegate', 'epic'),
+  ('ev.lunar.elite', 'outfit.ev.lunar.fortunesilkshirt', 'epic'),
+  ('ev.lunar.elite', 'outfit.ev.lunar.dragondancerobe', 'legendary'),
+  ('ev.lunar.elite', 'backdrop.ev.lunar.jadegarden', 'legendary'),
+  ('ev.lunar.elite', 'outfit.ev.lunar.fortunebrocade', 'legendary'),
+  ('ev.lunar.elite', 'flair.ev.lunar.goldendragonsuit', 'legendary'),
+  ('ev.lunar.elite', 'outfit.ev.lunar.teahousenight', 'legendary'),
+  ('ev.lunar.elite', 'backdrop.ev.lunar.dragonfestivalsky', 'legendary'),
+  ('ev.hearts.basic', 'outfit.ev.hearts.roseredblazer', 'epic'),
+  ('ev.hearts.basic', 'outfit.ev.hearts.letterwriterscardigan', 'epic'),
+  ('ev.hearts.basic', 'backdrop.ev.hearts.chocolateshop', 'epic'),
+  ('ev.hearts.basic', 'outfit.ev.hearts.cupidwingjacket', 'epic'),
+  ('ev.hearts.premium', 'outfit.ev.hearts.roseredblazer', 'epic'),
+  ('ev.hearts.premium', 'backdrop.ev.hearts.rosegardenarch', 'epic'),
+  ('ev.hearts.premium', 'outfit.ev.hearts.letterwriterscardigan', 'epic'),
+  ('ev.hearts.premium', 'flair.ev.hearts.sealedletter', 'epic'),
+  ('ev.hearts.premium', 'backdrop.ev.hearts.chocolateshop', 'epic'),
+  ('ev.hearts.premium', 'flair.ev.hearts.truffle', 'epic'),
+  ('ev.hearts.premium', 'outfit.ev.hearts.cupidwingjacket', 'epic'),
+  ('ev.hearts.premium', 'backdrop.ev.hearts.cupidsarrow', 'epic'),
+  ('ev.hearts.premium', 'outfit.ev.hearts.roseprincecoat', 'legendary'),
+  ('ev.hearts.premium', 'backdrop.ev.hearts.writingdesk', 'legendary'),
+  ('ev.hearts.premium', 'outfit.ev.hearts.chocolatierscoat', 'legendary'),
+  ('ev.hearts.elite', 'outfit.ev.hearts.roseredblazer', 'epic'),
+  ('ev.hearts.elite', 'backdrop.ev.hearts.rosegardenarch', 'epic'),
+  ('ev.hearts.elite', 'outfit.ev.hearts.letterwriterscardigan', 'epic'),
+  ('ev.hearts.elite', 'flair.ev.hearts.sealedletter', 'epic'),
+  ('ev.hearts.elite', 'backdrop.ev.hearts.chocolateshop', 'epic'),
+  ('ev.hearts.elite', 'flair.ev.hearts.truffle', 'epic'),
+  ('ev.hearts.elite', 'outfit.ev.hearts.cupidwingjacket', 'epic'),
+  ('ev.hearts.elite', 'backdrop.ev.hearts.cupidsarrow', 'epic'),
+  ('ev.hearts.elite', 'outfit.ev.hearts.candlelightvelvet', 'epic'),
+  ('ev.hearts.elite', 'flair.ev.hearts.candleflame', 'epic'),
+  ('ev.hearts.elite', 'backdrop.ev.hearts.parisbalcony', 'epic'),
+  ('ev.hearts.elite', 'outfit.ev.hearts.locketwaistcoat', 'epic'),
+  ('ev.hearts.elite', 'outfit.ev.hearts.roseprincecoat', 'legendary'),
+  ('ev.hearts.elite', 'backdrop.ev.hearts.writingdesk', 'legendary'),
+  ('ev.hearts.elite', 'outfit.ev.hearts.chocolatierscoat', 'legendary'),
+  ('ev.hearts.elite', 'flair.ev.hearts.cloudnine', 'legendary'),
+  ('ev.hearts.elite', 'outfit.ev.hearts.sweetheartgalasuit', 'legendary'),
+  ('ev.hearts.elite', 'backdrop.ev.hearts.starlitbridge', 'legendary'),
+  ('ev.space.basic', 'outfit.ev.space.flightjumpsuit', 'epic'),
+  ('ev.space.basic', 'outfit.ev.space.orbitbomber', 'epic'),
+  ('ev.space.basic', 'backdrop.ev.space.moonbase', 'epic'),
+  ('ev.space.basic', 'outfit.ev.space.roverengineerscoat', 'epic'),
+  ('ev.space.premium', 'outfit.ev.space.flightjumpsuit', 'epic'),
+  ('ev.space.premium', 'backdrop.ev.space.launchpad', 'epic'),
+  ('ev.space.premium', 'outfit.ev.space.orbitbomber', 'epic'),
+  ('ev.space.premium', 'flair.ev.space.ringedplanet', 'epic'),
+  ('ev.space.premium', 'backdrop.ev.space.moonbase', 'epic'),
+  ('ev.space.premium', 'flair.ev.space.moonrock', 'epic'),
+  ('ev.space.premium', 'outfit.ev.space.roverengineerscoat', 'epic'),
+  ('ev.space.premium', 'backdrop.ev.space.redplanetdunes', 'epic'),
+  ('ev.space.premium', 'outfit.ev.space.commandersspacesuit', 'legendary'),
+  ('ev.space.premium', 'backdrop.ev.space.earthrise', 'legendary'),
+  ('ev.space.premium', 'outfit.ev.space.lunarwalkersuit', 'legendary'),
+  ('ev.space.elite', 'outfit.ev.space.flightjumpsuit', 'epic'),
+  ('ev.space.elite', 'backdrop.ev.space.launchpad', 'epic'),
+  ('ev.space.elite', 'outfit.ev.space.orbitbomber', 'epic'),
+  ('ev.space.elite', 'flair.ev.space.ringedplanet', 'epic'),
+  ('ev.space.elite', 'backdrop.ev.space.moonbase', 'epic'),
+  ('ev.space.elite', 'flair.ev.space.moonrock', 'epic'),
+  ('ev.space.elite', 'outfit.ev.space.roverengineerscoat', 'epic'),
+  ('ev.space.elite', 'backdrop.ev.space.redplanetdunes', 'epic'),
+  ('ev.space.elite', 'outfit.ev.space.nebulasilkshirt', 'epic'),
+  ('ev.space.elite', 'flair.ev.space.shootingstar', 'epic'),
+  ('ev.space.elite', 'backdrop.ev.space.missioncontrol', 'epic'),
+  ('ev.space.elite', 'outfit.ev.space.flightdirectorvest', 'epic'),
+  ('ev.space.elite', 'outfit.ev.space.commandersspacesuit', 'legendary'),
+  ('ev.space.elite', 'backdrop.ev.space.earthrise', 'legendary'),
+  ('ev.space.elite', 'outfit.ev.space.lunarwalkersuit', 'legendary'),
+  ('ev.space.elite', 'flair.ev.space.satellite', 'legendary'),
+  ('ev.space.elite', 'outfit.ev.space.galaxycaptaincoat', 'legendary'),
+  ('ev.space.elite', 'backdrop.ev.space.deepspacewindow', 'legendary'),
+  ('ev.carnival.basic', 'outfit.ev.carnival.masqueradejacket', 'epic'),
+  ('ev.carnival.basic', 'outfit.ev.carnival.paradeshirt', 'epic'),
+  ('ev.carnival.basic', 'backdrop.ev.carnival.featherplaza', 'epic'),
+  ('ev.carnival.basic', 'outfit.ev.carnival.sambasequinjacket', 'epic'),
+  ('ev.carnival.premium', 'outfit.ev.carnival.masqueradejacket', 'epic'),
+  ('ev.carnival.premium', 'backdrop.ev.carnival.maskedballroom', 'epic'),
+  ('ev.carnival.premium', 'outfit.ev.carnival.paradeshirt', 'epic'),
+  ('ev.carnival.premium', 'flair.ev.carnival.paradedrum', 'epic'),
+  ('ev.carnival.premium', 'backdrop.ev.carnival.featherplaza', 'epic'),
+  ('ev.carnival.premium', 'flair.ev.carnival.peacockplume', 'epic'),
+  ('ev.carnival.premium', 'outfit.ev.carnival.sambasequinjacket', 'epic'),
+  ('ev.carnival.premium', 'backdrop.ev.carnival.beachparade', 'epic'),
+  ('ev.carnival.premium', 'outfit.ev.carnival.grandmasqueradecoat', 'legendary'),
+  ('ev.carnival.premium', 'backdrop.ev.carnival.paradeavenue', 'legendary'),
+  ('ev.carnival.premium', 'outfit.ev.carnival.plumedshowmansuit', 'legendary'),
+  ('ev.carnival.elite', 'outfit.ev.carnival.masqueradejacket', 'epic'),
+  ('ev.carnival.elite', 'backdrop.ev.carnival.maskedballroom', 'epic'),
+  ('ev.carnival.elite', 'outfit.ev.carnival.paradeshirt', 'epic'),
+  ('ev.carnival.elite', 'flair.ev.carnival.paradedrum', 'epic'),
+  ('ev.carnival.elite', 'backdrop.ev.carnival.featherplaza', 'epic'),
+  ('ev.carnival.elite', 'flair.ev.carnival.peacockplume', 'epic'),
+  ('ev.carnival.elite', 'outfit.ev.carnival.sambasequinjacket', 'epic'),
+  ('ev.carnival.elite', 'backdrop.ev.carnival.beachparade', 'epic'),
+  ('ev.carnival.elite', 'outfit.ev.carnival.ringmastercoat', 'epic'),
+  ('ev.carnival.elite', 'flair.ev.carnival.bigtopstar', 'epic'),
+  ('ev.carnival.elite', 'backdrop.ev.carnival.canalcarnival', 'epic'),
+  ('ev.carnival.elite', 'outfit.ev.carnival.harlequinvest', 'epic'),
+  ('ev.carnival.elite', 'outfit.ev.carnival.grandmasqueradecoat', 'legendary'),
+  ('ev.carnival.elite', 'backdrop.ev.carnival.paradeavenue', 'legendary'),
+  ('ev.carnival.elite', 'outfit.ev.carnival.plumedshowmansuit', 'legendary'),
+  ('ev.carnival.elite', 'flair.ev.carnival.maracas', 'legendary'),
+  ('ev.carnival.elite', 'outfit.ev.carnival.carnivalkingrobe', 'legendary'),
+  ('ev.carnival.elite', 'backdrop.ev.carnival.goldenmaskhall', 'legendary'),
+  ('ev.jungle.basic', 'outfit.ev.jungle.explorersshirt', 'epic'),
+  ('ev.jungle.basic', 'outfit.ev.jungle.templescoutjacket', 'epic'),
+  ('ev.jungle.basic', 'backdrop.ev.jungle.parrotcanopy', 'epic'),
+  ('ev.jungle.basic', 'outfit.ev.jungle.vinegreenutilityvest', 'epic'),
+  ('ev.jungle.premium', 'outfit.ev.jungle.explorersshirt', 'epic'),
+  ('ev.jungle.premium', 'backdrop.ev.jungle.rivercamp', 'epic'),
+  ('ev.jungle.premium', 'outfit.ev.jungle.templescoutjacket', 'epic'),
+  ('ev.jungle.premium', 'flair.ev.jungle.carvedglyph', 'epic'),
+  ('ev.jungle.premium', 'backdrop.ev.jungle.parrotcanopy', 'epic'),
+  ('ev.jungle.premium', 'flair.ev.jungle.macawfeather', 'epic'),
+  ('ev.jungle.premium', 'outfit.ev.jungle.vinegreenutilityvest', 'epic'),
+  ('ev.jungle.premium', 'backdrop.ev.jungle.ropebridge', 'epic'),
+  ('ev.jungle.premium', 'outfit.ev.jungle.expeditionleadercoat', 'legendary'),
+  ('ev.jungle.premium', 'backdrop.ev.jungle.losttemple', 'legendary'),
+  ('ev.jungle.premium', 'outfit.ev.jungle.tropicalprintsuit', 'legendary'),
+  ('ev.jungle.elite', 'outfit.ev.jungle.explorersshirt', 'epic'),
+  ('ev.jungle.elite', 'backdrop.ev.jungle.rivercamp', 'epic'),
+  ('ev.jungle.elite', 'outfit.ev.jungle.templescoutjacket', 'epic'),
+  ('ev.jungle.elite', 'flair.ev.jungle.carvedglyph', 'epic'),
+  ('ev.jungle.elite', 'backdrop.ev.jungle.parrotcanopy', 'epic'),
+  ('ev.jungle.elite', 'flair.ev.jungle.macawfeather', 'epic'),
+  ('ev.jungle.elite', 'outfit.ev.jungle.vinegreenutilityvest', 'epic'),
+  ('ev.jungle.elite', 'backdrop.ev.jungle.ropebridge', 'epic'),
+  ('ev.jungle.elite', 'outfit.ev.jungle.idolhunterjacket', 'epic'),
+  ('ev.jungle.elite', 'flair.ev.jungle.goldenidol', 'epic'),
+  ('ev.jungle.elite', 'backdrop.ev.jungle.hiddenwaterfall', 'epic'),
+  ('ev.jungle.elite', 'outfit.ev.jungle.rainforestlinen', 'epic'),
+  ('ev.jungle.elite', 'outfit.ev.jungle.expeditionleadercoat', 'legendary'),
+  ('ev.jungle.elite', 'backdrop.ev.jungle.losttemple', 'legendary'),
+  ('ev.jungle.elite', 'outfit.ev.jungle.tropicalprintsuit', 'legendary'),
+  ('ev.jungle.elite', 'flair.ev.jungle.firefly', 'legendary'),
+  ('ev.jungle.elite', 'outfit.ev.jungle.jadejaguarrobe', 'legendary'),
+  ('ev.jungle.elite', 'backdrop.ev.jungle.emeraldvalley', 'legendary'),
+  ('ev.garden.basic', 'outfit.ev.garden.tulipblazer', 'epic'),
+  ('ev.garden.basic', 'outfit.ev.garden.topiarygardenervest', 'epic'),
+  ('ev.garden.basic', 'backdrop.ev.garden.palmhouse', 'epic'),
+  ('ev.garden.basic', 'outfit.ev.garden.fountainbluesuit', 'epic'),
+  ('ev.garden.premium', 'outfit.ev.garden.tulipblazer', 'epic'),
+  ('ev.garden.premium', 'backdrop.ev.garden.tuliprows', 'epic'),
+  ('ev.garden.premium', 'outfit.ev.garden.topiarygardenervest', 'epic'),
+  ('ev.garden.premium', 'flair.ev.garden.topiaryswan', 'epic'),
+  ('ev.garden.premium', 'backdrop.ev.garden.palmhouse', 'epic'),
+  ('ev.garden.premium', 'flair.ev.garden.orchid', 'epic'),
+  ('ev.garden.premium', 'outfit.ev.garden.fountainbluesuit', 'epic'),
+  ('ev.garden.premium', 'backdrop.ev.garden.fountaincourt', 'epic'),
+  ('ev.garden.premium', 'outfit.ev.garden.gardenprincecoat', 'legendary'),
+  ('ev.garden.premium', 'backdrop.ev.garden.mazegarden', 'legendary'),
+  ('ev.garden.premium', 'outfit.ev.garden.botanistscoat', 'legendary'),
+  ('ev.garden.elite', 'outfit.ev.garden.tulipblazer', 'epic'),
+  ('ev.garden.elite', 'backdrop.ev.garden.tuliprows', 'epic'),
+  ('ev.garden.elite', 'outfit.ev.garden.topiarygardenervest', 'epic'),
+  ('ev.garden.elite', 'flair.ev.garden.topiaryswan', 'epic'),
+  ('ev.garden.elite', 'backdrop.ev.garden.palmhouse', 'epic'),
+  ('ev.garden.elite', 'flair.ev.garden.orchid', 'epic'),
+  ('ev.garden.elite', 'outfit.ev.garden.fountainbluesuit', 'epic'),
+  ('ev.garden.elite', 'backdrop.ev.garden.fountaincourt', 'epic'),
+  ('ev.garden.elite', 'outfit.ev.garden.orangerylinen', 'epic'),
+  ('ev.garden.elite', 'flair.ev.garden.orangeblossom', 'epic'),
+  ('ev.garden.elite', 'backdrop.ev.garden.palacerosegarden', 'epic'),
+  ('ev.garden.elite', 'outfit.ev.garden.gardenpartyshirt', 'epic'),
+  ('ev.garden.elite', 'outfit.ev.garden.gardenprincecoat', 'legendary'),
+  ('ev.garden.elite', 'backdrop.ev.garden.mazegarden', 'legendary'),
+  ('ev.garden.elite', 'outfit.ev.garden.botanistscoat', 'legendary'),
+  ('ev.garden.elite', 'flair.ev.garden.waterlily', 'legendary'),
+  ('ev.garden.elite', 'outfit.ev.garden.royalgardenersrobe', 'legendary'),
+  ('ev.garden.elite', 'backdrop.ev.garden.goldengategardens', 'legendary');
+
+insert into private.store_seasons (season, theme, founder, starts) values
+  (1, 'founder', true, '2026-09-28'),
+  (2, 'spring', false, '2027-03-29'),
+  (3, 'riviera', false, '2027-09-27');
+
+insert into private.store_pass_rewards (season, track, tier, reward_id, kind, amount) values
+  (1, 'f', 1, 'outfit.s1.pennant', 'outfit', 0),
+  (1, 'f', 3, 'backdrop.ledger', 'backdrop', 0),
+  (1, 'f', 6, 'card.p.slate', 'profileCard', 0),
+  (1, 'f', 10, 'box.f10', 'box', 1),
+  (1, 'p', 11, 'outfit.s1.cash', 'outfit', 0),
+  (1, 'f', 13, 'outfit.s1.brass', 'outfit', 0),
+  (1, 'f', 16, 'box.f16', 'box', 1),
+  (1, 'p', 17, 'outfit.s1.dusk', 'outfit', 0),
+  (1, 'f', 20, 'card.p.ember', 'profileCard', 0),
+  (1, 'f', 23, 'backdrop.sand', 'backdrop', 0),
+  (1, 'f', 26, 'box.f26', 'box', 1),
+  (1, 'f', 30, 'outfit.s1.finisher', 'outfit', 0),
+  (1, 'p', 1, 'outfit.s1.moss', 'outfit', 0),
+  (1, 'p', 2, 'outfit.s1.walnut', 'outfit', 0),
+  (1, 'p', 3, 'advisor.patience', 'advisorLine', 0),
+  (1, 'p', 4, 'box.p4', 'box', 1),
+  (1, 'p', 5, 'backdrop.dawn', 'backdrop', 0),
+  (1, 'p', 6, 'outfit.s1.plus', 'outfit', 0),
+  (1, 'p', 7, 'gold.p7', 'gold', 4),
+  (1, 'p', 8, 'card.c.brass', 'companyCard', 0),
+  (1, 'p', 9, 'trade.engraved', 'tradePlate', 0),
+  (1, 'p', 10, 'box.p10', 'box', 2),
+  (1, 'p', 12, 'outfit.s1.rose', 'outfit', 0),
+  (1, 'p', 13, 'gold.p13', 'gold', 6),
+  (1, 'p', 14, 'card.p.gilt', 'profileCard', 0),
+  (1, 'p', 15, 'flair.crest', 'richListFlair', 0),
+  (1, 'p', 16, 'box.p16', 'box', 2),
+  (1, 'p', 18, 'advisor.horizon', 'advisorLine', 0),
+  (1, 'p', 19, 'gold.p19', 'gold', 8),
+  (1, 'p', 20, 'slot.extra', 'saveSlot', 0),
+  (1, 'p', 21, 'backdrop.harbour', 'backdrop', 0),
+  (1, 'p', 22, 'card.c.silver', 'companyCard', 0),
+  (1, 'p', 24, 'backdrop.marble', 'backdrop', 0),
+  (1, 'p', 25, 'box.p25', 'box', 2),
+  (1, 'p', 26, 'card.p.aurora', 'profileCard', 0),
+  (1, 'p', 27, 'outfit.s1.ocean', 'outfit', 0),
+  (1, 'p', 28, 'trade.gilded', 'tradePlate', 0),
+  (1, 'p', 29, 'gold.p29', 'gold', 10),
+  (1, 'p', 30, 'outfit.s1.crown', 'outfit', 0),
+  (1, 'p', 31, 'outfit.s1.ledgergreen', 'outfit', 0),
+  (1, 'p', 32, 'box.s1.p32', 'box', 2),
+  (1, 'p', 33, 'backdrop.s1.countinghouse', 'backdrop', 0),
+  (1, 'p', 34, 'outfit.s1.foundry', 'outfit', 0),
+  (1, 'p', 35, 'flair.s1.brassseal', 'richListFlair', 0),
+  (1, 'p', 36, 'gold.s1.p36', 'gold', 12),
+  (1, 'p', 37, 'outfit.s1.midnight', 'outfit', 0),
+  (1, 'p', 38, 'box.s1.p38', 'box', 2),
+  (1, 'p', 39, 'backdrop.s1.ledgervault', 'backdrop', 0),
+  (1, 'p', 40, 'gold.s1.p40', 'gold', 14),
+  (1, 'p', 41, 'outfit.s1.brassbtn', 'outfit', 0),
+  (1, 'p', 42, 'flair.s1.founderstar', 'richListFlair', 0),
+  (1, 'p', 43, 'box.s1.p43', 'box', 3),
+  (1, 'p', 44, 'outfit.s1.inkgold', 'outfit', 0),
+  (1, 'p', 45, 'backdrop.s1.foundershall', 'backdrop', 0),
+  (1, 'p', 46, 'gold.s1.p46', 'gold', 16),
+  (1, 'p', 47, 'outfit.s1.chairman', 'outfit', 0),
+  (1, 'p', 48, 'flair.s1.inkcrest', 'richListFlair', 0),
+  (1, 'p', 49, 'xp.s1.p49', 'xp', 200),
+  (1, 'p', 50, 'outfit.s1.regalia', 'outfit', 0),
+  (1, 'f', 33, 'outfit.s1.clerkvest', 'outfit', 0),
+  (1, 'f', 36, 'box.s1.f36', 'box', 1),
+  (1, 'f', 40, 'outfit.s1.dayone', 'outfit', 0),
+  (1, 'f', 43, 'gold.s1.f43', 'gold', 12),
+  (1, 'f', 46, 'backdrop.s1.quietoffice', 'backdrop', 0),
+  (1, 'f', 50, 'outfit.s1.laurelcoat', 'outfit', 0),
+  (2, 'f', 1, 'outfit.s2.sprout', 'outfit', 0),
+  (2, 'f', 2, 'xp.s2.f2', 'xp', 60),
+  (2, 'f', 7, 'spring.egg', 'artifact', 0),
+  (2, 'f', 10, 'box.s2.f10', 'box', 1),
+  (2, 'f', 13, 'advisor.s2.spring', 'advisorLine', 0),
+  (2, 'f', 16, 'box.s2.f16', 'box', 1),
+  (2, 'p', 18, 'spring.blossom', 'artifact', 0),
+  (2, 'f', 20, 'card.p.blossom', 'profileCard', 0),
+  (2, 'f', 23, 'backdrop.orchard', 'backdrop', 0),
+  (2, 'f', 26, 'box.s2.f26', 'box', 1),
+  (2, 'f', 30, 'outfit.s2.fairday', 'outfit', 0),
+  (2, 'p', 1, 'outfit.s2.mint', 'outfit', 0),
+  (2, 'p', 2, 'outfit.s2.egg', 'outfit', 0),
+  (2, 'p', 3, 'advisor.s2.market', 'advisorLine', 0),
+  (2, 'p', 4, 'box.s2.p4', 'box', 2),
+  (2, 'p', 5, 'backdrop.pastel', 'backdrop', 0),
+  (2, 'p', 6, 'outfit.s2.plus', 'outfit', 0),
+  (2, 'p', 7, 'gold.s2.p7', 'gold', 24),
+  (2, 'p', 8, 'card.c.roadster', 'companyCard', 0),
+  (2, 'p', 9, 'trade.market', 'tradePlate', 0),
+  (2, 'p', 10, 'box.s2.p10', 'box', 2),
+  (2, 'p', 11, 'spring.hare', 'artifact', 0),
+  (2, 'p', 12, 'outfit.s2.lilac', 'outfit', 0),
+  (2, 'p', 13, 'xp.s2.p13', 'xp', 200),
+  (2, 'p', 14, 'card.p.pastel', 'profileCard', 0),
+  (2, 'p', 15, 'flair.egg', 'richListFlair', 0),
+  (2, 'p', 16, 'box.s2.p16', 'box', 2),
+  (2, 'p', 17, 'advisor.s2.patience', 'advisorLine', 0),
+  (2, 'p', 19, 'gold.s2.p19', 'gold', 36),
+  (2, 'p', 20, 'spring.jewel', 'artifact', 0),
+  (2, 'p', 21, 'backdrop.dawn.s2', 'backdrop', 0),
+  (2, 'p', 22, 'card.c.yacht', 'companyCard', 0),
+  (2, 'p', 24, 'backdrop.marble.s2', 'backdrop', 0),
+  (2, 'p', 25, 'box.s2.p25', 'box', 3),
+  (2, 'p', 26, 'card.p.dawn', 'profileCard', 0),
+  (2, 'p', 27, 'xp.s2.p27', 'xp', 250),
+  (2, 'p', 28, 'trade.gilded.s2', 'tradePlate', 0),
+  (2, 'p', 29, 'gold.s2.p29', 'gold', 50),
+  (2, 'p', 30, 'outfit.s2.crown', 'outfit', 0),
+  (2, 'p', 31, 'outfit.s2.daffodil', 'outfit', 0),
+  (2, 'p', 32, 'box.s2.p32', 'box', 2),
+  (2, 'p', 33, 'backdrop.s2.tulipfield', 'backdrop', 0),
+  (2, 'p', 34, 'outfit.s2.tulip', 'outfit', 0),
+  (2, 'p', 35, 'flair.s2.daisychain', 'richListFlair', 0),
+  (2, 'p', 36, 'gold.s2.p36', 'gold', 40),
+  (2, 'p', 37, 'outfit.s2.blossombrocade', 'outfit', 0),
+  (2, 'p', 38, 'box.s2.p38', 'box', 2),
+  (2, 'p', 39, 'backdrop.s2.greenhouse', 'backdrop', 0),
+  (2, 'p', 40, 'gold.s2.p40', 'gold', 45),
+  (2, 'p', 41, 'outfit.s2.harestitch', 'outfit', 0),
+  (2, 'p', 42, 'flair.s2.petals', 'richListFlair', 0),
+  (2, 'p', 43, 'box.s2.p43', 'box', 3),
+  (2, 'p', 44, 'outfit.s2.marketlinen', 'outfit', 0),
+  (2, 'p', 45, 'backdrop.s2.blossomlane', 'backdrop', 0),
+  (2, 'p', 46, 'gold.s2.p46', 'gold', 55),
+  (2, 'p', 47, 'outfit.s2.orchardgala', 'outfit', 0),
+  (2, 'p', 48, 'flair.s2.goldegg', 'richListFlair', 0),
+  (2, 'p', 49, 'xp.s2.p49', 'xp', 250),
+  (2, 'p', 50, 'outfit.s2.mantle', 'outfit', 0),
+  (2, 'f', 33, 'outfit.s2.greenhousesmock', 'outfit', 0),
+  (2, 'f', 36, 'box.s2.f36', 'box', 1),
+  (2, 'f', 40, 'outfit.s2.meadowknit', 'outfit', 0),
+  (2, 'f', 43, 'gold.s2.f43', 'gold', 40),
+  (2, 'f', 46, 'backdrop.s2.meadow', 'backdrop', 0),
+  (2, 'f', 50, 'outfit.s2.springfinish', 'outfit', 0),
+  (3, 'f', 1, 'outfit.s3.deckpolo', 'outfit', 0),
+  (3, 'f', 3, 'backdrop.s3.promenade', 'backdrop', 0),
+  (3, 'f', 6, 'xp.s3.f6', 'xp', 250),
+  (3, 'f', 10, 'box.s3.f10', 'box', 1),
+  (3, 'f', 13, 'outfit.s3.terraceshirt', 'outfit', 0),
+  (3, 'f', 16, 'box.s3.f16', 'box', 1),
+  (3, 'f', 20, 'gold.s3.f20', 'gold', 12),
+  (3, 'f', 23, 'backdrop.s3.marinamorning', 'backdrop', 0),
+  (3, 'f', 26, 'box.s3.f26', 'box', 1),
+  (3, 'f', 30, 'outfit.s3.finisher', 'outfit', 0),
+  (3, 'p', 1, 'outfit.s3.azurelinen', 'outfit', 0),
+  (3, 'p', 2, 'outfit.s3.sailorstripe', 'outfit', 0),
+  (3, 'p', 3, 'xp.s3.p3', 'xp', 250),
+  (3, 'p', 4, 'box.s3.p4', 'box', 2),
+  (3, 'p', 5, 'backdrop.s3.azurebay', 'backdrop', 0),
+  (3, 'p', 6, 'outfit.s3.coralblazer', 'outfit', 0),
+  (3, 'p', 7, 'gold.s3.p7', 'gold', 12),
+  (3, 'p', 8, 'flair.s3.seashell', 'richListFlair', 0),
+  (3, 'p', 9, 'outfit.s3.harbourwind', 'outfit', 0),
+  (3, 'p', 10, 'box.s3.p10', 'box', 2),
+  (3, 'p', 11, 'outfit.s3.sunsetsilk', 'outfit', 0),
+  (3, 'p', 12, 'outfit.s3.regatta', 'outfit', 0),
+  (3, 'p', 13, 'gold.s3.p13', 'gold', 18),
+  (3, 'p', 14, 'backdrop.s3.cabanabeach', 'backdrop', 0),
+  (3, 'p', 15, 'flair.s3.sunglint', 'richListFlair', 0),
+  (3, 'p', 16, 'box.s3.p16', 'box', 2),
+  (3, 'p', 17, 'outfit.s3.marinaevening', 'outfit', 0),
+  (3, 'p', 18, 'xp.s3.p18', 'xp', 250),
+  (3, 'p', 19, 'gold.s3.p19', 'gold', 18),
+  (3, 'p', 20, 'flair.s3.anchor', 'richListFlair', 0),
+  (3, 'p', 21, 'backdrop.s3.yachtsunset', 'backdrop', 0),
+  (3, 'p', 22, 'outfit.s3.terracotta', 'outfit', 0),
+  (3, 'p', 23, 'gold.s3.p23', 'gold', 24),
+  (3, 'p', 24, 'backdrop.s3.casinoterrace', 'backdrop', 0),
+  (3, 'p', 25, 'box.s3.p25', 'box', 2),
+  (3, 'p', 26, 'outfit.s3.yachtclub', 'outfit', 0),
+  (3, 'p', 27, 'outfit.s3.casinotux', 'outfit', 0),
+  (3, 'p', 28, 'flair.s3.champagne', 'richListFlair', 0),
+  (3, 'p', 29, 'gold.s3.p29', 'gold', 24),
+  (3, 'p', 30, 'outfit.s3.crown', 'outfit', 0),
+  (3, 'p', 31, 'outfit.s3.seersucker', 'outfit', 0),
+  (3, 'p', 32, 'box.s3.p32', 'box', 2),
+  (3, 'p', 33, 'backdrop.s3.lemongrove', 'backdrop', 0),
+  (3, 'p', 34, 'outfit.s3.cabana', 'outfit', 0),
+  (3, 'p', 35, 'flair.s3.goldwave', 'richListFlair', 0),
+  (3, 'p', 36, 'gold.s3.p36', 'gold', 12),
+  (3, 'p', 37, 'outfit.s3.cannes', 'outfit', 0),
+  (3, 'p', 38, 'box.s3.p38', 'box', 2),
+  (3, 'p', 39, 'backdrop.s3.hillvilla', 'backdrop', 0),
+  (3, 'p', 40, 'gold.s3.p40', 'gold', 18),
+  (3, 'p', 41, 'outfit.s3.dunekaftan', 'outfit', 0),
+  (3, 'p', 42, 'flair.s3.beam', 'richListFlair', 0),
+  (3, 'p', 43, 'box.s3.p43', 'box', 3),
+  (3, 'p', 44, 'outfit.s3.sapphire', 'outfit', 0),
+  (3, 'p', 45, 'backdrop.s3.hotelpool', 'backdrop', 0),
+  (3, 'p', 46, 'gold.s3.p46', 'gold', 24),
+  (3, 'p', 47, 'outfit.s3.whitetux', 'outfit', 0),
+  (3, 'p', 48, 'flair.s3.neonpalm', 'richListFlair', 0),
+  (3, 'p', 49, 'xp.s3.p49', 'xp', 250),
+  (3, 'p', 50, 'outfit.s3.sunsetrobe', 'outfit', 0),
+  (3, 'f', 33, 'outfit.s3.boattee', 'outfit', 0),
+  (3, 'f', 36, 'box.s3.f36', 'box', 1),
+  (3, 'f', 40, 'outfit.s3.resortshirt', 'outfit', 0),
+  (3, 'f', 43, 'gold.s3.f43', 'gold', 12),
+  (3, 'f', 46, 'backdrop.s3.palmboulevard', 'backdrop', 0),
+  (3, 'f', 50, 'outfit.s3.seasoncoat', 'outfit', 0);
+
+insert into private.store_level_rewards (level, gold) values
+  (2, 1),
+  (3, 1),
+  (4, 1),
+  (5, 1),
+  (6, 1),
+  (7, 1),
+  (8, 1),
+  (9, 1),
+  (10, 2),
+  (11, 2),
+  (12, 2),
+  (13, 2),
+  (14, 2),
+  (15, 2),
+  (16, 2),
+  (17, 2),
+  (18, 2),
+  (19, 2),
+  (20, 4),
+  (21, 2),
+  (22, 2),
+  (23, 2),
+  (24, 2),
+  (25, 2),
+  (26, 2),
+  (27, 2),
+  (28, 2),
+  (29, 2),
+  (30, 4),
+  (31, 3),
+  (32, 3),
+  (33, 3),
+  (34, 3),
+  (35, 3),
+  (36, 3),
+  (37, 3),
+  (38, 3),
+  (39, 3),
+  (40, 6),
+  (41, 3),
+  (42, 3),
+  (43, 3),
+  (44, 3),
+  (45, 3),
+  (46, 3),
+  (47, 3),
+  (48, 3),
+  (49, 3),
+  (50, 6),
+  (51, 3),
+  (52, 3),
+  (53, 3),
+  (54, 3),
+  (55, 3),
+  (56, 3),
+  (57, 3),
+  (58, 3),
+  (59, 3),
+  (60, 6),
+  (61, 4),
+  (62, 4),
+  (63, 4),
+  (64, 4),
+  (65, 4),
+  (66, 4),
+  (67, 4),
+  (68, 4),
+  (69, 4),
+  (70, 8),
+  (71, 4),
+  (72, 4),
+  (73, 4),
+  (74, 4),
+  (75, 4),
+  (76, 4),
+  (77, 4),
+  (78, 4),
+  (79, 4),
+  (80, 8),
+  (81, 4),
+  (82, 4),
+  (83, 4),
+  (84, 4),
+  (85, 4),
+  (86, 4),
+  (87, 4),
+  (88, 4),
+  (89, 4),
+  (90, 8),
+  (91, 4),
+  (92, 4),
+  (93, 4),
+  (94, 4),
+  (95, 4),
+  (96, 4),
+  (97, 4),
+  (98, 4),
+  (99, 4),
+  (100, 100);
+
+insert into private.store_retired (id, gold) values
+  ('gold.theme.sage', 15),
+  ('gold.theme.amber', 35),
+  ('gold.theme.indigo', 80),
+  ('av.key', 15),
+  ('av.paw', 15),
+  ('av.tortoise', 15),
+  ('av.summit', 15),
+  ('av.sailboat', 35),
+  ('av.workshop', 35),
+  ('av.jet', 35),
+  ('av.toast', 35),
+  ('av.diamond', 80),
+  ('av.goldstar', 80),
+  ('av.sleight', 80),
+  ('gold.plate.pewter', 15),
+  ('gold.plate.ribbon', 15),
+  ('gold.plate.chalk', 15),
+  ('gold.plate.woodsign', 15),
+  ('gold.plate.tape', 15),
+  ('gold.plate.copper', 35),
+  ('gold.plate.brassplaque', 35),
+  ('gold.plate.enamel', 35),
+  ('gold.plate.slate', 35),
+  ('gold.plate.neonbar', 80),
+  ('gold.plate.marbleslab', 80),
+  ('gold.plate.carbon', 80),
+  ('gold.plate.onyx', 80),
+  ('face.8', 20),
+  ('face.9', 20),
+  ('face.10', 20),
+  ('face.11', 60),
+  ('face.12', 60),
+  ('face.13', 60),
+  ('face.14', 260),
+  ('face.15', 260);
+
+insert into private.store_gold_products (product_id, kind, gold, box_kind, box_count) values
+  ('com.ledger.gold.pouch', 'gold', 20, null, 0),
+  ('com.ledger.gold.purse', 'gold', 55, null, 0),
+  ('com.ledger.gold.chest', 'gold', 120, null, 0),
+  ('com.ledger.gold.vault', 'gold', 260, null, 0),
+  ('com.ledger.gold.hoard', 'gold', 700, null, 0),
+  ('com.ledger.season.bundle', 'pass', 10, 'cabinet', 1),
+  ('com.ledger.season.levels', 'pass', 10, 'cabinet', 1),
+  ('com.ledger.pro', 'perk', 250, null, 0),
+  ('com.ledger.pro.yearly', 'perk', 250, null, 0),
+  ('com.ledger.founder', 'perk', 600, null, 0),
+  ('com.ledger.plus.monthly', 'plan', 0, null, 0),
+  ('com.ledger.plus.yearly', 'plan', 0, null, 0);
+
+insert into private.store_money_packs (id, gold, bonus_percent, free) values
+  ('handful', 10, 0, false),
+  ('bundle', 50, 5, false),
+  ('case', 125, 10, false),
+  ('safe', 250, 15, false),
+  ('mountain', 530, 20, false),
+  ('free', 2, 0, true);
+
+insert into private.store_services (id, price) values
+  ('companyNameSkip', 15),
+  ('usernameChange', 20);
+
+create or replace function private.store_setting(k text) returns int language sql immutable as $$
+  select ('{"eventEpochDay": 739922, "eventRotationDays": 14, "founderLastSeason": 1, "founderPassTiers": 10, "freeMoneyPerDay": 2, "levelsTiers": 10, "moneyPackWeeklyGold": 1060, "seasonDays": 182}'::jsonb ->> k)::int;
+$$;
+-- store catalog end
+
+-- Every backdrop has exactly one group and nothing else has one.
+alter table private.store_cosmetics add constraint store_cosmetics_backdrop_use check ((kind = 'backdrop') = (backdrop_use is not null));
+
+$m0045$;
+set constraints all immediate;
+raise notice '0045 applied';
+end if;
+insert into private.ledger_updates(name) values ('0045') on conflict do nothing;
+if not exists (select 1 from private.ledger_updates where name='0046') and (true) then
+execute $m0046$
+-- Startups funded by players open to the app. A player opens a startup for one of their own companies, other players back it
+-- in three stages held in escrow, the money reaches the founder only when a milestone is reached, and shares can be resold
+-- near their value. Where few players found or back startups, computer-run players that read like any player do it, at a
+-- pace a person would. Money moves only through settlements, every call is counted per day, and a repeated call changes nothing.
+
+-- The share price grows with each stage by the same rule the game uses.
+create or replace function private.cs_multiple(stage int) returns numeric language sql immutable as $$
+  select (array[1.25, 1.4, 1.6])[least(2, greatest(0, stage)) + 1]::numeric;
+$$;
+
+create or replace function private.cs_const(k text) returns numeric language sql immutable as $$
+  select case k when 'min_open' then 8 when 'max_open' then 14 when 'bot_stage_share' then 0.6 when 'investor_share' then 0.20
+                when 'entry_ref' then 150000 when 'entry_plan_share' then 0.4 when 'plan_min' then 100000 when 'plan_max' then 2500000000
+                when 'lock_days' then 12 when 'band_low' then 0.8 when 'band_high' then 1.25 when 'min_ticket' then 0.02 end::numeric;
+$$;
+
+alter table public.bots add column if not exists startup boolean not null default false;
+alter table public.startup_investments add column if not exists ref text check (ref is null or char_length(ref) between 8 and 64);
+create unique index if not exists startup_investments_ref on public.startup_investments (investor_id, ref) where ref is not null;
+alter table public.startup_offers add column if not exists ref text check (ref is null or char_length(ref) between 8 and 64);
+alter table public.startup_offers add column if not exists buyer_id uuid references public.profiles (id) on delete set null;
+create unique index if not exists startup_offers_ref on public.startup_offers (seller_id, ref) where ref is not null;
+
+create or replace function private.cs_is_bot(uid uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select p.is_bot from public.profiles p where p.id = uid), false);
+$$;
+
+-- Days since a time, as the game counts them on the device: one real day is one game week.
+create or replace function private.cs_days(t timestamptz) returns numeric language sql stable as $$
+  select greatest(0, extract(epoch from now() - t) / 86400.0);
+$$;
+
+-- What a startup looks like to one player: the plan, the money in each stage summed (the viewer's own lines apart, other
+-- investors never named), and for the founder the company it belongs to.
+create or replace function private.cs_json(s public.startups, viewer uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare open_stage int := case when s.status in ('raising', 'live') and s.milestones < 3 then s.milestones else null end; rec jsonb := private.cs_founder_record(s.founder_id);
+        viral boolean; lines jsonb;
+begin
+  select count(distinct investor_id) >= 5 into viral from public.startup_investments
+   where startup_id = s.id and not refunded and created_at > now() - interval '7 days' and link_key <> private.link_key(s.founder_id) and investor_id <> s.founder_id;
+  select coalesce(jsonb_agg(jsonb_build_object('stage', g.stage, 'mine', g.mine, 'released', g.released, 'refunded', g.refunded,
+           'amount', g.amount, 'percent', g.percent, 'investors', g.investors, 'days', round(g.days, 3)) order by g.stage, g.mine), '[]'::jsonb) into lines
+    from (select i.stage, i.investor_id = viewer as mine, i.released, i.refunded, sum(i.amount) as amount, sum(i.percent) as percent,
+                 count(distinct i.investor_id) as investors, private.cs_days(max(i.created_at)) as days
+            from public.startup_investments i where i.startup_id = s.id group by 1, 2, 3, 4) g;
+  return jsonb_build_object(
+    'id', s.id, 'name', s.name, 'trade', s.trade, 'pitch', s.pitch, 'founderID', s.founder_id, 'founderName', private.display_name(s.founder_id),
+    'founderLinkKey', md5(private.link_key(s.founder_id)), 'founderExits', (rec->>'exits')::int, 'founderFails', (rec->>'fails')::int,
+    'currency', s.currency, 'planCost', s.plan_cost, 'founderPutIn', s.founder_put_in, 'milestones', s.milestones, 'status', s.status,
+    'openStage', open_stage, 'stageOpenedAt', s.stage_opened_at, 'createdAt', s.created_at, 'assets', s.assets, 'weeklyProfit', s.weekly_profit,
+    'realValue', private.cs_real_value(s), 'soldPercent', private.cs_sold_percent(s.id), 'escrowHeld',
+      (select coalesce(sum(amount), 0) from public.startup_investments where startup_id = s.id and not released and not refunded),
+    'raisedByStage', jsonb_build_array(private.cs_raised(s.id, 0), private.cs_raised(s.id, 1), private.cs_raised(s.id, 2)),
+    'stageTarget', case when open_stage is null then null else private.cs_stage_target(s, open_stage) end,
+    'pricePerPercent', case when open_stage is null then null else private.cs_price_per_percent(s, open_stage) end,
+    'perInvestorCap', private.cs_investor_target(s) * private.cs_const('investor_share'), 'myInvested', private.cs_invested_by(s.id, viewer),
+    'viral', coalesce(viral, false), 'mine', s.founder_id = viewer, 'companyKey', case when s.founder_id = viewer then s.company_key end,
+    'stageDays', round(private.cs_days(s.stage_opened_at), 3), 'createdDays', round(private.cs_days(s.created_at), 3), 'lines', lines);
+end $$;
+
+-- Releases the escrow of the open stage to the founder and opens the next stage.
+create or replace function private.cs_release(s public.startups) returns numeric language plpgsql security definer set search_path = '' as $$
+declare rel numeric := 0; pct numeric := 0;
+begin
+  select coalesce(sum(amount), 0), coalesce(sum(percent), 0) into rel, pct from public.startup_investments
+   where startup_id = s.id and stage = s.milestones and not released and not refunded;
+  update public.startup_investments set released = true where startup_id = s.id and stage = s.milestones and not released and not refunded;
+  if rel > 0 then
+    perform private.settle(s.founder_id, rel, s.currency, 'startup_release', s.id::text || ':' || s.milestones, 'Investors'' money released: ' || s.name,
+      jsonb_build_object('startupID', s.id, 'stage', s.milestones, 'companyKey', s.company_key, 'percent', pct));
+  end if;
+  update public.startups set milestones = s.milestones + 1, stage_opened_at = now(), status = 'live', assets = least(assets + rel, plan_cost * 3) where id = s.id;
+  return rel;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Computer-run founders and investors. They are ordinary profiles of the world's players; nothing in what players read marks them.
+
+create or replace function private.cs_bot_new(cc text) returns uuid language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.supply_bot_new(cc);
+begin
+  if uid is not null then update public.bots set supplier = false, startup = true, active = false where user_id = uid; end if;
+  return uid;
+end $$;
+
+-- A computer-run player of a country who does not hold or run the startup given, made when there are too few.
+create or replace function private.cs_bot_for(cc text, avoid uuid, salt text) returns uuid language plpgsql security definer set search_path = '' as $$
+declare uid uuid; n int;
+begin
+  select count(*) into n from public.bots b join public.profiles p on p.id = b.user_id where b.startup and p.country_code = cc and p.deleted_at is null;
+  if n < 12 then return private.cs_bot_new(cc); end if;
+  select b.user_id into uid from public.bots b join public.profiles p on p.id = b.user_id
+   where b.startup and p.country_code = cc and p.deleted_at is null
+     and (avoid is null or (b.user_id <> (select founder_id from public.startups where id = avoid)
+          and not exists (select 1 from public.startup_holdings h where h.startup_id = avoid and h.owner_id = b.user_id)))
+   order by hashtext(b.user_id::text || salt) limit 1;
+  return coalesce(uid, private.cs_bot_new(cc));
+end $$;
+
+create or replace function private.cs_names(k text) returns text[] language sql immutable as $$
+  select case k
+    when 'words' then array['Nova','Mint','Harbor','Lumen','Pixel','Orchard','Kite','Ember','Atlas','Fable','Quill','Tidal','Oak','Spark','Fjord','Cobalt','Juniper','Beacon','Meadow','Vela']
+    when 'ends' then array['ly',' Labs','io',' Tech','works',' Studio','ify',' Group']
+    when 'trades' then array['SaaS / Software','FinTech','E-commerce','AI / Machine Learning','EdTech','Marketplace / Platform','Consumer Apps','HealthTech']
+    when 'pitches' then array['Sells to small shops that have no online presence.','Wants to open its first three sites in one city.','Builds a tool people pay for every month.',
+                              'Serves a trade that still works on paper.','Has a first customer waiting.','Takes a proven idea to a new region.',
+                              'Two founders who built an app before.','Started as a side project with paying users.'] end;
+$$;
+
+-- A computer-run founder opens a startup in a currency, already partly backed so it reads like one that has been open a while.
+create or replace function private.cs_open_bot_startup(cur text, salt int) returns uuid language plpgsql security definer set search_path = '' as $$
+declare cc text; founder uuid; nm text; cost numeric; put numeric; s public.startups; w text[] := private.cs_names('words'); e text[] := private.cs_names('ends');
+        tr text[] := private.cs_names('trades'); pt text[] := private.cs_names('pitches'); k int; inv uuid; amt numeric; room numeric; key text; city text;
+begin
+  select sp.country, sp.cities[1 + salt % cardinality(sp.cities)] into cc, city from private.supply_places() sp where sp.currency = cur order by hashtext(sp.country || salt::text) limit 1;
+  if cc is null then return null; end if;
+  founder := private.cs_bot_for(cc, null, 'f' || salt);
+  if founder is null then return null; end if;
+  nm := left(w[1 + abs(hashtext('n' || salt)) % cardinality(w)] || e[1 + abs(hashtext('e' || salt)) % cardinality(e)], 40);
+  cost := round((3000000 + (abs(hashtext('c' || salt)) % 5700) * 10000) * private.currency_scale(cur), -3);
+  put := round(cost * (1.0 / 3 + (abs(hashtext('p' || salt)) % 15) / 100.0) / 1000 + 0.5) * 1000;
+  key := 'su-' || substr(md5(founder::text || salt), 1, 10);
+  insert into public.startups (founder_id, company_key, name, trade, pitch, currency, plan_cost, founder_put_in, assets, created_at, stage_opened_at)
+    values (founder, key, nm, tr[1 + abs(hashtext('t' || salt)) % cardinality(tr)], pt[1 + abs(hashtext('q' || salt)) % cardinality(pt)], cur, cost, least(put, cost), least(put, cost),
+            now() - make_interval(days => abs(hashtext('a' || salt)) % 9), now() - make_interval(days => abs(hashtext('a' || salt)) % 9))
+    returning * into s;
+  insert into public.companies_public (owner_id, company_key, name, trade, city, country, health)
+    values (founder, key, nm, 'Startup', coalesce(city, ''), cc, 'new') on conflict (owner_id, company_key) do nothing;
+  -- A few backers already: up to about half of the first stage.
+  for k in 1..(abs(hashtext('b' || salt)) % 4) loop
+    inv := private.cs_bot_for(cc, s.id, 'i' || salt || ':' || k);
+    exit when inv is null;
+    room := private.cs_stage_target(s, 0) * 0.5 - private.cs_raised(s.id, 0);
+    amt := round(least(room, private.cs_stage_target(s, 0) * (0.06 + (abs(hashtext('v' || salt || k)) % 10) / 100.0)), -2);
+    exit when amt < private.cs_stage_target(s, 0) * private.cs_const('min_ticket');
+    insert into public.startup_investments (startup_id, investor_id, link_key, stage, amount, percent, created_at)
+      values (s.id, inv, private.link_key(inv), 0, amt, amt / private.cs_price_per_percent(s, 0), now() - make_interval(hours => k * 7));
+    insert into public.startup_holdings (startup_id, owner_id, link_key, percent, paid) values (s.id, inv, private.link_key(inv), amt / private.cs_price_per_percent(s, 0), amt)
+      on conflict (startup_id, owner_id) do update set percent = public.startup_holdings.percent + excluded.percent, paid = public.startup_holdings.paid + excluded.paid;
+  end loop;
+  return s.id;
+end $$;
+
+-- One computer-run backer puts money into the open stage, never past the share of the stage the world may fund.
+create or replace function private.cs_bot_invest(s public.startups, salt text) returns numeric language plpgsql security definer set search_path = '' as $$
+declare stg int := s.milestones; target numeric; bots numeric; room numeric; amt numeric; inv uuid; cc text; cap numeric;
+begin
+  if s.status not in ('raising', 'live') or s.milestones >= 3 then return 0; end if;
+  target := private.cs_stage_target(s, stg);
+  select coalesce(sum(i.amount), 0) into bots from public.startup_investments i
+   where i.startup_id = s.id and i.stage = stg and not i.refunded and private.cs_is_bot(i.investor_id);
+  room := least(target * private.cs_const('bot_stage_share') - bots, target - private.cs_raised(s.id, stg));
+  amt := round(least(room, target * (0.04 + (abs(hashtext('amt' || salt)) % 9) / 100.0)), -2);
+  if amt < target * private.cs_const('min_ticket') or amt <= 0 then return 0; end if;
+  select coalesce((select sp.country from private.supply_places() sp join public.profiles p on p.country_code = sp.country where p.id = s.founder_id and sp.currency = s.currency),
+                  (select sp.country from private.supply_places() sp where sp.currency = s.currency order by sp.country limit 1)) into cc;
+  inv := private.cs_bot_for(cc, s.id, salt);
+  if inv is null then return 0; end if;
+  cap := private.cs_investor_target(s) * private.cs_const('investor_share') - private.cs_invested_by(s.id, inv);
+  amt := least(amt, round(cap, -2));
+  if amt < target * private.cs_const('min_ticket') then return 0; end if;
+  insert into public.startup_investments (startup_id, investor_id, link_key, stage, amount, percent) values (s.id, inv, private.link_key(inv), stg, amt, amt / private.cs_price_per_percent(s, stg));
+  insert into public.startup_holdings (startup_id, owner_id, link_key, percent, paid) values (s.id, inv, private.link_key(inv), amt / private.cs_price_per_percent(s, stg), amt)
+    on conflict (startup_id, owner_id) do update set percent = public.startup_holdings.percent + excluded.percent, paid = public.startup_holdings.paid + excluded.paid;
+  return amt;
+end $$;
+
+-- The currencies startups are wanted in: where real players have been seen lately, and where real founders raise.
+create or replace function private.cs_currencies() returns setof text language sql stable security definer set search_path = '' as $$
+  select distinct sp.currency from public.profiles p join private.supply_places() sp on sp.country = p.country_code
+   where not p.is_bot and p.deleted_at is null and p.adult_confirmed and p.last_seen_at > now() - interval '14 days'
+  union
+  select distinct s.currency from public.startups s where s.status in ('raising', 'live') and not private.cs_is_bot(s.founder_id);
+$$;
+
+-- Keeps between eight and fourteen startups raising in a currency.
+create or replace function private.cs_fill_open(cur text) returns int language plpgsql security definer set search_path = '' as $$
+declare open int; want int := private.cs_const('min_open')::int + abs(hashtext('want' || cur)) % (private.cs_const('max_open')::int - private.cs_const('min_open')::int + 1);
+        made int := 0; salt int;
+begin
+  if private.fakes_removed() then return 0; end if;
+  select count(*) into open from public.startups where currency = cur and status in ('raising', 'live') and milestones < 3;
+  while open < want and made < 20 loop
+    salt := abs(hashtext(cur || ':' || (select count(*) from public.startups where currency = cur) || ':' || made));
+    exit when private.cs_open_bot_startup(cur, salt) is null;
+    open := open + 1;
+    made := made + 1;
+  end loop;
+  return made;
+end $$;
+
+-- One step of the world's startups, run once a day (a game week): computer-run startups grow, reach milestones or fail,
+-- computer-run backers put money into real players' startups at a believable pace, and buy shares real players offer near their value.
+create or replace function private.cs_tick() returns int language plpgsql security definer set search_path = '' as $$
+declare s public.startups; o public.startup_offers; h public.startup_holdings; day_key text := to_char(now(), 'YYYY-MM-DD'); roll int; n int := 0;
+        target numeric; fair numeric; basis numeric; gain numeric; gtax numeric; scc text; buyer uuid; swing numeric; cur text;
+begin
+  if private.fakes_removed() then
+    for s in select st.* from public.startups st where st.status in ('raising', 'live') and private.cs_is_bot(st.founder_id) loop
+      perform private.cs_fail(s.id, 'closed');
+    end loop;
+    return 0;
+  end if;
+  update public.profiles p set last_seen_at = now()
+   where p.deleted_at is null and private.bot_awake(p.id) and exists (select 1 from public.bots b where b.user_id = p.id and b.startup);
+
+  for s in select st.* from public.startups st where st.status in ('raising', 'live') order by st.created_at, st.id loop
+    roll := abs(hashtext(s.id::text || day_key)) % 1000;
+    if private.cs_is_bot(s.founder_id) then
+      if s.milestones < 3 and roll < 8 then
+        perform private.cs_fail(s.id, 'failed');
+        continue;
+      end if;
+      if s.milestones < 3 then
+        target := private.cs_stage_target(s, s.milestones);
+        if roll % 3 <> 0 then perform private.cs_bot_invest(s, s.id::text || day_key || 'a'); end if;
+        select * into s from public.startups where id = s.id;
+        if private.cs_raised(s.id, s.milestones) >= target * 0.5 and now() - s.stage_opened_at > interval '3 days' and roll % 10 < 3 then
+          perform private.cs_release(s);
+          select * into s from public.startups where id = s.id;
+        end if;
+      end if;
+      if s.milestones >= 2 then
+        swing := round(s.plan_cost * (case when s.milestones = 3 then 0.004 else -0.002 end) * (0.6 + (roll % 80) / 100.0), 2);
+        update public.startups set assets = greatest(0, least(plan_cost * 3, assets + swing)),
+               weekly_profit = (weekly_profit || greatest(-plan_cost, least(plan_cost, swing)))[greatest(1, cardinality(weekly_profit) + 1 - 12):]
+         where id = s.id;
+      end if;
+    elsif s.milestones < 3 and exists (select 1 from public.profiles p where p.id = s.founder_id and p.last_seen_at > now() - interval '14 days')
+          and roll % 2 = 0 then
+      perform private.cs_bot_invest(s, s.id::text || day_key || 'r');
+    end if;
+    n := n + 1;
+  end loop;
+
+  -- Shares real players offer: a computer-run buyer takes an offer priced near the value after a day, about one in three each run.
+  for o in select x.* from public.startup_offers x where x.status = 'open' and x.created_at < now() - interval '1 day'
+              and not private.cs_is_bot(x.seller_id) order by x.created_at, x.id for update loop
+    select * into s from public.startups where id = o.startup_id;
+    continue when s.status not in ('raising', 'live');
+    fair := private.cs_real_value(s) * o.percent / 100;
+    continue when o.price > fair * 1.1 or abs(hashtext(o.id::text || day_key)) % 3 <> 0;
+    select * into h from public.startup_holdings where startup_id = o.startup_id and owner_id = o.seller_id for update;
+    continue when h.owner_id is null or h.percent + 1e-9 < o.percent;
+    select country_code into scc from public.profiles where id = o.seller_id;
+    buyer := private.cs_bot_for(scc, s.id, 'buy' || o.id::text);
+    continue when buyer is null;
+    basis := h.paid * o.percent / h.percent;
+    gain := o.price - basis;
+    gtax := round(greatest(0, gain) * private.gains_tax_rate(scc), 2);
+    if h.percent - o.percent <= 1e-9 then delete from public.startup_holdings where startup_id = s.id and owner_id = o.seller_id;
+    else update public.startup_holdings set percent = percent - o.percent, paid = paid - basis where startup_id = s.id and owner_id = o.seller_id; end if;
+    insert into public.startup_holdings (startup_id, owner_id, link_key, percent, paid) values (s.id, buyer, private.link_key(buyer), o.percent, o.price)
+      on conflict (startup_id, owner_id) do update set percent = public.startup_holdings.percent + excluded.percent, paid = public.startup_holdings.paid + excluded.paid, bought_at = now();
+    update public.startup_offers set status = 'sold', buyer_id = buyer where id = o.id;
+    perform private.settle(o.seller_id, o.price - gtax, s.currency, 'startup_share_sale', o.id::text, 'Sold shares in ' || s.name,
+      jsonb_build_object('startupID', s.id, 'percent', o.percent, 'price', o.price, 'gainsTax', gtax, 'gain', gain));
+    perform private.treasury_post(scc, gtax, 'startup_gains_tax', s.id::text);
+  end loop;
+
+  for cur in select * from private.cs_currencies() loop
+    perform private.cs_fill_open(cur);
+  end loop;
+  return n;
+end $$;
+
+-- The daily startups job: stages that ran out of time close and give the escrow back, then the world takes its step.
+create or replace function private.run_startup_expiry() returns int language plpgsql security definer set search_path = '' as $$
+declare s record; n int := 0;
+begin
+  for s in select id from public.startups where status in ('raising', 'live') and milestones < 3 and stage_opened_at < now() - private.weeks(30) loop
+    perform private.cs_fail(s.id, 'closed');
+    n := n + 1;
+  end loop;
+  begin
+    perform private.cs_tick();
+  exception when others then
+    raise warning 'startup tick failed: %', sqlerrm;
+  end;
+  return n;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Calls the app uses.
+
+-- The startups a player can see in a currency, the ones they founded or hold anywhere, their holdings and open offers, and
+-- the account's real age. A currency asked for with too few startups raising gets them at once.
+create or replace function public.startup_market(p_currency text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); cur text := p_currency;
+begin
+  perform private.supply_limit(uid, 'startup_read', 3000);
+  if cur is null or cur !~ '^[A-Z]{3}$' or not private.fx_known(cur) then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  if (select count(*) from public.startups where currency = cur and status in ('raising', 'live') and milestones < 3) < private.cs_const('min_open')
+     and exists (select 1 from private.supply_places() sp where sp.currency = cur) then
+    begin
+      perform private.cs_fill_open(cur);
+    exception when others then
+      raise warning 'startup fill failed: %', sqlerrm;
+    end;
+  end if;
+  return jsonb_build_object(
+    'startups', coalesce((select jsonb_agg(private.cs_json(s, uid) order by s.created_at desc, s.id) from (
+        select st.* from public.startups st
+         where not private.is_blocked_between(uid, st.founder_id)
+           and ((st.currency = cur and st.status in ('raising', 'live'))
+                or st.founder_id = uid
+                or exists (select 1 from public.startup_holdings h where h.startup_id = st.id and h.owner_id = uid)
+                or exists (select 1 from public.startup_investments i where i.startup_id = st.id and i.investor_id = uid and not i.released and not i.refunded))
+         order by (st.founder_id = uid) desc, st.created_at desc limit 80) s), '[]'::jsonb),
+    'holdings', coalesce((select jsonb_agg(jsonb_build_object('startupID', h.startup_id, 'percent', h.percent, 'paid', h.paid,
+           'lockDaysLeft', round(greatest(0, extract(epoch from h.bought_at + private.weeks(private.cs_const('lock_days')::int) - now()) / 86400.0), 3),
+           'offered', (select coalesce(sum(o.percent), 0) from public.startup_offers o where o.startup_id = h.startup_id and o.seller_id = uid and o.status = 'open')))
+         from public.startup_holdings h where h.owner_id = uid), '[]'::jsonb),
+    'myOffers', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'startupID', o.startup_id, 'percent', o.percent, 'price', o.price))
+         from public.startup_offers o where o.seller_id = uid and o.status = 'open'), '[]'::jsonb),
+    'accountWeeks', floor(private.cs_days((select created_at from public.profiles where id = uid)))::int,
+    'myLinkKey', md5(private.link_key(uid)));
+end $$;
+
+-- Opens a startup for one of the player's companies. The plan is checked against fixed limits; the entry cost leaves as a
+-- settlement once. Asking again for the same company returns the startup already open and charges nothing.
+create or replace function public.list_startup(p_company_key text, p_name text, p_trade text, p_pitch text, p_plan_cost numeric, p_founder_put_in numeric, p_currency text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); s public.startups; fee numeric; cc text; nm text := trim(coalesce(p_name, ''));
+begin
+  perform private.require_free(uid, 'trade');
+  if p_company_key is null or p_company_key !~ '^own\.[0-9]{1,12}$' then raise exception 'invalid_listing' using errcode = 'P0001'; end if;
+  select * into s from public.startups where founder_id = uid and company_key = p_company_key and status in ('raising', 'live');
+  if found then return private.cs_json(s, uid); end if;
+  perform private.supply_limit(uid, 'startup_list', 3);
+  if private.cs_days((select created_at from public.profiles where id = uid)) < 4 then raise exception 'new_account' using errcode = 'P0001'; end if;
+  if p_currency is null or not private.fx_known(p_currency) then raise exception 'currency_mismatch' using errcode = 'P0001'; end if;
+  if char_length(nm) not between 1 and 40 or private.name_problem(nm) is not null or char_length(coalesce(p_trade, '')) not between 1 and 40
+     or char_length(coalesce(p_pitch, '')) > 300 then
+    raise exception 'invalid_listing' using errcode = 'P0001';
+  end if;
+  if p_plan_cost is null or p_founder_put_in is null or p_plan_cost < private.cs_const('plan_min') * private.currency_scale(p_currency)
+     or p_plan_cost > private.cs_const('plan_max') * private.currency_scale(p_currency)
+     or p_founder_put_in < p_plan_cost / 3 - 0.005 or p_founder_put_in > p_plan_cost then
+    raise exception 'invalid_plan' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.startups where founder_id = uid and status in ('raising', 'live')) >= 3 then raise exception 'too_many_startups' using errcode = 'P0001'; end if;
+  insert into public.startups (founder_id, company_key, name, trade, pitch, currency, plan_cost, founder_put_in, assets)
+    values (uid, p_company_key, nm, p_trade, coalesce(p_pitch, ''), p_currency, round(p_plan_cost, 2), round(p_founder_put_in, 2), round(p_founder_put_in, 2)) returning * into s;
+  fee := round(greatest(private.cs_const('entry_ref') * private.currency_scale(p_currency), s.plan_cost * private.cs_const('entry_plan_share')), 2);
+  perform private.settle(uid, -fee, p_currency, 'startup_entry_fee', s.id::text, 'Startup entry cost: ' || s.name, jsonb_build_object('startupID', s.id, 'companyKey', s.company_key));
+  select country_code into cc from public.profiles where id = uid;
+  perform private.treasury_post(cc, fee, 'startup_entry_fee', s.id::text);
+  return private.cs_json(s, uid);
+end $$;
+
+-- The founder reports where the company stands. A milestone moves one step at a time, at most once in two days, and
+-- releases what waits in escrow for that stage; the value figures are bounded by the plan.
+create or replace function public.report_startup_progress(p_startup uuid, p_milestones int, p_assets numeric, p_weekly_profit numeric default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); s public.startups;
+begin
+  perform private.supply_limit(uid, 'startup_progress', 300);
+  select * into s from public.startups where id = p_startup and founder_id = uid for update;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if s.status not in ('raising', 'live') then raise exception 'not_open' using errcode = 'P0001'; end if;
+  if p_milestones is null or p_milestones < 0 or p_milestones > 3 then raise exception 'invalid_progress' using errcode = 'P0001'; end if;
+  if p_assets is null or p_assets < 0 then raise exception 'invalid_progress' using errcode = 'P0001'; end if;
+  if p_milestones > s.milestones and now() - s.stage_opened_at >= private.weeks(2) then
+    perform private.cs_release(s);
+    select * into s from public.startups where id = s.id;
+  end if;
+  update public.startups set assets = least(p_assets, plan_cost * 3),
+      weekly_profit = case when p_weekly_profit is null then weekly_profit
+                           else (weekly_profit || greatest(-plan_cost, least(plan_cost, p_weekly_profit)))[greatest(1, cardinality(weekly_profit) + 1 - 12):] end
+    where id = s.id returning * into s;
+  return private.cs_json(s, uid);
+end $$;
+
+create or replace function public.report_startup_closed(p_startup uuid) returns numeric language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player();
+begin
+  perform private.supply_limit(uid, 'startup_progress', 300);
+  if not exists (select 1 from public.startups where id = p_startup and founder_id = uid) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  return private.cs_fail(p_startup, 'failed');
+end $$;
+
+-- Backing a startup: the amount is checked against the stage, the per-investor cap and the smallest ticket, and leaves as a
+-- settlement held in escrow. The app sends its own reference; the same reference never charges twice.
+drop function if exists public.invest_in_startup(uuid, numeric, text);
+create or replace function public.invest_in_startup(p_startup uuid, p_amount numeric, p_currency text, p_ref text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); s public.startups; stage int; room numeric; mine numeric; minimum numeric; pct numeric; amt numeric := round(p_amount, 2);
+        inv public.startup_investments;
+begin
+  perform private.require_free(uid, 'trade');
+  if p_ref is null or char_length(p_ref) not between 8 and 64 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  select * into inv from public.startup_investments where investor_id = uid and ref = p_ref;
+  if found then
+    select * into s from public.startups where id = inv.startup_id;
+    return jsonb_build_object('stage', inv.stage, 'amount', inv.amount, 'percent', inv.percent, 'pricePerPercent', private.cs_price_per_percent(s, inv.stage), 'repeated', true);
+  end if;
+  perform private.supply_limit(uid, 'startup_invest', 60);
+  select * into s from public.startups where id = p_startup for update;
+  if not found or private.is_blocked_between(uid, s.founder_id) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if amt is null or amt <= 0 then raise exception 'invalid_amount' using errcode = 'P0001'; end if;
+  if p_currency is distinct from s.currency then raise exception 'currency_mismatch' using errcode = 'P0001'; end if;
+  if private.cs_days((select created_at from public.profiles where id = uid)) < 4 then raise exception 'new_account' using errcode = 'P0001'; end if;
+  if uid = s.founder_id or private.linked(uid, s.founder_id) then raise exception 'linked_to_founder' using errcode = 'P0001'; end if;
+  if s.status not in ('raising', 'live') or s.milestones >= 3 then raise exception 'not_open' using errcode = 'P0001'; end if;
+  stage := s.milestones;
+  room := private.cs_stage_target(s, stage) - private.cs_raised(s.id, stage);
+  if amt > room + 0.005 then raise exception 'stage_full' using errcode = 'P0001'; end if;
+  mine := private.cs_investor_target(s) * private.cs_const('investor_share') - private.cs_invested_by(s.id, uid);
+  if amt > mine + 0.005 then raise exception 'investor_cap' using errcode = 'P0001'; end if;
+  minimum := least(private.cs_stage_target(s, stage) * private.cs_const('min_ticket'), greatest(room, 0));
+  if amt < minimum - 0.005 then raise exception 'ticket_too_small' using errcode = 'P0001'; end if;
+  pct := amt / private.cs_price_per_percent(s, stage);
+  insert into public.startup_investments (startup_id, investor_id, link_key, stage, amount, percent, ref) values (s.id, uid, private.link_key(uid), stage, amt, pct, p_ref) returning * into inv;
+  insert into public.startup_holdings (startup_id, owner_id, link_key, percent, paid) values (s.id, uid, private.link_key(uid), pct, amt)
+    on conflict (startup_id, owner_id) do update set percent = public.startup_holdings.percent + excluded.percent, paid = public.startup_holdings.paid + excluded.paid, bought_at = now();
+  perform private.settle(uid, -amt, s.currency, 'startup_investment', inv.id::text, 'Invested in ' || s.name, jsonb_build_object('startupID', s.id, 'stage', stage, 'percent', pct));
+  return jsonb_build_object('stage', stage, 'amount', inv.amount, 'percent', pct, 'pricePerPercent', private.cs_price_per_percent(s, stage), 'repeated', false);
+end $$;
+
+-- Offering shares for resale: only after the lock-up, never more than is held, and only near what the shares are worth.
+drop function if exists public.offer_startup_shares(uuid, numeric, numeric);
+create or replace function public.offer_startup_shares(p_startup uuid, p_percent numeric, p_price numeric, p_ref text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); s public.startups; h public.startup_holdings; fair numeric; already numeric; oid uuid;
+begin
+  perform private.require_free(uid, 'trade');
+  if p_ref is null or char_length(p_ref) not between 8 and 64 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  select id into oid from public.startup_offers where seller_id = uid and ref = p_ref;
+  if found then return oid; end if;
+  perform private.supply_limit(uid, 'startup_offer', 30);
+  select * into s from public.startups where id = p_startup;
+  select * into h from public.startup_holdings where startup_id = p_startup and owner_id = uid;
+  if s.id is null or h.owner_id is null then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if s.status not in ('raising', 'live') then raise exception 'startup_closed' using errcode = 'P0001'; end if;
+  select coalesce(sum(percent), 0) into already from public.startup_offers where startup_id = p_startup and seller_id = uid and status = 'open';
+  if p_percent is null or p_percent <= 0 or p_percent + already > h.percent + 1e-9 then raise exception 'too_many' using errcode = 'P0001'; end if;
+  if now() < h.bought_at + private.weeks(private.cs_const('lock_days')::int) then raise exception 'locked' using errcode = 'P0001'; end if;
+  fair := private.cs_real_value(s) * p_percent / 100;
+  if fair <= 0 or p_price is null or p_price < fair * private.cs_const('band_low') - 0.005 or p_price > fair * private.cs_const('band_high') + 0.005 then
+    raise exception 'outside_band' using errcode = 'P0001';
+  end if;
+  insert into public.startup_offers (startup_id, seller_id, percent, price, ref) values (p_startup, uid, p_percent, round(p_price, 2), p_ref) returning id into oid;
+  return oid;
+end $$;
+
+create or replace function public.cancel_startup_offer(p_offer uuid) returns void language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player();
+begin
+  perform private.supply_limit(uid, 'startup_offer', 30);
+  update public.startup_offers set status = 'cancelled' where id = p_offer and seller_id = uid and status = 'open';
+end $$;
+
+create or replace function public.startup_offers_for(p_startup uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player();
+begin
+  perform private.supply_limit(uid, 'startup_read', 3000);
+  return coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'startupID', o.startup_id, 'sellerID', o.seller_id, 'sellerName', private.display_name(o.seller_id),
+            'sellerLinkKey', md5(private.link_key(o.seller_id)), 'percent', o.percent, 'price', o.price, 'paid', h.paid * o.percent / h.percent,
+            'lockDaysLeft', round(greatest(0, extract(epoch from h.bought_at + private.weeks(private.cs_const('lock_days')::int) - now()) / 86400.0), 3))
+            order by o.price / o.percent)
+     from public.startup_offers o join public.startup_holdings h on h.startup_id = o.startup_id and h.owner_id = o.seller_id
+    where o.startup_id = p_startup and o.status = 'open' and o.seller_id <> uid and not private.is_blocked_between(uid, o.seller_id)), '[]'::jsonb);
+end $$;
+
+-- Buying offered shares: the price must still sit near the value, the buyer pays the transfer tax on top, the seller pays tax
+-- on the gain, and the same offer bought again by the same player returns what was bought without charging again.
+create or replace function public.buy_startup_offer(p_offer uuid, p_currency text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); o public.startup_offers; s public.startups; h public.startup_holdings; fair numeric; basis numeric; gain numeric;
+        tax numeric; gtax numeric; bcc text; scc text;
+begin
+  perform private.require_free(uid, 'trade');
+  select * into o from public.startup_offers where id = p_offer for update;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if o.status = 'sold' and o.buyer_id = uid then
+    return jsonb_build_object('startupID', o.startup_id, 'percent', o.percent, 'price', o.price, 'repeated', true);
+  end if;
+  if o.status <> 'open' then raise exception 'offer_expired' using errcode = 'P0001'; end if;
+  perform private.supply_limit(uid, 'startup_buy', 30);
+  select * into s from public.startups where id = o.startup_id for update;
+  select * into h from public.startup_holdings where startup_id = o.startup_id and owner_id = o.seller_id for update;
+  if s.status not in ('raising', 'live') then raise exception 'startup_closed' using errcode = 'P0001'; end if;
+  if p_currency is distinct from s.currency then raise exception 'currency_mismatch' using errcode = 'P0001'; end if;
+  if h.owner_id is null or h.percent + 1e-9 < o.percent then raise exception 'too_many' using errcode = 'P0001'; end if;
+  if uid = o.seller_id or private.linked(uid, o.seller_id) then raise exception 'linked_parties' using errcode = 'P0001'; end if;
+  if private.is_blocked_between(uid, o.seller_id) then raise exception 'blocked' using errcode = 'P0001'; end if;
+  if private.cs_days((select created_at from public.profiles where id = uid)) < 4 then raise exception 'new_account' using errcode = 'P0001'; end if;
+  if uid = s.founder_id or private.linked(uid, s.founder_id) then raise exception 'linked_to_founder' using errcode = 'P0001'; end if;
+  if now() < h.bought_at + private.weeks(private.cs_const('lock_days')::int) then raise exception 'locked' using errcode = 'P0001'; end if;
+  fair := private.cs_real_value(s) * o.percent / 100;
+  if o.price < fair * private.cs_const('band_low') - 0.005 or o.price > fair * private.cs_const('band_high') + 0.005 then raise exception 'outside_band' using errcode = 'P0001'; end if;
+  select country_code into bcc from public.profiles where id = uid;
+  select country_code into scc from public.profiles where id = o.seller_id;
+  basis := h.paid * o.percent / h.percent;
+  gain := o.price - basis;
+  tax := round(o.price * private.transfer_tax_rate(bcc), 2);
+  gtax := round(greatest(0, gain) * private.gains_tax_rate(scc), 2);
+  if h.percent - o.percent <= 1e-9 then delete from public.startup_holdings where startup_id = s.id and owner_id = o.seller_id;
+  else update public.startup_holdings set percent = percent - o.percent, paid = paid - basis where startup_id = s.id and owner_id = o.seller_id; end if;
+  insert into public.startup_holdings (startup_id, owner_id, link_key, percent, paid) values (s.id, uid, private.link_key(uid), o.percent, o.price)
+    on conflict (startup_id, owner_id) do update set percent = public.startup_holdings.percent + excluded.percent, paid = public.startup_holdings.paid + excluded.paid, bought_at = now();
+  update public.startup_offers set status = 'sold', buyer_id = uid where id = o.id;
+  perform private.settle(uid, -(o.price + tax), s.currency, 'startup_share_purchase', o.id::text, 'Bought shares in ' || s.name,
+    jsonb_build_object('startupID', s.id, 'percent', o.percent, 'price', o.price, 'transferTax', tax));
+  perform private.settle(o.seller_id, o.price - gtax, s.currency, 'startup_share_sale', o.id::text, 'Sold shares in ' || s.name,
+    jsonb_build_object('startupID', s.id, 'percent', o.percent, 'price', o.price, 'gainsTax', gtax, 'gain', gain));
+  perform private.treasury_post(bcc, tax, 'startup_transfer_tax', s.id::text);
+  perform private.treasury_post(scc, gtax, 'startup_gains_tax', s.id::text);
+  return jsonb_build_object('startupID', s.id, 'percent', o.percent, 'price', o.price, 'transferTax', tax, 'gainsTax', gtax, 'repeated', false);
+end $$;
+
+revoke all on function private.cs_tick(), private.cs_fill_open(text), private.cs_open_bot_startup(text, int), private.cs_bot_invest(public.startups, text),
+  private.cs_release(public.startups), private.cs_bot_new(text), private.cs_bot_for(text, uuid, text) from public, anon, authenticated;
+revoke execute on all functions in schema public from public, anon;
+grant execute on function public.startup_market(text), public.list_startup(text, text, text, text, numeric, numeric, text),
+  public.report_startup_progress(uuid, int, numeric, numeric), public.report_startup_closed(uuid), public.invest_in_startup(uuid, numeric, text, text),
+  public.offer_startup_shares(uuid, numeric, numeric, text), public.cancel_startup_offer(uuid), public.startup_offers_for(uuid),
+  public.buy_startup_offer(uuid, text) to authenticated;
+
+$m0046$;
+set constraints all immediate;
+raise notice '0046 applied';
+end if;
+insert into private.ledger_updates(name) values ('0046') on conflict do nothing;
+if not exists (select 1 from private.ledger_updates where name='0047') and (true) then
+execute $m0047$
+-- Market competitors: the companies of other players in a trade and a country, nearest city first, with how they price
+-- and how big they are. Read-only for game data; each call is counted against a daily cap.
+
+-- How a company prices against its market (-1 cheaper, 0 about the market, 1 dearer) and its staff, sent with progress.
+alter table public.companies_public add column if not exists price_level smallint not null default 0 check (price_level between -1 and 1);
+alter table public.companies_public add column if not exists staff int not null default 0 check (staff between 0 and 100000);
+create index if not exists companies_public_trade_country on public.companies_public (lower(trade), country);
+
+-- Same as before, and also keeps each company's price level and staff when the app sends them.
+create or replace function public.share_progress(p_level int default null, p_badges text[] default null, p_game_week int default null,
+                                                 p_trades_completed int default null, p_companies jsonb default null)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_user(); c jsonb; b text; cur public.profiles; behind boolean;
+begin
+  select * into cur from public.profiles where id = uid and deleted_at is null for update;
+  if not found then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if p_level is not null and p_level not between 0 and 1000 then raise exception 'invalid_progress' using errcode = 'P0001'; end if;
+  if p_game_week is not null and p_game_week < 0 then raise exception 'invalid_progress' using errcode = 'P0001'; end if;
+  if p_trades_completed is not null and p_trades_completed < 0 then raise exception 'invalid_progress' using errcode = 'P0001'; end if;
+  if p_badges is not null then
+    if cardinality(p_badges) > 64 then raise exception 'invalid_progress' using errcode = 'P0001'; end if;
+    foreach b in array p_badges loop
+      if b is null or char_length(b) not between 1 and 40 then raise exception 'invalid_progress' using errcode = 'P0001'; end if;
+    end loop;
+  end if;
+  if p_companies is not null then
+    if jsonb_typeof(p_companies) <> 'array' or jsonb_array_length(p_companies) > 50 then raise exception 'invalid_progress' using errcode = 'P0001'; end if;
+    for c in select * from jsonb_array_elements(p_companies) loop
+      if coalesce(c->>'id', '') = '' or coalesce(c->>'name', '') = ''
+         or not ((c->>'health') = any (enum_range(null::public.company_health)::text[]))
+         or coalesce(c->>'priceLevel', '0') !~ '^-?[01]$' or coalesce(c->>'staff', '0') !~ '^[0-9]{1,5}$' then
+        raise exception 'invalid_progress' using errcode = 'P0001';
+      end if;
+    end loop;
+  end if;
+  behind := p_game_week is not null and p_game_week < cur.game_week;
+  update public.profiles set
+      level = greatest(level, coalesce(p_level, level)),
+      badges = case when p_badges is null then badges else array(select distinct x from unnest(badges || p_badges) x order by x limit 64) end,
+      game_week = greatest(game_week, coalesce(p_game_week, game_week)),
+      trades_completed = greatest(trades_completed, coalesce(p_trades_completed, trades_completed))
+   where id = uid;
+  if p_companies is not null and not behind then
+    delete from public.companies_public where owner_id = uid;
+    insert into public.companies_public (owner_id, company_key, name, trade, city, country, health, price_level, staff)
+      select uid, e->>'id', e->>'name', coalesce(e->>'trade', ''), coalesce(e->>'city', ''), coalesce(e->>'countryCode', 'US'),
+             (e->>'health')::public.company_health, coalesce((e->>'priceLevel')::smallint, 0), coalesce((e->>'staff')::int, 0)
+        from jsonb_array_elements(p_companies) e;
+  end if;
+  return private.profile_json(uid, uid);
+end $$;
+
+-- One competitor as the app reads it. The owner is named only when their privacy lets this viewer see them.
+create function private.market_competitor_json(viewer uuid, c public.companies_public, p public.profiles, near boolean) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare shown boolean; salt int := abs(hashtext(c.owner_id::text || c.company_key));
+begin
+  shown := p.privacy = 'public' or (p.privacy = 'friends' and private.are_friends(viewer, p.id));
+  return jsonb_build_object(
+    'id', md5(c.owner_id::text || ':' || c.company_key),
+    'name', c.name, 'trade', c.trade, 'city', c.city, 'countryCode', c.country, 'health', c.health, 'sameCity', near,
+    -- World-run owners never send figures, so theirs are drawn from the company itself and stay the same between calls.
+    'priceLevel', case when p.is_bot then salt % 3 - 1 else c.price_level end,
+    'staff', case when p.is_bot then 2 + salt % 28 else c.staff end,
+    'owner', case when shown then jsonb_build_object('id', p.id, 'code', p.code, 'displayName', p.display_name, 'avatarColour', p.avatar_colour)
+                  else 'null'::jsonb end);
+end $$;
+
+-- The companies of other players in this trade and country, nearest city first. While the world keeps fake players and a market
+-- has fewer than six, their owners fill it with companies made from the trade and the city; nothing is written.
+create function public.market_competitors(p_trade text, p_city text, p_country text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); tr text := trim(coalesce(p_trade, '')); town text := trim(coalesce(p_city, ''));
+        cc text := upper(trim(coalesce(p_country, ''))); res jsonb; n int; fill jsonb;
+begin
+  if char_length(tr) not between 1 and 40 or char_length(town) > 60 or cc !~ '^[A-Z]{2}$' then raise exception 'invalid_market' using errcode = 'P0001'; end if;
+  perform private.supply_limit(uid, 'market_competitors', 400);
+  select coalesce(jsonb_agg(private.market_competitor_json(uid, x.c, x.p, x.near) order by x.near desc, x.rank desc, x.nm), '[]'::jsonb), count(*)
+    into res, n
+    from (select c, p, lower(c.city) = lower(town) as near, c.name as nm,
+                 case c.health when 'thriving' then 4 when 'growing' then 3 when 'steady' then 2 when 'new' then 1 else 0 end as rank
+            from public.companies_public c join public.profiles p on p.id = c.owner_id
+           where p.deleted_at is null and c.owner_id <> uid and lower(c.trade) = lower(tr) and c.country = cc
+             and not private.is_blocked_between(uid, c.owner_id)
+           order by lower(c.city) = lower(town) desc, c.updated_at desc
+           limit 30) x;
+  if n < 6 and town <> '' and not private.fakes_removed() then
+    select coalesce(jsonb_agg(f.j order by f.k), '[]'::jsonb) into fill
+      from (select private.market_competitor_json(uid,
+                     row(p.id, left('m-' || md5(lower(tr) || ':' || lower(town) || ':' || cc), 40), left(coalesce(nullif(split_part(p.display_name, ' ', 2), ''), p.display_name) || ' ' || tr, 40),
+                         tr, town, cc, (array['steady','growing','thriving','steady','new'])[1 + abs(hashtext(p.id::text || tr)) % 5]::public.company_health,
+                         now(), 0, 0)::public.companies_public, p, true) as j,
+                   hashtext(p.id::text || lower(tr) || lower(town)) as k
+              from public.profiles p
+             where p.is_bot and p.deleted_at is null and p.country_code = cc
+               and not exists (select 1 from public.companies_public o where o.owner_id = p.id and lower(o.trade) = lower(tr) and o.country = cc)
+             order by hashtext(p.id::text || lower(tr) || lower(town))
+             limit greatest(0, least(6 - n, 1 + abs(hashtext(lower(tr) || lower(town))) % 4))) f;
+    res := res || fill;
+  end if;
+  return res;
+end $$;
+
+revoke execute on all functions in schema public from public, anon;
+revoke execute on function private.market_competitor_json(uuid, public.companies_public, public.profiles, boolean) from public, anon, authenticated;
+grant execute on function public.market_competitors(text, text, text), public.share_progress(int, text[], int, int, jsonb) to authenticated;
+
+$m0047$;
+set constraints all immediate;
+raise notice '0047 applied';
+end if;
+insert into private.ledger_updates(name) values ('0047') on conflict do nothing;
+if not exists (select 1 from private.ledger_updates where name='0048') and (true) then
+execute $m0048$
+-- Auctions between players open to the app. The server holds the piece while it is on sale and is the only judge of bids.
+--
+-- What can be sold: a numbered piece in the server cabinet (artifact, profile card, company card) that may also be gifted:
+-- not bought for gold (origin 'bought'), not brought over late from a phone (source 'import_late'), and not bound in the
+-- catalogue (store_items.bound). Clothing and other looks are not pieces, carry no number and stay with the account.
+-- Prices are in game money (the game's own unit, one Norwegian krone at par); each player is paid or charged in the
+-- currency of their country through private.settle, so money only moves through settlements.
+-- A bid is a promise: it must fit in the cash the app reports minus the bidder's other leading bids, nothing moves while
+-- it leads, and only the winner pays when the auction ends. Being outbid releases the promise at once.
+-- No price or bid may be above three times the piece's market value. A bid in the last two minutes adds fifteen seconds,
+-- at most twelve times. A sale costs the seller 10%, which leaves the game. Linked accounts never trade with each other.
+-- World collectors (computer-run players) list look-alike pieces when few are on sale and sometimes bid, never above the
+-- piece's market value, so a sale to them never pays more than the market would.
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Tables
+
+alter table public.auctions drop constraint if exists auctions_def_id_serial_fkey;
+drop index if exists public.auctions_piece_live;
+alter table public.auctions
+  add column if not exists buy_now bigint,
+  add column if not exists origin text not null default 'found',
+  add column if not exists source text not null default 'box',
+  add column if not exists cabinet boolean not null default false,
+  add column if not exists closed_at timestamptz;
+alter table public.auctions drop constraint if exists auctions_buy_now_rules;
+alter table public.auctions add constraint auctions_buy_now_rules check (buy_now is null or (buy_now > start_price and buy_now >= coalesce(reserve, 0)));
+comment on column public.auctions.cabinet is 'True when the piece came out of store_cabinet and goes back there; older rows used artifact_pieces.';
+create unique index if not exists auctions_seller_piece_live on public.auctions (seller_id, def_id, serial) where status = 'live';
+create index if not exists auctions_seller on public.auctions (seller_id, status);
+alter table public.auction_bids add column if not exists buy_now boolean not null default false;
+create index if not exists auction_bids_bidder on public.auction_bids (bidder_id, auction_id);
+
+alter table public.bots add column if not exists collector boolean not null default false;
+
+create table if not exists private.auction_ticks (key text primary key, at timestamptz not null);
+revoke all on private.auction_ticks from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Old calls on the retired artifact_pieces cabinet
+
+drop function if exists public.list_artifact(text, int, bigint, bigint, int, text);
+drop function if exists public.place_bid(uuid, bigint);
+drop function if exists public.cancel_auction(uuid);
+drop function if exists private.auction_close(public.auctions);
+drop function if exists private.auction_json(public.auctions, uuid);
+drop function if exists private.auction_ceiling(text, text);
+drop function if exists private.bid_headroom(uuid, text);
+drop function if exists private.auction_min_start(text);
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Rules
+
+-- Market value of a piece in game money, by rarity (the gold value of the rarity at the game's gold rate).
+create or replace function private.auction_value(def text) returns bigint language sql stable security definer set search_path = '' as $$
+  select case i.rarity when 'rare' then 6000 when 'epic' then 20000 when 'legendary' then 75000 else 2000 end::bigint
+    from private.store_items i where i.id = def;
+$$;
+
+create or replace function private.auction_max(def text) returns bigint language sql stable security definer set search_path = '' as $$
+  select private.auction_value(def) * 3;
+$$;
+
+-- The smallest raise the server takes; the app asks for a larger, rounder step.
+create or replace function private.auction_raise(price bigint) returns bigint language sql immutable as $$
+  select greatest(1, ceil(price * 0.01))::bigint;
+$$;
+
+-- The app's bid step (1, 2 or 5 of a power of ten near 5% of the price), used by world bidders so they look like players.
+create or replace function private.auction_step(price bigint) returns bigint language plpgsql immutable as $$
+declare raw bigint := greatest(1, price / 20); step bigint := 1; lead bigint;
+begin
+  while step * 10 <= raw loop step := step * 10; end loop;
+  lead := raw / step;
+  return (case when lead >= 5 then 5 when lead >= 2 then 2 else 1 end) * step;
+end $$;
+
+-- Two significant digits, rounded down, as the app shows suggested prices.
+create or replace function private.auction_tidy(v double precision) returns bigint language plpgsql immutable as $$
+declare n bigint := greatest(1, round(v)::bigint); step bigint := 1;
+begin
+  while step * 100 <= n loop step := step * 10; end loop;
+  return greatest(1, n / step * step);
+end $$;
+
+-- A country's currency and how much game money one unit of it is worth (the game's base rates).
+create or replace function private.auction_fx(cc text) returns table (currency text, fx numeric) language sql immutable as $$
+  select coalesce(x.cur, 'NOK'), coalesce(x.fx, 1)
+    from (select 1) one
+    left join (values ('NO', 'NOK', 1.0), ('SE', 'SEK', 1.0190476), ('PL', 'PLN', 2.675), ('LT', 'EUR', 11.6304348), ('DE', 'EUR', 11.6304348),
+                      ('UK', 'GBP', 13.5443038), ('GB', 'GBP', 13.5443038), ('FR', 'EUR', 11.6304348), ('ES', 'EUR', 11.6304348),
+                      ('NL', 'EUR', 11.6304348), ('US', 'USD', 10.7), ('CA', 'CAD', 7.6428571), ('AU', 'AUD', 7.1333333), ('JP', 'JPY', 0.0713333),
+                      ('KR', 'KRW', 0.0076429), ('BR', 'BRL', 1.8448276), ('CH', 'CHF', 13.4), ('MX', 'MXN', 0.578), ('AE', 'AED', 2.9135),
+                      ('IT', 'EUR', 11.6304348), ('DK', 'DKK', 1.562), ('FI', 'EUR', 11.6304348), ('IE', 'EUR', 11.6304348), ('SG', 'SGD', 8.29))
+           as x(cc, cur, fx) on x.cc = $1;
+$$;
+
+-- Pays or charges an amount of game money in the player's own currency.
+create or replace function private.auction_pay(uid uuid, gm bigint, k text, ref text, label text, meta jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare c text; f numeric;
+begin
+  select x.currency, x.fx into c, f from public.profiles p cross join lateral private.auction_fx(p.country_code) x where p.id = uid;
+  if c is null then return; end if;
+  perform private.settle(uid, round(gm / f, 2), c, k, ref, label, meta || jsonb_build_object('gameMoney', gm));
+end $$;
+
+create or replace function private.auction_item_name(def text) returns text language sql stable security definer set search_path = '' as $$
+  select coalesce((select name from public.artifact_defs where id = def), 'A collector''s piece');
+$$;
+
+create or replace function private.auction_is_bot(uid uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select is_bot from public.profiles where id = uid), false);
+$$;
+
+-- The leading bid: the latest one by an account that still exists.
+create or replace function private.auction_lead(aid uuid) returns public.auction_bids language sql stable security definer set search_path = '' as $$
+  select b.* from public.auction_bids b join public.profiles p on p.id = b.bidder_id and p.deleted_at is null
+   where b.auction_id = aid order by b.id desc limit 1;
+$$;
+
+create or replace function private.auction_minimum(a public.auctions) returns bigint language plpgsql stable security definer set search_path = '' as $$
+declare lead public.auction_bids := private.auction_lead(a.id);
+begin
+  return case when lead.id is null then a.start_price else lead.amount + private.auction_raise(lead.amount) end;
+end $$;
+
+-- Auctions are a level 8 feature in the game; administrators pass.
+create or replace function private.auction_gate(uid uuid) returns void language plpgsql stable security definer set search_path = '' as $$
+begin
+  if coalesce((select level from public.profiles where id = uid), 0) < 8 and not private.is_admin(uid) then
+    raise exception 'auction_level' using errcode = 'P0001';
+  end if;
+end $$;
+
+-- Cash a bidder has promised on other auctions they lead.
+create or replace function private.auction_committed(uid uuid, skip uuid) returns table (total bigint, n int) language sql stable security definer set search_path = '' as $$
+  select coalesce(sum(l.amount), 0)::bigint, count(*)::int
+    from public.auctions a cross join lateral private.auction_lead(a.id) l
+   where a.status = 'live' and a.id is distinct from skip and l.bidder_id = uid
+     and exists (select 1 from public.auction_bids b where b.auction_id = a.id and b.bidder_id = uid);
+$$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Ending an auction: the piece goes to the winner and the seller is paid less the fee, or the piece goes back. Runs once.
+
+create or replace function private.auction_finish(aid uuid) returns void language plpgsql security definer set search_path = '' as $$
+declare a public.auctions; lead public.auction_bids; v_fee bigint; nm text; done text[] := '{}'; meta jsonb;
+begin
+  select * into a from public.auctions where id = aid for update;
+  if not found or a.status <> 'live' then return; end if;
+  if not a.cabinet then
+    update public.auctions set status = 'cancelled', closed_at = now() where id = a.id;
+    update public.artifact_pieces set in_auction = null where in_auction = a.id;
+    return;
+  end if;
+  lead := private.auction_lead(a.id);
+  nm := private.auction_item_name(a.def_id);
+  meta := jsonb_build_object('auctionID', a.id, 'defID', a.def_id, 'serial', a.serial);
+  if lead.id is not null and (a.reserve is null or lead.amount >= a.reserve) and not private.linked(a.seller_id, lead.bidder_id) then
+    v_fee := private.auction_fee(lead.amount);
+    update public.auctions set status = 'sold', sold_for = lead.amount, winner_id = lead.bidder_id, fee = v_fee, closed_at = now(), ends_at = least(ends_at, now())
+     where id = a.id;
+    perform private.auction_pay(lead.bidder_id, -lead.amount, 'auction_win', a.id::text || ':win', 'Won at auction: ' || nm, meta);
+    perform private.auction_pay(a.seller_id, lead.amount - v_fee, 'auction_sale', a.id::text || ':sale', 'Sold at auction: ' || nm,
+      meta || jsonb_build_object('fee', v_fee));
+    if not private.auction_is_bot(lead.bidder_id) then
+      done := private.cabinet_add(lead.bidder_id, a.def_id, a.serial, 'acquired', 'auction');
+      insert into public.auction_notices (user_id, auction_id, role, status, price, fee, currency, completed)
+        values (lead.bidder_id, a.id, 'winner', 'sold', lead.amount, v_fee, a.currency, coalesce(done, '{}'));
+    end if;
+    if not private.auction_is_bot(a.seller_id) then
+      insert into public.auction_notices (user_id, auction_id, role, status, price, fee, currency)
+        values (a.seller_id, a.id, 'seller', 'sold', lead.amount, v_fee, a.currency);
+    end if;
+  else
+    update public.auctions set status = 'unsold', closed_at = now() where id = a.id;
+    if not private.auction_is_bot(a.seller_id) then
+      perform private.cabinet_add(a.seller_id, a.def_id, a.serial, a.origin, a.source);
+      insert into public.auction_notices (user_id, auction_id, role, status, price, currency)
+        values (a.seller_id, a.id, 'seller', 'unsold', coalesce(lead.amount, a.start_price), a.currency);
+    end if;
+    if lead.id is not null and not private.auction_is_bot(lead.bidder_id) then
+      insert into public.auction_notices (user_id, auction_id, role, status, price, currency) values (lead.bidder_id, a.id, 'bidder', 'unsold', lead.amount, a.currency);
+    end if;
+  end if;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- World collectors
+
+-- A collector the world runs, named like a player of a country (as the supplier owners of 0031).
+create or replace function private.auction_collector_new(cc text) returns uuid language plpgsql security definer set search_path = '' as $$
+declare pl record; uid uuid := gen_random_uuid(); nm text; k int := 0; s int; days int;
+begin
+  select * into pl from private.supply_places() sp where sp.country = cc;
+  if not found or cardinality(pl.first_names) = 0 or cardinality(pl.last_names) = 0 then return null; end if;
+  select coalesce(max(b.slot), 4999) + 1 into s from public.bots b where b.slot >= 5000;
+  loop
+    nm := private.bot_handle(pl.first_names[1 + abs(hashtext('af' || s || ':' || k)) % cardinality(pl.first_names)],
+                             pl.last_names[1 + abs(hashtext('al' || s || ':' || k)) % cardinality(pl.last_names)], 'a' || s || ':' || k);
+    exit when private.bot_name_free(nm);
+    k := k + 1;
+    if k > 40 then return null; end if;
+  end loop;
+  days := 40 + abs(hashtext(nm)) % 300;
+  insert into auth.users (id, aud, role, banned_until, created_at, updated_at) values (uid, 'authenticated', 'authenticated', 'infinity', now(), now());
+  insert into public.profiles (id, display_name, avatar_colour, country_code, level, privacy, game_week, trades_completed, created_at,
+                               adult_confirmed, is_bot, last_seen_at)
+    values (uid, nm, abs(hashtext(nm)) % 8, cc, 8 + days / 10, 'public', days * 3, days * 2, now() - make_interval(days => days), true, true, now());
+  insert into public.bots (user_id, slot, active, supplier, collector) values (uid, s, false, false, true);
+  perform private.bot_dress(uid, nm);
+  return uid;
+end $$;
+
+-- Keeps the auction house from looking empty and gives real listings a believable bid now and then. Runs about once a minute.
+create or replace function private.auction_fill() returns int language plpgsql security definer set search_path = '' as $$
+declare live int; made int := 0; bids int := 0; cc text; cols uuid[]; seller uuid; who uuid; r public.auctions; lead public.auction_bids;
+        rr numeric; rar text; d text; ed int; worth bigint; sp bigint; res bigint; bn bigint; hrs int; started timestamptz; tick int;
+        cap numeric; app numeric; p numeric; left_s numeric; amount bigint; real_lead boolean;
+begin
+  if private.fakes_removed() then
+    for r in select a.* from public.auctions a join public.profiles p on p.id = a.seller_id and p.is_bot
+              where a.status = 'live' and (private.auction_lead(a.id)).id is null for update of a loop
+      update public.auctions set status = 'cancelled', closed_at = now() where id = r.id;
+    end loop;
+    return 0;
+  end if;
+  insert into private.auction_ticks as t (key, at) values ('fill', now())
+    on conflict (key) do update set at = now() where t.at < now() - interval '50 seconds';
+  get diagnostics tick = row_count;
+  if tick = 0 then return 0; end if;
+  -- Only while real players are about.
+  if not exists (select 1 from public.profiles where not is_bot and deleted_at is null and last_seen_at > now() - interval '14 days') then return 0; end if;
+
+  -- Enough collectors to look like a crowd: twelve, from the countries players are in first.
+  select coalesce(array_agg(p.id), '{}') into cols from public.bots b join public.profiles p on p.id = b.user_id
+   where b.collector and p.deleted_at is null;
+  while cardinality(cols) < 12 loop
+    select coalesce((select sp.country from public.profiles q join private.supply_places() sp on sp.country = q.country_code
+                      where not q.is_bot and q.deleted_at is null order by random() limit 1),
+                    (select sp.country from private.supply_places() sp order by random() limit 1)) into cc;
+    who := private.auction_collector_new(cc);
+    exit when who is null;
+    cols := cols || who;
+  end loop;
+  if cardinality(cols) < 3 then return 0; end if;
+
+  -- Listings: at least nine on sale, three new ones a run at most.
+  select count(*) into live from public.auctions where status = 'live' and cabinet and ends_at > now();
+  while live < 9 and made < 3 loop
+    rr := random();
+    rar := case when rr < 0.55 then 'common' when rr < 0.85 then 'rare' when rr < 0.97 then 'epic' else 'legendary' end;
+    select i.id into d from private.store_items i where i.rarity = rar and not i.bound and private.theme_live(i.theme) order by random() limit 1;
+    exit when d is null;
+    ed := private.rarity_edition(rar);
+    worth := private.auction_value(d);
+    -- A world start price never undercuts the quick sale, so buying from the world and selling at once never pays.
+    sp := private.auction_tidy(worth * (0.9 + random() * 0.3));
+    res := case when random() < 0.3 then greatest(sp, private.auction_tidy(least(worth * 2, sp * (1.1 + random() * 0.5)))) end;
+    bn := case when random() < 0.3 then least(worth * 3, greatest(private.auction_tidy(least(worth * 3, sp * (1.6 + random() * 1.4))), coalesce(res, 0) + 1, sp + 1)) end;
+    hrs := (array[1, 6, 24])[1 + floor(random() * 3)::int];
+    started := now() - make_interval(secs => hrs * 3600 * case when live < 5 then random() * 0.6 else random() * 0.1 end);
+    if started + make_interval(hours => hrs) < now() + interval '5 minutes' then started := now(); end if;
+    seller := cols[1 + floor(random() * cardinality(cols))::int];
+    insert into public.auctions (def_id, serial, seller_id, start_price, reserve, buy_now, starts_at, ends_at, duration_hours, currency, cabinet, origin, source)
+      values (d, 1 + floor(random() * ed)::int, seller, sp, res, bn, started, started + make_interval(hours => hrs), hrs, 'NOK', true, 'found', 'world')
+      on conflict do nothing;
+    made := made + 1;
+    live := live + 1;
+  end loop;
+
+  -- Bids: each live auction may draw one bid a run, more often near the end and when a real player leads. A collector
+  -- values a piece at 75 to 100% of its market value and never bids above that.
+  for r in select * from public.auctions where status = 'live' and cabinet and ends_at > now() order by ends_at limit 200 for update skip locked loop
+    lead := private.auction_lead(r.id);
+    worth := private.auction_value(r.def_id);
+    continue when worth is null;
+    cap := worth * (0.75 + (abs(hashtext(r.id::text || ':cap')) % 1000) / 4000.0);
+    app := 0.4 + (abs(hashtext(r.id::text || ':app')) % 1000) / 1000.0 * 1.2;
+    left_s := extract(epoch from r.ends_at - now());
+    real_lead := lead.id is not null and not private.auction_is_bot(lead.bidder_id);
+    p := 0.04 * app;
+    if left_s < 300 then p := p + 0.25 * app; end if;
+    if real_lead then p := p + 0.08 * app; end if;
+    if lead.id is null and left_s > r.duration_hours * 1800 then p := p * 0.5; end if;
+    continue when random() >= p;
+    amount := case when lead.id is null then r.start_price else lead.amount + private.auction_step(lead.amount) end;
+    if random() < 0.2 then amount := amount + private.auction_step(amount) * (1 + floor(random() * 2)::bigint); end if;
+    continue when amount > cap or amount > worth * 3;
+    select c into who from unnest(cols) c where c <> r.seller_id and c is distinct from lead.bidder_id and not private.linked(c, r.seller_id)
+     order by random() limit 1;
+    continue when who is null;
+    insert into public.auction_bids (auction_id, bidder_id, amount) values (r.id, who, amount);
+    if r.extensions < 12 and r.ends_at - now() <= interval '120 seconds' then
+      update public.auctions set ends_at = ends_at + interval '15 seconds', extensions = extensions + 1 where id = r.id;
+    end if;
+    bids := bids + 1;
+  end loop;
+  return made + bids;
+end $$;
+
+-- The minute job: ends what is due, then lets the world collectors act. A failing fill never stops the closing.
+create or replace function private.settle_due_auctions() returns int language plpgsql security definer set search_path = '' as $$
+declare aid uuid; n int := 0;
+begin
+  for aid in select id from public.auctions where status = 'live' and ends_at <= now() order by ends_at limit 500 for update skip locked loop
+    perform private.auction_finish(aid);
+    n := n + 1;
+  end loop;
+  begin
+    perform private.auction_fill();
+  exception when others then
+    raise warning 'auction_fill failed: %', sqlerrm;
+  end;
+  return n;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- What the app reads
+
+create or replace function private.auction_view(a public.auctions, viewer uuid) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare lead public.auction_bids := private.auction_lead(a.id);
+begin
+  return jsonb_build_object('id', a.id, 'defID', a.def_id, 'serial', a.serial, 'seller', a.seller_id, 'startPrice', a.start_price,
+    'reserve', case when a.seller_id = viewer then to_jsonb(a.reserve) else 'null'::jsonb end, 'hasReserve', a.reserve is not null,
+    'reserveMet', a.reserve is null or (lead.id is not null and lead.amount >= a.reserve), 'buyNow', a.buy_now,
+    'startsAt', extract(epoch from a.starts_at), 'endsAt', extract(epoch from a.ends_at), 'durationHours', a.duration_hours,
+    'extensions', a.extensions, 'status', a.status, 'soldFor', a.sold_for, 'minimumBid', private.auction_minimum(a),
+    'value', private.auction_value(a.def_id),
+    'bids', coalesce((select jsonb_agg(jsonb_build_object('bidder', x.bidder_id, 'amount', x.amount, 'at', extract(epoch from x.placed_at)) order by x.id)
+                        from (select b.* from public.auction_bids b join public.profiles p on p.id = b.bidder_id and p.deleted_at is null
+                               where b.auction_id = a.id order by b.id desc limit 12) x), '[]'::jsonb));
+end $$;
+
+-- Live auctions, the viewer's own from the last two days, names, results not yet shown (shown once) and the store state.
+create or replace function private.auction_snapshot(uid uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare ids uuid[]; notices jsonb;
+begin
+  select coalesce(array_agg(id), '{}') into ids from (
+    (select a.id from public.auctions a join public.profiles s on s.id = a.seller_id and s.deleted_at is null
+      where a.status = 'live' and a.cabinet and not private.is_blocked_between(uid, a.seller_id) order by a.ends_at limit 80)
+    union
+    (select a.id from public.auctions a
+      where a.cabinet and a.status <> 'live' and coalesce(a.closed_at, a.ends_at) > now() - interval '2 days'
+        and (a.seller_id = uid or exists (select 1 from public.auction_bids b where b.auction_id = a.id and b.bidder_id = uid))
+      order by coalesce(a.closed_at, a.ends_at) desc limit 30)) x;
+  with n as (update public.auction_notices set seen = true where user_id = uid and not seen returning *)
+  select coalesce(jsonb_agg(jsonb_build_object('auctionID', n.auction_id, 'role', n.role, 'status', n.status, 'price', n.price, 'fee', n.fee,
+           'completed', to_jsonb(n.completed), 'defID', a.def_id, 'serial', a.serial, 'seller', a.seller_id, 'winner', a.winner_id) order by n.id), '[]'::jsonb)
+    into notices from n join public.auctions a on a.id = n.auction_id;
+  return jsonb_build_object('now', extract(epoch from now()), 'me', uid,
+    'auctions', coalesce((select jsonb_agg(private.auction_view(a, uid) order by a.ends_at) from public.auctions a where a.id = any (ids)), '[]'::jsonb),
+    'names', coalesce((select jsonb_object_agg(p.id, p.display_name) from public.profiles p
+                        where p.id in (select a.seller_id from public.auctions a where a.id = any (ids)
+                                       union select b.bidder_id from public.auction_bids b where b.auction_id = any (ids))), '{}'::jsonb),
+    'settled', notices,
+    'state', private.store_state_for(uid));
+end $$;
+
+create or replace function public.auctions_snapshot() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player();
+begin
+  perform private.settle_due_auctions();
+  return private.auction_snapshot(uid);
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- What the app does. Each call carries a request id: a repeated id returns the first answer and changes nothing.
+
+create or replace function public.list_auction(p_def text, p_serial int, p_start bigint, p_reserve bigint, p_buy_now bigint, p_hours int, p_request text)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); prev jsonb; k public.store_cabinet; top bigint; a public.auctions; out jsonb;
+begin
+  perform private.require_free(uid, 'trade');
+  perform private.auction_gate(uid);
+  prev := private.store_request(uid, p_request, 'auction_list', 20, 40);
+  if prev is not null then return prev || private.auction_snapshot(uid); end if;
+  if p_def is null or p_serial is null or p_start is null or p_hours is null or p_hours not in (1, 6, 24) then raise exception 'invalid_listing' using errcode = 'P0001'; end if;
+  select * into k from public.store_cabinet where user_id = uid and def_id = p_def and serial = p_serial for update;
+  if not found then raise exception 'not_yours' using errcode = 'P0001'; end if;
+  if k.origin = 'bought' or k.source = 'import_late' or coalesce((select i.bound from private.store_items i where i.id = p_def), true) then
+    raise exception 'auction_bound' using errcode = 'P0001';
+  end if;
+  if (select count(*) from public.auctions where seller_id = uid and status = 'live') >= 10 then raise exception 'auction_limit' using errcode = 'P0001'; end if;
+  top := private.auction_max(p_def);
+  if p_start < 1 then raise exception 'start_price_too_low' using errcode = 'P0001'; end if;
+  if p_start > top or coalesce(p_reserve, 0) > top or coalesce(p_buy_now, 0) > top then raise exception 'auction_value' using errcode = 'P0001'; end if;
+  if p_reserve is not null and (p_reserve < p_start or p_reserve > p_start * 50) then raise exception 'invalid_reserve' using errcode = 'P0001'; end if;
+  if p_buy_now is not null and (p_buy_now <= p_start or p_buy_now < coalesce(p_reserve, 0)) then raise exception 'invalid_listing' using errcode = 'P0001'; end if;
+  delete from public.store_cabinet where user_id = uid and def_id = p_def and serial = p_serial;
+  insert into public.auctions (def_id, serial, seller_id, start_price, reserve, buy_now, ends_at, duration_hours, currency, cabinet, origin, source)
+    values (p_def, p_serial, uid, p_start, p_reserve, p_buy_now, now() + make_interval(hours => p_hours), p_hours, 'NOK', true, k.origin, k.source)
+    returning * into a;
+  out := jsonb_build_object('auctionID', a.id);
+  perform private.store_done(uid, p_request, 'auction_list', out);
+  return out || private.auction_snapshot(uid);
+end $$;
+
+-- Checks shared by a bid and a buy-now; returns the auction locked.
+create or replace function private.auction_for_bid(uid uuid, p_auction uuid) returns public.auctions language plpgsql security definer set search_path = '' as $$
+declare a public.auctions;
+begin
+  select * into a from public.auctions where id = p_auction for update;
+  if not found or not a.cabinet or private.is_blocked_between(uid, a.seller_id) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if a.status <> 'live' or a.ends_at <= now() then raise exception 'not_live' using errcode = 'P0001'; end if;
+  if a.seller_id = uid then raise exception 'seller_cannot_bid' using errcode = 'P0001'; end if;
+  if private.linked(uid, a.seller_id) then raise exception 'linked_account' using errcode = 'P0001'; end if;
+  if (select count(*) from public.auction_bids where auction_id = a.id and bidder_id = uid) >= 25 then raise exception 'auction_limit' using errcode = 'P0001'; end if;
+  return a;
+end $$;
+
+-- The cash check: the bid and the bidder's other leading bids must fit in the cash the app reports, at most ten leads at a time.
+create or replace function private.auction_cash_check(uid uuid, aid uuid, amount bigint, cash bigint) returns void language plpgsql stable security definer set search_path = '' as $$
+declare c record;
+begin
+  select * into c from private.auction_committed(uid, aid);
+  if c.n >= 10 then raise exception 'auction_limit' using errcode = 'P0001'; end if;
+  if cash is null or cash < 0 or amount + c.total > cash then raise exception 'auction_cash' using errcode = 'P0001'; end if;
+end $$;
+
+create or replace function public.place_bid(p_auction uuid, p_amount bigint, p_cash bigint, p_request text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); prev jsonb; a public.auctions; lead public.auction_bids; out jsonb;
+begin
+  perform private.require_free(uid, 'trade');
+  perform private.auction_gate(uid);
+  prev := private.store_request(uid, p_request, 'auction_bid', 30, 400);
+  if prev is not null then return prev || private.auction_snapshot(uid); end if;
+  a := private.auction_for_bid(uid, p_auction);
+  lead := private.auction_lead(a.id);
+  if lead.bidder_id = uid then raise exception 'already_leading' using errcode = 'P0001'; end if;
+  if p_amount is null or p_amount < private.auction_minimum(a) then raise exception 'auction_low' using errcode = 'P0001'; end if;
+  if p_amount > private.auction_max(a.def_id) then raise exception 'auction_value' using errcode = 'P0001'; end if;
+  perform private.auction_cash_check(uid, a.id, p_amount, p_cash);
+  insert into public.auction_bids (auction_id, bidder_id, amount) values (a.id, uid, p_amount);
+  if a.extensions < 12 and a.ends_at - now() <= interval '120 seconds' then
+    update public.auctions set ends_at = ends_at + interval '15 seconds', extensions = extensions + 1 where id = a.id;
+  end if;
+  out := jsonb_build_object('auctionID', a.id);
+  perform private.store_done(uid, p_request, 'auction_bid', out);
+  return out || private.auction_snapshot(uid);
+end $$;
+
+-- Buying outright at the seller's buy-now price, while no bid has reached it: the auction ends at once.
+create or replace function public.buy_now(p_auction uuid, p_cash bigint, p_request text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); prev jsonb; a public.auctions; lead public.auction_bids; out jsonb;
+begin
+  perform private.require_free(uid, 'trade');
+  perform private.auction_gate(uid);
+  prev := private.store_request(uid, p_request, 'auction_buy', 20, 100);
+  if prev is not null then return prev || private.auction_snapshot(uid); end if;
+  a := private.auction_for_bid(uid, p_auction);
+  lead := private.auction_lead(a.id);
+  if lead.bidder_id = uid then raise exception 'already_leading' using errcode = 'P0001'; end if;
+  if a.buy_now is null or (lead.id is not null and lead.amount >= a.buy_now) then raise exception 'auction_no_buy_now' using errcode = 'P0001'; end if;
+  perform private.auction_cash_check(uid, a.id, a.buy_now, p_cash);
+  insert into public.auction_bids (auction_id, bidder_id, amount, buy_now) values (a.id, uid, a.buy_now, true);
+  update public.auctions set ends_at = now() where id = a.id;
+  perform private.auction_finish(a.id);
+  out := jsonb_build_object('auctionID', a.id);
+  perform private.store_done(uid, p_request, 'auction_buy', out);
+  return out || private.auction_snapshot(uid);
+end $$;
+
+-- The seller takes a piece back while nobody has bid; it returns to the cabinet as it was.
+create or replace function public.cancel_auction(p_auction uuid, p_request text) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); prev jsonb; a public.auctions; out jsonb;
+begin
+  prev := private.store_request(uid, p_request, 'auction_cancel', 20, 60);
+  if prev is not null then return prev || private.auction_snapshot(uid); end if;
+  select * into a from public.auctions where id = p_auction and seller_id = uid and cabinet for update;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if a.status <> 'live' then raise exception 'not_live' using errcode = 'P0001'; end if;
+  if (private.auction_lead(a.id)).id is not null then raise exception 'has_bids' using errcode = 'P0001'; end if;
+  update public.auctions set status = 'cancelled', closed_at = now() where id = a.id;
+  perform private.cabinet_add(uid, a.def_id, a.serial, a.origin, a.source);
+  out := jsonb_build_object('auctionID', a.id);
+  perform private.store_done(uid, p_request, 'auction_cancel', out);
+  return out || private.auction_snapshot(uid);
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- News and pushes
+
+create or replace function private.activity_auction() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status = 'sold' and old.status = 'live' and not private.auction_is_bot(new.seller_id) then
+    perform private.log_activity(new.seller_id, 'auctionSold', null, private.auction_item_name(new.def_id), 'auction:' || new.id);
+  end if;
+  return new;
+end $$;
+
+create or replace function private.push_on_auction_notice() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.role = 'winner' and new.status = 'sold' then
+    perform private.queue_push(new.user_id, 'auction', 'You won the auction', 'The piece is in your cabinet.');
+  elsif new.role = 'seller' and new.status = 'sold' then
+    perform private.queue_push(new.user_id, 'auction', 'Your piece sold', 'The money, less the fee, is paid into your game.');
+  elsif new.role = 'seller' and new.status = 'unsold' then
+    perform private.queue_push(new.user_id, 'auction', 'Your auction ended', 'It did not sell, so the piece is back in your cabinet.');
+  end if;
+  return new;
+end $$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+
+revoke execute on all functions in schema public from public, anon;
+grant execute on function public.auctions_snapshot(), public.list_auction(text, int, bigint, bigint, bigint, int, text),
+  public.place_bid(uuid, bigint, bigint, text), public.buy_now(uuid, bigint, text), public.cancel_auction(uuid, text) to authenticated;
+
+$m0048$;
+set constraints all immediate;
+raise notice '0048 applied';
+end if;
+insert into private.ledger_updates(name) values ('0048') on conflict do nothing;
 end $outer$;
 commit;
 select string_agg(name, ', ' order by name) as server_updates_done from private.ledger_updates;
