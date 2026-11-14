@@ -14,21 +14,22 @@ struct AuctionsApp: View {
     @State private var opened: OpenAuction?
 
     var body: some View {
-        PhonePageScroll(spacing: Theme.Space.l) {
+        Group {
             if StoreGate.access(countryCode: online.profile?.countryCode) == .hidden {
-                Text("Auctions are not offered where you are.").textStyle(.body, tint: Theme.inkSoft).frame(maxWidth: .infinity)
-            } else {
-                cashLine
-                SegmentedChoice(items: [Part.live, Part.mine], title: { (t: Part) -> String in t == .live ? "Live" : "Mine" }, selection: $tab)
-                if session.auctions == nil {
-                    OnlineWaiting { Task { await session.refreshAuctions() } }
-                } else if tab == .live {
-                    LiveAuctionsList(rarity: $rarity, opened: $opened)
-                } else {
-                    MyAuctionsList(opened: $opened)
+                PhonePageScroll(spacing: Theme.Space.l) {
+                    Text("Auctions are not offered where you are.").textStyle(.body, tint: Theme.inkSoft).frame(maxWidth: .infinity)
                 }
-                Text("Cash only, from and to your personal account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
-                    .textStyle(.caption).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.Space.m)
+            } else {
+                // The cash line and the tabs stay put; each tab is a page that slides with the finger.
+                VStack(spacing: Theme.Space.s) {
+                    cashLine.padding(.top, Theme.Space.s)
+                    SegmentedPill(items: [Part.live, Part.mine], title: { (t: Part) -> String in t == .live ? "Live" : "Mine" }, selection: $tab,
+                                  identifier: { (t: Part) -> String in t == .live ? "auctions-live" : "auctions-mine" })
+                        .padding(.horizontal, Theme.Space.page)
+                        .frame(maxWidth: 760).frame(maxWidth: .infinity)
+                    SegmentPager(items: [Part.live, Part.mine], selection: $tab) { (t: Part) in part(t) }
+                }
+                .ledgerBackground()
             }
         }
         .appScreen(title: "Auctions", subtitle: "Artifacts and cards, bought and sold for cash")
@@ -46,6 +47,20 @@ struct AuctionsApp: View {
                 await session.refreshAuctions()
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
+        }
+    }
+
+    private func part(_ t: Part) -> some View {
+        PhonePageScroll(spacing: Theme.Space.l) {
+            if session.auctions == nil {
+                OnlineWaiting { Task { await session.refreshAuctions() } }
+            } else if t == .live {
+                LiveAuctionsList(rarity: $rarity, opened: $opened)
+            } else {
+                MyAuctionsList(opened: $opened)
+            }
+            Text("Cash only, from and to your personal account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
+                .textStyle(.caption).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.Space.m)
         }
     }
 

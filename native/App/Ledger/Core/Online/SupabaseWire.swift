@@ -204,6 +204,7 @@ enum SupabaseWire {
         case "invalid_request", "too_many_accounts": return .rejected("That did not work. Try again.")
         default:
             if key.hasPrefix("listing_") { return .rejected("That offer is not available.") }
+            if key.hasPrefix("auction_") { return .rejected(AuctionWireText.message(key)) }
         }
         if code == "23514", (message + hint).contains("display_name") { return .nameRejected("Use 2 to 20 letters, numbers and . - _ ' only.") }
         if code == "23505", (message + hint).contains("friendships") { return .requestPending }
