@@ -39,6 +39,8 @@ struct CompanyRouteDestination: View {
                 SupplierProfileScreen(companyID: id, subject: SupplierSubject(id: subject) ?? .line(subject))
             case .supplierOwner(let ref):
                 SupplierOwnerProfile(ref: ref)
+            case .cabinet: CabinetView()
+            case .customise: CustomiseView()
             }
         }
         .screenBackdrop(backdrop)

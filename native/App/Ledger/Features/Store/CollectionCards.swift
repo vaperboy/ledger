@@ -6,6 +6,7 @@ import Simulation
 struct CollectionCard: View {
     @Environment(\.outsidePalette) private var P
     @ObservedObject private var season = SeasonModel.shared
+    @EnvironmentObject var store: GameStore
     var collection: ArtifactCollection
     var cabinet: Cabinet
 
@@ -24,7 +25,7 @@ struct CollectionCard: View {
             if !collection.blurb.isEmpty { Text(collection.blurb.tidyText).textStyle(.caption).fixedSize(horizontal: false, vertical: true) }
             HStack(spacing: Theme.Space.s) {
                 ForEach(collection.members, id: \.self) { (id: String) in
-                    if let def = ArtifactCatalog.def(id) { ItemArt(artifact: def, size: 40).opacity(cabinet.owns(id) ? 1 : 0.3) }
+                    if let def = ArtifactCatalog.def(id) { RewardThumb(item: .pieceDef(def), size: 44, dimmed: !cabinet.owns(id)) }
                 }
             }
             ProgressView(value: Double(p.have), total: Double(max(1, p.total))).tint(done ? P.gain : P.accent)
@@ -39,7 +40,7 @@ struct CollectionCard: View {
     @ViewBuilder private func rewardLine(_ reward: GoldCosmetic?, done: Bool, claimed: Bool) -> some View {
         if let reward {
             HStack(spacing: Theme.Space.s) {
-                ItemArt(reward: reward.item, rarity: reward.rarity, size: 32)
+                RewardThumb(item: Unlockable(reward), size: 44)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Reward").textStyle(.caption, tint: P.inkFaint)
                     Text(reward.item.title.tidyText).textStyle(.body, weight: .medium).lineLimit(2)
@@ -50,7 +51,7 @@ struct CollectionCard: View {
                 }
             }
             if done && !claimed {
-                Button { Haptics.success(); season.grantOwned(collection.rewardID) } label: { Text("Claim reward") }
+                Button { Haptics.success(); season.grantOwned(collection.rewardID); store.showRewards("Reward claimed", [Unlockable(reward)]) } label: { Text("Claim reward") }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("collection-claim-" + collection.id)
             }
