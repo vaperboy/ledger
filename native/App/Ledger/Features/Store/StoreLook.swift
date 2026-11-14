@@ -40,6 +40,8 @@ struct StoreReward: Identifiable {
     var kind: Kind
     var amount: String
     var caption: String = ""
+    /// A picture shown in place of the drawn icon, such as the box itself.
+    var art: String = ""
     var id: String { "\(kind)" + amount + caption }
 
     var tint: Color {
@@ -69,7 +71,7 @@ struct StoreReward: Identifiable {
     }
 
     static func gold(_ n: Int) -> StoreReward { StoreReward(kind: .gold, amount: "+\(n.formatted())", caption: "gold") }
-    static func boxes(_ n: Int, _ kind: BoxKind) -> StoreReward { StoreReward(kind: .box, amount: "+\(n)", caption: kind.title) }
+    static func boxes(_ n: Int, _ kind: BoxKind) -> StoreReward { StoreReward(kind: .box, amount: "+\(n)", caption: kind.title, art: BoxPicture.name(kind)) }
 }
 
 /// A reward as the Store shows it everywhere: a big coloured icon, the amount in bold under it.
@@ -83,7 +85,7 @@ struct RewardIcon: View {
         VStack(spacing: 4) {
             ZStack {
                 RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).fill(StoreColors.gradient(reward.tint))
-                if let picture = StoreArt.image(art) {
+                if let picture = StoreArt.image(art.isEmpty ? reward.art : art) {
                     picture.resizable().scaledToFit().padding(size * 0.04)
                 } else if reward.kind == .gold {
                     StoreCoin(size: size * 0.62)
@@ -225,12 +227,15 @@ struct BoxPicture: View {
     var size: CGFloat
 
     var body: some View {
-        if let picture = StoreArt.image(EventBoxes.box(kind)?.art ?? "box." + kind.rawValue) {
+        if let picture = StoreArt.image(BoxPicture.name(kind)) {
             picture.resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
         } else {
             BoxArt(kind: kind, size: size * 0.8)
         }
     }
+
+    /// The picture file of a box: the chest its opening shows.
+    static func name(_ kind: BoxKind) -> String { EventBoxes.box(kind)?.art ?? "box." + kind.rawValue }
 }
 
 /// One thing inside an offer, shown as a small picture with its amount.

@@ -159,7 +159,7 @@ struct BoxShake: View {
         return ZStack {
             RadialGradient(colors: [shade.opacity(0.4 * thick), shade.opacity(0)], center: .center, startRadius: 0, endRadius: side * 0.8)
             if calm {
-                BoxArt(kind: kind, size: side * 0.5)
+                BoxPicture(kind: kind, size: side * 0.6)
             } else {
                 LootGas(t: t, amount: thick, color: shade, front: false, seam: seam, reach: side * 0.5)
                 chest(pulse, side: side, clip: clip, glow: glow)
@@ -192,7 +192,7 @@ struct BoxShake: View {
                                      center: .center, startRadius: 0, endRadius: side * 0.5))
                 .blendMode(.screen)
         } else {
-            BoxArt(kind: kind, size: side * 0.5)
+            BoxPicture(kind: kind, size: side * 0.6)
         }
     }
 

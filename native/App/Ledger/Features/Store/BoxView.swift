@@ -46,7 +46,7 @@ struct BoxView: View {
         let ten: BoxPlan = BoxPlan(kind: kind, count: 10, stock: stock, gold: session.available)
         VStack(spacing: Theme.Space.l) {
             Spacer(minLength: 0)
-            BoxArt(kind: kind, size: 170).storeFloat(amplitude: 5, period: 4.6)
+            BoxPicture(kind: kind, size: 190).storeFloat(amplitude: 5, period: 4.6)
             VStack(spacing: Theme.Space.s) {
                 Text(kind.blurb).textStyle(.body).multilineTextAlignment(.center).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 if kind.isPaid && stock == 0 { GoldAmount(amount: kind.price, style: .figure) }
