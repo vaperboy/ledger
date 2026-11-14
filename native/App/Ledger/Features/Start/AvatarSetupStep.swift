@@ -3,9 +3,9 @@ import SwiftUI
 /// First step of a new game: build a half-body avatar and pick a unique username.
 struct AvatarSetupStep: View {
     enum Part: String, CaseIterable, Identifiable {
-        case face, skin, hair, outfit
+        case face, hair, outfit
         var id: String { rawValue }
-        var title: String { self == .skin ? "Skin" : rawValue.capitalized }
+        var title: String { rawValue.capitalized }
     }
 
     var onDone: () -> Void
@@ -65,7 +65,6 @@ struct AvatarSetupStep: View {
     @ViewBuilder private var picker: some View {
         switch part {
         case .face: AvatarFacePicker(look: look, onPick: { (p: AvatarPick) in choose(p) })
-        case .skin: AvatarSkinPicker(look: look, onPick: { (p: AvatarPick) in choose(p) })
         case .hair: AvatarHairPicker(look: look, onPick: { (p: AvatarPick) in choose(p) })
         case .outfit: AvatarOutfitPicker(look: look, onPick: { (p: AvatarPick) in choose(p) })
         }

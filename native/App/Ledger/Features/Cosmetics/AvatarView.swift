@@ -28,8 +28,7 @@ struct HalfBodyAvatar: View {
         let face: FaceDef? = AvatarParts.face(look.face) ?? AvatarParts.faces.first
         let hairKey: String = AvatarParts.hair(look.hair)?.id ?? "short"
         let tint: Color = AvatarParts.hairColour(look.hairColour)
-        let tone: SkinDef? = AvatarParts.skin(look.skin)
-        let skin: Color = tone.map { (t: SkinDef) -> Color in Color(hex: t.colour) } ?? Color(hex: face?.skin ?? 0xE0B48E)
+        let skin: Color = Color(hex: AvatarParts.skin(look.skin)?.colour ?? 0xE0B48E)
         let faceArt: Image? = face.flatMap { (f: FaceDef) -> Image? in AvatarArt.image("avatar.face.\(f.id)") }
         let frontArt: Bool = AvatarArt.image("avatar.hair." + hairKey) != nil
         ZStack {
@@ -43,7 +42,6 @@ struct HalfBodyAvatar: View {
             if let outfit {
                 plain("avatar.body." + outfit.id) { AvatarBodyArt(outfit: outfit, skin: skin, w: width) }
             }
-            if let tone, let img = AvatarArt.image("avatar.skin." + tone.id) { img.resizable().scaledToFit() }
             if let face, faceArt == nil { AvatarFaceArt(face: face, skin: skin, w: width) }
             tinted("avatar.hair." + hairKey, tint: tint) { AvatarHairFront(key: hairKey, w: width).foregroundStyle(tint) }
         }
@@ -102,7 +100,7 @@ private struct AvatarFaceArt: View {
     var w: CGFloat
 
     var body: some View {
-        let sharp: Bool = face.variant == 1
+        let sharp: Bool = face.variant % 2 == 1
         let ink: Color = Color(hex: 0x1E1B1A)
         ZStack {
             Circle().fill(skin).frame(width: w * 0.06, height: w * 0.06).position(x: w * 0.315, y: w * 0.385)

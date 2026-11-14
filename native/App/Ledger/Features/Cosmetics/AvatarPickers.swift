@@ -67,6 +67,7 @@ private func pick(_ title: String, _ itemID: String, _ owned: Bool, _ apply: @es
     AvatarPick(title: title, owned: owned, how: owned ? "" : AvatarOwnership.how(itemID), apply: apply)
 }
 
+/// Skin tone first, then the four faces of that tone. Changing the tone keeps the same place among the four.
 struct AvatarFacePicker: View {
     var look: AvatarLook
     var onPick: (AvatarPick) -> Void
@@ -74,29 +75,32 @@ struct AvatarFacePicker: View {
     @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
-        let rows = ownedFirst(AvatarParts.faces, itemID: { (f: FaceDef) -> String in f.itemID }, own: AvatarOwnership(), shown: AvatarParts.shown())
-        LazyVGrid(columns: avatarColumns, spacing: Theme.Space.s) {
-            ForEach(rows) { (row: PickRow<FaceDef>) in
-                let f: FaceDef = row.item
-                AvatarPickTile(title: f.title, selected: look.face == f.id, locked: !row.owned, note: row.owned ? "" : AvatarOwnership.how(f.itemID), identifier: "avatar-face-\(f.id)", action: {
-                    Haptics.choose()
-                    onPick(pick(f.title, f.itemID, row.owned) { (l: inout AvatarLook) in l.face = f.id })
-                }) { AvatarHead(look: AvatarLook(face: f.id, hair: look.hair, hairColour: look.hairColour, outfit: look.outfit, skin: look.skin), size: 56) }
+        let own: AvatarOwnership = AvatarOwnership()
+        let shown: Set<String> = AvatarParts.shown()
+        let rows = ownedFirst(AvatarParts.toneFaces(look.skin), itemID: { (f: FaceDef) -> String in f.itemID }, own: own, shown: shown)
+        VStack(alignment: .leading, spacing: Theme.Space.l) {
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                Text("Skin colour").textStyle(.label, tint: Theme.inkFaint)
+                tones(own: own, shown: shown)
+            }
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                Text("Face").textStyle(.label, tint: Theme.inkFaint)
+                LazyVGrid(columns: avatarColumns, spacing: Theme.Space.s) {
+                    ForEach(rows) { (row: PickRow<FaceDef>) in
+                        let f: FaceDef = row.item
+                        AvatarPickTile(title: f.title, selected: look.face == f.id, locked: !row.owned, note: row.owned ? "" : AvatarOwnership.how(f.itemID), identifier: "avatar-face-\(f.id)", action: {
+                            Haptics.choose()
+                            onPick(pick(f.title, f.itemID, row.owned) { (l: inout AvatarLook) in l.face = f.id })
+                        }) { AvatarHead(look: AvatarLook(face: f.id, hair: look.hair, hairColour: look.hairColour, outfit: look.outfit), size: 56) }
+                    }
+                }
             }
         }
     }
-}
 
-/// Skin tones. A picked tone tints the face and body layers.
-struct AvatarSkinPicker: View {
-    var look: AvatarLook
-    var onPick: (AvatarPick) -> Void
-    @ObservedObject private var avatars = AvatarModel.shared
-    @ObservedObject private var season = SeasonModel.shared
-
-    var body: some View {
-        let rows = ownedFirst(AvatarParts.skins, itemID: { (s: SkinDef) -> String in s.itemID }, own: AvatarOwnership(), shown: AvatarParts.shown())
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 64), spacing: Theme.Space.s)], spacing: Theme.Space.s) {
+    @MainActor private func tones(own: AvatarOwnership, shown: Set<String>) -> some View {
+        let rows = ownedFirst(AvatarParts.skins, itemID: { (s: SkinDef) -> String in s.itemID }, own: own, shown: shown)
+        return HStack(spacing: Theme.Space.s) {
             ForEach(rows) { (row: PickRow<SkinDef>) in
                 let t: SkinDef = row.item
                 let on: Bool = look.skin == t.id
@@ -104,15 +108,12 @@ struct AvatarSkinPicker: View {
                     Haptics.choose()
                     onPick(pick(t.title, t.itemID, row.owned) { (l: inout AvatarLook) in l.skin = t.id })
                 } label: {
-                    VStack(spacing: 2) {
-                        Circle().fill(Color(hex: t.colour)).frame(width: 40, height: 40)
-                            .padding(4)
-                            .overlay(Circle().strokeBorder(on ? Theme.ink : Color.clear, lineWidth: 2))
-                            .opacity(row.owned ? 1 : 0.5)
-                        Text(t.title).textStyle(.caption, tint: row.owned ? Theme.inkSoft : Theme.inkFaint).lineLimit(1).minimumScaleFactor(0.7)
-                    }
-                    .frame(minWidth: 48, minHeight: 64)
-                    .contentShape(Rectangle())
+                    Circle().fill(Color(hex: t.colour)).frame(width: 32, height: 32)
+                        .padding(4)
+                        .overlay(Circle().strokeBorder(on ? Theme.ink : Color.clear, lineWidth: 2))
+                        .opacity(row.owned ? 1 : 0.5)
+                        .frame(minWidth: 40, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Skin colour " + t.title + (row.owned ? "" : ", locked"))
@@ -140,7 +141,7 @@ struct AvatarHairPicker: View {
                         AvatarPickTile(title: h.title, selected: look.hair == h.id, locked: !row.owned, note: row.owned ? "" : AvatarOwnership.how(h.itemID), identifier: "avatar-hair-" + h.id, action: {
                             Haptics.choose()
                             onPick(pick(h.title, h.itemID, row.owned) { (l: inout AvatarLook) in l.hair = h.id })
-                        }) { AvatarHead(look: AvatarLook(face: look.face, hair: h.id, hairColour: look.hairColour, outfit: look.outfit, skin: look.skin), size: 56) }
+                        }) { AvatarHead(look: AvatarLook(face: look.face, hair: h.id, hairColour: look.hairColour, outfit: look.outfit), size: 56) }
                     }
                 }
             }
@@ -184,7 +185,7 @@ struct AvatarOutfitPicker: View {
                     Haptics.choose()
                     onPick(pick(o.title, o.itemID, row.owned) { (l: inout AvatarLook) in l.outfit = o.id })
                 }) {
-                    HalfBodyAvatar(look: AvatarLook(face: look.face, hair: look.hair, hairColour: look.hairColour, outfit: o.id, skin: look.skin), width: 66)
+                    HalfBodyAvatar(look: AvatarLook(face: look.face, hair: look.hair, hairColour: look.hairColour, outfit: o.id), width: 66)
                         .frame(width: 66, height: 66, alignment: .top).clipped()
                 }
             }

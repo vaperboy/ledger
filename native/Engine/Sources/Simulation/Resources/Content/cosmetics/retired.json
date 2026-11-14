@@ -108,6 +108,38 @@
   {
    "id": "gold.plate.onyx",
    "gold": 80
+  },
+  {
+   "id": "face.8",
+   "gold": 20
+  },
+  {
+   "id": "face.9",
+   "gold": 20
+  },
+  {
+   "id": "face.10",
+   "gold": 20
+  },
+  {
+   "id": "face.11",
+   "gold": 60
+  },
+  {
+   "id": "face.12",
+   "gold": 60
+  },
+  {
+   "id": "face.13",
+   "gold": 60
+  },
+  {
+   "id": "face.14",
+   "gold": 260
+  },
+  {
+   "id": "face.15",
+   "gold": 260
   }
  ]
 }
