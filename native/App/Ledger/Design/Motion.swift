@@ -55,11 +55,23 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
     static let shared = SwipeBackDelegate()
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if Self.pagerPastFirst(under: gestureRecognizer) { return false }
         if SwipeBackSteps.shared.stepIfAny() { return false }
         var responder: UIResponder? = gestureRecognizer.view
         while let r = responder {
             if let nav = r as? UINavigationController { return nav.viewControllers.count > 1 }
             responder = r.next
+        }
+        return false
+    }
+
+    /// A sideways pager under the finger that is past its first page takes the swipe to go back a page; on its first page the edge swipe goes back.
+    private static func pagerPastFirst(under g: UIGestureRecognizer) -> Bool {
+        guard let root = g.view else { return false }
+        var v: UIView? = root.hitTest(g.location(in: root), with: nil)
+        while let cur = v, cur !== root {
+            if let sv = cur as? UIScrollView, sv.isPagingEnabled, sv.contentSize.width > sv.bounds.width + 1, sv.contentOffset.x > 1 { return true }
+            v = cur.superview
         }
         return false
     }
@@ -75,6 +87,7 @@ extension UINavigationController {
     override open func viewDidLoad() {
         super.viewDidLoad()
         interactivePopGestureRecognizer?.delegate = SwipeBackDelegate.shared
+        interactivePopGestureRecognizer?.isEnabled = true
     }
 }
 
@@ -103,6 +116,7 @@ private final class SwipeBackHookController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         navigationController?.interactivePopGestureRecognizer?.delegate = SwipeBackDelegate.shared
+        navigationController?.interactivePopGestureRecognizer?.isEnabled = true
         register()
     }
     override func viewWillDisappear(_ animated: Bool) {

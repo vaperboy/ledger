@@ -70,8 +70,21 @@ public enum MessageRoutes {
 }
 
 public enum NewsText {
-    /// A line without its figures, so two reports of one thing that differ only in a number count as the same story.
-    public static func subject(_ text: String) -> String { String(text.filter { (c: Character) -> Bool in !c.isNumber }) }
+    /// A line without its figures (percentages, money, decimals), so two reports of one thing that differ only in a figure count
+    /// as the same story; a plain number such as the 2 in "Shop 2" stays, so two companies never merge.
+    public static func subject(_ text: String) -> String {
+        text.split(separator: " ", omittingEmptySubsequences: false).map { (word: Substring) -> String in
+            figure(word) ? String(word.filter { (c: Character) -> Bool in !c.isNumber }) : String(word)
+        }.joined(separator: " ")
+    }
+
+    static func figure(_ word: Substring) -> Bool {
+        let chars: [Character] = Array(word)
+        guard chars.contains(where: { (c: Character) -> Bool in c.isNumber }) else { return false }
+        if chars.contains(where: { (c: Character) -> Bool in "%$€£¥".contains(c) }) { return true }
+        for i in chars.indices.dropFirst().dropLast() where (chars[i] == "." || chars[i] == ",") && chars[i - 1].isNumber && chars[i + 1].isNumber { return true }
+        return false
+    }
 
     /// The newest line of each subject per week; `week` and `text` read one entry.
     public static func latestPerSubject<T>(_ items: [T], week: (T) -> Int, text: (T) -> String) -> [T] {

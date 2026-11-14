@@ -71,17 +71,16 @@ public enum MarketTips {
         let today = s.week * 7 + s.day
         var st = s.rest[key] ?? .object([:])
         guard st["d"].isNull || st["d"].int != today else { return }
-        let ranked: [Tip] = candidates(s, data: data).sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.id < $1.id }
-        guard let top = ranked.first else { return }
-        // A subject is told once a week: one not told yet goes first, and the top one comes again only when its figures moved.
-        let week: Int = s.week
-        let told: [String] = (s.rest["news"]?.array ?? []).filter { (n: JSONValue) -> Bool in n["w"].int == week }.map { (n: JSONValue) -> String in n["t"].string }
-        let subjects: Set<String> = Set(told.map { (t: String) -> String in NewsText.subject(t) })
-        let tip: Tip = ranked.first { (t: Tip) -> Bool in !subjects.contains(NewsText.subject(line(t))) } ?? top
         st["d"] = .number(Double(today))
+        // Each tip (one company and one kind of change) is told at most once a week, so the paper never repeats it with new figures.
+        var told: [String] = st["tw"].int == s.week ? st["told"].array.map { $0.string } : []
+        let ranked: [Tip] = candidates(s, data: data).sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.id < $1.id }
+        guard let tip = ranked.first(where: { (t: Tip) -> Bool in !told.contains(t.id) }) else { s.rest[key] = st; return }
+        told.append(tip.id)
         st["id"] = .string(tip.id)
+        st["tw"] = .number(Double(s.week))
+        st["told"] = .array(told.map { JSONValue.string($0) })
         s.rest[key] = st
-        guard !told.contains(line(tip)) else { return }
         s.news(line(tip), tone: "n")
     }
 }
