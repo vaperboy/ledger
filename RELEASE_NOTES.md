@@ -1,6 +1,5 @@
 # What's new
 - Decisions are back: a small question comes every couple of days, and one you put off with Later no longer holds the next one back
-- Days now come at a steady pace: play up to a week at once, then one more day is ready every 10 seconds (the Next day button counts down), so tapping without stopping no longer rushes your companies through months
 - Missions no longer show how long they take
 - A product you add later now gets its fair share of customers instead of a sliver next to your first product
 - "Capacity used" is now "How busy", with a short hint that 100% means fully booked
