@@ -178,6 +178,8 @@ final class GameStore: ObservableObject {
     var visitBaselines: [String: UpdateMarks] = [:]
     @Published var visitFresh: [String: Set<String>] = [:]
     @Published var workerPopup: WorkerPopupRef?
+    /// The reward shown in the shared preview and claim popup.
+    @Published var rewardReveal: RewardReveal?
     @Published private(set) var homeEvents: [HomeEvent] = []
     private func logEvents(_ items: [HomeEvent]) {
         guard !items.isEmpty else { return }
@@ -235,8 +237,9 @@ final class GameStore: ObservableObject {
         StoreSession.shared.cashHandler = { [weak self] (amount: Int, id: String, label: String) -> Void in self?.settleAuctionCash(amount, claimID: id, label: label) }
         StoreSession.shared.adminHandler = { [weak self] (on: Bool) -> Void in self?.applyAdminLevels(on) }
         StoreSession.shared.lootHandler = { [weak self] (id: String) -> Void in
-            let name: String = GoldCosmetics.cosmetic(id)?.item.title ?? "a new look"
-            self?.tell("Mission find", "You found \(name) with your mission reward. Wear it in Customise.", tone: "good")
+            // The find is shown with its picture and can be put on at once.
+            if let found = Unlockable(itemID: id) { self?.showRewards("Mission find", [found]) }
+            else { self?.tell("Mission find", "You found a new look with your mission reward. Wear it in Customise.", tone: "good") }
         }
     }
 
@@ -555,6 +558,14 @@ final class GameStore: ObservableObject {
     func claimGoal(_ kind: GoalClaims.Kind, id: String) {
         guard case .claimed(let title, let reward, let cash)? = act({ $0.claimGoal(kind: kind, id: id) }) else { return }
         Haptics.success()
+        // A goal that gives an outfit shows it with its picture, ready to put on.
+        let prize: Unlockable = Unlockable.goalReward(reward)
+        if case .reward = prize {
+            var items: [Unlockable] = [prize]
+            if cash > 0, let cur = engine?.homeCurrency { items.append(.cash("+" + cur.display(cash))) }
+            showRewards("Reward claimed", items)
+            return
+        }
         var parts: [String] = [title]
         if !reward.isEmpty { parts.append(reward) }
         if cash > 0, let cur = engine?.homeCurrency { parts.append("+" + cur.display(cash)) }

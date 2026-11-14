@@ -43,11 +43,27 @@ struct LootBoxInfoContent: View {
         "Spend only what you are comfortable with.",
     ]
 
+    /// The items found only in this event box, rarest first.
+    private var exclusives: [Unlockable] {
+        let ids: [String] = EventBoxes.box(kind)?.items ?? []
+        return ids.compactMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) ?? EventBoxes.cosmetics.first { $0.id == id } }
+            .sorted { (a: GoldCosmetic, b: GoldCosmetic) -> Bool in a.rarity.rank != b.rarity.rank ? a.rarity.rank > b.rarity.rank : a.item.title < b.item.title }
+            .map { (c: GoldCosmetic) -> Unlockable in Unlockable(c) }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 Text("Odds, \(kind.title)").capsLabel(Theme.inkFaint)
                 BoxOddsTable(kind: kind)
+            }
+            if !exclusives.isEmpty {
+                VStack(alignment: .leading, spacing: Theme.Space.s) {
+                    Text("Only in this box").capsLabel(Theme.inkFaint)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: Theme.Space.s)], alignment: .leading, spacing: Theme.Space.s) {
+                        ForEach(Array(exclusives.enumerated()), id: \.offset) { (_: Int, it: Unlockable) in RewardThumb(item: it, size: 56) }
+                    }
+                }
             }
             ForEach(others, id: \.self) { (other: BoxKind) in
                 VStack(alignment: .leading, spacing: Theme.Space.s) {

@@ -16,9 +16,10 @@ struct HomePassCard: View {
         let heading: String = ready > 0 ? (ready == 1 ? "1 reward ready" : "\(ready) rewards ready") : "Battle Pass \u{00B7} tier \(pass.tier) of \(SeasonPass.tierCount)"
         let line: String = next.map { (r: SeasonReward) -> String in "Next: " + r.title } ?? "Every reward is within reach"
         HStack(alignment: .center, spacing: Theme.Space.s) {
+            // The next reward's picture opens its preview; the rest of the card opens the pass.
+            if let next { RewardThumb(item: Unlockable(next), size: 44) } else { LedgerGlyph(glyph: Glyph.achievements, size: Theme.Icon.large, tint: Theme.gold) }
             Button { Haptics.tap(); store.openGoals() } label: {
                 HStack(alignment: .center, spacing: Theme.Space.m) {
-                    if let next { ItemArt(reward: next, size: 44) } else { LedgerGlyph(glyph: Glyph.achievements, size: Theme.Icon.large, tint: Theme.gold) }
                     VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                         Text(heading).textStyle(.label, tint: ready > 0 ? Theme.gain : Theme.inkFaint).lineLimit(1)
                         Text(line).textStyle(.body, tint: Theme.ink, weight: .medium).lineLimit(1)

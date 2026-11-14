@@ -72,7 +72,7 @@ struct LevelLadderView: View {
     @ViewBuilder private func nextOutfit(_ info: PlayerLevel.Info) -> some View {
         if let r = LevelRewards.all.first(where: { (x: LevelRewards.Reward) -> Bool in x.level > info.level && x.outfit != nil }), let id = r.outfit, let outfit = GoldCosmetics.cosmetic(id) {
             HStack(spacing: Theme.Space.m) {
-                ItemArt(cosmetic: outfit, size: 40)
+                RewardThumb(item: Unlockable(outfit), size: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Next outfit").textStyle(.label, tint: Theme.gold)
                     Text("Level \(r.level): " + outfit.item.title).textStyle(.body, weight: .medium)
@@ -82,7 +82,7 @@ struct LevelLadderView: View {
             .padding(Theme.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .glassSurface()
-            .accessibilityElement(children: .combine)
+            .accessibilityElement(children: .contain)
         }
     }
 
@@ -113,14 +113,9 @@ struct LevelLadderView: View {
                         }
                     }
                 }
-                if let outfit {
-                    HStack(spacing: Theme.Space.s) {
-                        ItemArt(cosmetic: outfit, size: 28)
-                        Text(outfit.item.title + " outfit").textStyle(.caption, tint: reached ? Theme.ink : Theme.inkSoft)
-                    }
-                }
+                if let outfit { RewardChip(item: Unlockable(outfit), text: outfit.item.title + " outfit", size: 34) }
                 if let reward {
-                    Text("+\(reward.gold) gold").textStyle(.caption, tint: reached ? Theme.gain : Theme.inkFaint, numeric: true)
+                    RewardChip(item: .gold(reward.gold), text: "+\(reward.gold) gold", size: 26, dimmed: reached)
                 } else if level == 1 {
                     Text("Where every game starts.").textStyle(.caption)
                 }
@@ -133,7 +128,7 @@ struct LevelLadderView: View {
         .glassSurface(raised: current)
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous).strokeBorder(current ? Theme.gold : Color.clear, lineWidth: 1.5))
         .opacity(reached && !current ? 0.75 : 1)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("level-rung-\(level)")
     }
 }

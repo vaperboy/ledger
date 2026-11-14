@@ -278,7 +278,8 @@ struct LootGas: View {
     private static func unit(_ x: Double) -> Double { x - x.rounded(.down) }
 }
 
-/// Gas that keeps drifting up behind a revealed prize in its rarity colour. Still with Reduce Motion or Low Power Mode.
+/// Gas that keeps drifting up behind a revealed prize in its rarity colour. It fades to nothing toward its edge on every
+/// side, so no straight edge of its drawing area shows. Still with Reduce Motion or Low Power Mode.
 struct LootMist: View {
     var color: Color
     var amount: Double
@@ -290,10 +291,13 @@ struct LootMist: View {
         Group {
             if !reduceMotion && !lowPower {
                 GeometryReader { (g: GeometryProxy) in
+                    let half: CGFloat = min(g.size.width, g.size.height) / 2
                     TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { (tl: TimelineViewDefaultContext) in
                         LootGas(t: tl.date.timeIntervalSince(start), amount: amount, color: color, front: false,
-                                seam: CGPoint(x: g.size.width / 2, y: g.size.height * 0.72), reach: min(g.size.width, g.size.height) * 0.62)
+                                seam: CGPoint(x: g.size.width / 2, y: g.size.height * 0.66), reach: half * 0.9)
                     }
+                    .mask(RadialGradient(stops: [Gradient.Stop(color: .white, location: 0), Gradient.Stop(color: .white, location: 0.42), Gradient.Stop(color: .clear, location: 1)],
+                                         center: .center, startRadius: 0, endRadius: half))
                 }
             }
         }
@@ -373,23 +377,6 @@ struct FlipFaces<Front: View, Back: View>: View, Animatable {
     }
 }
 
-/// The picture for a reward: the item, a coin or a banknote.
-struct LootArt: View {
-    var entry: HaulEntry
-    var size: CGFloat
-
-    var body: some View {
-        switch entry.kind {
-        case .cosmetic:
-            if let c = entry.cosmetic { ItemArt(reward: c.item, rarity: c.rarity, size: size, wide: true) } else { Image(systemName: "paintpalette.fill").font(.system(size: size * 0.7)).foregroundStyle(Theme.ink) }
-        case .artifact:
-            if let d = entry.artifact { ItemArt(artifact: d, size: size) } else { LedgerGlyph(glyph: Glyph.luxury, size: size * 0.8, tint: Theme.ink) }
-        case .gold: RewardTile(kind: .gold, size: size)
-        case .cash: RewardTile(kind: .money, size: size)
-        }
-    }
-}
-
 private struct LootCardBack: View {
     var tint: Color
     var width: CGFloat
@@ -406,6 +393,8 @@ private struct LootCardBack: View {
     }
 }
 
+/// The face of a prize card: the prize itself fills it (worn on the player's character when it is clothing, behind the
+/// character when it is a backdrop), in a frame of its rarity colour. Name and kind are printed by the popup below it.
 private struct LootCardFront: View {
     var entry: HaulEntry
     var width: CGFloat
@@ -413,20 +402,14 @@ private struct LootCardFront: View {
     var body: some View {
         let tint: Color = entry.rarity.tint
         let shape = RoundedRectangle(cornerRadius: width * 0.14, style: .continuous)
-        VStack(spacing: width * 0.05) {
-            Spacer(minLength: 0)
-            LootArt(entry: entry, size: width * 0.5)
-            Spacer(minLength: 0)
-            Text(entry.kind == .gold ? "+" + entry.goldTotal.formatted() + " gold" : entry.title)
-                .textStyle(.caption, tint: Theme.ink, weight: .semibold).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.5)
-            Text(entry.rarity.title).textStyle(.label, tint: tint).lineLimit(1).minimumScaleFactor(0.6)
-        }
-        .padding(width * 0.08)
-        .frame(width: width, height: width * 1.4)
-        .background(shape.fill(LinearGradient(colors: [tint.opacity(0.55), tint.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing)))
-        .overlay(shape.strokeBorder(tint, lineWidth: 1.5))
-        .clipShape(shape)
-        .shadow(color: tint.opacity(entry.rarity >= .epic ? 0.7 : 0.35), radius: entry.rarity >= .epic ? width * 0.18 : width * 0.1)
+        let inset: CGFloat = width * 0.05
+        RewardStage(item: entry.unlockable, size: CGSize(width: width - inset * 2, height: width * 1.4 - inset * 2), framed: false)
+            .clipShape(RoundedRectangle(cornerRadius: width * 0.1, style: .continuous))
+            .frame(width: width, height: width * 1.4)
+            .background(shape.fill(LinearGradient(colors: [tint.opacity(0.55), tint.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing)))
+            .overlay(shape.strokeBorder(tint, lineWidth: 1.5))
+            .clipShape(shape)
+            .shadow(color: tint.opacity(entry.rarity >= .epic ? 0.7 : 0.35), radius: entry.rarity >= .epic ? width * 0.18 : width * 0.1)
     }
 }
 
