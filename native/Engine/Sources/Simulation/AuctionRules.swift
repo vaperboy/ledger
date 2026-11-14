@@ -200,7 +200,13 @@ public struct AuctionSettlement: Equatable, Sendable {
     public var cash: Int
     public var completed: [ArtifactCollection]
 
-    public static func == (a: AuctionSettlement, b: AuctionSettlement) -> Bool {
+    public init(auctionID: String, item: ArtifactItem, status: Auction.Status, price: Int, fee: Int, seller: String, winner: String?, cash: Int,
+                completed: [ArtifactCollection]) {
+        self.auctionID = auctionID; self.item = item; self.status = status; self.price = price; self.fee = fee
+        self.seller = seller; self.winner = winner; self.cash = cash; self.completed = completed
+    }
+
+    public static func ==(a: AuctionSettlement, b: AuctionSettlement) -> Bool {
         a.auctionID == b.auctionID && a.status == b.status && a.price == b.price && a.fee == b.fee && a.winner == b.winner && a.seller == b.seller && a.cash == b.cash
     }
 }

@@ -1,4 +1,5 @@
 # What's new
+- Auctions are open between real players: list a piece from your cabinet (it is held while on sale), bid or buy now in cash, the winner gets the piece and the seller is paid less a 10% fee when it ends; the Live and Mine tabs slide like the rest of the app
 - One way to move around every app and company screen: tabs slide sideways under your finger and tapping a tab slides too, the back button goes back exactly one step, and a swipe from the left edge always goes back one step (out of the app from its first page), also in TechPro, AirStay, Bank, World, News, Goals, Rankings and Marketplace
 - The World app's Government tab opens again instead of hanging on "Opening the state's books"; its header and tabs stay put while the pages slide
 - Suppliers and the other Manage pages are their own step, so going back from a supplier returns to the supplier list instead of jumping past it

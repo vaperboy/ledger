@@ -395,8 +395,8 @@ final class StoreSession {
 
     var canSellForCash: Bool { purse?() != nil }
 
-    /// False while auctions cannot run: with the wallet on the server the auction house is shut, so nothing can be listed or bid on.
-    var auctionsOpen: Bool { !(market is ClosedAuctionService) }
+    /// False only while the server holding the auctions cannot be reached.
+    var auctionsOpen: Bool { remote == nil || !readOnly }
 
     func quickPrice(_ item: ArtifactItem) -> Int {
         AuctionRules.quickSalePrice(ArtifactCatalog.def(item.defID)?.rarity ?? .common, priceLevel: priceLevel)
@@ -719,7 +719,7 @@ final class StoreSession {
 
     private func apply(_ snap: AuctionsSnapshot) {
         auctions = snap
-        if remote == nil { state = snap.state }
+        if remote == nil { state = snap.state } else if let server = snap.server { adopt(server) }
         for s in snap.settled {
             grantCollections(s.completed)
             if s.cash != 0 { cashHandler?(s.cash, s.auctionID + "|" + s.status.rawValue, cashLabel(for: s)) }

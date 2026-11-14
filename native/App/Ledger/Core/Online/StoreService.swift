@@ -41,10 +41,9 @@ struct QuickSale: Sendable {
 }
 
 enum StoreError: Error, Equatable, LocalizedError, Sendable {
-    case notEnoughGold(missing: Int), noBox, paidBoxesUnavailable, alreadyOwned, unknownItem, offline, auctionsClosed
+    case notEnoughGold(missing: Int), noBox, paidBoxesUnavailable, alreadyOwned, unknownItem, offline
     var errorDescription: String? {
         switch self {
-        case .auctionsClosed: return "The auction house is closed for now. Quick sale still pays at once."
         case .notEnoughGold(let n): return "You need \(n) more gold."
         case .noBox: return "You have no box of that kind."
         case .paidBoxesUnavailable: return "Paid boxes are not offered where you are."
@@ -77,6 +76,8 @@ struct AuctionsSnapshot: Sendable {
     var now: Double
     var names: [String: String]
     var settled: [AuctionSettlement]
+    /// The account's store state as the server sent it with the answer, so the cabinet follows a listing or a win at once.
+    var server: ServerStoreSnapshot? = nil
 }
 
 protocol AuctionService: Sendable {
@@ -93,7 +94,8 @@ enum StoreBackend {
     static func make() -> (store: any StoreService, auctions: any AuctionService, server: ServerStore?, vault: GoldVault) {
         let vault = GoldVault()
         if let online = OnlineBackend.shared as? SupabaseOnlineService {
-            return (LocalStoreService(vault: vault), ClosedAuctionService(), ServerStore(online: online), vault)
+            let auctions = SupabaseAuctionService(online: online, level: { @MainActor () -> Double in StoreSession.shared.priceLevel })
+            return (LocalStoreService(vault: vault), auctions, ServerStore(online: online), vault)
         }
         return (LocalStoreService(vault: vault), MockAuctionService(vault: vault), nil, vault)
     }
