@@ -201,6 +201,12 @@ enum SupabaseWire {
         case "season_over": return .rejected("That season has ended.")
         case "invalid_receipt", "wrong_app", "mismatch": return .rejected("The App Store could not confirm this purchase.")
         case "wrong_account": return .rejected("This purchase belongs to another player account.")
+        case "stage_full": return .rejected("This stage has no room left.")
+        case "investor_cap": return .rejected("That is more than one investor may put into this startup.")
+        case "ticket_too_small": return .rejected("That is below the smallest investment in this stage.")
+        case "startup_closed", "not_open": return .rejected("This startup is not taking money now.")
+        case "invalid_plan": return .rejected("That plan is not allowed: you put in at least a third of it yourself.")
+        case "too_many_startups": return .rejected("You can run three startups that raise money at a time.")
         case "invalid_request", "too_many_accounts": return .rejected("That did not work. Try again.")
         default:
             if key.hasPrefix("listing_") { return .rejected("That offer is not available.") }

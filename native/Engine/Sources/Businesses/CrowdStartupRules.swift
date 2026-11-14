@@ -42,6 +42,8 @@ public enum CrowdStartupRules {
     public static let stageDeadlineWeeks = 30
     public static let recentProfitWeeks = 13
     public static let planFactors: [Double] = [1.5, 2, 3]
+    /// The longest pitch a founder can write, as the server allows.
+    public static let pitchLimit = 300
 
     public struct Plan: Codable, Equatable, Sendable {
         public var cost: Double

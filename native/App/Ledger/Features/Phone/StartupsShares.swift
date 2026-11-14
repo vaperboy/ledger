@@ -6,77 +6,83 @@ import Finance
 import Events
 import Simulation
 
-struct BackStartupSheet: View {
+/// Every share the player holds in someone else's startup: in players' startups, and stakes backed before founders' pitches were retired.
+struct StartupSharesSection: View {
     @EnvironmentObject var store: GameStore
-    @Environment(\.dismiss) private var systemDismiss
-    @Environment(\.popupClose) private var popupClose
-    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
-    var pitchID: Int
-    @State private var amount = 0.0
-    @State private var pending: PendingAction?
+    @ObservedObject private var market = StartupMarketStore.shared
+    var engine: GameEngine
+    @Binding var sheet: StartupSheet?
+    @State private var open: Int?
 
     var body: some View {
-        Group {
-            if let e = store.engine, let p = e.startupPitchesOnOffer.first(where: { (x: Startups.Pitch) -> Bool in x.id == pitchID }) {
-                content(e, p)
-            } else {
-                Text("This pitch is no longer open.").popupText(.body)
+        let cur: Currency = engine.homeCurrency
+        let held: [CrowdHolding] = market.service.myHoldings()
+        let stakes: [Startups.Stake] = engine.startupStakes.filter { (s: Startups.Stake) -> Bool in s.live }
+        return VStack(alignment: .leading, spacing: Theme.Space.xl) {
+            if held.isEmpty && stakes.isEmpty {
+                EmptyState(glyph: Glyph.ventures, title: "You hold no startup shares",
+                           message: "Back a startup under Browse. Your shares show here with what they are worth, and you can sell them after the lock-up.", centered: false)
             }
-        }
-        .confirmAction($pending)
-        .centerSheetTitle("Back a startup")
-    }
-
-    private func content(_ e: GameEngine, _ p: Startups.Pitch) -> some View {
-        let cur: Currency = e.homeCurrency
-        let lo: Double = e.startupInvestQuote(pitchID: p.id, amount: p.raise).minimum
-        let hi: Double = p.raise
-        let canChoose: Bool = hi > lo
-        let shown = Binding<Double>(get: { min(max(amount, lo), max(lo, hi)) }, set: { (v: Double) in amount = v })
-        let q: Startups.InvestQuote = e.startupInvestQuote(pitchID: p.id, amount: shown.wrappedValue)
-        let enough: Bool = q.result != .notEnoughMoney
-        let pct: String = String(format: "%.1f%%", q.ownershipPercent)
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text(p.name).popupText(.figure)
-            Text("\(p.sector). \(p.blurb)").popupText(.caption).fixedSize(horizontal: false, vertical: true)
-            PopupRow(label: "Raising", value: cur.tidyShort(p.raise))
-            PopupRow(label: "Valued at", value: cur.tidyShort(q.postMoney) + " after the money")
-            PopupRow(label: "Team \u{00B7} market \u{00B7} traction", value: "\(p.team) \u{00B7} \(p.market) \u{00B7} \(p.traction)")
-            if canChoose {
-                LedgerSlider(value: shown, in: lo...hi, step: 10000, valueText: "Put in " + cur.tidyShort(q.amount))
-                    .accessibilityIdentifier("ventures-back-amount")
-            } else {
-                Text("This round is smaller than the smallest cheque, \(cur.tidyShort(lo)).").popupText(.risk)
+            if !held.isEmpty {
+                LedgerSection("In players' startups") {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(held.enumerated()), id: \.element.id) { (n: Int, h: CrowdHolding) in
+                            if n > 0 { Hairline() }
+                            if let s = market.service.startup(h.startupID) { holdingRow(s, h, cur) }
+                        }
+                    }
+                }
             }
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                PopupRow(label: "Price", value: cur.tidyShort(q.amount))
-                PopupRow(label: "You get", value: pct)
-                PopupRow(label: "Board seat", value: q.boardSeat ? "Yes" : "No, from 20%")
-                PopupRow(label: "Your cash after", value: enough ? cur.tidyShort(q.available - q.amount) : "Not enough")
-                Text("Most startups fail and the money is lost. Later rounds make your share smaller. You can sell part of a stake later at a discount to its value.")
-                    .popupText(.caption).fixedSize(horizontal: false, vertical: true)
-                if !enough { Text("You need \(cur.tidyShort(q.amount - q.available)) more in cash.").popupText(.risk) }
-                Button("Invest \(cur.tidyShort(q.amount)) for \(pct)") { ask(p, q, cur) }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                    .disabled(q.result != .ok)
-                    .accessibilityIdentifier("ventures-back-go")
+            if !stakes.isEmpty {
+                LedgerSection("Earlier stakes") {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(stakes.enumerated()), id: \.element.id) { item in
+                            if item.offset > 0 { Hairline() }
+                            stakeRow(item.element, cur)
+                        }
+                    }
+                }
             }
         }
     }
 
-    private func ask(_ p: Startups.Pitch, _ q: Startups.InvestQuote, _ cur: Currency) {
-        let put: Double = q.amount
-        let pct: String = String(format: "%.1f%%", q.ownershipPercent)
-        let seat: String = q.boardSeat ? " You get a board seat." : ""
-        pending = PendingAction(title: "Back \(p.name)?",
-                                message: "\(cur.tidyDisplay(put)) leaves your cash now for \(pct) at a valuation of \(cur.tidyShort(q.postMoney)).\(seat)",
-                                button: "Invest \(cur.tidyShort(put))", amount: put, currency: cur,
-                                risk: "Most startups fail and the money is lost.", tone: .investment, icon: "chart.pie") {
-            switch store.act({ $0.investInStartup(pitchID: p.id, amount: put) }) {
-            case .ok?: Haptics.success(); store.show("You now hold \(pct) of \(p.name).", tone: "good"); dismiss()
-            case .tooSmall?: store.show("That is below the smallest cheque.", tone: "warn")
-            case .notEnoughMoney?: Haptics.warning(); store.show("You need \(cur.tidyShort(put)) in cash.", tone: "warn")
-            default: store.show("That pitch has gone.", tone: "warn"); dismiss()
+    private func holdingRow(_ s: CrowdStartup, _ h: CrowdHolding, _ cur: Currency) -> some View {
+        let value: Double = s.status == .failed || s.status == .closed ? 0 : CrowdStartupRules.fairPrice(s, percent: h.percent)
+        return NavigationLink {
+            StartupPageView(startupID: s.id).environment(\.outsidePalette, OutsidePalette.game)
+        } label: {
+            LedgerRow(leading: .thumb(ThumbSpec(kind: .trade, key: s.trade, glyph: Glyph.ventures, initials: s.name, shape: .square)),
+                      title: s.name, subtitle: String(format: "%.1f%% \u{00B7} ", h.percent) + StartupText.stageName(s),
+                      gain: value - h.paid, gainFormat: { (v: Double) -> String in cur.tidyShort(abs(v)) }, chevron: true, identifier: "startups-share-\(s.id)")
+        }
+        .buttonStyle(AcctPressStyle())
+    }
+
+    private func stakeRow(_ st: Startups.Stake, _ cur: Currency) -> some View {
+        let gain: Double = st.value - st.invested
+        let isOpen: Bool = open == st.id
+        return VStack(alignment: .leading, spacing: 0) {
+            LedgerRow(leading: .thumb(ThumbSpec(kind: .trade, key: st.sector, glyph: Glyph.ventures, initials: st.name, shape: .square)),
+                      title: st.name,
+                      subtitle: "\(st.sector) \u{00B7} \(st.stageName) \u{00B7} \(String(format: "%.1f", st.ownership))%" + (st.boardSeat ? " \u{00B7} board seat" : ""),
+                      value: cur.tidyShort(st.value),
+                      valueNote: (gain >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(gain)) + " on \(cur.tidyShort(st.invested))",
+                      valueNoteTint: Theme.change(gain),
+                      chevron: false, identifier: "startups-stake-\(st.id)") { open = isOpen ? nil : st.id }
+            if isOpen {
+                WrapRow {
+                    Group {
+                        if st.boardSeat {
+                            Button("Help the team") {
+                                let ok = store.act { $0.helpStartupOnBoard(stakeID: st.id) } ?? false
+                                store.show(ok ? "You spent time with the team." : "You helped recently.", tone: ok ? "good" : "n")
+                            }.buttonStyle(SecondaryButtonStyle(size: .compact))
+                        }
+                        Button("Sell part") { sheet = .sellStake(st.id) }.buttonStyle(SecondaryButtonStyle(size: .compact))
+                            .accessibilityIdentifier("startups-stake-sell-\(st.id)")
+                    }
+                }
+                .padding(.bottom, Theme.Space.m)
             }
         }
     }

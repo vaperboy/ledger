@@ -419,11 +419,6 @@ public enum Startups {
         return true
     }
 
-    @discardableResult
-    public static func sellStake(_ s: inout GameState, stakeID: Int, fraction: Double) -> Double {
-        sellAsking(&s, stakeID: stakeID, fraction: fraction, askMultiplier: nil).proceeds
-    }
-
     static func weeklyStakes(_ s: inout GameState) {
         guard var list = s.rest["startups"]?.array, !list.isEmpty else { return }
         for k in list.indices {

@@ -99,8 +99,6 @@ public extension GameEngine {
     var startupStakes: [Startups.Stake] { Startups.stakes(state) }
     @discardableResult
     mutating func helpStartupOnBoard(stakeID: Int) -> Bool { var ok = false; update { s, _, _ in ok = Startups.help(&s, stakeID: stakeID) }; return ok }
-    @discardableResult
-    mutating func sellStartupStake(stakeID: Int, fraction: Double) -> Double { var v = 0.0; update { s, _, _ in v = Startups.sellStake(&s, stakeID: stakeID, fraction: fraction) }; return v }
 
     var privateEquityOffersOnTable: [PrivateEquity.Offer] { PrivateEquity.offersOnTable(state) }
 

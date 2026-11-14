@@ -6,13 +6,15 @@ import Finance
 import Events
 import Simulation
 
-struct VenturesStartupsSection: View {
+/// The player's own startups: each one is built and launched here, and its funding from other players shows on the same card.
+struct YourStartupsSection: View {
     @EnvironmentObject var store: GameStore
+    @ObservedObject private var market = StartupMarketStore.shared
     var engine: GameEngine
-    @Binding var open: String?
-    @Binding var sheet: VentureSheet?
-    @Binding var pending: PendingAction?
+    @Binding var sheet: StartupSheet?
+    @State private var open: Int?
     @State private var showPast = false
+    @State private var pending: PendingAction?
 
     var body: some View {
         let all: [Startups.Founded] = engine.foundedStartups
@@ -23,8 +25,8 @@ struct VenturesStartupsSection: View {
             VStack(alignment: .leading, spacing: 0) {
                 if live.isEmpty {
                     EmptyState(glyph: Glyph.ventures, title: "You run no startup",
-                               message: "You put in the seed money, hire builders and raise rounds as the product takes shape. Most fail; a few sell for many times what went in.",
-                               actionTitle: "Found a startup", action: { sheet = .found }, centered: false)
+                               message: "Put in the seed money and pick who builds it. Other players can back it in three stages; their money waits in escrow until each milestone. Most startups fail.",
+                               actionTitle: "Open a startup", action: { sheet = .found }, centered: false)
                         .padding(.vertical, Theme.Space.s)
                 }
                 ForEach(Array(live.enumerated()), id: \.element.id) { item in
@@ -44,12 +46,12 @@ struct VenturesStartupsSection: View {
                 }
             }
         }
+        .confirmAction($pending)
     }
 
     private func row(_ f: Startups.Founded) -> some View {
         let cur: Currency = engine.homeCurrency
-        let key: String = "s\(f.id)"
-        let isOpen: Bool = open == key
+        let isOpen: Bool = open == f.id
         let status: (String, AcctPill.Tone) = statusPill(f)
         return VStack(alignment: .leading, spacing: 0) {
             LedgerRow(leading: .thumb(ThumbSpec(kind: .trade, key: f.sectorName, glyph: Glyph.ventures, initials: f.name, shape: .square)),
@@ -58,7 +60,7 @@ struct VenturesStartupsSection: View {
                       value: cur.tidyShort(f.valuation * f.ownership / 100),
                       valueNote: "cash \(cur.tidyShort(f.cash))",
                       pill: status.0, pillTone: status.1,
-                      chevron: false, identifier: "ventures-startup-\(f.id)") { open = isOpen ? nil : key }
+                      chevron: false, identifier: "startups-own-\(f.id)") { open = isOpen ? nil : f.id }
             if isOpen {
                 StartupPanel(engine: engine, f: f, sheet: $sheet, pending: $pending)
                     .padding(.bottom, Theme.Space.m)
@@ -67,28 +69,27 @@ struct VenturesStartupsSection: View {
     }
 
     private func statusPill(_ f: Startups.Founded) -> (String, AcctPill.Tone) {
-        if !f.offers.isEmpty { return (f.offers.count == 1 ? "1 offer" : "\(f.offers.count) offers", .good) }
         if f.runwayWeeks < 8 { return ("\(f.runwayWeeks) wk runway", .bad) }
         if f.product?.phase == "ready" { return ("Ready to launch", .good) }
         if f.product?.phase == "live" { return ("On sale", .good) }
+        if let s = market.listing(companyID: f.id), s.openStage != nil { return ("Raising", .neutral) }
         return ("\(f.runwayWeeks) wk runway", .neutral)
     }
 }
 
 private struct StartupPanel: View {
     @EnvironmentObject var store: GameStore
+    @ObservedObject private var market = StartupMarketStore.shared
     var engine: GameEngine
     var f: Startups.Founded
-    @Binding var sheet: VentureSheet?
+    @Binding var sheet: StartupSheet?
     @Binding var pending: PendingAction?
 
     var body: some View {
         let cur: Currency = engine.homeCurrency
         let monthlyBurn: Double = f.burn * 52 / 12
-        let interest = engine.startupInterest(startupID: f.id)
         let short: Bool = f.runwayWeeks < 8
         let ready: Bool = f.product?.phase == "ready"
-        let primary: String = ready ? "launch" : "raise"
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
             FigureCard(items: [
                 .init(label: "You own", value: "\(Int(saturating: f.ownership.rounded()))%", sub: "worth \(cur.tidyShort(f.valuation * f.ownership / 100))"),
@@ -96,67 +97,57 @@ private struct StartupPanel: View {
                 .init(label: "Burn", value: cur.tidyShort(monthlyBurn), sub: "a month"),
             ])
             if let p = f.product { Text(productLine(p, cur)).textStyle(.caption, tint: Theme.inkFaint) }
-            Text("Investors: \(interest.word)").textStyle(.caption, tint: Theme.inkFaint)
-            if short { Text("Runway is short: raise a round before the money runs thin.").textStyle(.caption, tint: Theme.warn) }
-            ForEach(f.offers) { (o: Funding.FundOffer) in offerView(o, cur) }
+            if short { Text("Runway is short: cut the team, put more money in from the company screen, or reach the next milestone so investors' money is released.").textStyle(.caption, tint: Theme.warn) }
+            funding(cur)
             WrapRow {
                 Group {
-                    if ready { action("launch", "Launch it", primary) { sheet = .launch(f.id) } }
-                    action("raise", "Raise a round", primary) { raise() }
-                    if let p = f.product, p.phase == "live" { action("price", "Change the price", primary) { sheet = .launch(f.id) } }
+                    if ready {
+                        Button("Launch it") { sheet = .launch(f.id) }.buttonStyle(PrimaryButtonStyle(size: .compact))
+                    }
+                    if let p = f.product, p.phase == "live" {
+                        Button("Change the price") { sheet = .launch(f.id) }.buttonStyle(SecondaryButtonStyle(size: .compact))
+                    }
                 }
             }
             if let p = f.product { team(p) }
             if let p = f.product, p.ready { useInCompanies(p) }
-            Button("Shut down") { askShutDown(cur) }.buttonStyle(TertiaryButtonStyle(size: .compact))
+            Button("Shut down") { askShutDown() }.buttonStyle(TertiaryButtonStyle(size: .compact))
         }
         .padding(.top, Theme.Space.xs)
     }
 
-    @ViewBuilder private func action(_ id: String, _ title: String, _ primary: String, _ run: @escaping () -> Void) -> some View {
-        if id == primary {
-            Button(title, action: run).buttonStyle(PrimaryButtonStyle(size: .compact))
+    /// Money from other players: the open stage, what waits in escrow, or the way to open the startup to them.
+    @ViewBuilder private func funding(_ cur: Currency) -> some View {
+        Text("Funding from players").capsLabel(Theme.inkFaint).padding(.top, Theme.Space.xs)
+        if let s = market.listing(companyID: f.id) {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text(StartupText.stageName(s) + " \u{00B7} " + StartupText.raiseWords(s)).textStyle(.caption)
+                if s.openStage != nil { ProgressLine(fraction: StartupText.fraction(s), tint: Theme.accent, height: 4) }
+                Text(s.escrowHeld > 0 ? "\(cur.tidyShort(s.escrowHeld)) waits in escrow until \(CrowdStartupRules.milestoneNames[min(2, s.milestones)].lowercased())."
+                                      : "\(cur.tidyShort(s.releasedTotal)) released so far.")
+                    .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                NavigationLink { StartupPageView(startupID: s.id).environment(\.outsidePalette, OutsidePalette.game) } label: {
+                    Text("See it as investors do").textStyle(.body, tint: Theme.accent, weight: .medium)
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("startups-own-page-\(f.id)")
+            }
         } else {
-            Button(title, action: run).buttonStyle(SecondaryButtonStyle(size: .compact))
-        }
-    }
-
-    private func offerView(_ o: Funding.FundOffer, _ cur: Currency) -> some View {
-        let terms: CapTable.DealTerms? = engine.fundingOfferTerms(companyID: f.id, offerIndex: o.id)
-        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text("\(o.name) offers \(cur.tidyShort(o.amount)) for \(Int(saturating: o.pct.rounded()))%").textStyle(.headline, tint: Theme.accent)
-            Text("\(o.says) Values it at \(cur.tidyShort(o.preMoney)) before the money, \(terms.map { cur.tidyDisplay($0.pricePerShare) } ?? "") a share, \(terms.map { String($0.sharesIssued) } ?? "") new shares.")
+            Text("Not open to other players yet. Opening costs an entry fee; their money then waits in escrow and reaches the company at each milestone.")
                 .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
-            DecisionChoices(labels: ["Accept", "Decline"], compact: true, pick: { (i: Int) in
-                guard i == 0 else {
-                    store.settle(store.act { $0.declineStartupRound(startupID: f.id, index: o.id) }, "Offer declined.", same: "That offer had already gone.")
-                    return
-                }
-                pending = PendingAction(title: "Take \(cur.tidyShort(o.amount)) for \(Int(saturating: o.pct.rounded()))%?",
-                                        message: DealText.describe(terms, cur, companyName: f.name),
-                                        button: "Close the round", destructive: true, tone: .investment, icon: "chart.pie") {
-                    let ok = store.act { $0.acceptStartupRound(startupID: f.id, index: o.id) } ?? false
-                    store.show(ok ? "Round closed: \(cur.tidyShort(o.amount)) in for \(Int(saturating: o.pct.rounded()))%." : "That offer is no longer on the table.", tone: ok ? "good" : "warn")
-                }
-            })
-        }.padding(.vertical, Theme.Space.xs)
-    }
-
-    private func raise() {
-        switch store.act({ $0.pitchStartupRound(startupID: f.id) }) {
-        case .offers(let n)?: Haptics.success(); store.show("\(n) investor\(n == 1 ? "" : "s") made an offer.", tone: "good")
-        case .none?: store.show("No investor bit this time.", tone: "warn")
-        case .tooSoon(let w)?: store.show("Too soon to pitch again: \(w) week\(w == 1 ? "" : "s") to go.", tone: "n")
-        default: store.show("This startup is no longer running.", tone: "warn")
+            Button("Open to investors") { sheet = .open(f.id) }.buttonStyle(SecondaryButtonStyle(size: .compact))
+                .accessibilityIdentifier("startups-open-\(f.id)")
         }
     }
 
-    private func askShutDown(_ cur: Currency) {
+    private func askShutDown() {
+        let listed: Bool = market.listing(companyID: f.id) != nil
         pending = PendingAction(title: "Shut down \(f.name)?",
-                                message: "The team goes and the product stops. Your stake is lost and it counts as a failure.",
+                                message: "The team goes and the product stops. Your stake is lost and it counts as a failure." + (listed ? " Money still in escrow goes back to the investors." : ""),
                                 button: "Shut down", destructive: true, tone: .danger, icon: "power") {
             let done = store.act { $0.shutDownStartup(startupID: f.id) } ?? false
             store.show(done ? "Shut down." : "It was already closed.", tone: "n")
+            if done { market.sync(store) }
         }
     }
 
@@ -223,8 +214,11 @@ private struct StartupPanel: View {
     }
 }
 
+/// Opening a startup: one sheet for the idea, who builds it, the money and the pitch other players read.
 struct FoundStartupSheet: View {
     @EnvironmentObject var store: GameStore
+    @Environment(OnlineSession.self) private var online
+    @ObservedObject private var market = StartupMarketStore.shared
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
@@ -233,6 +227,8 @@ struct FoundStartupSheet: View {
     @State private var modelID = ""
     @State private var who = "c2"
     @State private var seed = 1.0
+    @State private var factor = 3.0
+    @State private var pitch = ""
     @State private var pending: PendingAction?
 
     var body: some View {
@@ -244,7 +240,7 @@ struct FoundStartupSheet: View {
             }
         }
         .confirmAction($pending)
-        .centerSheetTitle("Found a startup")
+        .centerSheetTitle("Open a startup")
         .onChange(of: sectorID) { _, _ in productID = ""; modelID = "" }
     }
 
@@ -254,6 +250,7 @@ struct FoundStartupSheet: View {
         let model = sec.models.first { $0.id == modelID } ?? sec.models[0]
         let whoNow: String = who == "self" && !sec.canBuildYourself ? "c2" : who
         let plan = e.startupPlan(sector: sec.id, who: whoNow, seedMultiple: seed)
+        let quote: CrowdStartups.FoundQuote? = CrowdStartups.foundQuote(e.state, sector: sec.id, who: whoNow, seedMultiple: seed, planFactor: factor, context: e.context)
         VStack(alignment: .leading, spacing: PopupSpace.card) {
             CardSection("Sector") {
                 Picker("Sector", selection: $sectorID) { ForEach(StartupProducts.sectors) { Text($0.name).tag($0.id) } }.pickerStyle(.menu)
@@ -267,42 +264,131 @@ struct FoundStartupSheet: View {
                 let builderChoices: [String] = sec.canBuildYourself ? ["self", "c2", "c4"] : ["c2", "c4"]
                 SegmentedPill(items: builderChoices, title: { $0 == "self" ? "You" : $0 == "c2" ? "2 builders" : "4 builders" }, selection: Binding(get: { whoNow }, set: { who = $0 }))
                 SegmentedPill(items: [1.0, 2.0, 4.0], title: { $0 == 1.0 ? "Lean" : $0 == 2.0 ? "Double" : "Four times" }, selection: $seed)
+                if let p = plan {
+                    PopupRow(label: "Builders", value: p.builders == 0 ? "You, in your free hours" : "\(p.builders) at \(cur.tidyShort(p.buildersMonthly)) a month")
+                    PopupRow(label: "Runway", value: "\(p.runwayWeeks) weeks")
+                    PopupRow(label: "On sale", value: p.weeksToSell.map { "\($0) weeks" } ?? "Never")
+                }
             }
-            if let p = plan { summary(e, sec, product.id, model.id, whoNow, p, cur) }
+            CardSection("How much other players are asked for") {
+                SegmentedPill(items: CrowdStartupRules.planFactors, title: { (v: Double) -> String in v == 3.0 ? "You fund a third" : v == 2.0 ? "You fund half" : "You fund two thirds" }, selection: $factor)
+                if let q = quote {
+                    PopupRow(label: "Plan cost", value: cur.tidyShort(q.plan.cost))
+                    PopupRow(label: "Players are asked for", value: cur.tidyShort(q.plan.investorTarget))
+                    Text("Raised in three stages: " + CrowdStartupRules.stageNames.joined(separator: ", ").lowercased() + ". Each stage waits in escrow until its milestone. The share price comes from a fixed rule, not from you.").popupText(.caption)
+                }
+            }
+            CardSection("Your pitch") {
+                TextField("What it does and why it will sell", text: $pitch, axis: .vertical)
+                    .lineLimit(2...5)
+                    .popupField()
+                    .onChange(of: pitch) { _, v in if v.count > CrowdStartupRules.pitchLimit { pitch = String(v.prefix(CrowdStartupRules.pitchLimit)) } }
+                    .accessibilityIdentifier("startups-found-pitch")
+                Text("Other players read this before they back you.").popupText(.caption)
+            }
+            if let q = quote { summary(e, sec, product.id, model.id, whoNow, q, cur) }
         }
     }
 
     @ViewBuilder private func summary(_ e: GameEngine, _ sec: StartupProducts.Sector, _ productID: String, _ modelID: String, _ whoNow: String,
-                                      _ p: Startups.Plan, _ cur: Currency) -> some View {
+                                      _ q: CrowdStartups.FoundQuote, _ cur: Currency) -> some View {
         let cash: Double = Payments.liquid(e.state)
-        let enough: Bool = cash >= p.seed
-        CardSection("What it costs") {
+        let enough: Bool = cash >= q.total
+        let gate: CrowdStartupRules.FoundGate = CrowdStartupRules.foundGate(accountWeeks: market.accountWeeks(e), level: PlayerLevel.info(e.state).level)
+        let blocked: String? = !gate.allowed ? gate.reasons.joined(separator: " ") : (enough ? nil : "You need \(cur.tidyShort(q.total - cash)) more in cash.")
+        CardSection("What it costs first") {
             VStack(alignment: .leading, spacing: PopupSpace.row) {
-                PopupRow(label: "Seed money, from your cash", value: cur.tidyShort(p.seed))
-                PopupRow(label: "Your cash after", value: enough ? cur.tidyShort(cash - p.seed) : "Not enough")
-                PopupRow(label: "Builders", value: p.builders == 0 ? "You, in your free hours" : "\(p.builders) at \(cur.tidyShort(p.buildersMonthly)) a month")
-                PopupRow(label: "Runway", value: "\(p.runwayWeeks) weeks")
-                PopupRow(label: "Test version", value: p.weeksToTest.map { "\($0) weeks" } ?? "Never")
-                PopupRow(label: "On sale", value: p.weeksToSell.map { "\($0) weeks" } ?? "Never")
-                PopupRow(label: "Investors", value: Funding.interestWord(p.interest).word)
+                PopupRow(label: "Seed money, into the company", value: cur.tidyShort(q.founderPutIn))
+                PopupRow(label: "Entry cost (not refunded)", value: cur.tidyShort(q.entryCost))
+                PopupRow(label: "Registration", value: cur.tidyShort(q.registration))
+                PopupRow(label: "Leaves your cash now", value: cur.tidyShort(q.total))
             }
-            Text("Risk: most startups fail and the seed money is lost. Each round brings money in but makes your share smaller. If the runway ends before the product sells, raise a round or put money in.")
-                .popupText(.caption)
-            if !enough { Text("You need \(cur.tidyShort(p.seed - cash)) more in cash.").popupText(.risk) }
+            Text("Most startups fail and the money is lost. Money from other players makes your share smaller.").popupText(.caption)
+            if let b = blocked { Text(b).popupText(.risk) }
         }
-        Button("Found it for \(cur.tidyShort(p.seed))") {
-            pending = PendingAction(title: "Found a \(sec.name) startup?",
-                                    message: "\(cur.tidyDisplay(p.seed)) of seed money leaves your cash now. Most startups fail and the seed money is lost.",
-                                    button: "Found it for \(cur.tidyShort(p.seed))", amount: p.seed, currency: cur, tone: .investment, icon: "lightbulb") {
-                switch store.act({ $0.foundStartup(name: nil, sector: sec.id, product: productID, model: modelID, who: whoNow, seedMultiple: seed) }) {
-                case .ok?: Haptics.success(); store.show("Founded. Build the product, then raise a round.", tone: "good"); dismiss()
-                case .notEnoughMoney(let need)?: Haptics.warning(); store.show("You need \(cur.tidyShort(need)) in cash.", tone: "warn")
-                default: store.show("That sector is not available.", tone: "warn")
+        Button("Open it for \(cur.tidyShort(q.total))") { ask(sec, productID, modelID, whoNow, q, cur) }
+            .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+            .disabled(blocked != nil || market.busy)
+            .accessibilityIdentifier("startups-found-go")
+    }
+
+    private func ask(_ sec: StartupProducts.Sector, _ productID: String, _ modelID: String, _ whoNow: String, _ q: CrowdStartups.FoundQuote, _ cur: Currency) {
+        let seedNow: Double = seed, factorNow: Double = factor, text: String = pitch
+        pending = PendingAction(title: "Open a \(sec.name) startup?",
+                                message: "\(cur.tidyDisplay(q.total)) leaves your cash now; \(cur.tidyShort(q.entryCost)) of it is the entry cost and is gone for good. Other players are asked for \(cur.tidyShort(q.plan.investorTarget)) in three stages, held in escrow until each milestone.",
+                                button: "Open it for \(cur.tidyShort(q.total))", alwaysAsk: true, amount: q.total, currency: cur,
+                                risk: "Most startups fail and your own money is lost.", tone: .investment, icon: "lightbulb") {
+            Task { @MainActor in
+                let r: StartupMarketResult = await market.found(store, online: online, sector: sec.id, product: productID, model: modelID, who: whoNow,
+                                                                seed: seedNow, planFactor: factorNow, pitch: text)
+                switch r {
+                case .done(let words): Haptics.success(); store.tell("Your startup is open", words, tone: "good"); dismiss()
+                case .refused(let why): Haptics.warning(); store.tell("Not opened", why, tone: "warn")
                 }
             }
         }
-        .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-        .disabled(!enough)
+    }
+}
+
+/// Opening an already founded startup to other players' money.
+struct OpenToInvestorsSheet: View {
+    @EnvironmentObject var store: GameStore
+    @Environment(OnlineSession.self) private var online
+    @ObservedObject private var market = StartupMarketStore.shared
+    @Environment(\.dismiss) private var systemDismiss
+    @Environment(\.popupClose) private var popupClose
+    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
+    var companyID: Int
+    @State private var factor = 3.0
+    @State private var pitch = ""
+    @State private var pending: PendingAction?
+
+    var body: some View {
+        Group {
+            if let e = store.engine, let f = Startups.founded(e.state, id: companyID), f.live { content(e, f) } else { Text("This startup is no longer running.").popupText(.body) }
+        }
+        .confirmAction($pending)
+        .centerSheetTitle("Open to investors")
+    }
+
+    @ViewBuilder private func content(_ e: GameEngine, _ f: Startups.Founded) -> some View {
+        let cur: Currency = e.homeCurrency
+        let plan = CrowdStartupRules.Plan(cost: max(1, f.invested) * factor, founderPutIn: max(1, f.invested))
+        let entry: Double = StartupMarketStore.entryCost(e, plan: plan)
+        let enough: Bool = Payments.liquid(e.state) >= entry
+        VStack(alignment: .leading, spacing: PopupSpace.card) {
+            Text(f.name).popupText(.figure)
+            CardSection("How much other players are asked for") {
+                SegmentedPill(items: CrowdStartupRules.planFactors, title: { (v: Double) -> String in v == 3.0 ? "You fund a third" : v == 2.0 ? "You fund half" : "You fund two thirds" }, selection: $factor)
+                PopupRow(label: "Your money in it", value: cur.tidyShort(plan.founderPutIn))
+                PopupRow(label: "Players are asked for", value: cur.tidyShort(plan.investorTarget))
+                PopupRow(label: "Entry cost (not refunded)", value: cur.tidyShort(entry))
+            }
+            CardSection("Your pitch") {
+                TextField("What it does and why it will sell", text: $pitch, axis: .vertical)
+                    .lineLimit(2...5)
+                    .popupField()
+                    .onChange(of: pitch) { _, v in if v.count > CrowdStartupRules.pitchLimit { pitch = String(v.prefix(CrowdStartupRules.pitchLimit)) } }
+            }
+            if !enough { Text("You need \(cur.tidyShort(entry - Payments.liquid(e.state))) more in cash.").popupText(.risk) }
+            Button("Open it for \(cur.tidyShort(entry))") { ask(f, entry, cur) }
+                .buttonStyle(PrimaryButtonStyle(fullWidth: true)).disabled(!enough || market.busy)
+                .accessibilityIdentifier("startups-open-go")
+        }
+    }
+
+    private func ask(_ f: Startups.Founded, _ entry: Double, _ cur: Currency) {
+        let factorNow: Double = factor, text: String = pitch
+        pending = PendingAction(title: "Open \(f.name) to investors?",
+                                message: "\(cur.tidyDisplay(entry)) entry cost leaves your cash and is not refunded. Players' money waits in escrow and reaches the company at each milestone; their shares make yours smaller.",
+                                button: "Open it", alwaysAsk: true, amount: entry, currency: cur, tone: .investment, icon: "lightbulb") {
+            Task { @MainActor in
+                switch await market.open(store, online: online, companyID: f.id, planFactor: factorNow, pitch: text) {
+                case .done(let words): Haptics.success(); store.tell("Open to investors", words, tone: "good"); dismiss()
+                case .refused(let why): Haptics.warning(); store.tell("Not opened", why, tone: "warn")
+                }
+            }
+        }
     }
 }
 
@@ -313,15 +399,17 @@ struct StartupLaunchSheet: View {
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var engine: GameEngine
     var f: Startups.Founded
-    @State private var priceStep = 0
+    @State private var priceStep = 2
     @State private var campaign = 0
 
     private var launched: Bool { f.product?.phase == "live" }
+    private static let steps: [Double] = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]
 
     var body: some View {
         let cur = engine.homeCurrency
-        let steps: [Double] = [0.5, 0.75, 1, 1.25, 1.5, 2, 3]
-        let base: Double = f.price
+        let steps: [Double] = Self.steps
+        // Steps are taken from the sector's usual price, so changing the price again never compounds.
+        let base: Double = f.listPrice > 0 ? f.listPrice : f.price
         let factor: Double = steps[min(max(0, priceStep), steps.count - 1)]
         let price: Double = base * factor
         let budgets: [Double] = [0, cur.scaledPrice(1000), cur.scaledPrice(3000), cur.scaledPrice(8000)]
@@ -355,7 +443,14 @@ struct StartupLaunchSheet: View {
             }
         }
         .centerSheetTitle(launched ? "Change the price" : "Launch")
-        .onAppear { priceStep = 2 }
+        .onAppear { priceStep = Self.nearestStep(current: f.price, base: f.listPrice > 0 ? f.listPrice : f.price) }
+    }
+
+    /// The step closest to the price set now, so the sheet opens on it.
+    static func nearestStep(current: Double, base: Double) -> Int {
+        guard base > 0 else { return 2 }
+        let ratio: Double = current / base
+        return steps.indices.min { (a: Int, b: Int) -> Bool in abs(steps[a] - ratio) < abs(steps[b] - ratio) } ?? 2
     }
 
     private func decide(_ price: Double, _ weekly: Double) {

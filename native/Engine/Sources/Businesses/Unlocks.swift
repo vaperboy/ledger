@@ -49,7 +49,7 @@ public enum FeatureUnlocks {
         Row(feature: .desk, level: 12, title: "Desk", gives: "answer one small question a day that shapes a company's story"),
         Row(feature: .exchange, level: 13, title: "Stock exchange", gives: "list a company, sell shares in it and open big trades such as hotels, store chains and factories"),
         Row(feature: .chain, level: 14, title: "Start a chain", gives: "turn a company into a chain of stores under one name"),
-        Row(feature: .ventures, level: 15, title: "Ventures", gives: "start startups, back funds and make group deals"),
+        Row(feature: .ventures, level: 15, title: "Startups", gives: "open startups other players can back, and back theirs"),
         Row(feature: .franchise, level: 16, title: "Franchise this company", gives: "let other owners open units under your name"),
         Row(feature: .jointVentures, level: 17, title: "Joint ventures", gives: "start a company together with a friend"),
         Row(feature: .government, level: 18, title: "Government", gives: "see the treasury, tax rates and the president"),
