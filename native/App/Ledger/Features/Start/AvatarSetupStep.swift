@@ -53,7 +53,7 @@ struct AvatarSetupStep: View {
     private var preview: some View {
         HStack {
             Spacer(minLength: 0)
-            HalfBodyAvatar(look: look, width: 170)
+            AvatarPortrait(look: look, width: 170, height: 170 * AvatarArt.aspect)
                 .padding(.top, Theme.Space.s)
                 .frame(maxWidth: 220)
                 .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.surfaceRaised))

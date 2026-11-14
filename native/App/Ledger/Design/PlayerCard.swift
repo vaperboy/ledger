@@ -139,9 +139,7 @@ struct PlayerCard: View {
     }
 
     @ViewBuilder private var avatarView: some View {
-        let art = HalfBodyAvatar(look: data.avatar, width: Self.avatarWidth)
-            .frame(width: Self.avatarWidth, height: Self.pictureHeight, alignment: .bottom)
-            .clipped()
+        let art = AvatarPortrait(look: data.avatar, width: Self.avatarWidth, height: Self.pictureHeight - 2)
         if let onPart {
             Button { Haptics.tap(); onPart(.character) } label: { art.contentShape(Rectangle()) }
                 .buttonStyle(.plain)

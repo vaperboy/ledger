@@ -1,4 +1,5 @@
 # What's new
+- Tidier avatars: on your card the character now stands behind a clear ledge line with a soft fade, every small round avatar shows the face centred with the collar visible, the level badge on Home sits on the edge of the picture, and stray hair fragments are no longer drawn
 - New characters: pick a skin colour and choose from four faces for it (two men, two women, all aged 20 to 40 with a neutral look); every face is free, your old face moves to the closest new one, and faces bought for gold are refunded
 - Simpler price popup: just the price, one result line and Done (suppliers and product stats live on their own screens); no more computer rival companies in Ventures or new-company text, and one place to open another outlet
 - Your company's backdrop now shows behind all of its menus (sections, hiring, suppliers, insurance, boards) and a group company's pages, as a still picture under a dark fade so text stays easy to read

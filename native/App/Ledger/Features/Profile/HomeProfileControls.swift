@@ -18,7 +18,7 @@ struct HomeProfileButton: View {
                             .font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.accentInk)
                             .padding(.horizontal, 4).frame(minWidth: 16, minHeight: 16)
                             .background(Capsule().fill(Theme.gold))
-                            .offset(x: 5, y: 3)
+                            .offset(x: 8, y: 5)
                     }
                 ProgressLine(fraction: info.progress, tint: Theme.gold, height: 3).frame(width: 36)
             }
