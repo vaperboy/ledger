@@ -346,13 +346,13 @@ struct TechProApp: View {
     }
 
     private func vehiclePhoto(_ e: GameEngine, _ co: Company, _ n: EquipmentMarket.Need) -> String {
-        let model: String = e.data.catalog[co.type]?.equipment.first(where: { (x: EquipmentSpec) -> Bool in x.id == n.equipmentID })?.vehicleModels?.first ?? ""
+        let model: String = e.data.catalog[co.type]?.allEquipment.first(where: { (x: EquipmentSpec) -> Bool in x.id == n.equipmentID })?.vehicleModels?.first ?? ""
         return TechPhotos.vehicle(model: model)
     }
 
     private func tileItem(_ e: GameEngine, _ co: Company, _ n: EquipmentMarket.Need) -> String {
         if n.isVehicle {
-            let model: String = e.data.catalog[co.type]?.equipment.first(where: { (x: EquipmentSpec) -> Bool in x.id == n.equipmentID })?.vehicleModels?.first ?? ""
+            let model: String = e.data.catalog[co.type]?.allEquipment.first(where: { (x: EquipmentSpec) -> Bool in x.id == n.equipmentID })?.vehicleModels?.first ?? ""
             return ArtLibrary.vehicleCell(VehicleCatalog.variant(modelID: model, index: 0)?.art ?? "")
         }
         return ArtAsset.cellFallback(n.equipmentID, group: n.kind == "soft" ? "software" : "equipment", seed: n.equipmentID + "|" + co.type)
