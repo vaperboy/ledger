@@ -97,6 +97,8 @@ public enum CrowdStartupRules {
         public var assets: Double
         public var weeklyProfit: [Double]
         public var companyID: Int?
+        /// Set when a server works out whether it is going viral, since it alone sees every investor.
+        public var serverViral: Bool?
         public init(id: String, name: String, trade: String, pitch: String = "", founderID: String, founderName: String, founderLinkKey: String, founderExits: Int = 0, founderFails: Int = 0,
                     plan: Plan, createdDay: Int, companyID: Int? = nil) {
             self.id = id; self.name = name; self.trade = trade; self.pitch = pitch; self.founderID = founderID; self.founderName = founderName
@@ -113,7 +115,7 @@ public enum CrowdStartupRules {
         public var escrowHeld: Double { investments.filter { !$0.released && !$0.refunded }.reduce(0) { $0 + $1.amount } }
         public var releasedTotal: Double { investments.filter { $0.released }.reduce(0) { $0 + $1.amount } }
         public var viral: Bool { CrowdStartupRules.isViral(self, today: investments.map { $0.day }.max() ?? createdDay) }
-        public func viral(today: Int) -> Bool { CrowdStartupRules.isViral(self, today: today) }
+        public func viral(today: Int) -> Bool { serverViral ?? CrowdStartupRules.isViral(self, today: today) }
         public var realValue: Double { CrowdStartupRules.realValue(self) }
     }
 

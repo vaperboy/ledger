@@ -49,31 +49,6 @@ public enum VentureSale {
 }
 
 public extension Startups {
-    struct InvestQuote: Equatable {
-        public var pitchID: Int
-        public var name: String
-        public var amount: Double
-        public var minimum: Double
-        public var postMoney: Double
-        public var ownershipPercent: Double
-        public var boardSeat: Bool
-        public var available: Double
-        public var result: InvestResult
-    }
-
-    static func investQuote(_ s: GameState, pitchID: Int, amount: Double, context fc: FinanceContext) -> InvestQuote {
-        guard let d = (s.rest["deals_su"]?.array ?? []).first(where: { $0["id"].int == pitchID }) else {
-            return InvestQuote(pitchID: pitchID, name: "", amount: 0, minimum: 0, postMoney: 0, ownershipPercent: 0, boardSeat: false, available: 0, result: .gone)
-        }
-        let minimum = fc.homeCurrency(s).scaledPrice(minimumInvestment)
-        let rounded = (amount / 10000).rounded() * 10000
-        let amt = min(rounded, d["raise"].double)
-        let pct = amt / max(1, d["post"].double) * 100
-        let available = Payments.liquid(s)
-        let result: InvestResult = rounded < minimum ? .tooSmall : available < amt ? .notEnoughMoney : .ok
-        return InvestQuote(pitchID: pitchID, name: d["name"].string, amount: amt, minimum: minimum, postMoney: d["post"].double, ownershipPercent: pct, boardSeat: pct >= 20, available: available, result: result)
-    }
-
     static let stakeSellFactor = 0.72
 
     static func stakeRecord(_ s: GameState, _ id: Int) -> JSONValue? { (s.rest["startups"]?.array ?? []).first { $0["id"].int == id } }
