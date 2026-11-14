@@ -63,6 +63,19 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
         }
         return false
     }
+
+    /// Scroll views and sideways pagers wait for the edge swipe, so a drag from the left edge always goes back first.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+        otherGestureRecognizer is UIPanGestureRecognizer && otherGestureRecognizer.view is UIScrollView
+    }
+}
+
+extension UINavigationController {
+    /// Every stack takes the same back swipe, also on screens that hide the bar or draw their own back button.
+    override open func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = SwipeBackDelegate.shared
+    }
 }
 
 final class SwipeBackSteps {

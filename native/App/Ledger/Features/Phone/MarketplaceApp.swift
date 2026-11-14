@@ -203,12 +203,17 @@ struct MarketplaceApp: View {
         } else if let id = playerListingID {
             PlayerListingPage(model: players, listingID: id, onClose: { playerListingID = nil })
         } else {
-            switch mode {
-            case .nearby: nearbyPage
-            case .players: playersPage
-            case .deals: MarketDealsView(model: players)
-            case .sell: MarketSellView(model: players, onOpenItem: { (id: String) in itemID = id })
-            }
+            // The chips above stay put; each mode is a page that slides with the finger.
+            SegmentPager(items: Mode.allCases, selection: $mode) { (m: Mode) in modePage(m) }
+        }
+    }
+
+    @ViewBuilder private func modePage(_ m: Mode) -> some View {
+        switch m {
+        case .nearby: nearbyPage
+        case .players: playersPage
+        case .deals: MarketDealsView(model: players)
+        case .sell: MarketSellView(model: players, onOpenItem: { (id: String) in itemID = id })
         }
     }
 

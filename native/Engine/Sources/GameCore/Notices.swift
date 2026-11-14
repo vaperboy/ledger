@@ -69,6 +69,17 @@ public enum MessageRoutes {
     }
 }
 
+public enum NewsText {
+    /// A line without its figures, so two reports of one thing that differ only in a number count as the same story.
+    public static func subject(_ text: String) -> String { String(text.filter { (c: Character) -> Bool in !c.isNumber }) }
+
+    /// The newest line of each subject per week; `week` and `text` read one entry.
+    public static func latestPerSubject<T>(_ items: [T], week: (T) -> Int, text: (T) -> String) -> [T] {
+        var seen: Set<String> = []
+        return items.filter { (x: T) -> Bool in seen.insert(String(week(x)) + "|" + subject(text(x))).inserted }
+    }
+}
+
 extension GameState {
     public mutating func note(_ text: String, tone: String = "n", companyID: Int = 0) {
         var rep = rest["rep"] ?? .object(["ev": .array([]), "w": .number(Double(week))])
@@ -83,6 +94,10 @@ extension GameState {
 
     public mutating func news(_ text: String, tone: String = "n", companyID: Int = 0) {
         var list = rest["news"]?.array ?? []
+        // One report per subject a week: a newer line about the same thing replaces the older one.
+        let subject: String = NewsText.subject(text)
+        let now: Int = week
+        list.removeAll { (x: JSONValue) -> Bool in x["w"].int == now && NewsText.subject(x["t"].string) == subject }
         var item: [String: JSONValue] = ["w": .number(Double(week)), "t": .string(text), "tone": .string(tone)]
         if companyID != 0 { item["co"] = .number(Double(companyID)) }
         list.insert(.object(item), at: 0)

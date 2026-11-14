@@ -64,15 +64,24 @@ public enum MarketTips {
         candidates(s, data: data).sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.id < $1.id }.first
     }
 
+    static func line(_ tip: Tip) -> String { "Tip: " + tip.text }
+
     public static func runDay(_ s: inout GameState, data: GameData) {
         guard s.week >= firstWeek else { return }
         let today = s.week * 7 + s.day
         var st = s.rest[key] ?? .object([:])
         guard st["d"].isNull || st["d"].int != today else { return }
-        guard let tip = best(s, data: data) else { return }
+        let ranked: [Tip] = candidates(s, data: data).sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.id < $1.id }
+        guard let top = ranked.first else { return }
+        // A subject is told once a week: one not told yet goes first, and the top one comes again only when its figures moved.
+        let week: Int = s.week
+        let told: [String] = (s.rest["news"]?.array ?? []).filter { (n: JSONValue) -> Bool in n["w"].int == week }.map { (n: JSONValue) -> String in n["t"].string }
+        let subjects: Set<String> = Set(told.map { (t: String) -> String in NewsText.subject(t) })
+        let tip: Tip = ranked.first { (t: Tip) -> Bool in !subjects.contains(NewsText.subject(line(t))) } ?? top
         st["d"] = .number(Double(today))
         st["id"] = .string(tip.id)
         s.rest[key] = st
-        s.news("Tip: " + tip.text, tone: "n")
+        guard !told.contains(line(tip)) else { return }
+        s.news(line(tip), tone: "n")
     }
 }
