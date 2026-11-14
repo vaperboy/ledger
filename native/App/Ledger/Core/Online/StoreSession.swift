@@ -593,7 +593,7 @@ final class StoreSession {
 
     // MARK: Event boxes and prices
 
-    /// The six event boxes on sale now (the server's rotation once it has answered).
+    /// The event's three boxes on sale now: Basic, Premium, Elite (the server's rotation once it has answered).
     var eventBoxes: [EventBox] {
         _ = priceVersion
         return EventBoxes.current()

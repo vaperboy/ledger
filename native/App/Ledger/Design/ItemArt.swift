@@ -77,7 +77,7 @@ struct ItemArt: View {
     }
 
     init(box kind: BoxKind, size: CGFloat = 44) {
-        let r: BoxRarity = kind == .grand || kind == .cardElite ? .epic : (kind == .cabinet || kind == .cardPremium ? .rare : .common)
+        let r: BoxRarity = kind == .grand || kind == .cardElite || kind == .eventElite ? .epic : (kind == .cabinet || kind == .cardPremium || kind == .eventPremium ? .rare : .common)
         self.init(category: .box, id: kind.rawValue, rarity: r, size: size)
     }
 

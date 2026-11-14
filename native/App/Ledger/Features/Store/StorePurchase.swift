@@ -106,9 +106,15 @@ extension BoxKind {
         case .cardPremium: return "A fair chance of rare and epic cards, and a real chance of an animated one."
         case .cardElite: return "The best odds of epic and legendary animated cards. Every card is numbered and can be sold at auction."
         case .elite: return "The best odds of any box: epic and legendary cosmetics are far more likely. Gold and cash only in the small rows."
-        case .event1, .event2, .event3, .event4, .event5, .event6:
-            let set: String = EventBoxes.box(self)?.setTitle ?? "this event"
-            return "Part of \(set). Its epic and legendary items come only from this box, and only while the event lasts."
+        case .eventBasic:
+            return "\(eventName): a few of the event's epic items at low odds, with the usual common and rare cosmetics. Only while the event lasts."
+        case .eventPremium:
+            return "\(eventName): more of the event's epic items and some of its legendary ones, at better odds. Only while the event lasts."
+        case .eventElite:
+            return "\(eventName): every epic and legendary item of the event at the best odds. Only while the event lasts."
         }
     }
+
+    /// The running event's name for an event box.
+    private var eventName: String { EventBoxes.box(self)?.setTitle ?? "This event" }
 }

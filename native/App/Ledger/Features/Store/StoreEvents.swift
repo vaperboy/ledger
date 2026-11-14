@@ -4,16 +4,17 @@ import Simulation
 import UIKit
 #endif
 
-/// EVENT BOXES: the six boxes of the current event, each with exclusive epic and legendary items, until the rotation changes.
+/// The running event: its name with the time left, and its Basic, Premium and Elite boxes with exclusive epic and legendary items.
 struct EventBoxesSection: View {
     private let session = StoreSession.shared
+    @State private var showInfo = false
 
     var body: some View {
         let boxes: [EventBox] = session.eventBoxes
         let title: String = boxes.first?.setTitle ?? "Event boxes"
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             StoreBand(title: title, glyph: Glyph.luxury, tint: StoreColors.pink, trailing: session.eventsEnd)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3), spacing: Theme.Space.s) {
+            HStack(alignment: .top, spacing: Theme.Space.s) {
                 ForEach(boxes) { (b: EventBox) in
                     NavigationLink { BoxView(kind: b.kind, paidBoxesAllowed: true) } label: { EventBoxTile(box: b) }
                         .buttonStyle(PressableStyle())
@@ -22,31 +23,60 @@ struct EventBoxesSection: View {
                 }
             }
             .padding(.horizontal, Theme.Space.m)
-            Text("Six new event boxes every two weeks. Their epic and legendary items come only from that box, never from other boxes, the shelf or the pass.")
-                .textStyle(.caption).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.Space.m)
+            HStack(alignment: .center, spacing: Theme.Space.s) {
+                Text("A new event every two weeks. Its epic and legendary items come only from its boxes, never from other boxes, the shelf or the pass.")
+                    .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                LootInfoButton { showInfo = true }
+            }
+            .padding(.horizontal, Theme.Space.m)
+        }
+        .centerSheet(isPresented: $showInfo, title: "Odds and rules", size: .tallBleed) {
+            LootBoxInfoSheet(kind: .eventBasic, others: [.eventPremium, .eventElite])
         }
     }
 }
 
+/// One event box: its tier as the title, the event's box picture in the tier's frame, and the price.
 struct EventBoxTile: View {
     var box: EventBox
 
     var body: some View {
         let kind: BoxKind = box.kind
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
         VStack(spacing: Theme.Space.xs) {
-            Text(box.title.uppercased()).font(.caption2.weight(.heavy)).foregroundStyle(.white).multilineTextAlignment(.center)
-                .lineLimit(2).minimumScaleFactor(0.7).frame(minHeight: 28)
-            EventBoxArt(box: box, size: 52).padding(.vertical, 2)
+            Text(box.title.uppercased()).font(.caption.weight(.heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+            EventBoxArt(box: box, size: 60).padding(.vertical, Theme.Space.xs)
             StorePriceBar(gold: kind.price)
         }
-        .padding(Theme.Space.xs)
-        .frame(maxWidth: .infinity, minHeight: 150)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(StoreColors.gradient(tint)))
+        .padding(Theme.Space.s)
+        .frame(maxWidth: .infinity, minHeight: 156)
+        .background(shape.fill(StoreColors.gradient(box.tier.tint)))
+        .overlay(shape.strokeBorder(box.tier.frame, lineWidth: box.tier == .basic ? 0 : 2))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+        .accessibilityLabel(box.fullTitle + ", " + StoreText.gold(kind.price))
+    }
+}
+
+extension EventTier {
+    /// The tile colour of a tier, as on the Basic, Premium and Elite boxes.
+    var tint: Color {
+        switch self {
+        case .basic: return StoreColors.orange
+        case .premium: return StoreColors.purple
+        case .elite: return StoreColors.red
+        }
     }
 
-    private var tint: Color { Color(hex: box.colors.first ?? 0xEC3D8C) }
+    /// The frame that tells the tiers apart on the shared event picture: none, silver, gold.
+    var frame: Color {
+        switch self {
+        case .basic: return Color.clear
+        case .premium: return Color(hex: 0xD9DEE8)
+        case .elite: return StoreColors.yellow
+        }
+    }
 }
 
 /// The set's box picture when its file exists, else the drawn box in the event's colours.
