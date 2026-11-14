@@ -120,6 +120,7 @@ final class AutoHireTests: XCTestCase {
 
     func testHiringVolumesInAWholeGame() throws {
         var hires = 0
+        var games: [String] = []
         for trade in ["restaurant", "grocery"] {
             for seed in 1...5 {
                 var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
@@ -133,15 +134,18 @@ final class AutoHireTests: XCTestCase {
                     if let i = s.companyIndex(id) { s.companies[i].managerID = 0 }
                 }
                 var seen = Set(e.state.company(id)!.staff.map { $0.id })
+                let startStaff: Int = seen.count
+                var own: Int = 0
                 for _ in 0..<(104 * 7) {
                     e.nextDay()
-                    for m in e.state.company(id)?.staff ?? [] where !seen.contains(m.id) { seen.insert(m.id); hires += 1 }
+                    for m in e.state.company(id)?.staff ?? [] where !seen.contains(m.id) { seen.insert(m.id); hires += 1; own += 1 }
                 }
+                games.append("\(trade) \(seed): \(startStaff) staff, \(own) hires, \(e.state.company(id)?.staff.count ?? 0) at the end, \(e.state.company(id)?.status.rawValue ?? "-")")
                 XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
             }
         }
         // Ten two-year games on defaults: a handful of replacement hires each. The band is wide; it only catches hiring that stops or runs away.
         print("NEGO volumes: \(hires) hires after setup")
-        XCTAssertEqual(Double(hires), 37, accuracy: 37 * 0.4)
+        XCTAssertEqual(Double(hires), 37, accuracy: 37 * 0.4, games.joined(separator: " | "))
     }
 }

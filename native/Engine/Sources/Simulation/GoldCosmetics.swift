@@ -43,6 +43,12 @@ public enum GoldCosmetics {
         item.animated = e["animated"].bool
         item.animStyle = e["animStyle"].string
         item.anim = e["anim"].string
+        // Every legendary of an event box moves: its slot follows its picture name, so the event file need not repeat it per item.
+        if source == .event && rarity == .legendary && !item.animated {
+            item.animated = true
+            if item.anim.isEmpty { item.anim = item.art + ".anim" }
+            if item.animStyle.isEmpty { item.animStyle = "neon" }
+        }
         item.rarity = rarity
         return GoldCosmetic(item: item, rarity: rarity, source: source, listPrice: price, value: e["value"].string)
     }

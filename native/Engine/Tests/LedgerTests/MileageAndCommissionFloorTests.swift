@@ -115,7 +115,7 @@ final class MileageAndCommissionFloorTests: XCTestCase {
         let m = try XCTUnwrap(co.staff.first { $0.id == pid })
         _ = co
         XCTAssertEqual(m.monthlyWage, 0, "commission only stays without a base after 26 weeks")
-        XCTAssertGreaterThan(accrued, 0, "commission accrued")
+        XCTAssertGreaterThan(accrued, 0, "commission accrued: \(weeks) days, mode \(m.commissionMode ?? "-") rate \(m.commissionRate), role \(m.role), week \(e.state.week), last week's revenue \(co.lastWeekRevenue), books \(co.books.total["rev"] ?? 0), lw \(m.value("lw")), status \(co.status)")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 }

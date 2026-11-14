@@ -49,6 +49,11 @@ final class IntegrationBalanceTests: XCTestCase {
         try giveAdvisorDuty(&e, id)
         let opt = try XCTUnwrap(e.newItemOptions(companyID: id, isService: false).options.first)
         let estimate = try XCTUnwrap(opt.profitChange)
+        var trace: [String] = []
+        do {
+            let s0 = e.state, co0 = s0.company(id)!, bd0 = e.data.catalog[co0.type]!, w0 = World(state: s0, data: e.data)
+            trace.append("before: week \(s0.week) demand \(DemandModel.compute(co0, bd0, w0).customers) cap \(CapacityModel.compute(co0, bd0, w0).capacity) ticket \(SalesItems.marketTicket(co0, bd0, w0)) lifts \(co0.value("lift27")) staff \(co0.staff.count)")
+        }
         XCTAssertEqual(e.addNewItem(companyID: id, optionID: opt.id), .applied)
         var deltas: [Double] = []
         for wk in 1...8 {
@@ -64,10 +69,11 @@ final class IntegrationBalanceTests: XCTestCase {
             let without = DemandModel.compute(s.companies[i], bd, World(state: s, data: d)).customers
             let cap = CapacityModel.compute(co, bd, w).capacity
             deltas.append((min(with, cap) - min(without, cap)) * SalesItems.marketTicket(co, bd, w) * (1 - bd.costOfSales))
+            trace.append("week \(s.week): with \(with) without \(without) cap \(cap) ticket \(SalesItems.marketTicket(co, bd, w)) lifts \(co.value("lift27")) staff \(co.staff.count)")
         }
         let avg = deltas.reduce(0, +) / Double(deltas.count)
         XCTAssertGreaterThan(avg, 0)
-        XCTAssertEqual(avg, estimate, accuracy: estimate * 0.3, "8-week run \(avg) vs estimate \(estimate)")
+        XCTAssertEqual(avg, estimate, accuracy: estimate * 0.3, "8-week run \(avg) vs estimate \(estimate); \(trace.joined(separator: " | "))")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
