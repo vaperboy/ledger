@@ -261,6 +261,8 @@ begin
     if has_function_privilege('authenticated', to_regprocedure(f), 'execute') then raise exception 'still open to players: %', f; end if;
   end loop;
   foreach f in array array['report_supply_week', 'place_bid', 'invest_in_startup', 'list_on_exchange', 'cast_ballot', 'join_club', 'set_country_policy', 'list_artifact'] loop
+    -- Backing startups opens again with 0046, which brings its own limits.
+    continue when f = 'invest_in_startup' and to_regprocedure('public.startup_market(text)') is not null;
     if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = f
                 and has_function_privilege('authenticated', p.oid, 'execute')) then raise exception 'still open to players: %', f; end if;
   end loop;
