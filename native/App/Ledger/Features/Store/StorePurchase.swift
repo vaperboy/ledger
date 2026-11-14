@@ -37,7 +37,7 @@ enum StorePurchase {
         case .boxBundle(let b):
             return GoldOffer(title: "Buy \(b.count) \(b.kind.title)es?",
                              effect: "you get \(b.count) \(b.kind.title)es and open them one by one straight away; any you leave stay in your stock. That is \(b.savingPercent)% less than \(StoreText.gold(b.singlesPrice)) for single boxes.",
-                             price: b.price, icon: "shippingbox")
+                             price: b.price, icon: "art:" + BoxPicture.name(b.kind))
         case .cosmetic(let c):
             return GoldOffer(title: "Buy \(c.item.title)?", effect: "you get \(c.item.title) (\(c.rarity.title)). \(c.item.detail)", price: StoreRotation.price(c) ?? 0, icon: "paintpalette")
         case .avatar(let d):

@@ -120,7 +120,23 @@ struct CountingNumber: View, Animatable {
     var body: some View { Text(Int(saturating: value.rounded()).formatted()) }
 }
 
+/// A box as its real picture (box.<kind>, or the event set's chest), the same chest its opening shows; drawn only while
+/// the picture is missing.
 struct BoxArt: View {
+    var kind: BoxKind
+    var size: CGFloat = 84
+
+    var body: some View {
+        if let picture = StoreArt.image(BoxPicture.name(kind)) {
+            picture.resizable().scaledToFit().frame(width: size * 1.1, height: size * 1.1).accessibilityHidden(true)
+        } else {
+            BoxDrawing(kind: kind, size: size)
+        }
+    }
+}
+
+/// The drawn stand-in for a box with no picture.
+private struct BoxDrawing: View {
     var kind: BoxKind
     var size: CGFloat = 84
 

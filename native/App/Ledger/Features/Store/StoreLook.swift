@@ -139,11 +139,7 @@ struct BoxPicture: View {
     var size: CGFloat
 
     var body: some View {
-        if let picture = StoreArt.image(BoxPicture.name(kind)) {
-            picture.resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
-        } else {
-            BoxArt(kind: kind, size: size * 0.8)
-        }
+        BoxArt(kind: kind, size: size / 1.1)
     }
 
     /// The picture file of a box: the chest its opening shows.

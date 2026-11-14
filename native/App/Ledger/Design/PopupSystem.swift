@@ -127,9 +127,14 @@ struct PopupIconRing: View {
         ZStack {
             Circle().fill(tone.color.opacity(0.12))
             Circle().strokeBorder(tone.color.opacity(0.35), lineWidth: 1)
-            Image(systemName: systemName)
-                .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(tone.color)
+            // "art:<name>" shows a picture from the art folder, such as the chest of the box being bought.
+            if systemName.hasPrefix("art:"), let picture = StoreArt.image(String(systemName.dropFirst(4))) {
+                picture.resizable().scaledToFit().padding(6)
+            } else {
+                Image(systemName: systemName.hasPrefix("art:") ? "shippingbox" : systemName)
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(tone.color)
+            }
         }
         .frame(width: 72, height: 72)
         .accessibilityHidden(true)

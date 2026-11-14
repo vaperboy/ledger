@@ -194,7 +194,10 @@ struct RewardPicture: View {
     @ViewBuilder private var content: some View {
         switch item {
         case .reward(let r, let rarity):
-            if let look = Wearing.look(local.avatar, wearing: r) {
+            if r.kind == .box {
+                // Pass boxes are opened as free boxes, so they show the free box's chest.
+                BoxArt(kind: .free, size: size / 1.1)
+            } else if let look = Wearing.look(local.avatar, wearing: r) {
                 worn(look, whole: r.kind == .outfit)
             } else if let d = item.asCard {
                 CardThumb(def: d, width: size)
@@ -213,8 +216,8 @@ struct RewardPicture: View {
         case .card(let d):
             CardThumb(def: d, width: size)
         case .box(let k):
-            if let p = RewardPicture.catalogue(.box, k.rawValue) ?? RewardPicture.file(EventBoxes.box(k)?.art ?? "") { fitted(p) }
-            else { BoxArt(kind: k, size: size * 0.8) }
+            // The same chest picture as the Store tile and the opening.
+            BoxArt(kind: k, size: size / 1.1)
         case .gold(let n):
             if let p = RewardPicture.file("reward.gold.\(RewardPicture.goldTier(n))") { fitted(p) } else { StoreCoin(size: size * 0.62) }
         case .cash:
