@@ -405,7 +405,9 @@ final class GameStore: ObservableObject {
     func quitToMenu() { saveNow(); resetNavigation(); engine = nil }
 
     func nextDay() {
-        guard !isAdvancing, blockingMessageID == nil, reportSheet == nil, celebrationQueue.isEmpty, unlockQueue.isEmpty, engine != nil else { return }
+        guard !isAdvancing, blockingMessageID == nil, reportSheet == nil, celebrationQueue.isEmpty, unlockQueue.isEmpty, let e = engine else { return }
+        // Days come at a real-time pace: a burst of a week, then one day every few seconds.
+        if e.dayPace().ready < 1 { show(DayPacing.explanation); return }
         isAdvancing = true
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 350_000_000)
@@ -429,7 +431,7 @@ final class GameStore: ObservableObject {
         let debtBefore: Double = e.state.loans.reduce(0) { $0 + $1.balance }
         let profitBefore: Double = { if let m = profitMark, m.week == e.state.week, m.day == e.state.day { return m.value }; return e.groupBooksProfit }()
         let tightBefore: Bool = e.cashIsTight
-        let out = e.nextDay()
+        guard let out = e.playPacedDay() else { return }
         let today: Int = GameStore.calendarDay()
         e.update { s, _, _ in PlayStreak.record(&s, today: today) }
         let celebrations: [Celebration] = e.takeCelebrations()

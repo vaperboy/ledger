@@ -4,7 +4,7 @@ import Countries
 import Finance
 import Businesses
 
-/// Makes sure every game day brings the player at least one event or small decision.
+/// Makes sure the player gets a small decision every few days and something on every quiet day.
 public enum DailyBeat {
     static let key = "beat"
     /// Set on the messages a filler event makes.
@@ -20,14 +20,42 @@ public enum DailyBeat {
         var id: String { pack?.id ?? event.id }
     }
 
-    /// When today brought the player nothing, fires one light event from the company event libraries.
-    /// Returns the event's id, or nil when the day already had news or nothing fits.
+    /// With no question for this many days, a light decision is drawn even on a day that brought other news.
+    public static let decisionGapDays = 2
+
+    /// An open question waiting for the owner's answer.
+    static func isQuestion(_ m: Message) -> Bool { m.status == "open" && m.isOwnerAddressed && !m.options.isEmpty }
+
+    /// The day number (week * 7 + day) the player last got a question.
+    static func lastQuestionDay(_ s: GameState) -> Int? {
+        let v: JSONValue = s.rest[key]?["ld"] ?? .null
+        return v.isNull ? nil : v.int
+    }
+
+    static func markQuestion(_ s: inout GameState, day: Int) {
+        var b: JSONValue = s.rest[key] ?? .object([:])
+        b["ld"] = .number(Double(day))
+        s.rest[key] = b
+    }
+
+    /// Keeps the days lively: a light decision when no question has come for `decisionGapDays` days and none waits on Home
+    /// (one parked in the inbox with Later does not hold the next one back), and on any other quiet day one light event.
+    /// Returns the event's id, or nil when nothing was needed or nothing fits.
     @discardableResult
     public static func ensure(_ s: inout GameState, fresh: [Message], library: EventLibrary, data: GameData, context fc: FinanceContext) -> String? {
         guard s.rest["ldr"] != nil, !s.isGameOver else { return nil }
-        if fresh.contains(where: { (m: Message) -> Bool in m.isOwnerAddressed }) || !s.feedToday().isEmpty { return nil }
-        let waiting: Bool = s.inbox.contains { (m: Message) -> Bool in m.status == "open" && m.isOwnerAddressed && !m.options.isEmpty }
-        let pool: [Pick] = candidates(s, library: library, data: data, decisionsWaiting: waiting)
+        let today: Int = s.week * 7 + s.day
+        if fresh.contains(where: isQuestion) { markQuestion(&s, day: today); return nil }
+        if s.inbox.contains(where: { (m: Message) -> Bool in isQuestion(m) && !m.deferred }) { return nil }
+        let due: Bool = (lastQuestionDay(s).map { today - $0 >= decisionGapDays } ?? true) && EventEngine.decisionRoom(s)
+        let quiet: Bool = !fresh.contains { (m: Message) -> Bool in m.isOwnerAddressed } && s.feedToday().isEmpty
+        guard due || quiet else { return nil }
+        let parked: Bool = s.inbox.contains(where: isQuestion)
+        var pool: [Pick] = candidates(s, library: library, data: data, decisionsWaiting: !due && (parked || !EventEngine.decisionRoom(s)))
+        if due {
+            let questions: [Pick] = pool.filter { (p: Pick) -> Bool in !p.event.options.isEmpty }
+            if !questions.isEmpty || !quiet { pool = questions }
+        }
         guard let last = pool.last else { return nil }
         var h = HashedRandom("\(s.seed):beat:\(s.week):\(s.day)")
         let total: Double = pool.reduce(0) { (acc: Double, p: Pick) -> Double in acc + p.weight }
@@ -47,6 +75,7 @@ public enum DailyBeat {
         }
         // Marked, so the events' own odds and pacing can still be read apart from the filler.
         for k in s.inbox.indices where !before.contains(s.inbox[k].id) { s.inbox[k].set(fillerKey, true) }
+        if !pick.event.options.isEmpty { markQuestion(&s, day: today) }
         remember(&s, pick.id)
         return pick.id
     }

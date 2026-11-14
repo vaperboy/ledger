@@ -1,4 +1,9 @@
 # What's new
+- Decisions are back: a small question comes every couple of days, and one you put off with Later no longer holds the next one back
+- Days now come at a steady pace: play up to a week at once, then one more day is ready every 10 seconds (the Next day button counts down), so tapping without stopping no longer rushes your companies through months
+- Missions no longer show how long they take
+- A product you add later now gets its fair share of customers instead of a sliver next to your first product
+- "Capacity used" is now "How busy", with a short hint that 100% means fully booked
 - Ventures is now Startups: open a startup with your own pitch, build and launch it, and let other players back it in three stages held in escrow; back theirs and resell your shares near their value (online, quiet markets are filled by other founders and backers at a believable pace)
 - Funds, group stakes and shares in other players' companies are in Market, under Invest; votes and buyback answers for shared companies are in Group, where a Projects tab with Active, Bids and Done appears once a company takes projects
 - A software company's product is on that company's own screen, and changing a startup's price steps from its usual price instead of compounding
