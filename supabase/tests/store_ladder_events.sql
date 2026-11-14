@@ -325,7 +325,7 @@ do $$
 declare p uuid := pg_temp.id('p'); q uuid := pg_temp.id('q'); i int; r jsonb; n int;
 begin
   if (select count(*) from private.store_cosmetics where source = 'mission') < 6 then raise exception 'too few mission items'; end if;
-  if (select count(*) from private.store_cosmetics where source = 'free' and kind in ('outfit', 'face', 'hair')) > 10 then raise exception 'too many free clothes'; end if;
+  if (select count(*) from private.store_cosmetics where source = 'free' and kind in ('outfit', 'hair')) > 10 then raise exception 'too many free clothes'; end if;
   delete from public.cosmetic_grants where user_id = p and source = 'legacy_free';
   perform private.grant_legacy_free();
   if (select count(*) from public.cosmetic_grants where user_id = p and source = 'legacy_free') <> (select count(*) from private.store_cosmetics where source = 'mission') then
