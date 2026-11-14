@@ -133,63 +133,12 @@ begin
   if not private.linked(a, b) then raise exception 'same device did not link accounts'; end if;
 end $$;
 
+-- Auctions moved to the server cabinet (0048); tests/auctions_open.sql covers them. The old calls are gone.
 do $$
-declare b uuid := pg_temp.id('b'); c uuid := pg_temp.id('c'); nw uuid := pg_temp.id('n'); d uuid; aid uuid; r jsonb; cc text;
 begin
-  d := pg_temp.mk_player('Dana Dyer');
-  insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week) values (d, 500000, 0, 40), (b, 400000, 0, 40);
-  perform public.grant_artifact(c, 'abacus', 1);
-  perform pg_temp.as_user(nw);
-  perform pg_temp.expect_error('select public.place_bid(gen_random_uuid(), 100)', 'not_found');
-  perform pg_temp.as_user(c);
-  perform pg_temp.expect_error('select public.list_artifact(''abacus'', 1, 1, null, 6, ''USD'')', 'start_price_too_low');
-  perform pg_temp.expect_error('select public.list_artifact(''abacus'', 1, 1000000000, null, 6, ''USD'')', 'price_outside_market');
-  perform pg_temp.expect_error('select public.list_artifact(''abacus'', 1, 100, null, 6, ''usd'')', 'invalid_listing');
-  r := public.list_artifact('abacus', 1, 100, null, 6, 'USD');
-  aid := (r ->> 'id')::uuid;
-  if r ->> 'currency' <> 'USD' then raise exception 'currency missing: %', r; end if;
-  perform pg_temp.as_user(nw);
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 100)', 'new_account');
-  perform pg_temp.as_user(c);
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 100)', 'seller_cannot_bid');
-  perform pg_temp.as_user(b);
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 99)', 'too_low');
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 5000000)', 'price_outside_market');
-  r := public.place_bid(aid, 100);
-  if r ->> 'leader' <> b::text then raise exception 'bid did not lead: %', r; end if;
-  perform pg_temp.as_user(d);
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 104)', 'too_low');
-  r := public.place_bid(aid, 105);
-  update public.auctions set ends_at = now() - interval '1 second' where id = aid;
-  perform public.auctions_snapshot();
-  if (select status::text from public.auctions where id = aid) <> 'sold' then raise exception 'auction did not sell'; end if;
-  if (select owner_id from public.artifact_pieces where def_id = 'abacus' and serial = 1) <> d then raise exception 'piece did not change hands'; end if;
-  if (select amount from public.settlements where recipient_id = d and kind = 'auction_win') <> -105 then raise exception 'winner not charged in cash'; end if;
-  if (select amount from public.settlements where recipient_id = c and kind = 'auction_sale') <> 95 then raise exception 'seller not paid price less fee'; end if;
-  if (select currency from public.settlements where recipient_id = c and kind = 'auction_sale') <> 'USD' then raise exception 'settlement currency'; end if;
-  if exists (select 1 from public.settlements where recipient_id = b and kind like 'auction%') then raise exception 'outbid player was charged'; end if;
-  select country_code into cc from public.profiles where id = c;
-  if (select balance from public.treasuries where country_code = cc) <> 10 then raise exception 'fee not posted to treasury'; end if;
-  if not exists (select 1 from public.player_activity where player_id = c and kind = 'auctionSold') then raise exception 'auction sale not logged'; end if;
-  if (select held from public.gold_wallets where user_id = d) is not null and (select held from public.gold_wallets where user_id = d) <> 0 then raise exception 'gold was held'; end if;
-end $$;
-
-do $$
-declare a uuid := pg_temp.id('a'); c uuid := pg_temp.id('c'); aid uuid; r jsonb; cap numeric;
-begin
-  perform public.grant_artifact(a, 'rope', 1);
-  perform pg_temp.as_user(a);
-  aid := (public.list_artifact('rope', 1, 100, null, 6, 'USD') ->> 'id')::uuid;
-  perform pg_temp.as_user(c);
-  update public.leaderboard_entries set net_worth = 0 where user_id = c;
-  insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week) values (c, 0, 0, 1) on conflict do nothing;
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 10001)', 'not_enough_cash');
-  r := public.place_bid(aid, 9999);
-  if r ->> 'leader' <> c::text then raise exception 'bid within headroom refused: %', r; end if;
-  perform pg_temp.as_user(a);
-  perform public.cancel_auction(aid);
-exception when others then
-  if sqlerrm <> 'has_bids' then raise; end if;
+  if to_regprocedure('public.list_artifact(text, int, bigint, bigint, int, text)') is not null or to_regprocedure('public.place_bid(uuid, bigint)') is not null then
+    raise exception 'old auction calls still there';
+  end if;
 end $$;
 
 do $$
