@@ -263,10 +263,27 @@ struct AppIconTile: View {
     var glyph: String
     var size: CGFloat = 62
     var tint: Color? = nil
+    /// Name of a painted icon in the art folder; the glyph tile is drawn when it is missing.
+    var picture: String? = nil
 
     var body: some View {
+        if let img = painted {
+            img.resizable().interpolation(.high).scaledToFit().frame(width: size, height: size)
+        } else {
+            glyphTile
+        }
+    }
+
+    private var painted: Image? {
+        #if canImport(UIKit)
+        if let n = picture, let ui = ArtLibrary.droppedImage(n) { return Image(uiImage: ui) }
+        #endif
+        return nil
+    }
+
+    private var glyphTile: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.appIcon * size / 62, style: .continuous)
-        GlyphView(glyph: glyph, size: size * 0.45, weight: 1.5, tint: tint ?? Theme.gold)
+        return GlyphView(glyph: glyph, size: size * 0.45, weight: 1.5, tint: tint ?? Theme.gold)
             .frame(width: size, height: size)
             .background(shape.fill(Color(hex: 0x17181A)))
             .background(shape.fill((tint ?? Color.clear).opacity(0.07)))
