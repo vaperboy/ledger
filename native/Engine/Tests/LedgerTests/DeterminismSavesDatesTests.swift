@@ -322,6 +322,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
             if e.state.isGameOver { XCTFail("\(country): game over during the dates run"); break }
         }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(country): \(Ledger.gaps(e.state))")
+        for id in ids { if let co = e.state.company(id) { print("DIAG dates \(country) co \(id) \(co.type) \(co.status.rawValue) vat \(co.vatBalance) over \(co.num("vatOver")) vatEvents \(out.events.filter { $0.kind == "vat" && $0.co == id }.map { "\($0.week):\($0.note)" })") } }
         out.events.append(Ev(kind: "meta", co: fixedStaff, week: depositWeeks, day: 0, month: fixedEnd))
         return out
     }

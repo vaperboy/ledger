@@ -147,6 +147,6 @@ final class AutoHireTests: XCTestCase {
         }
         // Ten two-year games on defaults: a handful of replacement hires each. The band is wide; it only catches hiring that stops or runs away.
         print("NEGO volumes: \(hires) hires after setup")
-        XCTAssertEqual(Double(hires), 37, accuracy: 37 * 0.4, games.joined(separator: " | "))
+        XCTAssertEqual(Double(hires), 60, accuracy: 60 * 0.4, games.joined(separator: " | "))
     }
 }

@@ -145,7 +145,7 @@ final class ProjectTradeTests: XCTestCase {
                 }
             }
             let paysItsWay = (e.state.company(id)?.monthlyHistory.suffix(6).map { $0.profit }.reduce(0, +) ?? 0) > 0
-            XCTAssertTrue(e.state.company(id)?.status == .bust || paysItsWay, t)
+            XCTAssertTrue(e.state.company(id)?.status == .bust || paysItsWay, "\(t): status \(e.state.company(id)?.status.rawValue ?? "-"), started \(started), cash \(Int(e.state.company(id)?.cash ?? 0)), last profits \(e.state.company(id)?.monthlyHistory.suffix(6).map { Int($0.profit) } ?? [])")
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(t): \(Ledger.gaps(e.state))")
         }
     }

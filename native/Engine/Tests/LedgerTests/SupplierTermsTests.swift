@@ -214,7 +214,9 @@ final class SupplierTermsTests: XCTestCase {
             var vr = s.rest["vr"]!; vr[vendor]["r"] = 10; s.rest["vr"] = vr
         }
         ChainsTests.play(&e, days: 7)
-        XCTAssertNil(SupplyTerms.agreedGoodsTerm(try XCTUnwrap(e.state.company(cafe))), "net 30 lapses below the standing it needs")
+        let after = try XCTUnwrap(e.state.company(cafe))
+        let now = Suppliers.goodsVendor(e.state, company: after, data: e.data)
+        XCTAssertNil(SupplyTerms.agreedGoodsTerm(after), "net 30 lapses below the standing it needs; week \(e.state.week), status \(after.status), vendor \(vendor) at \(Suppliers.relationship(e.state, vendor)), goods vendor \(now?.id ?? "none") at \(now?.relationship ?? -1)")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 

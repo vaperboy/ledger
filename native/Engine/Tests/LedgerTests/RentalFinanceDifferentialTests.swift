@@ -22,6 +22,12 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         return original - s0.cash
     }
 
+    /// The cash the original kept in this company.
+    func originalCash(_ id: Int) throws -> Double {
+        let cos = try Golden.load("rf_save")["cos"].array
+        return try XCTUnwrap(cos.first { $0["id"].int == id }, "company \(id) is in the save")["cash"].double
+    }
+
     func close(_ a: Double, _ b: Double, _ tol: Double = 1e-9) -> Bool { abs(a - b) <= tol * max(1, abs(b)) }
 
     func compareNumbers(_ mine: JSONValue, _ theirs: JSONValue, _ tag: String, skip: Set<String> = []) -> [String] {
@@ -42,6 +48,8 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         for (key, rows) in g["weekly"].object.sorted(by: { $0.key < $1.key }) {
             var s = s0
             let i = index(s, g, key)
+            // Equity, capital and solvency count the company's cash; the one account holds what the original kept in this company.
+            Ledger.set(&s, to: try originalCash(g["ids"][key].int))
             guard let bd = data.catalog[s.companies[i].type] else { XCTFail("no trade"); continue }
             for (n, row) in rows.array.enumerated() {
                 s.week += 1
@@ -71,12 +79,14 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         var bad: [String] = []
         for (key, v) in g["values"].object.sorted(by: { $0.key < $1.key }) {
             let co = s.companies[index(s, g, key)]
-            if !close(CompanyFigures.assets(co), v["assets"].double, 1e-9) { bad.append("\(key) assets \(CompanyFigures.assets(co)) vs \(v["assets"].double)") }
+            // Cash sits in the one account, so a company's assets and value are the original's without the cash it kept.
+            let kept = try originalCash(g["ids"][key].int)
+            if !close(CompanyFigures.assets(co), v["assets"].double - kept, 1e-9) { bad.append("\(key) assets \(CompanyFigures.assets(co)) vs \(v["assets"].double - kept)") }
             if !close(CompanyFigures.debts(co, loans: s.loans), v["debts"].double, 1e-9) { bad.append("\(key) debts \(CompanyFigures.debts(co, loans: s.loans)) vs \(v["debts"].double)") }
             if !close(CompanyFigures.fixedAssets(co), v["coAssets"].double, 1e-9) { bad.append("\(key) fixed assets") }
             if key == "resrent" || key == "comrent" || key == "parking" {
                 let val = Valuation.companyValue(co, state: s, trades: data.catalog)
-                if abs(val - v["value"].double) > 1 { bad.append("\(key) value \(val) vs \(v["value"].double)") }
+                if abs(val - (v["value"].double - kept)) > 1 { bad.append("\(key) value \(val) vs \(v["value"].double - kept)") }
             }
         }
         XCTAssertTrue(bad.isEmpty, "\n" + bad.joined(separator: "\n"))
