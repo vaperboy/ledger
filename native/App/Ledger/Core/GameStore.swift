@@ -444,9 +444,12 @@ final class GameStore: ObservableObject {
         queueNotices()
         if out.completedWeek { queueUnlocks() }
         reportSheet = digest
+        let weekClosed: Bool = out.completedWeek
         Task { @MainActor in
             await JointVentureCoordinator.shared.sync(self)
             AssociationStore.shared.syncMembers(self)
+            // Online suppliers report the week's deliveries as it closes, wherever the player is in the app.
+            if weekClosed, SupplyMarketStore.shared.service is SupabaseSupplyMarketService { SupplyMarketStore.shared.sync(self) }
         }
         var daily: DailyDigest = e.dailyDigest(fresh: out.newMessages)
         daily.profit = e.groupBooksProfit - profitBefore
