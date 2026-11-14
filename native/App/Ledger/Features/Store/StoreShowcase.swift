@@ -19,7 +19,7 @@ struct StoreGoldChip: View {
     }
 }
 
-/// The pass once premium is open: level, progress, the next reward and a way in.
+/// The pass once premium is open: its picture, the level and days left, progress and a way in.
 struct StoreSeasonCard: View {
     @ObservedObject private var model = SeasonModel.shared
     @Environment(Entitlements.self) private var ent
@@ -29,67 +29,56 @@ struct StoreSeasonCard: View {
         let left: Int = pass.daysLeft(today: model.today)
         let ready: Int = pass.claimableCount(isPlus: model.premiumOpen(plus: ent.isPlus, founder: ent.isFounder))
         let fill: Double = pass.isComplete ? 1 : (Double(pass.tier) + pass.tierProgress) / Double(SeasonPass.tierCount)
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            OfferPicture(name: "offer.seasonlevels")
-            HStack {
-                Text("SEASON \(pass.seasonNumber) PASS").font(.title3.weight(.black)).italic().foregroundStyle(.white)
-                Spacer()
-                if ready > 0 { StoreTag(text: ready == 1 ? "1 reward ready" : "\(ready) rewards ready", tint: StoreColors.yellow) }
-            }
-            Text(pass.isComplete ? "All \(SeasonPass.tierCount) tiers reached" : "Level \(pass.tier) of \(SeasonPass.tierCount)")
-                .font(.headline.weight(.heavy)).foregroundStyle(.white)
+        let level: String = pass.isComplete ? "All \(SeasonPass.tierCount) tiers" : "Level \(pass.tier)/\(SeasonPass.tierCount)"
+        let days: String = left == 1 ? "ends tomorrow" : "\(left) days left"
+        let tag: String? = ready == 0 ? nil : (ready == 1 ? "1 reward ready" : "\(ready) rewards ready")
+        StoreHero(title: "Season \(pass.seasonNumber) pass", fact: level + " \u{00B7} " + days, tint: StoreColors.pink, tag: tag, art: "offer.seasonlevels") {
             GeometryReader { (g: GeometryProxy) in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.black.opacity(0.3))
+                    Capsule().fill(Color.white.opacity(0.25))
                     Capsule().fill(StoreColors.yellow).frame(width: max(8, g.size.width * fill))
                 }
             }
             .frame(height: 10)
-            Text(nextReward(pass)).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.92)).fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Text(left == 1 ? "Ends tomorrow" : "\(left) days left").font(.caption.weight(.heavy)).foregroundStyle(.white)
-                Spacer()
-                NavigationLink {
-                    SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")
-                } label: {
-                    Text("Open pass").font(.headline.weight(.heavy)).foregroundStyle(StoreColors.priceInk)
-                        .padding(.horizontal, Theme.Space.l).frame(minHeight: 44)
-                        .background(Capsule().fill(StoreColors.yellow))
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityIdentifier("store-open-pass")
+            .accessibilityHidden(true)
+            NavigationLink {
+                SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")
+            } label: {
+                StorePriceLabel(text: "Open pass", minHeight: 44)
             }
+            .buttonStyle(PressableStyle())
+            .accessibilityIdentifier("store-open-pass")
         }
-        .padding(Theme.Space.m)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(StoreColors.gradient(StoreColors.pink)))
-        .padding(.horizontal, Theme.Space.m)
-    }
-
-    private func nextReward(_ pass: SeasonPass) -> String {
-        guard !pass.isComplete else { return "Every reward of this season is within reach." }
-        for t in (pass.tier + 1)...SeasonPass.tierCount {
-            if let r = pass.reward(.free, tier: t) { return "Next reward: \(r.title), at level \(t)" }
-        }
-        return "More rewards arrive as you play."
     }
 }
 
 struct BoxTile: View {
     var kind: BoxKind
-    var index: Int
 
     var body: some View {
         let tint: Color = kind == .elite ? StoreColors.red : (kind == .grand || kind == .cardElite ? StoreColors.purple : (kind.isCardPack ? StoreColors.blue : StoreColors.orange))
-        VStack(spacing: Theme.Space.xs) {
-            Text(kind.title.uppercased()).font(.caption.weight(.heavy)).foregroundStyle(.white).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
-            BoxArt(kind: kind, size: 60).padding(.vertical, Theme.Space.xs)
-            StorePriceBar(gold: kind.price)
+        StoreTile(title: kind.title, tint: tint) {
+            BoxPicture(kind: kind, size: 96).padding(.top, 6)
+        } price: {
+            StorePriceBar(gold: kind.price, minHeight: 36)
         }
-        .padding(Theme.Space.s)
-        .frame(maxWidth: .infinity, minHeight: 156)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(StoreColors.gradient(tint)))
-        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A box waiting in the player's stock: its picture, how many, and Open.
+struct StockBoxTile: View {
+    var kind: BoxKind
+    var count: Int
+
+    var body: some View {
+        StoreTile(title: kind.title, tag: "x\(count)", tint: StoreColors.cyan, height: 150) {
+            BoxPicture(kind: kind, size: 84).padding(.top, 4)
+        } price: {
+            StorePriceLabel(text: "OPEN", minHeight: 36)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(kind.title), \(count) in stock. Open it")
     }
 }
 
@@ -100,29 +89,27 @@ struct PackTile: View {
     var popular: Bool = false
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-        VStack(spacing: Theme.Space.xs) {
-            Text(pack.name.uppercased()).font(.subheadline.weight(.black)).italic().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-            RewardIcon(reward: .gold(GoldStore.totalGold(pack, firstPurchase: first)), size: 44, art: pack.art)
-            tag
-            StoreAppStoreButton(item: .goldPack(pack.id), identifier: "pack-" + pack.id)
+        let gold: Int = GoldStore.totalGold(pack, firstPurchase: first)
+        let tagTint: Color = best ? StoreColors.red : (popular ? StoreColors.pink : StoreColors.green)
+        StoreTile(title: pack.name, fact: "+" + gold.formatted(), tag: tag, tagTint: tagTint, tint: StoreColors.orange, height: 188, ring: best || popular, barHeight: 44) {
+            packArt
+        } price: {
+            StoreAppStoreButton(item: .goldPack(pack.id), identifier: "pack-" + pack.id, minHeight: 44)
         }
-        .padding(Theme.Space.xs)
-        .frame(maxWidth: .infinity, minHeight: 168)
-        .background(shape.fill(StoreColors.gradient(StoreColors.orange)))
-        .overlay(shape.strokeBorder(best || popular ? StoreColors.yellow : Color.clear, lineWidth: 2))
         .accessibilityElement(children: .contain)
     }
 
-    @ViewBuilder private var tag: some View {
-        if best {
-            StoreTag(text: "BEST VALUE", tint: StoreColors.red)
-        } else if popular {
-            StoreTag(text: "MOST POPULAR", tint: StoreColors.pink)
-        } else if first {
-            StoreTag(text: "+BONUS", tint: StoreColors.green)
+    @ViewBuilder private var packArt: some View {
+        if let picture = StoreArt.image(pack.art) {
+            picture.resizable().scaledToFit().frame(width: 96, height: 96).padding(.top, 10).accessibilityHidden(true)
         } else {
-            Color.clear.frame(height: 18)
+            StoreCoin(size: 64).padding(.top, 22)
         }
+    }
+
+    private var tag: String? {
+        if best { return "BEST VALUE" }
+        if popular { return "POPULAR" }
+        return first ? "+BONUS" : nil
     }
 }

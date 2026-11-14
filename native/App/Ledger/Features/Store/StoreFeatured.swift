@@ -1,65 +1,50 @@
 import SwiftUI
 import Simulation
 
-/// A big section header: a bright slanted band with a white title and a small picture at the right,
-/// or the section's banner picture (store.band.<name>) with the title over its left half when that picture exists.
+/// A section title: a flat slanted strip attached to the left edge, with the time left and the info button at the right.
+/// It is a title, not a card: no border, no rounded corners, nothing to tap but the info button.
 struct StoreBand: View {
     var title: String
-    var glyph: String
     var tint: Color = StoreColors.purple
     var trailing: Date? = nil
-    var art: String = ""
+    /// Opens the odds and rules of the section.
+    var info: (() -> Void)? = nil
 
     var body: some View {
-        if let picture = StoreArt.image(art) {
-            banner(picture)
-        } else {
-            band
-        }
-    }
-
-    private func banner(_ picture: Image) -> some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-        return Color.clear
-            .aspectRatio(1170.0 / 420.0, contentMode: .fit)
-            .overlay { picture.resizable().scaledToFill() }
-            .overlay(LinearGradient(colors: [Color.black.opacity(0.7), Color.black.opacity(0.15), .clear], startPoint: .leading, endPoint: .trailing))
-            .overlay(alignment: .leading) {
-                HStack(spacing: Theme.Space.s) {
-                    Text(title.uppercased()).font(.title2.weight(.black)).italic().foregroundStyle(.white)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                    LedgerGlyph(glyph: glyph, size: 22, tint: Color.white.opacity(0.9))
-                }
-                .padding(.leading, Theme.Space.l)
-            }
-            .overlay(alignment: .topTrailing) {
-                if let trailing { StoreTimer(ends: trailing).padding(Theme.Space.s) }
-            }
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(tint.opacity(0.6), lineWidth: 1))
-            .padding(.horizontal, Theme.Space.m)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private var band: some View {
         HStack(spacing: Theme.Space.s) {
-            ZStack(alignment: .leading) {
-                StoreSlant().fill(StoreColors.gradient(tint))
-                HStack(spacing: Theme.Space.s) {
-                    Text(title.uppercased()).font(.title2.weight(.black)).italic().foregroundStyle(.white)
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                    LedgerGlyph(glyph: glyph, size: 24, tint: Color.white.opacity(0.9))
-                }
-                .padding(.leading, Theme.Space.l).padding(.trailing, Theme.Space.xl)
-            }
-            .fixedSize(horizontal: true, vertical: false)
+            Text(title.uppercased()).font(.title2.weight(.black)).italic().foregroundStyle(.white)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.leading, Theme.Space.l).padding(.trailing, 34)
+                .frame(height: 40)
+                .background(StoreSlant().fill(LinearGradient(colors: [tint, tint.opacity(0.25)], startPoint: .leading, endPoint: .trailing)))
+                .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
-            if let trailing { StoreTimer(ends: trailing).padding(.trailing, Theme.Space.m) }
+            if let trailing { StoreTimer(ends: trailing, bare: true) }
+            if let info {
+                Button { Haptics.tap(); info() } label: {
+                    Image(systemName: "info.circle").font(.body.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel("Odds and rules")
+                .accessibilityIdentifier("box-info")
+            }
         }
-        .frame(height: 50)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
+        .padding(.trailing, info == nil ? Theme.Space.m : Theme.Space.xs)
+        .frame(height: 44)
+    }
+}
+
+private struct StoreSlant: Shape {
+    func path(in rect: CGRect) -> Path {
+        let cut: CGFloat = 22
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        p.addLine(to: CGPoint(x: rect.maxX - cut, y: rect.maxY))
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        p.closeSubpath()
+        return p
     }
 }
 
@@ -102,6 +87,10 @@ extension ServerStoreInfo.OfferLimit {
     var resets: Date { Date(timeIntervalSince1970: resetsAt) }
     /// "Remaining 2/3", or "Available 1/1" for a one-off offer.
     var counter: String { (cap == 1 ? "Available " : "Remaining ") + "\(max(0, left))/\(cap)" }
+    /// The dark side of a tile's bottom bar: the full counter on a wide tile, "2/3" on a narrow one.
+    func bar(wide: Bool) -> String { soldOut ? "SOLD OUT" : (wide ? counter.uppercased() : "\(max(0, left))/\(cap)") }
+    /// When a sold-out offer returns.
+    var back: String { soldOut ? "Back in " + StoreTimer.text(resets.timeIntervalSince(TrustedClock.now())) : "" }
 }
 
 /// A limited offer's counter: "Remaining 2/3", or "Sold out" with the time until it comes back.
@@ -121,25 +110,13 @@ struct StoreLimitPill: View {
     }
 }
 
-private struct StoreSlant: Shape {
-    func path(in rect: CGRect) -> Path {
-        let cut: CGFloat = 22
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX - cut, y: rect.maxY))
-        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        p.closeSubpath()
-        return p
-    }
-}
-
-/// The yellow gold price bar used on gold goods.
+/// The yellow gold price bar used on gold goods; tiles that are one big button use the lower one.
 struct StorePriceBar: View {
     var gold: Int
+    var minHeight: CGFloat = 44
 
     var body: some View {
-        StorePriceLabel(text: gold.formatted(), gold: true, minHeight: 44)
+        StorePriceLabel(text: gold.formatted(), gold: true, minHeight: minHeight)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Buy for " + StoreText.gold(gold))
     }
@@ -151,6 +128,7 @@ struct StoreAppStoreButton: View {
     var item: PurchaseItem
     var title: String = ""
     var identifier: String = ""
+    var minHeight: CGFloat = 48
 
     var body: some View {
         let manager: PurchaseManager = purchases
@@ -159,7 +137,7 @@ struct StoreAppStoreButton: View {
         Button { Haptics.tap(); manager.request(item) } label: {
             HStack(spacing: 6) {
                 if busy { ProgressView().controlSize(.small).tint(StoreColors.priceInk) }
-                StorePriceLabel(text: label(price, busy: busy))
+                StorePriceLabel(text: label(price, busy: busy), minHeight: minHeight)
             }
         }
         .buttonStyle(PressableStyle())
@@ -175,7 +153,7 @@ struct StoreAppStoreButton: View {
     }
 }
 
-/// OFFERS: the season pass, the plans and the best box bundle.
+/// OFFERS: the season pass, the best box bundle and the plans, each as its picture with the name and price over it.
 struct StoreOffersSection: View {
     var ask: (GoldGood) -> Void
     @ObservedObject private var season = SeasonModel.shared
@@ -183,8 +161,8 @@ struct StoreOffersSection: View {
     private let session = StoreSession.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            StoreBand(title: "Offers", glyph: Glyph.shopBag, tint: StoreColors.purple, art: "store.band.battlepass")
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            StoreBand(title: "Offers", tint: StoreColors.purple)
             if season.premiumOpen(plus: ent.isPlus, founder: ent.isFounder) { StoreSeasonCard() } else { passOffer }
             if let b = session.featuredBundle { bundleOffer(b, limit: session.offerLimit("bundle", b.id)) }
             ProPlansView(part: .offers)
@@ -194,45 +172,45 @@ struct StoreOffersSection: View {
     private var passOffer: some View {
         let bundle: SeasonBundle = GoldStore.seasonBundle
         let left: Int = season.pass.daysLeft(today: season.today)
-        var rewards: [StoreReward] = [StoreReward(kind: .premium, amount: "Premium", caption: "rewards track")]
-        for b in bundle.boxes { rewards.append(.boxes(b.count, b.kind)) }
-        if bundle.gold > 0 { rewards.append(.gold(bundle.gold)) }
-        return StoreOfferCard(title: "Season \(season.pass.seasonNumber) Battle Pass", line: "Unlock the premium rewards of this season.",
-                              tint: StoreColors.pink, ends: Calendar.current.date(byAdding: .day, value: max(1, left), to: Calendar.current.startOfDay(for: Date())),
-                              rewards: rewards, art: "offer.battlepass") {
-            VStack(spacing: Theme.Space.s) {
+        var inside: [StoreInside] = [StoreInside(symbol: "crown.fill", amount: "Premium")]
+        for b in bundle.boxes { inside.append(StoreInside(art: "box." + b.kind.rawValue, amount: "+\(b.count)")) }
+        if bundle.gold > 0 { inside.append(StoreInside(art: "reward.gold.55", symbol: "circle.circle.fill", amount: "+" + bundle.gold.formatted())) }
+        let ends: Date? = Calendar.current.date(byAdding: .day, value: max(1, left), to: Calendar.current.startOfDay(for: Date()))
+        return StoreHero(title: "Season \(season.pass.seasonNumber) Battle Pass", fact: "One season. Nothing renews.", inside: inside,
+                         tint: StoreColors.pink, ends: ends, art: "offer.battlepass") {
+            HStack(spacing: Theme.Space.s) {
                 StoreAppStoreButton(item: .seasonBundle, identifier: "plan-season-bundle")
                 StoreAppStoreButton(item: .seasonLevels, title: "+\(GoldStore.seasonLevels.tiers) tiers", identifier: "plan-season-levels")
-                Text("Lasts until this season ends. Nothing renews.").font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
-                NavigationLink {
-                    SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")
-                } label: {
-                    Text("See every reward").font(.subheadline.weight(.bold)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 40)
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityIdentifier("store-open-pass")
             }
+            NavigationLink {
+                SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")
+            } label: {
+                Text("SEE EVERY REWARD").font(.caption.weight(.heavy)).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .trailing).contentShape(Rectangle())
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityIdentifier("store-open-pass")
         }
     }
 
     private func bundleOffer(_ b: BoxBundle, limit: ServerStoreInfo.OfferLimit?) -> some View {
-        let saving: String = "\(b.savingPercent)% less than buying them one by one."
-        let line: String = limit.map { (l: ServerStoreInfo.OfferLimit) -> String in l.counter + " · " + saving } ?? saving
-        return StoreOfferCard(title: "\(b.count) \(b.kind.title)es", line: line, tint: StoreColors.orange,
-                              tag: "BEST SAVING", ends: limit?.resets, rewards: [.boxes(b.count, b.kind)], art: b.offerArt) {
-            if let limit, limit.soldOut {
-                StoreLimitPill(limit: limit).frame(maxWidth: .infinity, minHeight: 44)
-            } else {
-                Button { Haptics.tap(); ask(.boxBundle(b)) } label: { StorePriceBar(gold: b.price) }
-                    .buttonStyle(PressableStyle())
-                    .adminPrice(kind: "bundle", id: b.id, current: b.price)
-                    .accessibilityIdentifier("store-featured-bundle")
+        let closed: Bool = limit?.soldOut ?? false
+        let fact: String = closed ? (limit?.back ?? "") : "\(b.savingPercent)% off"
+        return StoreHero(title: "\(b.count) \(b.kind.title)es", fact: fact, inside: [StoreInside(art: "box." + b.kind.rawValue, amount: "x\(b.count)")],
+                         tint: StoreColors.orange, tag: "BEST SAVING", ends: closed ? nil : limit?.resets, art: b.offerArt, item: "box." + b.kind.rawValue) {
+            StoreTileBar(left: limit?.bar(wide: true) ?? "", height: 48) {
+                if !closed {
+                    Button { Haptics.tap(); ask(.boxBundle(b)) } label: { StorePriceBar(gold: b.price, minHeight: 48) }
+                        .buttonStyle(PressableStyle())
+                        .adminPrice(kind: "bundle", id: b.id, current: b.price)
+                        .accessibilityIdentifier("store-featured-bundle")
+                }
             }
         }
     }
 }
 
-/// BUNDLES: every box bundle as a card with what it holds and its price.
+/// BUNDLES: the other box bundles, the dearest one full width and the rest two to a row.
 struct StoreBundlesSection: View {
     var ask: (GoldGood) -> Void
     private let session = StoreSession.shared
@@ -241,31 +219,35 @@ struct StoreBundlesSection: View {
         let columns: [GridItem] = [GridItem(.flexible(), spacing: Theme.Space.s), GridItem(.flexible())]
         let featured: String? = session.featuredBundle?.id
         let bundles: [BoxBundle] = GoldStore.boxBundles.filter { (b: BoxBundle) -> Bool in b.id != featured }
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            StoreBand(title: "Bundles", glyph: Glyph.luxury, tint: StoreColors.green)
-            LazyVGrid(columns: columns, spacing: Theme.Space.s) {
-                ForEach(bundles) { (b: BoxBundle) in card(b, limit: session.offerLimit("bundle", b.id)) }
+            .sorted { (a: BoxBundle, b: BoxBundle) -> Bool in a.price > b.price }
+        // An odd count leaves the dearest on a row of its own; an even count fills the rows.
+        let lead: BoxBundle? = bundles.count % 2 == 1 ? bundles.first : nil
+        let rest: [BoxBundle] = lead == nil ? bundles : Array(bundles.dropFirst())
+        if !bundles.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                StoreBand(title: "Bundles", tint: StoreColors.green)
+                if let lead { card(lead, wide: true).padding(.horizontal, Theme.Space.m) }
+                LazyVGrid(columns: columns, spacing: Theme.Space.s) {
+                    ForEach(rest) { (b: BoxBundle) in card(b, wide: false) }
+                }
+                .padding(.horizontal, Theme.Space.m)
             }
-            .padding(.horizontal, Theme.Space.m)
-            Text("You open a bundle's boxes one by one right after buying it; any you leave wait in your stock.").textStyle(.caption)
-                .fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.Space.m)
         }
     }
 
-    private func card(_ b: BoxBundle, limit: ServerStoreInfo.OfferLimit?) -> some View {
+    private func card(_ b: BoxBundle, wide: Bool) -> some View {
+        let limit: ServerStoreInfo.OfferLimit? = session.offerLimit("bundle", b.id)
         let closed: Bool = limit?.soldOut ?? false
+        let scene: Image? = StoreArt.image(b.offerArt)
+        let fact: String = closed ? (limit?.back ?? "") : "\(b.savingPercent)% off"
         return Button { Haptics.tap(); ask(.boxBundle(b)) } label: {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("\(b.count) \(b.kind.title)es").font(.headline.weight(.heavy)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.8)
-                OfferPicture(name: b.offerArt)
-                HStack { RewardIcon(reward: .boxes(b.count, b.kind), size: 42); Spacer(minLength: 0); StoreTag(text: "-\(b.savingPercent)%", tint: StoreColors.yellow) }
-                if let limit { StoreLimitPill(limit: limit) }
-                StorePriceBar(gold: b.price).opacity(closed ? 0.5 : 1)
+            StoreTile(title: "\(b.count) \(b.kind.title)es", fact: fact, inside: [StoreInside(art: "box." + b.kind.rawValue, amount: "x\(b.count)")],
+                      left: limit?.bar(wide: wide) ?? "", tint: StoreColors.green, height: wide ? 230 : 190, fills: scene != nil, wide: wide,
+                      barHeight: wide ? 44 : 36) {
+                if let scene { StoreFill(picture: scene) } else { BoxPicture(kind: b.kind, size: wide ? 150 : 104).padding(.top, 4) }
+            } price: {
+                StorePriceBar(gold: b.price, minHeight: wide ? 44 : 36).opacity(closed ? 0.5 : 1)
             }
-            .padding(Theme.Space.s)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(StoreColors.gradient(StoreColors.green)))
-            .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
         .disabled(closed)
@@ -282,10 +264,10 @@ struct StoreShelfSection: View {
     var body: some View {
         let picks: [ShelfPick] = session.shelf
         let owned: Set<String> = SeasonModel.shared.pass.owned
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            StoreBand(title: "Today's shelf", glyph: Glyph.person, tint: StoreColors.blue, trailing: StoreTimer.nextServerDay, art: "store.band.cosmetics")
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            StoreBand(title: "Today's shelf", tint: StoreColors.blue, trailing: StoreTimer.nextServerDay)
             if picks.isEmpty {
-                Text("Today's shelf appears once the Store is online.").textStyle(.body, tint: Theme.inkSoft).padding(.horizontal, Theme.Space.m)
+                Text("The shelf opens once the Store is online.").textStyle(.caption).padding(.horizontal, Theme.Space.m)
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3), spacing: Theme.Space.s) {
                     ForEach(picks) { (p: ShelfPick) in
@@ -295,10 +277,16 @@ struct StoreShelfSection: View {
                 }
                 .padding(.horizontal, Theme.Space.m)
             }
-            Text("A new shelf every day. Battle Pass items are never sold here; the pass is the only way to get them.")
-                .textStyle(.caption).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.Space.m)
             NavigationLink { StoreShelfView() } label: {
-                Text("Save slots").textStyle(.body, tint: Theme.accent, weight: .semibold).frame(minHeight: 44)
+                HStack(spacing: Theme.Space.s) {
+                    StoreItemPicture(name: "saveSlot.slot.extra", symbol: "square.stack.3d.up.fill", size: 36)
+                    Text("Save slots").font(.subheadline.weight(.heavy)).foregroundStyle(.white)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.8))
+                }
+                .padding(.horizontal, Theme.Space.m).frame(minHeight: 48)
+                .background(RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous).fill(LinearGradient(colors: [StoreColors.violet, StoreColors.night], startPoint: .leading, endPoint: .trailing)))
+                .contentShape(Rectangle())
             }
             .buttonStyle(PressableStyle())
             .padding(.horizontal, Theme.Space.m)
@@ -315,20 +303,15 @@ struct ShelfTile: View {
     var body: some View {
         let c: GoldCosmetic = pick.item
         Button { Haptics.tap(); buy() } label: {
-            VStack(spacing: Theme.Space.xs) {
-                Text(c.rarity.title.uppercased()).font(.caption2.weight(.heavy)).foregroundStyle(.white.opacity(0.9))
-                ItemArt(cosmetic: c, size: 44).frame(height: 60).frame(maxWidth: .infinity)
-                Text(c.item.title).font(.caption.weight(.bold)).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.center).frame(minHeight: 30)
+            StoreTile(title: c.item.title, tag: c.rarity.title.uppercased(), tagTint: Color.white, tint: c.rarity.storeTint) {
+                ItemArt(cosmetic: c, size: 80).padding(.top, 20)
+            } price: {
                 if owned {
-                    Text("Owned").font(.headline.weight(.heavy)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.black.opacity(0.25)))
+                    Text("OWNED").font(.caption.weight(.heavy)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 36)
                 } else {
-                    StorePriceBar(gold: pick.price)
+                    StorePriceBar(gold: pick.price, minHeight: 36)
                 }
             }
-            .padding(Theme.Space.s)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(StoreColors.gradient(c.rarity.storeTint)))
-            .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
         .disabled(owned)
@@ -340,12 +323,11 @@ struct ShelfTile: View {
 /// MONEY: game money bought with gold, a three-column grid. The first tile is the free pack; each pack sells a few times a day.
 struct StoreMoneySection: View {
     var ask: (GoldGood) -> Void
-    private let session = StoreSession.shared
 
     var body: some View {
         let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3)
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            StoreBand(title: "Money", glyph: Glyph.bank, tint: StoreColors.green, art: "store.band.money")
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            StoreBand(title: "Money", tint: StoreColors.green)
             LazyVGrid(columns: columns, spacing: Theme.Space.s) {
                 FreeMoneyTile()
                 ForEach(MoneyPacks.packs, id: \.id) { (pack: MoneyPack) in
@@ -353,40 +335,7 @@ struct StoreMoneySection: View {
                 }
             }
             .padding(.horizontal, Theme.Space.m)
-            Text(session.canSellForCash ? "Money is paid into your account in the open game. Bigger packs add a bonus." : "Open a game to buy money.")
-                .textStyle(.caption).padding(.horizontal, Theme.Space.m).fixedSize(horizontal: false, vertical: true)
         }
-    }
-}
-
-/// A coloured tile for the money grids: the amount on top, a big icon, the price button below.
-private struct MoneyTileFrame<Price: View>: View {
-    var title: String
-    var amount: String
-    var tag: String?
-    var tint: Color
-    var art: String = ""
-    var limit: ServerStoreInfo.OfferLimit? = nil
-    var counter: String? = nil
-    @ViewBuilder var price: () -> Price
-
-    var body: some View {
-        VStack(spacing: Theme.Space.xs) {
-            Text(title).font(.caption.weight(.heavy)).foregroundStyle(.white.opacity(0.9)).lineLimit(1)
-            RewardIcon(reward: StoreReward(kind: .money, amount: amount), size: 40, art: art)
-            if let tag { StoreTag(text: tag, tint: StoreColors.yellow) } else { Color.clear.frame(height: 18) }
-            if let limit {
-                StoreLimitPill(limit: limit)
-            } else if let counter {
-                Text(counter).font(.caption2.weight(.heavy)).monospacedDigit().foregroundStyle(.white)
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Capsule().fill(Color.black.opacity(0.3)))
-            }
-            price()
-        }
-        .padding(Theme.Space.xs)
-        .frame(maxWidth: .infinity, minHeight: 168)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(StoreColors.gradient(tint)))
     }
 }
 
@@ -400,13 +349,13 @@ struct MoneyPackTile: View {
         let cash: Bool = session.canSellForCash
         let open: Bool = cash && !(limit?.soldOut ?? false)
         Button { Haptics.tap(); buy() } label: {
-            MoneyTileFrame(title: pack.name, amount: cash ? StorePurchase.moneyText(pack) : "Open a game",
-                           tag: pack.bonusPercent > 0 ? "+\(pack.bonusPercent)%" : nil, tint: StoreColors.green, art: "moneypack." + pack.id,
-                           limit: limit) {
-                StorePriceBar(gold: pack.gold)
+            StoreTile(title: pack.name, fact: cash ? StorePurchase.moneyText(pack) : "Open a game", left: limit?.bar(wide: false) ?? "",
+                      tag: pack.bonusPercent > 0 ? "+\(pack.bonusPercent)%" : nil, tint: StoreColors.green, height: 180) {
+                StoreItemPicture(name: "moneypack." + pack.id, symbol: "banknote.fill", size: 96).padding(.top, 8)
+            } price: {
+                StorePriceBar(gold: pack.gold, minHeight: 36)
             }
             .opacity(open ? 1 : 0.55)
-            .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
         .disabled(!open)
@@ -425,19 +374,19 @@ struct FreeMoneyTile: View {
         let left: Int = ads.freeMoneyLeft
         let ready: Bool = used >= 0 && ads.canOfferFreeMoney && session.canSellForCash && !busy
         Button { Haptics.tap(); claim() } label: {
-            MoneyTileFrame(title: "Free pack", amount: session.canSellForCash ? StorePurchase.moneyText(pack) : "Open a game",
-                           tag: "WATCH AD", tint: StoreColors.cyan, art: "moneypack." + pack.id,
-                           counter: "Remaining \(left)/\(MoneyPacks.freePerDay)") {
+            StoreTile(title: "Free pack", fact: session.canSellForCash ? StorePurchase.moneyText(pack) : "Open a game",
+                      left: "\(left)/\(MoneyPacks.freePerDay)", tag: "WATCH AD", tint: StoreColors.cyan, height: 180) {
+                StoreItemPicture(name: "moneypack." + pack.id, symbol: "play.rectangle.fill", size: 96).padding(.top, 8)
+            } price: {
                 HStack(spacing: 4) {
-                    Image(systemName: "play.fill").font(.caption.weight(.black))
-                    Text("FREE").font(.headline.weight(.heavy))
+                    Image(systemName: "play.fill").font(.caption2.weight(.black))
+                    Text("FREE").font(.subheadline.weight(.heavy))
                 }
                 .foregroundStyle(StoreColors.priceInk)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StoreColors.yellow))
+                .frame(maxWidth: .infinity, minHeight: 36)
+                .background(StoreColors.yellow)
             }
             .opacity(ready ? 1 : 0.55)
-            .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
         .disabled(!ready)
@@ -454,9 +403,10 @@ struct FreeMoneyTile: View {
     }
 }
 
-/// FREE GOLD: the ad button's terms and the supporter perks, written out in full.
+/// FREE GOLD: what one ad pays and the Supporter progress; the full terms open from the info button.
 struct StoreFreeGoldSection: View {
     private let session = StoreSession.shared
+    @State private var detail: StoreDetail?
 
     var body: some View {
         let t: ServerStoreInfo.AdTerms? = session.adTerms
@@ -466,29 +416,21 @@ struct StoreFreeGoldSection: View {
         let shortWait: Int = (t?.supporterCooldown ?? 180) / 60
         let perDay: Int = t?.perDay ?? 10
         let ads: Int = t?.supporterAds ?? 50
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            StoreBand(title: "Free gold", glyph: Glyph.bank, tint: StoreColors.pink)
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                HStack(alignment: .top, spacing: Theme.Space.m) {
-                    RewardIcon(reward: .gold(base), size: 42)
-                    Text("Tap the round ad button on Home or here: one ad pays \(StoreText.gold(base)), up to \(perDay) ads a day, with \(wait) minutes between ads.")
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(.white).fixedSize(horizontal: false, vertical: true)
-                }
-                Rectangle().fill(Color.white.opacity(0.25)).frame(height: 1)
-                HStack(spacing: Theme.Space.s) {
-                    SupporterMark()
-                    if session.isSupporter { Text("You are a Supporter. Thank you!").font(.subheadline.weight(.heavy)).foregroundStyle(.white) }
-                }
-                Text("Buy anything with real money, or watch \(ads) ads, and you become a Supporter for good: a Supporter badge on your player card, \(StoreText.gold(plus)) per ad instead of \(base), and \(shortWait) minutes between ads instead of \(wait). That is all: no edge in the game.")
-                    .font(.subheadline).foregroundStyle(.white.opacity(0.92)).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("store-supporter-rules")
-                if let t, !session.isSupporter {
-                    Text("Ads watched: \(min(t.watched, ads)) of \(ads)").font(.caption.weight(.heavy)).monospacedDigit().foregroundStyle(.white)
+        let rules: [String] = [
+            "Tap the round ad button on Home or here: one ad pays \(StoreText.gold(base)), up to \(perDay) ads a day, with \(wait) minutes between ads.",
+            "Buy anything with real money, or watch \(ads) ads, and you become a Supporter for good: a Supporter badge on your player card, \(StoreText.gold(plus)) per ad instead of \(base), and \(shortWait) minutes between ads instead of \(wait). That is all: no edge in the game.",
+        ]
+        StoreHero(title: "Free gold", fact: "+\(base) per ad \u{00B7} \(perDay) a day", tint: StoreColors.pink, item: "reward.gold.55", top: 40,
+                  infoID: "store-supporter-rules", info: { detail = StoreDetail(title: "Free gold", lines: rules) }) {
+            HStack(spacing: Theme.Space.s) {
+                SupporterMark()
+                if session.isSupporter {
+                    Text("You are a Supporter").font(.caption.weight(.heavy)).foregroundStyle(.white)
+                } else if let t {
+                    Text("Ads watched \(min(t.watched, ads))/\(ads)").font(.caption.weight(.heavy)).monospacedDigit().foregroundStyle(.white)
                 }
             }
-            .padding(Theme.Space.m)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(StoreColors.gradient(StoreColors.violet)))
-            .padding(.horizontal, Theme.Space.m)
         }
+        .centerSheet(item: $detail) { (d: StoreDetail) in StoreDetailCard(detail: d) }
     }
 }

@@ -12,8 +12,8 @@ struct StoreShelfView: View {
     var body: some View {
         let owned: Set<String> = SeasonModel.shared.pass.owned
         PhonePageScroll(spacing: Theme.Space.xl) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                StoreBand(title: "Save slots", glyph: Glyph.luxury, tint: StoreColors.violet)
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                StoreBand(title: "Save slots", tint: StoreColors.violet)
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.Space.s), GridItem(.flexible())], spacing: Theme.Space.s) {
                     ForEach(Self.slots) { (c: GoldCosmetic) in
                         slotTile(c, owned: owned.contains(c.id), blocked: Self.isLockedSlot(c, owned: owned))
@@ -23,14 +23,12 @@ struct StoreShelfView: View {
                 .id(session.priceVersion)
                 .padding(.horizontal, Theme.Space.m)
             }
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                NavigationLink { CustomiseView() } label: { Text("Wear what you own in Customise").textStyle(.body, tint: Theme.accent, weight: .semibold).frame(minHeight: 44) }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityIdentifier("shelf-look")
-                Text("A slot keeps one more game. Slots never change how the game plays.")
-                    .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+            NavigationLink { CustomiseView() } label: {
+                Text("Wear what you own in Customise").textStyle(.body, tint: Theme.accent, weight: .semibold).frame(minHeight: 44)
             }
+            .buttonStyle(PressableStyle())
             .padding(.horizontal, Theme.Space.m)
+            .accessibilityIdentifier("shelf-look")
         }
         .appScreen(title: "Save slots", subtitle: "Bought with gold")
         .confirmAction($pending)
@@ -50,21 +48,17 @@ struct StoreShelfView: View {
 
     private func slotTile(_ c: GoldCosmetic, owned: Bool, blocked: Bool) -> some View {
         Button { StorePurchase.ask(.cosmetic(c), pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }) } label: {
-            VStack(spacing: Theme.Space.s) {
-                RewardIcon(reward: StoreReward(kind: .slot, amount: "+1", caption: "save slot"), size: 48)
-                Text(c.item.title).font(.headline.weight(.heavy)).foregroundStyle(.white).lineLimit(2).multilineTextAlignment(.center)
+            StoreTile(title: c.item.title, fact: "+1 saved game", tint: StoreColors.violet, height: 190) {
+                StoreItemPicture(name: "saveSlot." + c.id, symbol: "square.stack.3d.up.fill", size: 110).padding(.top, 6)
+            } price: {
                 if owned {
-                    Text("Owned").font(.headline.weight(.heavy)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 44)
+                    Text("OWNED").font(.caption.weight(.heavy)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 36)
                 } else if blocked {
-                    Text("Buy the one before").font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.85)).frame(maxWidth: .infinity, minHeight: 44)
+                    Text("BUY THE ONE BEFORE").font(.caption2.weight(.heavy)).foregroundStyle(.white.opacity(0.85)).frame(maxWidth: .infinity, minHeight: 36)
                 } else {
-                    StorePriceBar(gold: StoreRotation.price(c) ?? 0)
+                    StorePriceBar(gold: StoreRotation.price(c) ?? 0, minHeight: 36)
                 }
             }
-            .padding(Theme.Space.s)
-            .frame(maxWidth: .infinity, minHeight: 168)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(StoreColors.gradient(StoreColors.violet)))
-            .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         }
         .buttonStyle(PressableStyle())

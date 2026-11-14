@@ -14,6 +14,8 @@ enum StoreColors {
     static let yellow = Color(hex: 0xFFD23C)
     static let priceInk = Color(hex: 0x1B1530)
     static let night = Color(hex: 0x1B1530)
+    /// Store tiles are cut sharp, not rounded.
+    static let corner: CGFloat = 4
 
     static func gradient(_ c: Color) -> LinearGradient {
         LinearGradient(colors: [c, c.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -118,53 +120,40 @@ struct RewardTile: View {
     }
 }
 
-/// "You get" and a row of reward icons.
-struct RewardStrip: View {
-    var rewards: [StoreReward]
-    var size: CGFloat = 46
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("YOU GET").font(.caption.weight(.heavy)).foregroundStyle(.white.opacity(0.8))
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(rewards) { (r: StoreReward) in RewardIcon(reward: r, size: size) }
-                Spacer(minLength: 0)
-            }
-        }
-    }
-}
-
-/// A big yellow price button: a gold price, or any label such as an App Store price.
+/// A yellow price button: a gold price, or any label such as an App Store price. Tiles use the lower one.
 struct StorePriceLabel: View {
     var text: String
     var gold: Bool = false
     var minHeight: CGFloat = 48
 
     var body: some View {
-        HStack(spacing: 6) {
-            if gold { StoreCoin(size: 20) }
-            Text(text).font(.title3.weight(.heavy)).monospacedDigit().foregroundStyle(StoreColors.priceInk).lineLimit(1).minimumScaleFactor(0.6)
+        let small: Bool = minHeight < 44
+        HStack(spacing: small ? 4 : 6) {
+            if gold { StoreCoin(size: small ? 15 : 20) }
+            Text(text).font(small ? .subheadline.weight(.heavy) : .title3.weight(.heavy)).monospacedDigit().foregroundStyle(StoreColors.priceInk).lineLimit(1).minimumScaleFactor(0.6)
         }
-        .padding(.horizontal, Theme.Space.m)
+        .padding(.horizontal, small ? Theme.Space.s : Theme.Space.m)
         .frame(maxWidth: .infinity, minHeight: minHeight)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StoreColors.yellow))
+        .background(RoundedRectangle(cornerRadius: small ? 0 : StoreColors.corner, style: .continuous).fill(StoreColors.yellow))
     }
 }
 
 /// The time left on a real deadline, as "Ends in 5h 12m".
 struct StoreTimer: View {
     var ends: Date
+    /// Plain text for a section title; the dark chip is for a timer that sits on a picture.
+    var bare: Bool = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { tl in
             let s: Double = ends.timeIntervalSince(tl.date)
             HStack(spacing: 4) {
                 Image(systemName: "timer").font(.caption.weight(.bold))
-                Text("Ends in " + StoreTimer.text(s)).font(.caption.weight(.heavy)).monospacedDigit()
+                Text((bare ? "ENDS IN " : "Ends in ") + StoreTimer.text(s)).font(.caption.weight(.heavy)).monospacedDigit()
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            .background(Capsule().fill(Color.black.opacity(0.3)))
+            .padding(.horizontal, bare ? 0 : 8).padding(.vertical, 4)
+            .background(Rectangle().fill(Color.black.opacity(bare ? 0 : 0.45)))
         }
     }
 
@@ -184,40 +173,286 @@ struct StoreTimer: View {
     }
 }
 
-/// A full-width offer card: a clear title on a bright band, what you get as big icons, a timer only when real,
-/// and a big price button.
-struct StoreOfferCard<Price: View>: View {
-    var title: String
-    var line: String = ""
+/// The angled colour cut across a tile.
+struct StoreCut: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.30))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.58))
+        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// The backing of every Store tile: its colour lit from above with a darker angled cut, so no tile is a flat block.
+struct StoreTileBack: View {
     var tint: Color
-    var tag: String? = nil
-    var ends: Date? = nil
-    var rewards: [StoreReward]
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [tint, tint.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            RadialGradient(colors: [Color.white.opacity(0.4), Color.white.opacity(0)], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 2, endRadius: 120)
+            StoreCut().fill(LinearGradient(colors: [StoreColors.night.opacity(0.35), StoreColors.night.opacity(0.8)], startPoint: .top, endPoint: .bottom))
+        }
+    }
+}
+
+/// The dark fade that carries a tile's overlaid name.
+struct StoreScrim: View {
+    var body: some View {
+        LinearGradient(stops: [Gradient.Stop(color: Color.black.opacity(0), location: 0),
+                               Gradient.Stop(color: Color.black.opacity(0.55), location: 0.55),
+                               Gradient.Stop(color: Color.black.opacity(0.85), location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .allowsHitTesting(false)
+    }
+}
+
+/// A scene picture cropped to fill the space it is given.
+struct StoreFill: View {
+    var picture: Image
+
+    var body: some View {
+        Color.clear.overlay { picture.resizable().scaledToFill() }.clipped().accessibilityHidden(true)
+    }
+}
+
+/// A box as its picture (box.<kind>, or the event set's picture); the drawn box only while a picture is missing.
+struct BoxPicture: View {
+    var kind: BoxKind
+    var size: CGFloat
+
+    var body: some View {
+        if let picture = StoreArt.image(EventBoxes.box(kind)?.art ?? "box." + kind.rawValue) {
+            picture.resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
+        } else {
+            BoxArt(kind: kind, size: size * 0.8)
+        }
+    }
+}
+
+/// One thing inside an offer, shown as a small picture with its amount.
+struct StoreInside: Identifiable {
     var art: String = ""
+    var symbol: String = "shippingbox.fill"
+    var amount: String
+    var id: String { art + symbol + amount }
+}
+
+struct StoreInsideRow: View {
+    var items: [StoreInside]
+    var size: CGFloat = 24
+
+    var body: some View {
+        HStack(spacing: Theme.Space.s) {
+            ForEach(items) { (i: StoreInside) in
+                HStack(spacing: 2) {
+                    StoreItemPicture(name: i.art, symbol: i.symbol, size: size)
+                    Text(i.amount).font(.caption.weight(.heavy)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The bar along the bottom of a tile: what is left on the dark side, the price on the yellow side.
+struct StoreTileBar<Price: View>: View {
+    var left: String = ""
+    var height: CGFloat = 36
     @ViewBuilder var price: () -> Price
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            OfferPicture(name: art)
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title.uppercased()).font(.title2.weight(.black)).italic().foregroundStyle(.white)
-                        .lineLimit(2).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
-                    if !line.isEmpty { Text(line).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.9)).fixedSize(horizontal: false, vertical: true) }
-                }
-                Spacer(minLength: Theme.Space.s)
-                if let tag { StoreTag(text: tag, tint: StoreColors.yellow) }
+        HStack(spacing: 0) {
+            if !left.isEmpty {
+                Text(left).font(.caption2.weight(.heavy)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, Theme.Space.s)
+                    .frame(maxHeight: .infinity)
+                    .background(StoreColors.night)
             }
-            if let ends { StoreTimer(ends: ends) }
-            if !rewards.isEmpty { RewardStrip(rewards: rewards) }
-            price()
+            price().frame(maxWidth: .infinity)
+        }
+        .frame(height: height)
+        .background(StoreColors.night)
+    }
+}
+
+/// A picture-first tile: the art fills it with the name, one key fact and what is inside over it,
+/// and a bar along the bottom with what is left and the price.
+struct StoreTile<Art: View, Price: View>: View {
+    var title: String
+    var fact: String = ""
+    var inside: [StoreInside] = []
+    /// The dark side of the bottom bar, such as "REMAINING 2/3".
+    var left: String = ""
+    var tag: String? = nil
+    var tagTint: Color = StoreColors.yellow
+    var tint: Color
+    var height: CGFloat = 172
+    /// A scene picture covers the whole tile; an item picture stands in its upper part.
+    var fills: Bool = false
+    var ring: Bool = false
+    /// A full-width tile prints its name larger.
+    var wide: Bool = false
+    var barHeight: CGFloat = 36
+    @ViewBuilder var art: () -> Art
+    @ViewBuilder var price: () -> Price
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous)
+        let face: CGFloat = height - barHeight
+        VStack(spacing: 0) {
+            ZStack(alignment: .bottomLeading) {
+                StoreTileBack(tint: tint)
+                art()
+                    .frame(maxWidth: .infinity)
+                    .frame(height: fills ? face : face * 0.78)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                StoreScrim().frame(height: face * 0.6).frame(maxHeight: .infinity, alignment: .bottom)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title.uppercased()).font(wide ? .title3.weight(.black) : .caption.weight(.black)).foregroundStyle(.white)
+                        .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
+                        .shadow(color: Color.black.opacity(0.7), radius: 2, y: 1)
+                    if !fact.isEmpty {
+                        Text(fact).font(wide ? .subheadline.weight(.heavy) : .caption.weight(.heavy)).monospacedDigit().foregroundStyle(StoreColors.yellow)
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                    }
+                    if !inside.isEmpty { StoreInsideRow(items: inside, size: wide ? 30 : 22) }
+                }
+                .padding(.horizontal, 7).padding(.bottom, 5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(height: face)
+            .clipped()
+            StoreTileBar(left: left, height: barHeight, price: price)
+        }
+        .frame(maxWidth: .infinity)
+        .overlay(alignment: .topLeading) {
+            if let tag {
+                Text(tag).font(.system(size: 10, weight: .black)).foregroundStyle(StoreColors.priceInk)
+                    .padding(.horizontal, 6).padding(.vertical, 3)
+                    .background(Rectangle().fill(tagTint))
+            }
+        }
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(ring ? StoreColors.yellow : Color.white.opacity(0.18), lineWidth: ring ? 2 : 1))
+        .contentShape(Rectangle())
+    }
+}
+
+/// A full-width offer: its picture across the top, the name, one key fact and what is inside on the fade over it,
+/// the buttons below. The longer description stays behind the info button.
+struct StoreHero<Actions: View>: View {
+    var title: String
+    var fact: String = ""
+    var inside: [StoreInside] = []
+    var tint: Color
+    var tag: String? = nil
+    var ends: Date? = nil
+    var art: String = ""
+    /// An item picture for an offer that has no scene picture of its own.
+    var item: String = ""
+    /// Height kept clear for the picture above the name.
+    var top: CGFloat = 96
+    var infoID: String = ""
+    var info: (() -> Void)? = nil
+    @ViewBuilder var actions: () -> Actions
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous)
+        let picture: Image? = StoreArt.image(art)
+        let piece: Image? = picture == nil ? StoreArt.image(item) : nil
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            Color.clear.frame(height: picture == nil && piece == nil ? min(top, 34) : top)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title.uppercased()).font(.title2.weight(.black)).italic().foregroundStyle(.white)
+                    .lineLimit(2).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
+                    .shadow(color: Color.black.opacity(0.7), radius: 3, y: 1)
+                if !fact.isEmpty {
+                    Text(fact).font(.subheadline.weight(.heavy)).foregroundStyle(StoreColors.yellow).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                if !inside.isEmpty { StoreInsideRow(items: inside, size: 30).padding(.top, 2) }
+            }
+            actions()
         }
         .padding(Theme.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(StoreColors.gradient(tint)))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Color.white.opacity(0.22), lineWidth: 1))
+        .background(alignment: .top) {
+            ZStack(alignment: .top) {
+                StoreTileBack(tint: tint)
+                if let picture {
+                    Color.clear.aspectRatio(2, contentMode: .fit).overlay { picture.resizable().scaledToFill() }.clipped()
+                } else if let piece {
+                    piece.resizable().scaledToFit().frame(height: top + 44)
+                        .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, Theme.Space.m).padding(.top, Theme.Space.xs)
+                }
+                StoreScrim()
+            }
+            .accessibilityHidden(true)
+        }
+        .overlay(alignment: .topLeading) {
+            HStack(spacing: 0) {
+                if let tag {
+                    Text(tag).font(.system(size: 11, weight: .black)).foregroundStyle(StoreColors.priceInk)
+                        .padding(.horizontal, 8).padding(.vertical, 4).background(Rectangle().fill(StoreColors.yellow))
+                }
+                if let ends { StoreTimer(ends: ends) }
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if let info {
+                Button { Haptics.tap(); info() } label: {
+                    Image(systemName: "info.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, Color.black.opacity(0.45))
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(PressableStyle())
+                .accessibilityLabel("About " + title)
+                .accessibilityIdentifier(infoID)
+            }
+        }
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
         .accessibilityElement(children: .contain)
         .padding(.horizontal, Theme.Space.m)
+    }
+}
+
+/// An item picture standing in a tile, or a white symbol while the picture is missing.
+struct StoreItemPicture: View {
+    var name: String
+    var symbol: String
+    var size: CGFloat = 100
+
+    var body: some View {
+        if let picture = StoreArt.image(name) {
+            picture.resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
+        } else {
+            Image(systemName: symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.white)
+                .frame(width: size, height: size).accessibilityHidden(true)
+        }
+    }
+}
+
+/// The longer text of an offer, shown from its info button.
+struct StoreDetail: Identifiable {
+    let id = UUID()
+    var title: String
+    var lines: [String]
+}
+
+struct StoreDetailCard: View {
+    var detail: StoreDetail
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
+            ForEach(Array(detail.lines.enumerated()), id: \.offset) { (_: Int, line: String) in
+                Text(line).textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .centerSheetTitle(detail.title)
     }
 }
 

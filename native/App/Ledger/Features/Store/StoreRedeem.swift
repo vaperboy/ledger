@@ -107,7 +107,7 @@ struct RedeemCodeCard: View {
     }
 }
 
-/// The row near the top of the Store that leads to the code field: tap to type a code, or paste one straight in.
+/// The one-line row at the top of the Store that leads to the code field: tap to type a code, or paste one straight in.
 struct RedeemGiftRow: View {
     /// Opens the code field, filled with a pasted code or empty.
     var open: (String) -> Void
@@ -115,15 +115,12 @@ struct RedeemGiftRow: View {
     var body: some View {
         HStack(spacing: Theme.Space.s) {
             Button { Haptics.tap(); open("") } label: {
-                HStack(spacing: Theme.Space.m) {
-                    RewardTile(kind: .box, size: 40)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Redeem gift code").textStyle(.headline)
-                        Text("Got a code? Enter it here.").textStyle(.caption)
-                    }
+                HStack(spacing: Theme.Space.s) {
+                    Image(systemName: "gift.fill").font(.subheadline.weight(.bold)).foregroundStyle(StoreColors.yellow)
+                    Text("Redeem code").font(.subheadline.weight(.heavy)).foregroundStyle(.white)
                     Spacer(minLength: Theme.Space.s)
                 }
-                .frame(minHeight: 52)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressableStyle())
@@ -132,13 +129,13 @@ struct RedeemGiftRow: View {
             PasteButton(payloadType: String.self) { (strings: [String]) in
                 if let pasted = strings.first { open(pasted.trimmingCharacters(in: .whitespacesAndNewlines)) }
             }
-            .labelStyle(.titleAndIcon)
+            .labelStyle(.iconOnly)
             .buttonBorderShape(.capsule)
             .accessibilityIdentifier("store-redeem-paste")
         }
-        .padding(.horizontal, Theme.Space.m).padding(.vertical, Theme.Space.s)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Theme.inset))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+        .padding(.horizontal, Theme.Space.m)
+        .background(RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous).fill(StoreColors.night))
+        .overlay(RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous).strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
         .padding(.horizontal, Theme.Space.m)
     }
 }

@@ -12,8 +12,8 @@ struct EventBoxesSection: View {
     var body: some View {
         let boxes: [EventBox] = session.eventBoxes
         let title: String = boxes.first?.setTitle ?? "Event boxes"
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            StoreBand(title: title, glyph: Glyph.luxury, tint: StoreColors.pink, trailing: session.eventsEnd)
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            StoreBand(title: title, tint: StoreColors.pink, trailing: session.eventsEnd, info: { showInfo = true })
             HStack(alignment: .top, spacing: Theme.Space.s) {
                 ForEach(boxes) { (b: EventBox) in
                     NavigationLink { BoxView(kind: b.kind, paidBoxesAllowed: true) } label: { EventBoxTile(box: b) }
@@ -21,13 +21,6 @@ struct EventBoxesSection: View {
                         .adminPrice(kind: "box", id: b.kind.rawValue, current: b.kind.price)
                         .accessibilityIdentifier("store-event-" + b.kind.rawValue)
                 }
-            }
-            .padding(.horizontal, Theme.Space.m)
-            HStack(alignment: .center, spacing: Theme.Space.s) {
-                Text("A new event every two weeks. Its epic and legendary items come only from its boxes, never from other boxes, the shelf or the pass.")
-                    .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                LootInfoButton { showInfo = true }
             }
             .padding(.horizontal, Theme.Space.m)
         }
@@ -42,20 +35,13 @@ struct EventBoxTile: View {
     var box: EventBox
 
     var body: some View {
-        let kind: BoxKind = box.kind
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-        VStack(spacing: Theme.Space.xs) {
-            Text(box.title.uppercased()).font(.caption.weight(.heavy)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-            EventBoxArt(box: box, size: 60).padding(.vertical, Theme.Space.xs)
-            StorePriceBar(gold: kind.price)
+        StoreTile(title: box.title, tint: box.tier.tint, ring: box.tier == .elite) {
+            EventBoxArt(box: box, size: 96).padding(.top, 6)
+        } price: {
+            StorePriceBar(gold: box.kind.price, minHeight: 36)
         }
-        .padding(Theme.Space.s)
-        .frame(maxWidth: .infinity, minHeight: 156)
-        .background(shape.fill(StoreColors.gradient(box.tier.tint)))
-        .overlay(shape.strokeBorder(box.tier.frame, lineWidth: box.tier == .basic ? 0 : 2))
-        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(box.fullTitle + ", " + StoreText.gold(kind.price))
+        .accessibilityLabel(box.fullTitle + ", " + StoreText.gold(box.kind.price))
     }
 }
 
@@ -87,19 +73,20 @@ struct EventBoxArt: View {
     var body: some View {
         #if canImport(UIKit)
         if let img = ArtAsset.uiImage(box.art) {
-            Image(uiImage: img).resizable().scaledToFit().frame(width: size * 1.04, height: size * 0.95).accessibilityHidden(true)
+            Image(uiImage: img).resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
         } else {
-            BoxArt(kind: box.kind, size: size)
+            BoxPicture(kind: box.kind, size: size)
         }
         #else
-        BoxArt(kind: box.kind, size: size)
+        BoxPicture(kind: box.kind, size: size)
         #endif
     }
 }
 
 // MARK: Administrator prices
 
-/// A small pencil on a store price for administrators: type a new price for every player, or go back to the catalogue price.
+/// A small pencil at the right end of a store price for administrators, clear of the tile's name: type a new price for
+/// every player, or go back to the catalogue price.
 private struct AdminPriceEdit: ViewModifier {
     var kind: String
     var id: String
@@ -109,11 +96,11 @@ private struct AdminPriceEdit: ViewModifier {
     @State private var text = ""
 
     func body(content: Content) -> some View {
-        content.overlay(alignment: .topTrailing) {
+        content.overlay(alignment: .bottomTrailing) {
             if session.isAdmin {
                 Button { text = String(current); editing = true } label: {
-                    Image(systemName: "pencil.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, Color.black.opacity(0.55))
-                        .frame(width: 44, height: 44)
+                    Image(systemName: "pencil").font(.caption.weight(.black)).foregroundStyle(StoreColors.priceInk)
+                        .frame(width: 30, height: 36).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Change the price")

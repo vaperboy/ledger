@@ -7,6 +7,7 @@ struct ProPlansView: View {
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
     @State private var proOpen = false
+    @State private var detail: StoreDetail?
 
     /// The plan cards, the gold packs and the small print are shown in separate parts of the Store.
     enum Part { case offers, packs, legal }
@@ -22,12 +23,13 @@ struct ProPlansView: View {
             case .legal: legal
             }
         }
+        .centerSheet(item: $detail) { (d: StoreDetail) in StoreDetailCard(detail: d) }
         .task { await session.load(); await purchases.loadProducts() }
     }
 
     private var offers: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            StoreBand(title: "Ledger plans", glyph: Glyph.shopBag, tint: StoreColors.violet, art: "store.band.plans")
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            StoreBand(title: "Ledger plans", tint: StoreColors.violet).padding(.top, Theme.Space.s)
             plusCard
             proCard
             founderCard
@@ -51,24 +53,12 @@ struct ProPlansView: View {
         .padding(.horizontal, Theme.Space.m)
     }
 
-    private func card<Actions: View>(title: String, line: String, owned: String?, tint: Color = StoreColors.violet, glow: Bool = false, id: String, art: String = "", @ViewBuilder actions: () -> Actions) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            OfferPicture(name: art)
-            HStack(spacing: Theme.Space.s) {
-                Text(title.uppercased()).font(.title2.weight(.black)).italic().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
-                Spacer(minLength: 0)
-                if let owned { StoreTag(text: owned, tint: StoreColors.yellow) }
-            }
-            Text(line).font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.92)).fixedSize(horizontal: false, vertical: true)
-            actions()
-        }
-        .padding(Theme.Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(StoreColors.gradient(tint)))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Color.white.opacity(glow ? 0.5 : 0.2), lineWidth: 1))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(id)
-        .padding(.horizontal, Theme.Space.m)
+    /// A plan as its picture with the name and one key fact; the full description opens from the info button.
+    private func card<Actions: View>(title: String, fact: String, line: String, owned: String?, tint: Color = StoreColors.violet, id: String, art: String = "", @ViewBuilder actions: () -> Actions) -> some View {
+        let built: Actions = actions()
+        return StoreHero(title: title, fact: fact, tint: tint, tag: owned?.uppercased(), art: art, infoID: id + "-info",
+                         info: { detail = StoreDetail(title: title, lines: [line]) }) { built }
+            .accessibilityIdentifier(id)
     }
 
     /// Renewal terms and the legal links, shown directly under each subscription option.
@@ -87,7 +77,7 @@ struct ProPlansView: View {
     private func optionRow<Action: View>(_ title: String, _ note: String, @ViewBuilder button: () -> Action) -> some View {
         HStack(alignment: .center, spacing: Theme.Space.m) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).textStyle(.headline)
+                Text(title).font(.headline.weight(.heavy)).foregroundStyle(.white)
                 if !note.isEmpty { Text(note).textStyle(.caption, tint: StoreColors.yellow).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: Theme.Space.s)
@@ -98,8 +88,8 @@ struct ProPlansView: View {
     private var plusCard: some View {
         let owned: String? = ent.isPlus ? "Active" : nil
         let monthly: String = purchases.price(.plan(.plusMonthly)) ?? ""
-        return card(title: "Ledger Plus", line: "The Battle Pass premium track every season, a small profile flair and a profile icon.",
-                    owned: owned, tint: StoreColors.blue, glow: owned == nil, id: "plan-plus", art: "offer.plus") {
+        return card(title: "Ledger Plus", fact: "Premium pass every season", line: "The Battle Pass premium track every season, a small profile flair and a profile icon.",
+                    owned: owned, tint: StoreColors.blue, id: "plan-plus", art: "offer.plus") {
             if owned == nil && ent.snapshot.owned.contains(.proYearly) {
                 Text("Included with your Pro subscription.").textStyle(.caption, tint: Color.white.opacity(0.85))
             } else if owned == nil {
@@ -139,7 +129,7 @@ struct ProPlansView: View {
 
     private var proCard: some View {
         let owned: String? = ent.ownsPro ? "Owned" : nil
-        return card(title: "Ledger Pro", line: "A big gold bundle, \(StoreText.gold(GoldPrices.proBundleGold)), worth about 10 loot boxes, and an exclusive profile icon that cannot be traded.",
+        return card(title: "Ledger Pro", fact: "+" + GoldPrices.proBundleGold.formatted() + " gold and an exclusive icon", line: "A big gold bundle, \(StoreText.gold(GoldPrices.proBundleGold)), worth about 10 loot boxes, and an exclusive profile icon that cannot be traded.",
                     owned: owned, tint: StoreColors.purple, id: "plan-pro", art: "offer.pro") {
             if owned == nil {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
@@ -172,15 +162,13 @@ struct ProPlansView: View {
     private var founderCard: some View {
         let onSale: Bool = PlanPerks.founderOnSale(season: season.pass.seasonNumber)
         let owned: String? = ent.isFounder ? "Owned" : nil
-        return card(title: "Founder's Edition", line: "The top tier: \(StoreText.gold(GoldPrices.founderBundleGold)), a Founder flair, an exclusive pack of profile pictures and company logos, and the Season 1 Battle Pass with \(GoldPrices.founderPassTiers) tiers unlocked. Season 1 only, bought once.",
-                    owned: owned, tint: StoreColors.orange, glow: onSale, id: "plan-founder", art: "offer.founder") {
+        return card(title: "Founder's Edition", fact: onSale ? "Season 1 only" : "No longer on sale", line: "The top tier: \(StoreText.gold(GoldPrices.founderBundleGold)), a Founder flair, an exclusive pack of profile pictures and company logos, and the Season 1 Battle Pass with \(GoldPrices.founderPassTiers) tiers unlocked. Season 1 only, bought once.",
+                    owned: owned, tint: StoreColors.orange, id: "plan-founder", art: "offer.founder") {
             if owned == nil && onSale {
                 HStack {
                     Spacer(minLength: 0)
                     PurchaseButton(item: .plan(.founder), title: "Buy", minHeight: 44, identifier: "plan-" + LedgerProduct.founder.rawValue)
                 }
-            } else if owned == nil {
-                Text("No longer on sale. It was only sold during Season 1.").textStyle(.caption, tint: Color.white.opacity(0.85))
             }
         }
     }
@@ -190,9 +178,8 @@ struct ProPlansView: View {
         let best: String? = StorePurchase.bestPack?.id
         let popular: String? = StorePurchase.popularPack?.id
         let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3)
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            if first { OfferPicture(name: "offer.firstpurchase").padding(.horizontal, Theme.Space.m) }
-            Text("Gold packs").capsLabel(Theme.inkFaint).padding(.horizontal, Theme.Space.m)
+        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+            StoreBand(title: first ? "Gold \u{00B7} first pack bonus" : "Gold", tint: StoreColors.red)
             LazyVGrid(columns: columns, spacing: Theme.Space.s) {
                 ForEach(GoldStore.packs) { (pack: GoldPack) in
                     PackTile(pack: pack, first: first, best: pack.id == best, popular: pack.id == popular)
@@ -202,8 +189,6 @@ struct ProPlansView: View {
             if let problem = purchases.catalogError {
                 Text(problem).textStyle(.caption, tint: Theme.warn).padding(.horizontal, Theme.Space.m)
             }
-            Text(first ? "Your first pack carries a one-time bonus. Bigger packs give more gold for the same money." : "Bigger packs give more gold for the same money.")
-                .textStyle(.caption).padding(.horizontal, Theme.Space.m).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

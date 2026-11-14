@@ -89,6 +89,10 @@ extension ScreenShotsTests {
             guard storeTop() else { return "no Store tab" }
             return ok(seek(drags: 14) { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("shelf-") }, "no shelf item left to buy")
         }
+        popup("store-plan-info") {
+            guard storeTop() else { return "no Store tab" }
+            return ok(seekID("plan-plus-info", drags: 14), "no info button on the Plus plan")
+        }
         page("store-save-slots") {
             guard storeTop() else { return "no Store tab" }
             return ok(seekID("store-shelf", drags: 14), "no save slots link")
@@ -150,7 +154,7 @@ extension ScreenShotsTests {
         act { clearPopups(4) }
         page("store-collection") {
             guard storeTop() else { return "the Store did not open" }
-            return ok(seek(drags: 14, { (h: Hit) -> Bool in (h.type == .button || h.type == .cell) && h.label.localizedCaseInsensitiveContains("Artifacts and cards") }), "no Artifacts and cards row")
+            return ok(seekID("store-collection", drags: 14), "no collection tile")
         }
     }
 
