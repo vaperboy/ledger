@@ -44,14 +44,13 @@ struct CustomiseView: View {
     }
 
     enum Look: String, CaseIterable, Identifiable {
-        case face, skin, hair, outfit
+        case face, hair, outfit
 
         var id: String { rawValue }
 
         var title: String {
             switch self {
             case .face: return "Face"
-            case .skin: return "Skin colour"
             case .hair: return "Hair"
             case .outfit: return "Outfit"
             }
@@ -205,7 +204,6 @@ struct CustomiseView: View {
             SegmentedPill(items: Look.allCases, title: { (l: Look) -> String in l.title }, selection: $look, identifier: { (l: Look) -> String in "customise-look-" + l.rawValue })
             switch look {
             case .face: AvatarFacePicker(look: shown, onPick: { (p: AvatarPick) in choose(p) })
-            case .skin: AvatarSkinPicker(look: shown, onPick: { (p: AvatarPick) in choose(p) })
             case .hair: AvatarHairPicker(look: shown, onPick: { (p: AvatarPick) in choose(p) })
             case .outfit: AvatarOutfitPicker(look: shown, onPick: { (p: AvatarPick) in choose(p) })
             }

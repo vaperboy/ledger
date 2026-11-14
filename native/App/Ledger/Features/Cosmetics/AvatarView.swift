@@ -15,6 +15,40 @@ enum AvatarArt {
 
     /// Height of the layer canvas relative to its width.
     static let aspect: CGFloat = 1.1
+
+    /// A hair layer: whether its art file exists, and the picture when it holds real hair. A file that is empty or holds only a stray
+    /// fragment gives no picture, so nothing is drawn for it.
+    static func hair(_ name: String) -> (exists: Bool, image: Image?) {
+        #if canImport(UIKit)
+        guard let ui = ArtAsset.uiImage(name) else { return (false, nil) }
+        return (true, hasInk(ui, name) ? Image(uiImage: ui) : nil)
+        #else
+        return (false, nil)
+        #endif
+    }
+
+    #if canImport(UIKit)
+    private static let inked = NSCache<NSString, NSNumber>()
+
+    /// True when at least 2% of the layer is drawn, measured on a 32 x 32 copy and remembered by name.
+    private static func hasInk(_ ui: UIImage, _ name: String) -> Bool {
+        if let known = inked.object(forKey: name as NSString) { return known.boolValue }
+        let side: Int = 32
+        var drawn: Int = 0
+        if let cg = ui.cgImage,
+           let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                               bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) {
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+            if let raw = ctx.data {
+                let px: UnsafeMutablePointer<UInt8> = raw.assumingMemoryBound(to: UInt8.self)
+                for i in 0..<(side * side) where px[i * 4 + 3] > 40 { drawn += 1 }
+            }
+        }
+        let ok: Bool = drawn >= 20
+        inked.setObject(NSNumber(value: ok), forKey: name as NSString)
+        return ok
+    }
+    #endif
 }
 
 /// The half-body avatar, drawn in layers: hair behind, face (a photo head under the outfit), body and outfit, front hair.
@@ -28,14 +62,13 @@ struct HalfBodyAvatar: View {
         let face: FaceDef? = AvatarParts.face(look.face) ?? AvatarParts.faces.first
         let hairKey: String = AvatarParts.hair(look.hair)?.id ?? "short"
         let tint: Color = AvatarParts.hairColour(look.hairColour)
-        let tone: SkinDef? = AvatarParts.skin(look.skin)
-        let skin: Color = tone.map { (t: SkinDef) -> Color in Color(hex: t.colour) } ?? Color(hex: face?.skin ?? 0xE0B48E)
+        let skin: Color = Color(hex: AvatarParts.skin(look.skin)?.colour ?? 0xE0B48E)
         let faceArt: Image? = face.flatMap { (f: FaceDef) -> Image? in AvatarArt.image("avatar.face.\(f.id)") }
-        let frontArt: Bool = AvatarArt.image("avatar.hair." + hairKey) != nil
+        let front: (exists: Bool, image: Image?) = AvatarArt.hair("avatar.hair." + hairKey)
         ZStack {
-            if let back = AvatarArt.image("avatar.hair." + hairKey + ".back") {
+            if let back = AvatarArt.hair("avatar.hair." + hairKey + ".back").image {
                 back.resizable().scaledToFit().colorMultiply(tint)
-            } else if !frontArt {
+            } else if !front.exists {
                 AvatarHairBack(key: hairKey, w: width).foregroundStyle(tint)
             }
             // A photo head sits under the outfit so the collar covers its neck; the drawn head sits on top as before.
@@ -43,9 +76,13 @@ struct HalfBodyAvatar: View {
             if let outfit {
                 plain("avatar.body." + outfit.id) { AvatarBodyArt(outfit: outfit, skin: skin, w: width) }
             }
-            if let tone, let img = AvatarArt.image("avatar.skin." + tone.id) { img.resizable().scaledToFit() }
             if let face, faceArt == nil { AvatarFaceArt(face: face, skin: skin, w: width) }
-            tinted("avatar.hair." + hairKey, tint: tint) { AvatarHairFront(key: hairKey, w: width).foregroundStyle(tint) }
+            if let img = front.image {
+                // grey hair art keeps its strands: the colour multiplies over it
+                img.resizable().scaledToFit().colorMultiply(tint)
+            } else if !front.exists {
+                AvatarHairFront(key: hairKey, w: width).foregroundStyle(tint)
+            }
         }
         .frame(width: width, height: width * AvatarArt.aspect)
         .accessibilityHidden(true)
@@ -58,27 +95,42 @@ struct HalfBodyAvatar: View {
             placeholder()
         }
     }
+}
 
-    @ViewBuilder private func tinted<P: View>(_ name: String, tint: Color, @ViewBuilder placeholder: () -> P) -> some View {
-        if let img = AvatarArt.image(name) {
-            // grey hair art keeps its strands: the colour multiplies over it
-            img.resizable().scaledToFit().colorMultiply(tint)
-        } else {
-            placeholder()
+/// The half-body avatar as a portrait window: it stands behind a ledge line that spans the width it is given, and the last of the torso
+/// fades into the line, so the cut reads as the edge of a frame.
+struct AvatarPortrait: View {
+    var look: AvatarLook
+    var width: CGFloat
+    /// Height of the window above the ledge; the avatar is aligned to its bottom.
+    var height: CGFloat
+
+    var body: some View {
+        let solid: CGFloat = max(0, 1 - 12 / max(height, 1))
+        VStack(spacing: 0) {
+            HalfBodyAvatar(look: look, width: width)
+                .frame(width: width, height: height, alignment: .bottom)
+                .clipped()
+                .mask(LinearGradient(stops: [.init(color: Color.black, location: 0), .init(color: Color.black, location: solid),
+                                             .init(color: Color.black.opacity(0.3), location: 1)], startPoint: .top, endPoint: .bottom))
+            Rectangle().fill(Color.white.opacity(0.55)).frame(height: 1.5)
         }
+        .frame(maxWidth: .infinity)
     }
 }
 
-/// The head of an avatar cropped to a circle, for lists, rows and small portraits.
+/// The one small round avatar, for every list, row, picker cell and button: the face centred, the eyes at about 42% of the height, and the
+/// crop reaching down past the chin to the collar, on a colour disc.
 struct AvatarHead: View {
     var look: AvatarLook
     var size: CGFloat
     var backdrop: Color = Color(hex: 0x2A2C30)
 
     var body: some View {
-        let big: CGFloat = size * 1.9
+        // On the layer canvas the eyes sit at 0.40 of its width and the collar at about 0.65; this shows rows 0.14 to 0.76.
+        let big: CGFloat = size * 1.6
         HalfBodyAvatar(look: look, width: big)
-            .offset(y: -size * 0.19)
+            .offset(y: -size * 0.22)
             .frame(width: size, height: size, alignment: .top)
             .background(backdrop)
             .clipShape(Circle())
@@ -102,7 +154,7 @@ private struct AvatarFaceArt: View {
     var w: CGFloat
 
     var body: some View {
-        let sharp: Bool = face.variant == 1
+        let sharp: Bool = face.variant % 2 == 1
         let ink: Color = Color(hex: 0x1E1B1A)
         ZStack {
             Circle().fill(skin).frame(width: w * 0.06, height: w * 0.06).position(x: w * 0.315, y: w * 0.385)

@@ -19,9 +19,9 @@ final class CosmeticCatalogTests: XCTestCase {
     func testTheCatalogueIsBigEnough() {
         let today: Int = start2
         XCTAssertGreaterThanOrEqual(count(.outfit, today: today), 40)
-        XCTAssertGreaterThanOrEqual(count(.face, today: today), 12)
+        XCTAssertEqual(count(.face, today: today), 24, "four faces for each of six skin tones")
         XCTAssertGreaterThanOrEqual(count(.hair, today: today), 16)
-        XCTAssertTrue((6...8).contains(count(.skin, today: today)), "six to eight skin tones")
+        XCTAssertEqual(count(.skin, today: today), 6, "six skin tones")
         XCTAssertGreaterThanOrEqual(count(.backdrop, today: today), 30)
         XCTAssertEqual(count(.namePlate, today: today), 0, "name plates are no longer given out")
         XCTAssertGreaterThanOrEqual(count(.richListFlair, today: today), 20)
@@ -105,11 +105,26 @@ final class CosmeticCatalogTests: XCTestCase {
         }
     }
 
-    func testOutfitsFacesAndHairDropFromBoxes() {
+    func testOutfitsAndHairDropFromBoxesButFacesDoNot() {
         let kinds: Set<SeasonReward.Kind> = Set(BoxRarity.allCases.flatMap { GoldCosmetics.boxPool($0, owned: []).map(\.item.kind) })
-        for k in [SeasonReward.Kind.outfit, .face, .hair] { XCTAssertTrue(kinds.contains(k), "boxes drop \(k.label)") }
+        for k in [SeasonReward.Kind.outfit, .hair] { XCTAssertTrue(kinds.contains(k), "boxes drop \(k.label)") }
+        XCTAssertFalse(kinds.contains(.face), "every face is free")
         XCTAssertTrue(kinds.contains(.backdrop) && kinds.contains(.richListFlair))
         XCTAssertFalse(kinds.contains(.namePlate))
+    }
+
+    /// Faces come four to a skin tone, numbered 100 + 4 x tone + place, and every one is free from the start.
+    func testFourFreeFacesForEachSkinTone() {
+        let tones: [String] = ["fair", "light", "olive", "tan", "brown", "deep"]
+        let skins: [String] = GoldCosmetics.everything.filter { $0.item.kind == .skin }.map(\.id)
+        XCTAssertEqual(Set(skins), Set(tones.map { "skin." + $0 }))
+        let faces: [GoldCosmetic] = GoldCosmetics.everything.filter { $0.item.kind == .face }
+        XCTAssertEqual(Set(faces.map(\.id)), Set((0..<24).map { "face.\(100 + $0)" }))
+        XCTAssertTrue(faces.allSatisfy { $0.source == .free && $0.rarity == .common }, "no face is loot or sold")
+        for old in 0..<16 {
+            XCTAssertTrue(GoldCosmetics.retired.contains { $0.id == "face.\(old)" }, "face.\(old) still resolves for players who own it")
+        }
+        for sold in 8..<16 { XCTAssertNotNil(RetiredCosmetics.refunds.first { $0.id == "face.\(sold)" }, "face.\(sold) pays its gold back") }
     }
 
     func testLegendariesAndEarnedItemsAreNeverSoldForGold() {

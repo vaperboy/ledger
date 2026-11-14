@@ -1,29 +1,33 @@
 import SwiftUI
 import Simulation
 
-/// The half-body avatar a player builds: a face, a skin tone, a hair style and colour, and an outfit. Every choice is an item of the cosmetics
-/// catalogue (`outfit.<key>`, `face.<n>`, `hair.<key>`, `skin.<key>`); the look stores the short key.
+/// The half-body avatar a player builds: a face, a hair style and colour, and an outfit. Every choice is an item of the cosmetics
+/// catalogue (`outfit.<key>`, `face.<n>`, `hair.<key>`); the look stores the short key. The face carries the skin tone: each tone has four faces.
 struct AvatarLook: Equatable, Hashable, Sendable {
-    var face: Int = 0
+    var face: Int = AvatarParts.firstFace
     var hair: String = "short"
     var hairColour: Int = 0
     var outfit: String = AvatarParts.defaultOutfit
-    /// Skin tone key (the id without "skin."), or empty to keep the skin the chosen face is drawn with.
-    var skin: String = ""
 
-    /// Short text form stored with the profile, for example "3,2,5,blazer". The first eight hair styles keep their old number so codes made
-    /// before the catalogue still decode; other styles are written by key. A chosen skin tone is a fifth part ("3,2,5,blazer,olive").
-    var code: String {
-        let h: String = AvatarParts.legacyHair.firstIndex(of: hair).map { (i: Int) -> String in String(i) } ?? hair
-        return "\(face),\(h),\(hairColour),\(outfit)" + (skin.isEmpty ? "" : ",\(skin)")
+    /// Skin tone key (the id without "skin.") of the face. Setting it moves to the matching face of that tone.
+    var skin: String {
+        get { AvatarParts.tone(ofFace: face) }
+        set { face = AvatarParts.face(tone: newValue, variant: AvatarParts.variant(ofFace: face)) ?? face }
     }
 
-    init(face: Int = 0, hair: String = "short", hairColour: Int = 0, outfit: String = AvatarParts.defaultOutfit, skin: String = "") {
-        self.face = AvatarParts.face(face) == nil ? 0 : face
+    /// Short text form stored with the profile, for example "104,2,5,blazer". The first eight hair styles keep their old number so codes made
+    /// before the catalogue still decode; other styles are written by key.
+    var code: String {
+        let h: String = AvatarParts.legacyHair.firstIndex(of: hair).map { (i: Int) -> String in String(i) } ?? hair
+        return "\(face),\(h),\(hairColour),\(outfit)"
+    }
+
+    /// `skin` only matters for a face number of the earlier set, which moves to a face of that tone.
+    init(face: Int = AvatarParts.firstFace, hair: String = "short", hairColour: Int = 0, outfit: String = AvatarParts.defaultOutfit, skin: String = "") {
+        self.face = AvatarParts.resolvedFace(face, skin: skin)
         self.hair = AvatarParts.hair(hair) == nil ? "short" : hair
         self.hairColour = AvatarParts.clamp(hairColour, AvatarParts.hairColours.count)
         self.outfit = AvatarParts.outfit(outfit) == nil ? AvatarParts.defaultOutfit : outfit
-        self.skin = AvatarParts.skin(skin) == nil ? "" : skin
     }
 
     init?(code: String) {
@@ -41,7 +45,7 @@ struct AvatarLook: Equatable, Hashable, Sendable {
         let faces: [FaceDef] = AvatarParts.faces.filter { (f: FaceDef) -> Bool in AvatarParts.isFree(f.itemID) }
         let hairs: [HairStyleDef] = AvatarParts.hairStyles.filter { (x: HairStyleDef) -> Bool in AvatarParts.isFree(x.itemID) }
         let outfits: [OutfitDef] = AvatarParts.outfits.filter { (o: OutfitDef) -> Bool in AvatarParts.isFree(o.itemID) }
-        return AvatarLook(face: faces.isEmpty ? 0 : faces[h % faces.count].id,
+        return AvatarLook(face: faces.isEmpty ? AvatarParts.firstFace : faces[h % faces.count].id,
                           hair: hairs.isEmpty ? "short" : hairs[(h / 11) % hairs.count].id,
                           hairColour: (h / 101) % AvatarParts.hairColours.count,
                           outfit: outfits.isEmpty ? AvatarParts.defaultOutfit : outfits[(h / 1009) % outfits.count].id)
@@ -53,8 +57,9 @@ struct FaceDef: Identifiable, Equatable {
     var itemID: String
     var title: String
     var rarity: BoxRarity
-    /// Placeholder drawing only: the skin the face is drawn with and its look.
-    var skin: UInt32
+    /// Skin tone key the face belongs to.
+    var tone: String
+    /// Place within the tone: 0 and 1 are men, 2 and 3 women.
     var variant: Int
 }
 
@@ -87,9 +92,7 @@ struct OutfitDef: Identifiable, Equatable {
 /// Every choice the avatar builder offers, read from the cosmetics catalogue (`cosmetics/gold_cosmetics.json` and the season files).
 /// Art slots (all optional, placeholders are drawn when missing):
 ///   avatar.body.<outfit key>     shoulders and outfit, full canvas
-///   avatar.face.<n>              face with eyes and mouth, full canvas
-///   avatar.skin.<tone key>       optional: head, ears and neck in that skin tone, drawn under avatar.face.<n> (which then keeps its skin
-///                                areas transparent); without it a chosen tone recolours the drawn placeholder only
+///   avatar.face.<n>              photo head with ears and neck, shaved to stubble so any hair sits on top, full canvas
 ///   avatar.hair.<key>            front hair, white or grey so it can be tinted
 ///   avatar.hair.<key>.back       hair behind the head and shoulders, tinted the same way
 /// Every layer is the same square-ish canvas (width 1, height 1.1) so they stack without offsets.
@@ -111,12 +114,47 @@ enum AvatarParts {
 
     private static func order(_ a: BoxRarity, _ b: BoxRarity, _ x: String, _ y: String) -> Bool { a == b ? x < y : a < b }
 
-    private static let faceSkins: [UInt32] = [0xF1D2B5, 0xE0B48E, 0xC68E63, 0x8D5A3C]
+    /// Skin tones, light to dark. Face numbers follow them: `firstFace` + 4 x tone index + variant.
+    static let faceTones: [String] = ["fair", "light", "olive", "tan", "brown", "deep"]
+    static let firstFace = 100
+    static let facesPerTone = 4
 
     static let faces: [FaceDef] = list(.face).compactMap { (r: SeasonReward) -> FaceDef? in
-        guard let n = Int(key(r.id, "face.")) else { return nil }
-        return FaceDef(id: n, itemID: r.id, title: r.title, rarity: rarity(r), skin: faceSkins[n % faceSkins.count], variant: (n / 4) % 2)
+        guard let n = Int(key(r.id, "face.")), !tone(ofFace: n).isEmpty else { return nil }
+        return FaceDef(id: n, itemID: r.id, title: r.title, rarity: rarity(r), tone: tone(ofFace: n), variant: variant(ofFace: n))
     }.sorted { (a: FaceDef, b: FaceDef) -> Bool in a.id < b.id }
+
+    static func tone(ofFace n: Int) -> String {
+        let i: Int = (n - firstFace) / facesPerTone
+        return n >= firstFace && i < faceTones.count ? faceTones[i] : ""
+    }
+
+    static func variant(ofFace n: Int) -> Int { n >= firstFace ? (n - firstFace) % facesPerTone : 0 }
+
+    /// The face of a tone at a place (0 to 3), if the catalogue has it.
+    static func face(tone: String, variant: Int) -> Int? {
+        guard let i = faceTones.firstIndex(of: tone) else { return nil }
+        let n: Int = firstFace + i * facesPerTone + clamp(variant, facesPerTone)
+        return face(n) == nil ? nil : n
+    }
+
+    static func toneFaces(_ tone: String) -> [FaceDef] { faces.filter { (f: FaceDef) -> Bool in f.tone == tone } }
+
+    /// Faces 0 to 15 of the earlier set: the tone each was drawn with, and the man or woman place its picture maps to.
+    private static let earlierFaceTone: [String] = ["fair", "light", "tan", "brown"]
+    private static let earlierFaceVariant: [Int] = [0, 2, 3, 0, 1, 2, 1, 3, 0, 1, 0, 1, 0, 3, 1, 2]
+    private static let earlierTone: [String: String] = ["porcelain": "fair", "sand": "light"]
+
+    /// The face a stored number stands for. A number of the earlier set moves to a face of the same tone: the tone saved beside it, or else
+    /// the tone it was drawn with.
+    static func resolvedFace(_ n: Int, skin: String) -> Int {
+        if face(n) != nil { return n }
+        let fallback: Int = faces.first?.id ?? firstFace
+        guard n >= 0, n < earlierFaceVariant.count else { return fallback }
+        let key: String = earlierTone[skin] ?? skin
+        let tone: String = faceTones.contains(key) ? key : earlierFaceTone[n % earlierFaceTone.count]
+        return face(tone: tone, variant: earlierFaceVariant[n]) ?? fallback
+    }
 
     static let hairStyles: [HairStyleDef] = list(.hair).map { (r: SeasonReward) -> HairStyleDef in
         HairStyleDef(id: key(r.id, "hair."), itemID: r.id, title: r.title, rarity: rarity(r))
@@ -124,7 +162,8 @@ enum AvatarParts {
 
     static let skins: [SkinDef] = list(.skin).map { (r: SeasonReward) -> SkinDef in
         SkinDef(id: key(r.id, "skin."), itemID: r.id, title: r.title, rarity: rarity(r), colour: r.colors.first ?? 0xE0B48E)
-    }
+    }.filter { (s: SkinDef) -> Bool in faceTones.contains(s.id) }
+        .sorted { (a: SkinDef, b: SkinDef) -> Bool in (faceTones.firstIndex(of: a.id) ?? 0) < (faceTones.firstIndex(of: b.id) ?? 0) }
 
     static let outfits: [OutfitDef] = list(.outfit).map { (r: SeasonReward) -> OutfitDef in
         OutfitDef(id: key(r.id, "outfit."), itemID: r.id, title: r.title, rarity: rarity(r),
