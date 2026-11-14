@@ -54,6 +54,29 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
     /// neon (flashy colour) or cool (subtle shimmer); only describes the clip.
     public var animStyle: String = ""
     public var anim: String = ""
+    /// Where a backdrop goes: behind the player card or behind a company. Nil for every other kind.
+    public var use: Use?
+
+    public enum Use: String, Sendable { case profile, company }
+
+    /// A backdrop's use from the content file; a backdrop the file gives none goes to the player card.
+    static func parseUse(_ kind: Kind, _ raw: String) -> Use? {
+        kind == .backdrop ? (Use(rawValue: raw) ?? .profile) : nil
+    }
+
+    /// The name of what it is, as every list, preview and box result shows it: "Profile backdrop" or "Company backdrop" for backdrops.
+    public var kindLabel: String {
+        switch use {
+        case .profile: return "Profile backdrop"
+        case .company: return "Company backdrop"
+        case nil: return kind.label
+        }
+    }
+
+    /// False for a company backdrop, which never goes on the player card.
+    public var fitsPlayerCard: Bool { use != .company }
+    /// False for a profile backdrop, which never goes behind a company.
+    public var fitsCompany: Bool { kind == .backdrop && use != .profile }
 }
 
 public enum SeasonRewards {
@@ -103,8 +126,11 @@ public enum SeasonRewards {
         case "artifact": return a(e["artifact"].string, tier, prem)
         case "xp": return x(id, tier, prem, e["amount"].int)
         default:
-            return SeasonReward(id: id, tier: tier, premium: prem, kind: SeasonReward.Kind(rawValue: e["kind"].string) ?? .badge,
-                                title: e["title"].string, detail: e["detail"].string, colors: ContentFile.colors(e["colors"]))
+            let kind: SeasonReward.Kind = SeasonReward.Kind(rawValue: e["kind"].string) ?? .badge
+            var r = SeasonReward(id: id, tier: tier, premium: prem, kind: kind,
+                                 title: e["title"].string, detail: e["detail"].string, colors: ContentFile.colors(e["colors"]))
+            r.use = SeasonReward.parseUse(kind, e["use"].string)
+            return r
         }
     }
 

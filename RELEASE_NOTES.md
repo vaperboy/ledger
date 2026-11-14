@@ -1,4 +1,6 @@
 # What's new
+- Administrators get an Admin app on the phone: store prices with Reset, purchase limits, gift codes, sending gold, items or boxes to a player, forcing an event set to test it, test tools for their own account and the audit log, all logged
+- Backdrops come in two groups, profile backdrops for your player card and company backdrops for your companies; each picker shows its own group and box results say "Profile backdrop" or "Company backdrop"
 - Rewards show what they are: missions, battle pass tiers, level rewards, goals and box results show the real picture of the outfit, backdrop, flair, card, box, gold or XP in a frame of its rarity colour; tap a picture for a bigger preview on your own character, with a "Use now" button for anything you can wear or apply
 - Box results say what you got and what it does ("Outfit, wear it on your character"), show the prize big, and let you use it at once or see where it went with "Show me"; the glow behind the prize has no straight edges any more, and the Auction button opens the listing right there (or says when auctions are closed or still locked)
 - Event boxes and the Elite box have their own pictures: 12 event box designs, 70 event backdrops, 48 flairs and 79 event outfits, plus the Elite box's own crowned chest and opening animation
