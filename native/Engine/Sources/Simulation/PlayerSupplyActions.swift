@@ -11,7 +11,57 @@ public struct StockOrderBasis: Equatable, Sendable {
     public var target: Double?
 }
 
+// One line a company of the player can supply to other players, sized by the game.
+public struct OwnSupplyOffer: Equatable, Sendable {
+    public static let maxUnits = 500
+
+    public var companyID: Int
+    public var companyName: String
+    public var tradeID: String
+    public var city: String
+    public var country: String
+    public var currency: String
+    public var lineID: String
+    public var capacity: Int
+    public var logoID: String
+
+    public init(companyID: Int, companyName: String, tradeID: String, city: String, country: String, currency: String, lineID: String, capacity: Int, logoID: String = "") {
+        self.companyID = companyID; self.companyName = companyName; self.tradeID = tradeID; self.city = city; self.country = country
+        self.currency = currency; self.lineID = lineID; self.capacity = capacity; self.logoID = logoID
+    }
+}
+
 public extension GameEngine {
+    // Every open company offers the lines its trade produces: half of what it can make a week, shared over its lines.
+    var ownSupplyOffers: [OwnSupplyOffer] {
+        let world = World(state: state, data: data)
+        var out: [OwnSupplyOffer] = []
+        for co in state.companies where co.status == .open {
+            guard let bd = data.catalog[co.type], SupplyMarketBooks.capacity(co, bd: bd).maxUnits > 0, co.lastWeekRevenue > 0 else { continue }
+            let lines: [SupplyMarketCatalogue.Line] = SupplyMarketCatalogue.supplyableLines(tradeID: bd.id)
+            guard !lines.isEmpty else { continue }
+            let country: Country = world.country(co)
+            let units: Int = SupplyNeed.units(weekly: co.lastWeekRevenue * 0.5 / Double(lines.count), costIndex: country.costIndex)
+            let city: String = data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? ""
+            for line in lines {
+                out.append(OwnSupplyOffer(companyID: co.id, companyName: co.name, tradeID: bd.id, city: city, country: country.code, currency: country.currencyCode,
+                                          lineID: line.id, capacity: min(OwnSupplyOffer.maxUnits, max(1, units)), logoID: companyLogoID(companyID: co.id)))
+            }
+        }
+        return out
+    }
+
+    // The currencies the player's companies buy in, the home country's first.
+    var supplyCurrencies: [String] {
+        let world = World(state: state, data: data)
+        var out: [String] = [data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode).currencyCode]
+        for co in state.companies where co.status.isLive {
+            let c: String = world.country(co).currencyCode
+            if !out.contains(c) { out.append(c) }
+        }
+        return out
+    }
+
     func playerSupplyLanded(companyID: Int, listings: [SupplyListing], weeklyMarketSpend: Double, units: Int) -> [SupplyLanded.Row] {
         guard let co = state.company(companyID) else { return [] }
         let level: Double = World(state: state, data: data).country(co).costIndex

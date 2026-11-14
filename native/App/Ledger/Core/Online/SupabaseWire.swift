@@ -157,6 +157,7 @@ enum SupabaseWire {
         case "not_yours": return .rejected("That is not yours.")
         case "linked_account", "linked_parties", "linked_to_founder": return .rejected("Deals between accounts of the same person are not allowed.")
         case "listing_full": return .rejected("That supplier has no room left.")
+        case "not_supplied": return .rejected("This company's trade does not supply that.")
         case "capacity_below_commitments": return .rejected("Capacity cannot go below what is already contracted.")
         case "deal_open": return .rejected("You already have a deal open on this.")
         case "own_listing": return .rejected("You cannot buy your own listing or one from a linked account.")

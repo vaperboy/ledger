@@ -256,6 +256,8 @@ begin
                            'public.place_exchange_order(uuid,public.exchange_side,bigint,numeric,text)', 'public.record_player_event(text,text,text,text,integer,text,text,text)',
                            'public.call_venture_emergency(uuid,public.venture_kind,jsonb)', 'public.open_venture_meeting(uuid,jsonb,boolean,boolean)'] loop
     continue when to_regprocedure(f) is null;
+    -- Signing and ending a supply deal open again with 0043, which brings its own limits.
+    continue when f like '%supply_contract%' and to_regprocedure('public.supply_market(text[])') is not null;
     if has_function_privilege('authenticated', to_regprocedure(f), 'execute') then raise exception 'still open to players: %', f; end if;
   end loop;
   foreach f in array array['report_supply_week', 'place_bid', 'invest_in_startup', 'list_on_exchange', 'cast_ballot', 'join_club', 'set_country_policy', 'list_artifact'] loop
