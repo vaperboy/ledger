@@ -16,14 +16,25 @@ private struct CenterSheetFooterHeightKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
+private struct PopupBodyRoomKey: EnvironmentKey { static let defaultValue: CGFloat = 440 }
+
+extension EnvironmentValues {
+    /// The most height a popup can give its content (margins included), for content that must fit without scrolling.
+    var popupBodyRoom: CGFloat {
+        get { self[PopupBodyRoomKey.self] }
+        set { self[PopupBodyRoomKey.self] = newValue }
+    }
+}
+
 private struct CenterSheetFooterKey: PreferenceKey {
     static var defaultValue: AnyView? = nil
     static func reduce(value: inout AnyView?, nextValue: () -> AnyView?) { if let n = nextValue() { value = n } }
 }
 
-/// fit hugs its content; tall fills most of the screen. The Bleed variants leave the side margins to content that sets its own.
+/// fit hugs its content and scrolls when it is too tall; fitFixed hugs content that sizes itself to the room and never scrolls;
+/// tall fills most of the screen. The Bleed variants leave the side margins to content that sets its own.
 enum CenterSheetSize {
-    case fit, fitBleed, tall, tallBleed
+    case fit, fitBleed, fitFixed, tall, tallBleed
     var isTall: Bool { self == .tall || self == .tallBleed }
 }
 
@@ -158,6 +169,7 @@ struct CenterSheetFrame<Content: View>: View {
         .environment(\.insidePopup, true)
         .environment(\.popupTone, shade)
         .environment(\.popupCategory, cat)
+        .environment(\.popupBodyRoom, bodyMax)
         .frame(height: size.isTall ? cardMax : nil)
         .overlayPreferenceValue(CenterSheetFooterKey.self, alignment: .bottom) { (f: AnyView?) in footerLayer(f) }
         .clipShape(RoundedRectangle(cornerRadius: PopupLayout.radius, style: .continuous))
@@ -223,6 +235,8 @@ struct CenterSheetFrame<Content: View>: View {
                 .padding(.horizontal, PopupLayout.inset)
                 .padding(.top, hasHeader ? PopupLayout.topGap : PopupLayout.inset)
                 .padding(.bottom, footerHeight > 0 ? 0 : PopupLayout.inset)
+        } else if size == .fitFixed {
+            padded.frame(maxHeight: bodyMax).clipped()
         } else {
             ScrollView(.vertical) { padded }
                 .scrollBounceBehavior(.basedOnSize)

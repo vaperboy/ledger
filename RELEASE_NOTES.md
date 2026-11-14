@@ -1,4 +1,5 @@
 # What's new
+- Box opening rebuilt: a slower build-up (the box sits still, shakes harder, then bursts), gas and light in the colour of what you won (grey, blue, purple or gold) that only shows its colour at the end, no ring or disc round the box or the prize, and a popup that keeps one size and never scrolls, with Sell, Auction, Open another and Done always in view
 - Equipment now shows real photos in their setting (114 new pictures), with the right picture per trade for car wash, pressure washer, grain dryer, hotel lift, drain camera, pipe tools, dental scanner and pallet racking; season 1 has its crown box picture
 - Simpler price popup: just the price, one result line and Done (suppliers and product stats live on their own screens); no more computer rival companies in Ventures or new-company text, and one place to open another outlet
 - Your company's backdrop now shows behind all of its menus (sections, hiring, suppliers, insurance, boards) and a group company's pages, as a still picture under a dark fade so text stays easy to read

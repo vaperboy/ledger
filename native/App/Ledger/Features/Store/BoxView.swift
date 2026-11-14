@@ -76,7 +76,7 @@ struct BoxView: View {
         }
         .confirmAction($pending)
         .centerSheet(isPresented: $showInfo, title: "Odds and rules", size: .tallBleed) { LootBoxInfoSheet(kind: kind) }
-        .centerSheet(item: sheet(batch: false), title: "You opened a box") { (o: OpenedBox) in
+        .centerSheet(item: sheet(batch: false), title: "You opened a box", size: .fitFixed, category: .detail) { (o: OpenedBox) in
             BoxResultCard(opened: o, paidBoxesAllowed: paidAllowed, onShort: { short(for: 1) }, onNew: { opened = $0 }, onRevealed: seen)
         }
         .centerSheet(item: sheet(batch: true), title: "You opened 10 boxes", size: .tall) { (o: OpenedBox) in
@@ -158,12 +158,12 @@ struct BoxResultCard: View {
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.popupBodyRoom) private var bodyRoom
     private let session = StoreSession.shared
     @State private var working = false
     @State private var revealed = false
     @State private var canSkip = false
     @State private var start = Date()
-    @State private var ring = false
     @State private var faceUp = false
     @State private var showInfo = false
     @State private var desk = PieceDesk()
@@ -171,16 +171,21 @@ struct BoxResultCard: View {
     private var kind: BoxKind { opened.opening.kind }
     private func close() { if let c = popupClose { c() } else { systemDismiss() } }
     private var shown: Bool { revealed || reduceMotion }
+    private var best: BoxRarity { opened.opening.results.map(\.rarity).max() ?? .common }
+
+    /// One height for the box and for the prize, so the popup never resizes or scrolls: what the popup can spare, capped.
+    private var room: CGFloat { max(200, min(400, bodyRoom - PopupLayout.topGap - PopupLayout.inset)) }
 
     var body: some View {
         Group {
             if showInfo {
                 VStack(spacing: Theme.Space.m) {
-                    LootBoxInfoContent(kind: kind)
+                    ScrollView(.vertical) { LootBoxInfoContent(kind: kind) }
                     Button { Motion.animate(.easeInOut(duration: 0.2)) { showInfo = false } } label: { Text("Back to the box").frame(maxWidth: .infinity) }
                         .buttonStyle(SecondaryButtonStyle(fullWidth: true))
                 }
                 .frame(maxWidth: .infinity)
+                .frame(minHeight: 0, idealHeight: room, maxHeight: room)
             } else {
                 reveal
             }
@@ -193,29 +198,38 @@ struct BoxResultCard: View {
         return VStack(spacing: Theme.Space.s) {
             stage(r)
             if shown && faceUp {
-                VStack(spacing: Theme.Space.xs) {
-                    HStack(spacing: Theme.Space.s) {
-                        RarityTag(rarity: r.rarity)
-                        if let tag = newTag(r) { StoreTag(text: tag.text, tint: tag.tint) }
-                    }
-                    content(r)
-                    prizeActions(r)
-                    if r.guaranteed { Text("This was your guaranteed rare.").textStyle(.caption) }
-                    ForEach(opened.opening.completed, id: \.id) { (c: ArtifactCollection) in
-                        Text("Collection complete: \(c.name). Reward: \(GoldCosmetics.cosmetic(c.rewardID)?.item.title ?? "a cosmetic").")
-                            .textStyle(.caption, tint: Theme.gain).multilineTextAlignment(.center)
-                    }
-                }
-                .transition(.opacity.combined(with: .offset(y: 10)))
+                details(r)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .layoutPriority(1)
+                    .transition(.opacity.combined(with: .offset(y: 10)))
             }
         }
         .frame(maxWidth: .infinity)
+        .frame(minHeight: 0, idealHeight: room, maxHeight: room)
         .overlay(alignment: .topTrailing) { LootInfoButton { Motion.animate(.easeInOut(duration: 0.2)) { showInfo = true } } }
         .centerSheetLocked(!shown)
         .popupFooter {
             PopupFooter(cancel: "Done", action: againTitle, onCancel: { if shown { close() } else { reveal(r) } }, onAction: { another() },
                         actionEnabled: canAgain && !working && shown && faceUp)
         }
+    }
+
+    /// What the prize is and what can be done with it; the picture above gives up height for these lines.
+    private func details(_ r: BoxResult) -> some View {
+        VStack(spacing: Theme.Space.xs) {
+            HStack(spacing: Theme.Space.s) {
+                RarityTag(rarity: r.rarity)
+                if let tag = newTag(r) { StoreTag(text: tag.text, tint: tag.tint) }
+            }
+            content(r)
+            prizeActions(r)
+            if r.guaranteed { Text("This was your guaranteed rare.").textStyle(.caption).lineLimit(1).minimumScaleFactor(0.7) }
+            ForEach(opened.opening.completed, id: \.id) { (c: ArtifactCollection) in
+                Text("Collection complete: \(c.name). Reward: \(GoldCosmetics.cosmetic(c.rewardID)?.item.title ?? "a cosmetic").")
+                    .textStyle(.caption, tint: Theme.gain).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+            }
+        }
+        .frame(maxWidth: .infinity)
     }
 
     private func play() async {
@@ -229,18 +243,10 @@ struct BoxResultCard: View {
         }
         revealed = false
         canSkip = true
-        ring = false
         showInfo = false
-        start = Date()
-        let total: Double = LootTiming.buildUp(opened.opening.results[0].rarity)
-        var elapsed: Double = 0
-        while elapsed < total {
-            try? await Task.sleep(nanoseconds: 250_000_000)
-            if Task.isCancelled || revealed { return }
-            elapsed += 0.25
-            LootHaptics.buildUp(progress: elapsed / total)
-        }
-        reveal(opened.opening.results[0])
+        let began: Date = Date()
+        start = began
+        if await LootHaptics.buildUp(best, from: began, stopped: { revealed }) { reveal(opened.opening.results[0]) }
     }
 
     private func reveal(_ r: BoxResult) {
@@ -254,8 +260,7 @@ struct BoxResultCard: View {
     private func turnOver(_ r: BoxResult) async {
         try? await Task.sleep(nanoseconds: UInt64(LootTiming.hold(r.rarity) * 1_000_000_000))
         if Task.isCancelled || faceUp { return }
-        faceUp = true
-        Motion.animate(.easeOut(duration: 0.7)) { ring = true }
+        Motion.animate(.easeOut(duration: 0.35)) { faceUp = true }
         await LootHaptics.flip(r.rarity)
     }
 
@@ -264,8 +269,7 @@ struct BoxResultCard: View {
         if !revealed && !reduceMotion {
             reveal(r)
         } else if !faceUp {
-            faceUp = true
-            Motion.animate(.easeOut(duration: 0.7)) { ring = true }
+            Motion.animate(.easeOut(duration: 0.35)) { faceUp = true }
             Task { await LootHaptics.flip(r.rarity) }
         }
     }
@@ -278,36 +282,12 @@ struct BoxResultCard: View {
         }
     }
 
+    /// The box while it opens, then the prize card. It takes whatever height the text below leaves, and the card shrinks with it.
     private func stage(_ r: BoxResult) -> some View {
-        let tint: Color = r.rarity.tint
-        return ZStack {
-            if shown {
-                Circle()
-                    .fill(RadialGradient(colors: [tint.opacity(faceUp ? 0.5 : 0.28), .clear], center: .center, startRadius: 4, endRadius: 120))
-                    .frame(width: 260, height: 260)
-                    .allowsHitTesting(false)
-                if faceUp {
-                    StoreRays(tint: tint, size: 280, strength: r.rarity >= .epic ? 0.6 : 0.32)
-                        .transition(.opacity)
-                    Circle().strokeBorder(tint, lineWidth: 3)
-                        .frame(width: 140, height: 140)
-                        .scaleEffect(ring ? 2.4 : 0.4)
-                        .opacity(ring ? 0 : 0.9)
-                        .allowsHitTesting(false)
-                }
-                if let entry = HaulEntry.group([r]).first {
-                    LootFlipCard(entry: entry, faceUp: faceUp, width: 118)
-                        .transition(.scale(scale: 0.3).combined(with: .opacity))
-                }
-                if faceUp && r.rarity >= .rare && !reduceMotion {
-                    ConfettiBurst(count: r.rarity == .legendary ? 90 : r.rarity == .epic ? 60 : 30, goldOnly: r.rarity == .legendary, originFraction: 0.5)
-                        .id(opened.id)
-                }
-            } else {
-                BoxShake(kind: kind, rarity: opened.opening.results.map(\.rarity).max() ?? r.rarity, start: start)
-            }
+        GeometryReader { (g: GeometryProxy) in
+            stageBody(r, size: g.size)
         }
-        .frame(maxWidth: .infinity).frame(height: 200)
+        .frame(maxWidth: .infinity).frame(minHeight: 96)
         .overlay(alignment: .bottom) {
             if !shown && canSkip { Text("Tap to skip").textStyle(.caption) }
         }
@@ -315,6 +295,38 @@ struct BoxResultCard: View {
         .onTapGesture { tapStage(r) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(shown ? "Prize: \(r.rarity.title)" : "Opening the box")
+    }
+
+    private func stageBody(_ r: BoxResult, size: CGSize) -> some View {
+        let tint: Color = r.rarity.tint
+        let cardWidth: CGFloat = max(60, min(118, (size.height - 20) / 1.4))
+        let spread: CGFloat = min(size.width, cardWidth * 2.4)
+        return ZStack {
+            if shown {
+                // the prize sits in gas and light of its own rarity colour, with no frame round it
+                RadialGradient(colors: [tint.opacity(faceUp ? 0.5 : 0.28), tint.opacity(0)], center: .center, startRadius: 4, endRadius: spread * 0.5)
+                    .frame(width: spread, height: spread)
+                    .allowsHitTesting(false)
+                LootMist(color: tint, amount: faceUp ? 0.9 : 0.5)
+                    .frame(width: spread, height: spread)
+                if faceUp {
+                    StoreRays(tint: tint, size: spread, strength: r.rarity >= .epic ? 0.6 : 0.32)
+                        .transition(.opacity)
+                }
+                if let entry = HaulEntry.group([r]).first {
+                    LootFlipCard(entry: entry, faceUp: faceUp, width: cardWidth)
+                        .transition(.scale(scale: 0.3).combined(with: .opacity))
+                }
+                if !reduceMotion { LootFlash(color: LootGlow(best).color).id(opened.id) }
+                if faceUp && r.rarity >= .rare && !reduceMotion {
+                    ConfettiBurst(count: r.rarity == .legendary ? 90 : r.rarity == .epic ? 60 : 30, goldOnly: r.rarity == .legendary, originFraction: 0.5)
+                        .id(opened.id)
+                }
+            } else {
+                BoxShake(kind: kind, rarity: best, start: start)
+            }
+        }
+        .frame(width: size.width, height: size.height)
     }
 
     @ViewBuilder private func content(_ r: BoxResult) -> some View {
@@ -548,8 +560,8 @@ struct BoxBatchCard: View {
         let top: BoxRarity = opened.opening.results.map(\.rarity).max() ?? .common
         return VStack(spacing: Theme.Space.s) {
             Spacer(minLength: 0)
-            BoxShake(kind: kind, rarity: top, start: start)
-            Text("Opening 10 boxes").textStyle(.caption)
+            BoxShake(kind: kind, rarity: top, start: start).frame(maxWidth: .infinity).frame(maxHeight: 340)
+            Text("Opening 10 boxes. Tap to skip").textStyle(.caption)
             Spacer(minLength: 0)
         }
         .contentShape(Rectangle())
@@ -756,16 +768,9 @@ struct BoxBatchCard: View {
         if reduceMotion { revealed = true; onRevealed(opened.id); startFlips(); return }
         revealed = false
         showInfo = false
-        start = Date()
-        let total: Double = LootTiming.buildUp(bestRarity)
-        var elapsed: Double = 0
-        while elapsed < total {
-            try? await Task.sleep(nanoseconds: 250_000_000)
-            if Task.isCancelled || revealed { return }
-            elapsed += 0.25
-            LootHaptics.buildUp(progress: elapsed / total)
-        }
-        reveal()
+        let began: Date = Date()
+        start = began
+        if await LootHaptics.buildUp(bestRarity, from: began, stopped: { revealed }) { reveal() }
     }
 
     private func reveal() {

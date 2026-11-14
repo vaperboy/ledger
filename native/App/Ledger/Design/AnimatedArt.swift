@@ -3,6 +3,7 @@ import Simulation
 #if canImport(UIKit)
 import UIKit
 import AVFoundation
+import CoreImage
 #endif
 
 extension ArtLibrary {
@@ -21,12 +22,16 @@ extension ArtLibrary {
     }
 
     /// The opening clip of a box (box.<kind>.open.mp4); a box without one borrows the cabinet's, a card pack the basic pack's.
-    static func openingURL(_ kind: BoxKind) -> URL? {
+    static func openingClip(_ kind: BoxKind) -> OpeningClip? {
         guard let root = Bundle.main.resourcePath else { return nil }
         let shared: String = kind.isCardPack ? "cardBasic" : "cabinet"
         for name in [kind.rawValue, shared] {
             let path: String = root + "/Content/art/box." + name + ".open.mp4"
-            if FileManager.default.fileExists(atPath: path) { return URL(fileURLWithPath: path) }
+            guard FileManager.default.fileExists(atPath: path) else { continue }
+            // The two paper packs tear open late in their clip; every other clip opens within its first second.
+            let late: Bool = name == "cardBasic" || name == "cardPremium"
+            let gold: Bool = name == "cabinet" || name == "free" || name == "cardElite"
+            return OpeningClip(url: URL(fileURLWithPath: path), lead: late ? 1.6 : 0.6, peak: late ? 3.6 : 2.6, goldGlow: gold)
         }
         return nil
     }
@@ -105,17 +110,105 @@ private final class PlayerView: UIView {
     }
 }
 
-/// Plays a clip once, sped up or slowed down to last `duration` seconds, and holds the last frame. The clips are drawn on black,
-/// so the layer is screen-blended and the black falls away over a dark background.
-struct OneShotClip: UIViewRepresentable {
+/// A box's opening clip and its beats in clip seconds: the lid starts to move at `lead` and the burst is at its fullest at `peak`.
+struct OpeningClip {
     var url: URL
-    var duration: Double
+    var lead: Double
+    var peak: Double
+    /// The clip's own light is gold, so a legendary opening can end on it untouched.
+    var goldGlow: Bool
+}
+
+/// How a clip's own light is recoloured while it plays: smoke grey at first, turning to the tint between `from` and `to` (clip seconds).
+struct ClipLook: Sendable {
+    var red: Double
+    var green: Double
+    var blue: Double
+    var from: Double
+    var to: Double
+    /// Let the clip's own colour come back instead of the tint (a gold clip opening a legendary).
+    var keepsOwnLight: Bool
+}
+
+/// Recolours one clip frame: everything bright and saturated (the light, smoke and sparks the clip was drawn with) takes the
+/// look's colour, the studio backdrop is crushed to black and the corners fade out, so only the box and its light are left.
+enum ClipGrade {
+    static let smokeRed: Double = 0.80
+    static let smokeGreen: Double = 0.84
+    static let smokeBlue: Double = 0.90
+
+    static func apply(_ source: CIImage, seconds: Double, look: ClipLook) -> CIImage {
+        let extent: CGRect = source.extent
+        let x: Double = min(1, max(0, (seconds - look.from) / max(0.01, look.to - look.from)))
+        let k: Double = x * x * (3 - 2 * x)
+        let amount: Double = look.keepsOwnLight ? 1 - k : 1
+        let red: Double = smokeRed + (look.red - smokeRed) * k
+        let green: Double = smokeGreen + (look.green - smokeGreen) * k
+        let blue: Double = smokeBlue + (look.blue - smokeBlue) * k
+
+        // The thresholds below are in display values, so the frame leaves the linear working space first.
+        let image: CIImage = source.applyingFilter("CILinearToSRGBToneCurve")
+        let top: CIImage = image.applyingFilter("CIMaximumComponent")
+        let low: CIImage = image.applyingFilter("CIMinimumComponent")
+        let spread: CIImage = top.applyingFilter("CIDifferenceBlendMode", parameters: [kCIInputBackgroundImageKey: low])
+        let light: CIImage = spread.applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: top])
+        let mask: CIImage = scaled(light, by: amount / 0.18, bias: -amount * 0.10 / 0.18)
+        let tinted: CIImage = top.applyingFilter("CIColorPolynomial", parameters: [
+            "inputRedCoefficients": ramp(red),
+            "inputGreenCoefficients": ramp(green),
+            "inputBlueCoefficients": ramp(blue)
+        ])
+        let mixed: CIImage = tinted.applyingFilter("CIBlendWithMask", parameters: [kCIInputBackgroundImageKey: image, kCIInputMaskImageKey: mask])
+        var out: CIImage = scaled(mixed, by: 1.28, bias: -0.16)
+        let side: CGFloat = min(extent.width, extent.height)
+        let gradient: CIFilter? = CIFilter(name: "CIRadialGradient", parameters: [
+            "inputCenter": CIVector(x: extent.midX, y: extent.midY),
+            "inputRadius0": NSNumber(value: Double(side) * 0.38),
+            "inputRadius1": NSNumber(value: Double(side) * 0.52),
+            "inputColor0": CIColor(red: 1, green: 1, blue: 1),
+            "inputColor1": CIColor(red: 0, green: 0, blue: 0)
+        ])
+        if let fade = gradient?.outputImage?.cropped(to: extent) {
+            out = out.applyingFilter("CIMultiplyCompositing", parameters: [kCIInputBackgroundImageKey: fade])
+        }
+        return out.applyingFilter("CISRGBToneCurveToLinear").cropped(to: extent)
+    }
+
+    /// Colour at low light, running to near white at full light.
+    private static func ramp(_ c: Double) -> CIVector {
+        CIVector(x: 0, y: CGFloat(c * 1.1), z: 0, w: CGFloat((1 - c) * 0.45))
+    }
+
+    private static func scaled(_ image: CIImage, by scale: Double, bias: Double) -> CIImage {
+        let s: CGFloat = CGFloat(scale)
+        let b: CGFloat = CGFloat(bias)
+        let moved: CIImage = image.applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: s, y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: s, z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: s, w: 0),
+            "inputBiasVector": CIVector(x: b, y: b, z: b, w: 0)
+        ])
+        return moved.applyingFilter("CIColorClamp", parameters: [
+            "inputMinComponents": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputMaxComponents": CIVector(x: 1, y: 1, z: 1, w: 1)
+        ])
+    }
+}
+
+/// Plays a box's opening clip once in two speeds: slowly up to the moment the lid moves, stretched over `lead` seconds, then
+/// the burst over `burst` seconds. Frames are recoloured by `look` and drawn on black; screen-blended over a dark background
+/// the black falls away.
+struct OneShotClip: UIViewRepresentable {
+    var clip: OpeningClip
+    var lead: Double
+    var burst: Double
+    var look: ClipLook
 
     func makeUIView(context: Context) -> OneShotView {
         let v: OneShotView = OneShotView()
         v.backgroundColor = .clear
         v.isOpaque = false
-        v.start(url: url, duration: duration)
+        v.start(clip: clip, lead: lead, burst: burst, look: look)
         return v
     }
 
@@ -127,11 +220,15 @@ struct OneShotClip: UIViewRepresentable {
 final class OneShotView: UIView {
     override class var layerClass: AnyClass { AVPlayerLayer.self }
     private var player: AVPlayer?
+    private var speedUp: Task<Void, Never>?
 
     private var playerLayer: AVPlayerLayer? { layer as? AVPlayerLayer }
 
-    func start(url: URL, duration: Double) {
-        let item: AVPlayerItem = AVPlayerItem(url: url)
+    func start(clip: OpeningClip, lead: Double, burst: Double, look: ClipLook) {
+        let item: AVPlayerItem = AVPlayerItem(url: clip.url)
+        item.videoComposition = AVVideoComposition(asset: item.asset, applyingCIFiltersWithHandler: { (request: AVAsynchronousCIImageFilteringRequest) in
+            request.finish(with: ClipGrade.apply(request.sourceImage, seconds: request.compositionTime.seconds, look: look), context: nil)
+        })
         let p: AVPlayer = AVPlayer(playerItem: item)
         p.isMuted = true
         p.actionAtItemEnd = .pause
@@ -140,15 +237,19 @@ final class OneShotView: UIView {
         playerLayer?.player = p
         playerLayer?.videoGravity = .resizeAspect
         playerLayer?.compositingFilter = "screenBlendMode"
-        let asset: AVAsset = item.asset
-        Task { @MainActor [weak self] in
-            let length: Double = (try? await asset.load(.duration).seconds) ?? 4
-            let rate: Float = Float(max(0.5, min(2.5, length / max(0.5, duration))))
-            self?.player?.playImmediately(atRate: rate)
+        let slow: Float = Float(max(0.15, min(2, clip.lead / max(0.3, lead))))
+        let fast: Float = Float(max(0.5, min(2.5, (clip.peak - clip.lead) / max(0.3, burst))))
+        p.playImmediately(atRate: slow)
+        speedUp = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(max(0, lead) * 1_000_000_000))
+            if Task.isCancelled { return }
+            self?.player?.rate = fast
         }
     }
 
     func stop() {
+        speedUp?.cancel()
+        speedUp = nil
         player?.pause()
         playerLayer?.player = nil
         player = nil
