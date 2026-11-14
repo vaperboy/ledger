@@ -83,15 +83,15 @@ extension ScreenShotsTests {
         }
         popup("store-odds") {
             guard storeTop() else { return "no Store tab" }
-            return ok(seekID("box-info", drags: 14), "no odds button")
+            return ok(tapMid("box-info"), "no odds button")
         }
         popup("store-buy-confirm") {
             guard storeTop() else { return "no Store tab" }
             return ok(seek(drags: 14) { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("shelf-") }, "no shelf item left to buy")
         }
-        popup("store-plan-info") {
+        popup("store-plan-options") {
             guard storeTop() else { return "no Store tab" }
-            return ok(seekID("plan-plus-info", drags: 14), "no info button on the Plus plan")
+            return ok(tapMid("plan-plus"), "no Plus plan tile")
         }
         page("store-save-slots") {
             guard storeTop() else { return "no Store tab" }
@@ -103,10 +103,10 @@ extension ScreenShotsTests {
             return ok(has("goals-app", wait: 2), "no Goals tile on the Phone grid")
         }
         for tab in ["Weekly", "Season", "Long-term"] {
-            screen("goals-" + tab.lowercased()) { when(has("goals-app", wait: 1), off: "Goals did not open", "no \(tab) tab") { seekLabel(tab) } }
+            screen("goals-" + tab.lowercased()) { when(has("goals-app", wait: 1), off: "Goals did not open", "no \(tab) tab") { seekLabelPrefix(tab) } }
         }
         screen("app-season") {
-            season = has("goals-pass", wait: 1) && tapID("goals-pass")
+            season = has("goals-app", wait: 1) && (tapID("goals-pass", wait: 1) || tapLabel("Battle pass", wait: 2))
             return ok(season, "no battle pass strip on the Goals screen")
         }
         for part in ["Collection"] {
@@ -172,7 +172,7 @@ extension ScreenShotsTests {
             character = tapInStrip("customise-part-character", stripPrefix: "customise-part-") && buttonUp(prefix: "customise-look-", wait: 3)
             return ok(character, "no customise-part-character tile, or it has no look tabs")
         }
-        for look in ["skin", "hair", "outfit"] {
+        for look in ["hair", "outfit"] {
             screen("customise-character-" + look) {
                 when(character, off: "the character part did not open", "no customise-look-\(look) segment") { tapInStrip("customise-look-" + look, stripPrefix: "customise-look-") }
             }

@@ -6,14 +6,16 @@ struct ProPlansView: View {
     @Environment(PurchaseManager.self) private var purchases
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
-    @State private var proOpen = false
-    @State private var detail: StoreDetail?
+    @State private var pick: Plan?
 
     /// The plan cards, the gold packs and the small print are shown in separate parts of the Store.
     enum Part { case offers, packs, legal }
     private let part: Part
 
     init(part: Part = .offers) { self.part = part }
+
+    /// A plan tile opens its options, with the renewal terms beside every subscription.
+    enum Plan: String, Identifiable { case plus, pro, founder; var id: String { rawValue } }
 
     var body: some View {
         Group {
@@ -23,26 +25,24 @@ struct ProPlansView: View {
             case .legal: legal
             }
         }
-        .centerSheet(item: $detail) { (d: StoreDetail) in StoreDetailCard(detail: d) }
+        .centerSheet(item: $pick) { (p: Plan) in sheet(p) }
         .task { await session.load(); await purchases.loadProducts() }
     }
 
+    /// The dearest plan full width, the other two side by side under it.
     private var offers: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             StoreBand(title: "Ledger plans", tint: StoreColors.violet).padding(.top, Theme.Space.s)
-            plusCard
-            proCard
-            founderCard
+            tile(.founder, wide: true)
+            HStack(spacing: Theme.Space.s) {
+                tile(.plus, wide: false)
+                tile(.pro, wide: false)
+            }
         }
+        .padding(.horizontal, Theme.Space.m)
     }
 
     private var legal: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            footer
-        }
-    }
-
-    private var footer: some View {
         HStack {
             Button { Task { await purchases.restore() } } label: { Text("Restore purchases") }
                 .buttonStyle(PlainTextButtonStyle(tint: Theme.ivoryMuted))
@@ -53,22 +53,147 @@ struct ProPlansView: View {
         .padding(.horizontal, Theme.Space.m)
     }
 
-    /// A plan as its picture with the name and one key fact; the full description opens from the info button.
-    private func card<Actions: View>(title: String, fact: String, line: String, owned: String?, tint: Color = StoreColors.violet, id: String, art: String = "", @ViewBuilder actions: () -> Actions) -> some View {
-        let built: Actions = actions()
-        return StoreHero(title: title, fact: fact, tint: tint, tag: owned?.uppercased(), art: art, infoID: id + "-info",
-                         info: { detail = StoreDetail(title: title, lines: [line]) }) { built }
-            .accessibilityIdentifier(id)
+    // MARK: Tiles
+
+    private func title(_ p: Plan) -> String {
+        switch p {
+        case .plus: return "Ledger Plus"
+        case .pro: return "Ledger Pro"
+        case .founder: return "Founder's Edition"
+        }
+    }
+
+    private func fact(_ p: Plan) -> String {
+        switch p {
+        case .plus: return "Premium pass every season"
+        case .pro: return "+" + GoldPrices.proBundleGold.formatted() + " gold"
+        case .founder: return founderOnSale ? "Season 1 only" : "No longer on sale"
+        }
+    }
+
+    private func owned(_ p: Plan) -> String? {
+        switch p {
+        case .plus: return ent.isPlus ? "ACTIVE" : (ent.snapshot.owned.contains(.proYearly) ? "INCLUDED" : nil)
+        case .pro: return ent.ownsPro ? "OWNED" : nil
+        case .founder: return ent.isFounder ? "OWNED" : nil
+        }
+    }
+
+    private var founderOnSale: Bool { PlanPerks.founderOnSale(season: season.pass.seasonNumber) }
+
+    /// What the yellow side of the tile's bar says: the price to start, or how the plan stands.
+    private func bar(_ p: Plan) -> String {
+        if let owned = owned(p) { return owned }
+        switch p {
+        case .plus:
+            if purchases.trialEligible { return "TRY FREE" }
+            return purchases.price(.plan(.plusYearly)).map { (x: String) -> String in x + " / year" } ?? "OPTIONS"
+        case .pro: return purchases.price(.plan(.pro)) ?? "OPTIONS"
+        case .founder: return founderOnSale ? (purchases.price(.plan(.founder)) ?? "OPTIONS") : "ENDED"
+        }
+    }
+
+    private func art(_ p: Plan) -> String { "offer." + p.rawValue }
+
+    private func tint(_ p: Plan) -> Color {
+        switch p {
+        case .plus: return StoreColors.blue
+        case .pro: return StoreColors.purple
+        case .founder: return StoreColors.orange
+        }
+    }
+
+    private func tile(_ p: Plan, wide: Bool) -> some View {
+        let picture: Image? = StoreArt.image(art(p))
+        return Button { Haptics.tap(); pick = p } label: {
+            StoreTile(title: title(p), fact: fact(p), tag: owned(p), tagTint: StoreColors.green, tint: tint(p), height: wide ? 210 : 190,
+                      fills: picture != nil, ring: wide && owned(p) == nil, wide: wide, barHeight: wide ? 44 : 36) {
+                if let picture { StoreFill(picture: picture) }
+            } price: {
+                StorePriceLabel(text: bar(p), minHeight: wide ? 44 : 36).opacity(owned(p) == nil ? 1 : 0.6)
+            }
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel(title(p) + ", " + fact(p))
+        .accessibilityIdentifier("plan-" + p.rawValue)
+    }
+
+    // MARK: Options
+
+    private func line(_ p: Plan) -> String {
+        switch p {
+        case .plus: return "The Battle Pass premium track every season, a small profile flair and a profile icon."
+        case .pro: return "A big gold bundle, \(StoreText.gold(GoldPrices.proBundleGold)), worth about 10 loot boxes, and an exclusive profile icon that cannot be traded."
+        case .founder: return "The top tier: \(StoreText.gold(GoldPrices.founderBundleGold)), a Founder flair, an exclusive pack of profile pictures and company logos, and the Season 1 Battle Pass with \(GoldPrices.founderPassTiers) tiers unlocked. Season 1 only, bought once."
+        }
+    }
+
+    private func sheet(_ p: Plan) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
+            if let picture = StoreArt.image(art(p)) {
+                Color.clear.aspectRatio(2.2, contentMode: .fit)
+                    .overlay { picture.resizable().scaledToFill() }
+                    .clipShape(RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            Text(line(p)).textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+            options(p)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .centerSheetTitle(title(p))
+    }
+
+    @ViewBuilder private func options(_ p: Plan) -> some View {
+        switch p {
+        case .plus:
+            if ent.isPlus {
+                plusManage
+            } else if ent.snapshot.owned.contains(.proYearly) {
+                Text("Included with your Pro subscription.").textStyle(.caption)
+            } else {
+                optionRow("Yearly", plusYearlyNote) {
+                    PurchaseButton(item: .plan(.plusYearly), title: purchases.trialEligible ? "Try free" : "Subscribe", showsPrice: !purchases.trialEligible, minHeight: 44, identifier: "plan-" + LedgerProduct.plusYearly.rawValue)
+                }
+                optionRow("Monthly", purchases.price(.plan(.plusMonthly)).map { (x: String) -> String in x + " a month" } ?? "") {
+                    PurchaseButton(item: .plan(.plusMonthly), title: "Subscribe", minHeight: 44, identifier: "plan-" + LedgerProduct.plusMonthly.rawValue)
+                }
+                subscriptionTerms
+            }
+        case .pro:
+            if ent.ownsPro {
+                Text("You own Ledger Pro.").textStyle(.caption)
+            } else {
+                optionRow("One-time purchase", "Pay once, yours for good") {
+                    PurchaseButton(item: .plan(.pro), title: "Buy", minHeight: 44, identifier: "plan-" + LedgerProduct.pro.rawValue)
+                }
+                if !ent.isPlus {
+                    optionRow("Subscription", "Renews every year until you cancel") {
+                        PurchaseButton(item: .plan(.proYearly), title: "Subscribe", minHeight: 44, identifier: "plan-" + LedgerProduct.proYearly.rawValue)
+                    }
+                    subscriptionTerms
+                }
+            }
+        case .founder:
+            if ent.isFounder {
+                Text("You own the Founder's Edition.").textStyle(.caption)
+            } else if founderOnSale {
+                optionRow("Founder's Edition", "Pay once, Season 1 only") {
+                    PurchaseButton(item: .plan(.founder), title: "Buy", minHeight: 44, identifier: "plan-" + LedgerProduct.founder.rawValue)
+                }
+            } else {
+                Text("No longer on sale.").textStyle(.caption)
+            }
+        }
     }
 
     /// Renewal terms and the legal links, shown directly under each subscription option.
     private var subscriptionTerms: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xxs) {
             Text("Renews automatically at the price shown unless cancelled at least 24 hours before the period ends. Your Apple ID is charged within 24 hours before renewal. Manage or cancel in your App Store account settings.")
-                .textStyle(.caption, tint: Color.white.opacity(0.8)).fixedSize(horizontal: false, vertical: true)
+                .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: Theme.Space.l) {
-                Link("Terms", destination: LedgerLinks.terms).textStyle(.caption, tint: StoreColors.yellow).frame(minHeight: 44)
-                Link("Privacy", destination: LedgerLinks.privacy).textStyle(.caption, tint: StoreColors.yellow).frame(minHeight: 44)
+                Link("Terms", destination: LedgerLinks.terms).textStyle(.caption, tint: Theme.accent).frame(minHeight: 44)
+                Link("Privacy", destination: LedgerLinks.privacy).textStyle(.caption, tint: Theme.accent).frame(minHeight: 44)
             }
         }
         .accessibilityIdentifier("plans-disclosure")
@@ -77,46 +202,21 @@ struct ProPlansView: View {
     private func optionRow<Action: View>(_ title: String, _ note: String, @ViewBuilder button: () -> Action) -> some View {
         HStack(alignment: .center, spacing: Theme.Space.m) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline.weight(.heavy)).foregroundStyle(.white)
-                if !note.isEmpty { Text(note).textStyle(.caption, tint: StoreColors.yellow).fixedSize(horizontal: false, vertical: true) }
+                Text(title).textStyle(.headline)
+                if !note.isEmpty { Text(note).textStyle(.caption, tint: Theme.accent).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: Theme.Space.s)
             button()
         }
     }
 
-    private var plusCard: some View {
-        let owned: String? = ent.isPlus ? "Active" : nil
-        let monthly: String = purchases.price(.plan(.plusMonthly)) ?? ""
-        return card(title: "Ledger Plus", fact: "Premium pass every season", line: "The Battle Pass premium track every season, a small profile flair and a profile icon.",
-                    owned: owned, tint: StoreColors.blue, id: "plan-plus", art: "offer.plus") {
-            if owned == nil && ent.snapshot.owned.contains(.proYearly) {
-                Text("Included with your Pro subscription.").textStyle(.caption, tint: Color.white.opacity(0.85))
-            } else if owned == nil {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    optionRow("Yearly", plusYearlyNote) {
-                        PurchaseButton(item: .plan(.plusYearly), title: purchases.trialEligible ? "Try free" : "Subscribe", showsPrice: !purchases.trialEligible, minHeight: 44, identifier: "plan-" + LedgerProduct.plusYearly.rawValue)
-                    }
-                    optionRow("Monthly", monthly.isEmpty ? "" : monthly + " a month") {
-                        PurchaseButton(item: .plan(.plusMonthly), title: "Subscribe", minHeight: 44, identifier: "plan-" + LedgerProduct.plusMonthly.rawValue)
-                    }
-                    subscriptionTerms
-                }
-            } else {
-                plusManage
-            }
-        }
-    }
-
     @ViewBuilder private var plusManage: some View {
-        if ent.isPlus {
-            Button { Haptics.tap(); Task { await ent.manageSubscription() } } label: {
-                Text(ent.plusRenews.map { "Renews \($0.formatted(date: .abbreviated, time: .omitted)). Manage or cancel" } ?? "Manage or cancel")
-                    .textStyle(.caption, tint: Theme.accent, weight: .semibold).frame(minHeight: 32, alignment: .leading)
-            }
-            .buttonStyle(PressableStyle())
-            .accessibilityIdentifier("plans-manage")
+        Button { Haptics.tap(); Task { await ent.manageSubscription() } } label: {
+            Text(ent.plusRenews.map { "Renews \($0.formatted(date: .abbreviated, time: .omitted)). Manage or cancel" } ?? "Manage or cancel")
+                .textStyle(.caption, tint: Theme.accent, weight: .semibold).frame(minHeight: 44, alignment: .leading)
         }
+        .buttonStyle(PressableStyle())
+        .accessibilityIdentifier("plans-manage")
     }
 
     private var plusYearlyNote: String {
@@ -125,52 +225,6 @@ struct ProPlansView: View {
         if purchases.trialEligible, let trial = purchases.trialLength(.plusYearly) { return "\(trial) free, then \(price) a year" }
         let saving: String = purchases.yearlySaving
         return price + " a year" + (saving.isEmpty ? "" : ", " + saving.lowercased() + " against monthly")
-    }
-
-    private var proCard: some View {
-        let owned: String? = ent.ownsPro ? "Owned" : nil
-        return card(title: "Ledger Pro", fact: "+" + GoldPrices.proBundleGold.formatted() + " gold and an exclusive icon", line: "A big gold bundle, \(StoreText.gold(GoldPrices.proBundleGold)), worth about 10 loot boxes, and an exclusive profile icon that cannot be traded.",
-                    owned: owned, tint: StoreColors.purple, id: "plan-pro", art: "offer.pro") {
-            if owned == nil {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                HStack {
-                    Spacer(minLength: 0)
-                    Button { Haptics.tap(); withAnimation(.easeInOut(duration: 0.2)) { proOpen.toggle() } } label: {
-                        Text(proOpen ? "Hide" : "Choose").textStyle(.headline, tint: Theme.accentInk)
-                            .padding(.horizontal, Theme.Space.l).frame(minHeight: 44).background(Capsule().fill(Theme.accent))
-                    }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityIdentifier("plan-pro-choose")
-                }
-                if proOpen {
-                    Hairline()
-                    optionRow("One-time purchase", "Pay once, yours for good") {
-                        PurchaseButton(item: .plan(.pro), title: "Buy", minHeight: 40, identifier: "plan-" + LedgerProduct.pro.rawValue)
-                    }
-                    if !ent.isPlus {
-                        optionRow("Subscription", "Renews every year until you cancel") {
-                            PurchaseButton(item: .plan(.proYearly), title: "Subscribe", minHeight: 44, identifier: "plan-" + LedgerProduct.proYearly.rawValue)
-                        }
-                        subscriptionTerms
-                    }
-                }
-            }
-            }
-        }
-    }
-
-    private var founderCard: some View {
-        let onSale: Bool = PlanPerks.founderOnSale(season: season.pass.seasonNumber)
-        let owned: String? = ent.isFounder ? "Owned" : nil
-        return card(title: "Founder's Edition", fact: onSale ? "Season 1 only" : "No longer on sale", line: "The top tier: \(StoreText.gold(GoldPrices.founderBundleGold)), a Founder flair, an exclusive pack of profile pictures and company logos, and the Season 1 Battle Pass with \(GoldPrices.founderPassTiers) tiers unlocked. Season 1 only, bought once.",
-                    owned: owned, tint: StoreColors.orange, id: "plan-founder", art: "offer.founder") {
-            if owned == nil && onSale {
-                HStack {
-                    Spacer(minLength: 0)
-                    PurchaseButton(item: .plan(.founder), title: "Buy", minHeight: 44, identifier: "plan-" + LedgerProduct.founder.rawValue)
-                }
-            }
-        }
     }
 
     private var packs: some View {

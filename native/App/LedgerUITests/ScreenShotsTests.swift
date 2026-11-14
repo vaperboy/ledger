@@ -16,7 +16,7 @@ final class ScreenShotsTests: FeatureTourCase {
             out.append("-" + key)
             out.append("YES")
         }
-        return out + ["-showcase", "-showcase-rich", "-showcase-board"]
+        return out + ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-gold"]
     }
 
     // Outside the showcase the app signs up on the game server once the terms are accepted, so the first-run walk is opt-in.
@@ -219,6 +219,21 @@ final class ScreenShotsTests: FeatureTourCase {
 
     func seekID(_ id: String, drags: Int = 4) -> Bool { seek(drags: drags) { (h: Hit) -> Bool in h.id == id } }
 
+    // Scrolls until the element sits near the middle of the screen, then taps it: clear of the floating ad button
+    // at the bottom right and of the title bar.
+    func tapMid(_ id: String, drags: Int = 14) -> Bool {
+        var n = 0
+        while n < drags + 6 {
+            n += 1
+            guard let h = find(wait: n == 1 ? 2 : 0.4, { (x: Hit) -> Bool in x.id == id }) else { dragPage(-360); continue }
+            let w: CGRect = win()
+            let off: CGFloat = h.frame.midY - w.midY
+            if abs(off) < 160 { return touch(h) }
+            dragPage(off > 0 ? -min(420, off) : min(420, -off))
+        }
+        return false
+    }
+
     // The Store from its top: leaving the tab and coming back rebuilds the page.
     func storeTop() -> Bool { goTab("Home") && goTab("Store") }
     func seekPrefix(_ prefix: String) -> Bool { seek { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix(prefix) } }
@@ -266,9 +281,29 @@ final class ScreenShotsTests: FeatureTourCase {
         return false
     }
 
-    // Opens the n-th company row of the Home list, whatever the company is called.
+    // Opens the n-th company row of the Home list, whatever the company is called. The row is first scrolled to the
+    // middle of the screen, clear of the floating Next day bar.
     func openCompanyRow(_ n: Int) -> Bool {
         guard goTab("Home"), has("home-companies-box", wait: 6) else { return false }
+        var tries = 0
+        while tries < 4 {
+            tries += 1
+            let rows: [Hit] = companyRows()
+            guard n < rows.count else {
+                remark("company-row-\(n)", "\(rows.count) rows: " + rows.map { (h: Hit) -> String in String(h.label.prefix(20)) + "@\(Int(h.frame.midY))" }.joined(separator: ", "))
+                return false
+            }
+            let off: CGFloat = rows[n].frame.midY - win().midY
+            if abs(off) > 200 && tries < 4 { dragPage(off > 0 ? -min(420, off) : min(420, -off)); continue }
+            touch(rows[n])
+            break
+        }
+        if has("company-tab-overview", wait: 6) || has("back-button") { return true }
+        remark("company-open-\(n)", "after the tap: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
+        return false
+    }
+
+    private func companyRows() -> [Hit] {
         let all: [Hit] = hits()
         var box: CGRect = .null
         for h in all where h.id == "home-companies-box" { box = box.union(h.frame) }
@@ -277,10 +312,7 @@ final class ScreenShotsTests: FeatureTourCase {
         for h in all where h.type == .button && (h.id.isEmpty || h.id == "home-companies-box") {
             if area.contains(CGPoint(x: h.frame.midX, y: h.frame.midY)) { rows.append(h) }
         }
-        rows.sort { (a: Hit, b: Hit) -> Bool in a.frame.minY < b.frame.minY }
-        guard n < rows.count else { return false }
-        touch(rows[n])
-        return has("company-tab-overview", wait: 6) || has("back-button")
+        return rows.sorted { (a: Hit, b: Hit) -> Bool in a.frame.minY < b.frame.minY }
     }
 
     func when(_ on: Bool, off: String, _ why: String, _ body: () -> Bool) -> String? {
@@ -355,7 +387,7 @@ final class ScreenShotsTests: FeatureTourCase {
             avatar = has("avatar-continue", wait: 8)
             return ok(avatar, "no avatar step: a look was already saved on this simulator")
         }
-        for part in ["skin", "hair", "outfit"] {
+        for part in ["hair", "outfit"] {
             screen("setup-0-avatar-" + part) { when(avatar, off: "the avatar step did not open", "no avatar-part-\(part) segment") { tapID("avatar-part-" + part, wait: 2) } }
         }
         // The country rows sit under the avatar step, so they count only once it has closed.
@@ -458,6 +490,7 @@ final class ScreenShotsTests: FeatureTourCase {
         screen("fresh-tab-store") { ok(goTab("Store"), "no Store tab") }
         screen("fresh-phone-grid") {
             guard goTab("Phone") else { return "no Phone tab" }
+            if !gridUp(2) { _ = tapBack() }
             return ok(gridUp(6), "the Phone grid did not show")
         }
     }
@@ -468,9 +501,9 @@ final class ScreenShotsTests: FeatureTourCase {
             guard goTab("Home") else { return "no Home tab" }
             return ok(homeVisible(6), "Home did not show")
         }
-        popup("home-goals") { ok(tapID("home-goal", wait: 2), "no home-goal on Home") }
+        page("home-goals") { ok(tapLabel("Rewards ready", wait: 2) || tapID("home-goal", wait: 1), "no goal strip on Home") }
         page("home-new-company") {
-            guard goTab("Home"), tapID("home-new-company", wait: 2) else { return "no Start a company button on Home in this game" }
+            guard goTab("Home"), tapMid("home-new-company", drags: 2) else { return "no Start a company button on Home in this game" }
             return ok(has("back-button", wait: 4), "the new company page did not open")
         }
         var ventures = false

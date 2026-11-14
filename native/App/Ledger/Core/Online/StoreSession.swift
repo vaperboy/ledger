@@ -87,6 +87,10 @@ final class StoreSession {
             state = await store.state()
             let refund: Int = SeasonModel.shared.refundRetired()
             if refund > 0 { state = await store.grantFromSeason(boxes: 0, gold: refund) }
+            // A showcase game started with -showcase-gold has gold to spend, so boxes can be opened in it.
+            if ProcessInfo.processInfo.arguments.contains("-showcase-gold"), state.wallet.balance < 1_000 {
+                state = await store.grantFromSeason(boxes: 0, gold: 2_000)
+            }
             loaded = true
             return
         }
