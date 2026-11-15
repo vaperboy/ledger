@@ -123,11 +123,22 @@ struct SupplierOwnerProfile: View {
 // A supplier's company card: who runs it, how big it is, how reliably it delivers and what it charges.
 struct SupplierCompanyCard: View {
     @Environment(\.outsidePalette) private var P
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @ObservedObject private var owners: SupplierOwners = SupplierOwners.shared
     var company: SupplierCompany
     var onOpenOwner: (() -> Void)? = nil
 
+    private var owner: PlayerProfile? { company.ownerCode.isEmpty ? nil : owners.profiles[company.ownerCode] }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
+            // The owner's chosen profile backdrop as the company's banner.
+            if let r = PlayerLookArt.backdrop(owner?.avatarLook) {
+                BackdropFill(reward: r, scrim: 0.25)
+                    .frame(height: 72)
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                    .accessibilityHidden(true)
+            }
             HStack(alignment: .center, spacing: Theme.Space.m) {
                 SupplierLogo(logoID: company.logoID, name: company.name, size: 48)
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {
@@ -140,6 +151,7 @@ struct SupplierCompanyCard: View {
                 YoursMark()
             } else if !company.owner.isEmpty {
                 SupplierOwnerLine(name: company.owner, onOpen: company.ownerCode.isEmpty ? nil : onOpenOwner)
+                if let p = owner, p.relation == .none || p.relation == .requestSent { SupplierFriendButton(player: p) }
             }
             VStack(spacing: Theme.Space.xxs) {
                 if !company.size.isEmpty { SupplierFact(label: "Size", value: company.staff > 0 ? "\(company.size), \(company.staff) staff" : company.size) }
@@ -150,6 +162,7 @@ struct SupplierCompanyCard: View {
             }
         }
         .accessibilityElement(children: .contain)
+        .task(id: company.ownerCode) { if let online { await owners.load(code: company.ownerCode, online: online) } }
     }
 
     static func age(_ weeks: Int) -> String { weeks < 104 ? "\(weeks) weeks" : "\(weeks / 52) years" }
@@ -214,5 +227,46 @@ struct SupplierFact: View {
             Text(value.tidyText).textStyle(.body, tint: tint, numeric: true).multilineTextAlignment(.trailing).lineLimit(2)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+// Sends a friend request to the player who runs a supplier, through the same request the friends screen and profiles use.
+struct SupplierFriendButton: View {
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @Environment(\.outsidePalette) private var P
+    var player: PlayerProfile
+    @State private var busy = false
+    @State private var message = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+            if player.relation == .requestSent {
+                Text("Friend request sent").textStyle(.caption, tint: P.inkSoft)
+            } else {
+                Button(busy ? "Sending" : "Add friend") { Task { await send() } }
+                    .buttonStyle(SecondaryButtonStyle(size: .compact))
+                    .disabled(busy)
+                    .accessibilityIdentifier("supplier-add-friend")
+            }
+            if !message.isEmpty { Text(message).textStyle(.caption, tint: P.caution) }
+        }
+    }
+
+    private func send() async {
+        guard let online else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            try await online.service.sendFriendRequest(to: player.id)
+            Haptics.success()
+        } catch OnlineError.requestPending {
+            // already asked; show it as sent
+        } catch {
+            message = (error as? LocalizedError)?.errorDescription ?? "Could not send the request. Try again."
+            return
+        }
+        var sent: PlayerProfile = player
+        sent.relation = .requestSent
+        SupplierOwners.shared.update(sent)
     }
 }

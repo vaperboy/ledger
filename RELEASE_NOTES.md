@@ -194,5 +194,10 @@
 - Your artifacts and cards now live in Profile under Collection; tap one to see it. The Store no longer has a second entry
 - When an admin sends you gold, items or boxes, a popup shows what you got
 
+- Market: competing players show their real profile picture and chosen backdrop
+- Suppliers: send a friend request to a player-run supplier from its card; search suppliers by name, company or product
+- Suppliers: the owner's chosen backdrop shows as a banner on their company card
+- Company card share image now includes its banner
+
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

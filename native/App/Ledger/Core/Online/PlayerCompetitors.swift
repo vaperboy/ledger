@@ -7,6 +7,8 @@ struct PlayerCompetitor: Codable, Hashable, Identifiable, Sendable {
         var code: String
         var displayName: String
         var avatarColour: Int
+        /// The owner's shared look text (avatar, backdrop); older cached lists and servers leave it out.
+        var avatarLook: String? = nil
     }
 
     var id: String

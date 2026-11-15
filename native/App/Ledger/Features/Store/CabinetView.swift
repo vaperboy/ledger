@@ -259,6 +259,29 @@ struct BackdropFill: View {
     }
 }
 
+/// The same backdrop for a picture that is rendered to an image (share cards): no live size reader and no video layer, which ImageRenderer
+/// cannot draw and which left only the dark gradient behind the card.
+struct BackdropStill: View {
+    var reward: SeasonReward
+    var scrim: Double = 0.12
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(hex: EmblemCatalog.mix(LookKit.tint(reward), 0x000000, 0.1)), Color(hex: LookKit.deep(reward))], startPoint: .top, endPoint: .bottom)
+            Color.clear.overlay { picture }.clipped()
+            LinearGradient(colors: [Color.black.opacity(scrim), Color.black.opacity(scrim * 0.6)], startPoint: .top, endPoint: .bottom)
+        }
+    }
+
+    @ViewBuilder private var picture: some View {
+        #if canImport(UIKit)
+        if let ui = ArtLibrary.catalogueImage(.backdrop, reward.id) {
+            Image(uiImage: ui).resizable().scaledToFill()
+        }
+        #endif
+    }
+}
+
 struct LookBackdrop: View {
     var look: [String: String]
     private let session = StoreSession.shared
@@ -405,6 +428,8 @@ struct CompanyCardView: View {
     var backdrop: SeasonReward? = nil
     /// The trade whose picture stands in for a logo that was never chosen, as on the company's other rows.
     var tradeID: String = ""
+    /// Draw for an exported image: a static backdrop instead of the live one.
+    var still: Bool = false
     var onLogo: (() -> Void)? = nil
     var onName: (() -> Void)? = nil
     var onBanner: (() -> Void)? = nil
@@ -433,7 +458,7 @@ struct CompanyCardView: View {
         .background {
             ZStack {
                 if let def { CardFace(def: def) } else { shape.fill(Theme.inset) }
-                if let backdrop { BackdropFill(reward: backdrop, scrim: 0.12) }
+                if let backdrop { if still { BackdropStill(reward: backdrop, scrim: 0.12) } else { BackdropFill(reward: backdrop, scrim: 0.12) } }
                 if backdrop != nil || def != nil {
                     LinearGradient(stops: [.init(color: Color.black.opacity(0), location: 0.35), .init(color: Color.black.opacity(0.7), location: 1)], startPoint: .top, endPoint: .bottom)
                 }
