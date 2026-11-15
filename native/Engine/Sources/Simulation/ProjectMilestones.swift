@@ -138,6 +138,7 @@ public extension GameEngine {
                                overdueWeeks: planned.map { max(0, now - $0) } ?? 0)
     }
 
+    // Budget never reads below spend: materials prices lift the real weekly cost above the plan.
     private func developmentTimeline(_ co: Company, _ p: ProjectBoard.DevelopmentRow, spent: Double, overrun: Double, buildWeeks: Int, now: Int) -> ProjectTimeline {
         let zoning = p.stage == "zoning", building = p.stage == "build"
         let zoningEnd = now + p.weeksLeft
@@ -161,6 +162,6 @@ public extension GameEngine {
         return ProjectTimeline(id: "d\(co.id)-\(p.id)", companyID: co.id, companyName: co.name, kind: .development, title: p.name, subtitle: "\(p.units) units",
                                startWeek: nil, dueWeek: readyWeek, stages: stages, progress: progress, value: p.unitPrice * Double(p.units) * p.priceMultiplier,
                                costSoFar: p.land + spent,
-                               costBudget: p.land + p.build + overrun, receivedSoFar: p.revenue > 0 ? p.revenue : nil, blocking: blocking, ifLate: late, atStake: p.loanBalance > 0 ? p.loanBalance : p.workInProgress, atStakeLabel: p.loanBalance > 0 ? "Construction loan outstanding" : "Tied up in land and building", delayed: p.delayWeeks > 0)
+                               costBudget: p.land + max(p.build + overrun, spent), receivedSoFar: p.revenue > 0 ? p.revenue : nil, blocking: blocking, ifLate: late, atStake: p.loanBalance > 0 ? p.loanBalance : p.workInProgress, atStakeLabel: p.loanBalance > 0 ? "Construction loan outstanding" : "Tied up in land and building", delayed: p.delayWeeks > 0)
     }
 }
