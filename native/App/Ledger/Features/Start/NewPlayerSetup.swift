@@ -23,6 +23,7 @@ struct NewPlayerSetup: View {
     @State private var loading = false
     @State private var picked: StarterTrade?
     @State private var startCash: Double?
+    @State private var startLoan: Double = 0
     @State private var countryQuery = ""
     @State private var countryPage = 0
     @State private var tradePage = 0
@@ -214,7 +215,10 @@ struct NewPlayerSetup: View {
                     PopupRow(label: "Start-up cost", value: cur.tidyShort(cost))
                 }
                 if let cash = startCash, let cur = currency {
-                    Text("You start with \(cur.tidyShort(cash)).").textStyle(.caption)
+                    // The start-up cost is more than the savings, so say where the rest comes from.
+                    Text(startLoan > 0 ? "The bank lends \(cur.tidyShort(startLoan)) towards it, and you keep \(cur.tidyShort(cash)) to run the company."
+                                       : "You keep \(cur.tidyShort(cash)) to run the company.")
+                        .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
                 }
                 Button("Open \(t.name)") { Haptics.tap(); open(t) }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
@@ -223,8 +227,9 @@ struct NewPlayerSetup: View {
                     .task(id: t.id) {
                         let code: String = countryCode
                         let id: String = t.id
-                        let cash: Double? = await Task.detached { GameEngine.startingCash(countryCode: code, tradeID: id) }.value
-                        startCash = cash
+                        let terms: (cash: Double, loan: Double)? = await Task.detached { GameEngine.startingTerms(countryCode: code, tradeID: id) }.value
+                        startLoan = terms?.loan ?? 0
+                        startCash = terms?.cash
                     }
             }
         }
@@ -249,6 +254,7 @@ struct NewPlayerSetup: View {
                 .textStyle(.figure)
                 .padding(.vertical, Theme.Space.s)
                 .overlay(alignment: .bottom) { Hairline() }
+            Text("Tap the name to change it.").textStyle(.caption, tint: Theme.inkFaint)
             Button(asksChannel ? "Next" : "Start") { Haptics.tap(); field = nil; if asksChannel { step = .options } else { start() } }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .accessibilityIdentifier("setup-next")

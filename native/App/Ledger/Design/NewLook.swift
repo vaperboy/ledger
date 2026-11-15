@@ -223,6 +223,9 @@ struct RedBubble: View {
             Text(text)
                 .font(.system(size: big ? 11.5 : 10, weight: .semibold))
                 .foregroundStyle(Color.white)
+                // a tight tab row must not wrap "9+" onto two lines
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, 5)
                 .frame(minWidth: h, minHeight: h)
                 .background(Capsule().fill(Theme.alert))
@@ -395,7 +398,9 @@ struct AppScreen<Trailing: View>: ViewModifier {
                             if pageFill {
                                 LinearGradient(colors: [Color.black.opacity(0.2), Color.clear], startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: [.top, .horizontal])
                             } else if palette == .game {
-                                LinearGradient(colors: [Theme.page.opacity(0.6), Theme.page.opacity(0.25)], startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: [.top, .horizontal])
+                                // frosted, so rows scrolled up under the title blur away instead of showing through it
+                                Rectangle().fill(.ultraThinMaterial).ignoresSafeArea(edges: [.top, .horizontal])
+                                LinearGradient(colors: [Theme.page.opacity(0.6), Theme.page.opacity(0.35)], startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: [.top, .horizontal])
                             } else {
                                 (palette == OutsidePalette.bank ? FinanceColor.forest : palette.ground).ignoresSafeArea(edges: [.top, .horizontal])
                             }

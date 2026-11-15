@@ -61,10 +61,10 @@ struct SettingsView: View {
 
     private var alertsGroup: some View {
         group("Alerts", footer: "Push alerts arrive only on builds signed for notifications.") {
-            toggleRow(Glyph.phone, "Reminders", isOn: $reminders)
+            toggleRow(Glyph.clock, "Reminders", isOn: $reminders)
             ForEach(PushCategory.allCases) { (c: PushCategory) in
                 rule
-                toggleRow(Glyph.phone, c.title, detail: c.detail, isOn: pushBinding(c))
+                toggleRow(c.glyph, c.title, detail: c.detail, isOn: pushBinding(c))
             }
         }
     }

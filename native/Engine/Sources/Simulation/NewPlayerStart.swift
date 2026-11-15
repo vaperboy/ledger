@@ -52,4 +52,11 @@ public extension GameEngine {
         guard let e = try? GameEngine.newGame(countryCode: countryCode, playerName: "Preview", seed: 1, story: .fresh, tradeID: tradeID) else { return nil }
         return e.state.rest["start"]?["cash"].double
     }
+
+    /// What a new player starts a trade with: the money in hand after opening, and the bank loan that covered the rest.
+    static func startingTerms(countryCode: String, tradeID: String) -> (cash: Double, loan: Double)? {
+        guard let e = try? GameEngine.newGame(countryCode: countryCode, playerName: "Preview", seed: 1, story: .fresh, tradeID: tradeID),
+              let cash = e.state.rest["start"]?["cash"].double else { return nil }
+        return (cash, e.state.rest["start"]?["loan"].double ?? 0)
+    }
 }

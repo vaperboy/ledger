@@ -139,7 +139,7 @@ struct DailyReportPopup: View {
         VStack(alignment: .leading, spacing: 10) {
             headlineFigures
             DayCloseView(profit: digest.profit, daysDone: store.engine?.state.day ?? 0, instant: instant, format: { (v: Double) -> String in store.short(v) },
-                         newInboxTitle: digest.newInboxTitle, bestDay: digest.bestDayOfWeek, briefing: lines.first?.text)
+                         newInboxTitle: digest.newInboxTitle, bestDay: digest.bestDayOfWeek, briefing: lines.first?.text, showsPriority: lines.isEmpty)
         }
     }
 

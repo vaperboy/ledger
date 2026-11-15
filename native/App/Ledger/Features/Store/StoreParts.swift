@@ -106,7 +106,7 @@ struct BoxOddsTable: View {
             if showRows {
                 Hairline()
                 Text("Every prize").capsLabel(Theme.inkFaint)
-                let lines: [(title: String, percent: Double)] = BoxOdds.disclosure(kind)
+                let lines: [(title: String, percent: Double)] = BoxOdds.disclosure(kind, cash: StoreSession.shared.cashText)
                 ForEach(0..<lines.count, id: \.self) { (i: Int) in
                     HStack {
                         Text(lines[i].title).textStyle(.caption)
@@ -131,7 +131,7 @@ struct BoxOddsTable: View {
         let avg: Double = BoxOdds.expectedGold(kind)
         let avgText: String = String(format: "%.1f", avg)
         let money: String = BoxOdds.moneyPercent(kind) > 0
-            ? " About \(String(format: "%.2f", BoxOdds.moneyPercent(kind)))% of boxes hold a cash prize for your game account, never more than \(BoxOdds.largestMoney(kind)) in the reference economy (scaled to your country's money). Gold can also buy game money in the Store, but a prize is never turned into gold."
+            ? " About \(String(format: "%.2f", BoxOdds.moneyPercent(kind)))% of boxes hold a cash prize for your game account, never more than \(StoreSession.shared.cashText?(BoxOdds.largestMoney(kind)) ?? "\(BoxOdds.largestMoney(kind)) in the reference economy, scaled to your country's money"). Gold can also buy game money in the Store, but a prize is never turned into gold."
             : ""
         if kind.isPaid {
             return "Gold prizes are small: the most a gold prize holds is \(StoreText.gold(BoxOdds.largestGold(kind))), and on average a box returns \(avgText) gold for a price of \(StoreText.gold(kind.price)). The value is in the cosmetics, the artifacts you can sell at auction for cash, and now and then a cash prize." + money

@@ -128,5 +128,7 @@ struct StoreApp: View {
             Text(StoreText.goldRule).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, Theme.Space.m)
+        // room under the last line so the floating free-gold button never sits on it
+        .padding(.bottom, 64)
     }
 }

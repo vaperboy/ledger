@@ -72,7 +72,9 @@ struct CompanyTeam: View {
         if let why = engine.hireBlock(companyID: company.id) {
             Text(why.tidyText).textStyle(.caption, tint: P.caution).fixedSize(horizontal: false, vertical: true)
         } else if let w = engine.workplaces(companyID: company.id), let cap = w.capacity, let free = w.free {
-            Text(free == 1 ? "1 of \(cap) places is free" : "\(free) of \(cap) places are free").textStyle(.caption).frame(maxWidth: .infinity)
+            // Places can be taken by the owner working there, so with no staff the count still needs a reason.
+            let taken: String = company.staff.isEmpty && company.managerID == nil && company.ownerHours > 0 && free < cap ? ", you work in one" : ""
+            Text((free == 1 ? "1 of \(cap) places is free" : "\(free) of \(cap) places are free") + taken).textStyle(.caption).frame(maxWidth: .infinity)
         }
     }
 

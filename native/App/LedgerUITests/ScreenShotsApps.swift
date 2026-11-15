@@ -8,9 +8,9 @@ extension ScreenShotsTests {
         lower("app-bank-lower", on: appOpen, why: "the Bank did not open")
         appPart("app-bank-statements", "bank-tab-Statements", strip: "bank-tab-")
         phoneApp("Stats", "app-stats")
-        page("app-stats-reports") { inApp("no stats-reports row") { seekID("stats-reports") } }
-        page("app-stats-money") { inApp("no stats-money row") { seekID("stats-money") } }
-        page("app-stats-annual") { inApp("no stats-annual row: no finished year in this game") { seekID("stats-annual") } }
+        page("app-stats-reports") { inApp("no stats-reports row") { tapMid("stats-reports") || seekText("Reports") } }
+        page("app-stats-money") { inApp("no stats-money row") { tapMid("stats-money") || seekText("Where the money went") } }
+        page("app-stats-annual") { inApp("no stats-annual row: no finished year in this game") { tapMid("stats-annual", drags: 6) } }
         phoneApp("Insurance", "app-insurance")
         phoneApp("Market", "app-market")
         for part in ["Invest", "Exchange"] {
@@ -29,10 +29,8 @@ extension ScreenShotsTests {
         phoneApp("Reviews", "app-reviews")
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {
-            inApp("only one board kind") {
-                let kinds: [String] = ids(prefix: "board-kind-", wait: 2)
-                guard kinds.count > 1 else { return false }
-                return tapInStrip(kinds[1], stripPrefix: "board-kind-")
+            inApp("no board-kind-tradingResult segment") {
+                tapWhere(wait: 3) { (h: Hit) -> Bool in h.id == "board-kind-tradingResult" } || tapText("Trading result", wait: 1)
             }
         }
         phoneApp("World", "app-world")

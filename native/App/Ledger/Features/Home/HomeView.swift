@@ -177,6 +177,11 @@ struct NetWorthCard: View {
 
     @ViewBuilder private func changeLine(today: Double?, week: Double?, month: Double?) -> some View {
         let first: (Double?, String) = today != nil ? (today, "profit today") : (month, "in 30 days")
+        if first.0 == nil && week == nil {
+            // A new game has no history yet: one line says so instead of two.
+            Text("No change yet: play a day to see it move").textStyle(.body, tint: Theme.inkFaint).lineLimit(1).minimumScaleFactor(0.8)
+                .accessibilityIdentifier("home-today")
+        } else {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Theme.Space.s) {
                 changeText(first.0, first.1)
@@ -189,6 +194,7 @@ struct NetWorthCard: View {
             }
         }
         .accessibilityIdentifier("home-today")
+        }
     }
 
     private func balanceRow(personal: Double, total: Double, weekAgo: Double?, monthAgo: Double?) -> some View {

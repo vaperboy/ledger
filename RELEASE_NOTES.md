@@ -1,4 +1,12 @@
 # What's new
+- Hair has a natural colour: a character without a chosen colour gets black, brown, blonde or red hair to suit the face instead of grey, and other players and rivals no longer get grey, white or teal hair by default
+- Trophies named after a million (net worth, dividends, tax, portfolio) now need that many of your own money, so "First million" no longer says "passed £70,000"
+- Clearer text: the trade step says how much the bank lends towards the start-up cost, Home shows one "No change yet" line on a new game, the morning briefing no longer repeats its first line, Group value says "No change" without "+£0", team places say when you fill one yourself, roles you already have read "filled" instead of a tick, and cash prizes in box odds are shown in your own money
+- Rankings no longer say "No other players are on this board yet" above a full board
+- Inbox rows no longer repeat the company name twice, player news reads "A clinic in Pune, run by Arjun, acquired ..." instead of "Arjun's a clinic", and unexplained bank lines read "Takings and other money in" instead of "Other"
+- Screen titles are frosted, so rows scrolled up under a title no longer show through it; a "9+" badge stays on one line; the Store's last lines clear the free gold button
+- Settings alerts each have their own icon, the How busy chart draws what the company can serve as a dashed line, the Save slots page links to your saved careers, the Peak logo shows on dark backgrounds, a stray mark beside one face is gone, and the outfit lock note names the career goal instead of its code
+- Missions that count game days say "game days"
 - Cleaner Store: section titles instead of banners that looked like buttons, sharp picture tiles that show what is inside with what is left and the price along the bottom, the dearest bundle and plan biggest with the rest side by side, every box and pack shown as its own chest picture (without the grey patch under it), the rules behind the info button, and gift codes show what you got in the reward popup
 - Decisions are back: a small question comes every couple of days, and one you put off with Later no longer holds the next one back
 - Missions no longer show how long they take

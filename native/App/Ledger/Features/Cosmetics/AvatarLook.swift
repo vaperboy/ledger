@@ -45,10 +45,26 @@ struct AvatarLook: Equatable, Hashable, Sendable {
         let faces: [FaceDef] = AvatarParts.faces.filter { (f: FaceDef) -> Bool in AvatarParts.isFree(f.itemID) }
         let hairs: [HairStyleDef] = AvatarParts.hairStyles.filter { (x: HairStyleDef) -> Bool in AvatarParts.isFree(x.itemID) }
         let outfits: [OutfitDef] = AvatarParts.outfits.filter { (o: OutfitDef) -> Bool in AvatarParts.isFree(o.itemID) }
-        return AvatarLook(face: faces.isEmpty ? AvatarParts.firstFace : faces[h % faces.count].id,
+        var look: AvatarLook = AvatarLook(face: faces.isEmpty ? AvatarParts.firstFace : faces[h % faces.count].id,
                           hair: hairs.isEmpty ? "short" : hairs[(h / 11) % hairs.count].id,
-                          hairColour: (h / 101) % AvatarParts.hairColours.count,
+                          hairColour: 0,
                           outfit: outfits.isEmpty ? AvatarParts.defaultOutfit : outfits[(h / 1009) % outfits.count].id)
+        look.hairColour = AvatarParts.naturalHairColour(face: look.face, seed: h / 101)
+        return look
+    }
+
+    /// Changes the face; hair still on the natural colour of the old face follows the new face, a colour the player picked stays.
+    mutating func setFace(_ n: Int) {
+        let natural: Bool = hairColour == AvatarParts.naturalHairColour(face: face)
+        face = n
+        if natural { hairColour = AvatarParts.naturalHairColour(face: n) }
+    }
+
+    /// The same for a skin tone change.
+    mutating func setSkin(_ tone: String) {
+        let natural: Bool = hairColour == AvatarParts.naturalHairColour(face: face)
+        skin = tone
+        if natural { hairColour = AvatarParts.naturalHairColour(face: face) }
     }
 }
 
@@ -171,6 +187,18 @@ enum AvatarParts {
     }.sorted { (a: OutfitDef, b: OutfitDef) -> Bool in order(a.rarity, b.rarity, a.title, b.title) }
 
     static let hairColours: [UInt32] = [0x1E1B1A, 0x4A3426, 0x7A4B2A, 0xD9B96C, 0xB5532C, 0x9A9A9A, 0xE8E4DC, 0x3C8C84]
+    /// Indexes of `hairColours` that read as natural: black, dark brown, brown, blonde and red. Grey, white and teal are only ever picked.
+    static let naturalHairColours: [Int] = [0, 1, 2, 3, 4]
+
+    /// Natural hair colours by skin tone, one per face of the tone, so a face that was never given a colour still has believable hair.
+    private static let toneHair: [String: [Int]] = ["fair": [2, 1, 3, 4], "light": [0, 1, 0, 2], "olive": [0, 0, 1, 0],
+                                                    "tan": [0, 1, 0, 1], "brown": [0, 0, 0, 1], "deep": [0, 0, 0, 0]]
+
+    /// The natural hair colour for a face; `seed` moves to another natural colour of the same tone (for generated players).
+    static func naturalHairColour(face n: Int, seed: Int = 0) -> Int {
+        let list: [Int] = toneHair[tone(ofFace: n)] ?? [0, 1]
+        return list[(variant(ofFace: n) + max(0, seed)) % list.count]
+    }
 
     static func face(_ n: Int) -> FaceDef? { faces.first { $0.id == n } }
     static func hair(_ key: String) -> HairStyleDef? { hairStyles.first { $0.id == key } }

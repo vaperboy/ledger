@@ -78,7 +78,7 @@ struct GroupOverviewTab: View {
         let vc = DayHistory.change(hist.companies, days: 30)
         let vt = GroupFmt.change(vc?.amount ?? 0, vc?.share, has: vc != nil, store)
         var amount: String = ""
-        if let c = vc { amount = (c.amount >= 0 ? "+" : "\u{2212}") + store.short(abs(c.amount)) }
+        if let c = vc, abs(c.amount) >= 1 { amount = (c.amount >= 0 ? "+" : "\u{2212}") + store.short(abs(c.amount)) }
         let trend: [Double] = Array(hist.companies.suffix(90))
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
             Text("Group value").textStyle(.label, tint: P.inkFaint)
@@ -86,7 +86,7 @@ struct GroupOverviewTab: View {
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityLabel("Group value " + store.short(value))
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                Text(vc == nil ? vt.text : vt.text + "  " + amount).textStyle(.caption, tint: vt.tint, numeric: true).lineLimit(1)
+                Text(amount.isEmpty ? vt.text : vt.text + "  " + amount).textStyle(.caption, tint: vt.tint, numeric: true).lineLimit(1)
                 Text("in 30 days").textStyle(.caption, tint: P.inkFaint).lineLimit(1)
                 Spacer(minLength: 0)
             }

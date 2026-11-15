@@ -18,6 +18,18 @@ enum PushCategory: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The row icon in Settings, so each alert reads apart from the others.
+    var glyph: String {
+        switch self {
+        case .auction: return Glyph.auctionGavel
+        case .supplier: return Glyph.suppliers
+        case .gift: return Glyph.people
+        case .race: return Glyph.rankPodium
+        case .daily: return Glyph.calendar
+        case .board: return Glyph.ballotBox
+        }
+    }
+
     var detail: String {
         switch self {
         case .auction: return "When you are outbid or win"

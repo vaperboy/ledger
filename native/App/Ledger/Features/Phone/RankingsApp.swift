@@ -48,9 +48,10 @@ struct RankingsBoards: View {
         let view: LeaderboardView = Leaderboards.view(k, me: me, others: others)
         return ScrollScreen(spacing: Theme.Space.m, top: Theme.Space.s) {
             hero(view, cur, k)
-            if loaded, realCount == 0 {
-                EmptyState(glyph: Glyph.cloud, title: online.offline ? "You are offline, so other players could not be loaded." : "No other players are on this board yet.",
-                           actionTitle: online.offline ? "Try again" : nil, action: online.offline ? { Task { await load(me, e) } } : nil, centered: false)
+            // The board is always filled out with rival traders, so only being offline is worth a note.
+            if loaded, realCount == 0, online.offline {
+                EmptyState(glyph: Glyph.cloud, title: "You are offline, so other players could not be loaded.",
+                           actionTitle: "Try again", action: { Task { await load(me, e) } }, centered: false)
             }
             if loaded {
                 let top: Double = max(1, view.top.map { (x: LeaderboardEntry) -> Double in x.value }.max() ?? 1)

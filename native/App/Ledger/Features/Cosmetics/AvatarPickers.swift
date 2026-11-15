@@ -90,8 +90,8 @@ struct AvatarFacePicker: View {
                         let f: FaceDef = row.item
                         AvatarPickTile(title: f.title, selected: look.face == f.id, locked: !row.owned, note: row.owned ? "" : AvatarOwnership.how(f.itemID), identifier: "avatar-face-\(f.id)", action: {
                             Haptics.choose()
-                            onPick(pick(f.title, f.itemID, row.owned) { (l: inout AvatarLook) in l.face = f.id })
-                        }) { AvatarHead(look: AvatarLook(face: f.id, hair: look.hair, hairColour: look.hairColour, outfit: look.outfit), size: 56) }
+                            onPick(pick(f.title, f.itemID, row.owned) { (l: inout AvatarLook) in l.setFace(f.id) })
+                        }) { AvatarHead(look: { var l: AvatarLook = look; l.setFace(f.id); return l }(), size: 56) }
                     }
                 }
             }
@@ -106,7 +106,7 @@ struct AvatarFacePicker: View {
                 let on: Bool = look.skin == t.id
                 Button {
                     Haptics.choose()
-                    onPick(pick(t.title, t.itemID, row.owned) { (l: inout AvatarLook) in l.skin = t.id })
+                    onPick(pick(t.title, t.itemID, row.owned) { (l: inout AvatarLook) in l.setSkin(t.id) })
                 } label: {
                     Circle().fill(Color(hex: t.colour)).frame(width: 32, height: 32)
                         .padding(4)

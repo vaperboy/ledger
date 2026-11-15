@@ -30,6 +30,8 @@ struct CompanyPerformance: View {
                 ChartFrame(title: "Customers wanting against what it can serve", period: "last \(weeks.count) weeks", height: 84) {
                     DemandCapacityChart(weeks: weeks)
                 }
+                Text("Bars are customers wanting; the dashed line is what it can serve.").textStyle(.caption, tint: P.inkFaint)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
