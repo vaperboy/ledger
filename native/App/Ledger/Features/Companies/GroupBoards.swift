@@ -66,8 +66,6 @@ struct BoardDecisions: View {
                 Text("To decide").textStyle(.label, tint: Theme.inkFaint)
                 Text(n == 0 ? "Nothing waits" : "\(n) \(n == 1 ? "point" : "points")").textStyle(.display, tint: n == 0 ? Theme.inkSoft : nil)
                     .lineLimit(1).minimumScaleFactor(0.6)
-                Text(n == 0 ? "The board raises a point when the numbers or the people running it call for one." : "Call a board meeting to put them to a vote.")
-                    .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
             ForEach(emergencies) { (m: ManagerModel.BoardMeeting) in emergency(m, key: keyOf(m)) }
@@ -84,7 +82,7 @@ struct BoardDecisions: View {
         if !points.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 Text("Call a board meeting").textStyle(.label, tint: Theme.inkFaint)
-                Text("\(points.count) \(points.count == 1 ? "question" : "questions") go to the owners one at a time. Shares decide, and the winner is carried out at once. A large holder who stays away can hold a point up.")
+                Text("\(points.count) \(points.count == 1 ? "question" : "questions"), voted by shares.")
                     .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
                 Button("Call the meeting") { Haptics.tap(); meetingOpen = true }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
@@ -105,7 +103,6 @@ struct BoardDecisions: View {
                 Text(d.title.tidyMoney).textStyle(.headline).fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
                     if !d.advisor.isEmpty { Text(d.advisor).textStyle(.caption, tint: Theme.inkFaint).lineLimit(1) }
-                    if !d.reason.isEmpty { Text(d.reason.tidyMoney).textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 }
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                     detailLine("If it passes", d.effect.tidyMoney)

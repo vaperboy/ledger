@@ -205,6 +205,8 @@
 - Upkeep is gone: equipment and buildings wear at one normal rate, and the old Upkeep row in Manage is now just Stock (lean, balanced or generous)
 - Friend and leaderboard rows show each player's picture framed by their chosen backdrop
 - Text stays readable on screens with a backdrop: backdrops are darker behind content.
+- Group: Overview and Management are one Overview, with who runs a company and its people listed once; the Goals card is gone from Group
+- Boardroom shows who sits at the table, the open seats and who could be invited, in far less text; with several owners the biggest shareholder is the chair, runs the company and breaks a tie, while everyone is paid by share and votes by shares
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes
