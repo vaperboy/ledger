@@ -290,6 +290,8 @@ final class ScreenShotsTests: FeatureTourCase {
     func openCompanyRow(_ n: Int) -> Bool {
         clearPopups()
         if !goTab("Home") { _ = tapBack(); _ = goTab("Home") }
+        // A day report can come up as Home opens.
+        if !has("home-companies-box", wait: 3) { clearPopups(); _ = goTab("Home") }
         guard has("home-companies-box", wait: 6) else {
             remark("company-home-\(n)", "no company list: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
             return false
