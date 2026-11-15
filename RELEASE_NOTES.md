@@ -204,6 +204,7 @@
 - A service or product that loses money now says why (what each sale costs against what it brings), and "Stop selling this" takes it off sale
 - Upkeep is gone: equipment and buildings wear at one normal rate, and the old Upkeep row in Manage is now just Stock (lean, balanced or generous)
 - Friend and leaderboard rows show each player's picture framed by their chosen backdrop
+- Text stays readable on screens with a backdrop: backdrops are darker behind content.
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

@@ -47,12 +47,12 @@ struct ScreenBackdropFill: View {
                 LinearGradient(colors: [Color(hex: LookKit.tint(reward)), Color(hex: LookKit.deep(reward))], startPoint: .top, endPoint: .bottom)
                     .opacity(0.5)
                 picture(w, h)
-                LinearGradient(stops: [.init(color: Color.black.opacity(0.5), location: 0), .init(color: Color.black.opacity(0.35), location: 0.4),
-                                       .init(color: Theme.page.opacity(0.9), location: 1)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(stops: [.init(color: Color.black.opacity(0.68), location: 0), .init(color: Color.black.opacity(0.62), location: 0.5),
+                                       .init(color: Theme.page.opacity(0.92), location: 1)], startPoint: .top, endPoint: .bottom)
             }
             .frame(width: w, height: h)
             .clipped()
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.4), .init(color: .clear, location: 1)],
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.6), .init(color: .clear, location: 1)],
                                  startPoint: .top, endPoint: .bottom))
             .offset(y: -top)
             .frame(width: w, height: g.size.height, alignment: .top)

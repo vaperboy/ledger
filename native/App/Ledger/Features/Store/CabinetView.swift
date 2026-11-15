@@ -304,7 +304,7 @@ struct HeaderBackdropFill: View {
     var reward: SeasonReward
 
     var body: some View {
-        BackdropFill(reward: reward, scrim: 0.35)
+        BackdropFill(reward: reward, scrim: 0.55)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
         .allowsHitTesting(false)
