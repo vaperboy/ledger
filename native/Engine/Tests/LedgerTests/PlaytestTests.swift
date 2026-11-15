@@ -45,15 +45,9 @@ final class PlaytestTests: XCTestCase {
             var e = try fresh(c)
             let start = liquid(e)
             var bankrupt: Int? = nil
-            for dayN in 0..<364 {
+            for _ in 0..<364 {
                 e.nextDay()
-                if c == "IE", dayN >= 70, dayN <= 175, dayN % 3 == 0, let co = e.state.companies.first {
-                    print("DIAG DAY IE d\(dayN) \(co.status.rawValue) cash=\(Int(co.cash)) own=\(Int(e.state.cash)) staff=\(co.staff.count) bills=\(Int(CompanyFigures.billsOwed(co))) rev=\(Int(co.lastWeekRevenue)) msgs=\(e.state.inbox.filter { $0.week >= (dayN / 7) }.map { "\($0.week):\($0.title.prefix(30)):\($0.status)" }.suffix(4))")
-                }
-                if bankrupt == nil, isBroke(e) {
-                    bankrupt = e.state.week
-                    if e.state.week < 30 { print("DIAG BROKE \(c) w\(e.state.week) over=\(e.state.isGameOver) cash=\(Int(e.state.cash)) cos=\(e.state.companies.map { "\($0.type) \($0.status.rawValue) cash=\(Int($0.cash)) staff=\($0.staff.count) rev=\(Int($0.lastWeekRevenue)) wagesOwed=\(Int($0.payables["wages"] ?? 0))" })") }
-                }
+                if bankrupt == nil, isBroke(e) { bankrupt = e.state.week }
             }
             let end = liquid(e)
             rows.append("\(c) bankrupt=\(bankrupt.map(String.init) ?? "-") change=\(Int(end - start))")
