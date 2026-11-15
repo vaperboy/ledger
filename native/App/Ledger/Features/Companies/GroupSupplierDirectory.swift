@@ -10,6 +10,7 @@ struct GroupSupplierDirectory: View {
     @EnvironmentObject var store: GameStore
     @ObservedObject private var market: SupplyMarketStore = SupplyMarketStore.shared
     var embedded: Bool = false
+    @State private var query: String = ""
 
     fileprivate struct Entry: Identifiable {
         var companyID: Int
@@ -39,8 +40,28 @@ struct GroupSupplierDirectory: View {
         }
     }
 
-    @ViewBuilder private func list(_ groups: [DirectoryGroup], _ e: GameEngine) -> some View {
-        if groups.isEmpty {
+    // Keeps the entries whose product, supplier, company or owner contains every word searched for.
+    private func filtered(_ groups: [DirectoryGroup]) -> [DirectoryGroup] {
+        let words: [String] = query.lowercased().split(separator: " ").map { (w: Substring) -> String in String(w) }
+        if words.isEmpty { return groups }
+        return groups.compactMap { (g: DirectoryGroup) -> DirectoryGroup? in
+            let kept: [Entry] = g.entries.filter { (en: Entry) -> Bool in
+                let f: SupplierFacts = en.facts
+                let text: String = [f.what, f.kind, f.supplier, f.ownerName, f.company?.trade ?? "", f.company?.city ?? ""].joined(separator: " ").lowercased()
+                return words.allSatisfy { (w: String) -> Bool in text.contains(w) }
+            }
+            return kept.isEmpty ? nil : DirectoryGroup(name: g.name, entries: kept)
+        }
+    }
+
+    @ViewBuilder private func list(_ all: [DirectoryGroup], _ e: GameEngine) -> some View {
+        let groups: [DirectoryGroup] = filtered(all)
+        if !all.isEmpty {
+            AcctSearchField(text: $query, prompt: "Search name, company or product", identifier: "group-supply-search")
+        }
+        if !all.isEmpty && groups.isEmpty {
+            Text("No supplier matches that search.").textStyle(.caption, tint: Theme.inkSoft)
+        } else if groups.isEmpty {
             EmptyState(glyph: Glyph.suppliers, title: "Nothing bought from suppliers yet",
                        message: "What your open companies buy shows here, grouped like each company's own supplier list.")
         } else {

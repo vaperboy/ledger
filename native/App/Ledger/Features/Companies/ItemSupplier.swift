@@ -87,6 +87,7 @@ struct SupplierPopup: View {
     @State private var confirming: SupplierChoice?
     @State private var opened: String?
     @State private var ending: Bool = false
+    @State private var query: String = ""
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID), let sheet = makeSheet(e, co) {
@@ -197,7 +198,8 @@ struct SupplierPopup: View {
 
     private func content(_ sheet: SupplierSheet, _ co: Company) -> some View {
         let now: SupplierChoice? = sheet.choices.first { (c: SupplierChoice) -> Bool in c.current }
-        let others: [SupplierChoice] = sheet.choices.filter { (c: SupplierChoice) -> Bool in !c.current }
+        let all: [SupplierChoice] = sheet.choices.filter { (c: SupplierChoice) -> Bool in !c.current }
+        let others: [SupplierChoice] = all.filter { (c: SupplierChoice) -> Bool in Self.matches(c, sheet, query) }
         let usable: [SupplierChoice] = ranked(others.filter { (c: SupplierChoice) -> Bool in c.blocked == nil })
         let unavailable: [SupplierChoice] = others.filter { (c: SupplierChoice) -> Bool in c.blocked != nil }
         let fine: SupplierChoice? = usable.first(where: { (c: SupplierChoice) -> Bool in c.fit == .fine })
@@ -221,6 +223,10 @@ struct SupplierPopup: View {
             } else {
                 Text("No supplier chosen yet.").popupText(.risk)
             }
+            if all.count > 1 {
+                AcctSearchField(text: $query, prompt: "Search name, company or product", identifier: "supply-search")
+            }
+            if others.isEmpty && !all.isEmpty { Text("No supplier matches that search.").popupText(.caption) }
             if !usable.isEmpty {
                 heading("Other suppliers")
                 if usable.count > 1 {
@@ -246,6 +252,14 @@ struct SupplierPopup: View {
         .popupFooter { footer(now, suggested, choosable: now != nil || !usable.isEmpty) }
         .accessibilityIdentifier("item-supplier-chooser")
         .task { market.sync(store) }
+    }
+
+    // Matches the supplier's company, owner, trade or city, or the product being supplied.
+    private static func matches(_ c: SupplierChoice, _ sheet: SupplierSheet, _ query: String) -> Bool {
+        let words: [String] = query.lowercased().split(separator: " ").map { (w: Substring) -> String in String(w) }
+        if words.isEmpty { return true }
+        let text: String = [c.company.name, c.company.owner, c.company.trade, c.company.city, sheet.lineTitle].joined(separator: " ").lowercased()
+        return words.allSatisfy { (w: String) -> Bool in text.contains(w) }
     }
 
     private func heading(_ text: String) -> some View {

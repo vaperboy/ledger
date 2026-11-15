@@ -80,7 +80,7 @@ struct CompanyCustomiseView: View {
     }
 
     private func previewView(_ e: GameEngine, _ co: Company) -> some View {
-        CompanyCardView(name: co.name, def: nil, logoID: e.companyLogoID(companyID: co.id), backdrop: LookKit.companyBackdrop(e, co.id), tradeID: co.type)
+        CompanyCardView(name: co.name, def: nil, logoID: e.companyLogoID(companyID: co.id), backdrop: LookKit.companyBackdrop(e, co.id), tradeID: co.type, still: true)
     }
 
     /// The preview you tap: the logo, the name and the banner each open their own tab.
