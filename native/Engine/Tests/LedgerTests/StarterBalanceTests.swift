@@ -18,12 +18,10 @@ final class StarterBalanceTests: XCTestCase {
 
     static let checkWeeks = [0, 5, 12, 26]
 
-    /// Plays one fresh start on defaults with a price set on day one, answering each open question with its first option.
+    /// Plays one fresh start on defaults, answering each open question with its first option.
     static func play(_ code: String, _ trade: String) throws -> Row {
         var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 7, story: .fresh, tradeID: trade, companyName: "Test Co")
         var r = Row(trade: trade)
-        // The first-run guide has every player set a price on day one, so no starter is held back as an untended shop.
-        e.update { s, _, _ in if let i = s.companies.indices.first { s.companies[i].set("chose", 1) } }
         let start = e.state.rest["start"] ?? .null
         r.own = start["own"].double; r.grant = start["grant"].double; r.loan = start["loan"].double
         if let co = e.state.companies.first { r.kit = CompanyFigures.equipmentBookValue(co); r.staff = co.staff.count }
