@@ -1,4 +1,5 @@
 # What's new
+- Staff portraits show each person in their own clothes again, centred, with no work uniform drawn on top.
 - Cleaner Store: section titles instead of banners that looked like buttons, sharp picture tiles that show what is inside with what is left and the price along the bottom, the dearest bundle and plan biggest with the rest side by side, every box and pack shown as its own chest picture (without the grey patch under it), the rules behind the info button, and gift codes show what you got in the reward popup
 - Decisions are back: a small question comes every couple of days, and one you put off with Later no longer holds the next one back
 - Missions no longer show how long they take

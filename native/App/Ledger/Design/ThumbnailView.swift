@@ -72,31 +72,10 @@ struct ThumbnailView: View {
 
     private var facePicture: CGImage? { kind == .person ? FaceSheet.image(face) : nil }
 
-    /// Uniform id in a face text such as "w12.uchef"; empty when the person wears their own clothes.
-    private var uniformID: String {
-        guard let face else { return "" }
-        for part in face.split(separator: ".").dropFirst() where part.hasPrefix("u") && part.count > 1 { return String(part.dropFirst()) }
-        return ""
-    }
-
-    /// The trade's work clothes over the portrait; nothing until the art file exists. The layer is 1.5 portraits wide with the neck centre
-    /// at (0.5, 2/3) of it, and that point is put on this face's collar line so the collar sits on the neck and never over the chin.
-    @ViewBuilder private var uniformLayer: some View {
-        #if canImport(UIKit)
-        if !uniformID.isEmpty, let ui = ArtLibrary.droppedImage("uniform." + uniformID) {
-            let fit: CGPoint = UniformFit.anchor(face)
-            let side: CGFloat = size * 1.5
-            Image(uiImage: ui).resizable().interpolation(.high).frame(width: side, height: side)
-                .position(x: fit.x * size, y: fit.y * size - side * (2.0 / 3.0) + side / 2)
-                .frame(width: size, height: size).clipped().allowsHitTesting(false)
-        }
-        #endif
-    }
-
     @ViewBuilder private var slot: some View {
         if let cg = facePicture {
             let image = Image(decorative: cg, scale: 1).resizable().interpolation(.high).aspectRatio(1, contentMode: .fill).frame(width: size, height: size).clipped()
-            image.overlay(uniformLayer).clipShape(Circle()).overlay(Circle().strokeBorder(Theme.borderStrong, lineWidth: 1))
+            image.clipShape(Circle()).overlay(Circle().strokeBorder(Theme.borderStrong, lineWidth: 1))
         } else {
             artSlot
         }
@@ -168,23 +147,5 @@ struct ThumbnailView: View {
         } else {
             GlyphView(glyph: glyph ?? kind.fallbackGlyph, size: size * 0.5, weight: 1.5, tint: tint)
         }
-    }
-}
-
-/// Where each portrait's collar line is: the neck centre as a fraction of the square portrait crop, measured per face cell.
-enum UniformFit {
-    private static let table: [String: CGPoint] = {
-        let path: String = (Bundle.main.resourcePath ?? "") + "/Content/uniform-fit.json"
-        guard let data = FileManager.default.contents(atPath: path),
-              let raw = try? JSONSerialization.jsonObject(with: data) as? [String: [Double]] else { return [:] }
-        var out: [String: CGPoint] = [:]
-        for (key, v) in raw where v.count == 2 { out[key] = CGPoint(x: v[0], y: v[1]) }
-        return out
-    }()
-
-    /// The collar point for a face text such as "w12.uchef"; a typical portrait's when the cell is not measured.
-    static func anchor(_ face: String?) -> CGPoint {
-        guard let key = FaceKey(face) else { return CGPoint(x: 0.5, y: 0.73) }
-        return table[key.string] ?? CGPoint(x: 0.5, y: 0.73)
     }
 }
