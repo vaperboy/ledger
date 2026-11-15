@@ -32,17 +32,17 @@ final class StarterBalanceTests: XCTestCase {
                 for m in e.openDecisions where !m.options.isEmpty {
                     var k = 0
                     e.update { s, d, fc in k = EventEngine.passiveOption(of: m, s, data: d, context: fc) }
-                    print("DIAGANS \(code) \(trade) w\(w) \(m.title) opt=\(k) fx=\(m.options[k]["fx"])")
+                    if code == "NO" && ["cafe", "bakery"].contains(trade) { print("DIAG ANS \(trade) w\(w) \(m.title.prefix(40)) opt=\(k) fx=\(m.options[k]["fx"].object.keys.sorted()) cash=\(m.options[k]["fx"]["cash"].double)") }
                     _ = e.answer(messageID: m.id, option: k)
                 }
             }
-            if [1, 2, 5].contains(w) { let n = e.netWorth; print("DIAGNW \(code) \(trade) w\(w) personal=\(Int(n.personal)) companies=\(Int(n.companies)) debt=\(Int(n.debt)) tax=\(Int(n.pendingTax)) luxury=\(Int(n.luxury))") }
+            if code == "NO" && ["cafe", "bakery"].contains(trade) && [1, 2, 3, 4, 5].contains(w) { let n = e.netWorth; print("DIAG NW \(code) \(trade) w\(w) personal=\(Int(n.personal)) companies=\(Int(n.companies)) debt=\(Int(n.debt)) tax=\(Int(n.pendingTax)) luxury=\(Int(n.luxury))") }
             if checkWeeks.contains(w) { r.nw[w] = e.netWorth.total }
             if [1, 2, 5, 12, 26].contains(w), let co = e.state.companies.first {
                 let lw = co.value("lastW")
                 let wages: Int = Int(co.staff.reduce(0) { $0 + $1.monthlyWage })
                 let parts: String = lw.object.keys.sorted().map { "\($0)=\(lw[$0].double.rounded())" }.joined(separator: " ")
-                print("STARTTRACE \(code) \(trade) w\(w) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) wages/mo=\(wages) cash=\(Int(co.cash)) rev=\(Int(co.lastWeekRevenue)) units=\(Int(co.lastWeekUnits)) size=\(co.size) chose=\(co.num("chose")) goals=\(Gates.goalsDone(e.state)) lw: \(parts)")
+                if code == "NO" && ["cafe", "bakery"].contains(trade) { print("STARTTRACE \(code) \(trade) w\(w) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) wages/mo=\(wages) cash=\(Int(co.cash)) rev=\(Int(co.lastWeekRevenue)) units=\(Int(co.lastWeekUnits)) size=\(co.size) chose=\(co.num("chose")) goals=\(Gates.goalsDone(e.state)) lw: \(parts)") }
             }
         }
         r.trophyWeeks = Trophies.entries(e.state).compactMap { $0.reachedWeek }
