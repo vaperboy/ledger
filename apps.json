@@ -18,6 +18,15 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.151",
+          "buildVersion": "151",
+          "date": "2026-11-15T12:32:20Z",
+          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v151/Ledger-unsigned.ipa",
+          "size": 186117638,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# What's new\n- All outfits redrawn so they fit every body the same\n- App icons are flat and modern: one calm colour with a thin white line symbol\n- Finished missions of any kind now also fill the season pass, on top of the pass's own missions\n- Missions no longer say Easy or Hard, and the \"Other ways to earn XP\" list is gone\n- Hair has a natural colour: a character without a chosen colour gets black, brown, blonde or red hair to suit the face instead of grey, and other players and rivals no longer get grey, white or teal hair by default\n- Trophies named after a million (net worth, dividends, tax, portfolio) now need that many of your own money, so \"First million\" no longer says \"passed \u00a370,000\"\n- Clearer text: the trade step says how much the bank lends towards the start-up cost, Home shows one \"No change yet\" line on a new game, the morning briefing no longer repeats its first line, Group value says \"No change\" without \"+\u00a30\", team places say when you fill one yourself, roles you already have read \"filled\" instead of a tick, and cash prizes in box odds are shown in your own money\n- Rankings no longer say \"No other players are on this board yet\" above a full board\n- Inbox rows no lo"
+        },
+        {
           "version": "1.0.150",
           "buildVersion": "150",
           "date": "2026-11-15T11:46:17Z",
@@ -187,22 +196,13 @@
           "size": 107738417,
           "minOSVersion": "17.0",
           "localizedDescription": "# What's new\n- Buy in-game money with gold in the Store (five packs with up to 20% bonus, plus a free pack twice a day); name plates are retired and refunded\n- Decisions: every answer has its own result, shown after you choose; which answer is best depends on your company; equal answer buttons with No always first; a few bigger stories each month with a follow-up\n- Suppliers are always player companies: plain Stock, Upkeep, Transport and Services lines, no quantities to pick, a yellow or red mark when a supplier may not or cannot deliver, your own companies first, and a company card for every supplier\n- New trades: Wholesaler, Filling station and Laundry service; Security is now a Security company\n- A Store tab on the far left with offers, bundles, boxes, cosmetics and gold; Ventures now sits right of Home\n- New price screen: one bar from cost to market, Cheap / Market / Premium, and a live estimate of sales and profit\n- Cleaner Group page, a one-step partner invite with share and price, tap other players to see their card, and name plates removed\n- Player card redesign: the backdrop fills the whole card, real name plates, tap any part (or the +) to change it, and a Character tab w"
-        },
-        {
-          "version": "1.0.131",
-          "buildVersion": "131",
-          "date": "2026-11-13T09:38:30Z",
-          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v131/Ledger-unsigned.ipa",
-          "size": 107737765,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# What's new\n- Buy in-game money with gold in the Store (five packs with up to 20% bonus, plus a free pack twice a day); name plates are retired and refunded\n- Decisions: every answer has its own result, shown after you choose; which answer is best depends on your company; equal answer buttons with No always first; a few bigger stories each month with a follow-up\n- Suppliers are always player companies: plain Stock, Upkeep, Transport and Services lines, no quantities to pick, a yellow or red mark when a supplier may not or cannot deliver, your own companies first, and a company card for every supplier\n- New trades: Wholesaler, Filling station and Laundry service; Security is now a Security company\n- A Store tab on the far left with offers, bundles, boxes, cosmetics and gold; Ventures now sits right of Home\n- New price screen: one bar from cost to market, Cheap / Market / Premium, and a live estimate of sales and profit\n- Cleaner Group page, a one-step partner invite with share and price, tap other players to see their card, and name plates removed\n- Player card redesign: the backdrop fills the whole card, real name plates, tap any part (or the +) to change it, and a Character tab w"
         }
       ],
       "iconURL": "https://raw.githubusercontent.com/vaperboy/ledger/native-swiftui/native/App/Ledger/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-      "version": "1.0.150",
-      "versionDate": "2026-11-15T11:46:17Z",
-      "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v150/Ledger-unsigned.ipa",
-      "size": 186080789
+      "version": "1.0.151",
+      "versionDate": "2026-11-15T12:32:20Z",
+      "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v151/Ledger-unsigned.ipa",
+      "size": 186117638
     }
   ]
 }
