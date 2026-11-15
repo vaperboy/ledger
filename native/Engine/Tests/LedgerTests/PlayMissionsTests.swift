@@ -14,6 +14,8 @@ final class PlayMissionsTests: XCTestCase {
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             Payments.injectCash(&s, companyID: id, amount: 6_000_000)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
+            // Missions are only drawn for a company that trades.
+            if let i = s.companyIndex(id) { s.companies[i].status = .open }
             if ladder { PlayerGoals.startLadder(&s) } else { s.rest["ldr"] = nil }
         }
         return (e, id)
@@ -75,7 +77,8 @@ final class PlayMissionsTests: XCTestCase {
                     XCTAssertTrue(d.trades.allSatisfy { $0 == "cafe" }, d.id)
                     XCTAssertTrue(d.families.allSatisfy { $0 == "venue" }, d.id)
                     XCTAssertTrue(d.features.isEmpty, "\(d.id) needs \(d.features) that are locked")
-                    XCTAssertFalse(d.title.contains("{"), d.id)
+                    // A drawn mission still carries its amount placeholder; the entry shown to the player has it filled in.
+                    XCTAssertFalse(PlayMissions.entry(d, e.state, e.data, e.homeCurrency)["ti"].string.contains("{"), d.id)
                 }
             }
         }
@@ -150,7 +153,7 @@ final class PlayMissionsTests: XCTestCase {
         var (e, _) = try game()
         let cur: Currency = e.homeCurrency
         e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0, key: "p2") }
-        let entry: PlayMissions.Entry = PlayMissions.entries(e.state, .day, today: day0, currency: cur)[0]
+        let entry: PlayMissions.Entry = try XCTUnwrap(PlayMissions.entries(e.state, .day, today: day0, currency: cur).first)
         XCTAssertEqual(e.claimMission(.day, id: entry.missionID), .notReady)
         e.update { s, _, _ in
             var root: JSONValue = s.rest[PlayMissions.storeKey] ?? .null
@@ -181,12 +184,15 @@ final class PlayMissionsTests: XCTestCase {
             var root: JSONValue = s.rest[PlayMissions.storeKey] ?? .null
             var set: JSONValue = root["d"]
             var list: [JSONValue] = set["l"].array
+            guard list.count > 1 else { return }
             list[1]["x"] = list[1]["n"]
             set["l"] = .array(list)
             root["d"] = set
             s.rest[PlayMissions.storeKey] = root
         }
-        let id: String = PlayMissions.entries(e.state, .day, today: day0, currency: cur)[1].missionID
+        let drawn: [PlayMissions.Entry] = PlayMissions.entries(e.state, .day, today: day0, currency: cur)
+        guard drawn.count > 1 else { return XCTFail("no daily missions drawn") }
+        let id: String = drawn[1].missionID
         e.update { s, d, c in PlayMissions.sync(&s, data: d, currency: c.homeCurrency(s), today: day0 + 1, key: "p3") }
         let next: [PlayMissions.Entry] = PlayMissions.entries(e.state, .day, today: day0 + 1, currency: cur)
         XCTAssertTrue(next.contains { $0.missionID == id && $0.carried && $0.ready })
@@ -201,7 +207,7 @@ final class PlayMissionsTests: XCTestCase {
             var root: JSONValue = s.rest[PlayMissions.storeKey] ?? .null
             var set: JSONValue = root["d"]
             var list: [JSONValue] = set["l"].array
-            for i in 0..<2 { list[i]["x"] = list[i]["n"] }
+            for i in list.indices.prefix(2) { list[i]["x"] = list[i]["n"] }
             set["l"] = .array(list)
             root["d"] = set
             s.rest[PlayMissions.storeKey] = root

@@ -29,10 +29,11 @@ public enum StoreRotation {
         return sorted.prefix(size).map { (x: (c: GoldCosmetic, k: UInt64)) -> GoldCosmetic in x.c }
     }
 
-    /// FNV-1a of "id:day", stable across runs and platforms.
+    /// FNV-1a of "day:id", stable across runs and platforms. The day comes first so the id's bytes spread it over the whole key:
+    /// with the day last, neighbouring days gave almost the same order and the shelf only changed every ten days.
     static func key(_ id: String, _ day: Int) -> UInt64 {
         var h: UInt64 = 0xcbf2_9ce4_8422_2325
-        for b in (id + ":" + String(day)).utf8 {
+        for b in (String(day) + ":" + id).utf8 {
             h ^= UInt64(b)
             h = h &* 0x0000_0100_0000_01B3
         }

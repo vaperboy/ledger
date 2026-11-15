@@ -102,6 +102,8 @@ final class MileageAndCommissionFloorTests: XCTestCase {
             do { let ci = s.companyIndex(id)!; var st = s.companies[ci].staff; if let k = st.firstIndex(where: { $0.id == pid }) { st[k].happyUntilWeek = s.week + 60; s.companies[ci].staff = st } }
             var flags = s.company(id)!.value("flags"); flags["noquit"] = 1; s.companies[s.companyIndex(id)!].set("flags", flags)
             Ledger.move(&s, .company(id), 5_000_000, why: "Test funds")
+            // The owner has chosen how to sell, so the agency trades at full capacity.
+            s.companies[s.companyIndex(id)!].set("chose", 1)
         }
         XCTAssertTrue(e.contractPropose(companyID: id, personID: pid, proposal: .init(.payBasis, choice: "com")).changedTerms)
         var accrued = 0.0, weeks = 0
@@ -115,7 +117,7 @@ final class MileageAndCommissionFloorTests: XCTestCase {
         let m = try XCTUnwrap(co.staff.first { $0.id == pid })
         _ = co
         XCTAssertEqual(m.monthlyWage, 0, "commission only stays without a base after 26 weeks")
-        XCTAssertGreaterThan(accrued, 0, "commission accrued")
+        XCTAssertGreaterThan(accrued, 0, "commission accrued: \(weeks) days, mode \(m.commissionMode ?? "-") rate \(m.commissionRate), role \(m.role), week \(e.state.week), last week's revenue \(co.lastWeekRevenue), books \(co.books.total["rev"] ?? 0), lw \(m.value("lw")), status \(co.status)")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 }

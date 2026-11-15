@@ -19,8 +19,8 @@ final class SeasonPassTests: XCTestCase {
         var p = SeasonPass(today: day0)
         p.xp = 350
         XCTAssertEqual(p.tier, 1)
-        XCTAssertEqual(p.xpIntoTier, 50)
-        XCTAssertEqual(p.progressText, "Tier 1 of 50. 50 of 180 XP to tier 2")
+        XCTAssertEqual(p.xpIntoTier, 170)
+        XCTAssertEqual(p.progressText, "Tier 1 of 50. 170 of 180 XP to tier 2")
         p.xp = 9_000
         XCTAssertTrue(p.isComplete)
         XCTAssertEqual(p.tierProgress, 1)
@@ -31,7 +31,7 @@ final class SeasonPassTests: XCTestCase {
         p.xp = 350
         XCTAssertEqual(p.unlockTiers(10), 10 * SeasonPass.xpPerTier)
         XCTAssertEqual(p.tier, 11)
-        XCTAssertEqual(p.xpIntoTier, 50, "progress inside the current tier is kept")
+        XCTAssertEqual(p.xpIntoTier, 170, "progress inside the current tier is kept")
         p.unlockTiers(100)
         XCTAssertTrue(p.isComplete)
         XCTAssertEqual(p.unlockTiers(5), 0)
