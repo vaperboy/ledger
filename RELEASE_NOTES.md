@@ -1,4 +1,7 @@
 # What's new
+- App icons are flat and modern: one calm colour with a thin white line symbol
+- Finished missions of any kind now also fill the season pass, on top of the pass's own missions
+- Missions no longer say Easy or Hard, and the "Other ways to earn XP" list is gone
 - Hair has a natural colour: a character without a chosen colour gets black, brown, blonde or red hair to suit the face instead of grey, and other players and rivals no longer get grey, white or teal hair by default
 - Trophies named after a million (net worth, dividends, tax, portfolio) now need that many of your own money, so "First million" no longer says "passed £70,000"
 - Clearer text: the trade step says how much the bank lends towards the start-up cost, Home shows one "No change yet" line on a new game, the morning briefing no longer repeats its first line, Group value says "No change" without "+£0", team places say when you fill one yourself, roles you already have read "filled" instead of a tick, and cash prizes in box odds are shown in your own money

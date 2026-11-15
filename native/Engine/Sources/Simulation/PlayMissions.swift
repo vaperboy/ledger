@@ -347,6 +347,7 @@ public enum PlayMissions {
             s.rest[storeKey] = root
             let xp: Int = rewardXP(minutes: mins)
             PlayerLevel.award(&s, xp)
+            PassMissions.note(&s, "missionXP", xp)
             let cash: Double = rewardCash(minutes: mins, cur)
             if cash > 0 { Ledger.move(&s, .me, cash, why: "Mission reward: " + title) }
             return .claimed(title: title, xp: xp, cash: cash, gold: rewardGold(minutes: mins))

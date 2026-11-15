@@ -249,10 +249,9 @@ struct MissionRowView: View {
     var entry: PlayMissions.Entry
 
     private var meta: String {
-        let kind: String = entry.tier == .hard ? "Hard" : "Easy"
-        if entry.claimed { return kind + ". Reward claimed" }
-        if entry.done { return kind + ". Finished" }
-        return kind + ". " + GoalsFeed.progressWords(entry.fraction)
+        if entry.claimed { return "Reward claimed" }
+        if entry.done { return "Finished" }
+        return GoalsFeed.progressWords(entry.fraction)
     }
 
     /// What the mission pays, each with its picture: XP, cash and gold.
@@ -374,23 +373,7 @@ struct GoalsSeasonTab: View {
                 }
             }
         }
-        MissionList(period: .season, title: "This month's missions", note: "The long ones. New ones every 30 days.")
-        GoalsGroup(title: "Other ways to earn XP", note: "These add up to at most \(SeasonPass.dailyXPCap) XP a day. The pass fills at the pace of steady play, not in a week.") {
-            GoalsCard {
-                VStack(spacing: 0) {
-                    ForEach(Array(SeasonPass.Source.allCases.enumerated()), id: \.offset) { (i: Int, s: SeasonPass.Source) in
-                        if i > 0 { Hairline() }
-                        HStack {
-                            Text(s.title).textStyle(.body)
-                            Spacer(minLength: Theme.Space.s)
-                            Text("+\(s.xp) XP").textStyle(.body, tint: Theme.gain, numeric: true)
-                        }
-                        .frame(minHeight: 44)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            }
-        }
+        MissionList(period: .season, title: "This month's missions", note: "The long ones. New ones every 30 days. Finished missions of any kind also fill the pass.")
     }
 }
 
