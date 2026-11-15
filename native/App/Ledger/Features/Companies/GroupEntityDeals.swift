@@ -11,7 +11,7 @@ struct GroupEntityOwnership: View {
     var entity: GroupEntity
     @State private var part: OwnPart = .owners
 
-    enum OwnPart: String, CaseIterable, Hashable { case owners = "Owners", sell = "Sell", raise = "Raise", offers = "Offers" }
+    enum OwnPart: String, CaseIterable, Hashable { case owners = "Owners", sell = "Sell", offers = "Offers" }
 
     var body: some View {
         let cos: [Company] = entity.members.compactMap { (id: Int) -> Company? in engine.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
@@ -20,7 +20,6 @@ struct GroupEntityOwnership: View {
             switch part {
             case .owners: owners(cos)
             case .sell: sell(cos)
-            case .raise: raise(cos)
             case .offers: offers(cos)
             }
         }
@@ -45,7 +44,7 @@ struct GroupEntityOwnership: View {
         }
         ForEach(list) { (c: Company) in
             if list.count > 1 { Text(c.name.uppercased()).capsLabel() }
-            CompanyOwnershipSection(engine: engine, company: c, mode: .owners)
+            CompanyOwnershipSection(engine: engine, company: c)
         }
         branchNote(cos)
     }
@@ -59,18 +58,6 @@ struct GroupEntityOwnership: View {
             }
             branchNote(cos)
         }
-    }
-
-    @ViewBuilder private func raise(_ cos: [Company]) -> some View {
-        let list: [Company] = ownable(cos)
-        if list.isEmpty {
-            EmptyState(glyph: Glyph.lock, title: "Nothing to raise here", message: "A chain's stores raise money as one company.", centered: false)
-        }
-        ForEach(list) { (c: Company) in
-            if list.count > 1 { Text(c.name.uppercased()).capsLabel() }
-            CompanyOwnershipSection(engine: engine, company: c, mode: .raise)
-        }
-        branchNote(cos)
     }
 
     @ViewBuilder private func offers(_ cos: [Company]) -> some View {

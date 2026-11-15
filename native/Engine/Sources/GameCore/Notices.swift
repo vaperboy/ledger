@@ -69,6 +69,30 @@ public enum MessageRoutes {
     }
 }
 
+public enum NewsText {
+    /// A line without its figures (percentages, money, decimals), so two reports of one thing that differ only in a figure count
+    /// as the same story; a plain number such as the 2 in "Shop 2" stays, so two companies never merge.
+    public static func subject(_ text: String) -> String {
+        text.split(separator: " ", omittingEmptySubsequences: false).map { (word: Substring) -> String in
+            figure(word) ? String(word.filter { (c: Character) -> Bool in !c.isNumber }) : String(word)
+        }.joined(separator: " ")
+    }
+
+    static func figure(_ word: Substring) -> Bool {
+        let chars: [Character] = Array(word)
+        guard chars.contains(where: { (c: Character) -> Bool in c.isNumber }) else { return false }
+        if chars.contains(where: { (c: Character) -> Bool in "%$€£¥".contains(c) }) { return true }
+        for i in chars.indices.dropFirst().dropLast() where (chars[i] == "." || chars[i] == ",") && chars[i - 1].isNumber && chars[i + 1].isNumber { return true }
+        return false
+    }
+
+    /// The newest line of each subject per week; `week` and `text` read one entry.
+    public static func latestPerSubject<T>(_ items: [T], week: (T) -> Int, text: (T) -> String) -> [T] {
+        var seen: Set<String> = []
+        return items.filter { (x: T) -> Bool in seen.insert(String(week(x)) + "|" + subject(text(x))).inserted }
+    }
+}
+
 extension GameState {
     public mutating func note(_ text: String, tone: String = "n", companyID: Int = 0) {
         var rep = rest["rep"] ?? .object(["ev": .array([]), "w": .number(Double(week))])
@@ -83,6 +107,10 @@ extension GameState {
 
     public mutating func news(_ text: String, tone: String = "n", companyID: Int = 0) {
         var list = rest["news"]?.array ?? []
+        // One report per subject a week: a newer line about the same thing replaces the older one.
+        let subject: String = NewsText.subject(text)
+        let now: Int = week
+        list.removeAll { (x: JSONValue) -> Bool in x["w"].int == now && NewsText.subject(x["t"].string) == subject }
         var item: [String: JSONValue] = ["w": .number(Double(week)), "t": .string(text), "tone": .string(tone)]
         if companyID != 0 { item["co"] = .number(Double(companyID)) }
         list.insert(.object(item), at: 0)

@@ -35,21 +35,23 @@ struct GoalsContent: View {
                 .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.xs).padding(.bottom, Theme.Space.s)
             SectionTabs(items: GoalsTab.allCases, title: { (t: GoalsTab) -> String in t.rawValue }, selection: $tab,
                         badge: { (t: GoalsTab) -> Int in badge(t, claims) })
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.l) {
-                    switch tab {
-                    case .daily: GoalsDailyTab(engine: e)
-                    case .weekly: GoalsWeeklyTab()
-                    case .season: GoalsSeasonTab()
-                    case .long: GoalsLongTab(engine: e, claims: claims, claim: claim)
+            // The pass strip and the tabs stay put; each tab is a page that slides with the finger.
+            SegmentPager(items: GoalsTab.allCases, selection: $tab) { (t: GoalsTab) in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Theme.Space.l) {
+                        switch t {
+                        case .daily: GoalsDailyTab(engine: e)
+                        case .weekly: GoalsWeeklyTab()
+                        case .season: GoalsSeasonTab()
+                        case .long: GoalsLongTab(engine: e, claims: claims, claim: claim)
+                        }
                     }
+                    .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.m).padding(.bottom, 40)
+                    .frame(maxWidth: 760, alignment: .leading).frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.m).padding(.bottom, 40)
-                .frame(maxWidth: 760, alignment: .leading).frame(maxWidth: .infinity)
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .simultaneousGesture(swipe)
         }
         .ledgerBackground()
         .onAppear { season.refreshSeason(); store.syncMissions() }
@@ -69,20 +71,6 @@ struct GoalsContent: View {
 
     private func claim(_ c: GoalClaims.Claimable) {
         store.claimGoal(c.kind, id: c.goalID)
-    }
-
-    // Swipe left or right between the tabs; mostly-vertical drags still scroll.
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 30).onEnded { (v: DragGesture.Value) -> Void in
-            let dx: CGFloat = v.translation.width, dy: CGFloat = v.translation.height
-            guard abs(dx) > 60, abs(dx) > abs(dy) * 1.6 else { return }
-            let all: [GoalsTab] = GoalsTab.allCases
-            guard let i = all.firstIndex(of: tab) else { return }
-            let j: Int = dx < 0 ? i + 1 : i - 1
-            guard all.indices.contains(j) else { return }
-            Haptics.tap()
-            tab = all[j]
-        }
     }
 }
 
@@ -260,20 +248,11 @@ struct MissionRowView: View {
     @EnvironmentObject var store: GameStore
     var entry: PlayMissions.Entry
 
-    private var length: String {
-        let m: Int = entry.minutes
-        if m < 60 { return "about \(m) min" }
-        let halves: Int = Int((Double(m) / 30).rounded())
-        let whole: Int = halves / 2
-        let text: String = halves % 2 == 0 ? "\(whole)" : "\(whole)\u{00BD}"
-        return "about \(text) hours"
-    }
-
     private var meta: String {
         let kind: String = entry.tier == .hard ? "Hard" : "Easy"
         if entry.claimed { return kind + ". Reward claimed" }
         if entry.done { return kind + ". Finished" }
-        return kind + ", " + length + ". " + GoalsFeed.progressWords(entry.fraction)
+        return kind + ". " + GoalsFeed.progressWords(entry.fraction)
     }
 
     /// What the mission pays, each with its picture: XP, cash and gold.
@@ -337,7 +316,7 @@ struct GoalsDailyTab: View {
     var engine: GameEngine
 
     var body: some View {
-        MissionList(period: .day, title: "Today's missions", note: "Four quick ones and one big one. A fresh set comes every day.")
+        MissionList(period: .day, title: "Today's missions", note: "Four easy ones and one hard one. A fresh set comes every day.")
         GoalsGroup(title: "Streaks") { streaks }
     }
 

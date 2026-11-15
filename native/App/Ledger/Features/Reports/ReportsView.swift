@@ -300,7 +300,7 @@ struct ReportsPage: View {
             VStack(spacing: 0) {
                 ReportLine(label: "Customers served", value: f.count(g.customers), live: g.customers, liveText: f.count)
                 CardLine()
-                ReportLine(label: "Capacity used", value: f.share(g.capacityUse))
+                ReportLine(label: "How busy (100% = fully booked)", value: f.share(g.capacityUse))
                 CardLine()
                 ReportLine(label: companyID == nil ? "Average reputation" : "Reputation",
                            value: Words.move(g.reputationStart, g.reputationEnd, scale: .quality),

@@ -411,6 +411,9 @@ final class OnlineSession {
 
     private static func companies(_ e: GameEngine) -> [OnlineCompany] {
         let week: Int = e.state.week
+        // Other players see how each company prices against its market and how big it is.
+        var prices: [Int: Double] = [:]
+        for m in e.marketPositions() { if let x = m.priceIndex { prices[m.companyID] = x } }
         return e.state.companies.filter { $0.status == .open }.prefix(12).map { (co: Company) -> OnlineCompany in
             let health: OnlineCompanyHealth
             if co.weeksNegative >= 4 { health = .struggling }
@@ -418,7 +421,10 @@ final class OnlineSession {
             else if co.reputation >= 70 { health = .thriving }
             else if co.reputation >= 55 { health = .growing }
             else { health = .steady }
-            return OnlineCompany(id: "own.\(co.id)", name: co.name, trade: e.tradeName(co), city: e.cityName(co), countryCode: co.countryCode, health: health)
+            let gap: Double = (prices[co.id] ?? 1) - 1
+            let level: Int = gap < -0.08 ? -1 : (gap > 0.08 ? 1 : 0)
+            return OnlineCompany(id: "own.\(co.id)", name: co.name, trade: e.tradeName(co), city: e.cityName(co), countryCode: co.countryCode, health: health,
+                                 priceLevel: level, staff: min(99_999, co.staff.count))
         }
     }
 
@@ -464,7 +470,7 @@ final class OnlineSession {
         await shares.refresh(self)
         for o in shares.unseenOffers() {
             store.tell("\(o.chairName ?? "A player") invites you into \(o.companyName)",
-                       "You are offered \(PartnerShareText.percent(o.pct)) for \(PartnerShareText.money(o.price, o.currency)). Open Ventures to read the offer and answer.", tone: "good")
+                       "You are offered \(PartnerShareText.percent(o.pct)) for \(PartnerShareText.money(o.price, o.currency)). Open Market, under Invest, to read the offer and answer.", tone: "good")
         }
     }
 

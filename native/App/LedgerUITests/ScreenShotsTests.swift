@@ -387,7 +387,7 @@ final class ScreenShotsTests: FeatureTourCase {
         companyTab("fresh-company-manage", "manage")
         companyTab("fresh-company-sales", "sales")
         companyTab("fresh-company-stats", "stats")
-        screen("fresh-tab-ventures") { ok(openTab("Ventures"), "no Ventures tab") }
+        screen("fresh-tab-startups") { ok(openTab("Startups"), "no Startups tab") }
         act { clearPopups() }
         screen("fresh-tab-group") { ok(goTab("Group"), "no Group tab") }
         screen("fresh-tab-store") { ok(goTab("Store"), "no Store tab") }
@@ -408,15 +408,15 @@ final class ScreenShotsTests: FeatureTourCase {
             guard goTab("Home"), tapID("home-new-company", wait: 2) else { return "no Start a company button on Home in this game" }
             return ok(has("back-button", wait: 4), "the new company page did not open")
         }
-        var ventures = false
-        screen("tab-ventures") {
-            guard openTab("Ventures") else { return "no Ventures tab" }
-            ventures = !popupUp(1.2)
+        var startups = false
+        screen("tab-startups") {
+            guard openTab("Startups") else { return "no Startups tab" }
+            startups = !popupUp(1.2)
             return nil
         }
         act { clearPopups() }
-        for part in ["Portfolio", "Bids", "Done"] {
-            screen("ventures-" + part.lowercased()) { when(ventures, off: "Ventures is locked in this game", "no \(part) part") { tapLabel(part, wait: 2) } }
+        for part in ["Browse", "Your shares"] {
+            screen("startups-" + part.lowercased().replacingOccurrences(of: " ", with: "-")) { when(startups, off: "Startups is locked in this game", "no \(part) part") { tapLabel(part, wait: 2) } }
         }
         screen("tab-group") { ok(goTab("Group"), "no Group tab") }
         for part in ["Overview", "People", "Suppliers"] {

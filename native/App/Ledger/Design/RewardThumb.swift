@@ -103,7 +103,7 @@ extension Unlockable {
             return d.kind == .profile ? "Profile card \u{00B7} the look of your player card" : "Company card \u{00B7} the look of one company"
         }
         switch self {
-        case .reward(let r, _): return Unlockable.line(r.kind)
+        case .reward(let r, _): return Unlockable.line(r)
         case .piece, .pieceDef: return "Collection piece \u{00B7} shows in your cabinet"
         case .card: return "Card"
         case .box: return "Box \u{00B7} open it in the Store"
@@ -114,13 +114,13 @@ extension Unlockable {
         }
     }
 
-    private static func line(_ k: SeasonReward.Kind) -> String {
-        switch k {
+    private static func line(_ r: SeasonReward) -> String {
+        switch r.kind {
         case .outfit: return "Outfit \u{00B7} wear it on your character"
         case .hair: return "Hair style \u{00B7} wear it on your character"
         case .face: return "Face \u{00B7} for your character"
         case .skin: return "Skin tone \u{00B7} for your character"
-        case .backdrop: return "Backdrop \u{00B7} behind your player card or a company"
+        case .backdrop: return r.kindLabel + (r.fitsCompany ? " \u{00B7} behind one of your companies" : " \u{00B7} behind your player card")
         case .richListFlair: return "Flair \u{00B7} next to your name"
         case .namePlate: return "Name plate \u{00B7} styles your name"
         case .tradePlate: return "Trade-name plate \u{00B7} styles your company names"
@@ -335,14 +335,23 @@ struct RewardStage: View {
     }
 
     private var backdrop: SeasonReward? {
-        if case .reward(let r, _) = item, r.kind == .backdrop { return r }
+        if case .reward(let r, _) = item, r.kind == .backdrop, r.fitsPlayerCard { return r }
+        return nil
+    }
+
+    /// A company backdrop is previewed on a company, never behind the player.
+    private var companyBackdrop: SeasonReward? {
+        if case .reward(let r, _) = item, r.kind == .backdrop, r.fitsCompany { return r }
         return nil
     }
 
     var body: some View {
         let card: CardDef? = item.asCard
         Group {
-            if wornLook != nil || backdrop != nil || card?.kind == .profile {
+            if let companyBackdrop {
+                CompanyCardView(name: LookKit.company(store).isEmpty ? "Your company" : LookKit.company(store), def: nil, backdrop: companyBackdrop)
+                    .frame(width: min(size.width, 300))
+            } else if wornLook != nil || backdrop != nil || card?.kind == .profile {
                 onPlayer(look: wornLook ?? local.avatar, card: card)
             } else if let card {
                 CompanyCardView(name: LookKit.company(store).isEmpty ? "Your company" : LookKit.company(store), def: card)
@@ -498,11 +507,13 @@ struct RewardUseBar: View {
                 switch use {
                 case .wear(let r):
                     HStack(spacing: Theme.Space.s) {
-                        useButton(inUse: season.pass.equipped[r.kind.rawValue] == r.id) { wear(r) }
-                        if r.kind == .backdrop && !companies.isEmpty {
-                            Button { Haptics.tap(); onCompany(use) } label: { Text("On a company").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
-                                .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
-                                .accessibilityIdentifier("reward-use-company")
+                        // A profile backdrop goes on the card only, a company backdrop on a company only.
+                        if r.fitsPlayerCard {
+                            useButton(inUse: season.pass.equipped[r.kind.rawValue] == r.id) { wear(r) }
+                        } else if companies.isEmpty {
+                            Text("Start a company to use it.").textStyle(.caption).multilineTextAlignment(.center)
+                        } else {
+                            useButton(inUse: false) { onCompany(use) }
                         }
                     }
                 case .character(let r, let look):

@@ -14,6 +14,8 @@ public struct GoldCosmetic: Equatable, Sendable, Identifiable {
     public var value: String = ""
     public var id: String { item.id }
     public var art: String { item.art }
+    /// "Profile backdrop", "Company backdrop", or the kind's own name.
+    public var kindLabel: String { item.kindLabel }
 
     /// The gold price now: an item's own price, else the store price of its rarity for store items (both follow the server). Nil when not sold.
     public var price: Int? {
@@ -50,6 +52,7 @@ public enum GoldCosmetics {
             if item.animStyle.isEmpty { item.animStyle = "neon" }
         }
         item.rarity = rarity
+        item.use = SeasonReward.parseUse(item.kind, e["use"].string)
         return GoldCosmetic(item: item, rarity: rarity, source: source, listPrice: price, value: e["value"].string)
     }
 

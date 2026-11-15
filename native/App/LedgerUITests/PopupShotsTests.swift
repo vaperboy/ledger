@@ -116,8 +116,8 @@ final class PopupShotsTests: CompanyBatchTourCase {
 
     func testFoundAndLaunch() {
         site("found-startup") {
-            guard goTab("Ventures") else { return false }
-            guard tapLabel("Found a startup") else { return false }
+            guard goTab("Startups") else { return false }
+            guard tapLabel("Open a startup") else { return false }
             popup("found-startup")
             closeAny(); return true
         }

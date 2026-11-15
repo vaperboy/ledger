@@ -34,7 +34,8 @@ struct OnlineListState: View {
     var body: some View {
         switch phase {
         case .loading:
-            OnlineLoading()
+            // A wait that runs long turns into a retry message.
+            OnlineWaiting(retry: retry)
         case .empty(let text):
             EmptyState(glyph: Glyph.info, title: text)
         case .failed(let text):

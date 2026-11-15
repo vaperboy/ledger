@@ -27,14 +27,16 @@ public enum CrowdStartups {
     }
 
     public static func found(_ s: inout GameState, name: String?, sector: String, product: String, model: String, who: String, seedMultiple: Double, planFactor: Double,
-                             pitch: String, accountWeeks: Int, level: Int, today: Int, data: GameData, context fc: FinanceContext) -> FoundOutcome {
+                             pitch: String, accountWeeks: Int, level: Int, today: Int, payEntry: Bool = true, data: GameData, context fc: FinanceContext) -> FoundOutcome {
         let gate = CrowdStartupRules.foundGate(accountWeeks: accountWeeks, level: level)
         if !gate.allowed { return .refused(gate.reasons.joined(separator: " ")) }
         guard let q = foundQuote(s, sector: sector, who: who, seedMultiple: seedMultiple, planFactor: planFactor, context: fc), q.plan.valid else { return .refused("That plan is not allowed: you put in at least a third of it yourself.") }
-        if Payments.liquid(s) < q.total { return .refused("You need \(Int(q.total.rounded())) in cash: the entry cost, your own money and the registration.") }
+        // On a server the entry cost leaves as a settlement once the startup is listed there, so only the rest is paid here.
+        let due: Double = payEntry ? q.total : q.total - q.entryCost
+        if Payments.liquid(s) < due { return .refused("You need \(Int(q.total.rounded())) in cash: the entry cost, your own money and the registration.") }
         switch Startups.found(&s, name: name, sector: sector, product: product, model: model, who: who, seedMultiple: seedMultiple, data: data, context: fc) {
         case .ok(let id):
-            Payments.playerPays(&s, q.entryCost, label: "Startup entry cost", companyID: id)
+            if payEntry { Payments.playerPays(&s, q.entryCost, label: "Startup entry cost", companyID: id) }
             let rec = Startups.founded(s, id: id)
             let st = CrowdStartupRules.Startup(id: "S\(id)", name: s.company(id)?.name ?? "Startup", trade: rec?.sectorName ?? sector, pitch: pitch, founderID: me, founderName: "You", founderLinkKey: me,
                                                founderExits: Funding.record(s).exits, founderFails: Funding.record(s).fails, plan: q.plan, createdDay: today, companyID: id)
@@ -78,6 +80,23 @@ public enum CrowdStartups {
         Startups.edit(&s, cid) { $0["pct"] = .number(own); $0["val"] = .number($0["val"].double + released) }
         s.note("\(CrowdStartupRules.milestoneNames[stage]): \(Int(released.rounded())) of investors' money is released to \(st.name).", tone: "good", companyID: cid)
         return released
+    }
+
+    /// Investors' money released on a server reaches the founder's startup company, and their shares go on its cap table.
+    public static func bookRelease(_ s: inout GameState, companyID cid: Int, amount: Double, percent: Double, stage: Int, name: String) -> Bool {
+        guard amount > 0, let i = s.companyIndex(cid), s.companies[i].status.isLive else { return false }
+        let label: String = "Investors' money released: \(CrowdStartupRules.stageNames[min(max(0, stage), 2)].lowercased())"
+        Ledger.moveRaw(&s, .company(cid), amount)
+        s.companies[i].addTransaction(week: s.week, amount: amount, label: label)
+        if percent > 0 {
+            let total = CapTable.table(s.companies[i]).total
+            CapTable.issue(&s, i, newShares: CapTable.sharesForPercent(min(percent, 49), total: total),
+                           to: "Crowd investors (\(CrowdStartupRules.stageNames[min(max(0, stage), 2)].lowercased()))", paid: amount)
+        }
+        let own = s.companies[i].ownership
+        Startups.edit(&s, cid) { $0["pct"] = .number(own); $0["val"] = .number($0["val"].double + amount) }
+        s.note("\(CrowdStartupRules.milestoneNames[min(max(0, stage), 2)]): \(Int(amount.rounded())) of investors' money is released to \(name).", tone: "good", companyID: cid)
+        return true
     }
 
     public static func settleRefunds(_ s: inout GameState, _ back: [(investorID: String, amount: Double)], startupName: String) {

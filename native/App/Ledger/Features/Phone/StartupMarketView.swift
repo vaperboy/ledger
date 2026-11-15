@@ -60,48 +60,20 @@ enum StartupText {
     static func lockWords(_ weeks: Int) -> String { "\(weeks) game weeks" }
 }
 
-enum StartupSheet: Identifiable, Equatable {
-    case found, invest(String), buy(String), sell(String)
-    var id: String {
-        switch self {
-        case .found: return "found"
-        case .invest(let s): return "invest-" + s
-        case .buy(let s): return "buy-" + s
-        case .sell(let s): return "sell-" + s
-        }
-    }
-}
-
-struct StartupMarketEntry: View {
-    @ObservedObject private var market = StartupMarketStore.shared
-
-    var body: some View {
-        let list: [CrowdStartup] = market.service.startups()
-        let mine: Int = market.service.myHoldings().count
-        return LedgerSection("Startup market") {
-            NavigationLink {
-                StartupMarketView().environment(\.outsidePalette, OutsidePalette.game)
-            } label: {
-                LedgerRow(leading: .glyph(Glyph.ventures), title: "Startups funded by players",
-                          subtitle: mine > 0 ? "You hold shares in \(mine) of them" : "Browse, invest, or open one and let other players fund it",
-                          value: list.isEmpty ? "" : "\(list.filter { $0.openStage != nil }.count) raising", chevron: true, identifier: "startup-market-entry")
-            }
-            .buttonStyle(AcctPressStyle())
-        }
-    }
-}
-
-struct StartupMarketView: View {
+/// Other players' startups to back: the founder's own ones are on their card in Yours, so they are not listed twice.
+struct StartupBrowseSection: View {
     @EnvironmentObject var store: GameStore
     @ObservedObject private var market = StartupMarketStore.shared
+    @Binding var sheet: StartupSheet?
     @State private var trade = "All trades"
     @State private var stage = -1
     @State private var viralOnly = false
-    @State private var sheet: StartupSheet?
 
     var body: some View {
         let today: Int = store.engine.map { StartupMarketStore.today($0) } ?? 0
-        let all: [CrowdStartup] = market.service.startups().filter { $0.status == .raising || $0.status == .live }
+        let all: [CrowdStartup] = market.service.startups().filter { (s: CrowdStartup) -> Bool in
+            !StartupMarketStore.isMine(s) && (s.status == .raising || s.status == .live)
+        }
         let trades: [String] = ["All trades"] + Array(Set(all.map { $0.trade })).sorted()
         let shown: [CrowdStartup] = all.filter { (s: CrowdStartup) -> Bool in
             (trade == "All trades" || s.trade == trade) && (stage < 0 || s.openStage == stage) && (!viralOnly || s.viral(today: today))
@@ -109,46 +81,24 @@ struct StartupMarketView: View {
             let va: Bool = a.viral(today: today), vb: Bool = b.viral(today: today)
             return va != vb ? va : a.createdDay > b.createdDay
         }
-        return ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.l) {
-                header
-                filters(trades)
-                if shown.isEmpty {
-                    EmptyState(glyph: Glyph.ventures, title: "No startup matches", message: "Change a filter, or come back when players have opened more.", centered: false)
-                } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(shown.enumerated()), id: \.element.id) { (n: Int, s: CrowdStartup) in
-                            if n > 0 { Hairline() }
-                            row(s, today: today)
-                        }
+        return VStack(alignment: .leading, spacing: Theme.Space.l) {
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                Text("Startups of other players").textStyle(.title).accessibilityAddTraits(.isHeader)
+                Text("Put money into a stage for a share. It waits in escrow and goes to the startup when it reaches the milestone; if it fails first, the escrow comes back. Most startups fail.")
+                    .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+            }
+            filters(trades)
+            if shown.isEmpty {
+                EmptyState(glyph: Glyph.ventures, title: all.isEmpty ? "No startup is raising" : "No startup matches",
+                           message: all.isEmpty ? "New ones open every week." : "Change a filter to see more.", centered: false)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { (n: Int, s: CrowdStartup) in
+                        if n > 0 { Hairline() }
+                        row(s, today: today)
                     }
                 }
-                holdings
             }
-            .padding(.horizontal, Theme.Space.page).padding(.vertical, Theme.Space.m)
-            .frame(maxWidth: 640).frame(maxWidth: .infinity)
-        }
-        .scrollIndicators(.hidden)
-        .navigationTitle("Startup market")
-        .navigationBarTitleDisplayMode(.inline)
-        .task { market.sync(store) }
-        .centerSheet(item: $sheet, title: "", category: .medium, tone: .investment) { (s: StartupSheet) in
-            switch s {
-            case .found: FoundCrowdStartupSheet()
-            case .invest(let id): InvestStartupSheet(startupID: id)
-            case .buy(let id): BuySharesSheet(offerID: id)
-            case .sell(let id): SellSharesSheet(startupID: id)
-            }
-        }
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("Startups funded by players").textStyle(.title).accessibilityAddTraits(.isHeader)
-            Text("Players open a startup and other players put money in, in three stages. The money waits in escrow and goes to the startup when it reaches a milestone. Most startups fail.")
-                .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
-            Button("Open a startup") { sheet = .found }.buttonStyle(PrimaryButtonStyle(size: .compact))
-                .accessibilityIdentifier("startup-market-found")
         }
     }
 
@@ -169,48 +119,26 @@ struct StartupMarketView: View {
     }
 
     @ViewBuilder private func row(_ s: CrowdStartup, today: Int) -> some View {
-        if let e = store.engine { rowContent(s, today: today, cur: e.homeCurrency) }
-    }
-
-    private func rowContent(_ s: CrowdStartup, today: Int, cur: Currency) -> some View {
-        let health = StartupText.health(s)
-        return NavigationLink {
-            StartupPageView(startupID: s.id).environment(\.outsidePalette, OutsidePalette.game)
-        } label: {
-            LedgerRow(leading: .thumb(ThumbSpec(kind: .trade, key: s.trade, glyph: Glyph.ventures, initials: s.name, shape: .square)),
-                      title: s.name,
-                      subtitle: "\(s.trade) \u{00B7} \(s.founderName) \u{00B7} \(CrowdStartupRules.recordWords(exits: s.founderExits, fails: s.founderFails))",
-                      value: cur.tidyShort(s.plan.cost), valueNote: StartupText.stageName(s),
-                      pill: health.0, pillTone: health.1, chevron: true, identifier: "startup-row-\(s.id)")
-        }
-        .buttonStyle(AcctPressStyle())
-        .overlay(alignment: .topTrailing) { if s.viral(today: today) { ViralFlame().padding(.top, 6).padding(.trailing, 2) } }
-    }
-
-    @ViewBuilder private var holdings: some View {
-        let mine: [CrowdHolding] = market.service.myHoldings()
-        if !mine.isEmpty, let e = store.engine {
-            LedgerSection("Your shares") {
-                ForEach(Array(mine.enumerated()), id: \.element.id) { (n: Int, h: CrowdHolding) in
-                    if n > 0 { Hairline() }
-                    if let s = market.service.startup(h.startupID) {
-                        let value: Double = CrowdStartupRules.fairPrice(s, percent: h.percent)
-                        NavigationLink {
-                            StartupPageView(startupID: s.id).environment(\.outsidePalette, OutsidePalette.game)
-                        } label: {
-                            LedgerRow(title: s.name, subtitle: String(format: "%.1f%% of the startup", h.percent), gain: s.status == .failed ? -h.paid : value - h.paid,
-                                      gainFormat: { (v: Double) -> String in e.homeCurrency.tidyShort(abs(v)) }, chevron: true)
-                        }
-                        .buttonStyle(AcctPressStyle())
-                    }
-                }
+        if let e = store.engine {
+            let health = StartupText.health(s)
+            NavigationLink {
+                StartupPageView(startupID: s.id).environment(\.outsidePalette, OutsidePalette.game)
+            } label: {
+                LedgerRow(leading: .thumb(ThumbSpec(kind: .trade, key: s.trade, glyph: Glyph.ventures, initials: s.name, shape: .square)),
+                          title: s.name,
+                          subtitle: "\(s.trade) \u{00B7} \(s.founderName) \u{00B7} \(CrowdStartupRules.recordWords(exits: s.founderExits, fails: s.founderFails))",
+                          value: e.homeCurrency.tidyShort(s.plan.cost), valueNote: StartupText.stageName(s),
+                          pill: health.0, pillTone: health.1, chevron: true, identifier: "startup-row-\(s.id)")
             }
+            .buttonStyle(AcctPressStyle())
+            .overlay(alignment: .topTrailing) { if s.viral(today: today) { ViralFlame().padding(.top, 6).padding(.trailing, 2) } }
         }
     }
 }
 
 struct StartupPageView: View {
     @EnvironmentObject var store: GameStore
+    @Environment(OnlineSession.self) private var online
     @ObservedObject private var market = StartupMarketStore.shared
     var startupID: String
     @State private var sheet: StartupSheet?
@@ -228,14 +156,8 @@ struct StartupPageView: View {
         .scrollIndicators(.hidden)
         .navigationTitle(market.service.startup(startupID)?.name ?? "Startup")
         .navigationBarTitleDisplayMode(.inline)
-        .centerSheet(item: $sheet, title: "", category: .medium, tone: .investment) { (s: StartupSheet) in
-            switch s {
-            case .found: FoundCrowdStartupSheet()
-            case .invest(let id): InvestStartupSheet(startupID: id)
-            case .buy(let id): BuySharesSheet(offerID: id)
-            case .sell(let id): SellSharesSheet(startupID: id)
-            }
-        }
+        .centerSheet(item: $sheet, title: "", category: .medium, tone: .investment) { (s: StartupSheet) in StartupSheetContent(sheet: s).environmentObject(store).environment(online) }
+        .task { await market.loadOffers(startupID: startupID) }
     }
 
     /// The founder opens their player card unless it is you.
@@ -258,7 +180,7 @@ struct StartupPageView: View {
     @ViewBuilder private func content(_ s: CrowdStartup, _ e: GameEngine) -> some View {
         let cur: Currency = e.homeCurrency
         let today: Int = StartupMarketStore.today(e)
-        let mine: Bool = s.founderID == CrowdStartups.me
+        let mine: Bool = StartupMarketStore.isMine(s)
         let hold: CrowdHolding? = market.service.myHoldings().first { $0.startupID == s.id }
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
@@ -319,6 +241,9 @@ struct StartupPageView: View {
                           gainFormat: { (v: Double) -> String in cur.tidyShort(abs(v)) })
                 Text("Worth about \(cur.tidyShort(value)) by assets and recent profit.").textStyle(.caption, tint: Theme.inkFaint)
                 if inEscrow > 0 { Text("\(cur.tidyShort(inEscrow)) of it is still in escrow.").textStyle(.caption, tint: Theme.inkFaint) }
+                if market.offered(startupID: s.id) > 0 {
+                    Text(String(format: "%.1f%% is on offer to other players.", market.offered(startupID: s.id))).textStyle(.caption, tint: Theme.inkFaint)
+                }
                 Text(locked ? "Locked: you can resell in \(max(1, (h.lockedUntil() - today + 6) / 7)) game weeks." : "The lock-up is over; you can resell.").textStyle(.caption, tint: locked ? Theme.warn : Theme.inkFaint)
             }
         }
@@ -333,7 +258,21 @@ struct StartupPageView: View {
                 Button("Invest") { sheet = .invest(s.id) }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .disabled(s.openStage == nil).accessibilityIdentifier("startup-invest")
             }
-            if held { Button("Sell shares") { sheet = .sell(s.id) }.buttonStyle(SmallOutlineButtonStyle()).accessibilityIdentifier("startup-sell") }
+            if held {
+                if market.offered(startupID: s.id) > 0 {
+                    Button("Take your shares off offer") {
+                        Task { @MainActor in
+                            switch await market.cancelOffer(store, startupID: s.id) {
+                            case .done(let w): store.show(w, tone: "n")
+                            case .refused(let w): store.show(w, tone: "warn")
+                            }
+                        }
+                    }
+                    .buttonStyle(SmallOutlineButtonStyle()).disabled(market.busy).accessibilityIdentifier("startup-unoffer")
+                } else {
+                    Button("Sell shares") { sheet = .sell(s.id) }.buttonStyle(SmallOutlineButtonStyle()).accessibilityIdentifier("startup-sell")
+                }
+            }
             let offers: [StartupShareOffer] = mine ? [] : market.service.offers(startupID: s.id)
             if !offers.isEmpty {
                 Text("Shares for sale by other players").capsLabel(Theme.inkFaint).padding(.top, Theme.Space.s)

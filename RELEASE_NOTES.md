@@ -1,4 +1,24 @@
 # What's new
+- Decisions are back: a small question comes every couple of days, and one you put off with Later no longer holds the next one back
+- Missions no longer show how long they take
+- A product you add later now gets its fair share of customers instead of a sliver next to your first product
+- "Capacity used" is now "How busy", with a short hint that 100% means fully booked
+- Phone app icons are now painted glossy icons (Bank, Stats, Insurance, Market, Luxury, Marketplace, Auctions, AirStay, TechPro, Store, Reviews, Rankings, World, Inbox, News, Desk, Profile, Goals, Settings, Admin), and the ten colour themes show a picture of the app in their palette
+- Outfits fit the character: all 250 outfits now sits on the same shoulders and neck as your face, with no leftover skin, cut edges or collars over the chin, whatever face, hair and outfit you combine; 90 that were cut badly have new pictures
+- Staff and managers wear their work clothes properly: every uniform was redrawn, and its collar sits on each person's own neck and shoulders instead of floating over the chin
+- Ventures is now Startups: open a startup with your own pitch, build and launch it, and let other players back it in three stages held in escrow; back theirs and resell your shares near their value (online, quiet markets are filled by other founders and backers at a believable pace)
+- Funds, group stakes and shares in other players' companies are in Market, under Invest; votes and buyback answers for shared companies are in Group, where a Projects tab with Active, Bids and Done appears once a company takes projects
+- A software company's product is on that company's own screen, and changing a startup's price steps from its usual price instead of compounding
+- Auctions are open between real players: list a piece from your cabinet (it is held while on sale), bid or buy now in cash, the winner gets the piece and the seller is paid less a 10% fee when it ends; the Live and Mine tabs slide like the rest of the app
+- One way to move around every app and company screen: tabs slide sideways under your finger and tapping a tab slides too, the back button goes back exactly one step, and a swipe from the left edge always goes back one step (out of the app from its first page), also in TechPro, AirStay, Bank, World, News, Goals, Rankings and Marketplace
+- The World app's Government tab opens again instead of hanging on "Opening the state's books"; its header and tabs stay put while the pages slide
+- Suppliers and the other Manage pages are their own step, so going back from a supplier returns to the supplier list instead of jumping past it
+- News no longer repeats the same tip: each tip about a company is printed at most once a week, tips stay off the front page, and the headline is never repeated in the lines and cards below it
+- Market shows the other players' companies in your trade and city (and the rest of the country): how they price, how big they are and how they are doing, with a tap through to the owner's profile; offline it shows the last list it saw
+- Rankings: Net worth and Trading result are pages you swipe between
+- Online lists that take too long now say so with a Try again button instead of loading forever
+- Administrators get an Admin app on the phone: store prices with Reset, purchase limits, gift codes, sending gold, items or boxes to a player, forcing an event set to test it, test tools for their own account and the audit log, all logged
+- Backdrops come in two groups, profile backdrops for your player card and company backdrops for your companies; each picker shows its own group and box results say "Profile backdrop" or "Company backdrop"
 - Rewards show what they are: missions, battle pass tiers, level rewards, goals and box results show the real picture of the outfit, backdrop, flair, card, box, gold or XP in a frame of its rarity colour; tap a picture for a bigger preview on your own character, with a "Use now" button for anything you can wear or apply
 - Box results say what you got and what it does ("Outfit, wear it on your character"), show the prize big, and let you use it at once or see where it went with "Show me"; the glow behind the prize has no straight edges any more, and the Auction button opens the listing right there (or says when auctions are closed or still locked)
 - Event boxes and the Elite box have their own pictures: 12 event box designs, 70 event backdrops, 48 flairs and 79 event outfits, plus the Elite box's own crowned chest and opening animation

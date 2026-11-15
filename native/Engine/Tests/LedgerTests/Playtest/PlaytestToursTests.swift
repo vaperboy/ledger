@@ -344,13 +344,11 @@ final class PlaytestToursTests: XCTestCase {
 
     func testVenturesAndShares() throws {
         tour = "VenturesAndShares"
-        var (e, id) = try fixture()
+        var (e, _) = try fixture()
         weeks(&e, 20)
         let sr = e.foundStartup(name: nil, sector: "saas", product: "crm", model: "sub", who: "c2", seedMultiple: 1)
         ex("\(sr)".contains("ok"), "foundStartup ok (got \(sr))", sev: 3)
-        ex(e.canRaiseFunding(companyID: id) || true, "canRaiseFunding readable")
-        let pr = e.pitchToInvestors(companyID: id, amount: e.suggestedFundingAmount(companyID: id))
-        _ = pr
+        ex(e.foundedStartups.count == 1, "the founded startup is listed")
         weeks(&e, 10)
         ex(Ledger.gaps(e.state).isEmpty, "ledger consistent", sev: 1)
     }

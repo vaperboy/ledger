@@ -82,6 +82,10 @@ enum OnlineWiring {
         if let server = OnlineBackend.shared as? SupabaseOnlineService, !(SupplyMarketStore.shared.service is SupabaseSupplyMarketService) {
             SupplyMarketStore.shared.service = SupabaseSupplyMarketService(online: server)
         }
+        // Startups funded by players live on the server too; the device market answers while no player is signed in.
+        if let server = OnlineBackend.shared as? SupabaseOnlineService, !(StartupMarketStore.shared.service is SupabaseStartupMarketService) {
+            StartupMarketStore.shared.service = SupabaseStartupMarketService(online: server)
+        }
         JointVentureCoordinator.shared.attach(OnlineBackend.shared)
     }
 }

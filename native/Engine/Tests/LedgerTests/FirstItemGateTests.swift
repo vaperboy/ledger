@@ -105,4 +105,28 @@ final class FirstItemGateTests: XCTestCase {
         XCTAssertLessThan(f, 1)
         XCTAssertGreaterThanOrEqual(f, 0.25)
     }
+
+    func testAProductAddedLaterSellsAsMuchAsTheFirst() throws {
+        for trade in ["cafe", "cleaning", "boutique", "handy"] {
+            var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 4, story: .fresh, tradeID: trade, chooseFirstItem: true)
+            let id = try XCTUnwrap(e.state.companies.first?.id)
+            let first = try XCTUnwrap(e.firstItemChoices(companyID: id).first, trade)
+            XCTAssertFalse(e.chooseFirstItem(companyID: id, itemID: first.id).isRefused, trade)
+            let bd = try XCTUnwrap(e.data.catalog[trade])
+            let svc = SalesItems.isService(bd)
+            XCTAssertFalse(e.addSalesItem(companyID: id, name: "House special", isService: svc).isRefused, trade)
+            func shares() throws -> [String: Double] {
+                let co = try XCTUnwrap(e.state.company(id))
+                let hidden = SalesItems.hiddenIDs(co)
+                return Dictionary(SalesItems.items(co, bd).filter { !hidden.contains($0.id) }.map { ($0.name, $0.unitShare) }, uniquingKeysWith: { a, _ in a })
+            }
+            for when in ["just added", "a week later"] {
+                let now = try shares()
+                let added = try XCTUnwrap(now["House special"], "\(trade) \(when)")
+                let firstShare = try XCTUnwrap(now[first.name], "\(trade) \(when)")
+                XCTAssertGreaterThan(added, 0.6 * firstShare, "\(trade) \(when): the new product gets a fair part of the customers")
+                for _ in 0..<7 { e.nextDay() }
+            }
+        }
+    }
 }

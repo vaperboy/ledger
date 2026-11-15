@@ -221,18 +221,18 @@ final class FeatureToursTests: FeatureTourCase {
         }
     }
 
-    func testT06_Ventures() {
-        step("ventures tab: opens") { goTab("Ventures") ? .pass(signature().text) : .fail("no Ventures tab") }
-        for part in ["Projects", "Portfolio", "Bids", "Done"] {
-            step("ventures: \(part) part opens and is clean") {
-                guard goTab("Ventures") else { return .fail("no Ventures tab") }
+    func testT06_Startups() {
+        step("startups tab: opens") { goTab("Startups") ? .pass(signature().text) : .fail("no Startups tab") }
+        for part in ["Yours", "Browse", "Your shares"] {
+            step("startups: \(part) part opens and is clean") {
+                guard goTab("Startups") else { return .fail("no Startups tab") }
                 guard tapLabel(part, wait: 3) else { return .fail("no '\(part)' tab") }
-                return health("ventures \(part)", title: false)
+                return health("startups \(part)", title: false)
             }
         }
-        step("ventures: Projects shows the Start a venture section") {
-            guard goTab("Ventures"), tapLabel("Projects", wait: 3) else { return .fail("no Projects tab") }
-            return has("ventures-start", wait: 3) ? .pass() : .fail("no Start a venture section: \(signature().text)")
+        step("startups: Yours shows the Open a startup button") {
+            guard goTab("Startups"), tapLabel("Yours", wait: 3) else { return .fail("no Yours tab") }
+            return has("startups-found", wait: 3) || has("startups-lock", wait: 1) ? .pass() : .fail("no Open a startup button: \(signature().text)")
         }
     }
 

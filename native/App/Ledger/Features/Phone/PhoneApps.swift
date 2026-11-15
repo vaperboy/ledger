@@ -9,6 +9,8 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
     case competition, rankings, world
     case inbox, news, desk
     case profile, season, settings
+    /// Shown only to administrator accounts.
+    case admin
     var id: String { rawValue }
 
     static var launcher: [PhoneApp] { PhoneSection.allCases.flatMap { $0.apps } }
@@ -34,6 +36,7 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .profile: return "Profile"
         case .season: return "Goals"
         case .settings: return "Settings"
+        case .admin: return "Admin"
         }
     }
 
@@ -58,6 +61,7 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .profile: return Glyph.person
         case .season: return Glyph.achievements
         case .settings: return Glyph.settings
+        case .admin: return Glyph.adminKey
         }
     }
 
@@ -82,6 +86,7 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .profile: return "You, your trophies and your friends"
         case .season: return "Daily, weekly, season and long-term goals"
         case .settings: return "How much you decide, saving, haptics"
+        case .admin: return "Prices, limits, gift codes, grants, events and the log"
         }
     }
 }
@@ -102,7 +107,7 @@ enum PhoneSection: String, CaseIterable, Identifiable {
         case .shops: return [.marketplace, .auctions, .airStay, .techPro]
         case .field: return [.competition, .rankings, .world]
         case .daily: return [.inbox, .news, .desk]
-        case .you: return [.profile, .season, .settings]
+        case .you: return [.profile, .season, .settings, .admin]
         }
     }
 }
@@ -112,6 +117,7 @@ extension Glyph {
     static let auctionGavel = "M10 4 L16 10 L13 13 L7 7 Z M11 12 L4 19 M13 20 H21"
     static let rankPodium = "M3 20 H21 M4 20 V13 H9 V20 M9 20 V7 H15 V20 M15 20 V15 H20 V20"
     static let rivalsFlag = "M7 4 V20 M7 5 H18 L15 8.5 L18 12 H7"
+    static let adminKey = "M12 3 L19 6 V11 C19 15.5 16 19 12 21 C8 19 5 15.5 5 11 V6 Z M12 9 V13 M12 16 V16.5"
 }
 
 extension PhoneApp {
@@ -136,6 +142,7 @@ extension PhoneApp {
         case .profile: return Color(hex: 0xD6B889)
         case .season: return Color(hex: 0xD6B889)
         case .settings: return Color(hex: 0xA19B8F)
+        case .admin: return Color(hex: 0xC97B5A)
         }
     }
 }
@@ -156,7 +163,7 @@ extension PhoneApp {
         case .techPro: return .techpro
         case .atlas: return .insurance
         case .luxury: return .luxury
-        case .world: return nil
+        case .world, .admin: return nil
         }
     }
 
@@ -171,6 +178,7 @@ extension PhoneApp {
     }
 
     func visibility(_ e: GameEngine) -> GateVisibility {
+        if self == .admin { return AdminAccess.isAdmin ? .open : .hidden }
         if let f = levelFeature { return LevelGates.visibility(f, e.state) }
         if self == .competition { return Gates.visibility(.reviews, e.state, data: e.data) }
         guard let gate else { return .open }

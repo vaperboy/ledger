@@ -1,5 +1,5 @@
 {
- "about": "Work clothes by trade. Staff and managers are drawn with the uniform of their company's trade: the portrait stays, and a transparent clothing layer uniform.<id>.png (512x512, shoulders and collar in the lower 40 percent, nothing above) is drawn over the bottom of it. trades maps a trade id to a uniform id; families is the fallback by trade family; a trade or family that maps to nothing keeps its own clothes. officeRoles keep their own clothes in every trade.",
+ "about": "Work clothes by trade. Staff and managers are drawn with the uniform of their company's trade: the portrait stays, and a transparent clothing layer uniform.<id>.png (768x768, drawn 1.5 portraits wide with its neck centre at x 384, y 512 put on the face's collar line from Content/uniform-fit.json; nothing reaches the chin) is drawn over it. trades maps a trade id to a uniform id; families is the fallback by trade family; a trade or family that maps to nothing keeps its own clothes. officeRoles keep their own clothes in every trade.",
  "uniforms": [
   {"id": "chef", "title": "Chef whites", "detail": "A white double-breasted jacket with a neckerchief."},
   {"id": "barista", "title": "Barista apron", "detail": "A dark apron over a plain shirt."},

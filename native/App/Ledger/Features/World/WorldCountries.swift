@@ -6,7 +6,6 @@ import Simulation
 
 struct WorldCountriesPage: View {
     @EnvironmentObject var store: GameStore
-    @Binding var tab: WorldTab
     var open: (MarketRoute) -> Void
 
     var body: some View {
@@ -16,8 +15,6 @@ struct WorldCountriesPage: View {
             let rest: [MarketUI.CountryLine] = countries.filter { (c: MarketUI.CountryLine) -> Bool in c.yourCompanies == 0 && !c.isHome }
             let regions: [String] = Array(Set(rest.map { (c: MarketUI.CountryLine) -> String in c.region })).sorted()
             CivicPage(spacing: Theme.Space.m) {
-                CivicHeader(title: "World", subtitle: "Every country, its cities and where to open a company")
-                WorldTabBar(tab: $tab)
                 hero(e, mine)
                 MarketLabel(title: "Where you are")
                 countryList(mine)
@@ -26,7 +23,6 @@ struct WorldCountriesPage: View {
                     countryList(rest.filter { (c: MarketUI.CountryLine) -> Bool in c.region == r })
                 }
             }
-            .outsideScreen(.civic)
             .accessibilityIdentifier("world-countries")
         }
     }
@@ -60,19 +56,9 @@ struct WorldCountriesPage: View {
 }
 
 struct WorldPeoplePage: View {
-    @Binding var tab: WorldTab
-
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                CivicHeader(title: "World", subtitle: "Who you know and how you are seen")
-                WorldTabBar(tab: $tab)
-            }
-            .padding(.horizontal, Theme.Space.page).padding(.top, 6)
-            WorldAroundView()
-        }
-        .outsideScreen(.civic)
-        .accessibilityIdentifier("world-people")
+        WorldAroundView()
+            .accessibilityIdentifier("world-people")
     }
 }
 

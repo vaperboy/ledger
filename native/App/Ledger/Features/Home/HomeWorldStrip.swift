@@ -8,7 +8,7 @@ struct HomeWorldStrip: View {
     @EnvironmentObject var store: GameStore
     @Environment(OnlineSession.self) private var online
 
-    private enum Target { case world, market, auctions, ventures }
+    private enum Target { case world, market, invest, auctions, group }
 
     private struct Item: Identifiable {
         var id: String
@@ -82,8 +82,10 @@ struct HomeWorldStrip: View {
             Button { Haptics.tap(); store.openMarket() } label: { chipBody(it) }.buttonStyle(PressableStyle())
         case .auctions:
             Button { Haptics.tap(); store.openApp(.auctions) } label: { chipBody(it) }.buttonStyle(PressableStyle())
-        case .ventures:
-            Button { Haptics.tap(); store.openVentures() } label: { chipBody(it) }.buttonStyle(PressableStyle())
+        case .invest:
+            Button { Haptics.tap(); store.openMarket(tab: .invest) } label: { chipBody(it) }.buttonStyle(PressableStyle())
+        case .group:
+            Button { Haptics.tap(); store.selectTab(.group) } label: { chipBody(it) }.buttonStyle(PressableStyle())
         }
     }
 
@@ -112,11 +114,17 @@ struct HomeWorldStrip: View {
 
     private func build(_ e: GameEngine, _ events: [PlayerEvent]) -> [Item] {
         var offers: [Item] = []
-        let f: VenturesFigures = VenturesFigures(e)
-        let waiting: Int = f.offers + f.pitches + f.fundOffers + (f.bigOffer != nil ? 1 : 0)
+        // Offers to invest wait in Market, under Invest; votes and buyback answers for shared companies wait in Group.
+        let shares: PartnerSharesModel = PartnerSharesModel.shared
+        let waiting: Int = (e.bigMeetingOffer != nil ? 1 : 0) + shares.offers.count
         if waiting > 0 {
-            offers.append(Item(id: "offers", glyph: Glyph.ventures, text: waiting == 1 ? "A new offer is waiting for you." : "\(waiting) new offers are waiting for you.",
-                               tag: "Ventures", tint: Theme.accent, target: .ventures))
+            offers.append(Item(id: "offers", glyph: Glyph.invest, text: waiting == 1 ? "An offer to invest is waiting for you." : "\(waiting) offers to invest are waiting for you.",
+                               tag: "Market \u{00B7} Invest", tint: Theme.accent, target: .invest))
+        }
+        let votes: Int = shares.waiting - shares.offers.count
+        if votes > 0 {
+            offers.append(Item(id: "votes", glyph: Glyph.group, text: votes == 1 ? "A shared company waits for your answer." : "\(votes) answers for shared companies are waiting.",
+                               tag: "Group", tint: Theme.accent, target: .group))
         }
         var auctions: [Item] = []
         if let snap = session.auctions {

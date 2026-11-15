@@ -232,10 +232,12 @@ struct CustomiseView: View {
 
     // MARK: Backdrop and flair
 
+    /// Profile backdrops only for the card; a company backdrop worn from before the split stays listed so it can be taken off.
     private func rewards(_ kind: SeasonReward.Kind) -> [SeasonReward] {
         var seen = Set<String>()
+        let worn: String? = season.pass.equipped[kind.rawValue]
         return (SeasonRewards.all + GoldCosmetics.all.map { (g: GoldCosmetic) -> SeasonReward in g.item })
-            .filter { (r: SeasonReward) -> Bool in r.kind == kind && seen.insert(r.id).inserted }
+            .filter { (r: SeasonReward) -> Bool in r.kind == kind && (r.fitsPlayerCard || r.id == worn) && seen.insert(r.id).inserted }
     }
 
     private func rewardGrid(_ kind: SeasonReward.Kind) -> some View {
