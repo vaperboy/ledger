@@ -1,4 +1,5 @@
 import SwiftUI
+import Simulation
 
 /// A player's chosen profile backdrop, read from the look text their profile shares.
 enum PlayerLookArt {
