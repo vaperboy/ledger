@@ -186,7 +186,6 @@
 - News links to the company; achievements show streaks; reports show more figures
 - Hiring: mobile and remote roles no longer need a desk; checklist always completable; picker shows affordable trades
 - Event boxes now open with their own animation, matching each box's look.
-
 - Home: one tighter, continuous layout; goal, battle pass and world rows are plain lines instead of separate boxes
 - Home: the Next day button no longer covers the last company
 - Removed the Ambition card from Home and Goals, and "This week in the world" from Home
