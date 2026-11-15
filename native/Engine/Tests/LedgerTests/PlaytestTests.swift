@@ -3,7 +3,6 @@ import GameCore
 import Countries
 import Finance
 import Businesses
-@testable import Events
 @testable import Simulation
 
 final class PlaytestTests: XCTestCase {
@@ -17,15 +16,6 @@ final class PlaytestTests: XCTestCase {
 
     private func answerFirst(_ e: inout GameEngine) {
         for m in e.openDecisions where !m.options.isEmpty { _ = e.answer(messageID: m.id, option: 0) }
-    }
-
-    /// A passive owner gives each decision the answer it would get if left open, so no option is bought into.
-    private func answerPassively(_ e: inout GameEngine) {
-        for m in e.openDecisions where !m.options.isEmpty {
-            var k = 0
-            e.update { s, d, fc in k = EventEngine.passiveOption(of: m, s, data: d, context: fc) }
-            _ = e.answer(messageID: m.id, option: k)
-        }
     }
 
     private func liquid(_ e: GameEngine) -> Double {
@@ -57,13 +47,8 @@ final class PlaytestTests: XCTestCase {
             var bankrupt: Int? = nil
             for dayN in 0..<364 {
                 e.nextDay()
-                answerPassively(&e)
-                if ["US", "BR"].contains(c), dayN >= 84, dayN <= 168, dayN % 2 == 0, let co = e.state.companies.first {
-                    print("DIAG DAY \(c) d\(dayN) \(co.status.rawValue) cash=\(Int(co.cash)) bills=\(Int(CompanyFigures.billsOwed(co))) rev=\(Int(co.lastWeekRevenue)) msgs=\(e.state.inbox.filter { $0.week >= (dayN / 7) }.map { "\($0.week):\($0.title.prefix(30)):\($0.status)" }.suffix(4))")
-                }
-                if false, dayN % 7 == 6, e.state.week < 22, let co = e.state.companies.first {
-                    let lw = co.value("lastW"); let parts: String = lw.object.keys.sorted().map { "\($0)=\(lw[$0].double.rounded())" }.joined(separator: " ")
-                    print("DIAG WK \(c) w\(e.state.week) \(co.status.rawValue) cash=\(Int(co.cash)) staff=\(co.staff.count) bills=\(Int(CompanyFigures.billsOwed(co))) \(parts)")
+                if c == "IE", dayN >= 70, dayN <= 175, dayN % 3 == 0, let co = e.state.companies.first {
+                    print("DIAG DAY IE d\(dayN) \(co.status.rawValue) cash=\(Int(co.cash)) own=\(Int(e.state.cash)) staff=\(co.staff.count) bills=\(Int(CompanyFigures.billsOwed(co))) rev=\(Int(co.lastWeekRevenue)) msgs=\(e.state.inbox.filter { $0.week >= (dayN / 7) }.map { "\($0.week):\($0.title.prefix(30)):\($0.status)" }.suffix(4))")
                 }
                 if bankrupt == nil, isBroke(e) {
                     bankrupt = e.state.week
