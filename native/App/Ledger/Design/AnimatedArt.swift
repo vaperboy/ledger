@@ -25,7 +25,9 @@ extension ArtLibrary {
     static func openingClip(_ kind: BoxKind) -> OpeningClip? {
         guard let root = Bundle.main.resourcePath else { return nil }
         let shared: String = kind.isCardPack ? "cardBasic" : "cabinet"
-        for name in [kind.rawValue, shared] {
+        // An event box opens with its own set's clip (box.event.<set>.open.mp4).
+        let own: String? = EventBoxes.box(kind).map { (b: EventBox) -> String in String(b.art.dropFirst(4)) }
+        for name in [own, kind.rawValue, shared].compactMap({ (n: String?) -> String? in n }) {
             let path: String = root + "/Content/art/box." + name + ".open.mp4"
             guard FileManager.default.fileExists(atPath: path) else { continue }
             // The two paper packs tear open late in their clip; every other clip opens within its first second.
