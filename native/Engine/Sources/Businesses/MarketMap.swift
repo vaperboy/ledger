@@ -171,7 +171,7 @@ public enum MarketMap {
             return f(e.low) == f(e.high) ? f(e.low) + "%" : f(e.low) + "–" + f(e.high) + "%"
         case .feeling:
             let g = e.center
-            return g < 0.04 ? "A tiny slice" : g < 0.1 ? "A small slice" : g < 0.2 ? "A fair slice" : g < 0.35 ? "One of the big ones" : "The biggest, I think"
+            return g < 0.04 ? "A tiny slice" : g < 0.1 ? "A small slice" : g < 0.2 ? "A fair slice" : g < 0.35 ? "One of the big ones" : "Probably the biggest"
         }
     }
 

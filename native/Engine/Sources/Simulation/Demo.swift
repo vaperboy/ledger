@@ -49,6 +49,7 @@ public extension GameEngine {
         update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].set("holders", .array([.object(["name": "Ann Partner", "pct": 15, "in": 0, "k27": "quiet", "sat": 60, "w0": 0])]))
+            s.companies[i].ownership = 85
             // Three thin months on the scale of a small café, so the board has a loss to talk about without dwarfing the trade.
             let cash = max(1, s.companies[i].cash)
             s.companies[i].monthlyHistory = (0..<3).map { MonthRecord(monthIndex: $0, revenue: 3_400, profit: -180, cash: cash) }

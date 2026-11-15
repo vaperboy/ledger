@@ -232,8 +232,10 @@ struct CompanyPerksPopup: View {
 
     private func perkRow(_ e: GameEngine, _ co: Company, _ p: StaffPerks.Perk, _ cur: Currency) -> some View {
         let on: Bool = e.staffPerkIsOn(companyID: companyID, perk: p.id)
-        let cost: String = cur.tidyShort(e.staffPerkMonthlyCost(companyID: companyID, perk: p.id))
-        let costLine: String = on ? "Costs \(cost) a month while it is on" : "Would cost \(cost) a month"
+        let monthly: Double = e.staffPerkMonthlyCost(companyID: companyID, perk: p.id)
+        let cost: String = cur.tidyShort(monthly)
+        // A perk nobody here qualifies for costs nothing yet; say why instead of showing a bare zero.
+        let costLine: String = monthly < 0.5 ? "Costs nothing now: nobody here gets it yet" : (on ? "Costs \(cost) a month while it is on" : "Would cost \(cost) a month")
         let binding = Binding<Bool>(get: { on }, set: { _ in toggle(p, cur) })
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top, spacing: 10) {

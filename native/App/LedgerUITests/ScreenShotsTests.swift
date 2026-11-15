@@ -530,7 +530,7 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         page("home-goals") { ok(tapLabel("Rewards ready", wait: 2) || tapID("home-goal", wait: 1), "no goal strip on Home") }
         page("home-new-company") {
-            guard goTab("Home"), tapMid("home-new-company", drags: 8) else { return "no Start a company button on Home in this game" }
+            guard goTab("Home"), tapMid("home-new-company", drags: 8) || tapID("home-new-company", wait: 1) || tapLabel("Start a company", wait: 1) else { return "no Start a company button on Home in this game" }
             return ok(has("back-button", wait: 4), "the new company page did not open")
         }
         var startups = false

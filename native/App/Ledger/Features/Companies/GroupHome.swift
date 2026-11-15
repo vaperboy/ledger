@@ -81,7 +81,8 @@ struct GroupOverviewTab: View {
         if let c = vc, abs(c.amount) >= 1 { amount = (c.amount >= 0 ? "+" : "\u{2212}") + store.short(abs(c.amount)) }
         let trend: [Double] = Array(hist.companies.suffix(90))
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("Group value").textStyle(.label, tint: P.inkFaint)
+            // Net worth counts loans on their own, so this figure is before them; the company rows below are after their loans.
+            Text(engine.state.loans.isEmpty ? "Group value" : "Group value before loans").textStyle(.label, tint: P.inkFaint)
             LiveFigure(value: value, text: store.short(value)).textStyle(.display)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityLabel("Group value " + store.short(value))

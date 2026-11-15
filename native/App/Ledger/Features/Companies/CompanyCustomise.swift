@@ -48,7 +48,8 @@ struct CompanyCustomiseView: View {
     @State private var note = ""
     @State private var shareURL: URL?
 
-    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 92), spacing: Theme.Space.s)]
+    // top-aligned, so a tile with a shorter note does not sit lower than its neighbours
+    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 92), spacing: Theme.Space.s, alignment: .top)]
 
     private var planPerks: Set<String> { PlanPerks.perks(owned: ent.effective.owned) }
 
@@ -79,12 +80,12 @@ struct CompanyCustomiseView: View {
     }
 
     private func previewView(_ e: GameEngine, _ co: Company) -> some View {
-        CompanyCardView(name: co.name, def: nil, logoID: e.companyLogoID(companyID: co.id), backdrop: LookKit.companyBackdrop(e, co.id))
+        CompanyCardView(name: co.name, def: nil, logoID: e.companyLogoID(companyID: co.id), backdrop: LookKit.companyBackdrop(e, co.id), tradeID: co.type)
     }
 
     /// The preview you tap: the logo, the name and the banner each open their own tab.
     private func livePreview(_ e: GameEngine, _ co: Company) -> some View {
-        CompanyCardView(name: co.name, def: nil, logoID: e.companyLogoID(companyID: co.id), backdrop: LookKit.companyBackdrop(e, co.id),
+        CompanyCardView(name: co.name, def: nil, logoID: e.companyLogoID(companyID: co.id), backdrop: LookKit.companyBackdrop(e, co.id), tradeID: co.type,
                         onLogo: { part = .logo; note = "" },
                         onName: { part = .name; note = ""; renaming = true },
                         onBanner: { part = .banner; note = "" })

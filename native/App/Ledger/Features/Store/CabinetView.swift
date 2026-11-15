@@ -403,6 +403,8 @@ struct CompanyCardView: View {
     var def: CardDef?
     var logoID: String = ""
     var backdrop: SeasonReward? = nil
+    /// The trade whose picture stands in for a logo that was never chosen, as on the company's other rows.
+    var tradeID: String = ""
     var onLogo: (() -> Void)? = nil
     var onName: (() -> Void)? = nil
     var onBanner: (() -> Void)? = nil
@@ -444,7 +446,9 @@ struct CompanyCardView: View {
     }
 
     @ViewBuilder private var logo: some View {
-        if logoID.isEmpty {
+        if logoID.isEmpty && !tradeID.isEmpty {
+            ThumbnailView(kind: .trade, key: tradeID, size: 40, shape: .round, glyph: Glyph.group)
+        } else if logoID.isEmpty {
             Image(systemName: def?.logo ?? "briefcase.fill")
                 .font(.system(size: 18, weight: .semibold)).foregroundStyle(Color.white.opacity(0.92))
                 .frame(width: 40, height: 40).background(Circle().fill(Color.white.opacity(0.16)))

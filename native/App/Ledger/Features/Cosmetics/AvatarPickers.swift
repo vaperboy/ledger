@@ -34,7 +34,7 @@ struct AvatarPickTile<Art: View>: View {
     }
 }
 
-private let avatarColumns: [GridItem] = [GridItem(.adaptive(minimum: 76), spacing: Theme.Space.s)]
+private let avatarColumns: [GridItem] = [GridItem(.adaptive(minimum: 76), spacing: Theme.Space.s, alignment: .top)]
 
 /// One tap in a picker: what was picked, whether the player has it, and how to apply it to a look. A pick the player does not own can
 /// still be tried on; the screen decides what to do with it.

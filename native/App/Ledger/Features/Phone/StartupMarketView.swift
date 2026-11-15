@@ -118,13 +118,21 @@ struct StartupBrowseSection: View {
         .glassSurface()
     }
 
+    /// Startups carry their trade by name; the picture is stored under the trade's id, so the name is matched to it.
+    static func tradeKey(_ name: String, _ e: GameEngine) -> String {
+        if e.data.catalog[name] != nil { return name }
+        let low: String = name.lowercased()
+        if let t = e.data.catalog.all.first(where: { $0.name.lowercased() == low }) { return t.id }
+        return e.data.catalog.all.first(where: { low.hasPrefix($0.name.lowercased()) || $0.name.lowercased().hasPrefix(low) })?.id ?? name
+    }
+
     @ViewBuilder private func row(_ s: CrowdStartup, today: Int) -> some View {
         if let e = store.engine {
             let health = StartupText.health(s)
             NavigationLink {
                 StartupPageView(startupID: s.id).environment(\.outsidePalette, OutsidePalette.game)
             } label: {
-                LedgerRow(leading: .thumb(ThumbSpec(kind: .trade, key: s.trade, glyph: Glyph.ventures, initials: s.name, shape: .square)),
+                LedgerRow(leading: .thumb(ThumbSpec(kind: .trade, key: Self.tradeKey(s.trade, e), glyph: Glyph.ventures, initials: s.name, shape: .square)),
                           title: s.name,
                           subtitle: "\(s.trade) \u{00B7} \(s.founderName) \u{00B7} \(CrowdStartupRules.recordWords(exits: s.founderExits, fails: s.founderFails))",
                           value: e.homeCurrency.tidyShort(s.plan.cost), valueNote: StartupText.stageName(s),

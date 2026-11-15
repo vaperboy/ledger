@@ -216,7 +216,7 @@ struct NewPlayerSetup: View {
                 }
                 if let cash = startCash, let cur = currency {
                     // The start-up cost is more than the savings, so say where the rest comes from.
-                    Text(startLoan > 0 ? "The bank lends \(cur.tidyShort(startLoan)) towards it, and you keep \(cur.tidyShort(cash)) to run the company."
+                    Text(startLoan > 0 ? "You open with a start-up loan of \(cur.tidyShort(startLoan)) from the bank and keep \(cur.tidyShort(cash)) to run the company."
                                        : "You keep \(cur.tidyShort(cash)) to run the company.")
                         .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
                 }

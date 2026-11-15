@@ -105,7 +105,7 @@ struct DemandCapacityChart: View {
         Chart {
             ForEach(weeks) { w in
                 BarMark(x: .value("Week", "W\(w.week)"), y: .value("Demand", w.demand))
-                    .foregroundStyle(w.demand > w.capacity ? Theme.accent : Theme.lineStrong)
+                    .foregroundStyle(w.demand > w.capacity ? Theme.accent : Theme.inkFaint.opacity(0.8))
                 // what it can serve, as one dashed line across the weeks
                 LineMark(x: .value("Week", "W\(w.week)"), y: .value("Capacity", w.capacity), series: .value("Line", "Capacity"))
                     .lineStyle(StrokeStyle(lineWidth: 2, dash: [3, 2]))

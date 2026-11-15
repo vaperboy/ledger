@@ -17,6 +17,13 @@ extension ScreenShotsTests {
             appPart("app-market-" + part.lowercased(), "market-tab-" + part, strip: "market-tab-")
         }
         phoneApp("Luxury", "app-luxury")
+        // Luxury opens behind an application; the showcase player is rich enough to be let in at once.
+        screen("app-luxury-showroom", settle: 1.5) {
+            inApp("no luxury-apply button and no showroom") {
+                if buttonUp(prefix: "luxury-tab-", wait: 1) { return true }
+                return tapID("luxury-apply", wait: 3) && buttonUp(prefix: "luxury-tab-", wait: 4)
+            }
+        }
         appPart("app-luxury-vault", "luxury-tab-vault", strip: "luxury-tab-")
     }
 
@@ -35,7 +42,11 @@ extension ScreenShotsTests {
         }
         phoneApp("World", "app-world")
         for part in ["Countries", "People"] {
-            appPart("app-world-" + part.lowercased(), "world-tab-" + part, strip: "world-tab-")
+            screen("app-world-" + part.lowercased()) {
+                inApp("no world-tab-\(part) button") {
+                    tapWhere(wait: 3) { (h: Hit) -> Bool in h.id == "world-tab-" + part } || tapLabel(part, wait: 1)
+                }
+            }
         }
     }
 
