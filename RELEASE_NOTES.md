@@ -206,5 +206,10 @@
 - Friend and leaderboard rows show each player's picture framed by their chosen backdrop
 - Text stays readable on screens with a backdrop: backdrops are darker behind content.
 
+- Player groups: trade associations are now groups that players create and lead. Open Profile, then Player groups, to search and browse groups, start your own, and see the ones you belong to
+- The leader of a group decides who can join (anyone who qualifies, or each member accepted by the leader), the entry rules (trade, country, minimum player level), the monthly dues, and what members commit to
+- Inside a group: Rules, Members, and Join (apply with one of your companies; the leader sees and answers applications in an Applications tab). Once accepted, you join and the dues start
+- The Trade association section in each Grow tab is gone; player groups have one home in Profile (run supabase/migrations/0052_player_groups.sql)
+
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes
