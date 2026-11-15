@@ -231,11 +231,19 @@ struct ProPlansView: View {
         let first: Bool = !session.state.firstPurchaseDone
         let best: String? = StorePurchase.bestPack?.id
         let popular: String? = StorePurchase.popularPack?.id
-        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3)
+        let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 2)
+        // The biggest pack full width on top, the others two to a row under it.
+        let sorted: [GoldPack] = GoldStore.packs.sorted { (a: GoldPack, b: GoldPack) -> Bool in a.gold > b.gold }
+        let lead: GoldPack? = sorted.count % 2 == 1 ? sorted.first : nil
+        let rest: [GoldPack] = lead == nil ? sorted : Array(sorted.dropFirst())
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
             StoreBand(title: first ? "Gold \u{00B7} first pack bonus" : "Gold", tint: StoreColors.red)
+            if let lead {
+                PackTile(pack: lead, first: first, best: lead.id == best, popular: lead.id == popular, wide: true)
+                    .padding(.horizontal, Theme.Space.m)
+            }
             LazyVGrid(columns: columns, spacing: Theme.Space.s) {
-                ForEach(GoldStore.packs) { (pack: GoldPack) in
+                ForEach(rest) { (pack: GoldPack) in
                     PackTile(pack: pack, first: first, best: pack.id == best, popular: pack.id == popular)
                 }
             }

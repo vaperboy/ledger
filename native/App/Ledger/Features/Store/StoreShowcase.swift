@@ -87,11 +87,13 @@ struct PackTile: View {
     var first: Bool
     var best: Bool
     var popular: Bool = false
+    var wide: Bool = false
 
     var body: some View {
         let gold: Int = GoldStore.totalGold(pack, firstPurchase: first)
         let tagTint: Color = best ? StoreColors.red : (popular ? StoreColors.pink : StoreColors.green)
-        StoreTile(title: pack.name, fact: "+" + gold.formatted(), tag: tag, tagTint: tagTint, tint: StoreColors.orange, height: 188, ring: best || popular, barHeight: 44) {
+        StoreTile(title: pack.name, fact: "+" + gold.formatted(), tag: tag, tagTint: tagTint, tint: StoreColors.orange, height: wide ? 210 : 176, ring: best || popular,
+                  wide: wide, barHeight: 44) {
             packArt
         } price: {
             StoreAppStoreButton(item: .goldPack(pack.id), identifier: "pack-" + pack.id, minHeight: 44)
@@ -101,7 +103,7 @@ struct PackTile: View {
 
     @ViewBuilder private var packArt: some View {
         if let picture = StoreArt.image(pack.art) {
-            picture.resizable().scaledToFit().frame(width: 96, height: 96).padding(.top, 10).accessibilityHidden(true)
+            picture.resizable().scaledToFit().frame(width: wide ? 150 : 96, height: wide ? 150 : 96).padding(.top, 10).accessibilityHidden(true)
         } else {
             StoreCoin(size: 64).padding(.top, 22)
         }

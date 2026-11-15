@@ -223,12 +223,16 @@ final class ScreenShotsTests: FeatureTourCase {
     // at the bottom right and of the title bar.
     func tapMid(_ id: String, drags: Int = 14) -> Bool {
         var n = 0
+        var last: CGFloat = -1
         while n < drags + 6 {
             n += 1
             guard let h = find(wait: n == 1 ? 2 : 0.4, { (x: Hit) -> Bool in x.id == id }) else { dragPage(-360); continue }
             let w: CGRect = win()
             let off: CGFloat = h.frame.midY - w.midY
-            if abs(off) < 160 { return touch(h) }
+            // A page that does not scroll leaves the element where it is: tap it there if it is on screen.
+            let stuck: Bool = abs(h.frame.midY - last) < 2
+            if abs(off) < 160 || (stuck && h.frame.midY > w.minY + 60 && h.frame.midY < w.maxY - 90) { return touch(h) }
+            last = h.frame.midY
             dragPage(off > 0 ? -min(420, off) : min(420, -off))
         }
         return false
@@ -284,7 +288,12 @@ final class ScreenShotsTests: FeatureTourCase {
     // Opens the n-th company row of the Home list, whatever the company is called. The row is first scrolled to the
     // middle of the screen, clear of the floating Next day bar.
     func openCompanyRow(_ n: Int) -> Bool {
-        guard goTab("Home"), has("home-companies-box", wait: 6) else { return false }
+        clearPopups()
+        if !goTab("Home") { _ = tapBack(); _ = goTab("Home") }
+        guard has("home-companies-box", wait: 6) else {
+            remark("company-home-\(n)", "no company list: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
+            return false
+        }
         var tries = 0
         while tries < 4 {
             tries += 1
@@ -298,6 +307,8 @@ final class ScreenShotsTests: FeatureTourCase {
             touch(rows[n])
             break
         }
+        pause(1)
+        skipCoach()
         if has("company-tab-overview", wait: 6) || has("back-button") { return true }
         remark("company-open-\(n)", "after the tap: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
         return false
@@ -490,7 +501,14 @@ final class ScreenShotsTests: FeatureTourCase {
         screen("fresh-tab-store") { ok(goTab("Store"), "no Store tab") }
         screen("fresh-phone-grid") {
             guard goTab("Phone") else { return "no Phone tab" }
-            if !gridUp(2) { _ = tapBack() }
+            var n = 0
+            while !gridUp(2) && n < 3 {
+                n += 1
+                skipCoach()
+                clearPopups()
+                if !tapBack() { _ = goTab("Home"); _ = goTab("Phone") }
+            }
+            if !gridUp(2) { remark("phone-grid", "on screen: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", ")) }
             return ok(gridUp(6), "the Phone grid did not show")
         }
     }
