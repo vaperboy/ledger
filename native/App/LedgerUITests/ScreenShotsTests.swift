@@ -311,8 +311,13 @@ final class ScreenShotsTests: FeatureTourCase {
             break
         }
         pause(1)
-        skipCoach()
-        if has("company-tab-overview", wait: 6) || has("back-button") { return true }
+        // A coach step can come up over the company page a moment after it opens: in the tutorial walk it is part of the
+        // picture, elsewhere it is skipped.
+        for _ in 0..<3 {
+            if !keepCoach { skipCoach() }
+            if has("company-tab-overview", wait: 3) || has("back-button") { return true }
+            if keepCoach && find({ (h: Hit) -> Bool in Self.coachIDs.contains(h.id) }) != nil { return true }
+        }
         remark("company-open-\(n)", "after the tap: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
         return false
     }
@@ -443,7 +448,10 @@ final class ScreenShotsTests: FeatureTourCase {
             return ok(companyOpen, "the first company did not open from Home")
         }
         screen("tutorial-first-product") {
-            inCompany("no first-product picker on Sales") {
+            // A feature tour (with a Next button) over the company page is stepped through; the tutorial's own marks stay.
+            var n = 0
+            while n < 6 && has("coach-next", wait: n == 0 ? 1.5 : 0.5) { _ = tapID("coach-next", wait: 0.5); pause(0.5); n += 1 }
+            return inCompany("no first-product picker on Sales") {
                 tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && has("first-item-confirm", wait: 5)
             }
         }
