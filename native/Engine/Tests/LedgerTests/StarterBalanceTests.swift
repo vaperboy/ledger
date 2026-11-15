@@ -18,7 +18,7 @@ final class StarterBalanceTests: XCTestCase {
 
     static let checkWeeks = [0, 5, 12, 26]
 
-    /// Plays one fresh start on defaults, leaving every open question to run out unanswered.
+    /// Plays one fresh start on defaults, giving each open question the answer it gets when left open.
     static func play(_ code: String, _ trade: String) throws -> Row {
         var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 7, story: .fresh, tradeID: trade, companyName: "Test Co")
         var r = Row(trade: trade)
@@ -29,6 +29,11 @@ final class StarterBalanceTests: XCTestCase {
         for w in 1...(checkWeeks.last ?? 0) {
             for _ in 0..<7 {
                 _ = e.nextDay()
+                for m in e.openDecisions where !m.options.isEmpty {
+                    var k = 0
+                    e.update { s, d, fc in k = EventEngine.passiveOption(of: m, s, data: d, context: fc) }
+                    _ = e.answer(messageID: m.id, option: k)
+                }
             }
             if ["cafe", "bakery"].contains(trade) && [0, 1, 2, 3, 4, 5].contains(w), let co = e.state.companies.first { let n = e.netWorth; print("DIAG NW \(code) \(trade) w\(w) coCash=\(Int(co.cash)) inv=\(Int(co.inventory)) kit=\(Int(CompanyFigures.equipmentBookValue(co))) bills=\(Int(CompanyFigures.billsOwed(co))) assets=\(Int(CompanyFigures.assets(co))) personal=\(Int(n.personal)) companies=\(Int(n.companies)) debt=\(Int(n.debt)) tax=\(Int(n.pendingTax)) luxury=\(Int(n.luxury))") }
             if checkWeeks.contains(w) { r.nw[w] = e.netWorth.total }
