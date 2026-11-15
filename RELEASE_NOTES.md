@@ -209,6 +209,9 @@
 - Pick one supplier for all your companies, or let a company keep its own; companies in a chain can share the chain's supplier too
 - Group: Overview and Management are one Overview, with who runs a company and its people listed once; the Goals card is gone from Group
 - Boardroom shows who sits at the table, the open seats and who could be invited, in far less text; with several owners the biggest shareholder is the chair, runs the company and breaks a tie, while everyone is paid by share and votes by shares
+- Chain rules are on one screen (Chain > Managers and rules > Chain rules) with plain choices: cheaper, market price or premium; lean, balanced or generous ordering; market pay or 5% above; marketing by each store, chain-wide or heavy
+- Franchising is on one screen too: one switch takes or stops applications from other players, plus royalty and set-up help, applicants, units and master rights; the old extra pages are gone
+- Franchise offers from other players stay open until their owner closes them. Find them under Group > + > Apply to franchises and tap Apply; closed brands are not listed
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

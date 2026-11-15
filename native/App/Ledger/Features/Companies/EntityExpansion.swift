@@ -35,19 +35,13 @@ struct EntityExpansionView: View {
 
     @ViewBuilder private func stage(_ e: GameEngine, _ co: Company, chain: Chains.Summary?, franchisee: Bool) -> some View {
         if let sum = chain {
-            let cur: Currency = e.currency(for: co)
             StoreInChainCard(engine: e, company: co, summary: sum)
-            ChainAddLocation(engine: e, summary: sum, currency: cur)
-            ChainJoin(engine: e, summary: sum)
-            ChainSupplyOverview(engine: e, summary: sum, currency: cur)
-            if sum.franchisingCompanyID == co.id { FranchisorCard(engine: e, company: co) }
+            FranchisingEntry(companyID: sum.franchisingCompanyID ?? co.id)
         } else if franchisee {
             FranchiseeCard(engine: e, company: co)
         } else {
             GrowIntoChain(engine: e, company: co)
-            if e.canFranchise(companyID: co.id) || e.isFranchisor(companyID: co.id) {
-                FranchisorCard(engine: e, company: co)
-            }
+            FranchisingEntry(companyID: co.id)
         }
         NavigationLink(value: CompanyRoute.companyAt(co.id, .operations)) {
             CardRow(glyph: Glyph.market, title: "Suppliers and own-company supply", subtitle: "Prices, terms and risks, in Manage")
