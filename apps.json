@@ -18,6 +18,24 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.148",
+          "buildVersion": "148",
+          "date": "2026-11-15T10:44:39Z",
+          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v148/Ledger-unsigned.ipa",
+          "size": 183176331,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# What's new\n- Hair has a natural colour: a character without a chosen colour gets black, brown, blonde or red hair to suit the face instead of grey, and other players and rivals no longer get grey, white or teal hair by default\n- Trophies named after a million (net worth, dividends, tax, portfolio) now need that many of your own money, so \"First million\" no longer says \"passed \u00a370,000\"\n- Clearer text: the trade step says how much the bank lends towards the start-up cost, Home shows one \"No change yet\" line on a new game, the morning briefing no longer repeats its first line, Group value says \"No change\" without \"+\u00a30\", team places say when you fill one yourself, roles you already have read \"filled\" instead of a tick, and cash prizes in box odds are shown in your own money\n- Rankings no longer say \"No other players are on this board yet\" above a full board\n- Inbox rows no longer repeat the company name twice, player news reads \"A clinic in Pune, run by Arjun, acquired ...\" instead of \"Arjun's a clinic\", and unexplained bank lines read \"Takings and other money in\" instead of \"Other\"\n- Screen titles are frosted, so rows scrolled up under a title no longer show through it; a \"9+\" badge"
+        },
+        {
+          "version": "1.0.147",
+          "buildVersion": "147",
+          "date": "2026-11-15T10:25:42Z",
+          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v147/Ledger-unsigned.ipa",
+          "size": 183167153,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# What's new\n- Staff portraits show each person in their own clothes again, centred, with no work uniform drawn on top.\n- Cleaner Store: section titles instead of banners that looked like buttons, sharp picture tiles that show what is inside with what is left and the price along the bottom, the dearest bundle and plan biggest with the rest side by side, every box and pack shown as its own chest picture (without the grey patch under it), the rules behind the info button, and gift codes show what you got in the reward popup\n- Decisions are back: a small question comes every couple of days, and one you put off with Later no longer holds the next one back\n- Missions no longer show how long they take\n- A product you add later now gets its fair share of customers instead of a sliver next to your first product\n- \"Capacity used\" is now \"How busy\", with a short hint that 100% means fully booked\n- Phone app icons are now painted glossy icons (Bank, Stats, Insurance, Market, Luxury, Marketplace, Auctions, AirStay, TechPro, Store, Reviews, Rankings, World, Inbox, News, Desk, Profile, Goals, Settings, Admin), and the ten colour themes show a picture of the app in their palette\n- Outfits fit the"
+        },
+        {
           "version": "1.0.146",
           "buildVersion": "146",
           "date": "2026-11-14T23:00:16Z",
@@ -178,31 +196,13 @@
           "size": 107669658,
           "minOSVersion": "17.0",
           "localizedDescription": "# What's new\n- Suppliers are always player companies: plain Stock, Upkeep, Transport and Services lines, no quantities to pick, a yellow or red mark when a supplier may not or cannot deliver, your own companies first, and a company card for every supplier\n- New trades: Wholesaler, Filling station and Laundry service; Security is now a Security company\n- A Store tab on the far left with offers, bundles, boxes, cosmetics and gold; Ventures now sits right of Home\n- New price screen: one bar from cost to market, Cheap / Market / Premium, and a live estimate of sales and profit\n- Cleaner Group page, a one-step partner invite with share and price, tap other players to see their card, and name plates removed\n- Player card redesign: the backdrop fills the whole card, real name plates, tap any part (or the +) to change it, and a Character tab with face, skin colour, hair and outfit; frames and badges are retired (gold spent on frames is refunded)\n- Many more cosmetics: 80 outfits, faces, hair styles, skin tones, backdrops, plates and flairs from boxes, the pass and levels; future season items stay hidden until the season starts\n- Company customise opens from the wrench and holds rename, log"
-        },
-        {
-          "version": "1.0.128",
-          "buildVersion": "128",
-          "date": "2026-11-13T08:10:53Z",
-          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v128/Ledger-unsigned.ipa",
-          "size": 107659660,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# What's new\n- A Store tab on the far left with offers, bundles, boxes, cosmetics and gold; Ventures now sits right of Home\n- New price screen: one bar from cost to market, Cheap / Market / Premium, and a live estimate of sales and profit\n- Cleaner Group page, a one-step partner invite with share and price, tap other players to see their card, and name plates removed\n- Player card redesign: the backdrop fills the whole card, real name plates, tap any part (or the +) to change it, and a Character tab with face, skin colour, hair and outfit; frames and badges are retired (gold spent on frames is refunded)\n- Many more cosmetics: 80 outfits, faces, hair styles, skin tones, backdrops, plates and flairs from boxes, the pass and levels; future season items stay hidden until the season starts\n- Company customise opens from the wrench and holds rename, logo and banner; the banner fills the full width\n- Decisions wait until the daily brief is closed, answers are never highlighted, partner invites let you set the share and price, and the battle pass has a card on Home\n- Decisions wait for the daily brief and all answers look equal; invites let you set the share and the price by typing; Group "
-        },
-        {
-          "version": "1.0.127",
-          "buildVersion": "127",
-          "date": "2026-11-12T23:36:01Z",
-          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v127/Ledger-unsigned.ipa",
-          "size": 107693616,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# What's new\n- Player card redesign: the backdrop fills the whole card, real name plates, tap any part (or the +) to change it, and a Character tab with face, skin colour, hair and outfit; frames and badges are retired (gold spent on frames is refunded)\n- Many more cosmetics: 80 outfits, faces, hair styles, skin tones, backdrops, plates and flairs from boxes, the pass and levels; future season items stay hidden until the season starts\n- Company customise opens from the wrench and holds rename, logo and banner; the banner fills the full width\n- Decisions wait until the daily brief is closed, answers are never highlighted, partner invites let you set the share and price, and the battle pass has a card on Home\n- Decisions wait for the daily brief and all answers look equal; invites let you set the share and the price by typing; Group has one Overview with the structure below; Home shows the Battle Pass with a Get the pass button\n- Realistic closing and bankruptcy: closing a company repays all its debts first, a company that owes more than it has can only go bankrupt, guaranteed loans pass to the owner, money taken out while insolvent is clawed back, and no bank loans for 2 years after"
         }
       ],
       "iconURL": "https://raw.githubusercontent.com/vaperboy/ledger/native-swiftui/native/App/Ledger/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-      "version": "1.0.146",
-      "versionDate": "2026-11-14T23:00:16Z",
-      "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v146/Ledger-unsigned.ipa",
-      "size": 148260564
+      "version": "1.0.148",
+      "versionDate": "2026-11-15T10:44:39Z",
+      "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v148/Ledger-unsigned.ipa",
+      "size": 183176331
     }
   ]
 }
