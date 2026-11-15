@@ -187,3 +187,4 @@
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes
+- Event boxes now open with their own animation, matching each box's look.
