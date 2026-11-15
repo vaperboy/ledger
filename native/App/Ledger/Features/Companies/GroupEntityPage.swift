@@ -199,10 +199,7 @@ struct GroupGrowScreen: View {
 
     var body: some View {
         SettingsPage(title: "Grow", subtitle: entity.name) {
-            if let e = store.engine {
-                EntityExpansionView(companyID: entity.companyID)
-                TradeAssociationRows(engine: e, entity: entity)
-            }
+            EntityExpansionView(companyID: entity.companyID)
         }
     }
 }

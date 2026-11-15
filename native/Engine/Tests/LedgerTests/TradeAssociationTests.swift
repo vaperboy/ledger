@@ -79,12 +79,12 @@ final class TradeAssociationTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(e.state.company(id)).cash, cash0 - c.monthlyFee, accuracy: 1.01)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
         e.update { s, _, _ in result = TradeAssociations.join(&s, companyID: id, club: c, members: 20, tradeName: trade) }
-        XCTAssertEqual(result, .refused("This company already belongs to a club. Leave it first."))
+        XCTAssertEqual(result, .refused("This company already belongs to a group. Leave it first."))
         e.update { s, _, _ in
             TradeAssociations.leave(&s, companyID: id)
             result = TradeAssociations.join(&s, companyID: id, club: AssociationCatalogue.tradeClub(tradeName: "Dental clinic", region: region), members: 5, tradeName: trade)
         }
-        XCTAssertEqual(result, .refused("This club is for Dental clinic."))
+        XCTAssertEqual(result, .refused("This group is for the Dental clinic trade."))
 
         e.update { s, _, _ in _ = TradeAssociations.join(&s, companyID: id, club: c, members: 20, tradeName: trade) }
         let joined = e.state.week
@@ -180,5 +180,28 @@ final class TradeAssociationTests: XCTestCase {
         XCTAssertFalse(PlayerNewsRules.matches(open, filter: .myTrade, viewerIsFriend: false, viewerTrades: ["Florist"], viewerCountry: "UK"))
         XCTAssertTrue(PlayerNewsRules.matches(open, filter: .myCountry, viewerIsFriend: false, viewerTrades: [], viewerCountry: "NO"))
         XCTAssertFalse(PlayerNewsRules.matches(open, filter: .myCountry, viewerIsFriend: false, viewerTrades: [], viewerCountry: "UK"))
+    }
+
+    func testPlayerGroupRulesAreClampedAndChecked() {
+        XCTAssertNil(GroupRules.create(id: "pg.1", ownerID: "a", ownerName: "A", name: " x ", tradeName: nil, region: nil, dues: 5, standards: [], minLevel: 0, needsApproval: false, commitment: ""))
+        let g = GroupRules.create(id: "pg.1", ownerID: "a", ownerName: "A", name: "Baker Circle", tradeName: "Bakery", region: "UK", dues: 900, standards: [.taxCurrent, .goodName],
+                                  minLevel: 99, needsApproval: true, commitment: "  Share prices monthly.  ")
+        XCTAssertEqual(g?.monthlyFee, GroupRules.maxDues)
+        XCTAssertEqual(g?.minLevel, GroupRules.maxLevel)
+        XCTAssertEqual(g?.standards, [.goodName, .taxCurrent])
+        XCTAssertEqual(g?.commitment, "Share prices monthly.")
+        guard let g else { return }
+        XCTAssertEqual(GroupRules.unmet(g, level: 10, tradeName: "Bakery", region: "UK"), ["You need player level 50; you are level 10."])
+        XCTAssertEqual(GroupRules.unmet(g, level: 50, tradeName: "Florist", region: "FR").count, 2)
+        XCTAssertTrue(GroupRules.unmet(g, level: 50, tradeName: "bakery", region: "UK").isEmpty)
+        XCTAssertEqual(GroupRules.joinWords(g), "The leader accepts each member.")
+        XCTAssertEqual(GroupRules.entryLines(AssociationCatalogue.crossTrade[0]), ["Open to every trade and country."])
+    }
+
+    func testClubDecodesWithoutPlayerGroupFields() throws {
+        let old = #"{"id":"x.circle","name":"Circle","monthlyFee":25,"discountCap":0.03,"standards":["staffPaid"]}"#
+        let c = try JSONDecoder().decode(AssociationClub.self, from: Data(old.utf8))
+        XCTAssertNil(c.ownerID)
+        XCTAssertNil(c.needsApproval)
     }
 }

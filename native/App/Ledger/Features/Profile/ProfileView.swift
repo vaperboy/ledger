@@ -27,6 +27,7 @@ struct ProfileView: View {
                     trophies(e)
                     collection
                     friendsSection
+                    playerGroupsSection
                     if online.isSignedIn, let p = online.profile { privacySection(p) }
                 }
                 .levelLadderPopup(isPresented: $showLadder, engine: e)
@@ -124,6 +125,17 @@ struct ProfileView: View {
         }
         .task { await session.load() }
         .centerSheet(item: $detail, title: "") { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
+    }
+
+    private var playerGroupsSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            Text("Player groups").capsLabel(Theme.inkFaint)
+            NavigationLink { PlayerGroupsScreen() } label: {
+                CardRow(glyph: Glyph.people, title: "Player groups", subtitle: "Find a group, start your own, see the ones you belong to")
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityIdentifier("profile-player-groups")
+        }
     }
 
     private var friendsSection: some View {
