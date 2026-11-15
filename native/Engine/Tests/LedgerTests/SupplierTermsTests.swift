@@ -200,6 +200,12 @@ final class SupplierTermsTests: XCTestCase {
         var levels: [Int] = []
         for _ in 0..<(12 * 7) {
             setCash(&e, cafe, to: -50_000_000_000)
+            // The bank's overdraft count is held back so it does not force a sale of the café meanwhile.
+            e.update { s, _, _ in
+                var flags: JSONValue = s.rest["flags"] ?? .object([:])
+                flags["od"] = 0
+                s.rest["flags"] = flags
+            }
             ChainsTests.play(&e, days: 1)
             levels.append(e.state.company(cafe)?.int("supCut") ?? 0)
         }

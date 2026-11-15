@@ -1,5 +1,8 @@
 {
  "trades": {
+  "bakery": {
+   "rm": 0.5
+  },
   "acctfirm": {
    "fixed": 12000
   },
@@ -16,7 +19,7 @@
   "vineyard": {
    "Dc": 1787.2242,
    "capD": 1881.2886,
-   "rm": 1.13
+   "rm": 1.12
   },
   "skires": {
    "Dc": 3039.6898,
@@ -98,7 +101,7 @@
   "pcbang": 5.28,
   "dental": 5.4,
   "nightclub": 2.2,
-  "vineyard": 14.0,
+  "vineyard": 16.0,
   "wh3pl": 6.1,
   "farm": 3.78,
   "casino": 2.3,
