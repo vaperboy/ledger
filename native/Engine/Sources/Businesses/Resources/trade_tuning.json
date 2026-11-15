@@ -1,7 +1,11 @@
 {
  "trades": {
   "bakery": {
-   "rm": 0.65
+   "rm": 0.65,
+   "capD": 8316.08
+  },
+  "cafe": {
+   "capD": 2024.6
   },
   "acctfirm": {
    "fixed": 12000
