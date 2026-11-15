@@ -26,7 +26,7 @@ struct BoardTable: View {
             Text(room.rule).textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("boardroom-rule")
             if !room.invitees.isEmpty {
-                LedgerSection(title: "Could be invited", rule: false) {
+                LedgerSection("Could be invited", rule: false) {
                     VStack(spacing: 0) {
                         ForEach(Array(room.invitees.enumerated()), id: \.element.id) { (n: Int, i: CoOwnership.Invitee) in
                             line(first: n == 0, lead: { avatar(initials(i.name)) }, title: i.name,
