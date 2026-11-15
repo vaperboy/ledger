@@ -92,7 +92,7 @@ final class BalanceTraceTests: XCTestCase {
             let sk = co.staff.map { (StaffModel.skill($0, person: e.state.people[$0.id], salesRoles: e.data.catalog.tables.salesRoles) * 10).rounded() / 10 }
             let eq = bd.equipment.filter { $0.affectsQuality }.map { "\($0.id):\(String(format: "%.3f", CapacityModel.equipmentCondition(co, $0)))" }
             let qt = QualityModel.target(co, bd, utilisation: 0.7, w, goods: (1, 0))
-            print("QPARTS seed=\(seed) week=\(e.state.week) q=\(String(format: "%.1f", co.quality)) rep=\(String(format: "%.1f", co.reputation)) oskill=\(String(format: "%.1f", co.ownerSkill)) ohrs=\(co.ownerHours) maint=\(co.maintenance) sk=\(sk) eq=\(eq) qt=\(String(format: "%.1f", qt)) staff=\(co.staff.count)")
+            print("QPARTS seed=\(seed) week=\(e.state.week) q=\(String(format: "%.1f", co.quality)) rep=\(String(format: "%.1f", co.reputation)) oskill=\(String(format: "%.1f", co.ownerSkill)) ohrs=\(co.ownerHours) sk=\(sk) eq=\(eq) qt=\(String(format: "%.1f", qt)) staff=\(co.staff.count)")
         }
     }
 
