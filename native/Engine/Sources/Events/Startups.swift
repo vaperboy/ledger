@@ -23,13 +23,13 @@ public enum Startups {
         public var stage: Int, ownership: Double, valuation: Double, cash: Double, burn: Double, invested: Double, exitValue: Double
         public var quality: Double, traction: Double
         public var runwayWeeks: Int
-        public var offers: [Funding.FundOffer]
         public var product: Product?
         public var companyID: Int
         public var teamSize: Int
         public var developers: Int
         public var teamWanted: Int
         public var price: Double
+        public var listPrice: Double
         public var stageName: String { live ? rounds[min(stage, 4)] : exited ? "Acquired" : "Shut down" }
     }
 
@@ -51,9 +51,8 @@ public enum Startups {
                        live: live, exited: exited, stage: stageIndex(f), ownership: co?.ownership ?? f["pct"].double, valuation: val,
                        cash: cash, burn: burn, invested: co?.injectedCapital ?? f["in"].double, exitValue: f["exitV"].double, quality: f["q"].double, traction: f["tr"].double,
                        runwayWeeks: CompanyFigures.runwayWeeks(cash: cash, weeklyLoss: max(0, burn - f["sw16"]["revW"].double)).map { Int(saturating: $0) } ?? 0,
-                       offers: Funding.offers(s, companyID: f["cid"].int),
                        product: product(f["sw16"]), companyID: f["cid"].int, teamSize: co?.staff.count ?? 0, developers: co.map { StartupModel.developers($0) } ?? 0,
-                       teamWanted: f["wantTeam"].int, price: f["sw16"]["price"].double)
+                       teamWanted: f["wantTeam"].int, price: f["sw16"]["price"].double, listPrice: f["sw16"]["list"].isNull ? f["sw16"]["price"].double : f["sw16"]["list"].double)
     }
     static func stageIndex(_ f: JSONValue) -> Int {
         let w = f["sw16"]
@@ -70,19 +69,18 @@ public enum Startups {
         body(&list[k]); s.rest["founded"] = .array(list)
     }
 
-    public static func investorInterest(_ s: GameState, _ f: Founded, sectorCapitalNeed ck: Int) -> Double {
-        Funding.interest(s, capitalNeed: ck, traction: clamp(f.traction + Double(f.stage) * 0.15, 0, 1))
-    }
-    public static func investorInterest(_ s: GameState, startupID: Int) -> Double {
-        guard let raw = (s.rest["founded"]?.array ?? []).first(where: { $0["id"].int == startupID }) else { return 0 }
-        return Funding.interest(s, capitalNeed: raw["ck"].int, traction: clamp(raw["tr"].double + raw["stage"].double * 0.15, 0, 1))
-    }
-
     public static func freeHours(_ s: GameState) -> Double { min(20, max(0, 80 - CapacityModel.ownerHoursCommitted(s))) }
     static func builderCost(_ sector: String, _ cur: Currency) -> Double { cur.scaledPrice(sector == "clean" || sector == "health" ? 75000 : 65000) }
 
+    /// The usual price in a sector for a payment model: price changes are steps from this, so they never compound.
+    static func listPrice(_ sector: String, model: String, _ cur: Currency) -> Double {
+        guard let d = StartupProducts.sector(sector) else { return 0 }
+        let reference = cur.scaledPrice(d.arpu)
+        return ["once", "sale", "lic"].contains(model) ? reference * 2 : reference / 12 * (model == "both" ? 0.7 : 1)
+    }
+
     public struct Plan: Equatable {
-        public var seed: Double, builders: Int, weeksToTest: Int?, weeksToSell: Int?, buildersMonthly: Double, runwayWeeks: Int, interest: Double, capitalNeed: Int
+        public var seed: Double, builders: Int, weeksToTest: Int?, weeksToSell: Int?, buildersMonthly: Double, runwayWeeks: Int, capitalNeed: Int
     }
     public static func plan(_ s: GameState, sector id: String, who: String, seedMultiple m: Double, context fc: FinanceContext) -> Plan? {
         guard let d = StartupProducts.sector(id) else { return nil }
@@ -93,7 +91,7 @@ public enum Startups {
         let dc = builderCost(id, cur)
         return Plan(seed: seed, builders: devs, weeksToTest: wk.map { Int(saturating: (Double($0) / 2).rounded(.up)) }, weeksToSell: wk, buildersMonthly: Double(devs) * dc,
                     runwayWeeks: Int(saturating: (CompanyFigures.runwayWeeks(cash: seed, weeklyLoss: cur.scaledPrice(d.seed) / 26 + Double(devs) * dc * 12 / 52) ?? 0).rounded()),
-                    interest: Funding.interest(s, capitalNeed: d.capitalNeed, traction: 0.05), capitalNeed: d.capitalNeed)
+                    capitalNeed: d.capitalNeed)
     }
     public static func companiesThatCanUse(_ s: GameState, sector: String, product: String, data: GameData) -> [(company: Company, effect: StartupProducts.Effect)] {
         s.companies.filter { $0.status == .open || $0.status == .setup }.compactMap { c in
@@ -148,14 +146,14 @@ public enum Startups {
         }
         let selfH = who == "self" && d.canBuildYourself ? freeHours(s) : 0
         let q0 = clamp(s.random.range(0.25, 0.7) + Double(rec.exits) * 0.05 - Double(rec.fails) * 0.02, 0.1, 0.92)
-        let reference = cur.scaledPrice(d.arpu)
-        let price: Double = ["once", "sale", "lic"].contains(model) ? reference * 2 : reference / 12 * (model == "both" ? 0.7 : 1)
+        let price: Double = listPrice(sector, model: model, cur)
         let f: JSONValue = .object([
             "id": .number(Double(id)), "cid": .number(Double(id)), "name": .string(nm), "sec": .string(sector), "secn": .string(StartupProducts.productName(sector: sector, product: product)),
             "ck": .number(Double(d.capitalNeed)), "stage": 0, "pct": 100, "val": .number(seed), "in": .number(seed), "q": .number(q0), "q0": .number(q0), "tr": 0.05,
             "w0": .number(Double(s.week)), "st": "live", "wantTeam": .number(Double(wanted)), "hiredTeam": .number(Double(hired)), "support": .number(Double(support)),
             "sw16": .object(["cat": .string(sector), "prod": .string(product), "model": .string(model), "devs": .number(Double(hired)), "selfH": .number(selfH), "prog": 0,
-                             "phase": "build", "cust": 0, "revW": 0, "int": 0, "use": .array([]), "deals": .array([]), "price": .number(price)]),
+                             "phase": "build", "cust": 0, "revW": 0, "int": 0, "use": .array([]), "deals": .array([]), "price": .number(price),
+                             "list": .number(price)]),
         ])
         s.rest["founded"] = .array((s.rest["founded"]?.array ?? []) + [f])
         s.note("\(nm) is founded as a company of yours.", tone: "good", companyID: id)
@@ -188,27 +186,6 @@ public enum Startups {
         let q = StartupModel.quality(s, co, base: f["q0"].double)
         return StartupModel.expectedFunnel(s, co, sector: d, model: f["sw16"]["model"].string, price: price, awareness: co.awareness, customers: f["sw16"]["cust"].double, quality: q, currency: cur)
     }
-
-    public enum RoundResult: Equatable { case offers(Int), none, tooSoon(weeksLeft: Int), notLive }
-
-    @discardableResult
-    public static func pitchRound(_ s: inout GameState, startupID: Int, data: GameData) -> RoundResult {
-        guard let co = s.company(startupID), co.status.isLive else { return .notLive }
-        let fc = FinanceContext(countries: data.countries, trades: data.catalog)
-        let weeklyCost = (co.staff.reduce(0.0) { $0 + $1.monthlyWage } * 12 / 52) * 1.12 + fc.weeklyCost(co, s)
-        let amount = max(weeklyCost * 26, fc.currency(co.countryCode, s).scaledPrice(100000))
-        switch Funding.pitch(&s, companyID: startupID, amount: amount, data: data, context: fc) {
-        case .offers(let n): return .offers(n)
-        case .none: return RoundResult.none
-        case .tooSoon(let w): return .tooSoon(weeksLeft: w)
-        case .notLimited: return .notLive
-        }
-    }
-
-    @discardableResult
-    public static func acceptRound(_ s: inout GameState, startupID: Int, index n: Int) -> Bool { Funding.acceptOffer(&s, companyID: startupID, index: n) }
-
-    public static func declineRound(_ s: inout GameState, startupID: Int, index n: Int) { Funding.declineOffer(&s, companyID: startupID, index: n) }
 
     @discardableResult
     public static func shutDown(_ s: inout GameState, startupID: Int) -> Bool {
@@ -346,7 +323,8 @@ public enum Startups {
     }
 
     public static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
-        _ = pitches(&s, data: data)
+        s.rest["deals_su"] = nil
+        s.rest["deals_suW"] = nil
         migrateLegacy(&s, data: data)
         guard var list = s.rest["founded"]?.array, !list.isEmpty else { weeklyStakes(&s); return }
         for k in list.indices where list[k]["st"].string == "live" {
@@ -368,6 +346,9 @@ public enum Startups {
             f["in"] = .number(co.injectedCapital)
             f["sw16"]["devs"] = .number(Double(StartupModel.developers(co)))
             f["stage"] = .number(Double(stageIndex(f)))
+            if !f["sw16"].isNull && f["sw16"]["list"].isNull {
+                f["sw16"]["list"] = .number(listPrice(f["sw16"]["cat"].string, model: f["sw16"]["model"].string, fc.currency(co.countryCode, s)))
+            }
             let payroll = co.staff.reduce(0.0) { $0 + $1.monthlyWage * $1.partTimeShare } * 12 / 52 * 1.12
             let net = payroll + fc.weeklyCost(co, s) - f["sw16"]["revW"].double
             let runway = CompanyFigures.runwayWeeks(cash: co.cash, weeklyLoss: max(0, net))
@@ -395,12 +376,6 @@ public enum Startups {
         weeklyStakes(&s)
     }
 
-    public struct Pitch: Identifiable, Equatable {
-        public var id: Int
-        public var name: String, sector: String, blurb: String
-        public var raise: Double, preMoney: Double, postMoney: Double
-        public var team: Int, market: Int, traction: Int
-    }
     public struct Stake: Identifiable, Equatable {
         public var id: Int
         public var name: String, sector: String
@@ -411,64 +386,24 @@ public enum Startups {
         public var stageName: String { stakeStages[min(max(0, stage), 3)] }
     }
 
-    static let neutralWords = ["Nova", "Harbor", "Quanta", "Lumen", "Meridian", "Wave", "Spire", "Flux", "Summit", "Growth", "Raven", "Alba"]
-
-    static func genPitch(_ s: inout GameState, data: GameData) -> JSONValue {
-        let c = data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode)
-        let q = s.random.range(0.2, 0.92)
-        let raise = (s.random.range(0.8, 6) * 1e6 / 1e5).rounded() * 1e5
-        let pre = (raise * s.random.range(2.5, 6) / 1e5).rounded() * 1e5
-        let words = c.pack["names"]["startupWords"].array.map { $0.string }
-        let sec = s.random.pick(StartupProducts.sectors).name
-        let name = s.random.pick(words.isEmpty ? neutralWords : words) + s.random.pick(["ly", "ify", "io", "works", " Labs", " Group", "tech"])
-        let blurb = s.random.pick([s.random.pick(["Founders from a big energy company.", "Founders from a large bank.", "Founders from a media group.", "Founders from a telecom company.", "Founders who built an app before."]),
-                                   "Two engineers with a working prototype.", "Early customers and a waitlist.", "Serial founder, second company.", "University spin-out with a patent."])
-        return .object(["id": .number(Double(s.makeID())), "name": .string(name), "sec": .string(sec), "q": .number(q), "raise": .number(raise), "pre": .number(pre), "post": .number(pre + raise),
-                        "stage": 0, "blurb": .string(blurb),
-                        "sig": .object(["team": .number(clamp(jsRound(q * 100 + s.random.gauss() * 12), 5, 99)), "market": .number(clamp(jsRound(s.random.range(35, 90)), 5, 99)),
-                                        "traction": .number(clamp(jsRound(q * 90 + s.random.gauss() * 18), 3, 99))])])
+    /// Chance a startup reaches its next stage. Most fail: an average one exits about one time in seven, the best about one in three.
+    static func survivalChance(quality q: Double, help: Double, stage: Int, demand: Double, bear: Bool) -> Double {
+        clamp(0.35 + q * 0.4 + help * 0.04 + (demand - 1) * 0.3 - Double(stage) * 0.04 + (bear ? -0.08 : 0), 0.1, 0.8)
     }
 
-    public static func pitches(_ s: inout GameState, data: GameData) -> [Pitch] {
-        if s.rest["deals_su"] == nil || s.week - (s.rest["deals_suW"]?.int ?? 0) >= 4 {
-            s.rest["deals_su"] = .array([genPitch(&s, data: data), genPitch(&s, data: data), genPitch(&s, data: data)])
-            s.rest["deals_suW"] = .number(Double(s.week))
-        }
-        return (s.rest["deals_su"]?.array ?? []).map {
-            Pitch(id: $0["id"].int, name: $0["name"].string, sector: $0["sec"].string, blurb: $0["blurb"].string, raise: $0["raise"].double, preMoney: $0["pre"].double, postMoney: $0["post"].double,
-                  team: $0["sig"]["team"].int, market: $0["sig"]["market"].int, traction: $0["sig"]["traction"].int)
-        }
+    /// How much the valuation grows when a stage is reached.
+    static func stageMultiple(_ roll: Double) -> Double { 1.3 + roll * 0.7 }
+
+    /// The sale price at exit as a multiple of the last valuation: usually a modest trade sale, sometimes a fire sale, rarely a big win.
+    static func exitMultiple(quality q: Double, kind: Double, roll: Double) -> Double {
+        if kind < 0.02 { return 5 + roll * 7 }
+        if kind < 0.02 + q * 0.5 { return 1 + roll * 1.5 }
+        return 0.3 + roll * 0.7
     }
-    public static func pitchesOnOffer(_ s: GameState) -> [Pitch] {
-        (s.rest["deals_su"]?.array ?? []).map {
-            Pitch(id: $0["id"].int, name: $0["name"].string, sector: $0["sec"].string, blurb: $0["blurb"].string, raise: $0["raise"].double, preMoney: $0["pre"].double, postMoney: $0["post"].double,
-                  team: $0["sig"]["team"].int, market: $0["sig"]["market"].int, traction: $0["sig"]["traction"].int)
-        }
-    }
+
     public static func stakes(_ s: GameState) -> [Stake] {
         (s.rest["startups"]?.array ?? []).map { Stake(id: $0["id"].int, name: $0["name"].string, sector: $0["sec"].string, stage: $0["stage"].int, live: $0["st"].string == "live", failed: $0["st"].string == "failed",
                                                       ownership: $0["pct"].double, invested: $0["in"].double, value: $0["val"].double * $0["pct"].double / 100, boardSeat: $0["seat"].bool) }
-    }
-
-    public enum InvestResult: Equatable { case ok, tooSmall, notEnoughMoney, gone }
-
-    @discardableResult
-    public static func invest(_ s: inout GameState, pitchID: Int, amount: Double, context fc: FinanceContext) -> InvestResult {
-        let q = investQuote(s, pitchID: pitchID, amount: amount, context: fc)
-        guard q.result == .ok, let d = (s.rest["deals_su"]?.array ?? []).first(where: { $0["id"].int == pitchID }) else { return q.result }
-        Payments.playerPays(&s, q.amount, label: "Invested in \(d["name"].string)")
-        openStake(&s, pitch: d, amount: q.amount)
-        if q.boardSeat { s.note("You hold \(String(format: "%.1f", q.ownershipPercent))% of \(d["name"].string) and get a board seat.", tone: "good") }
-        return .ok
-    }
-
-    static func openStake(_ s: inout GameState, pitch d: JSONValue, amount amt: Double) {
-        let pct = amt / d["post"].double * 100
-        let f: JSONValue = .object(["id": .number(Double(s.makeID())), "name": d["name"], "sec": d["sec"], "q": d["q"], "st": "live", "stage": 0, "pct": .number(pct), "in": .number(amt), "val": d["post"],
-                                    "w0": .number(Double(s.week)), "wNext": .number(Double(s.week + s.random.int(26, 52))), "seat": .bool(pct >= 20), "help": 0,
-                                    "rounds": .array([.object(["w": .number(Double(s.week)), "amt": .number(amt), "pct": .number(pct)])]), "sig": d["sig"]])
-        s.rest["startups"] = .array((s.rest["startups"]?.array ?? []) + [f])
-        s.rest["deals_su"] = .array((s.rest["deals_su"]?.array ?? []).filter { $0["id"].int != d["id"].int })
     }
 
     static func editStake(_ s: inout GameState, _ id: Int, _ body: (inout JSONValue) -> Void) {
@@ -484,18 +419,13 @@ public enum Startups {
         return true
     }
 
-    @discardableResult
-    public static func sellStake(_ s: inout GameState, stakeID: Int, fraction: Double) -> Double {
-        sellAsking(&s, stakeID: stakeID, fraction: fraction, askMultiplier: nil).proceeds
-    }
-
     static func weeklyStakes(_ s: inout GameState) {
         guard var list = s.rest["startups"]?.array, !list.isEmpty else { return }
         for k in list.indices {
             var f = list[k]
             if f["st"].string != "live" || s.week < f["wNext"].int { continue }
             let bear = s.rest["mkt"]?["regime"].string == "bear"
-            let pS = clamp(f["q"].double * 0.85 + f["help"].double * 0.08 + (s.economy.demand - 1) * 0.5 - f["stage"].double * 0.06 + (bear ? -0.1 : 0), 0.08, 0.92)
+            let pS = survivalChance(quality: f["q"].double, help: f["help"].double, stage: f["stage"].int, demand: s.economy.demand, bear: bear)
             let name = f["name"].string
             if !s.random.chance(pS) {
                 if f["stage"].int <= 2 && !f["bridged"].bool && s.random.chance(0.5) {
@@ -514,11 +444,11 @@ public enum Startups {
                 list[k] = f; continue
             }
             f["stage"] = .number(f["stage"].double + 1)
-            let mult = s.random.range(1.8, 4.2) * (f["stage"].int >= 3 ? 1.5 : 1)
+            let mult = stageMultiple(s.random.next())
             f["val"] = .number(f["val"].double * mult)
             if f["stage"].int >= 3 {
-                let acq = s.random.chance(f["q"].double * 0.7)
-                let exitV = f["val"].double * (acq ? s.random.range(1.5, 4) : s.random.range(0.7, 1.4))
+                let kind = s.random.next(), roll = s.random.next()
+                let exitV = f["val"].double * exitMultiple(quality: f["q"].double, kind: kind, roll: roll)
                 let proceeds = exitV * f["pct"].double / 100
                 f["st"] = "exit"; f["val"] = 0
                 Payments.playerReceives(&s, proceeds, label: "Exit: \(name)")

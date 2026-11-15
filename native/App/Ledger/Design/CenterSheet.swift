@@ -16,12 +16,27 @@ private struct CenterSheetFooterHeightKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
+private struct PopupBodyRoomKey: EnvironmentKey { static let defaultValue: CGFloat = 440 }
+
+extension EnvironmentValues {
+    /// The most height a popup can give its content (margins included), for content that must fit without scrolling.
+    var popupBodyRoom: CGFloat {
+        get { self[PopupBodyRoomKey.self] }
+        set { self[PopupBodyRoomKey.self] = newValue }
+    }
+}
+
 private struct CenterSheetFooterKey: PreferenceKey {
     static var defaultValue: AnyView? = nil
     static func reduce(value: inout AnyView?, nextValue: () -> AnyView?) { if let n = nextValue() { value = n } }
 }
 
-enum CenterSheetSize { case fit, fitBleed, tall }
+/// fit hugs its content and scrolls when it is too tall; fitFixed hugs content that sizes itself to the room and never scrolls;
+/// tall fills most of the screen. The Bleed variants leave the side margins to content that sets its own.
+enum CenterSheetSize {
+    case fit, fitBleed, fitFixed, tall, tallBleed
+    var isTall: Bool { self == .tall || self == .tallBleed }
+}
 
 struct PopupHeaderRow: View {
     @Environment(\.outsidePalette) private var P
@@ -123,12 +138,7 @@ struct CenterSheetFrame<Content: View>: View {
     private var backdrop: some View {
         let factor: Double = PopupSizing.dragDimFactor(offset: drag)
         return ZStack {
-            if reduceTransparency {
-                Color.black.opacity(shown ? 0.7 * factor : 0)
-            } else {
-                Rectangle().fill(.ultraThinMaterial).opacity(shown ? factor : 0)
-                Color.black.opacity(shown ? 0.4 * factor : 0)
-            }
+            Color.black.opacity(shown ? (reduceTransparency ? 0.7 : 0.6) * factor : 0)
         }
         .ignoresSafeArea()
         .contentShape(Rectangle())
@@ -159,7 +169,8 @@ struct CenterSheetFrame<Content: View>: View {
         .environment(\.insidePopup, true)
         .environment(\.popupTone, shade)
         .environment(\.popupCategory, cat)
-        .frame(height: size == .tall ? cardMax : nil)
+        .environment(\.popupBodyRoom, bodyMax)
+        .frame(height: size.isTall ? cardMax : nil)
         .overlayPreferenceValue(CenterSheetFooterKey.self, alignment: .bottom) { (f: AnyView?) in footerLayer(f) }
         .clipShape(RoundedRectangle(cornerRadius: PopupLayout.radius, style: .continuous))
         .modifier(PopupGlass(tone: shade, light: P.isLight))
@@ -214,9 +225,18 @@ struct CenterSheetFrame<Content: View>: View {
     }
 
     @ViewBuilder private func inner(bodyMax: CGFloat) -> some View {
-        if size == .tall {
+        if size == .tallBleed {
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if size == .tall {
+            // Same safe margins as a fit card, so nothing touches the card's edges.
+            content()
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .padding(.horizontal, PopupLayout.inset)
+                .padding(.top, hasHeader ? PopupLayout.topGap : PopupLayout.inset)
+                .padding(.bottom, footerHeight > 0 ? 0 : PopupLayout.inset)
+        } else if size == .fitFixed {
+            padded.frame(maxHeight: bodyMax).clipped()
         } else {
             ScrollView(.vertical) { padded }
                 .scrollBounceBehavior(.basedOnSize)
@@ -242,7 +262,7 @@ struct CenterSheetFrame<Content: View>: View {
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, pad)
-            .padding(.top, cat == .compact ? 10 : (hasHeader ? 4 : pad))
+            .padding(.top, cat == .compact ? 10 : (hasHeader ? PopupLayout.topGap : pad))
             .padding(.bottom, pad)
     }
 

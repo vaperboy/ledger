@@ -77,26 +77,7 @@ final class KnobTransitionTests: XCTestCase {
         }
     }
 
-    func testTheLicenceWeeksShownIncludeTheSlowerPaperworkAbroad() throws {
-        var e = try ChainsTests.engine("UK")
-        let home = ChainsTests.start(&e, "cafe")
-        e.update { s, _, _ in s.companies[s.companyIndex(home)!].reputation = 60; s.companies[s.companyIndex(home)!].status = .open; PlayerLevel.award(&s, PlayerLevel.threshold(LevelGates.level(.abroad))) }
-        let option = try XCTUnwrap(e.abroadOptions(companyID: home).first)
-        guard case .success(let id) = e.expandAbroad(companyID: home, countryCode: option.countryCode) else { return XCTFail("no expansion") }
-        e.update { s, _, _ in s.companies[s.companyIndex(id)!].status = .open; _ = Payments.injectCash(&s, companyID: id, amount: 5_000_000) }
-        let k = try XCTUnwrap(e.data.catalog["cafe"]?.knobs.first { $0.id == "alc" })
-        let q = try XCTUnwrap(e.knobToggleQuote(companyID: id, knob: k.id, option: 0, on: true))
-        let doc = try XCTUnwrap(q.documents.first)
-        let co = try XCTUnwrap(e.state.company(id))
-        let def = try XCTUnwrap(Documents.definition(doc.id, country: try XCTUnwrap(e.data.countries[co.countryCode]), tables: e.data.catalog.tables))
-        XCTAssertEqual(doc.weeks, Documents.waitWeeks(doc.id, definition: def, company: co, World(state: e.state, data: e.data)))
-        XCTAssertNotEqual(doc.weeks, def.weeks, "abroad the wait is not the home-country figure (bureaucracy, no head-office desk): \(doc.weeks) vs \(def.weeks)")
-        XCTAssertEqual(e.toggleKnobOption(companyID: id, knob: k.id, option: 0, on: true), .done)
-        let rec = try XCTUnwrap(e.state.company(id)).value("docs")[doc.id]
-        XCTAssertEqual(Int(rec["done"].double - rec["w0"].double), doc.weeks)
-    }
-
-    func testAtHomeTheShownWeeksAreTheDocumentsOwnWeeks() throws {
+    func testALicenceBoughtWithAnOptionIsApprovedAtOnce() throws {
         var e = try ChainsTests.engine()
         let id = open(&e, "cafe")
         let k = try XCTUnwrap(e.data.catalog["cafe"]?.knobs.first { $0.id == "alc" })
@@ -104,6 +85,7 @@ final class KnobTransitionTests: XCTestCase {
         let doc = try XCTUnwrap(q.documents.first)
         XCTAssertEqual(e.toggleKnobOption(companyID: id, knob: k.id, option: 0, on: true), .done)
         let rec = try XCTUnwrap(e.state.company(id)).value("docs")[doc.id]
-        XCTAssertEqual(Int(rec["done"].double - rec["w0"].double), doc.weeks)
+        XCTAssertEqual(doc.weeks, 0)
+        XCTAssertEqual(rec["st"].string, "ok")
     }
 }

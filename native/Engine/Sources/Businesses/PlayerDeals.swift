@@ -10,36 +10,35 @@ public enum PlayerDeals {
 
     public static func daysText(_ days: Int) -> String { days == 1 ? "1 day" : "\(days) days" }
 
-    public enum OpenResult: Equatable, Sendable { case ok(untilDay: Int), notFranchising, badDays }
-
-    public static func franchiseOpenUntil(_ co: Company) -> Int? {
-        let u = co.value("fr")["po"]["until"]
-        return u.isNull ? nil : u.int
+    /// Applications stay open for every franchisor until the owner closes them with one switch.
+    public static func applicationsOpen(_ co: Company) -> Bool {
+        let f = co.value("fr")
+        return f["on"].bool && !f["closed"].bool
     }
 
     public static func isOpenToPlayers(_ s: GameState, companyID: Int) -> Bool {
-        guard let co = s.company(companyID), let u = franchiseOpenUntil(co) else { return false }
-        return u >= today(s)
+        s.company(companyID).map { applicationsOpen($0) } ?? false
     }
 
+    /// Opens or closes new applications from other players; applicants already waiting stay.
     @discardableResult
-    public static func openFranchiseOffer(_ s: inout GameState, companyID: Int, days: Int) -> OpenResult {
-        guard offerDays.contains(days) else { return .badDays }
-        guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, s.companies[i].value("fr")["on"].bool else { return .notFranchising }
+    public static func setFranchiseApplications(_ s: inout GameState, companyID: Int, open: Bool) -> Bool {
+        guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, s.companies[i].value("fr")["on"].bool else { return false }
         var f = s.companies[i].value("fr")
-        let until = today(s) + days
-        f["po"] = .object(["until": .number(Double(until)), "from": .number(Double(today(s)))])
+        if open { f["closed"] = .null } else { f["closed"] = .bool(true) }
         s.companies[i].set("fr", f)
-        return .ok(untilDay: until)
+        return true
     }
 
-    public static func closeFranchiseOffer(_ s: inout GameState, companyID: Int) {
-        guard let i = s.companyIndex(companyID) else { return }
+    /// Royalty and set-up help are the two terms every applicant starts from.
+    @discardableResult
+    public static func setFranchiseTerms(_ s: inout GameState, companyID: Int, royalty: Double, support: Int) -> Bool {
+        guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, s.companies[i].value("fr")["on"].bool else { return false }
         var f = s.companies[i].value("fr")
-        guard !f["po"].isNull else { return }
-        f["po"] = .null
-        f["app"] = .array(f["app"].array.filter { !$0["pl"].bool })
+        f["roy"] = .number(min(0.10, max(0.04, royalty)))
+        f["supp"] = .number(Double(min(1, max(0, support))))
         s.companies[i].set("fr", f)
+        return true
     }
 
     public struct PlayerApplicant: Equatable, Sendable {
@@ -91,21 +90,20 @@ public enum PlayerDeals {
         public var units: Int
         public var strength: Double
         public var standard: Double
-        public var expiresDay: Int
+        /// False once the franchisor closes applications; the listing stays so the flag travels with it.
+        public var applicationsOpen: Bool
 
         public init(id: String, ownerID: String, ownerName: String, profileCode: String, linkKey: String, isFriend: Bool = false, brandName: String, tradeID: String,
                     countryCode: String, baseFee: Double, royalty: Double, marketingFund: Double, support: Int, termYears: Int, units: Int, strength: Double, standard: Double,
-                    expiresDay: Int) {
+                    applicationsOpen: Bool = true) {
             self.id = id; self.ownerID = ownerID; self.ownerName = ownerName; self.profileCode = profileCode; self.linkKey = linkKey; self.isFriend = isFriend
             self.brandName = brandName; self.tradeID = tradeID; self.countryCode = countryCode; self.baseFee = baseFee; self.royalty = royalty; self.marketingFund = marketingFund
-            self.support = support; self.termYears = termYears; self.units = units; self.strength = strength; self.standard = standard; self.expiresDay = expiresDay
+            self.support = support; self.termYears = termYears; self.units = units; self.strength = strength; self.standard = standard; self.applicationsOpen = applicationsOpen
         }
-
-        public func isOpen(today: Int) -> Bool { today <= expiresDay }
     }
 
     public static func franchiseListing(_ s: GameState, companyID: Int, ownerID: String, ownerName: String, profileCode: String, linkKey: String, data: GameData) -> FranchiseListing? {
-        guard let co = s.company(companyID), co.status.isLive, let until = franchiseOpenUntil(co), until >= today(s) else { return nil }
+        guard let co = s.company(companyID), co.status.isLive else { return nil }
         let f = co.value("fr")
         guard f["on"].bool else { return nil }
         let cur = World(state: s, data: data).currency(co)
@@ -114,7 +112,7 @@ public enum PlayerDeals {
         return FranchiseListing(id: "F\(co.id)", ownerID: ownerID, ownerName: ownerName, profileCode: profileCode, linkKey: linkKey, brandName: co.name, tradeID: co.type,
                                 countryCode: co.countryCode, baseFee: f["fee"].double / ref, royalty: f["roy"].double, marketingFund: f["mkt"].isNull ? 0.02 : f["mkt"].double,
                                 support: min(2, max(0, f["supp"].int)), termYears: f["term"].isNull ? 10 : f["term"].int, units: units,
-                                strength: min(100, max(5, f["brand"].double)), standard: 60, expiresDay: until)
+                                strength: min(100, max(5, f["brand"].double)), standard: 60, applicationsOpen: !f["closed"].bool)
     }
 
     static func brand(from l: FranchiseListing) -> FranchiseBrands.Brand {
@@ -142,6 +140,10 @@ public enum PlayerDeals {
         public var weeksTrading: Int
         public var askPrice: Double
         public var expiresDay: Int
+        /// The company's loans, which a buyer takes off the price.
+        public var debt: Double = 0
+        /// What the company owns less its bills, before loans; a floor under the earnings value.
+        public var netAssets: Double = 0
 
         public init(id: String, ownerID: String, ownerName: String, profileCode: String, linkKey: String, isFriend: Bool = false, companyName: String, tradeID: String,
                     cityID: String, countryCode: String, size: Double, yearlyRevenue: Double, yearlyProfit: Double, staff: Int, reputation: Double, weeksTrading: Int,
@@ -154,10 +156,20 @@ public enum PlayerDeals {
         public func isOpen(today: Int) -> Bool { today <= expiresDay }
     }
 
+    /// What a buyer pays for the shares: earnings value (only for a profitable company) or net assets, whichever is higher, less the loans.
     public static func value(_ l: CompanyListing) -> Double {
-        let byTakings = max(0, l.yearlyRevenue) * 0.3
-        let byProfit = max(0, l.yearlyProfit) * 3.5
-        return jsRound(max(byTakings, byProfit) * (0.8 + min(100, max(0, l.reputation)) / 250))
+        let profit = max(0, l.yearlyProfit)
+        let byTakings = min(max(0, l.yearlyRevenue) * 0.3, profit * 6)
+        let earnings = max(byTakings, profit * 3.5) * (0.8 + min(100, max(0, l.reputation)) / 250)
+        return jsRound(max(0, max(earnings, l.netAssets) - max(0, l.debt)))
+    }
+
+    /// Fills in the loans and net assets a buyer looks at.
+    public static func withBalanceSheet(_ l: CompanyListing, _ co: Company, state s: GameState) -> CompanyListing {
+        var x = l
+        x.debt = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
+        x.netAssets = max(0, CompanyFigures.assets(co) - CompanyFigures.billsOwed(co))
+        return x
     }
 
     public static let sellerFloor = 0.85
@@ -225,9 +237,10 @@ public enum PlayerDeals {
     public static func listing(_ s: GameState, companyID: Int, ownerID: String, ownerName: String, profileCode: String, linkKey: String, askPrice: Double, data: GameData) -> CompanyListing? {
         guard let co = s.company(companyID), co.status.isLive, let until = playerListingUntil(s, companyID: companyID), until >= today(s) else { return nil }
         let rev = (co.books.year["rev"] ?? 0) > 0 ? co.books.year["rev"]! : co.lastWeekRevenue * 52
-        return CompanyListing(id: "C\(co.id)", ownerID: ownerID, ownerName: ownerName, profileCode: profileCode, linkKey: linkKey, companyName: co.name, tradeID: co.type, cityID: co.cityID,
-                              countryCode: co.countryCode, size: co.size, yearlyRevenue: rev, yearlyProfit: CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week), staff: co.staff.count,
-                              reputation: co.reputation, weeksTrading: max(0, s.week - (co.openedWeek ?? s.week)), askPrice: askPrice, expiresDay: until)
+        let l = CompanyListing(id: "C\(co.id)", ownerID: ownerID, ownerName: ownerName, profileCode: profileCode, linkKey: linkKey, companyName: co.name, tradeID: co.type, cityID: co.cityID,
+                               countryCode: co.countryCode, size: co.size, yearlyRevenue: rev, yearlyProfit: CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week), staff: co.staff.count,
+                               reputation: co.reputation, weeksTrading: max(0, s.week - (co.openedWeek ?? s.week)), askPrice: askPrice, expiresDay: until)
+        return withBalanceSheet(l, co, state: s)
     }
 
     public static func playerListingUntil(_ s: GameState, companyID: Int) -> Int? {
@@ -255,14 +268,6 @@ public enum PlayerDeals {
 
     public static func weekly(_ s: inout GameState) {
         let now = today(s)
-        for i in s.companies.indices {
-            let co = s.companies[i]
-            if let u = franchiseOpenUntil(co), u < now {
-                closeFranchiseOffer(&s, companyID: co.id)
-                s.addMessage(kind: "info", from: co.name, title: "Your franchise offer to players ended",
-                             body: "Players who had not signed have left. Open it again to take new applicants.", companyID: co.id, tone: "n")
-            }
-        }
         var list = s.rest["sales"]?.array ?? []
         var changed = false
         for k in list.indices where !list[k]["pl"].isNull && list[k]["pl"].int < now {

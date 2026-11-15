@@ -59,13 +59,13 @@ struct MarketplaceListingPage: View {
     @State private var blocked = false
 
     var body: some View {
-        let key: String = ArtLibrary.itemKey(group: "", familyKey: listing.family, seed: listing.id) ?? ""
+        let key: String = listing.art.isEmpty ? ListingFormat.photoKey(listing.family, listing.id) : ArtLibrary.vehicleCell(listing.art)
         let ago: Int = max(0, today - listing.postedDay)
         let agoText: String = ago == 0 ? "today" : (ago == 1 ? "yesterday" : "\(ago) days ago")
         let notSelling: Bool = blocked || refusedHere
         return ShopPage {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                ShopPhoto(name: "", glyph: Glyph.marketplace, height: 280, item: key)
+                ShopPhoto(name: ListingFormat.photo(listing.family), glyph: Glyph.marketplace, height: 280, item: key)
                     .padding(.bottom, Theme.Space.m)
                 Text(cur.tidyShort(listing.askingPrice)).textStyle(.display)
                 Text(listing.title).textStyle(.title).accessibilityAddTraits(.isHeader).fixedSize(horizontal: false, vertical: true)

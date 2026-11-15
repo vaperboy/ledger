@@ -84,9 +84,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
         }
         _ = e.takeLoan(kind: "biz", amount: e.homeCurrency.scaledPrice(500_000), termMonths: 36, companyID: bakery)
         e.update { s, _, _ in _ = Brokerage.openDeposit(&s, amount: s.cash * 0.01, weeks: 30) }
-        e.update { s, data, _ in _ = Startups.pitches(&s, data: data) }
         play(&e, days: 60 * 7)
-        if let p = Startups.pitchesOnOffer(e.state).first { _ = e.investInStartup(pitchID: p.id, amount: p.raise * 0.05) }
         return e
     }
 
@@ -322,6 +320,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
             if e.state.isGameOver { XCTFail("\(country): game over during the dates run"); break }
         }
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(country): \(Ledger.gaps(e.state))")
+        for id in ids { if let co = e.state.company(id) { print("DIAG dates \(country) co \(id) \(co.type) \(co.status.rawValue) vat \(co.vatBalance) over \(co.num("vatOver")) vatEvents \(out.events.filter { $0.kind == "vat" && $0.co == id }.map { "\($0.week):\($0.note)" })") } }
         out.events.append(Ev(kind: "meta", co: fixedStaff, week: depositWeeks, day: 0, month: fixedEnd))
         return out
     }
@@ -346,8 +345,9 @@ final class DeterminismSavesDatesTests: XCTestCase {
             XCTAssertEqual(ev.map { $0.month }, payIndexes, tag("company \(id): one payroll a month, in order"))
             XCTAssertEqual(ev.map(at), expectedPay, tag("company \(id): payroll on the right dates"))
         }
-        XCTAssertEqual(Set(r.paydayMessageDays), Set(expectedPay).intersection(r.payrollPaidDays), tag("a Payday message arrives on every pay day on which wages were paid and on no other day"))
-        XCTAssertGreaterThanOrEqual(r.paydayMessageDays.count, expectedPay.count - 1, tag("only a pay day before any wages have accrued goes without a message"))
+        // Pay day shows as a bank line, not a message.
+        XCTAssertTrue(r.paydayMessageDays.isEmpty, tag("no Payday message reaches the inbox"))
+        XCTAssertGreaterThanOrEqual(Set(expectedPay).intersection(r.payrollPaidDays).count, expectedPay.count - 1, tag("wages are paid on every pay day but one before any wages have accrued"))
         if W == 156 { XCTAssertEqual(payIndexes.count, 36, tag("36 payrolls in three years")) }
 
         let lastDays = calendar.map { Self.lastDayOfMonth($0.year, $0.month0) }.filter { $0 > start && $0 <= end }

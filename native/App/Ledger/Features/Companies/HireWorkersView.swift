@@ -78,7 +78,7 @@ struct HireWorkersView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(e, co, cur, chosen) }
         .confirmAction($pending)
         .navigationDestination(item: $talk) { (w: WorkerRef) -> HireOnePageHost in HireOnePageHost(companyID: companyID, personID: w.id) }
-        .appScreen(title: "Hire workers", subtitle: co.name, tab: store.tab)
+        .appScreen(title: "Hire workers", subtitle: co.name, tab: store.tab, backdrop: LookKit.companyBackdrop(e, co.id))
     }
 
     private func hero(_ e: GameEngine, _ co: Company, _ waiting: Int, role: String?) -> some View {
@@ -118,7 +118,7 @@ struct HireWorkersView: View {
                 WrapRow(spacing: Theme.Space.xs) {
                     ForEach(roles) { (r: RoleOption) in
                         let n: Int = waiting.filter { (a: Applicant) -> Bool in a.role == r.id }.count
-                        HireChip(title: (r.filled ? r.name + " \u{2713}" : r.name) + (n > 0 ? " \u{00B7} \(n)" : ""), on: !typing && r.id == active) { Haptics.choose(); roleID = r.id; custom = "" }
+                        HireChip(title: (r.filled ? r.name + " \u{00B7} filled" : r.name) + (n > 0 ? " \u{00B7} \(n)" : ""), on: !typing && r.id == active) { Haptics.choose(); roleID = r.id; custom = "" }
                     }
                 }
                 if let picked {

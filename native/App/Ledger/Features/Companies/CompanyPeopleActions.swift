@@ -49,147 +49,6 @@ private struct ConsequenceNote: View {
     }
 }
 
-private struct GoalsBlock<Content: View>: View {
-    @ViewBuilder var content: () -> Content
-    var body: some View {
-        content()
-            .padding(.vertical, Theme.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .top) { Hairline() }
-    }
-}
-
-struct CompanyTargetsCard: View {
-    @EnvironmentObject var store: GameStore
-    var engine: GameEngine
-    var company: Company
-
-    private static let names = ["rev": "Sales", "profit": "Profit", "rating": "Rating", "util": "How busy", "aware": "Awareness"]
-    private func value(_ key: String, _ v: Double, _ cur: Currency) -> String { key == "rev" || key == "profit" ? cur.tidyShort(v) : String(format: "%.0f", v) }
-    private func share(_ now: Double, _ target: Double) -> Double { target > 0 ? min(1, max(0, now / target)) : 0 }
-
-    private func setterNote(_ st: ManagerTargets.Status) -> String { st.setter.isOwner ? "set by you" : "set by \(st.setter.title.lowercased())" }
-
-    private func directionNote(_ st: ManagerTargets.Status) -> String {
-        guard let key = st.direction, let d = ManagerModel.Direction(rawValue: key) else {
-            return "No direction given: the targets are a fair aim from last year and the market."
-        }
-        return "Direction: \(d.title). The targets lean that way. " + d.text
-    }
-
-    var body: some View {
-        if let st = engine.targetStatus(companyID: company.id) {
-            let cur = engine.currency(for: company)
-            TeamGroup(title: "Goals", trailing: {
-                Text(setterNote(st)).textStyle(.caption, tint: Theme.inkFaint)
-            }) {
-                monthCard(st, cur)
-                budgetCard(st, cur)
-                historyCard(st, cur)
-            }
-        }
-    }
-
-    private func monthCard(_ st: ManagerTargets.Status, _ cur: Currency) -> some View {
-        GoalsBlock {
-            VStack(alignment: .leading, spacing: 12) {
-                PurposeHeader(glyph: Glyph.goals, title: "This month", note: "Where each target stands")
-                Text(directionNote(st)).textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
-                if st.standing.isEmpty {
-                    Text("No targets this month yet.").textStyle(.body, tint: Theme.inkSoft)
-                }
-                ForEach(st.standing, id: \.key) { s in standingRow(s, cur) }
-            }
-        }
-    }
-
-    private func standingRow(_ s: ManagerTargets.Standing, _ cur: Currency) -> some View {
-        let tint: Color = s.onTrack ? Theme.gain : Theme.caution
-        return VStack(alignment: .leading, spacing: 5) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(Self.names[s.key] ?? s.key).textStyle(.body, tint: Theme.ink)
-                Spacer(minLength: 8)
-                Text("\(value(s.key, s.now, cur)) of \(value(s.key, s.target, cur))").textStyle(.caption, tint: tint, numeric: true)
-                GlyphView(glyph: s.onTrack ? Glyph.check : Glyph.clock, size: 13, weight: 1.8, tint: tint)
-            }
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.hairline)
-                    Capsule().fill(tint).frame(width: max(3, g.size.width * CGFloat(share(s.now, s.target))))
-                }
-            }.frame(height: 4)
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private func budgetCard(_ st: ManagerTargets.Status, _ cur: Currency) -> some View {
-        if let b = st.budget {
-            GoalsBlock {
-                VStack(alignment: .leading, spacing: 12) {
-                    PurposeHeader(glyph: Glyph.reports, title: "Budget \(b.year)", note: b.by.isEmpty ? "The year's aim" : "Drafted by \(b.by)")
-                    RateBar(label: "Sales", fraction: share(b.doneRev, b.rev))
-                    Text("\(cur.tidyShort(b.doneRev)) of \(cur.tidyShort(b.rev))").textStyle(.caption, tint: Theme.inkFaint, numeric: true)
-                    RateBar(label: "Profit", fraction: share(b.doneProfit, b.profit), tint: b.doneProfit < 0 ? Theme.loss : Theme.gold)
-                    Text("\(cur.tidyShort(b.doneProfit)) of \(cur.tidyShort(b.profit))").textStyle(.caption, tint: b.doneProfit < 0 ? Theme.loss : Theme.inkFaint, numeric: true)
-                    if b.approved {
-                        HStack(spacing: 6) {
-                            GlyphView(glyph: Glyph.check, size: 13, weight: 1.8, tint: Theme.gain)
-                            Text("Approved").textStyle(.caption, tint: Theme.gain)
-                        }
-                    } else {
-                        approval(b, cur)
-                    }
-                }
-            }
-        }
-    }
-
-    private func approval(_ b: ManagerTargets.Status.Budget, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            CardLine()
-            Text("Waiting for your approval. These become the numbers the manager is judged on this year.")
-                .textStyle(.caption, tint: Theme.warn, weight: .medium).fixedSize(horizontal: false, vertical: true)
-            QuietButton(title: "Approve the yearly budget") {
-                if store.act({ $0.approveBudget(companyID: company.id) }) == true {
-                    Haptics.success()
-                    store.outcome(chosen: "Approve the yearly budget", result: "Budget \(b.year) approved: sales \(cur.tidyShort(b.rev)), profit \(cur.tidyShort(b.profit)).")
-                } else {
-                    Haptics.warning()
-                    store.show("The budget could not be approved now.", tone: "warn")
-                }
-            }
-            .accessibilityIdentifier("approve-yearly-budget")
-        }
-    }
-
-    @ViewBuilder private func historyCard(_ st: ManagerTargets.Status, _ cur: Currency) -> some View {
-        if !st.log.isEmpty {
-            GoalsBlock {
-                VStack(alignment: .leading, spacing: 10) {
-                    PurposeHeader(glyph: Glyph.calendar, title: "Last months", note: "Targets met each month, oldest first")
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: 8)], alignment: .leading, spacing: 10) {
-                        ForEach(Array(st.log.enumerated()), id: \.offset) { _, l in monthPips(l) }
-                    }
-                }
-            }
-        }
-    }
-
-    private func monthPips(_ l: ManagerTargets.Status.LogLine) -> some View {
-        let tint: Color = l.met == 3 ? Theme.gain : l.met == 0 ? Theme.loss : Theme.caution
-        return VStack(spacing: 4) {
-            HStack(spacing: 3) {
-                ForEach(0..<3, id: \.self) { i in
-                    Capsule().fill(i < l.met ? tint : Theme.hairline).frame(width: 12, height: 18)
-                }
-            }
-            Text("\(l.met) of 3").font(.system(size: 10.5)).foregroundStyle(tint)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 struct CompanyPerksPopup: View {
     @EnvironmentObject var store: GameStore
     @Environment(\.outsidePalette) private var P
@@ -232,8 +91,10 @@ struct CompanyPerksPopup: View {
 
     private func perkRow(_ e: GameEngine, _ co: Company, _ p: StaffPerks.Perk, _ cur: Currency) -> some View {
         let on: Bool = e.staffPerkIsOn(companyID: companyID, perk: p.id)
-        let cost: String = cur.tidyShort(e.staffPerkMonthlyCost(companyID: companyID, perk: p.id))
-        let costLine: String = on ? "Costs \(cost) a month while it is on" : "Would cost \(cost) a month"
+        let monthly: Double = e.staffPerkMonthlyCost(companyID: companyID, perk: p.id)
+        let cost: String = cur.tidyShort(monthly)
+        // A perk nobody here qualifies for costs nothing yet; say why instead of showing a bare zero.
+        let costLine: String = monthly < 0.5 ? "Costs nothing now: nobody here gets it yet" : (on ? "Costs \(cost) a month while it is on" : "Would cost \(cost) a month")
         let binding = Binding<Bool>(get: { on }, set: { _ in toggle(p, cur) })
         return VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .top, spacing: 10) {

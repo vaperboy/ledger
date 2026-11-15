@@ -40,7 +40,7 @@ actor GoldVault {
         for p in roster { map[p.id] = p.displayName }
         names = map
         if let data = defaults.data(forKey: key), let s = try? JSONDecoder().decode(Saved.self, from: data) {
-            wallet = s.wallet; boxes = s.boxes; pity = s.pity; firstPurchaseDone = s.firstPurchaseDone
+            wallet = s.wallet; boxes = BoxKind.currentStock(s.boxes); pity = s.pity; firstPurchaseDone = s.firstPurchaseDone
             cabinet = s.cabinet; opened = s.opened
             deliveries = s.deliveries ?? DeliveryLedger()
             if s.cashAuctions == true {
@@ -53,6 +53,16 @@ actor GoldVault {
 
     func state() -> StoreState {
         StoreState(wallet: wallet, boxes: boxes, pity: pity, firstPurchaseDone: firstPurchaseDone, cabinet: cabinet, boxesOpened: opened)
+    }
+
+    /// Empties the wallet, boxes and cabinet once they have moved to the server, so they cannot move twice.
+    func wipeAfterImport() {
+        wallet = GoldWallet()
+        boxes = [:]
+        pity = BoxPity()
+        cabinet = Cabinet()
+        opened = 0
+        save()
     }
 
     private func save() {
@@ -101,7 +111,7 @@ actor GoldVault {
     }
 
     func buyCosmetic(_ id: String, owned: Set<String>) throws -> StoreState {
-        guard let c = GoldCosmetics.cosmetic(id), let price = c.price else { throw StoreError.unknownItem }
+        guard let c = GoldCosmetics.cosmetic(id), let price = StoreRotation.price(c) else { throw StoreError.unknownItem }
         guard !owned.contains(id) else { throw StoreError.alreadyOwned }
         guard wallet.spend(price) else { throw StoreError.notEnoughGold(missing: price - wallet.available) }
         save()

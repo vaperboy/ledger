@@ -33,7 +33,7 @@ struct BoardView: View {
             }
             .scrollIndicators(.hidden).noSidewaysDrag()
             .ledgerBackground()
-            .appScreen(title: "Board of " + engine.boardName(key: key), subtitle: key.hasPrefix("ch:") ? "\(companies.count) \(companies.count == 1 ? "location" : "locations")" : "Board of the company", tab: .group)
+            .appScreen(title: "Board of " + engine.boardName(key: key), subtitle: key.hasPrefix("ch:") ? "\(companies.count) \(companies.count == 1 ? "location" : "locations")" : "Board of the company", tab: .group, backdrop: LookKit.boardBackdrop(engine, key))
         } else {
             Text("This board no longer meets.").foregroundStyle(Theme.ivoryMuted).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
         }
@@ -66,8 +66,6 @@ struct BoardDecisions: View {
                 Text("To decide").textStyle(.label, tint: Theme.inkFaint)
                 Text(n == 0 ? "Nothing waits" : "\(n) \(n == 1 ? "point" : "points")").textStyle(.display, tint: n == 0 ? Theme.inkSoft : nil)
                     .lineLimit(1).minimumScaleFactor(0.6)
-                Text(n == 0 ? "The board raises a point when the numbers or the people running it call for one." : "Call a board meeting to put them to a vote.")
-                    .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
             ForEach(emergencies) { (m: ManagerModel.BoardMeeting) in emergency(m, key: keyOf(m)) }
@@ -84,7 +82,7 @@ struct BoardDecisions: View {
         if !points.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 Text("Call a board meeting").textStyle(.label, tint: Theme.inkFaint)
-                Text("\(points.count) \(points.count == 1 ? "question" : "questions") go to the owners one at a time. Shares decide, and the winner is carried out at once. A large holder who stays away can hold a point up.")
+                Text("\(points.count) \(points.count == 1 ? "question" : "questions"), voted by shares.")
                     .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
                 Button("Call the meeting") { Haptics.tap(); meetingOpen = true }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
@@ -104,11 +102,7 @@ struct BoardDecisions: View {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 Text(d.title.tidyMoney).textStyle(.headline).fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    HStack(spacing: Theme.Space.s) {
-                        Chip(text: d.recommends ? "Recommended" : "Not recommended", tint: d.recommends ? Theme.gain : Theme.caution)
-                        Text(d.advisor).textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
-                    }
-                    if !d.reason.isEmpty { Text(d.reason.tidyMoney).textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                    if !d.advisor.isEmpty { Text(d.advisor).textStyle(.caption, tint: Theme.inkFaint).lineLimit(1) }
                 }
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                     detailLine("If it passes", d.effect.tidyMoney)
@@ -139,17 +133,16 @@ struct BoardDecisions: View {
                         if !m.why.isEmpty { Text(m.why.tidyMoney).textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true) }
                     }
                 }
-                ForEach(Array(m.options.enumerated()), id: \.offset) { (i: Int, o: String) in
-                    Button(o) {
-                        pending = PendingAction(title: "Decide: \(o)?", message: "An emergency decision of the board takes effect at once and cannot be undone.", button: "Decide", destructive: true) {
-                            let meetingID: Int = m.id
-                            let r: String? = store.act { $0.pickEmergency(key: key, meetingID: meetingID, option: i) } ?? nil
-                            let said: String = r == "hire" ? "Decided. Pick a new manager in the company's Team." : "Decided: \(o)."
-                            Haptics.success()
-                            store.outcome(chosen: "Decide: \(o)", result: said)
-                        }
-                    }.buttonStyle(GreyOutlineButtonStyle())
-                }
+                DecisionChoices(labels: m.options, identifier: { (i: Int) -> String in "board-emergency-\(i)" }, pick: { (i: Int) in
+                    let o: String = m.options[i]
+                    pending = PendingAction(title: "Decide: \(o)?", message: "An emergency decision of the board takes effect at once and cannot be undone.", button: "Decide", destructive: true) {
+                        let meetingID: Int = m.id
+                        let r: String? = store.act { $0.pickEmergency(key: key, meetingID: meetingID, option: i) } ?? nil
+                        let said: String = r == "hire" ? "Decided. Pick a new manager in the company's Team." : "Decided: \(o)."
+                        Haptics.success()
+                        store.outcome(chosen: "Decide: \(o)", result: said)
+                    }
+                })
             }
         }
     }

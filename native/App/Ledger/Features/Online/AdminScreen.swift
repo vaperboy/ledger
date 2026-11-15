@@ -4,7 +4,7 @@ struct AdminScreen: View {
     @Environment(OnlineSession.self) private var online
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private enum Tab: String, CaseIterable { case rules = "Rules", queue = "Queue", log = "Log" }
+    private enum Tab: String, CaseIterable { case rules = "Rules", queue = "Queue" }
 
     @State private var tab: Tab = .rules
     @State private var snap: AdminSnapshot?
@@ -17,11 +17,8 @@ struct AdminScreen: View {
     @State private var reason = ""
     @State private var decisionReasons: [String: String] = [:]
     @State private var pending: PendingAction?
-    @State private var loadingOlder = false
-    @State private var noOlder = false
 
     private let P: OutsidePalette = .control
-    private let pageSize = 50
 
     var body: some View {
         ScrollView {
@@ -45,7 +42,6 @@ struct AdminScreen: View {
                         switch tab {
                         case .rules: rulesTab
                         case .queue: queueTab
-                        case .log: logTab
                         }
                     }
                 }
@@ -65,7 +61,7 @@ struct AdminScreen: View {
         HStack(alignment: .center, spacing: Theme.Space.s) {
             OutsideBack()
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text("Administration").textStyle(.title, tint: P.ink).accessibilityAddTraits(.isHeader)
+                Text("World rules").textStyle(.title, tint: P.ink).accessibilityAddTraits(.isHeader)
                 Text("Every change is logged with your name").textStyle(.caption, tint: P.inkSoft)
             }
             Spacer(minLength: 0)
@@ -91,8 +87,6 @@ struct AdminScreen: View {
             stat("\(changed)", "rules off default", tint: changed > 0 ? P.accent : P.ink)
             Rectangle().fill(P.hairline).frame(width: 0.5, height: 34)
             stat("\(snap?.confirmations.count ?? 0)", "waiting", tint: (snap?.confirmations.isEmpty ?? true) ? P.ink : P.accent2)
-            Rectangle().fill(P.hairline).frame(width: 0.5, height: 34)
-            stat("\(snap?.audit.count ?? 0)", "log entries", tint: P.ink)
         }
         .padding(.vertical, Theme.Space.m)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(P.card))
@@ -334,55 +328,6 @@ struct AdminScreen: View {
         }
     }
 
-    private var logTab: some View {
-        let rows: [AuditEntry] = snap?.audit ?? []
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("Every change an administrator makes is written here and can never be edited or removed.").textStyle(.caption, tint: P.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-            if rows.isEmpty {
-                panel { Text("No entries yet.").textStyle(.body, tint: P.inkSoft) }
-            } else {
-                panel {
-                    VStack(spacing: 0) {
-                        ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, e: AuditEntry) in
-                            if i > 0 { Hairline() }
-                            auditRow(e)
-                        }
-                    }
-                }
-                if rows.count >= pageSize && !noOlder {
-                    Button { Haptics.tap(); Task { await loadOlder() } } label: {
-                        HStack(spacing: Theme.Space.s) {
-                            if loadingOlder { ProgressView().tint(P.accent) }
-                            Text("Load older entries").textStyle(.body, tint: P.accent, weight: .medium)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                    }
-                    .buttonStyle(PressableStyle()).disabled(loadingOlder)
-                }
-            }
-        }
-    }
-
-    private func auditRow(_ e: AuditEntry) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(e.title).textStyle(.body, tint: P.ink, weight: .semibold)
-                Spacer(minLength: Theme.Space.s)
-                Text(e.at.formatted(date: .abbreviated, time: .shortened)).textStyle(.caption, tint: P.inkFaint)
-            }
-            Text(e.actor + (e.target.isEmpty ? "" : " \u{00B7} " + e.target)).textStyle(.caption, tint: P.inkSoft)
-            if e.before != nil || e.after != nil {
-                Text((e.before ?? "none") + "  \u{2192}  " + (e.after ?? "none")).font(.system(.caption, design: .monospaced)).foregroundStyle(P.accent)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if !e.reason.isEmpty { Text("\u{201C}" + e.reason + "\u{201D}").textStyle(.caption, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true) }
-        }
-        .padding(.vertical, Theme.Space.s)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-
     private func load() async {
         guard online.isAdmin else { return }
         loading = true
@@ -390,23 +335,9 @@ struct AdminScreen: View {
         do {
             snap = try await online.service.adminSnapshot()
             failure = nil
-            noOlder = false
         } catch {
             failure = (error as? LocalizedError)?.errorDescription ?? "Could not load the administration data."
             if case OnlineError.notAdmin = error { await online.refreshStatus() }
-        }
-    }
-
-    private func loadOlder() async {
-        guard let last = snap?.audit.last?.id else { return }
-        loadingOlder = true
-        defer { loadingOlder = false }
-        do {
-            let more: [AuditEntry] = try await online.service.adminAudit(before: last, limit: pageSize)
-            if more.count < pageSize { noOlder = true }
-            snap?.audit.append(contentsOf: more)
-        } catch {
-            failure = (error as? LocalizedError)?.errorDescription ?? "Could not load older entries."
         }
     }
 

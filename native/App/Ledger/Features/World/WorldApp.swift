@@ -30,31 +30,60 @@ struct WorldApp: View {
     var body: some View {
         Group {
             if let e = store.engine {
-                switch tab {
-                case .government:
-                    if let r = e.worldRead() {
-                        pageView(e, r)
-                    } else {
-                        Text("Opening the state's books").textStyle(.body)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .outsideScreen(.civic)
-                    }
-                case .countries:
-                    WorldCountriesPage(tab: $tab, open: { (r: MarketRoute) in route = r })
-                case .people:
-                    WorldPeoplePage(tab: $tab)
-                }
+                // A government screen takes the whole app; otherwise the header and tabs stay put and only the page below slides.
+                if page != .overview, let r = store.cachedWorldRead { pageView(e, r) } else { tabs(e) }
             }
         }
+        .swipeBackEnabled(canStep: { page != .overview }, step: { page = .overview })
         .task { store.ensureWorld() }
         .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r).environment(\.outsidePalette, OutsidePalette.game) }
         .accessibilityIdentifier("world-app")
     }
 
+    private var subtitle: String {
+        switch tab {
+        case .government: return "One president, one treasury, every country"
+        case .countries: return "Every country, its cities and where to open a company"
+        case .people: return "Who you know and how you are seen"
+        }
+    }
+
+    private func tabs(_ e: GameEngine) -> some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: Theme.Space.m) {
+                CivicHeader(title: "World", subtitle: subtitle)
+                WorldTabBar(tab: $tab)
+            }
+            .padding(.horizontal, Theme.Space.page).padding(.top, 6).padding(.bottom, Theme.Space.s)
+            .frame(maxWidth: 760).frame(maxWidth: .infinity)
+            SegmentPager(items: WorldTab.allCases, selection: $tab) { (t: WorldTab) in
+                tabPage(t, e)
+            }
+        }
+        .outsideScreen(.civic)
+    }
+
+    @ViewBuilder private func tabPage(_ t: WorldTab, _ e: GameEngine) -> some View {
+        switch t {
+        case .government:
+            if let r = store.cachedWorldRead {
+                WorldOverview(e: e, r: r) { (p: WorldSection) in page = p }
+            } else {
+                // The books are made on the spot, so a missing read is a failure to show, never a wait.
+                EmptyState(glyph: Glyph.civicDome, title: "The state's books did not open", actionTitle: "Try again", action: { store.ensureWorld() })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        case .countries:
+            WorldCountriesPage(open: { (r: MarketRoute) in route = r })
+        case .people:
+            WorldPeoplePage()
+        }
+    }
+
     @ViewBuilder private func pageView(_ e: GameEngine, _ r: WorldRead) -> some View {
         let home: () -> Void = { page = .overview }
         switch page {
-        case .overview: WorldOverview(e: e, r: r, tab: $tab) { (p: WorldSection) in page = p }
+        case .overview: EmptyView()
         case .donate: politics(home) { DonateScreen(e: e, r: r, back: home) }
         case .election: politics(home) { ElectionScreen(e: e, r: r, back: home) }
         case .president: PresidentScreen(e: e, r: r, back: home)
@@ -71,7 +100,6 @@ struct WorldApp: View {
 struct WorldOverview: View {
     var e: GameEngine
     var r: WorldRead
-    @Binding var tab: WorldTab
     var open: (WorldSection) -> Void
     @EnvironmentObject var store: GameStore
     @State private var showAllMints = false
@@ -79,8 +107,6 @@ struct WorldOverview: View {
 
     var body: some View {
         CivicPage(spacing: 20) {
-            CivicHeader(title: "World", subtitle: "One president, one treasury, every country")
-            WorldTabBar(tab: $tab)
             hero
             tiles
             rates
@@ -89,7 +115,6 @@ struct WorldOverview: View {
             priceCard
             flowsCard
         }
-        .outsideScreen(.civic)
         .accessibilityIdentifier("world-overview")
     }
 

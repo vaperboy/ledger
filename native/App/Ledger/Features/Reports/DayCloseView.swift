@@ -8,6 +8,8 @@ struct DayCloseView: View {
     var newInboxTitle: String? = nil
     var bestDay: Bool = false
     var briefing: String? = nil
+    /// Off where the lines below already say what happened, so the first of them is not shown twice.
+    var showsPriority: Bool = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var filled: Int = 0
 
@@ -23,7 +25,7 @@ struct DayCloseView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            Text(priorityLine).popupText(.subtitle).lineLimit(2)
+            if showsPriority { Text(priorityLine).popupText(.subtitle).lineLimit(2) }
         }
         .onAppear {
             filled = max(0, target - 1)

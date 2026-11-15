@@ -45,18 +45,47 @@ struct PlayerProfileByCode: View {
     var code: String
     @Environment(OnlineSession.self) private var online
     @State private var id: String?
+    @State private var failed = false
 
     var body: some View {
         Group {
-            if let id { PlayerProfileView(playerID: id) } else { ProgressView().tint(Theme.inkSoft) }
+            if let id {
+                PlayerProfileView(playerID: id)
+            } else if failed {
+                VStack(spacing: Theme.Space.s) {
+                    Text("Could not find this player. Check your connection and try again.").textStyle(.body, tint: Theme.inkSoft).multilineTextAlignment(.center)
+                    Button("Try again") { Haptics.tap(); Task { await find() } }
+                        .buttonStyle(SecondaryButtonStyle(size: .compact))
+                }
+                .padding(Theme.Space.page).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ledgerBackground()
+                .appScreen(title: "Player", subtitle: "")
+            } else {
+                ProgressView().tint(Theme.inkSoft).frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .ledgerBackground()
+                    .appScreen(title: "Player", subtitle: "")
+            }
         }
-        .task { id = try? await online.service.profile(code: code).id }
+        .task { await find() }
+    }
+
+    private func find() async {
+        failed = false
+        do { id = try await online.service.profile(code: code).id } catch { failed = true }
     }
 }
 
 enum OnlineWiring {
     @MainActor static func install() {
         SupplyMarketPlayersSource.provider = OnlinePlayersAdapter()
-        SupplierOwnerProfileHook.destination = { code in AnyView(PlayerProfileByCode(code: code)) }
+        // With a server, suppliers are the players on it; the device market stays behind it for playing offline.
+        if let server = OnlineBackend.shared as? SupabaseOnlineService, !(SupplyMarketStore.shared.service is SupabaseSupplyMarketService) {
+            SupplyMarketStore.shared.service = SupabaseSupplyMarketService(online: server)
+        }
+        // Startups funded by players live on the server too; the device market answers while no player is signed in.
+        if let server = OnlineBackend.shared as? SupabaseOnlineService, !(StartupMarketStore.shared.service is SupabaseStartupMarketService) {
+            StartupMarketStore.shared.service = SupabaseStartupMarketService(online: server)
+        }
+        JointVentureCoordinator.shared.attach(OnlineBackend.shared)
     }
 }

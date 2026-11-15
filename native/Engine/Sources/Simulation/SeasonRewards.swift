@@ -5,6 +5,7 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
     public enum Kind: String, Sendable {
         case badge, theme, namePlate, backdrop, saveSlot, advisorLine, richListFlair, tradePlate
         case box, gold
+        case outfit, face, hair, skin
         case profileCard, companyCard
         case artifact, xp
         public var isEquippable: Bool { self == .theme || self == .namePlate || self == .backdrop || self == .richListFlair || self == .tradePlate }
@@ -18,6 +19,10 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
             case .advisorLine: return "Advisor line"
             case .richListFlair: return "Rich-list flair"
             case .tradePlate: return "Trade-name plate"
+            case .outfit: return "Outfit"
+            case .face: return "Face"
+            case .hair: return "Hair style"
+            case .skin: return "Skin tone"
             case .box: return "Box"
             case .gold: return "Gold"
             case .profileCard: return "Profile card"
@@ -40,10 +45,51 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
     public var founderEdition: Bool = false
     public var accountBound: Bool = false
     public var rarity: BoxRarity?
+    /// Art slot, for example avatar.body.suit or plate.brass. Empty for items without a picture slot.
+    public var art: String = ""
+    /// How a name plate is drawn (ribbon, chalkboard, wood, ...). Empty when the file gives none.
+    public var style: String = ""
+    /// Legendary items have a short looping clip (`anim` slot, shown large) besides the still.
+    public var animated: Bool = false
+    /// neon (flashy colour) or cool (subtle shimmer); only describes the clip.
+    public var animStyle: String = ""
+    public var anim: String = ""
+    /// Where a backdrop goes: behind the player card or behind a company. Nil for every other kind.
+    public var use: Use?
+
+    public enum Use: String, Sendable { case profile, company }
+
+    /// A backdrop's use from the content file; a backdrop the file gives none goes to the player card.
+    static func parseUse(_ kind: Kind, _ raw: String) -> Use? {
+        kind == .backdrop ? (Use(rawValue: raw) ?? .profile) : nil
+    }
+
+    /// The name of what it is, as every list, preview and box result shows it: "Profile backdrop" or "Company backdrop" for backdrops.
+    public var kindLabel: String {
+        switch use {
+        case .profile: return "Profile backdrop"
+        case .company: return "Company backdrop"
+        case nil: return kind.label
+        }
+    }
+
+    /// False for a company backdrop, which never goes on the player card.
+    public var fitsPlayerCard: Bool { use != .company }
+    /// False for a profile backdrop, which never goes behind a company.
+    public var fitsCompany: Bool { kind == .backdrop && use != .profile }
 }
 
 public enum SeasonRewards {
-    public static let all: [SeasonReward] = SeasonCatalog.all.flatMap { (s: SeasonDef) -> [SeasonReward] in s.rewards }
+    /// Every reward of every season file, including seasons that have not started. For lookups of ids only.
+    public static let everything: [SeasonReward] = SeasonCatalog.all.flatMap { (s: SeasonDef) -> [SeasonReward] in s.rewards }
+
+    /// Rewards of seasons that are live today; a future season shows nowhere.
+    public static var all: [SeasonReward] { visible() }
+
+    public static func visible(today: Int = SeasonCatalog.today()) -> [SeasonReward] {
+        let hidden: Set<Int> = Set(SeasonCatalog.all.filter { !SeasonCatalog.isLive($0.number, today: today) }.map { $0.number })
+        return everything.filter { !hidden.contains($0.season) }
+    }
 
     static func parse(_ e: JSONValue, season: Int, theme: String, founder: Bool) -> SeasonReward {
         var r: SeasonReward = entry(e)
@@ -56,6 +102,11 @@ public enum SeasonRewards {
             r.founderEdition = e["founderEdition"].isNull ? founder : e["founderEdition"].bool
         }
         r.accountBound = e["bound"].bool
+        r.art = e["art"].string
+        r.style = e["style"].string
+        r.animated = e["animated"].bool
+        r.animStyle = e["animStyle"].string
+        r.anim = e["anim"].string
         if r.kind == .profileCard || r.kind == .companyCard || r.kind == .artifact {
             r.rarity = CardCatalog.def(r.id)?.rarity ?? ArtifactCatalog.defs.first(where: { (d: ArtifactDef) -> Bool in d.id == r.id })?.rarity
         } else if !e["rarity"].isNull {
@@ -75,13 +126,17 @@ public enum SeasonRewards {
         case "artifact": return a(e["artifact"].string, tier, prem)
         case "xp": return x(id, tier, prem, e["amount"].int)
         default:
-            return SeasonReward(id: id, tier: tier, premium: prem, kind: SeasonReward.Kind(rawValue: e["kind"].string) ?? .badge,
-                                title: e["title"].string, detail: e["detail"].string, colors: ContentFile.colors(e["colors"]))
+            let kind: SeasonReward.Kind = SeasonReward.Kind(rawValue: e["kind"].string) ?? .badge
+            var r = SeasonReward(id: id, tier: tier, premium: prem, kind: kind,
+                                 title: e["title"].string, detail: e["detail"].string, colors: ContentFile.colors(e["colors"]))
+            r.use = SeasonReward.parseUse(kind, e["use"].string)
+            return r
         }
     }
 
-    public static func reward(_ track: SeasonPass.Track, tier: Int, season: Int = 1) -> SeasonReward? {
-        SeasonCatalog.active(season)?.rewards.first { $0.tier == tier && $0.premium == (track == .premium) }
+    public static func reward(_ track: SeasonPass.Track, tier: Int, season: Int = 1, today: Int = SeasonCatalog.today()) -> SeasonReward? {
+        guard let def = SeasonCatalog.active(season), SeasonCatalog.isLive(def.number, today: today) else { return nil }
+        return def.rewards.first { $0.tier == tier && $0.premium == (track == .premium) }
     }
 
     private static func b(_ id: String, _ tier: Int, _ prem: Bool, _ count: Int) -> SeasonReward {
@@ -110,6 +165,6 @@ public enum SeasonRewards {
 
     private static func g(_ id: String, _ tier: Int, _ prem: Bool, _ gold: Int) -> SeasonReward {
         SeasonReward(id: id, tier: tier, premium: prem, kind: .gold, title: "\(gold) gold",
-                     detail: "Gold buys cosmetics, boxes and comfort in the Store. It never buys in-game money.", amount: gold)
+                     detail: "Gold buys cosmetics, boxes and comfort in the Store. It also buys in-game money.", amount: gold)
     }
 }

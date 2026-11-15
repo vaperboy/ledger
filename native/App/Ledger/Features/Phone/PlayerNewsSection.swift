@@ -36,8 +36,10 @@ struct PlayerNewsSection: View {
             worthALook
             filterBar
             let list = rows
-            if list.isEmpty {
-                Text(loaded ? emptyText : "Loading").textStyle(.body, tint: P.inkSoft)
+            if list.isEmpty && !loaded {
+                OnlineWaiting { Task { await load() } }.padding(.vertical, 24)
+            } else if list.isEmpty {
+                Text(emptyText).textStyle(.body, tint: P.inkSoft)
                     .frame(maxWidth: .infinity).padding(.vertical, 36)
             } else {
                 ForEach(Array(list.enumerated()), id: \.element.event.id) { (i: Int, r: (event: PlayerEvent, text: String)) in
@@ -81,7 +83,17 @@ struct PlayerNewsSection: View {
         .padding(.bottom, 8)
     }
 
-    private func row(_ e: PlayerEvent, _ text: String) -> some View {
+    /// A friend's event opens their player card; other events stay anonymous.
+    @ViewBuilder private func row(_ e: PlayerEvent, _ text: String) -> some View {
+        if feed.service.isFriend(e.playerID) {
+            NavigationLink { PlayerProfileView(playerID: e.playerID) } label: { rowBody(e, text) }
+                .buttonStyle(PressableStyle())
+        } else {
+            rowBody(e, text)
+        }
+    }
+
+    private func rowBody(_ e: PlayerEvent, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Text(kicker(e.kind).uppercased()).font(.system(size: 9.5, weight: .semibold)).tracking(1).foregroundStyle(P.accent)
@@ -102,7 +114,7 @@ struct PlayerNewsSection: View {
         case .wentViral: return "Startup"
         case .supplierMilestone: return "Supply"
         case .acquisition: return "Deal"
-        case .newAssociation: return "Association"
+        case .newAssociation: return "Player group"
         case .seasonMilestone: return "Season"
         }
     }
@@ -143,12 +155,16 @@ struct PlayerNewsSection: View {
     @ViewBuilder private var friendActivity: some View {
         ForEach(Array(online.friendActivity.activity.prefix(8).enumerated()), id: \.element.id) { (i: Int, a: FriendActivityItem) in
             Rectangle().fill(P.hairline).frame(height: 1)
-            VStack(alignment: .leading, spacing: 4) {
-                Text("FRIENDS").font(.system(size: 9.5, weight: .semibold)).tracking(1).foregroundStyle(P.accent)
-                Text(a.sentence).font(.serifTitle(16)).foregroundStyle(P.ink).fixedSize(horizontal: false, vertical: true)
+            NavigationLink { PlayerProfileView(playerID: a.playerID, knownName: a.playerName) } label: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("FRIENDS").font(.system(size: 9.5, weight: .semibold)).tracking(1).foregroundStyle(P.accent)
+                    Text(a.sentence).font(.serifTitle(16)).foregroundStyle(P.ink).fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
             }
-            .padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .combine)
+            .buttonStyle(PressableStyle())
         }
     }
 
@@ -161,6 +177,8 @@ struct PlayerNewsSection: View {
 
     private func load() async {
         events = await feed.service.events(now: Date())
+        // The events are the page; requests, the world and auctions only add to it, so a slow one never holds the list back.
+        loaded = true
         if online.isSignedIn {
             requests = (try? await online.service.friends().incoming.count) ?? 0
             await online.syncWorld(store: store)

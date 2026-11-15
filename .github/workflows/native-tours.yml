@@ -24,7 +24,7 @@ jobs:
       matrix:
         include:
           - shard: a
-            tests: testT01_TabsAndHome testT02_PhoneAppsA testT06_Ventures
+            tests: testT01_TabsAndHome testT02_PhoneAppsA testT06_Startups
           - shard: b
             tests: testT03_PhoneAppsB testT04_Group testT07_Ownership
           - shard: c

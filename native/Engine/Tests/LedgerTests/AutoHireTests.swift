@@ -120,6 +120,7 @@ final class AutoHireTests: XCTestCase {
 
     func testHiringVolumesInAWholeGame() throws {
         var hires = 0
+        var games: [String] = []
         for trade in ["restaurant", "grocery"] {
             for seed in 1...5 {
                 var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: seed)
@@ -130,17 +131,22 @@ final class AutoHireTests: XCTestCase {
                     let est = CompanySetup.estimate(tradeID: trade, cityID: s.player.cityID, size: 1, state: s, data: data)
                     Payments.injectCash(&s, companyID: id, amount: (est?.total ?? 1_000_000) * 3)
                     _ = CompanySetup.quickSetup(&s, companyID: id, data: data, faithfulHiring: false)
-                    if let i = s.companyIndex(id) { s.companies[i].managerID = 0 }
+                    // A played game: the owner has chosen how to sell, so the shop is not held back as an untended one.
+                    if let i = s.companyIndex(id) { s.companies[i].managerID = 0; s.companies[i].set("chose", 1) }
                 }
                 var seen = Set(e.state.company(id)!.staff.map { $0.id })
+                let startStaff: Int = seen.count
+                var own: Int = 0
                 for _ in 0..<(104 * 7) {
                     e.nextDay()
-                    for m in e.state.company(id)?.staff ?? [] where !seen.contains(m.id) { seen.insert(m.id); hires += 1 }
+                    for m in e.state.company(id)?.staff ?? [] where !seen.contains(m.id) { seen.insert(m.id); hires += 1; own += 1 }
                 }
+                games.append("\(trade) \(seed): \(startStaff) staff, \(own) hires, \(e.state.company(id)?.staff.count ?? 0) at the end, \(e.state.company(id)?.status.rawValue ?? "-")")
                 XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
             }
         }
-        print("NEGO volumes: \(hires) hires after setup (before this change: 73)")
-        XCTAssertEqual(Double(hires), 73, accuracy: 73 * 0.4)
+        // Ten two-year games on defaults: a handful of replacement hires each. The band is wide; it only catches hiring that stops or runs away.
+        print("NEGO volumes: \(hires) hires after setup")
+        XCTAssertEqual(Double(hires), 60, accuracy: 60 * 0.4, games.joined(separator: " | "))
     }
 }

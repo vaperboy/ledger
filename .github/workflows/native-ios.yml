@@ -34,15 +34,37 @@ jobs:
       - name: Swift version
         run: swift --version
       - name: Test the game engine
+        timeout-minutes: 110
         working-directory: native/Engine
         env:
           LEDGER_PROGRESS: "1"
           LEDGER_DEBUG_TOOLS: "1"
         run: |
           set -o pipefail
-          if ! swift test -c release -Xswiftc -enable-testing > test.log 2>&1; then
+          # Failures and suite starts are shown as they happen, so a run that times out still says where it was.
+          SHOW="error: -\[|error:|Test Suite '[A-Za-z]+' started|Fatal error|signal code"
+          FAILED=0
+          swift test -c release -Xswiftc -enable-testing 2>&1 | tee test.log | grep --line-buffered -E "$SHOW" || FAILED=1
+          # A crash ends the whole run: carry on with the suites after the one that crashed, so one trap never hides the rest.
+          cp test.log part.log
+          for round in 1 2 3 4 5 6; do
+            grep -q "unexpected signal code" part.log || break
+            LAST=$(grep -oE "Test Suite '[A-Za-z0-9_]+' started" part.log | tail -n 1 | cut -d"'" -f2 || true)
+            REST=$(swift test -c release -Xswiftc -enable-testing list 2>/dev/null | grep -oE "^LedgerTests\.[A-Za-z0-9_]+" | cut -d. -f2 | LC_ALL=C sort -u | LC_ALL=C awk -v last="$LAST" '$0 > last' | paste -sd'|' - || true)
+            if [ -z "$LAST" ] || [ -z "$REST" ]; then break; fi
+            echo "== crashed in $LAST; continuing after it"
+            swift test -c release -Xswiftc -enable-testing --filter "LedgerTests\.($REST)/" 2>&1 | tee part.log | grep --line-buffered -E "$SHOW" || true
+            cat part.log >> test.log
+          done
+          if [ "$FAILED" = 1 ]; then
             { grep -E "error:" test.log | grep -v "error: -\[" | sed -E "s#.*/native/##" | sort -u | head -n 60; } || true
-            { grep -E "error: -\[" test.log | sed -E "s#.*Tests/LedgerTests/##" | head -n 80; } || true
+            { grep -E "error: -\[" test.log | sed -E "s#.*Tests/LedgerTests/##" | head -n 400; } || true
+            # Failure messages that run over several lines, and the tables the balance tests print.
+            { grep -E -A14 "error: -\[.* - $" test.log | cut -c1-400 | head -n 120; } || true
+            { grep -E -A16 "^STARTERS " test.log | head -n 40; } || true
+            { grep -E "^(ROLE|FIRST90|NEGO) " test.log | head -n 60; } || true
+            { grep -E "^(STARTTRACE|DIAG|YEAR) " test.log | cut -c1-900 | head -n 170; } || true
+            { grep -E -A24 "^PLAYTEST (passive|hoarder)" test.log | head -n 60; } || true
             { grep -nE "Fatal error|fatalError|Exited with|signal|crash" test.log | tail -n 10; } || true
             { grep -n "PROGRESS" test.log | tail -n 8; } || true
             tail -n 40 test.log
@@ -64,6 +86,7 @@ jobs:
 
       - name: Backtrace of the crashing test (only if the tests failed)
         if: failure()
+        timeout-minutes: 6
         working-directory: native/Engine
         run: |
           B=$(find .build -name "LedgerEnginePackageTests.xctest" -maxdepth 4 | head -n 1)
@@ -134,7 +157,7 @@ jobs:
           xcrun simctl launch --terminate-running-process "$DEV" "$BID" || echo "LAUNCH CALL FAILED"
           sleep 20
           if xcrun simctl spawn "$DEV" launchctl list | grep -i "$BID"; then echo "RUNNING"; else echo "NOT RUNNING"; touch notrunning; fi
-          xcrun simctl spawn "$DEV" log show --last 3m --style compact --predicate 'process == "Ledger" OR eventMessage CONTAINS "Fatal error" OR eventMessage CONTAINS "com.example.ledger"' 2>&1 | tail -80 || true
+          xcrun simctl spawn "$DEV" log show --last 3m --style compact --predicate 'process == "Ledger" OR eventMessage CONTAINS "Fatal error" OR eventMessage CONTAINS "com.matasdovyda.ledger"' 2>&1 | tail -80 || true
           find ~/Library/Logs/DiagnosticReports -name "*.ips" -newer notrunning 2>/dev/null | head -3 || true
           for f in $(find ~/Library/Logs/DiagnosticReports -name "Ledger*.ips" 2>/dev/null | head -2); do echo "== $f"; head -c 6000 "$f"; done || true
           test ! -f notrunning
@@ -276,6 +299,7 @@ jobs:
           PY
           echo "screens: $(ls "$OUT" | grep -ciE '\.(png|jpe?g|heic)$' || true), skipped: $(ls "$OUT" | grep -c '^SKIPPED-' || true)"
           cat "$OUT"/SKIPPED-*.txt 2>/dev/null | head -n 200 || true
+          for f in "$OUT"/NOTE-*.txt; do [ -f "$f" ] && echo "screens: note $(basename "$f" .txt): $(head -c 3000 "$f")"; done || true
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -291,7 +315,7 @@ jobs:
             [ -f "$f" ] || continue
             sips -Z 1100 -s format jpeg -s formatOptions 60 "$f" --out "$RUNNER_TEMP/small/$(basename "${f%.*}").jpg" >/dev/null 2>&1 || true
           done
-          cp screens/SKIPPED-*.txt "$RUNNER_TEMP/small/" 2>/dev/null || true
+          cp screens/SKIPPED-*.txt screens/NOTE-*.txt "$RUNNER_TEMP/small/" 2>/dev/null || true
           cd "$RUNNER_TEMP/small"
           git init -q -b screens
           git config user.name "ledger-ci"
@@ -308,7 +332,7 @@ jobs:
       group: ipa-release
       cancel-in-progress: false
     env:
-      BUNDLE_ID: com.example.ledger
+      BUNDLE_ID: com.matasdovyda.ledger
       SOURCE_BRANCH: native-swiftui
     steps:
       - uses: actions/checkout@v4

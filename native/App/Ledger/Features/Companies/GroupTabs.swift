@@ -5,11 +5,10 @@ import Businesses
 import Simulation
 
 enum GroupSection: String, CaseIterable, Hashable {
-    case overview = "Overview", management = "Management", board = "Boardroom", money = "Money"
+    case overview = "Overview", board = "Boardroom", money = "Money"
     var key: String {
         switch self {
         case .overview: return "overview"
-        case .management: return "management"
         case .board: return "boardroom"
         case .money: return "money"
         }
@@ -17,7 +16,6 @@ enum GroupSection: String, CaseIterable, Hashable {
 
     static func from(key: String) -> GroupSection {
         switch key {
-        case "management": return .management
         case "boardroom", "board": return .board
         case "money", "ownership": return .money
         default: return .overview

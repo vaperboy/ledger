@@ -10,8 +10,6 @@ struct CompanySales: View {
     var company: Company
     @State private var showMarketing = false
     @State private var priceFor: SalesItemPick?
-    @State private var supplierFor: SupplierSubject?
-    @State private var pendingPrice: String?
     @State private var addingService: Bool?
     @State private var showHire = false
     @State private var showAddons = false
@@ -40,9 +38,6 @@ struct CompanySales: View {
                              if let id { itemChosen(id) }
                          })
         }
-        .centerSheet(item: $supplierFor, category: .detail, tone: .info, onDismiss: { if let id = pendingPrice { pendingPrice = nil; showPrice(id) } }) { (s: SupplierSubject) in
-            SupplierPopup(companyID: company.id, subject: s, asking: true, onClose: { supplierFor = nil }).environmentObject(store)
-        }
         .centerSheet(item: $priceFor, category: .detail, tone: .investment) { (p: SalesItemPick) in
             ItemPriceSheet(companyID: company.id, itemID: p.id, onClose: { priceFor = nil })
         }
@@ -58,21 +53,16 @@ struct CompanySales: View {
             CarDealerSection(engine: engine, company: company)
         } else {
             ItemsList(engine: engine, company: company, items: items, service: service,
-                      onOpen: { (id: String) in showPrice(id) }, onAdd: { addingService = service },
+                      onOpen: { (id: String) in openItem(id) }, onAdd: { addingService = service },
                       onChosen: { (id: String) in itemChosen(id) })
             if company.type == "carrepair" { CompanyInventorySection(companyID: company.id, tradeID: company.type) }
         }
     }
 
-    private func itemChosen(_ id: String) {
-        if let ask = (store.engine ?? engine).supplyAsk(companyID: company.id, itemID: id) {
-            pendingPrice = id
-            supplierFor = SupplierSubject(ask, itemID: id)
-        } else {
-            store.tutorialAdvance(from: .pickSupplier)
-            showPrice(id)
-        }
-    }
+    /// Suppliers are picked when the company opens, so a new product goes straight to its price.
+    private func itemChosen(_ id: String) { showPrice(id) }
+
+    private func openItem(_ id: String) { showPrice(id) }
 
     private func showPrice(_ id: String) {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { priceFor = SalesItemPick(id: id) }

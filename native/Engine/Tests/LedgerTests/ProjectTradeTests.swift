@@ -118,7 +118,7 @@ final class ProjectTradeTests: XCTestCase {
             }
         }
         XCTAssertGreaterThan(sent, 0, "no tender could be bid for in three years")
-        let titles = e.state.inbox.map { $0.title }
+        let titles = e.state.feedLines.map { $0.text } + e.state.inbox.map { $0.title }
         XCTAssertTrue(titles.contains { $0.hasPrefix("Award:") || $0.hasPrefix("Not awarded:") }, "no award was announced")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
@@ -145,7 +145,8 @@ final class ProjectTradeTests: XCTestCase {
                 }
             }
             let paysItsWay = (e.state.company(id)?.monthlyHistory.suffix(6).map { $0.profit }.reduce(0, +) ?? 0) > 0
-            XCTAssertTrue(e.state.company(id)?.status == .bust || paysItsWay, t)
+            // A starved company ends in bankruptcy or in the bank's forced sale, unless it pays its own way.
+            XCTAssertTrue(e.state.company(id)?.status == .bust || e.state.company(id)?.status == .sold || paysItsWay, "\(t): status \(e.state.company(id)?.status.rawValue ?? "-"), started \(started), cash \(Int(e.state.company(id)?.cash ?? 0)), last profits \(e.state.company(id)?.monthlyHistory.suffix(6).map { Int($0.profit) } ?? [])")
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(t): \(Ledger.gaps(e.state))")
         }
     }

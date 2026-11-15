@@ -4,8 +4,8 @@ import GameCore
 public struct SeasonPass: Codable, Equatable, Sendable {
 
     public static let seasonDays = SeasonCatalog.days(months: SeasonCatalog.monthsPerSeason)
-    public static let tierCount = 30
-    public static let xpPerTier = 300
+    public static let tierCount = 50
+    public static let xpPerTier = 180
     public static let dailyXPCap = 60
     public static let cashStreakWeeks = 4
 
@@ -26,7 +26,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         public var title: String {
             switch self {
             case .weekReport: return "Finish a week report"
-            case .dailyGoal: return "Complete the daily goal"
+            case .dailyGoal: return "Finish two daily missions"
             case .cashStreak: return "Keep cash positive for \(SeasonPass.cashStreakWeeks) weeks"
             case .loanRepaid: return "Repay a loan"
             case .profitMonth: return "Close a month in profit"
@@ -90,6 +90,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public var loginDay: Int?
     public var missionProgress: [String: Int]?
     public var missionDone: Set<String>?
+    public var refunded: Set<String>?
 
     public init(today: Int) {
         firstDay = today; season = 0; xp = 0; claimed = []; owned = []; equipped = [:]
@@ -103,7 +104,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public var seasonNumber: Int { season + 1 }
     public var seasonDef: SeasonDef? { SeasonCatalog.active(seasonNumber) }
 
-    public func reward(_ track: Track, tier t: Int) -> SeasonReward? { SeasonRewards.reward(track, tier: t, season: seasonNumber) }
+    public func reward(_ track: Track, tier t: Int, today: Int = SeasonCatalog.today()) -> SeasonReward? { SeasonRewards.reward(track, tier: t, season: seasonNumber, today: today) }
 
     @discardableResult
     public mutating func rollover(today: Int) -> Bool {
@@ -199,6 +200,8 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         for metric in ["advance", "decision", "event", "answered"] {
             total += noteMission(metric, max(0, (now.counters[metric] ?? 0) - (b.counters[metric] ?? 0)), today: today)
         }
+        // Claimed regular missions add their XP to the pass as a bonus on top of the pass missions.
+        total += addPassXP(max(0, (now.counters["missionXP"] ?? 0) - (b.counters["missionXP"] ?? 0)))
         total += noteMission("weekReport", now.week - b.week, today: today)
         if !now.dailyDone.isEmpty && now.dailyDone != b.dailyDone { total += noteMission("dailyGoal", 1, today: today) }
         return total
@@ -279,14 +282,14 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         return track == .free || isPlus
     }
 
-    public mutating func claim(_ track: Track, tier t: Int, isPlus: Bool) -> ClaimResult {
-        guard let r = reward(track, tier: t) else { return .noReward }
+    public mutating func claim(_ track: Track, tier t: Int, isPlus: Bool, today: Int = SeasonCatalog.today()) -> ClaimResult {
+        guard let r = reward(track, tier: t, today: today) else { return .noReward }
         if isClaimed(track, tier: t) { return .alreadyClaimed }
         if t > tier { return .tierNotReached }
         if track == .premium && !isPlus { return .needsPlus }
         claimed.insert(Self.key(track, t)); owned.insert(r.id)
         if r.kind == .xp { addBonus(r.amount) }
-        if equipped[r.kind.rawValue] == nil && r.kind.isEquippable { equipped[r.kind.rawValue] = r.id }
+        if equipped[r.kind.rawValue] == nil && r.kind.isEquippable && r.fitsPlayerCard { equipped[r.kind.rawValue] = r.id }
         return .claimed(r)
     }
 
@@ -349,7 +352,8 @@ public struct SeasonPass: Codable, Equatable, Sendable {
 
     @discardableResult
     public mutating func equip(_ id: String, replacing: Bool = false) -> EquipOutcome {
-        guard owned.contains(id), let r = SeasonRewards.item(id), r.kind.isEquippable else { return .notOwned }
+        // A company backdrop never goes on the player card.
+        guard owned.contains(id), let r = SeasonRewards.item(id), r.kind.isEquippable, r.fitsPlayerCard else { return .notOwned }
         if let other = wornElsewhere(id) {
             guard replacing else { return .wornElsewhere(save: other) }
             release(id, from: other)
@@ -391,7 +395,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public mutating func grantOwned(_ id: String) {
         guard let r = SeasonRewards.item(id) else { return }
         owned.insert(id)
-        if equipped[r.kind.rawValue] == nil && r.kind.isEquippable { equipped[r.kind.rawValue] = id }
+        if equipped[r.kind.rawValue] == nil && r.kind.isEquippable && r.fitsPlayerCard { equipped[r.kind.rawValue] = id }
     }
 
     public var bonusSaveSlots: Int {

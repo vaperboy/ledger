@@ -139,7 +139,7 @@ struct DailyReportPopup: View {
         VStack(alignment: .leading, spacing: 10) {
             headlineFigures
             DayCloseView(profit: digest.profit, daysDone: store.engine?.state.day ?? 0, instant: instant, format: { (v: Double) -> String in store.short(v) },
-                         newInboxTitle: digest.newInboxTitle, bestDay: digest.bestDayOfWeek, briefing: lines.first?.text)
+                         newInboxTitle: digest.newInboxTitle, bestDay: digest.bestDayOfWeek, briefing: lines.first?.text, showsPriority: false)
         }
     }
 
@@ -174,7 +174,7 @@ struct DailyReportPopup: View {
 
     private func insightView(_ item: BriefingInsight, compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            if compact { Text("A quiet day: nothing sold, nothing new in the Inbox.").popupText(.subtitle) }
+            if compact { Text(store.unreadCount > 0 ? "A quiet day: nothing sold yet." : "A quiet day: nothing sold, nothing new in the Inbox.").popupText(.subtitle) }
             Text(item.label).textStyle(.label, tint: item.tint)
             Text(item.text).popupText(.body).fixedSize(horizontal: false, vertical: true)
             if let title = item.buttonTitle, let action = item.action {

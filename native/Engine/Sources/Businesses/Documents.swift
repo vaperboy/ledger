@@ -61,14 +61,8 @@ public enum Documents {
         return jsRound(Currency.nicePrice(c / fx) * fx)
     }
 
-    public static func waitWeeks(_ id: String, definition dd: Definition, company co: Company, _ w: World) -> Int {
-        let s = w.state
-        var weeks = Double(dd.weeks)
-        if co.countryCode != s.homeCountryCode { weeks = (weeks * w.country(co).bureaucracy * (s.hasHeadOffice("cd_" + co.countryCode) ? 0.6 : 1.4)).rounded(.up) }
-        if id == "registration" { weeks = max(1, weeks) }
-        if co.value("law")["own"].bool && weeks > 3 { weeks = (weeks * 0.75).rounded(.up) }
-        return Int(saturating: weeks)
-    }
+    /// Papers are approved the moment they are sent, so there is never a wait.
+    public static func waitWeeks(_ id: String, definition dd: Definition, company co: Company, _ w: World) -> Int { 0 }
 
     public enum ApplyResult: Equatable { case ok, alreadyHeld, notEnoughCash }
 
@@ -81,10 +75,9 @@ public enum Documents {
         if !existing.isEmpty && existing != "lapsed" && existing != "rejected" { return .alreadyHeld }
         let fee = cost(id, company: co, bd, w)
         if fee > 0 && co.cash < fee { return .notEnoughCash }
-        let weeks = Double(waitWeeks(id, definition: dd, company: co, w))
         if fee > 0 { Payments.companyPays(&s, companyID: companyID, amount: fee, category: "oth", label: "Application: \(dd.name)") }
         var docs = s.companies[i].value("docs")
-        docs[id] = .object(["st": .string(weeks <= 0 ? "ok" : "applied"), "done": .number(Double(s.week) + weeks), "w0": .number(Double(s.week))])
+        docs[id] = .object(["st": "ok", "ok": .number(Double(s.week)), "w0": .number(Double(s.week))])
         s.companies[i].set("docs", docs)
         return .ok
     }
@@ -99,14 +92,6 @@ public enum Documents {
         return r
     }
 
-    static func refusalChance(_ id: String, company co: Company) -> Double {
-        let routine: Set<String> = ["registration", "police", "privacy"]
-        let base = routine.contains(id) ? 0.04 : 0.10
-        return min(0.3, base)
-    }
-
-    static let refusalReasons = ["Some details did not match the register.", "A supporting paper was missing or unclear.", "The inspector asked for changes before approving.", "The form was signed but the address could not be checked."]
-
     public static func weekly(_ s: inout GameState, companyIndex i: Int, data: GameData) {
         let co = s.companies[i]
         let w = World(state: s, data: data)
@@ -115,16 +100,10 @@ public enum Documents {
         var payments: [(Double, String)] = []
         for (id, d) in docs.object.sorted(by: { $0.key < $1.key }) {
             guard let dd = definition(id, country: w.country(co), tables: data.catalog.tables) else { continue }
-            if d["st"].string == "applied" && Double(s.week) >= d["done"].double {
-                var rr = HashedRandom("\(s.seed):docreview:\(co.id):\(id):\(d["w0"].int)")
-                if d["signed"].bool && rr.next() < refusalChance(id, company: co) {
-                    docs[id]["st"] = "rejected"; docs[id]["signed"] = .bool(false)
-                    let why = refusalReasons[Int(rr.next() * Double(refusalReasons.count)) % refusalReasons.count]
-                    notes.append(("\(dd.name) was refused for \(co.name). \(why) You can apply again at once; the fee is paid again.", "bad"))
-                } else {
-                    docs[id]["st"] = "ok"; docs[id]["ok"] = .number(Double(s.week))
-                    notes.append(("\(dd.name) approved for \(co.name).", "good"))
-                }
+            if d["st"].string == "applied" {
+                // Applications filed before approval became instant are approved on the next week.
+                docs[id]["st"] = "ok"; docs[id]["ok"] = .number(Double(s.week))
+                notes.append(("\(dd.name) approved for \(co.name).", "good"))
             } else if d["st"].string == "ok" && dd.renewalCost > 0 && Double(s.week) - d["ok"].double >= 52
                         && (Int(Double(s.week) - d["ok"].double) % 52 == 0 || d["due"].bool) {
                 let fee = renewalCost(id, company: co, w)

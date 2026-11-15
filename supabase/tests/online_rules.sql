@@ -111,8 +111,13 @@ begin
   perform pg_temp.as_user(c);
   r := public.friend_activity(20);
   if jsonb_array_length(r -> 'activity') <> 0 then raise exception 'a stranger sees friend activity: %', r; end if;
-  perform pg_temp.expect_error('select public.send_friend_request(''' || (select user_id from public.bots limit 1) || '''::uuid)', 'not_found');
-  if exists (select 1 from public.search_players('') s where (s ->> 'playerID')::uuid in (select user_id from public.bots)) then raise exception 'bots are searchable'; end if;
+  perform public.send_friend_request((select user_id from public.bots order by slot limit 1));
+  if (select status from public.friendships where requester_id = c and addressee_id = (select user_id from public.bots order by slot limit 1)) <> 'pending' then
+    raise exception 'a request to a player the world runs did not wait like any other';
+  end if;
+  if jsonb_array_length(public.search_players((select display_name from public.profiles where id = (select user_id from public.bots order by slot limit 1)))) < 1 then
+    raise exception 'a player the world runs cannot be found by name';
+  end if;
 end $$;
 
 do $$
@@ -128,63 +133,12 @@ begin
   if not private.linked(a, b) then raise exception 'same device did not link accounts'; end if;
 end $$;
 
+-- Auctions moved to the server cabinet (0048); tests/auctions_open.sql covers them. The old calls are gone.
 do $$
-declare b uuid := pg_temp.id('b'); c uuid := pg_temp.id('c'); nw uuid := pg_temp.id('n'); d uuid; aid uuid; r jsonb; cc text;
 begin
-  d := pg_temp.mk_player('Dana Dyer');
-  insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week) values (d, 500000, 0, 40), (b, 400000, 0, 40);
-  perform public.grant_artifact(c, 'abacus', 1);
-  perform pg_temp.as_user(nw);
-  perform pg_temp.expect_error('select public.place_bid(gen_random_uuid(), 100)', 'not_found');
-  perform pg_temp.as_user(c);
-  perform pg_temp.expect_error('select public.list_artifact(''abacus'', 1, 1, null, 6, ''USD'')', 'start_price_too_low');
-  perform pg_temp.expect_error('select public.list_artifact(''abacus'', 1, 1000000000, null, 6, ''USD'')', 'price_outside_market');
-  perform pg_temp.expect_error('select public.list_artifact(''abacus'', 1, 100, null, 6, ''usd'')', 'invalid_listing');
-  r := public.list_artifact('abacus', 1, 100, null, 6, 'USD');
-  aid := (r ->> 'id')::uuid;
-  if r ->> 'currency' <> 'USD' then raise exception 'currency missing: %', r; end if;
-  perform pg_temp.as_user(nw);
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 100)', 'new_account');
-  perform pg_temp.as_user(c);
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 100)', 'seller_cannot_bid');
-  perform pg_temp.as_user(b);
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 99)', 'too_low');
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 5000000)', 'price_outside_market');
-  r := public.place_bid(aid, 100);
-  if r ->> 'leader' <> b::text then raise exception 'bid did not lead: %', r; end if;
-  perform pg_temp.as_user(d);
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 104)', 'too_low');
-  r := public.place_bid(aid, 105);
-  update public.auctions set ends_at = now() - interval '1 second' where id = aid;
-  perform public.auctions_snapshot();
-  if (select status::text from public.auctions where id = aid) <> 'sold' then raise exception 'auction did not sell'; end if;
-  if (select owner_id from public.artifact_pieces where def_id = 'abacus' and serial = 1) <> d then raise exception 'piece did not change hands'; end if;
-  if (select amount from public.settlements where recipient_id = d and kind = 'auction_win') <> -105 then raise exception 'winner not charged in cash'; end if;
-  if (select amount from public.settlements where recipient_id = c and kind = 'auction_sale') <> 95 then raise exception 'seller not paid price less fee'; end if;
-  if (select currency from public.settlements where recipient_id = c and kind = 'auction_sale') <> 'USD' then raise exception 'settlement currency'; end if;
-  if exists (select 1 from public.settlements where recipient_id = b and kind like 'auction%') then raise exception 'outbid player was charged'; end if;
-  select country_code into cc from public.profiles where id = c;
-  if (select balance from public.treasuries where country_code = cc) <> 10 then raise exception 'fee not posted to treasury'; end if;
-  if not exists (select 1 from public.player_activity where player_id = c and kind = 'auctionSold') then raise exception 'auction sale not logged'; end if;
-  if (select held from public.gold_wallets where user_id = d) is not null and (select held from public.gold_wallets where user_id = d) <> 0 then raise exception 'gold was held'; end if;
-end $$;
-
-do $$
-declare a uuid := pg_temp.id('a'); c uuid := pg_temp.id('c'); aid uuid; r jsonb; cap numeric;
-begin
-  perform public.grant_artifact(a, 'rope', 1);
-  perform pg_temp.as_user(a);
-  aid := (public.list_artifact('rope', 1, 100, null, 6, 'USD') ->> 'id')::uuid;
-  perform pg_temp.as_user(c);
-  update public.leaderboard_entries set net_worth = 0 where user_id = c;
-  insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week) values (c, 0, 0, 1) on conflict do nothing;
-  perform pg_temp.expect_error('select public.place_bid(''' || aid || ''', 10001)', 'not_enough_cash');
-  r := public.place_bid(aid, 9999);
-  if r ->> 'leader' <> c::text then raise exception 'bid within headroom refused: %', r; end if;
-  perform pg_temp.as_user(a);
-  perform public.cancel_auction(aid);
-exception when others then
-  if sqlerrm <> 'has_bids' then raise; end if;
+  if to_regprocedure('public.list_artifact(text, int, bigint, bigint, int, text)') is not null or to_regprocedure('public.place_bid(uuid, bigint)') is not null then
+    raise exception 'old auction calls still there';
+  end if;
 end $$;
 
 do $$
@@ -240,11 +194,12 @@ end $$;
 
 do $$
 declare a uuid := pg_temp.id('a'); c uuid := pg_temp.id('c'); lid uuid; cid uuid; wk date := date_trunc('week', now())::date - 7; price numeric; n int; q int;
+        ln text := (select line_id from public.supply_trade_lines where trade_id = 'bakery' order by line_id limit 1);
 begin
   perform pg_temp.as_user(c);
-  lid := (public.save_supply_listing(null, 'own.8', 'Cole Bakes', 'bakery', 'Leeds', 'GB', 'goods', 1, 1, 100, 3, 1, 14, 7, 10, 'USD') ->> 'id')::uuid;
+  lid := (public.save_supply_listing(null, 'own.8', 'Cole Bakes', 'bakery', 'Leeds', 'GB', ln, 1, 1, 100, 3, 1, 14, 7, 10, 'USD') ->> 'id')::uuid;
   perform pg_temp.as_user(a);
-  cid := (public.sign_supply_contract('own.1', 'goods', lid, 15, 'USD') ->> 'id')::uuid;
+  cid := (public.sign_supply_contract('own.1', ln, lid, 15, 'USD') ->> 'id')::uuid;
   select unit_price into price from public.supply_contracts where id = cid;
   update public.supply_contracts set signed_at = wk::timestamp at time zone 'UTC' + interval '2 days' where id = cid;
   update public.profiles set last_seen_at = now() where id in (a, c);
@@ -315,11 +270,13 @@ declare x uuid := pg_temp.mk_player('Xena Fox'); y uuid := pg_temp.mk_player('Ya
         wk int := private.friend_week(); r jsonb; gid uuid; ok boolean;
 begin
   insert into public.friendships (requester_id, addressee_id, status) values (x, y, 'accepted');
+  -- A gift carries a piece the sender holds.
+  insert into public.store_cabinet (user_id, def_id, serial) values (x, 'abacus', 7), (x, 'abacus', 8), (x, 'abacus', 9);
 
   perform pg_temp.as_user(x);
-  gid := public.send_friend_gift(y, 'artifact.test', 7);
-  perform pg_temp.expect_error('select public.send_friend_gift(''' || y || ''', ''artifact.test'', 8)', 'gift_limit');
-  perform pg_temp.expect_error('select public.send_friend_gift(''' || z || ''', ''artifact.test'', 9)', 'not_found');
+  gid := public.send_friend_gift(y, 'abacus', 7);
+  perform pg_temp.expect_error('select public.send_friend_gift(''' || y || ''', ''abacus'', 8)', 'gift_limit');
+  perform pg_temp.expect_error('select public.send_friend_gift(''' || z || ''', ''abacus'', 9)', 'not_found');
   if (select count(*) from public.friend_gifts where sender_id = x) <> 1 then raise exception 'daily gift limit not enforced'; end if;
 
   perform pg_temp.as_user(z);
@@ -329,7 +286,7 @@ begin
 
   perform pg_temp.as_user(y);
   r := public.received_friend_gifts();
-  if jsonb_array_length(r) <> 1 or r -> 0 ->> 'fromName' <> 'Xena Fox' or r -> 0 ->> 'defID' <> 'artifact.test' then raise exception 'gift inbox shows %', r; end if;
+  if jsonb_array_length(r) <> 1 or r -> 0 ->> 'fromName' <> 'Xena Fox' or r -> 0 ->> 'defID' <> 'abacus' then raise exception 'gift inbox shows %', r; end if;
   perform public.accept_friend_gifts(array[gid]);
   if jsonb_array_length(public.received_friend_gifts()) <> 0 then raise exception 'accepted gift still in the inbox'; end if;
 
@@ -409,7 +366,8 @@ begin
 end $$;
 
 create function pg_temp.mk_item(k text, nm text, ttl text) returns jsonb language sql as $$
-  select jsonb_build_object('id', nm, 'kind', k, 'title', ttl, 'family', 'car_s', 'ref', 'car_s', 'age', 4, 'km', 60000, 'seen', 0.7, 'cond', 0.5, 'base', 400000);
+  select jsonb_build_object('id', nm, 'kind', k, 'title', ttl, 'family', r, 'ref', r, 'age', 4, 'km', 60000, 'seen', 0.7, 'cond', 0.5, 'base', 400000)
+    from (select case k when 'van' then 'van_s' when 'boat' then 'y1' when 'equipment' then 'oven' when 'plane' then 'j1' when 'luxury' then 'w1' else 'car_s' end as r) x;
 $$;
 
 create function pg_temp.notes(uid uuid, kind text) returns int language sql as $$
@@ -797,7 +755,12 @@ begin
   select id into vid from public.ventures where chair_id = d and company_key = 'own.9';
   fair := round(private.jv_fair_price(1000000, 5), 2);
   perform pg_temp.as_user(d);
-  perform pg_temp.expect_error(format('select public.invite_venture_partner(%L, %L, 5, %s)', vid, bot, round(fair * 1.2, 2)), 'outside_band');
+  perform pg_temp.expect_error(format('select public.invite_venture_partner(%L, %L, 5, %s)', vid, bot, fair), 'not_friends');
+  insert into public.friendships (requester_id, addressee_id, status, responded_at) values (d, bot, 'accepted', now());
+  inv := (public.invite_venture_partner(vid, bot, 5, round(fair * 1.2, 2)) ->> 'id')::uuid;
+  update public.venture_invites set sent_at = now() - interval '12 hours' where id = inv;
+  perform private.run_venture_housekeeping();
+  if (select status from public.venture_invites where id = inv) <> 'declined' or private.is_partner(vid, bot) then raise exception 'a player the world runs paid more than the fair price'; end if;
   for i in 1..12 loop
     inv := (public.invite_venture_partner(vid, bot, 5, fair) ->> 'id')::uuid;
     perform private.run_venture_housekeeping();

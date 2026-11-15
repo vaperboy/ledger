@@ -6,88 +6,35 @@ import Events
 import Businesses
 import Simulation
 
-struct FranchiseToPlayersCard: View {
-    @EnvironmentObject var store: GameStore
-    @ObservedObject private var deals: PlayerDealsStore = PlayerDealsStore.shared
-    var companyID: Int
-    @State private var days = 7
-    @State private var pending: PendingAction?
-
-    var body: some View {
-        if let e = store.engine, e.isFranchisor(companyID: companyID) {
-            let today: Int = PlayerDeals.today(e.state)
-            let until: Int? = e.franchiseOpenUntil(companyID: companyID)
-            MoreBlock("Offer to other players") {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    if let until, until >= today {
-                        let left: Int = until - today + 1
-                        Text("Open to other players for \(left) more \(left == 1 ? "day" : "days"). Players who apply show with the other applicants; talk to them the same way.")
-                            .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                        QuietButton(title: "Close the offer", tint: Theme.loss, fullWidth: true) { askToClose() }
-                    } else {
-                        Text("Let other players see your franchise and apply for a unit. You choose how long the offer lasts; when it ends, players who have not signed leave.")
-                            .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                        SegmentedPill(items: PlayerDeals.offerDays, title: { (d: Int) -> String in PlayerDeals.daysText(d) }, selection: $days)
-                        QuietButton(title: "Offer to players", fullWidth: true) { open() }
-                    }
-                }
-            }
-            .confirmAction($pending)
-            .task { deals.sync(store) }
-        }
-    }
-
-    private func open() {
-        let n: Int = days
-        switch store.act({ $0.openFranchiseToPlayers(companyID: companyID, days: n) }) {
-        case .ok?:
-            Haptics.success()
-            store.show("Your franchise is open to players for \(PlayerDeals.daysText(n)).", tone: "good")
-            deals.sync(store)
-        case .notFranchising?, .badDays?:
-            Haptics.warning()
-            store.show("The franchise could not be opened to players now.", tone: "warn")
-        case nil:
-            break
-        }
-    }
-
-    private func askToClose() {
-        pending = PendingAction(title: "Close the offer to players?", message: "Players who applied and have not signed leave. Units already signed stay.", button: "Close the offer", destructive: true) {
-            store.act { $0.closeFranchiseToPlayers(companyID: companyID) }
-            Haptics.tap()
-            deals.sync(store)
-        }
-    }
-}
-
+/// Franchise offers other players have left open; one tap applies.
 struct PlayerFranchiseShelf: View {
     @EnvironmentObject var store: GameStore
     @ObservedObject private var deals: PlayerDealsStore = PlayerDealsStore.shared
+    @State private var pending: PendingAction?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let e = store.engine {
-                let offers: [PlayerDeals.FranchiseListing] = deals.franchiseOffers(e)
-                if !offers.isEmpty {
-                    MoreBlock(title: "Run by players", card: false, trailing: { Text("\(offers.count)").textStyle(.caption, tint: Theme.inkFaint) }) {
-                        ForEach(offers) { (l: PlayerDeals.FranchiseListing) in offer(e, l) }
+                // A brand already taken up shows with its application above, so it is not listed twice.
+                let offers: [PlayerDeals.FranchiseListing] = deals.franchiseOffers(e).filter { (l: PlayerDeals.FranchiseListing) -> Bool in e.franchiseBrand("P:" + l.id) == nil }
+                MoreBlock(title: "Open offers from players", card: false, trailing: { Text("\(offers.count)").textStyle(.caption, tint: Theme.inkFaint) }) {
+                    if offers.isEmpty {
+                        Text("No player is taking franchisees right now. Offers appear here when they open.").textStyle(.caption, tint: Theme.inkFaint)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    ForEach(offers) { (l: PlayerDeals.FranchiseListing) in offer(e, l) }
                 }
             }
         }
+        .confirmAction($pending)
         .task { deals.sync(store) }
     }
 
     private func offer(_ e: GameEngine, _ l: PlayerDeals.FranchiseListing) -> some View {
-        let today: Int = PlayerDeals.today(e.state)
         let cur: Currency = e.homeCurrency
-        let brand: FranchiseBrands.Brand? = e.franchiseBrand("P:" + l.id)
-        let fee: Double = brand.map { e.franchiseEntryFee($0) } ?? cur.scaledPrice(l.baseFee)
         let linked: Bool = deals.service.buyerLinkKeys.contains(l.linkKey)
-        let left: Int = max(1, l.expiresDay - today + 1)
         let figures: [KeyFigures.Item] = [
-            .init(label: "Entry fee", value: cur.tidyShort(fee)),
+            .init(label: "Entry fee", value: cur.tidyShort(cur.scaledPrice(l.baseFee))),
             .init(label: "Royalty", value: Currency.percent(l.royalty, decimals: 1)),
             .init(label: "Units", value: "\(l.units)"),
         ]
@@ -97,33 +44,36 @@ struct PlayerFranchiseShelf: View {
                     IconCircle(glyph: Glyph.person, size: 36)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(l.brandName).textStyle(.headline, tint: Theme.ink).lineLimit(2)
-                        Text("\(e.data.catalog[l.tradeID]?.name ?? l.tradeID) · run by \(l.ownerName)").textStyle(.caption, tint: Theme.inkSoft).lineLimit(2)
+                        Text("\(e.data.catalog[l.tradeID]?.name ?? l.tradeID) \u{00B7} run by \(l.ownerName)").textStyle(.caption, tint: Theme.inkSoft).lineLimit(2)
                     }
                     Spacer(minLength: 0)
                     if l.isFriend { Chip(text: "Friend", tint: Theme.gold) }
                 }
                 FigureStrip(items: figures, columns: 3)
-                Text("Brand \(FranchiseBrands.brandWord(l.strength).lowercased()) · open to applications for \(left) more \(left == 1 ? "day" : "days")")
-                    .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                Text("Brand \(FranchiseBrands.brandWord(l.strength).lowercased())").textStyle(.caption, tint: Theme.inkFaint)
                 if linked {
                     Text("Not available: linked account").textStyle(.caption, tint: Theme.loss)
-                } else if brand != nil {
-                    Text("On your list of brands above. Apply there.").textStyle(.caption, tint: Theme.gain)
                 } else {
-                    QuietButton(title: "Take a look") { take(l) }
+                    QuietButton(title: "Apply", fullWidth: true) { ask(l) }
                 }
             }
         }
     }
 
-    private func take(_ l: PlayerDeals.FranchiseListing) {
-        let added: String? = store.act({ $0.importPlayerFranchise(l) }) ?? nil
-        if added != nil {
-            Haptics.success()
-            store.show("\(l.brandName) is on your list of brands above. Apply to start.", tone: "good")
-        } else {
-            Haptics.warning()
-            store.show("This offer cannot be taken up now.", tone: "warn")
+    private func ask(_ l: PlayerDeals.FranchiseListing) {
+        pending = PendingAction(title: "Apply to \(l.brandName)?", message: "You apply to run a unit under this brand. \(l.ownerName) reviews you, then you agree the terms.", button: "Apply") { apply(l) }
+    }
+
+    private func apply(_ l: PlayerDeals.FranchiseListing) {
+        let result: FranchiseBrands.ApplyResult? = store.act({ (e: inout GameEngine) -> FranchiseBrands.ApplyResult? in
+            guard let id = e.importPlayerFranchise(l) else { return nil }
+            return e.applyToFranchiseBrand(id)
+        }) ?? nil
+        switch result {
+        case .ok?: Haptics.success(); store.show("Application sent to \(l.brandName).", tone: "good")
+        case .already?: store.show("You have already applied to \(l.brandName).", tone: "n")
+        case .closed(let why)?: Haptics.warning(); store.show(why, tone: "warn")
+        case nil: Haptics.warning(); store.show("This brand is not taking applications now.", tone: "warn")
         }
     }
 }
@@ -250,7 +200,7 @@ struct PlayerCompanyOfferSheet: View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             Text("\(e.data.catalog[l.tradeID]?.name ?? l.tradeID) · sold by \(l.ownerName) (\(l.profileCode))").popupText(.subtitle)
             KeyFigures(items: figures)
-            Text("\(l.staff) \(l.staff == 1 ? "person" : "people") · reputation \(Int(l.reputation.rounded())) of 100 · trading \(l.weeksTrading) weeks · on offer for \(left) more \(left == 1 ? "day" : "days")")
+            Text("\(l.staff) \(l.staff == 1 ? "person" : "people") · reputation \(Int(saturating: l.reputation.rounded())) of 100 · trading \(l.weeksTrading) weeks · on offer for \(left) more \(left == 1 ? "day" : "days")")
                 .popupText(.caption)
             Text("You buy the business and its customers. It opens as a new company of yours, and you pay for its set-up and for merging suppliers and systems.").popupText(.caption)
             Hairline()

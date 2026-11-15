@@ -18,8 +18,8 @@ final class DelegationRulesTests: XCTestCase {
         let id = try company(&e)
         e.update { s, _, ctx in
             guard let i = s.companyIndex(id) else { return }
-            s.companies[i].weeksNegative = 10
-            Ledger.set(&s, to: -90_000_000)
+            // A company has no cash of its own to run out of; the forced sale it is warned about is the called loan.
+            s.companies[i].set("loanCall", s.week + 2)
             Failure.warn(&s, context: ctx)
             Failure.warn(&s, context: ctx)
         }
@@ -45,12 +45,12 @@ final class DelegationRulesTests: XCTestCase {
 }
 
 final class DocumentReviewTests: XCTestCase {
-    func testASignedApplicationIsReviewedAndARefusalCanBeReappliedAtOnce() throws {
+    func testAnApplicationIsApprovedAtOnceAndAnOldRefusalCanBeReapplied() throws {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "T", seed: 5)
         e.update { s, _, _ in Ledger.move(&s, .me, 60_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "webdev", cityID: e.state.player.cityID, quickSetup: false) else { throw XCTSkip("no company") }
         let form = try XCTUnwrap(e.documentForm(companyID: id, documentID: "registration"))
-        XCTAssertTrue(["", "ok", "applied"].contains(form.status))
+        XCTAssertTrue(["", "ok"].contains(form.status))
         let ids = e.openingChecklist(companyID: id).map { $0.id }
         XCTAssertFalse(ids.contains("doc:vat"), "VAT is booked by itself and is never a step")
         e.update { s, _, _ in
@@ -59,6 +59,6 @@ final class DocumentReviewTests: XCTestCase {
         }
         let r = e.applyForDocument(companyID: id, documentID: "registration")
         XCTAssertEqual(r, .ok, "no cooldown after a refusal")
-        XCTAssertEqual(e.documentForm(companyID: id, documentID: "registration")?.status, "applied")
+        XCTAssertEqual(e.documentForm(companyID: id, documentID: "registration")?.status, "ok", "approved the moment it is sent")
     }
 }

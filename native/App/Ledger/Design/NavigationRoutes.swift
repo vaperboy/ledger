@@ -7,21 +7,32 @@ enum NavRoute: Hashable {
     case newCompany, market
     case companyAt(Int, CompanySection)
     case companyPart(Int, CompanySection, String)
+    /// One page under a company's Manage tab (suppliers, equipment, licences), a level of its own in the stack.
+    case ops(Int, String)
     case hire(Int)
     case app(PhoneApp)
     case entity(String, GroupSection)
     case suppliers
+    case supplier(Int, String)
+    case supplierOwner(SupplierOwnerRef)
+    /// The player's artifacts and cards, and the screen where looks are put on.
+    case cabinet, customise
 
     var key: String {
         switch self {
         case .company(let id): return "company.\(id)"
         case .companyAt(let id, let s), .companyPart(let id, let s, _): return CompanyDetailView.isLeaf(s) ? "company.\(id).\(s.rawValue)" : "company.\(id)"
+        case .ops(let id, let part): return "company.\(id).ops.\(part)"
         case .newCompany: return "newCompany"
         case .hire(let id): return "hire.\(id)"
         case .market: return "market"
         case .app(let app): return "app.\(app.rawValue)"
         case .entity(let id, _): return "entity.\(id)"
         case .suppliers: return "suppliers"
+        case .supplier(let id, let subject): return "supplier.\(id).\(subject)"
+        case .supplierOwner(let r): return "supplierOwner.\(r.code).\(r.company)"
+        case .cabinet: return "cabinet"
+        case .customise: return "customise"
         }
     }
 

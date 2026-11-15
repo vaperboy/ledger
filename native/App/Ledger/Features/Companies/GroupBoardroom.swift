@@ -21,14 +21,8 @@ struct GroupBoardroom: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
-            Text("Board of " + entity.name).textStyle(.title).lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("boardroom-title")
-            BoardroomContent(engine: engine, key: engine.boardKey(companyID: entity.companyID) ?? "", keys: keys,
-                             companies: entity.isChain ? Array(companies.prefix(1)) : companies)
-        }
+        BoardroomContent(engine: engine, key: engine.boardKey(companyID: entity.companyID) ?? "", keys: keys,
+                         companies: entity.isChain ? Array(companies.prefix(1)) : companies)
     }
 }
 
@@ -81,7 +75,7 @@ struct BoardReviews: View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             Text("Quarterly review").textStyle(.label, tint: Theme.inkFaint)
             if list.isEmpty {
-                EmptyState(glyph: Glyph.person, title: "Nobody runs it but you", message: "Appoint a manager in the Group to hold a review.", centered: false)
+                EmptyState(glyph: Glyph.person, title: "Nobody runs it but you", centered: false)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(list.enumerated()), id: \.element.id) { (n: Int, r: ReviewRow) in
@@ -262,7 +256,8 @@ struct BoardMeetingScreen: View {
         .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.page)
         .frame(maxWidth: 760).frame(maxWidth: .infinity)
         .ledgerBackground()
-        .appScreen(title: "Board meeting", subtitle: points.isEmpty ? "" : "\(points.count) \(points.count == 1 ? "question" : "questions")", tab: .group)
+        .appScreen(title: "Board meeting", subtitle: points.isEmpty ? "" : "\(points.count) \(points.count == 1 ? "question" : "questions")", tab: .group,
+                    backdrop: store.engine.flatMap { (e: GameEngine) -> SeasonReward? in keys.first.flatMap { (k: String) -> SeasonReward? in LookKit.boardBackdrop(e, k) } })
         .task { await open() }
     }
 
@@ -303,12 +298,8 @@ struct BoardMeetingScreen: View {
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("boardroom-meeting-next")
             } else {
-                HStack(spacing: Theme.Space.m) {
-                    Button("Vote yes") { vote(true) }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                        .accessibilityIdentifier("boardroom-vote-yes")
-                    Button("Vote no") { vote(false) }.buttonStyle(SecondaryButtonStyle(fullWidth: true))
-                        .accessibilityIdentifier("boardroom-vote-no")
-                }
+                DecisionChoices(labels: ["Vote yes", "Vote no"], identifier: { (i: Int) -> String in i == 0 ? "boardroom-vote-yes" : "boardroom-vote-no" },
+                                pick: { (i: Int) in vote(i == 0) })
             }
         }
     }

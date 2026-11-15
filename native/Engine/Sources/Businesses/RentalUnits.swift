@@ -55,7 +55,7 @@ public enum RentalUnits {
         let prem = co.value("prem")
         if !prem.isNull, !prem["owned"].bool, prem["m2"].double > 0 { total += prem["rent"].double * prem["m2"].double / 52 }
         let eq = co.value("eq")
-        for (id, r) in eq.object where !pools.contains(id) && r["n"].double > 0 {
+        for (id, r) in eq.object.sorted(by: { $0.key < $1.key }) where !pools.contains(id) && r["n"].double > 0 {
             if let spec = bd.allEquipment.first(where: { $0.id == id }) { total += r["cost"].double / max(1, spec.lifeYears) / 52 }
         }
         return total
@@ -66,7 +66,7 @@ public enum RentalUnits {
         return l.balance * (s.economy.policyRate + l.margin) / 52
     }
 
-    static func upkeepRate(_ co: Company) -> Double { [0.005, 0.011, 0.02][min(2, max(0, co.maintenance))] }
+    static let upkeepRate = 0.011
 
     static func bases(_ s: GameState, _ co: Company, _ bd: Trade, _ spec: Spec, _ w: World, mt: Double) -> [UnitBase] {
         switch spec.kind {
@@ -103,7 +103,7 @@ public enum RentalUnits {
         let avg = veh.reduce(0.0) { $0 + $1["cost"].double } / Double(veh.count)
         let country = w.country(co), cur = w.currency(co)
         let util = co.value("lastW")["util"].double
-        let mc = upkeepRate(co)
+        let mc = upkeepRate
         return veh.map { v in
             let model = v["model"].string
             let kind = tables.vehicles[model]?.kind ?? ""
@@ -133,7 +133,7 @@ public enum RentalUnits {
         guard let main = spec.pools.first, let mainSpec = bd.allEquipment.first(where: { $0.id == main }) else { return [] }
         let n = CapacityModel.equipmentCount(co, mainSpec)
         guard n > 0 else { return [] }
-        let mc = upkeepRate(co)
+        let mc = upkeepRate
         var depPerUnit = 0.0, upkeepPerUnit = 0.0
         for id in spec.pools {
             guard let e = bd.allEquipment.first(where: { $0.id == id }) else { continue }

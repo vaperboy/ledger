@@ -3,7 +3,7 @@ import GameCore
 import Simulation
 
 enum ArtCategory: String, CaseIterable {
-    case trade, artifact, theme, backdrop, namePlate, tradePlate, flair, box, badge, advisor, saveSlot, gold, avatar
+    case trade, artifact, theme, backdrop, namePlate, tradePlate, flair, box, badge, advisor, saveSlot, gold, avatar, outfit, face, hair, skin
 }
 
 enum AppContent {
@@ -60,6 +60,10 @@ enum EmblemCatalog {
         case .saveSlot: return EmblemSpec(symbol: "externaldrive.fill", badge: "plus", top: 0x55606B, bottom: 0x262C33, ink: 0xDCE4EC, motif: .grid, shape: .tile)
         case .gold: return EmblemSpec(symbol: "dollarsign.circle.fill", top: 0xE0BC5E, bottom: 0x7A5A1C, ink: 0xFFF4CF, motif: .rings, shape: .round)
         case .avatar: return AvatarCatalog.def(id)?.spec
+        case .outfit: return costume(colors, symbol: "tshirt.fill")
+        case .face: return costume(colors, symbol: "face.smiling.fill")
+        case .hair: return costume(colors, symbol: "comb.fill")
+        case .skin: return costume(colors, symbol: "hand.raised.fill")
         }
     }
 
@@ -113,6 +117,12 @@ enum EmblemCatalog {
         return (tint, deep)
     }
 
+    /// Placeholder tile for an avatar part until its picture exists.
+    static func costume(_ colors: [UInt32], symbol: String) -> EmblemSpec {
+        let p = pair(colors)
+        return EmblemSpec(symbol: symbol, top: mix(p.tint, 0x000000, 0.15), bottom: p.deep, ink: mix(p.tint, 0xFFFFFF, 0.55), motif: .dots, shape: .tile)
+    }
+
     static func theme(_ id: String, _ colors: [UInt32]) -> EmblemSpec {
         let p = pair(colors)
         return EmblemSpec(symbol: "paintpalette.fill", top: mix(p.deep, p.tint, 0.3), bottom: p.deep, ink: p.tint, motif: .rings, shape: .round)
@@ -150,6 +160,7 @@ enum EmblemCatalog {
     static func box(_ id: String) -> EmblemSpec {
         switch id {
         case "grand": return EmblemSpec(symbol: "shippingbox.fill", badge: "sparkles", top: 0xC2A24A, bottom: 0x4E3A10, ink: 0xFFF0BF, motif: .rays, shape: .tile)
+        case "elite": return EmblemSpec(symbol: "shippingbox.fill", badge: "crown.fill", top: 0xF0CF6A, bottom: 0x3A2A08, ink: 0xFFF4C8, motif: .stars, shape: .tile)
         case "cardElite": return EmblemSpec(symbol: "rectangle.on.rectangle.fill", badge: "sparkles", top: 0xC2A24A, bottom: 0x4E3A10, ink: 0xFFF0BF, motif: .stars, shape: .tile)
         case "cardPremium": return EmblemSpec(symbol: "rectangle.on.rectangle.fill", top: 0x8C6FD6, bottom: 0x2A1E4F, ink: 0xE4DAFA, motif: .rings, shape: .tile)
         case "cardBasic": return EmblemSpec(symbol: "rectangle.on.rectangle.fill", top: 0x4C7C96, bottom: 0x1B3040, ink: 0xD2E6F2, motif: .dots, shape: .tile)

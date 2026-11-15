@@ -12,10 +12,6 @@ func shortDate(week: Int) -> String {
     GameCalendar.dateString(week: week).split(separator: " ").dropLast().joined(separator: " ")
 }
 
-private func rangeText(_ low: Int, _ high: Int, unit: String) -> String {
-    low == high ? "\(low) \(unit)" : "\(low) to \(high) \(unit)"
-}
-
 private func percent(_ x: Double) -> Int { Int(saturating: (x * 100).rounded()) }
 
 struct ActiveVenture: Identifiable {
@@ -61,67 +57,7 @@ struct ActiveVenture: Identifiable {
     }
 }
 
-struct VentureOption: Identifiable {
-    enum Group: Int, CaseIterable {
-        case build, found
-
-        var title: String {
-            switch self {
-            case .build: return "Build"
-            case .found: return "New ventures"
-            }
-        }
-
-        var note: String {
-            switch self {
-            case .build: return "Buy land, build and sell the units."
-            case .found: return "Start something of your own."
-            }
-        }
-
-        var glyph: String {
-            switch self {
-            case .build: return Glyph.home
-            case .found: return Glyph.ventures
-            }
-        }
-
-        var emptyTitle: String {
-            switch self {
-            case .build: return "No developer company yet"
-            case .found: return "Nothing to start yet"
-            }
-        }
-
-        var emptyMessage: String {
-            switch self {
-            case .build: return "Open a property developer and it can buy land, build and sell units from here."
-            case .found: return "Ventures open as you level up."
-            }
-        }
-    }
-
-    enum Action {
-        case route(NavRoute)
-        case found
-    }
-
-    var id: String
-    var group: Group
-    var title: String
-    var subtitle: String
-    var cost: String
-    var time: String
-    var payoff: String
-    var risk: String
-    var status: String
-    var tone: AcctPill.Tone
-    var rank: Int
-    var sortCost: Double
-    var action: Action
-}
-
-@MainActor enum VentureBoard {
+@MainActor enum ProjectBoardRows {
     static func active(_ e: GameEngine, _ store: GameStore) -> [ActiveVenture] {
         let now: Int = e.state.week
         var out: [ActiveVenture] = []
@@ -162,51 +98,6 @@ struct VentureOption: Identifiable {
                              late: l.delayed || l.overdueWeeks > 0,
                              figures: figures, lineID: l.id)
     }
-
-    static func options(_ e: GameEngine, _ store: GameStore, _ rows: ProjectRows) -> [VentureOption] {
-        var out: [VentureOption] = []
-        for r in rows where r.board.isDeveloper && r.co.status == .open {
-            if let o = build(e, r.co, store) { out.append(o) }
-        }
-        out.append(contentsOf: found(e, store))
-        return out
-    }
-
-    private static func build(_ e: GameEngine, _ co: Company, _ store: GameStore) -> VentureOption? {
-        guard let q = e.developmentQuote(companyID: co.id, size: 1, financed: false) else { return nil }
-        let weeks: Int = Int(saturating: e.data.catalog[co.type]?.traits["wks"] ?? 70)
-        let margin: Double = q.totalCost > 0 ? (q.expectedRevenue - q.totalCost) / q.totalCost : 0
-        let ready: Bool = co.cash >= q.cashNow
-        let payoff: String = "Sells for about \(store.short(q.expectedRevenue, in: co)), " + (margin >= 0 ? "about \(percent(margin))% over cost" : "\(percent(-margin))% under cost")
-        return VentureOption(id: "build-\(co.id)", group: .build, title: "New development", subtitle: co.name,
-                             cost: store.short(q.totalCost, in: co) + ", \(store.short(q.cashNow, in: co)) now", time: "About " + weeks.weeksText, payoff: payoff,
-                             risk: "Zoning can be refused, building can overrun and a weak housing market lowers prices. A loan can cover most of it.",
-                             status: ready ? "Ready" : "Needs cash", tone: ready ? .good : .warn, rank: ready ? 0 : 1, sortCost: q.totalCost,
-                             action: .route(.companyAt(co.id, .projects)))
-    }
-
-    private static func found(_ e: GameEngine, _ store: GameStore) -> [VentureOption] {
-        var out: [VentureOption] = []
-        let cur: Currency = e.homeCurrency
-        let plans: [Startups.Plan] = StartupProducts.sectors.compactMap { (s: StartupProducts.Sector) -> Startups.Plan? in e.startupPlan(sector: s.id, who: "c2", seedMultiple: 1) }
-        if let low = plans.map({ (p: Startups.Plan) -> Double in p.seed }).min(), let high = plans.map({ (p: Startups.Plan) -> Double in p.seed }).max() {
-            let sells: [Int] = plans.compactMap { (p: Startups.Plan) -> Int? in p.weeksToSell }
-            let ready: Bool = Payments.liquid(e.state) >= low
-            out.append(VentureOption(id: "found-startup", group: .found, title: "Found a startup", subtitle: "Your own idea, built by a small team",
-                                     cost: "Seed money " + cur.tidyShort(low) + " to " + cur.tidyShort(high), time: sells.isEmpty ? "Set in the sheet" : rangeText(sells.min() ?? 0, sells.max() ?? 0, unit: "weeks") + " to a product on sale",
-                                     payoff: "Most fail and the seed is lost; a hit is worth many times the seed",
-                                     risk: "Each funding round brings money in and makes your share smaller.",
-                                     status: ready ? "Ready" : "Needs cash", tone: ready ? .good : .warn, rank: ready ? 0 : 1, sortCost: low, action: .found))
-        }
-        let canOpen: Bool = !e.state.companies.contains { (c: Company) -> Bool in c.status.isLive } || Gates.isOpen(.newCompany, e.state, data: e.data)
-        if canOpen {
-            out.append(VentureOption(id: "found-company", group: .found, title: "Open a new company", subtitle: "Pick a trade and a city",
-                                     cost: "Shown in a trial run before you commit", time: "30 to 52 weeks to build a name",
-                                     payoff: "Loses money at first; the trial run shows the cash you need to last",
-                                     risk: "The first year is kinder than later ones.", status: "Ready", tone: .good, rank: 0, sortCost: 0, action: .route(.newCompany)))
-        }
-        return out
-    }
 }
 
 struct ActiveVentureCard: View {
@@ -243,7 +134,7 @@ struct ActiveVentureCard: View {
     }
 }
 
-struct VenturesActiveSection: View {
+struct ProjectsActiveSection: View {
     var active: [ActiveVenture]
     var hasCompanies: Bool
 
@@ -257,7 +148,7 @@ struct VenturesActiveSection: View {
             if active.isEmpty {
                 EmptyState(glyph: Glyph.projects, title: hasCompanies ? "Nothing is running" : "No company yet",
                            message: hasCompanies
-                               ? "Start a build or a new venture below. Project companies also take jobs on their own as requests come in."
+                               ? "Project companies take jobs as requests come in, and win more through tenders under Bids."
                                : "Open a company first. Its jobs, builds and developments show here with progress and time left.")
             }
             ForEach(active) { (v: ActiveVenture) in
@@ -267,81 +158,6 @@ struct VenturesActiveSection: View {
                 }
             }
         }
-    }
-}
-
-struct VenturesStartSection: View {
-    var options: [VentureOption]
-    var open: (VentureOption) -> Void
-    var newCompany: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text("Start a venture").textStyle(.title)
-                Text("Figures are estimates from your own companies. None of this is a promise of profit.").textStyle(.caption)
-            }
-            ForEach(VentureOption.Group.allCases, id: \.rawValue) { (g: VentureOption.Group) in group(g) }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("ventures-start")
-    }
-
-    private func group(_ g: VentureOption.Group) -> some View {
-        let list: [VentureOption] = options.filter { (o: VentureOption) -> Bool in o.group == g }.sorted { (a: VentureOption, b: VentureOption) -> Bool in
-            a.rank != b.rank ? a.rank < b.rank : a.sortCost < b.sortCost
-        }
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack(spacing: Theme.Space.s) {
-                LedgerGlyph(glyph: g.glyph, size: Theme.Icon.small, tint: Theme.accent)
-                Text(g.title).textStyle(.label)
-                Spacer(minLength: Theme.Space.s)
-                Text(g.note).textStyle(.caption, tint: Theme.inkFaint).lineLimit(1).minimumScaleFactor(0.7)
-            }
-            if list.isEmpty {
-                EmptyState(glyph: g.glyph, title: g.emptyTitle, message: g.emptyMessage,
-                           actionTitle: g == .build ? "Open a company" : nil, action: g == .build ? newCompany : nil, centered: false)
-            }
-            ForEach(list) { (o: VentureOption) in row(o) }
-        }
-    }
-
-    private func figure(_ label: String, _ value: String, lines: Int) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            Text(label).textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
-            Text(value).textStyle(.caption, tint: Theme.ink).lineLimit(lines).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-    }
-
-    private func row(_ o: VentureOption) -> some View {
-        Button { Haptics.tap(); open(o) } label: {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                        Text(o.title).textStyle(.headline).lineLimit(2).multilineTextAlignment(.leading)
-                        Text(o.subtitle).textStyle(.caption).lineLimit(1)
-                    }
-                    Spacer(minLength: Theme.Space.s)
-                    AcctPill(text: o.status, tone: o.tone)
-                }
-                HStack(alignment: .top, spacing: Theme.Space.m) {
-                    figure("Cost", o.cost, lines: 3)
-                    figure("Time", o.time, lines: 3)
-                    figure("Payoff", o.payoff, lines: 5)
-                }
-                if !o.risk.isEmpty {
-                    Text(o.risk).textStyle(.caption, tint: Theme.inkFaint).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(Theme.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .glassSurface()
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("venture-option-" + o.id)
     }
 }
 
@@ -436,7 +252,7 @@ struct ProjectsBidsTab: View {
                 Spacer(minLength: Theme.Space.s)
                 Text(closes).textStyle(.caption, tint: t.weeksToBid <= 1 ? Theme.warn : Theme.inkFaint)
             }
-            ProjectFigures(items: [("Budget", store.short(t.worth, in: x.co), Theme.ivory), ("Your cost est.", t.costEstimate.map { store.short($0, in: x.co) } ?? "n/a", Theme.ivory), ("Rivals bidding", t.rivals, Theme.ivory)])
+            ProjectFigures(items: [("Budget", store.short(t.worth, in: x.co), Theme.ivory), ("Your cost est.", t.costEstimate.map { store.short($0, in: x.co) } ?? "n/a", Theme.ivory), ("Other bidders", t.rivals, Theme.ivory)])
             HStack(spacing: Theme.Space.s) {
                 NavigationLink { ProjectTimelineDetail(lineID: "t\(x.co.id)-\(t.id)") } label: { Text("Details") }
                     .buttonStyle(SecondaryButtonStyle(fullWidth: true))
@@ -548,6 +364,38 @@ struct ProjectsFinishedTab: View {
                 }
                 .padding(.vertical, Theme.Space.m)
                 .overlay(alignment: .top) { if n > 0 { Hairline() } }
+            }
+        }
+    }
+}
+
+/// Projects across the group: running jobs, builds and events, the tenders to bid on, and what is finished.
+/// Each company keeps its own Projects screen too.
+struct GroupProjectsTab: View {
+    enum Part: String, CaseIterable, Hashable { case active = "Active", bids = "Bids", done = "Done" }
+
+    @EnvironmentObject var store: GameStore
+    var engine: GameEngine
+    @State private var part: Part = .active
+
+    /// Whether any of the player's companies works on projects and tenders.
+    static func applies(_ e: GameEngine) -> Bool {
+        e.state.companies.contains { (c: Company) -> Bool in c.status.isLive && e.projectBoard(companyID: c.id) != nil }
+    }
+
+    var body: some View {
+        let rows: ProjectRows = store.memo("group.projectRows") { (g: GameEngine) -> ProjectRows in
+            g.state.companies.filter { $0.status.isLive }.compactMap { co in g.projectBoard(companyID: co.id).map { (co: co, board: $0) } }
+        } ?? []
+        VStack(alignment: .leading, spacing: Theme.Space.l) {
+            SegmentedPill(items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, selection: $part, identifier: { (p: Part) -> String in "group-projects-\(p.rawValue)" })
+            switch part {
+            case .active:
+                ProjectsActiveSection(active: ProjectBoardRows.active(engine, store), hasCompanies: !rows.isEmpty)
+            case .bids:
+                ProjectsBidsTab(engine: engine, rows: rows)
+            case .done:
+                ProjectsFinishedTab(engine: engine, rows: rows)
             }
         }
     }

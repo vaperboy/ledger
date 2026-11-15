@@ -45,10 +45,7 @@ struct CompanyDetailView: View {
     @State private var statsPart: StatsPart = .finances
     @State private var salesPart: SalesPart = .sales
     @State private var moneyPart: CompanyMoneyPart = .summary
-    @State private var opsPart: OpsPart = .setup
-    @State private var heldOpsPart: OpsPart = .setup
     @State private var appliedPart = false
-    @State private var renaming = false
 
     init(companyID: Int, initial: CompanyTab? = nil, part: String? = nil) {
         self.companyID = companyID
@@ -86,21 +83,21 @@ struct CompanyDetailView: View {
                 }
                 .coachTopStrip(.companyPage, height: 150)
             }
-            .appScreen(title: co.name, subtitle: ([e.tradeName(co), e.cityName(co)] + [contextLine(co, e)].compactMap { $0 }).joined(separator: " \u{00B7} ").tidyText, backdrop: LookKit.companyBackdrop(e, co.id), onTitleTap: { renaming = true }) {
+            .appScreen(title: co.name, subtitle: ([e.tradeName(co), e.cityName(co)] + [contextLine(co, e)].compactMap { $0 }).joined(separator: " \u{00B7} ").tidyText, backdrop: LookKit.companyBackdrop(e, co.id)) {
                 HStack(spacing: Theme.Space.s) {
                     if co.status == .open { HealthChip(label: e.companyHealth(co).label) } else { StatusChip(company: co) }
                     CompanyCustomiseButton(companyID: co.id)
                 }
             }
-            .companyRename(companyID: co.id, isPresented: $renaming)
-            .onAppear { applyPart(tabs) }
-            .navigationDestination(isPresented: Binding(get: { opsPart != .setup }, set: { if !$0 { opsPart = .setup } })) {
-                OpsPageDestination(part: opsPart == .setup ? heldOpsPart : opsPart, companyID: companyID)
-            }
-            .onChange(of: opsPart) { (_: OpsPart, new: OpsPart) in if new != .setup { heldOpsPart = new } }
+            .onAppear { applyPart(tabs); openSalesForGuide(tabs) }
         } else {
             EmptyState(glyph: Glyph.home, title: "This company no longer exists").frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
         }
+    }
+
+    /// A Manage page opens as a route of its own, so whatever is opened from it comes back to it and not to the company.
+    private var opsPage: Binding<OpsPart> {
+        Binding(get: { OpsPart.setup }, set: { (p: OpsPart) in if p != .setup { store.push(.ops(companyID, p.rawValue)) } })
     }
 
     private func tabPill(_ tabs: [CompanyTab]) -> some View {
@@ -129,16 +126,17 @@ struct CompanyDetailView: View {
             CompanyOverview(engine: e, company: co,
                             openPage: { (p: OverviewPage) in openPage(p, co, e) },
                             openTab: { (t: CompanyTab) in Motion.animate(Motion.quickAnimation) { segment = t } },
-                            openOps: { (p: OpsPart) in opsPart = p },
+                            openOps: { (p: OpsPart) in opsPage.wrappedValue = p },
                             openMoney: { (m: CompanyMoneyPart) in moneyPart = m; statsPart = .finances; Motion.animate(Motion.quickAnimation) { segment = .stats } })
             if JointVenturePartnersCard.applies(co, e) {
                 if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: e, company: co) } else { LevelLockCard(feature: .jointVentures) }
             }
+            if CompanySoftwareSection.applies(co, e) { CompanySoftwareSection(engine: e, company: co).id(co.id) }
         case .team:
             CompanyTeam(engine: e, company: co)
         case .manage:
             if a.contains(.operations) {
-                CompanyOperations(engine: e, company: co, part: $opsPart)
+                CompanyOperations(engine: e, company: co, part: opsPage)
             } else {
                 CompanyClub(engine: e, company: co)
             }
@@ -185,6 +183,12 @@ struct CompanyDetailView: View {
         }
     }
 
+    /// While the guide waits for a product and its price, the company opens on Sales where both are.
+    private func openSalesForGuide(_ tabs: [CompanyTab]) {
+        guard part == nil, tabs.contains(.sales), store.tutorialStep == .openCompany || store.tutorialStep == .setPrice else { return }
+        segment = .sales
+    }
+
     private func applyPart(_ tabs: [CompanyTab]) {
         guard !appliedPart else { return }
         appliedPart = true
@@ -195,7 +199,6 @@ struct CompanyDetailView: View {
             return
         }
         if let m = CompanyMoneyPart(rawValue: part) { moneyPart = m }
-        if let o = OpsPart(rawValue: part) { opsPart = o }
         if let sp = StatsPart(rawValue: part) { statsPart = sp }
     }
 

@@ -1,4 +1,100 @@
 # What's new
+- All outfits redrawn so they fit every body the same
+- Bodies redrawn: separate male and female chest under every outfit
+- App icons are flat and modern: one calm colour with a thin white line symbol
+- Finished missions of any kind now also fill the season pass, on top of the pass's own missions
+- Missions no longer say Easy or Hard, and the "Other ways to earn XP" list is gone
+- Hair has a natural colour: a character without a chosen colour gets black, brown, blonde or red hair to suit the face instead of grey, and other players and rivals no longer get grey, white or teal hair by default
+- Trophies named after a million (net worth, dividends, tax, portfolio) now need that many of your own money, so "First million" no longer says "passed £70,000"
+- Clearer text: the trade step says how much the bank lends towards the start-up cost, Home shows one "No change yet" line on a new game, the morning briefing no longer repeats its first line, Group value says "No change" without "+£0", team places say when you fill one yourself, roles you already have read "filled" instead of a tick, and cash prizes in box odds are shown in your own money
+- Rankings no longer say "No other players are on this board yet" above a full board
+- Inbox rows no longer repeat the company name twice, player news reads "A clinic in Pune, run by Arjun, acquired ..." instead of "Arjun's a clinic", and unexplained bank lines read "Takings and other money in" instead of "Other"
+- Screen titles are frosted, so rows scrolled up under a title no longer show through it; a "9+" badge stays on one line; the Store's last lines clear the free gold button
+- Settings alerts each have their own icon, the How busy chart draws what the company can serve as a dashed line, the Save slots page links to your saved careers, the Peak logo shows on dark backgrounds, a stray mark beside one face is gone, and the outfit lock note names the career goal instead of its code
+- Missions that count game days say "game days"
+- The first trade step shows the real start-up cost and how much of it the bank lends; report changes across a swing from profit to loss show the amount instead of an odd percentage; trophies list net worth steps in money order; trade associations are named for their country ("Bakery Association of Norway"); the World app no longer says "Where you are" twice; the Profile level line says how much XP is left to the next level
+- More fixes from the screen review: report charts draw their bars again, the How busy bars are easy to see, chart slices use five clearly different colours, card figures have no stray rule above them, picker tiles line up at the top, startups show their trade's picture, the company card preview shows the trade picture until you pick a logo, perks nobody gets yet say so instead of "£0 a month", Group value says "before loans" when loans are counted apart, and the quiet-day briefing no longer says "A quiet day" twice
+- Staff portraits show each person in their own clothes again, centred, with no work uniform drawn on top.
+- Cleaner Store: section titles instead of banners that looked like buttons, sharp picture tiles that show what is inside with what is left and the price along the bottom, the dearest bundle and plan biggest with the rest side by side, every box and pack shown as its own chest picture (without the grey patch under it), the rules behind the info button, and gift codes show what you got in the reward popup
+- Decisions are back: a small question comes every couple of days, and one you put off with Later no longer holds the next one back
+- Missions no longer show how long they take
+- A product you add later now gets its fair share of customers instead of a sliver next to your first product
+- "Capacity used" is now "How busy", with a short hint that 100% means fully booked
+- Phone app icons are now painted glossy icons (Bank, Stats, Insurance, Market, Luxury, Marketplace, Auctions, AirStay, TechPro, Store, Reviews, Rankings, World, Inbox, News, Desk, Profile, Goals, Settings, Admin), and the ten colour themes show a picture of the app in their palette
+- Outfits fit the character: all 250 outfits now sits on the same shoulders and neck as your face, with no leftover skin, cut edges or collars over the chin, whatever face, hair and outfit you combine; 90 that were cut badly have new pictures
+- Staff and managers wear their work clothes properly: every uniform was redrawn, and its collar sits on each person's own neck and shoulders instead of floating over the chin
+- Ventures is now Startups: open a startup with your own pitch, build and launch it, and let other players back it in three stages held in escrow; back theirs and resell your shares near their value (online, quiet markets are filled by other founders and backers at a believable pace)
+- Funds, group stakes and shares in other players' companies are in Market, under Invest; votes and buyback answers for shared companies are in Group, where a Projects tab with Active, Bids and Done appears once a company takes projects
+- A software company's product is on that company's own screen, and changing a startup's price steps from its usual price instead of compounding
+- Auctions are open between real players: list a piece from your cabinet (it is held while on sale), bid or buy now in cash, the winner gets the piece and the seller is paid less a 10% fee when it ends; the Live and Mine tabs slide like the rest of the app
+- One way to move around every app and company screen: tabs slide sideways under your finger and tapping a tab slides too, the back button goes back exactly one step, and a swipe from the left edge always goes back one step (out of the app from its first page), also in TechPro, AirStay, Bank, World, News, Goals, Rankings and Marketplace
+- The World app's Government tab opens again instead of hanging on "Opening the state's books"; its header and tabs stay put while the pages slide
+- Suppliers and the other Manage pages are their own step, so going back from a supplier returns to the supplier list instead of jumping past it
+- News no longer repeats the same tip: each tip about a company is printed at most once a week, tips stay off the front page, and the headline is never repeated in the lines and cards below it
+- Market shows the other players' companies in your trade and city (and the rest of the country): how they price, how big they are and how they are doing, with a tap through to the owner's profile; offline it shows the last list it saw
+- Rankings: Net worth and Trading result are pages you swipe between
+- Online lists that take too long now say so with a Try again button instead of loading forever
+- Administrators get an Admin app on the phone: store prices with Reset, purchase limits, gift codes, sending gold, items or boxes to a player, forcing an event set to test it, test tools for their own account and the audit log, all logged
+- Backdrops come in two groups, profile backdrops for your player card and company backdrops for your companies; each picker shows its own group and box results say "Profile backdrop" or "Company backdrop"
+- Rewards show what they are: missions, battle pass tiers, level rewards, goals and box results show the real picture of the outfit, backdrop, flair, card, box, gold or XP in a frame of its rarity colour; tap a picture for a bigger preview on your own character, with a "Use now" button for anything you can wear or apply
+- Box results say what you got and what it does ("Outfit, wear it on your character"), show the prize big, and let you use it at once or see where it went with "Show me"; the glow behind the prize has no straight edges any more, and the Auction button opens the listing right there (or says when auctions are closed or still locked)
+- Event boxes and the Elite box have their own pictures: 12 event box designs, 70 event backdrops, 48 flairs and 79 event outfits, plus the Elite box's own crowned chest and opening animation
+- Balance: bakery goods cost about two thirds of what they did, so a small bakery no longer outearns every other first company; vineyards sell more and charge a little more, warehouses charge a little more, so neither loses money by design; accounting firms carry higher overheads; a security guard cuts theft and shrinkage by 65%; a shop left without prices serves fewer customers (but never none)
+- Suppliers are now real players when you are online: your companies buy from other players' companies (and the world fills any line nobody covers with suppliers that look and work the same), your own companies are offered as suppliers by themselves for what their trade produces, and you are paid each week for what other players bought; offline the game keeps working as before
+- Box opening rebuilt: a slower build-up (the box sits still, shakes harder, then bursts), gas and light in the colour of what you won (grey, blue, purple or gold) that only shows its colour at the end, no ring or disc round the box or the prize, and a popup that keeps one size and never scrolls, with Sell, Auction, Open another and Done always in view
+- Event boxes now come in three kinds like the other boxes: Basic, Premium and Elite under the event's name, each with its own odds and loot (Elite drops every event item); a new event every two weeks, and event boxes you already hold became Premium event boxes
+- Equipment now shows real photos in their setting (114 new pictures), with the right picture per trade for car wash, pressure washer, grain dryer, hotel lift, drain camera, pipe tools, dental scanner and pallet racking; season 1 has its crown box picture
+- Tidier avatars: on your card the character now stands behind a clear ledge line with a soft fade, every small round avatar shows the face centred with the collar visible, the level badge on Home sits on the edge of the picture, and stray hair fragments are no longer drawn
+- New characters: pick a skin colour and choose from four faces for it (two men, two women, all aged 20 to 40 with a neutral look); every face is free, your old face moves to the closest new one, and faces bought for gold are refunded
+- Simpler price popup: just the price, one result line and Done (suppliers and product stats live on their own screens); no more computer rival companies in Ventures or new-company text, and one place to open another outlet
+- Your company's backdrop now shows behind all of its menus (sections, hiring, suppliers, insurance, boards) and a group company's pages, as a still picture under a dark fade so text stays easy to read
+- Store offers show how many you can still buy ("Available 1/1" on the weekly featured bundle, "Remaining 2/3" on bundles and money packs, with the time until they come back), and gold packs are marked "Most popular" and "Best value"
+- Cleaner "Invite a friend": pick a face, then one slider each for share and price (tap the number to type, a small mark shows fair value), Partner or CFO, and one summary line above Send offer; all popups keep a safe margin from their edges
+- Inviting a co-owner lists only your real friends
+- New art: outfits, faces, hair styles, backdrops, flairs, store offers, packs and box opening animations
+- New Store prices that make sense: Basic, Premium and Elite boxes (Elite has the best odds and its own bundle), the rarest box prizes are cosmetics, and a guaranteed epic now costs more than three Premium boxes; a bought bundle opens box by box with a "Skip to results" summary
+- Most starter clothes are now found with mission rewards (what you already have stays yours)
+- Redeem gift codes at the top of the Store: gold, cosmetics or boxes, with a reward popup
+- Brighter Store: clear offer cards with big reward icons and prices, a new cosmetics shelf every day (never Battle Pass items), a small "watch an ad for gold" button on Home and the Store, open Supporter perks, and one Redeem a code field for beta keys
+- Battle pass grows to 50 tiers with more costumes, Season 3 "Riviera Summer" starts on its own by date, 38 new store cosmetics, Creator and Beta tester badges, work uniforms per trade, and animated legendary items
+- Smoother app: lighter visuals with no live blur or heavy shadows, only the open tab is drawn, no animations in Low Power Mode, swipe between sub-tabs, and Market overview and Companies in one screen
+- Fairer first company: every starter begins with the same savings, the bank lends what the kit costs beyond them, and the start-up grant is a few weeks of running costs that counts for no trophy, milestone or ranking; no trophies in the first four weeks; the gym now opens as a second company
+- Prices: you can always change a price your manager or market advisor sets, and hand pricing back to them with one tap
+- Decisions: No on the left, Yes on the right, a small Later below; outcomes are told as what happened, with a single cost line only for big choices
+- Daily missions: 4 easy and 1 hard each day (plus weekly and monthly sets) picked from hundreds of missions, rewards that match the effort, and a Claim button on Home
+- Smoother first-company guide: it never covers the screen, it notices every way you do a step, and if you wait 5 seconds it points at what to tap; stock, upkeep and servicing suppliers are now picked for you when a company opens (change them any time on the supplier screen), so the guide no longer asks for one and a new product goes straight to its price
+- First-company guide fixes: Done on the price screen always saves the price and moves the guide on, keeping the supplier in use counts as choosing one, looking at a supplier's owner brings you back to the supplier list, small sales show as decimals instead of 0, and the guide ends after the Inbox when no reward is ready
+- Fairer economy: auction prices follow real value, equipment loans are repaid when you sell, net worth counts company debt, bankruptcy can no longer hide money, startup stakes are realistic, and ignored decisions do nothing
+- Sign in with Apple, sign back into your account on a new phone, and account deletion that settles your deals first
+- Safer online play: partner payments and company values are capped, ranking scores are checked, and marketplace listings must be real items at fair prices
+- Faster and safer saving in the background, iPhone portrait only, and clearer loading and retry on online screens
+- Your first company is one of 11 simple starter trades, and the start-up grant only ever covers those; bigger trades such as hotels, factories, airlines and oil and gas open later as you level up
+- Insurance now opens at level 3 and Rivals at level 6, still one new feature per level
+- The country list starts with the country of your phone, and the last setup step is skipped when your trade sells one way only
+- Events fit the company: shop events skip web shops and wholesalers, premises events skip home-based and vehicle businesses, and money losses scale with the size of the company; grant windows name your own country's agency
+- Suppliers in countries where a trade cannot be started are importers, electricians and plumbers sell whole projects, and a gold prize no longer resets a box guarantee
+- Gold, boxes, the cabinet, the Battle Pass and purchases are kept on your account on the server: they follow you to a new phone, purchases count once, money packs are limited to 1,060 gold a week, and the Store is read-only while offline; your phone's old wallet moves over once
+- Buy in-game money with gold in the Store (five packs with up to 20% bonus, plus a free pack twice a day); name plates are retired and refunded
+- Decisions: every answer has its own result, shown after you choose; which answer is best depends on your company; equal answer buttons with No always first; a few bigger stories each month with a follow-up
+- Suppliers are always player companies: plain Stock, Upkeep, Transport and Services lines, no quantities to pick, a yellow or red mark when a supplier may not or cannot deliver, your own companies first, and a company card for every supplier
+- New trades: Wholesaler, Filling station and Laundry service; Security is now a Security company
+- A Store tab on the far left with offers, bundles, boxes, cosmetics and gold; Ventures now sits right of Home
+- New price screen: one bar from cost to market, Cheap / Market / Premium, and a live estimate of sales and profit
+- Cleaner Group page, a one-step partner invite with share and price, tap other players to see their card, and name plates removed
+- Player card redesign: the backdrop fills the whole card, real name plates, tap any part (or the +) to change it, and a Character tab with face, skin colour, hair and outfit; frames and badges are retired (gold spent on frames is refunded)
+- Many more cosmetics: 80 outfits, faces, hair styles, skin tones, backdrops, plates and flairs from boxes, the pass and levels; future season items stay hidden until the season starts
+- Company customise opens from the wrench and holds rename, logo and banner; the banner fills the full width
+- Decisions wait until the daily brief is closed, answers are never highlighted, partner invites let you set the share and price, and the battle pass has a card on Home
+- Decisions wait for the daily brief and all answers look equal; invites let you set the share and the price by typing; Group has one Overview with the structure below; Home shows the Battle Pass with a Get the pass button
+- Realistic closing and bankruptcy: closing a company repays all its debts first, a company that owes more than it has can only go bankrupt, guaranteed loans pass to the owner, money taken out while insolvent is clawed back, and no bank loans for 2 years after a bankruptcy
+- One fair game for everyone: no difficulty modes, retries or rolling back to older saves; save slots are separate careers, and every company type starts with the same 12-week runway from your savings plus a government start-up grant
+- Features unlock one per level ("Unlocks at level N"), decisions pop up on Home one at a time with Later, every day brings at least one event, and the Inbox only keeps what needs you
+- One Home for every player, one Goals screen with the battle pass on top (Daily, Weekly, Season, Long-term) and one Stats screen
+- Company shares with real players: invites with percentage and price, buyback offers the other player must accept, board votes by share with a 24-hour Decide now meeting, and a shares section for partners in Ventures
+- Create a half-body avatar before your first company, a business-card player profile, one-screen Customise with a live preview, company logo and banner, and loot boxes that build up and flip each card
+- Slim equipment and supplier rows with one detail page each, and Rent in AirStay / Buy in TechPro open the exact item
+- Worker and product pages in one popup each, a one-page company overview with one graph, and collections that show their reward
+- Realistic rents and prices for warehouses, industry, gyms, farms and football tickets; 1 gold is worth 1,000 in-game NOK
 - Goal rewards are claimed on purpose: finished goals wait with a Claim button (ladder, career and daily) and pay a small cash reward; Home shows your level bar, the current mission and the Season Pass claim or a watch-an-ad bonus, and you can put the cards away for a week
 - One global electricity price that follows how much power companies use and how much plants supply, a World prices card in the Market app, and bank, insurance, fund, casino and football club can no longer be started
 - A preview Store with gold (cosmetics, boxes, slots; never in-game money), boxes with published odds and a guarantee, a Cabinet of artifacts, and live auctions paid in gold
@@ -18,7 +114,7 @@
 - Fix for the crash on opening a game that has a report waiting: the report popup no longer overflows the screen stack
 - Fix for a crash on opening an older game when the Custom tab pointed at a company that no longer exists
 - Every newly opened tab, company page and key phone app now gets its own short guided tour, shown once
-- Each company starts by choosing one of three products, the rest come later under add product, Sandbox mode needs Ledger Pro, and the New range option is gone
+- Each company starts by choosing one of three products, the rest come later under add product
 - Equipment opens straight into one structured list, showing machines, vehicles and software only where the business uses them
 - Home sits clear of the island, Next day sits above the tab bar, empty space is shared evenly, a single company shows a richer card, and the app has a soft gradient background with glass-style cards, tab bar and day button
 - Fix for a crash while playing the first weeks of a new game: more number conversions can no longer overflow or hit a non-number, and charts ignore values that are not numbers
@@ -26,12 +122,12 @@
 - Money in is a green up arrow and money out a red down arrow instead of plus and minus; a company shows this week so far live with its change on last week; only the change in a figure rolls (up in green, down in red); the net worth chart adds each new day instead of redrawing
 - A holding company sells nothing and no longer earns interest on idle cash; its income is dividends from your companies and gains on money it invests
 - Events can chain (an ignored breach becomes a claim, then a press story; late invoices, a skipped inspection and price wars escalate), each of the twelve starter trades has its own events, big owners get a fourth answer, daily goals vary with streak perks, a recap shows when you return, and Stats has a "How you are playing" panel
-- Choose Classic, Sandbox or Hard when you start; rivals bid for the best accounts and staff of a top company, markets warn before a crash, big groups lose creditor confidence, and a bad event your team handled shows as "Survived it"
-- Better feel: every button press and choice has a haptic, milestones and trophies are celebrated full-screen, a sounds option (off by default), a game-over screen with a one-tap retry, a four-step first-session tour, and a short help sheet the first time you open each phone app
+- Rivals bid for the best accounts and staff of a top company, markets warn before a crash, big groups lose creditor confidence, and a bad event your team handled shows as "Survived it"
+- Better feel: every button press and choice has a haptic, milestones and trophies are celebrated full-screen, a sounds option (off by default), a four-step first-session tour, and a short help sheet the first time you open each phone app
 - Companies and Phone apps open with a zoom, payroll, loans and large sales send a small chip to your net worth, charts draw in from the left, a cash shortfall opens the loan application with the amount filled in, and two-answer decisions are answered on the Home card
 - The game runs day by day: no work is saved up for the end of the week, each company and process runs on its own day, and month-end money (tax, VAT, loan instalments) lands on the real last day of the month
 - Things that cannot be measured are described in words instead of numbers (worker performance, name recognition, equipment condition, risk, standing); money, wages, ownership and tax stay as numbers
-- Next day is a floating button above the tab bar and Skip week is gone, the daily report popup is back, and Home never scrolls with one company
+- Next day is a floating button above the tab bar, the daily report popup is back, and Home never scrolls with one company
 - Unlocks belong to the player: once one company earns a feature it is open for every company, new ones start with it, and the unlock popup shows once
 - The manager screen has five orders (Direction, Budget, Headcount, Pay and bonus, Replace) with a staffing plan, a weekly digest and read-only targets with one yearly budget approval
 - Boards are simpler: one decision list (sell, close, dividend, CEO, capital, open or close a location) with a recommendation per item, one quarterly review with the CEO (Direction and Budget), and chain standards that every location follows
@@ -90,6 +186,37 @@
 - Operations: repair at your own garage, add retail catalogue items, analyst and ranking in Market
 - News links to the company; achievements show streaks; reports show more figures
 - Hiring: mobile and remote roles no longer need a desk; checklist always completable; picker shows affordable trades
+- Event boxes now open with their own animation, matching each box's look.
+- Home: one tighter, continuous layout; goal, battle pass and world rows are plain lines instead of separate boxes
+- Home: the Next day button no longer covers the last company
+- Removed the Ambition card from Home and Goals, and "This week in the world" from Home
+- Tapping Claim on Home opens Goals on the tab that holds the reward
+- Auctions: the Mine tab now lists everything you own that can be sold; tap a piece to put it up
+- Your artifacts and cards now live in Profile under Collection; tap one to see it. The Store no longer has a second entry
+- When an admin sends you gold, items or boxes, a popup shows what you got
+
+- Market: competing players show their real profile picture and chosen backdrop
+- Suppliers: send a friend request to a player-run supplier from its card; search suppliers by name, company or product
+- Suppliers: the backdrop the owner chose for the company now shows behind the header of its supplier card, and other players see it too (run supabase/migrations/0051_company_backdrop.sql)
+- Company card share image now includes its banner
+- Startup page: the Invest button is no longer hidden behind the menu bar, and an empty Startups tab shows one "Open a startup" button instead of two
+- Papers and licences are approved the moment you send them: no waiting, no refusals, and no money held back for a long wait
+- A service or product that loses money now says why (what each sale costs against what it brings), and "Stop selling this" takes it off sale
+- Upkeep is gone: equipment and buildings wear at one normal rate, and the old Upkeep row in Manage is now just Stock (lean, balanced or generous)
+- Friend and leaderboard rows show each player's picture framed by their chosen backdrop
+- Text stays readable on screens with a backdrop: backdrops are darker behind content.
+- Group > Suppliers has a tab for each company (close one with the x, bring it back with +) and an All tab
+- Pick one supplier for all your companies, or let a company keep its own; companies in a chain can share the chain's supplier too
+- Group: Overview and Management are one Overview, with who runs a company and its people listed once; the Goals card is gone from Group
+- Boardroom shows who sits at the table, the open seats and who could be invited, in far less text; with several owners the biggest shareholder is the chair, runs the company and breaks a tie, while everyone is paid by share and votes by shares
+- Chain rules are on one screen (Chain > Managers and rules > Chain rules) with plain choices: cheaper, market price or premium; lean, balanced or generous ordering; market pay or 5% above; marketing by each store, chain-wide or heavy
+- Franchising is on one screen too: one switch takes or stops applications from other players, plus royalty and set-up help, applicants, units and master rights; the old extra pages are gone
+- Franchise offers from other players stay open until their owner closes them. Find them under Group > + > Apply to franchises and tap Apply; closed brands are not listed
+
+- Player groups: trade associations are now groups that players create and lead. Open Profile, then Player groups, to search and browse groups, start your own, and see the ones you belong to
+- The leader of a group decides who can join (anyone who qualifies, or each member accepted by the leader), the entry rules (trade, country, minimum player level), the monthly dues, and what members commit to
+- Inside a group: Rules, Members, and Join (apply with one of your companies; the leader sees and answers applications in an Applications tab). Once accepted, you join and the dues start
+- The Trade association section in each Grow tab is gone; player groups have one home in Profile (run supabase/migrations/0052_player_groups.sql)
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

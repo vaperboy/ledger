@@ -56,7 +56,6 @@ public struct Company: JSONRecord, Identifiable {
     public var reputation: Double { get { num("rep", 45) } set { set("rep", newValue) } }
     public var quality: Double { get { num("q", 45) } set { set("q", newValue) } }
     public var awareness: Double { get { num("aware", 25) } set { set("aware", newValue) } }
-    public var maintenance: Int { get { int("maint", 1) } set { set("maint", newValue) } }
     public var inventory: Double { get { num("inv") } set { set("inv", newValue) } }
     public var vatBalance: Double { get { num("vatAcc") } set { set("vatAcc", newValue) } }
     public var managerID: Int? { get { value("mgr").isNull ? nil : int("mgr") } set { raw["mgr"] = newValue.map { .number(Double($0)) } ?? .null } }
@@ -65,6 +64,8 @@ public struct Company: JSONRecord, Identifiable {
     public var shareCapital: Double { get { num("capital") } set { set("capital", newValue) } }
     public var injectedCapital: Double { get { num("inj") } set { set("inj", newValue) } }
     public var ownerNetFlow: Double { get { num("ownNet") } set { set("ownNet", newValue) } }
+    /// What the company brought into the one account and has not spent on itself; never below zero, the owner covers any shortfall.
+    public var retainedCash: Double { get { num("sur") } set { set("sur", newValue) } }
     public var weeksNegative: Int { get { int("negW") } set { set("negW", newValue) } }
     public var unpaidMonths: Int { get { int("unpaid") } set { set("unpaid", newValue) } }
     public var wageShortfall: Double { get { num("wageShort") } set { set("wageShort", newValue) } }

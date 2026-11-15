@@ -12,26 +12,25 @@ struct NewsView: View {
 
     var body: some View {
         if let e = store.engine {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+            // The masthead and the section chips stay put; each section is a page below them that follows the finger.
+            VStack(spacing: 0) {
+                VStack(spacing: 0) {
                     masthead(e)
                     sectionPicker
-                    switch section {
-                    case .world:
-                        sourceNote("Source: the newsroom. Weather, banks, markets and the economy, and what happens to your companies.")
-                        frontPage(e)
-                    case .players:
-                        PlayerNewsSection(engine: e)
-                    case .government:
-                        GovernmentNewsSection(engine: e)
-                    case .weather:
-                        WeatherSection(engine: e)
-                    }
                 }
-                .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20)
+                .padding(.horizontal, 20).padding(.top, 8)
                 .frame(maxWidth: 760).frame(maxWidth: .infinity)
+                SegmentPager(items: shownSections, selection: $section) { (s: NewsSection) in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            sectionBody(s, e)
+                        }
+                        .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 20)
+                        .frame(maxWidth: 760).frame(maxWidth: .infinity)
+                    }
+                    .scrollIndicators(.hidden)
+                }
             }
-            .scrollIndicators(.hidden)
             .outsideScreen(P)
             .accessibilityIdentifier("news-app")
             .navigationDestination(isPresented: $showPaper) { paperPage(e) }
@@ -45,11 +44,12 @@ struct NewsView: View {
         let place: String = WeatherCity.name(e, e.state.homeCountryCode)
         let weather: String = WeatherText.word(f.now.kind) + ", " + WeatherText.deg(f.now.temperature) + " in " + place
         return VStack(spacing: 8) {
-            HStack { OutsideBack(); Spacer() }
-            Rectangle().fill(P.ink).frame(height: 2)
-            Text(e.paperName).textStyle(.display)
-                .lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity)
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: 8) {
+                OutsideBack()
+                Text(e.paperName).textStyle(.title)
+                    .lineLimit(1).minimumScaleFactor(0.5).frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+            }
             Rectangle().fill(P.accent).frame(height: 1.5)
             HStack(spacing: 8) {
                 Text(GameCalendar.dateString(week: e.state.week).uppercased()).font(.system(size: 10.5, weight: .semibold)).tracking(1.2)
@@ -59,19 +59,40 @@ struct NewsView: View {
             }
             .foregroundStyle(P.inkSoft)
             Rectangle().fill(P.hairline).frame(height: 1)
-            Button { showPaper = true } label: {
-                HStack(spacing: 6) {
-                    Text("How the paper sees you:").textStyle(.caption, tint: P.inkFaint)
-                    Text(e.publicImageWord).textStyle(.caption, tint: P.accent, weight: .semibold)
-                    GlyphView(glyph: Glyph.chevron, size: 11, weight: 2, tint: P.accent)
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 4).contentShape(Rectangle())
-            }
-            .buttonStyle(PressableStyle())
-            .accessibilityIdentifier("news-paper-link")
         }
-        .padding(.bottom, 14)
+        .padding(.bottom, 10)
+    }
+
+    private func paperLink(_ e: GameEngine) -> some View {
+        Button { showPaper = true } label: {
+            HStack(spacing: 6) {
+                Text("How the paper sees you:").textStyle(.caption, tint: P.inkFaint)
+                Text(e.publicImageWord).textStyle(.caption, tint: P.accent, weight: .semibold)
+                GlyphView(glyph: Glyph.chevron, size: 11, weight: 2, tint: P.accent)
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, 4).contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityIdentifier("news-paper-link")
+        .padding(.bottom, 8)
+    }
+
+    private var shownSections: [NewsSection] { NewsSection.allCases.filter { (s: NewsSection) -> Bool in s != .weather || weatherOpen } }
+
+    @ViewBuilder private func sectionBody(_ s: NewsSection, _ e: GameEngine) -> some View {
+        switch s {
+        case .world:
+            paperLink(e)
+            sourceNote("Source: the newsroom. Weather, banks, markets and the economy, and what happens to your companies.")
+            frontPage(e)
+        case .players:
+            PlayerNewsSection(engine: e)
+        case .government:
+            GovernmentNewsSection(engine: e)
+        case .weather:
+            WeatherSection(engine: e)
+        }
     }
 
     enum NewsSection: String, CaseIterable, Identifiable {
@@ -91,7 +112,7 @@ struct NewsView: View {
 
     private var sectionChips: some View {
         HStack(spacing: 8) {
-            ForEach(NewsSection.allCases.filter { (s: NewsSection) -> Bool in s != .weather || weatherOpen }) { (s: NewsSection) in
+            ForEach(shownSections) { (s: NewsSection) in
                 Button { section = s } label: {
                     Text(s.rawValue).textStyle(.caption, tint: section == s ? P.accentInk : P.inkSoft, weight: .semibold)
                         .padding(.horizontal, 12).padding(.vertical, 7)
@@ -128,7 +149,8 @@ struct NewsView: View {
         let older: [NewsItem] = news.filter { $0.week != e.state.week }
         if let lead = lead(e, thisWeek: thisWeek, older: older) {
             leadStory(lead)
-            let rest: [NewsItem] = thisWeek.filter { $0.text != lead.skipText }
+            let shown: Set<String> = Set(([lead.skipText ?? lead.headline] + lead.brief).map { (t: String) -> String in NewsText.subject(t) })
+            let rest: [NewsItem] = thisWeek.filter { (n: NewsItem) -> Bool in !shown.contains(NewsText.subject(n.text)) }
             if !rest.isEmpty { storyGrid(rest) }
             let earlier: [NewsItem] = older.filter { $0.text != lead.skipText }
             if !earlier.isEmpty { earlierList(earlier) }
@@ -143,12 +165,14 @@ struct NewsView: View {
     }
 
     private func lead(_ e: GameEngine, thisWeek: [NewsItem], older: [NewsItem]) -> Lead? {
-        if let p = e.frontPages.first {
-            let side: [String] = p.side.map { e.displayText($0) }
+        // A daily tip is advice, so an issue led by one (printed before tips were kept off the front page) is passed over.
+        if let p = e.frontPages.first(where: { (f: Press.FrontPage) -> Bool in !f.headline.hasPrefix("Tip: ") }) {
+            let side: [String] = p.side.filter { (t: String) -> Bool in !t.hasPrefix("Tip: ") }.map { e.displayText($0) }
             return Lead(headline: e.displayText(p.headline.tidyMoney), standfirst: e.displayText(p.deck), brief: side,
-                        dateline: "FRONT PAGE · " + GameCalendar.dateString(week: p.week).uppercased(), skipText: nil)
+                        dateline: "FRONT PAGE · " + GameCalendar.dateString(week: p.week).uppercased(), skipText: e.displayText(p.headline))
         }
-        if let n = thisWeek.first ?? older.first {
+        let plain: (NewsItem) -> Bool = { (n: NewsItem) -> Bool in !n.text.hasPrefix("Tip: ") }
+        if let n = thisWeek.first(where: plain) ?? older.first(where: plain) ?? thisWeek.first ?? older.first {
             return Lead(headline: n.text, standfirst: "", brief: [], dateline: "TOP STORY · " + GameCalendar.dateString(week: n.week).uppercased(), skipText: n.text)
         }
         return nil

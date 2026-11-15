@@ -45,67 +45,73 @@ struct FranchiseeCard: View {
     }
 }
 
-struct FranchisorCard: View {
+/// Row that opens the one franchising screen; hidden for trades that cannot franchise.
+struct FranchisingEntry: View {
     @EnvironmentObject var store: GameStore
-    var engine: GameEngine
-    var company: Company
-    @State private var pending: PendingAction?
-    @State private var ftab: FranchiseTab?
+    var companyID: Int
 
     var body: some View {
-        let cur = engine.currency(for: company)
-        let on = engine.isFranchisor(companyID: company.id)
-        let flag = engine.chainSummary(containing: company.id)?.franchisingCompanyID
-        MoreBlock("Franchise your concept", card: false) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                if let flag, flag != company.id, !on {
-                    NavigationLink(value: CompanyRoute.company(flag)) {
-                        EntityCard {
-                            HStack(spacing: Theme.Space.m) {
-                                IconCircle(glyph: Glyph.group, size: 34)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text("Open \(engine.state.company(flag)?.name ?? "that store")").textStyle(.body, tint: Theme.ink, weight: .medium)
-                                    Text("Franchising runs from one store of the chain.").textStyle(.caption, tint: Theme.inkSoft)
-                                }
-                                Spacer()
-                                MoreChevron()
-                            }.contentShape(Rectangle())
-                        }
-                    }.buttonStyle(PressableStyle())
-                } else if on {
-                    running(cur)
-                } else if engine.levelOpen(.franchise) {
-                    Card(padding: Theme.Space.l, radius: Theme.Radius.card) {
-                        VStack(alignment: .leading, spacing: Theme.Space.m) {
-                            Text("Others open units under your name for an entry fee and a royalty on their sales. You agree the terms with each applicant.")
-                                .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                            PrimaryAction(title: "Franchise this company", identifier: "franchise-launch") { launch() }
-                        }
-                    }
-                } else {
-                    LevelLockCard(feature: .franchise)
-                }
+        if let e = store.engine, e.isFranchisor(companyID: companyID) || e.canFranchise(companyID: companyID) {
+            let on: Bool = e.isFranchisor(companyID: companyID)
+            let units: Int = e.franchiseSystem(companyID: companyID)["units"].array.count
+            let waiting: Int = e.franchiseApplicants(companyID: companyID).count
+            NavigationLink { FranchisingScreen(companyID: companyID) } label: {
+                CardRow(glyph: Glyph.group, title: on ? "Franchising" : "Franchise this company",
+                        subtitle: on ? "Applications, applicants and units" : "Others open units under your name for a fee and a royalty",
+                        value: on ? "\(units) \(units == 1 ? "unit" : "units")" : "", badge: waiting)
+            }.buttonStyle(PressableStyle())
+        }
+    }
+}
+
+/// The one screen for franchising out: open or close applications, the two starting terms, applicants, units and master rights.
+struct FranchisingScreen: View {
+    @EnvironmentObject var store: GameStore
+    @ObservedObject private var deals: PlayerDealsStore = PlayerDealsStore.shared
+    var companyID: Int
+    @State private var pending: PendingAction?
+
+    var body: some View {
+        if let e = store.engine, let co = e.state.company(companyID) {
+            SettingsPage(title: "Franchising", subtitle: co.name, tab: .group) {
+                content(e, co)
             }
+            .confirmAction($pending)
+            .task { deals.sync(store) }
+        } else {
+            Text("This company no longer exists.").foregroundStyle(Theme.ivoryMuted).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
         }
     }
 
-    private func launch() {
-        let result: Franchising.LaunchResult? = store.act({ $0.startFranchise(companyID: company.id) }) ?? nil
+    @ViewBuilder private func content(_ e: GameEngine, _ co: Company) -> some View {
+        if e.isFranchisor(companyID: co.id) {
+            FranchisingBody(engine: e, company: co, pending: $pending, deals: deals)
+        } else if e.levelOpen(.franchise) {
+            Card(padding: Theme.Space.l, radius: Theme.Radius.card) {
+                VStack(alignment: .leading, spacing: Theme.Space.m) {
+                    Text("Others open units under your name for an entry fee and a royalty on their sales. You agree the terms with each applicant.")
+                        .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    PrimaryAction(title: "Franchise this company", identifier: "franchise-launch") { launch(co) }
+                }
+            }
+        } else {
+            LevelLockCard(feature: .franchise)
+        }
+    }
+
+    private func launch(_ co: Company) {
+        let result: Franchising.LaunchResult? = store.act({ $0.startFranchise(companyID: co.id) }) ?? nil
         if result == .ok { Haptics.success(); store.show("Franchise launched.", tone: "good") }
         else { Haptics.warning(); store.show("The franchise could not be launched now.", tone: "warn") }
     }
+}
 
-    enum FranchiseTab: String, CaseIterable, Identifiable {
-        case network, pipeline, countries
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .network: return "Network"
-            case .pipeline: return "Pipeline"
-            case .countries: return "Countries"
-            }
-        }
-    }
+struct FranchisingBody: View {
+    @EnvironmentObject var store: GameStore
+    var engine: GameEngine
+    var company: Company
+    @Binding var pending: PendingAction?
+    var deals: PlayerDealsStore
 
     private struct UnitRow: Identifiable {
         var id: Int
@@ -124,28 +130,56 @@ struct FranchisorCard: View {
         var revenue: Double { units.reduce(0) { $0 + $1.revenue } }
     }
 
-    @ViewBuilder private func running(_ cur: Currency) -> some View {
+    var body: some View {
+        let cur: Currency = engine.currency(for: company)
         let f = engine.franchiseSystem(companyID: company.id)
         let units: [UnitRow] = unitRows(f["units"].array)
         let apps = engine.franchiseApplicants(companyID: company.id)
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             systemHero(f, units: units.count, applicants: apps.count, cur)
-            SettingsTable(heading: "Franchise") {
-                SettingsTableRow(title: FranchiseTab.network.title, note: "Units, fees, royalties, contracts", value: "\(units.count) \(units.count == 1 ? "unit" : "units")") { ftab = .network }
-                SettingsTableRow(title: FranchiseTab.pipeline.title, note: "Applicants waiting for a talk", value: "\(apps.count) \(apps.count == 1 ? "applicant" : "applicants")") { ftab = .pipeline }
-                SettingsTableRow(title: FranchiseTab.countries.title, note: "Master franchise by country", value: "Open") { ftab = .countries }
-            }
-            FranchiseToPlayersCard(companyID: company.id)
+            settings(f)
+            pipeline(apps, cur)
+            network(units, cur)
+            masterSection(f, cur)
         }
-        .navigationDestination(item: $ftab) { (t: FranchiseTab) in
-            SettingsPage(title: t.title, subtitle: company.name) {
-                switch t {
-                case .network: network(units, f, cur)
-                case .pipeline: pipeline(apps, cur)
-                case .countries: masterSection(f, cur)
-                }
+    }
+
+    private func setOpen(_ open: Bool) {
+        Haptics.tap()
+        store.act { $0.setFranchiseApplications(companyID: company.id, open: open) }
+        deals.sync(store)
+    }
+
+    private func setTerms(royalty: Double, help: Int) {
+        Haptics.tap()
+        store.act { $0.setFranchiseTerms(companyID: company.id, royalty: royalty, support: help) }
+        deals.sync(store)
+    }
+
+    private func settings(_ f: JSONValue) -> some View {
+        let open: Bool = engine.franchiseApplicationsOpen(companyID: company.id)
+        let royalties: [Double] = [0.04, 0.06, 0.08, 0.10]
+        let now: Double = f["roy"].double
+        let royalty: Double = royalties.min(by: { abs($0 - now) < abs($1 - now) }) ?? 0.06
+        let help: Int = min(1, f["supp"].int)
+        let openBinding = Binding<Bool>(get: { open }, set: { (v: Bool) in setOpen(v) })
+        let royaltyBinding = Binding<Double>(get: { royalty }, set: { (v: Double) in setTerms(royalty: v, help: help) })
+        let helpBinding = Binding<Int>(get: { help }, set: { (v: Int) in setTerms(royalty: royalty, help: v) })
+        return MoreBlock("Settings") {
+            VStack(alignment: .leading, spacing: Theme.Space.m) {
+                Toggle(isOn: openBinding) { Text("Take applications").textStyle(.body, tint: Theme.ink, weight: .medium) }
+                    .toggleStyle(LedgerToggleStyle())
+                    .accessibilityIdentifier("franchise-applications-toggle")
+                Text(open ? "Open: other players can find this brand under Group, Add, Apply to franchises, and apply." : "Closed: players cannot apply. Applicants already waiting and your units stay.")
+                    .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+                CardLine()
+                Text("Royalty of sales").textStyle(.caption, tint: Theme.inkSoft)
+                SegmentedPill(items: royalties, title: { (r: Double) -> String in "\(Int((r * 100).rounded()))%" }, selection: royaltyBinding)
+                Text("Help with the set-up").textStyle(.caption, tint: Theme.inkSoft)
+                SegmentedPill(items: [0, 1], title: { (h: Int) -> String in h == 0 ? "They pay" : "You cover half" }, selection: helpBinding)
+                Text("These are where every talk starts. You still agree the terms with each applicant.")
+                    .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
             }
-            .confirmAction($pending)
         }
     }
 
@@ -196,7 +230,7 @@ struct FranchisorCard: View {
             .sorted { $0.revenue > $1.revenue }
     }
 
-    @ViewBuilder private func network(_ units: [UnitRow], _ f: JSONValue, _ cur: Currency) -> some View {
+    @ViewBuilder private func network(_ units: [UnitRow], _ cur: Currency) -> some View {
         if units.isEmpty {
             Card(padding: Theme.Space.m, radius: Theme.Radius.row) {
                 Text("No unit has opened yet. Talk to the applicants in the pipeline; each one who signs opens a unit under your name.").textStyle(.caption, tint: Theme.inkFaint)
@@ -426,8 +460,8 @@ struct FranchiseTalkView: View {
     }
 
     private func send(_ a: Franchising.Applicant, co: Company, cur: Currency) {
-        let helpText: [String: String] = ["none": "no help with the setup", "l25": "a loan of a quarter of the setup", "l50": "a loan of half of the setup", "c50": "half of the setup covered for \(Int(terms.profitShare * 100))% of the profit"]
-        log.append((true, "Fee \(terms.feeFactor == 1 ? "in full" : terms.feeFactor > 0 ? "half" : "waived"), \(Int(terms.royalty * 100))% royalty, \(helpText[terms.help] ?? ""), \(terms.years) years."))
+        let helpText: [String: String] = ["none": "no help with the setup", "l25": "a loan of a quarter of the setup", "l50": "a loan of half of the setup", "c50": "half of the setup covered for \(Int(saturating: terms.profitShare * 100))% of the profit"]
+        log.append((true, "Fee \(terms.feeFactor == 1 ? "in full" : terms.feeFactor > 0 ? "half" : "waived"), \(Int(saturating: terms.royalty * 100))% royalty, \(helpText[terms.help] ?? ""), \(terms.years) years."))
         guard let r = store.act({ $0.offerToApplicant(companyID: companyID, applicantID: applicantID, terms: terms) }) ?? nil else { return }
         log.append((false, r.answer.text))
         if let n = r.note { log.append((false, n)) }

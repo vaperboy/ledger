@@ -21,7 +21,13 @@ final class OwnCompanyLatenessTests: XCTestCase {
         XCTAssertTrue(e.setSupplyPaymentTerms(companyID: hotel, input: "clean", term: "net14"))
         XCTAssertEqual(SupplyTerms.ownLateWeeks(e.state, buyer: hotel, supplier: cleaning), 0)
         for _ in 0..<(9 * 7) {
-            e.update { s, _, _ in Ledger.set(&s, to: -1_000_000_000_000) }
+            // The account stays empty; the bank's overdraft count is held back so it does not force a sale of the two companies meanwhile.
+            e.update { s, _, _ in
+                Ledger.set(&s, to: -1_000_000_000_000)
+                var flags: JSONValue = s.rest["flags"] ?? .object([:])
+                flags["od"] = 0
+                s.rest["flags"] = flags
+            }
             e.nextDay()
         }
         let late = SupplyTerms.ownLateWeeks(e.state, buyer: hotel, supplier: cleaning)

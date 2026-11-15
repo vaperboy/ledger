@@ -41,6 +41,14 @@ final class PopupShotsTests: CompanyBatchTourCase {
         if p.waitForExistence(timeout: 3) { p.tap(); sleep(1) }
     }
 
+    // Opens a bottom tab by its title.
+    func goTab(_ title: String) -> Bool {
+        let p = app.buttons["tab-" + title]
+        guard p.waitForExistence(timeout: 4) else { return false }
+        p.tap(); sleep(1)
+        return true
+    }
+
     func goBackToHome() {
         let p = app.buttons["tab-Home"]
         if p.exists && p.isHittable { p.tap(); sleep(1) }
@@ -100,17 +108,16 @@ final class PopupShotsTests: CompanyBatchTourCase {
             popup("save-slots")
             return true
         }
-        site("paywall") {
-            guard openPhoneApp("Store") else { return false }
-            guard tapID("store-plans", wait: 3) else { return false }
-            popup("paywall"); closeAny(); return true
+        site("store-plans") {
+            guard goTab("Store"), exists("plan-plus", 4) else { return false }
+            popup("store-plans"); return true
         }
     }
 
     func testFoundAndLaunch() {
         site("found-startup") {
-            guard goTab("Ventures") else { return false }
-            guard tapLabel("Found a startup") else { return false }
+            guard goTab("Startups") else { return false }
+            guard tapLabel("Open a startup") else { return false }
             popup("found-startup")
             closeAny(); return true
         }
@@ -166,15 +173,6 @@ final class PopupShotsTests: CompanyBatchTourCase {
     }
 
     func testCompanyPopups() {
-        site("acquisition") {
-            guard openPhoneApp("Competition") else { return false }
-            let r = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'competition-rival-co'")).firstMatch
-            guard r.waitForExistence(timeout: 4) else { return false }
-            r.tap(); sleep(1)
-            guard tapID("rival-make-offer", wait: 2) else { return false }
-            popup("acquisition"); closeAny(); return true
-        }
-        goBackToHome()
         site("sales-item") {
             guard openFirstCompany(), tapID("company-tab-sales") else { return false }
             guard tapContaining("vs market") || tapContaining("At market") else { return false }

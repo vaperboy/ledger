@@ -44,7 +44,7 @@ public enum TransportItems {
 
     static func poolCosts(_ s: GameState, _ co: Company, _ bd: Trade, _ spec: Spec, _ w: World) -> PoolCosts {
         var p = PoolCosts()
-        let mc = RentalUnits.upkeepRate(co)
+        let mc = RentalUnits.upkeepRate
         let tables = w.catalog.tables, country = w.country(co), cur = w.currency(co)
         let util = co.value("lastW")["util"].double
         for id in spec.pools {

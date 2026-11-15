@@ -43,10 +43,14 @@ final class StartupLifecycleTests: XCTestCase {
         while (e.foundedStartups.first?.product?.phase ?? "") != "ready" && guardWeeks < 60 { days(&e, 7); guardWeeks += 1 }
         XCTAssertEqual(e.foundedStartups.first?.product?.phase, "ready", "built in \(guardWeeks) weeks")
         let before = try XCTUnwrap(e.foundedStartups.first)
-        days(&e, 14)
+        // Wages are paid monthly, so the wait spans a payday and counts wages still owed.
+        func position() -> Double { (e.state.cashFlow["co\(sid)"] ?? 0) - (e.state.company(sid)?.payables["wages"] ?? 0) }
+        let flow0 = position()
+        days(&e, 35)
         XCTAssertEqual(e.foundedStartups.first?.product?.customers ?? -1, before.product?.customers ?? -2, accuracy: 0.001, "nothing is sold before the launch")
         XCTAssertEqual(e.foundedStartups.first?.product?.revenueWeekly ?? -1, 0, accuracy: 0.001)
-        XCTAssertLessThan(try XCTUnwrap(e.foundedStartups.first).cash, before.cash, "wages keep running")
+        // One account: the startup's own money flow shows its costs; the account itself also moves with the player's other money.
+        XCTAssertLessThan(position(), flow0, "wages keep running")
         let ref = before.price
         let cheap = try XCTUnwrap(e.startupLaunchPreview(startupID: sid, price: ref * 0.5))
         let dear = try XCTUnwrap(e.startupLaunchPreview(startupID: sid, price: ref * 5))
@@ -59,26 +63,8 @@ final class StartupLifecycleTests: XCTestCase {
         XCTAssertGreaterThan(after.product?.customers ?? 0, 0)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
         XCTAssertTrue(e.setStartupPrice(startupID: sid, price: ref * 1.2))
-    }
-
-    func testRoundsUseTheCapTableAndNoRoundTakesControl() throws {
-        var e = try game(seed: 12)
-        guard case .ok(let sid) = e.foundStartup(name: "Roundco", sector: "saas", product: "crm", model: "sub", who: "c2", seedMultiple: 2) else { return XCTFail("found") }
-        days(&e, 7 * 8)
-        for _ in 0..<3 {
-            _ = e.pitchStartupRound(startupID: sid)
-            for _ in 0..<5 { days(&e, 7) }
-            if let o = e.foundedStartups.first?.offers.first {
-                XCTAssertLessThanOrEqual(o.pct, 40.001, "no single round takes control")
-                let terms = try XCTUnwrap(e.fundingOfferTerms(companyID: sid, offerIndex: 0))
-                XCTAssertEqual(terms.companyProceeds, o.amount)
-                XCTAssertEqual(terms.personalProceeds, 0)
-                XCTAssertGreaterThan(terms.sharesIssued, 0)
-                XCTAssertTrue(e.acceptStartupRound(startupID: sid, index: 0))
-            }
-        }
-        let co = try XCTUnwrap(e.state.company(sid))
-        XCTAssertEqual(co.ownership + co.value("holders").array.reduce(0) { $0 + $1["pct"].double }, 100, accuracy: 1e-6)
+        XCTAssertTrue(e.setStartupPrice(startupID: sid, price: ref * 1.5))
+        XCTAssertEqual(try XCTUnwrap(e.foundedStartups.first).listPrice, ref, accuracy: 0.001, "a new price never moves the base price changes step from")
     }
 
     func testTheStartupCanBeSoldLikeAnyCompany() throws {

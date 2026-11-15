@@ -59,7 +59,7 @@ enum SpecialEvents {
             } else { s.note("Inspection at \(co.name): passed.", tone: "good", companyID: co.id) }
         case "v_health":
             guard let bd = data.catalog[co.type] else { return true }
-            let hq = co.quality / 100 + (Knobs.documentOK(co, "food_safety_plan") ? 0.12 : -0.2) + (co.managerID != nil ? ManagerModel.quality(co, bd, people: s.people) * 0.1 : 0) + (co.maintenance == 0 ? -0.08 : 0)
+            let hq = co.quality / 100 + (Knobs.documentOK(co, "food_safety_plan") ? 0.12 : -0.2) + (co.managerID != nil ? ManagerModel.quality(co, bd, people: s.people) * 0.1 : 0)
             let food = fc.country(of: co, s).pack["authorities"]["food"].string
             if s.random.chance(clamp(0.5 - hq, 0.02, 0.8)) {
                 let f = jsRound(max(cur.scaledPrice(12000), c.wk * 0.25))

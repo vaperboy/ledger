@@ -82,7 +82,8 @@ struct ReportHistoryChart: View {
         if bars.count >= 2 {
             Chart {
                 ForEach(bars) { b in
-                    BarMark(x: .value("Period", b.index), y: .value("Amount", b.value), width: .ratio(0.62))
+                    // a fixed width: on a number axis a ratio width collapses to a hairline
+                    BarMark(x: .value("Period", b.index), y: .value("Amount", b.value), width: .fixed(max(3, min(18, 220 / CGFloat(bars.count)))))
                         .foregroundStyle(b.id == selectedID ? Theme.gold : Theme.gold.opacity(0.32))
                         .cornerRadius(3)
                 }
@@ -104,6 +105,8 @@ struct ReportHistoryChart: View {
                 }
             }
             .frame(height: 150)
+            // room for the top axis label, which otherwise sits under the metric switch above
+            .padding(.top, Theme.Space.s)
             .accessibilityLabel("\(metric.rawValue) over the last \(bars.count) periods")
         } else {
             Text("The chart appears once two reports exist.").font(.caption).foregroundStyle(Theme.ivoryFaint)

@@ -6,7 +6,7 @@ struct LedgerIcon: Shape {
     var svg: String
 
     func path(in rect: CGRect) -> Path {
-        let raw: Path = SVGPathData.parse(svg)
+        let raw: Path = SVGPathData.cached(svg)
         let side: CGFloat = min(rect.width, rect.height)
         let scale: CGFloat = side / 24
         let dx: CGFloat = rect.minX + (rect.width - side) / 2
@@ -67,6 +67,22 @@ enum Glyph {
 }
 
 enum SVGPathData {
+    private static let lock = NSLock()
+    private static var parsed: [String: Path] = [:]
+
+    /// Glyph paths are parsed once per string; icons redraw often and parsing allocates.
+    static func cached(_ d: String) -> Path {
+        lock.lock()
+        let hit: Path? = parsed[d]
+        lock.unlock()
+        if let hit { return hit }
+        let p: Path = parse(d)
+        lock.lock()
+        parsed[d] = p
+        lock.unlock()
+        return p
+    }
+
     static func parse(_ d: String) -> Path {
         let toks: [String] = tokens(d)
         var path = Path()
@@ -207,6 +223,9 @@ struct RedBubble: View {
             Text(text)
                 .font(.system(size: big ? 11.5 : 10, weight: .semibold))
                 .foregroundStyle(Color.white)
+                // a tight tab row must not wrap "9+" onto two lines
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, 5)
                 .frame(minWidth: h, minHeight: h)
                 .background(Capsule().fill(Theme.alert))
@@ -247,10 +266,39 @@ struct AppIconTile: View {
     var glyph: String
     var size: CGFloat = 62
     var tint: Color? = nil
+    /// Name of a painted icon in the art folder; the glyph tile is drawn when it is missing.
+    var picture: String? = nil
 
     var body: some View {
+        if let tint, picture?.hasPrefix("phoneicon.") == true {
+            flatTile(tint)
+        } else if let img = painted {
+            img.resizable().interpolation(.high).scaledToFit().frame(width: size, height: size)
+        } else {
+            glyphTile
+        }
+    }
+
+    /// Flat modern app icon: one calm colour, a thin white line glyph, no gloss.
+    private func flatTile(_ colour: Color) -> some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+        return GlyphView(glyph: glyph, size: size * 0.5, weight: 1.7)
+            .environment(\.containerInk, Color.white)
+            .frame(width: size, height: size)
+            .background(shape.fill(LinearGradient(colors: [colour, colour.opacity(0.78)], startPoint: .top, endPoint: .bottom)))
+            .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+    }
+
+    private var painted: Image? {
+        #if canImport(UIKit)
+        if let n = picture, let ui = ArtLibrary.droppedImage(n) { return Image(uiImage: ui) }
+        #endif
+        return nil
+    }
+
+    private var glyphTile: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.appIcon * size / 62, style: .continuous)
-        GlyphView(glyph: glyph, size: size * 0.45, weight: 1.5, tint: tint ?? Theme.gold)
+        return GlyphView(glyph: glyph, size: size * 0.45, weight: 1.5, tint: tint ?? Theme.gold)
             .frame(width: size, height: size)
             .background(shape.fill(Color(hex: 0x17181A)))
             .background(shape.fill((tint ?? Color.clear).opacity(0.07)))
@@ -334,6 +382,7 @@ struct AppScreen<Trailing: View>: ViewModifier {
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     @Environment(\.outsidePalette) private var palette
     @Environment(\.hidesRootBack) private var hidesRootBack
+    @Environment(\.screenBackdropID) private var inheritedBackdrop
     var title: String
     var subtitle: String
     var tab: AppTab
@@ -343,7 +392,10 @@ struct AppScreen<Trailing: View>: ViewModifier {
     @ViewBuilder var trailing: () -> Trailing
 
     func body(content: Content) -> some View {
-        content
+        let look: SeasonReward? = backdrop ?? LookKit.item(inheritedBackdrop)
+        // On the game palette the page itself carries the backdrop, so the header stays see-through over it.
+        let pageFill: Bool = look != nil && palette == .game
+        return content
             .navigationBarBackButtonHidden(true)
             .swipeBackEnabled()
             .toolbar(.hidden, for: .navigationBar)
@@ -352,17 +404,23 @@ struct AppScreen<Trailing: View>: ViewModifier {
                 AppHeader(title: title, subtitle: subtitle, onBack: (showsBack && !hidesRootBack) ? { dismiss() } : nil, trailing: trailing, titleAction: titleAction)
                     .environment(\.outsidePalette, palette == OutsidePalette.bank ? OutsidePalette.forest : palette)
                     .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.xs).padding(.bottom, Theme.Space.s)
+                    .frame(maxWidth: .infinity)
                     .background {
                         ZStack {
-                            if palette == .game {
-                                LinearGradient(colors: [Theme.page.opacity(0.6), Theme.page.opacity(0.25)], startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: .top)
+                            if pageFill {
+                                LinearGradient(colors: [Color.black.opacity(0.2), Color.clear], startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: [.top, .horizontal])
+                            } else if palette == .game {
+                                // frosted, so rows scrolled up under the title blur away instead of showing through it
+                                Rectangle().fill(.ultraThinMaterial).ignoresSafeArea(edges: [.top, .horizontal])
+                                LinearGradient(colors: [Theme.page.opacity(0.6), Theme.page.opacity(0.35)], startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: [.top, .horizontal])
                             } else {
-                                (palette == OutsidePalette.bank ? FinanceColor.forest : palette.ground).ignoresSafeArea(edges: .top)
+                                (palette == OutsidePalette.bank ? FinanceColor.forest : palette.ground).ignoresSafeArea(edges: [.top, .horizontal])
                             }
-                            if let backdrop { HeaderBackdropFill(reward: backdrop).ignoresSafeArea(edges: .top) }
+                            if !pageFill, let look { HeaderBackdropFill(reward: look).ignoresSafeArea(edges: [.top, .horizontal]) }
                         }
                     }
             }
+            .environment(\.screenBackdropID, look?.id ?? "")
     }
 }
 
@@ -657,14 +715,9 @@ struct PillTabBar: View {
     @State private var flashing: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Namespace private var pillSpace
     static let height: CGFloat = 66 + 8
 
     var body: some View {
-        GlassGroup { bar }
-    }
-
-    private var bar: some View {
         HStack(spacing: 0) {
             ForEach(items) { item in
                 let on = item.id == selection
@@ -677,9 +730,6 @@ struct PillTabBar: View {
                         LedgerGlyph(glyph: item.locked ? Glyph.lock : item.glyph, size: Theme.Icon.medium, tint: on ? item.accent : Theme.inkSoft)
                         Text(item.title).font(.system(size: 11, weight: on ? .medium : .regular)).foregroundStyle(on ? item.accent : Theme.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
                     }
-                    .id(item.glyph + item.title)
-                    .transition(.opacity)
-                    .animation(Motion.quickAnimation, value: item.title)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
                     .background(selectedPill(on, accent: item.accent))
@@ -697,8 +747,7 @@ struct PillTabBar: View {
                         longPressed = nil
                     }
                 }, including: item.changeable ? .all : .subviews)
-                .animation(reduceMotion ? nil : Motion.moveAnimation, value: on)
-                .coachAnchor(.customTab, enabled: item.id == AppTab.custom.rawValue)
+                .coachAnchor(item.id == AppTab.custom.rawValue ? CoachStop.customTab : CoachStop.tabItem(item.id))
                 .accessibilityLabel(item.title)
                 .accessibilityActions { if item.changeable { Button("Change destination") { onLongPress(item.id) } } }
                 .accessibilityValue(item.locked ? "Locked" : (item.badge > 0 ? "\(item.badge) waiting" : ""))
@@ -709,24 +758,12 @@ struct PillTabBar: View {
         .padding(.horizontal, 6)
         .frame(height: PillTabBar.height - 8)
         .glassCapsule()
-        .elevation(.raised)
         .padding(.horizontal, Theme.Space.l).padding(.bottom, Theme.Space.s)
     }
 
     @ViewBuilder private func selectedPill(_ on: Bool, accent: Color) -> some View {
         if on {
-            Group {
-                #if compiler(>=6.2)
-                if #available(iOS 26.0, *), !reduceTransparency {
-                    Capsule().fill(Color.clear).liquidGlassCapsule(tint: accent, interactive: true)
-                } else {
-                    Capsule().fill(accent.opacity(0.14)).overlay(Capsule().strokeBorder(accent.opacity(reduceTransparency ? 0.7 : 0.35), lineWidth: 1))
-                }
-                #else
-                Capsule().fill(accent.opacity(0.14)).overlay(Capsule().strokeBorder(accent.opacity(reduceTransparency ? 0.7 : 0.35), lineWidth: 1))
-                #endif
-            }
-            .matchedGeometryEffect(id: "tab-pill", in: pillSpace)
+            Capsule().fill(accent.opacity(0.14)).overlay(Capsule().strokeBorder(accent.opacity(reduceTransparency ? 0.7 : 0.35), lineWidth: 1))
         } else {
             Color.clear
         }

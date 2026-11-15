@@ -283,12 +283,6 @@ extension ManagerModel {
                         say = "I cut \(marketing.channels[ch]?.name ?? ch) to " + (lower > 0 ? "\(cur.display(lower)) a week." : "nothing.")
                     }
                 } else { say = "We are not spending anything on marketing." }
-            case "quality":
-                if co.maintenance >= 2 { say = "We already maintain everything thoroughly." }
-                else { s.companies[ci].maintenance = co.maintenance + 1; say = "Done. It costs more, but breakdowns should drop." }
-            case "save":
-                if co.maintenance <= 0 { say = "There is nothing left to trim without hurting the business." }
-                else { s.companies[ci].maintenance = co.maintenance - 1; say = "I will trim upkeep. Quality may slip a little." }
             default: return nil
             }
         }

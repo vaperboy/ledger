@@ -11,7 +11,7 @@ struct GroupEntityOwnership: View {
     var entity: GroupEntity
     @State private var part: OwnPart = .owners
 
-    enum OwnPart: String, CaseIterable, Hashable { case owners = "Owners", sell = "Sell", raise = "Raise", offers = "Offers" }
+    enum OwnPart: String, CaseIterable, Hashable { case owners = "Owners", sell = "Sell", offers = "Offers" }
 
     var body: some View {
         let cos: [Company] = entity.members.compactMap { (id: Int) -> Company? in engine.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
@@ -20,7 +20,6 @@ struct GroupEntityOwnership: View {
             switch part {
             case .owners: owners(cos)
             case .sell: sell(cos)
-            case .raise: raise(cos)
             case .offers: offers(cos)
             }
         }
@@ -45,7 +44,7 @@ struct GroupEntityOwnership: View {
         }
         ForEach(list) { (c: Company) in
             if list.count > 1 { Text(c.name.uppercased()).capsLabel() }
-            CompanyOwnershipSection(engine: engine, company: c, mode: .owners)
+            CompanyOwnershipSection(engine: engine, company: c)
         }
         branchNote(cos)
     }
@@ -59,18 +58,6 @@ struct GroupEntityOwnership: View {
             }
             branchNote(cos)
         }
-    }
-
-    @ViewBuilder private func raise(_ cos: [Company]) -> some View {
-        let list: [Company] = ownable(cos)
-        if list.isEmpty {
-            EmptyState(glyph: Glyph.lock, title: "Nothing to raise here", message: "A chain's stores raise money as one company.", centered: false)
-        }
-        ForEach(list) { (c: Company) in
-            if list.count > 1 { Text(c.name.uppercased()).capsLabel() }
-            CompanyOwnershipSection(engine: engine, company: c, mode: .raise)
-        }
-        branchNote(cos)
     }
 
     @ViewBuilder private func offers(_ cos: [Company]) -> some View {
@@ -102,11 +89,8 @@ struct GroupEntityOwnership: View {
                     VStack(alignment: .leading, spacing: Theme.Space.s) {
                         Text(engine.displayText(m.title, companyID: m.companyID)).textStyle(.body, tint: Theme.ink, weight: .medium).fixedSize(horizontal: false, vertical: true)
                         Text(engine.displayText(m.body, companyID: m.companyID)).textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                        WrapRow {
-                            ForEach(Array(m.options.enumerated()), id: \.offset) { (i: Int, o: JSONValue) in
-                                Button(engine.displayText(o["l"].string, companyID: m.companyID)) { ask(m, i) }.buttonStyle(QuietButtonStyle())
-                            }
-                        }
+                        DecisionChoices(labels: m.options.map { (o: JSONValue) -> String in engine.displayText(o["l"].string, companyID: m.companyID) }, compact: true,
+                                        identifier: { (i: Int) -> String in "group-deal-\(i)" }, pick: { (i: Int) in ask(m, i) })
                     }
                 }
             }
@@ -129,19 +113,9 @@ struct GroupEntityOwnership: View {
     }
 
     private func applicants(_ franchisors: [Company]) -> some View {
-        let chains = engine.chainSummaries
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("FRANCHISE OFFERS").capsLabel()
-            ForEach(franchisors) { (c: Company) in
-                let chain = chains.first { (s: Chains.Summary) -> Bool in s.stores.contains { (l: Chains.StoreLine) -> Bool in l.id == c.id } }
-                let cur: Currency = engine.currency(for: c)
-                ForEach(engine.franchiseApplicants(companyID: c.id)) { a in
-                    NavigationLink { FranchiseTalkView(companyID: c.id, applicantID: a.id) } label: {
-                        CardRow(glyph: Glyph.person, title: "\(a.name) applies to \(chain?.name ?? c.name)",
-                                subtitle: "\(a.experience) yr experience \u{00B7} own money \(cur.tidyShort(a.capital))", value: "Talk")
-                    }.buttonStyle(PressableStyle())
-                }
-            }
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            Text("FRANCHISING").capsLabel()
+            ForEach(franchisors) { (c: Company) in FranchisingEntry(companyID: c.id) }
         }
     }
 }

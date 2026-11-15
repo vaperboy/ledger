@@ -12,17 +12,56 @@ public enum BoxKind: String, Codable, CaseIterable, Sendable, Identifiable {
     case free
     case cabinet
     case grand
+    case elite
     case cardBasic
     case cardPremium
     case cardElite
+    /// The three boxes of the running event; what they hold changes with the event rotation (EventBoxes).
+    case eventBasic, eventPremium, eventElite
     public var id: String { rawValue }
-    public var title: String { BoxCatalog.entries[rawValue]?.title ?? rawValue }
-    public var price: Int { BoxCatalog.entries[rawValue]?.price ?? 0 }
+    public var title: String { EventBoxes.box(self)?.fullTitle ?? BoxCatalog.entries[rawValue]?.title ?? rawValue }
+    /// The gold price: the server's when it has sent one, else the content table.
+    public var price: Int { BoxCatalog.entries[rawValue] == nil ? 0 : GoldPrices.box(rawValue) }
     public var theme: String { BoxCatalog.entries[rawValue]?.theme ?? ItemThemes.classicID }
     public var isPaid: Bool { price > 0 }
     public var isCardPack: Bool { self == .cardBasic || self == .cardPremium || self == .cardElite }
-    public static var standard: [BoxKind] { allCases.filter { !$0.isCardPack } }
+    public var eventTier: EventTier? {
+        switch self {
+        case .eventBasic: return .basic
+        case .eventPremium: return .premium
+        case .eventElite: return .elite
+        default: return nil
+        }
+    }
+    public var isEvent: Bool { eventTier != nil }
+    /// Season, Basic, Premium and Elite boxes.
+    public static var standard: [BoxKind] { allCases.filter { !$0.isCardPack && !$0.isEvent } }
     public static var cardPacks: [BoxKind] { allCases.filter { $0.isCardPack } }
+    public static var events: [BoxKind] { EventTier.allCases.map { $0.kind } }
+
+    /// Box ids of the six event boxes sold before events had tiers; a stored one counts as a Premium event box.
+    public static let retiredEventIDs: Set<String> = ["event1", "event2", "event3", "event4", "event5", "event6"]
+
+    /// A stored box id, with a retired event box read as the Premium event box.
+    public init?(stored raw: String) {
+        guard let kind = BoxKind.retiredEventIDs.contains(raw) ? BoxKind.eventPremium : BoxKind(rawValue: raw) else { return nil }
+        self = kind
+    }
+
+    public init(from decoder: Decoder) throws {
+        let raw: String = try decoder.singleValueContainer().decode(String.self)
+        guard let kind = BoxKind(stored: raw) else {
+            throw DecodingError.dataCorrupted(DecodingError.Context(codingPath: decoder.codingPath, debugDescription: "unknown box " + raw))
+        }
+        self = kind
+    }
+
+    /// A stock of boxes by id with retired event boxes added to the Premium event box.
+    public static func currentStock(_ stock: [String: Int]) -> [String: Int] {
+        var out: [String: Int] = [:]
+        for (id, n) in stock { out[BoxKind(stored: id)?.rawValue ?? id, default: 0] += n }
+        return out
+    }
 }
 
 public enum BoxPrizeClass: Equatable, Sendable {
@@ -48,6 +87,10 @@ public struct BoxResult: Equatable, Sendable {
     public var rarity: BoxRarity
     public var content: Content
     public var guaranteed: Bool
+
+    public init(rarity: BoxRarity, content: Content, guaranteed: Bool) {
+        self.rarity = rarity; self.content = content; self.guaranteed = guaranteed
+    }
 }
 
 public struct BoxHaul: Equatable, Sendable {
@@ -81,15 +124,15 @@ public struct BoxPity: Codable, Equatable, Sendable {
         return "A rare or better item is guaranteed within \(left) more paid boxes. Finding one sooner starts the count again."
     }
 
-    public mutating func record(_ rarity: BoxRarity) {
-        if rarity >= .rare { sinceRare = 0 } else { sinceRare += 1 }
+    /// Only an item of rare or better quality resets the count; a gold or money prize never does.
+    public mutating func record(_ rarity: BoxRarity, isItem: Bool = true) {
+        if rarity >= .rare && isItem { sinceRare = 0 } else { sinceRare += 1 }
     }
 }
 
 enum BoxCatalog {
     struct Entry {
         var title: String
-        var price: Int
         var theme: String
         var rows: [BoxRow]
     }
@@ -97,7 +140,7 @@ enum BoxCatalog {
     static let entries: [String: Entry] = {
         var out: [String: Entry] = [:]
         for e in ContentFile.load("boxes", "boxes")["boxes"].array {
-            out[e["id"].string] = Entry(title: e["title"].string, price: GoldPrices.box(e["id"].string), theme: ItemThemes.id(e), rows: e["rows"].array.map { (r: JSONValue) -> BoxRow in BoxCatalog.row(r) })
+            out[e["id"].string] = Entry(title: e["title"].string, theme: ItemThemes.id(e), rows: e["rows"].array.map { (r: JSONValue) -> BoxRow in BoxCatalog.row(r) })
         }
         return out
     }()
@@ -179,14 +222,15 @@ public enum BoxOdds {
         return largestGold(kind) <= 50 && moneyPercent(kind) <= 2
     }
 
-    public static func disclosure(_ kind: BoxKind) -> [(title: String, percent: Double)] {
+    /// `cash` writes a cash prize in the player's own money; without it the prize is given in the reference economy.
+    public static func disclosure(_ kind: BoxKind, cash: ((Int) -> String)? = nil) -> [(title: String, percent: Double)] {
         rows(kind).map { row in
             let what: String
             switch row.prize {
             case .cosmetic: what = "cosmetic"
             case .artifact: what = "artifact"
             case .gold(let g): what = "\(g) gold"
-            case .money(let m): what = "cash prize (\(m) in the reference economy, scaled to your country's money)"
+            case .money(let m): what = cash.map { (f: (Int) -> String) -> String in "cash prize of " + f(m) } ?? "cash prize (\(m) in the reference economy, scaled to your country's money)"
             case .profileCard: what = "profile card"
             case .companyCard: what = "company card"
             }
@@ -224,7 +268,9 @@ public enum BoxOdds {
         case .money(let m):
             content = .money(m)
         case .cosmetic:
-            let pool: [GoldCosmetic] = GoldCosmetics.boxPool(row.rarity, owned: ownedCosmetics)
+            // An event box's epic and legendary rows are the exclusive items of its tier.
+            let exclusive: Bool = kind.isEvent && row.rarity >= .epic
+            let pool: [GoldCosmetic] = exclusive ? EventBoxes.pool(kind, row.rarity, owned: ownedCosmetics) : GoldCosmetics.boxPool(row.rarity, owned: ownedCosmetics)
             if pool.isEmpty { content = .artifact(artifact(row.rarity, itemRoll, serialRoll)) }
             else { content = .cosmetic(pool[min(pool.count - 1, Int(itemRoll * Double(pool.count)))].id) }
         case .artifact:
@@ -235,7 +281,12 @@ public enum BoxOdds {
             content = .artifact(card(.company, row.rarity, itemRoll, serialRoll))
         }
         var next: BoxPity = pity
-        if kind.isPaid { next.record(row.rarity) }
+        var isItem = true
+        switch content {
+        case .gold, .money: isItem = false
+        default: break
+        }
+        if kind.isPaid { next.record(row.rarity, isItem: isItem) }
         return (BoxResult(rarity: row.rarity, content: content, guaranteed: guaranteed), next)
     }
 

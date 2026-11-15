@@ -3,6 +3,7 @@ import SwiftUI
 struct MarketCard: View {
     @Environment(\.outsidePalette) private var P
     var photoKey: String
+    var photo: String = ""
     var badge: String
     var title: String
     var detail: String
@@ -15,7 +16,7 @@ struct MarketCard: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous)
         VStack(alignment: .leading, spacing: 0) {
-            ShopPhoto(name: "", glyph: Glyph.marketplace, height: 150, cornerRadius: 0, item: photoKey)
+            ShopPhoto(name: photo, glyph: Glyph.marketplace, height: 150, cornerRadius: 0, item: photoKey)
                 .overlay(alignment: .topLeading) {
                     Text(badge.tidyText).textStyle(.caption, tint: Color.white, weight: .semibold).lineLimit(1)
                         .padding(.horizontal, Theme.Space.s + 2).padding(.vertical, 4)
@@ -113,7 +114,7 @@ struct MarketSearchBox: View {
                 .accessibilityIdentifier("mk-search")
             if !text.isEmpty {
                 Button { text = "" } label: {
-                    LedgerGlyph(glyph: Glyph.close, size: Theme.Icon.small, tint: P.inkFaint).frame(width: 28, height: 28)
+                    LedgerGlyph(glyph: Glyph.close, size: Theme.Icon.small, tint: P.inkFaint).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel("Clear search")

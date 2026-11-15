@@ -47,7 +47,6 @@ final class PlaytestTests: XCTestCase {
             var bankrupt: Int? = nil
             for _ in 0..<364 {
                 e.nextDay()
-                answerFirst(&e)
                 if bankrupt == nil, isBroke(e) { bankrupt = e.state.week }
             }
             let end = liquid(e)

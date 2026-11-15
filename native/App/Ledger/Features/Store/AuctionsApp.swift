@@ -14,21 +14,22 @@ struct AuctionsApp: View {
     @State private var opened: OpenAuction?
 
     var body: some View {
-        PhonePageScroll(spacing: Theme.Space.l) {
+        Group {
             if StoreGate.access(countryCode: online.profile?.countryCode) == .hidden {
-                Text("Auctions are not offered where you are.").textStyle(.body, tint: Theme.inkSoft).frame(maxWidth: .infinity)
-            } else {
-                cashLine
-                SegmentedChoice(items: [Part.live, Part.mine], title: { (t: Part) -> String in t == .live ? "Live" : "Mine" }, selection: $tab)
-                if session.auctions == nil {
-                    ProgressView().frame(maxWidth: .infinity)
-                } else if tab == .live {
-                    LiveAuctionsList(rarity: $rarity, opened: $opened)
-                } else {
-                    MyAuctionsList(opened: $opened)
+                PhonePageScroll(spacing: Theme.Space.l) {
+                    Text("Auctions are not offered where you are.").textStyle(.body, tint: Theme.inkSoft).frame(maxWidth: .infinity)
                 }
-                Text("Cash only, from and to your personal account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
-                    .textStyle(.caption).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.Space.m)
+            } else {
+                // The cash line and the tabs stay put; each tab is a page that slides with the finger.
+                VStack(spacing: Theme.Space.s) {
+                    cashLine.padding(.top, Theme.Space.s)
+                    SegmentedPill(items: [Part.live, Part.mine], title: { (t: Part) -> String in t == .live ? "Live" : "Mine" }, selection: $tab,
+                                  identifier: { (t: Part) -> String in t == .live ? "auctions-live" : "auctions-mine" })
+                        .padding(.horizontal, Theme.Space.page)
+                        .frame(maxWidth: 760).frame(maxWidth: .infinity)
+                    SegmentPager(items: [Part.live, Part.mine], selection: $tab) { (t: Part) in part(t) }
+                }
+                .ledgerBackground()
             }
         }
         .appScreen(title: "Auctions", subtitle: "Artifacts and cards, bought and sold for cash")
@@ -46,6 +47,20 @@ struct AuctionsApp: View {
                 await session.refreshAuctions()
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
+        }
+    }
+
+    private func part(_ t: Part) -> some View {
+        PhonePageScroll(spacing: Theme.Space.l) {
+            if session.auctions == nil {
+                OnlineWaiting { Task { await session.refreshAuctions() } }
+            } else if t == .live {
+                LiveAuctionsList(rarity: $rarity, opened: $opened)
+            } else {
+                MyAuctionsList(opened: $opened, listing: $listing)
+            }
+            Text("Cash only, from and to your personal account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
+                .textStyle(.caption).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.Space.m)
         }
     }
 
@@ -217,7 +232,7 @@ struct LiveAuctionsList: View {
                     } label: { Text(rarity?.title ?? "All rarities").textStyle(.body, tint: Theme.accent).frame(minHeight: 44) }
                 }
                 if list.isEmpty {
-                    Text("No auctions match.").textStyle(.body, tint: Theme.inkSoft).frame(maxWidth: .infinity)
+                    Text(rarity == nil ? "No auctions are running right now. Check back soon." : "No auctions match this rarity.").textStyle(.body, tint: Theme.inkSoft).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 } else {
                     LazyVStack(spacing: Theme.Space.l) {
                         ForEach(list) { (a: Auction) in
@@ -234,6 +249,7 @@ struct LiveAuctionsList: View {
 
 struct MyAuctionsList: View {
     @Binding var opened: OpenAuction?
+    @Binding var listing: ArtifactItem?
     private let session = StoreSession.shared
 
     private func iBid(_ a: Auction) -> Bool { a.bids.contains { (b: AuctionBid) -> Bool in b.bidder == GoldVault.meID } }
@@ -256,10 +272,21 @@ struct MyAuctionsList: View {
                 if leading.isEmpty && outbid.isEmpty && selling.isEmpty && ended.isEmpty {
                     Text("You have no bids or listings yet.").textStyle(.body, tint: Theme.inkSoft).frame(maxWidth: .infinity)
                 }
-                OnlineGroup(title: "", footer: "") {
-                    NavigationLink { CabinetView() } label: { OnlineLine(glyph: Glyph.luxury, title: "Sell a piece", note: "Pick one from your artifacts", chevron: true) }
-                        .buttonStyle(PressableStyle())
-                }
+                sellable
+            }
+        }
+    }
+
+    /// Everything owned that can go up for auction; a tap opens the listing sheet.
+    private var sellable: some View {
+        let items: [ArtifactItem] = session.state.cabinet.sorted.filter { (i: ArtifactItem) -> Bool in TradeRules.isSellable(i) }
+        return OnlineGroup(title: "Put something up", footer: "Pick a piece from what you own. Pieces bound to your account cannot be sold.") {
+            if items.isEmpty {
+                Text("You own nothing that can be auctioned yet. Artifacts and cards come from boxes, the Season Pass, levelling and auctions.")
+                    .textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true).padding(.vertical, Theme.Space.s)
+            } else {
+                PieceGrid(items: items, idPrefix: "auction-sell-") { (item: ArtifactItem) in listing = item }
+                    .padding(.vertical, Theme.Space.s)
             }
         }
     }
@@ -484,10 +511,15 @@ struct ListingCard: View {
         if let onFinish { onFinish(listed) } else if let c = popupClose { c() } else { systemDismiss() }
     }
 
+    /// Market value of the piece; every asking price is capped at three times this.
+    private var marketValue: Int { AuctionMarket.value(of: item, priceLevel: session.priceLevel) }
+    private var maxAsk: Int { AuctionRules.maxAsk(value: marketValue) }
+
     var body: some View {
-        let preview = AuctionRules.listingPreview(startPrice: startPrice, reserve: useReserve ? reserve : nil, buyNow: useBuyNow ? buyNow : nil, duration: duration)
+        let preview = AuctionRules.listingPreview(startPrice: startPrice, reserve: useReserve ? reserve : nil, buyNow: useBuyNow ? buyNow : nil, duration: duration, value: marketValue)
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             ArtifactRow(item: item)
+            Text("Market value \(session.money(marketValue)). The most you can ask is \(session.money(maxAsk)).").textStyle(.caption)
             field("Start price", $startPrice, id: "list-start")
             Toggle("Set a reserve", isOn: $useReserve)
             if useReserve { field("Reserve", $reserve, id: "list-reserve") }
@@ -505,8 +537,8 @@ struct ListingCard: View {
         }
         .onAppear {
             if !seeded {
-                let base: Int = AuctionMarket.suggestedStart(ArtifactCatalog.def(item.defID)?.rarity ?? .common, priceLevel: session.priceLevel)
-                startPrice = base; reserve = base * 2; buyNow = base * 3; seeded = true
+                let base: Int = marketValue
+                startPrice = base; reserve = base * 2; buyNow = min(base * 3, maxAsk); seeded = true
             }
         }
         .popupFooter {
@@ -534,6 +566,9 @@ struct ListingCard: View {
             TextField("0", value: value, format: .number).keyboardType(.numberPad).multilineTextAlignment(.trailing)
                 .textStyle(.headline, numeric: true).frame(width: 130).frame(minHeight: 44)
                 .accessibilityIdentifier(id)
+                .onChange(of: value.wrappedValue) { (_: Int, new: Int) in
+                    if new > maxAsk { value.wrappedValue = maxAsk }
+                }
         }
     }
 }

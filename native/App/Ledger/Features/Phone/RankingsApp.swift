@@ -24,44 +24,59 @@ struct RankingsBoards: View {
     @State private var kind: LeaderboardKind = .netWorth
     @State private var others: [LeaderboardSubmission] = []
     @State private var loaded = false
+    @State private var realCount: Int?
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
 
     var body: some View {
         if let e = store.engine {
-            let cur: Currency = e.homeCurrency
             let me: LeaderboardSubmission = e.leaderboardSubmission(playerID: online.profile?.id ?? "me")
-            let view: LeaderboardView = Leaderboards.view(kind, me: me, others: others)
-            ScrollScreen(spacing: Theme.Space.m, top: Theme.Space.s) {
+            // The board picker stays put; each board is a page that slides with the finger.
+            VStack(spacing: 0) {
                 SegmentedPill(items: LeaderboardKind.allCases, title: { (k: LeaderboardKind) -> String in k == .netWorth ? "Net worth" : "Trading result" },
                               selection: $kind, identifier: { (k: LeaderboardKind) -> String in "board-kind-\(k.rawValue)" })
-                hero(view, cur)
-                if loaded {
-                    let top: Double = max(1, view.top.map { (x: LeaderboardEntry) -> Double in x.value }.max() ?? 1)
-                    MarketLabel(title: "Top \(view.top.count)")
-                    rows(view.top, top, cur)
-                    if !view.around.isEmpty {
-                        MarketLabel(title: "Around you")
-                        rows(view.around, top, cur)
-                    } else if let y = view.you, y.rank <= view.top.count {
-                        Text("You are in the top \(view.top.count).").textStyle(.caption)
-                    }
-                    Text(kind == .netWorth ? "Net worth counts companies you cannot sell in a day for less."
-                                           : "Trading result is what you made on the exchange: shares sold and shares still held, fees included.")
-                        .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-                    RankingRecords()
-                } else {
-                    ProgressView().tint(P.inkSoft).frame(maxWidth: .infinity).padding(.top, Theme.Space.xl)
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if loaded, let y = view.you { yourRow(y, view, cur) }
+                    .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.xs)
+                    .frame(maxWidth: 760).frame(maxWidth: .infinity)
+                SegmentPager(items: LeaderboardKind.allCases, selection: $kind) { (k: LeaderboardKind) in board(k, me, e) }
             }
             .task(id: e.state.week) { await load(me, e) }
         }
     }
 
-    private func hero(_ v: LeaderboardView, _ cur: Currency) -> some View {
+    private func board(_ k: LeaderboardKind, _ me: LeaderboardSubmission, _ e: GameEngine) -> some View {
+        let cur: Currency = e.homeCurrency
+        let view: LeaderboardView = Leaderboards.view(k, me: me, others: others)
+        return ScrollScreen(spacing: Theme.Space.m, top: Theme.Space.s) {
+            hero(view, cur, k)
+            // The board is always filled out with rival traders, so only being offline is worth a note.
+            if loaded, realCount == 0, online.offline {
+                EmptyState(glyph: Glyph.cloud, title: "You are offline, so other players could not be loaded.",
+                           actionTitle: "Try again", action: { Task { await load(me, e) } }, centered: false)
+            }
+            if loaded {
+                let top: Double = max(1, view.top.map { (x: LeaderboardEntry) -> Double in x.value }.max() ?? 1)
+                MarketLabel(title: "Top \(view.top.count)")
+                rows(view.top, top, cur, k)
+                if !view.around.isEmpty {
+                    MarketLabel(title: "Around you")
+                    rows(view.around, top, cur, k)
+                } else if let y = view.you, y.rank <= view.top.count {
+                    Text("You are in the top \(view.top.count).").textStyle(.caption)
+                }
+                Text(k == .netWorth ? "Net worth counts companies you cannot sell in a day for less."
+                                    : "Trading result is what you made on the exchange: shares sold and shares still held, fees included.")
+                    .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+                RankingRecords()
+            } else {
+                OnlineWaiting { Task { await load(me, e) } }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if loaded, let y = view.you { yourRow(y, view, cur, k) }
+        }
+    }
+
+    private func hero(_ v: LeaderboardView, _ cur: Currency, _ kind: LeaderboardKind) -> some View {
         let value: String = v.you.map { (y: LeaderboardEntry) -> String in "#\(y.rank)" } ?? "Not placed"
         var context: String = ""
         if let y = v.you { context = (kind == .netWorth ? cur.tidyShort(y.value) : MarketFormat.money(y.value, cur)) + " \u{00B7} \(v.count) players" }
@@ -69,25 +84,25 @@ struct RankingsBoards: View {
                           identifier: "board-hero")
     }
 
-    private func rows(_ list: [LeaderboardEntry], _ top: Double, _ cur: Currency) -> some View {
+    private func rows(_ list: [LeaderboardEntry], _ top: Double, _ cur: Currency, _ kind: LeaderboardKind) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(list.enumerated()), id: \.element.id) { (pair: (offset: Int, element: LeaderboardEntry)) in
                 if pair.offset > 0 { Hairline().padding(.leading, 92) }
-                row(pair.element, top, cur)
+                row(pair.element, top, cur, kind)
             }
         }
     }
 
-    @ViewBuilder private func row(_ x: LeaderboardEntry, _ top: Double, _ cur: Currency) -> some View {
+    @ViewBuilder private func row(_ x: LeaderboardEntry, _ top: Double, _ cur: Currency, _ kind: LeaderboardKind) -> some View {
         if x.isYou {
-            rowBody(x, top, cur)
+            rowBody(x, top, cur, kind)
         } else {
-            NavigationLink { profileCard(x) } label: { rowBody(x, top, cur) }
+            NavigationLink { profileCard(x) } label: { rowBody(x, top, cur, kind) }
                 .buttonStyle(PressableStyle())
         }
     }
 
-    private func rowBody(_ x: LeaderboardEntry, _ top: Double, _ cur: Currency) -> some View {
+    private func rowBody(_ x: LeaderboardEntry, _ top: Double, _ cur: Currency, _ kind: LeaderboardKind) -> some View {
         let privacy: PrivacyLevel = x.isYou ? .everyone : BoardProfiles.privacy(playerID: x.id, name: x.name)
         let figure: Bool = ProfileVisibility.showsBoardFigure(privacy)
         let text: String = kind == .netWorth ? cur.tidyShort(x.value) : MarketFormat.money(x.value, cur)
@@ -115,7 +130,11 @@ struct RankingsBoards: View {
 
     @ViewBuilder private func avatar(_ x: LeaderboardEntry, _ size: CGFloat) -> some View {
         if !x.isYou, let p = OnlineDirectoryCache.players.first(where: { (q: PlayerProfile) -> Bool in q.id == x.id }) {
-            PlayerAvatar(player: p, size: size)
+            if PlayerLookArt.backdrop(p.avatarLook) != nil {
+                PlayerBackdropTile(name: p.displayName, colour: p.avatarColour, look: p.avatarLook, size: size)
+            } else {
+                PlayerAvatar(player: p, size: size)
+            }
         } else {
             PlayerAvatar(name: x.name, isYou: x.isYou, size: size)
         }
@@ -125,11 +144,11 @@ struct RankingsBoards: View {
         if BoardProfiles.isRival(x.id) {
             PlayerProfileView(playerID: x.id, preset: BoardProfiles.rivalProfile(id: x.id, name: x.name))
         } else {
-            PlayerProfileView(playerID: x.id)
+            PlayerProfileView(playerID: x.id, knownName: x.name)
         }
     }
 
-    private func yourRow(_ y: LeaderboardEntry, _ v: LeaderboardView, _ cur: Currency) -> some View {
+    private func yourRow(_ y: LeaderboardEntry, _ v: LeaderboardView, _ cur: Currency, _ kind: LeaderboardKind) -> some View {
         let text: String = kind == .netWorth ? cur.tidyShort(y.value) : MarketFormat.money(y.value, cur)
         return HStack(spacing: Theme.Space.m) {
             Text("\(y.rank)").textStyle(.figure, tint: P.accent, numeric: true)
@@ -152,6 +171,7 @@ struct RankingsBoards: View {
         let scale: Double = max(100_000, e.richListStanding.hundredth)
         let rivals: [LeaderboardSubmission] = BoardRivals.fill(template: me, real: real, scale: scale, week: e.state.week, seed: e.state.seed, taken: [me.name])
         others = real + rivals
+        realCount = real.count
         loaded = true
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import Countries
+import Simulation
 import enum Events.ConfirmRule
 
 struct Card<Content: View>: View {
@@ -172,10 +173,12 @@ struct KeyFigures: View {
     }
     var items: [Item]
     var columns = 3
+    @Environment(\.insideCard) private var insideCard
     var body: some View {
+        // the rule separates the figures from what is above them on a page; a card's own edge does that inside a card
         FigureRow(items: items, columns: columns)
-            .padding(.vertical, Theme.Space.m)
-            .overlay(alignment: .top) { Hairline() }
+            .padding(.vertical, insideCard ? Theme.Space.xs : Theme.Space.m)
+            .overlay(alignment: .top) { if !insideCard { Hairline() } }
     }
 }
 
@@ -188,10 +191,6 @@ struct LedgerBackdrop: View {
             if palette == .game {
                 LinearGradient(colors: [Theme.page, Theme.pageLift], startPoint: .top, endPoint: .bottom)
                 if !reduceTransparency { photo }
-                if !reduceTransparency {
-                    RadialGradient(colors: [Theme.accent.opacity(0.07), Theme.accent.opacity(0)], center: .topTrailing, startRadius: 0, endRadius: 440)
-                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0.07), .init(color: .black, location: 0.28)], startPoint: .top, endPoint: .bottom))
-                }
             } else {
                 palette.ground
             }
@@ -200,16 +199,15 @@ struct LedgerBackdrop: View {
         .accessibilityHidden(true)
     }
 
+    /// The photo ships already blurred, darkened and small, so no screen runs a live blur over it.
     private var photo: some View {
         Color.clear
             .overlay {
                 Image("HomeBackdrop")
                     .resizable()
+                    .interpolation(.medium)
                     .scaledToFill()
-                    .scaleEffect(1.12)
-                    .blur(radius: 18)
             }
-            .overlay { Color.black.opacity(0.26) }
             .overlay {
                 LinearGradient(stops: [.init(color: Theme.page.opacity(0.8), location: 0), .init(color: Theme.page.opacity(0.35), location: 0.14),
                                        .init(color: Theme.page.opacity(0), location: 0.3),
@@ -242,10 +240,16 @@ extension View {
 
 struct LedgerBackground: ViewModifier {
     @Environment(\.outsidePalette) private var palette
+    @Environment(\.screenBackdropID) private var backdropID
     func body(content: Content) -> some View {
         content
             .ledgerScreen()
-            .background(LedgerBackdrop(palette: palette))
+            .background {
+                ZStack {
+                    LedgerBackdrop(palette: palette)
+                    if palette == .game, let look = LookKit.item(backdropID) { ScreenBackdropFill(reward: look) }
+                }
+            }
             .foregroundStyle(palette.ink)
             .environment(\.colorScheme, palette.isLight ? .light : .dark)
     }

@@ -6,7 +6,6 @@ import Simulation
 
 struct WorldCountriesPage: View {
     @EnvironmentObject var store: GameStore
-    @Binding var tab: WorldTab
     var open: (MarketRoute) -> Void
 
     var body: some View {
@@ -16,17 +15,14 @@ struct WorldCountriesPage: View {
             let rest: [MarketUI.CountryLine] = countries.filter { (c: MarketUI.CountryLine) -> Bool in c.yourCompanies == 0 && !c.isHome }
             let regions: [String] = Array(Set(rest.map { (c: MarketUI.CountryLine) -> String in c.region })).sorted()
             CivicPage(spacing: Theme.Space.m) {
-                CivicHeader(title: "World", subtitle: "Every country, its cities and where to open a company")
-                WorldTabBar(tab: $tab)
                 hero(e, mine)
-                MarketLabel(title: "Where you are")
+                MarketLabel(title: "Your countries")
                 countryList(mine)
                 ForEach(regions, id: \.self) { (r: String) in
                     MarketLabel(title: r)
                     countryList(rest.filter { (c: MarketUI.CountryLine) -> Bool in c.region == r })
                 }
             }
-            .outsideScreen(.civic)
             .accessibilityIdentifier("world-countries")
         }
     }
@@ -36,7 +32,7 @@ struct WorldCountriesPage: View {
         let abroad: Int = mine.filter { (c: MarketUI.CountryLine) -> Bool in !c.isHome && c.yourCompanies > 0 }.count
         let value: String = abroad == 0 ? "Home only" : (abroad + 1).countText("country", plural: "countries")
         let context: String = sites == 0 ? "" : "\(sites.countText("company", plural: "companies")) \u{00B7} home \(e.homeCountry.name)"
-        return MarketHero(label: "Where you are", value: value, context: context, identifier: "world-countries-hero")
+        return MarketHero(label: "Your reach", value: value, context: context, identifier: "world-countries-hero")
     }
 
     private func countryList(_ list: [MarketUI.CountryLine]) -> some View {
@@ -52,7 +48,7 @@ struct WorldCountriesPage: View {
         let pop: String = c.population >= 10 ? String(format: "%.0f m", c.population) : String(format: "%.1f m", c.population)
         let tax: String = "tax " + Currency.percent(c.corporateTax, decimals: 0)
         let value: String = c.yourCompanies > 0 ? c.yourCompanies.countText("company", plural: "companies") : (c.isHome ? "Home" : "")
-        let note: String = MarketWords.level(c.demand) + " demand" + (c.rivalGroups > 0 ? " \u{00B7} \(c.rivalGroups.countText("group"))" : "")
+        let note: String = MarketWords.level(c.demand) + " demand"
         return LedgerRow(title: c.flag + "  " + c.name + (c.isHome && c.yourCompanies > 0 ? " \u{00B7} home" : ""),
                          subtitle: "\(pop) people \u{00B7} \(c.currency) \u{00B7} \(tax)", value: value, valueNote: note, lineLimit: 1,
                          identifier: "world-country-\(c.id)", action: { open(.country(c.id)) })
@@ -60,19 +56,9 @@ struct WorldCountriesPage: View {
 }
 
 struct WorldPeoplePage: View {
-    @Binding var tab: WorldTab
-
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                CivicHeader(title: "World", subtitle: "Who you know and how you are seen")
-                WorldTabBar(tab: $tab)
-            }
-            .padding(.horizontal, Theme.Space.page).padding(.top, 6)
-            WorldAroundView()
-        }
-        .outsideScreen(.civic)
-        .accessibilityIdentifier("world-people")
+        WorldAroundView()
+            .accessibilityIdentifier("world-people")
     }
 }
 
@@ -152,9 +138,8 @@ struct CountryPage: View {
             ForEach(Array(list.prefix(12).enumerated()), id: \.element.id) { (pair: (offset: Int, element: MarketCity)) in
                 if pair.offset > 0 { Hairline() }
                 let city: MarketCity = pair.element
-                let rivals: String = city.rivals.map { (n: Int) -> String in " \u{00B7} " + n.countText("rival") } ?? ""
                 LedgerRow(title: city.name,
-                          subtitle: "\(Int(saturating: city.population.rounded()).formatted())k \u{00B7} \(MarketWords.level(city.tradeDemand ?? city.demand)) demand \u{00B7} \(MarketWords.cost(city.rentLevel)) rent" + rivals,
+                          subtitle: "\(Int(saturating: city.population.rounded()).formatted())k \u{00B7} \(MarketWords.level(city.tradeDemand ?? city.demand)) demand \u{00B7} \(MarketWords.cost(city.rentLevel)) rent",
                           value: city.yourCompanies > 0 ? city.yourCompanies.countText("company", plural: "companies") : "", lineLimit: 1)
             }
         }
@@ -290,7 +275,7 @@ struct WorldAroundView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             circle("Inside", infl.inner)
                             circle("Allies", infl.allies)
-                            circle("Rivals and the wary", infl.others)
+                            circle("The wary", infl.others)
                         }
                     }
                 }

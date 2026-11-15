@@ -44,11 +44,10 @@ final class MockPlayerDealsService: PlayerDealsService {
             let terms: [Int] = [5, 10, 10, 15]
             let strength: Double = 15 + roll("str\(i)") * 55
             let standard: Double = 55 + roll("std\(i)") * 15
-            let ends: Int = today + lengths[1 + pick("len\(i)", 4)]
             franchises.append(PlayerDeals.FranchiseListing(
                 id: "FM\(i)", ownerID: "owner\(i)", ownerName: p.name, profileCode: p.code, linkKey: "key\(i)", isFriend: i % 5 == 1, brandName: name, tradeID: trade, countryCode: "",
                 baseFee: fee, royalty: royalty, marketingFund: 0.02, support: pick("sup\(i)", 3), termYears: terms[pick("term\(i)", 4)], units: 2 + pick("un\(i)", 30),
-                strength: strength, standard: standard, expiresDay: ends))
+                strength: strength, standard: standard, applicationsOpen: i != 6))
         }
         for i in 0..<7 {
             let p = person(i + 8)
@@ -73,7 +72,7 @@ final class MockPlayerDealsService: PlayerDealsService {
 
     func franchiseOffers(today: Int) -> [PlayerDeals.FranchiseListing] {
         seed(today)
-        return franchises.filter { $0.isOpen(today: today) }
+        return franchises
     }
 
     func companyOffers(today: Int) -> [PlayerDeals.CompanyListing] {
@@ -118,7 +117,7 @@ final class MockPlayerDealsService: PlayerDealsService {
         guard week > last else { return [] }
         var events: [PlayerDealsEvent] = []
         for w in (last + 1)...min(week, last + 4) {
-            for (id, f) in ownFranchises.sorted(by: { $0.key < $1.key }) where f.isOpen(today: w * 7) {
+            for (id, f) in ownFranchises.sorted(by: { $0.key < $1.key }) where f.applicationsOpen {
                 guard roll("app\(id):\(w)") < 0.25 + f.strength / 200 else { continue }
                 let p = person(pick("who\(id):\(w)", 1000))
                 let capital: Double = (40_000 + roll("cap\(id):\(w)") * 220_000).rounded()
@@ -128,10 +127,12 @@ final class MockPlayerDealsService: PlayerDealsService {
                 events.append(.applicant(companyID: id, a))
             }
             for (id, l) in ownCompanies.sorted(by: { $0.key < $1.key }) where l.isOpen(today: w * 7) {
-                guard roll("buy\(id):\(w)") < 0.5 else { continue }
+                // Buyers price on what the company earns and owns less its loans, never on the asking price; a worthless company gets no offer.
+                let worth: Double = PlayerDeals.value(l)
+                guard worth >= 1000, roll("buy\(id):\(w)") < 0.5 else { continue }
                 let p = person(pick("by\(id):\(w)", 1000))
-                let share: Double = 0.78 + roll("bp\(id):\(w)") * 0.24
-                let price: Double = (l.askPrice * share / 1000).rounded() * 1000
+                let share: Double = 0.75 + roll("bp\(id):\(w)") * 0.25
+                let price: Double = (min(l.askPrice, worth * share) / 1000).rounded() * 1000
                 events.append(.buyerOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: p.name, profileCode: p.code), price: max(1000, price)))
             }
         }

@@ -46,7 +46,9 @@ struct ReportsPage: View {
     }
 
     private func reports() -> [PeriodReport] {
-        let all = engine.reports(kind)
+        // Stored reports are decoded from the save; read them once per game change, not on every redraw.
+        let k: ReportKind = kind
+        let all: [PeriodReport] = store.memo("reports." + k.rawValue) { (g: GameEngine) -> [PeriodReport] in g.reports(k) } ?? engine.reports(k)
         guard let id = companyID else { return all }
         return all.compactMap { $0.filtered(to: id) }
     }
@@ -298,7 +300,7 @@ struct ReportsPage: View {
             VStack(spacing: 0) {
                 ReportLine(label: "Customers served", value: f.count(g.customers), live: g.customers, liveText: f.count)
                 CardLine()
-                ReportLine(label: "Capacity used", value: f.share(g.capacityUse))
+                ReportLine(label: "How busy (100% = fully booked)", value: f.share(g.capacityUse))
                 CardLine()
                 ReportLine(label: companyID == nil ? "Average reputation" : "Reputation",
                            value: Words.move(g.reputationStart, g.reputationEnd, scale: .quality),

@@ -3,7 +3,22 @@ import GameCore
 import Simulation
 
 struct CompanyRouteDestination: View {
+    @EnvironmentObject var store: GameStore
     var route: NavRoute
+
+    /// Every screen that belongs to one company or group entity carries that company's backdrop.
+    private var backdrop: SeasonReward? {
+        guard let e = store.engine else { return nil }
+        switch route {
+        case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .hire(let id), .supplier(let id, _), .ops(let id, _):
+            return LookKit.companyBackdrop(e, id)
+        case .entity(let id, _):
+            let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
+            return list.first(where: { (g: GroupEntity) -> Bool in g.id == id }).flatMap { (g: GroupEntity) -> SeasonReward? in LookKit.entityBackdrop(e, g) }
+        default:
+            return nil
+        }
+    }
 
     var body: some View {
         Group {
@@ -11,6 +26,7 @@ struct CompanyRouteDestination: View {
             case .company(let id): CompanyDetailView(companyID: id).companySwitcher(route)
             case .companyAt(let id, let sec): CompanyPage(companyID: id, section: sec, part: nil).companySwitcher(route)
             case .companyPart(let id, let sec, let part): CompanyPage(companyID: id, section: sec, part: part).companySwitcher(route)
+            case .ops(let id, let part): OpsPageDestination(part: OpsPart(rawValue: part) ?? .supply, companyID: id)
             case .newCompany: NewCompanyRoute()
             case .hire(let id): HireWorkersView(companyID: id)
             case .market: MarketApp()
@@ -20,8 +36,15 @@ struct CompanyRouteDestination: View {
                 GroupSupplierDirectory()
                     .ledgerBackground()
                     .appScreen(title: "Suppliers", subtitle: "Every supplier your companies use")
+            case .supplier(let id, let subject):
+                SupplierProfileScreen(companyID: id, subject: SupplierSubject(id: subject) ?? .line(subject))
+            case .supplierOwner(let ref):
+                SupplierOwnerProfile(ref: ref)
+            case .cabinet: CabinetView()
+            case .customise: CustomiseView()
             }
         }
+        .screenBackdrop(backdrop)
         .zoomDestination(route)
         .id(route)
     }
@@ -186,10 +209,12 @@ struct CompanySwitcherBar: View {
             .accessibilityLabel("Switch company")
             .accessibilityValue(context)
             .padding(.horizontal, Theme.Space.page)
+            .frame(maxWidth: .infinity)
             .background {
                 ZStack {
-                    if P != .game { P.ground.ignoresSafeArea(edges: .top) }
-                    if let b = LookKit.companyBackdrop(e, id) { HeaderBackdropFill(reward: b).ignoresSafeArea(edges: .top) }
+                    if P != .game { P.ground.ignoresSafeArea(edges: [.top, .horizontal]) }
+                    // On the game palette the page behind already shows the backdrop.
+                    if P != .game, let b = LookKit.companyBackdrop(e, id) { HeaderBackdropFill(reward: b).ignoresSafeArea(edges: [.top, .horizontal]) }
                 }
             }
         }

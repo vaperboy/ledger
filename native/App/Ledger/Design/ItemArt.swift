@@ -10,15 +10,45 @@ extension ArtLibrary {
 
     #if canImport(UIKit)
     static func catalogueImage(_ category: ArtCategory, _ id: String) -> UIImage? {
-        UIImage(named: catalogueName(category, id)) ?? droppedImage(category.rawValue + "." + id)
+        let key: NSString = (category.rawValue + "." + id) as NSString
+        if let hit = catalogue.object(forKey: key) { return hit }
+        if missing.object(forKey: key) != nil { return nil }
+        let tier: UIImage? = category == .gold ? rewardTierStem(id).flatMap { (stem: String) -> UIImage? in droppedImage(stem) } : nil
+        guard let img = UIImage(named: catalogueName(category, id)) ?? droppedImage(category.rawValue + "." + id) ?? tier else {
+            missing.setObject(NSNumber(value: true), forKey: key)
+            return nil
+        }
+        catalogue.setObject(img, forKey: key)
+        return img
     }
 
+    /// Season gold and XP rewards without their own picture share one by size: a coin pile or a star.
+    static func rewardTierStem(_ id: String) -> String? {
+        guard let r = SeasonRewards.item(id), r.amount > 0 else { return nil }
+        if r.kind == .xp { return "reward.xp." + (r.amount >= 250 ? "250" : "200") }
+        guard r.kind == .gold else { return nil }
+        let tiers: [Int] = [12, 18, 24, 40, 55]
+        let best: Int = tiers.min { (a: Int, b: Int) -> Bool in abs(a - r.amount) < abs(b - r.amount) } ?? 12
+        return "reward.gold.\(best)"
+    }
+
+    private static let catalogue = NSCache<NSString, UIImage>()
     private static let dropped = NSCache<NSString, UIImage>()
+    /// Names already looked up and not found, so emblems do not hit the file system on every redraw.
+    private static let missing = NSCache<NSString, NSNumber>()
 
     static func droppedImage(_ name: String) -> UIImage? {
         let key: NSString = name as NSString
         if let hit = dropped.object(forKey: key) { return hit }
-        guard !name.isEmpty, let root = Bundle.main.resourcePath, let img = UIImage(contentsOfFile: root + "/Content/art/" + name + ".png") else { return nil }
+        if missing.object(forKey: ("file." + name) as NSString) != nil { return nil }
+        // Cut-out art is PNG; opaque photos are JPEG to keep the bundle small.
+        let stem: String = (Bundle.main.resourcePath ?? "") + "/Content/art/" + name
+        guard !name.isEmpty, let raw = UIImage(contentsOfFile: stem + ".png") ?? UIImage(contentsOfFile: stem + ".jpg") else {
+            missing.setObject(NSNumber(value: true), forKey: ("file." + name) as NSString)
+            return nil
+        }
+        // Decoded once here and kept, instead of being decoded again on the main thread each time it is drawn.
+        let img: UIImage = raw.preparingForDisplay() ?? raw
         dropped.setObject(img, forKey: key)
         return img
     }
@@ -47,7 +77,7 @@ struct ItemArt: View {
     }
 
     init(box kind: BoxKind, size: CGFloat = 44) {
-        let r: BoxRarity = kind == .grand || kind == .cardElite ? .epic : (kind == .cabinet || kind == .cardPremium ? .rare : .common)
+        let r: BoxRarity = kind == .grand || kind == .cardElite || kind == .eventElite ? .epic : (kind == .cabinet || kind == .cardPremium || kind == .eventPremium ? .rare : .common)
         self.init(category: .box, id: kind.rawValue, rarity: r, size: size)
     }
 
@@ -74,11 +104,18 @@ struct ItemArt: View {
         case .advisorLine: return .advisor
         case .richListFlair: return .flair
         case .tradePlate: return .tradePlate
+        case .outfit: return .outfit
+        case .face: return .face
+        case .hair: return .hair
+        case .skin: return .skin
         case .box: return .box
         case .profileCard, .companyCard, .artifact: return .artifact
         case .gold, .xp: return .gold
         }
     }
+
+    /// Legendary loops play only from this size up (card, preview, reveal); small thumbnails stay still.
+    static let loopMinSize: CGFloat = 120
 
     var hasArt: Bool { EmblemCatalog.spec(category: category, id: id, colors: colors) != nil || supplied != nil }
 
@@ -91,6 +128,7 @@ struct ItemArt: View {
     var body: some View {
         if let spec = resolved {
             EmblemView(spec: spec, frame: EmblemFrame(rarity), size: size, wide: wide, picture: supplied)
+                .overlay { if size >= ItemArt.loopMinSize { AnimatedClip(category: category, id: id, fill: category == .backdrop) } }
         }
     }
 
@@ -118,10 +156,36 @@ enum ArtAsset {
         #endif
     }
 
-    static func equipment(_ id: String) -> String { "equipment." + id }
+    /// The picture of an equipment item. Ids shared by several trades can point at a better picture for one trade ("trade.id").
+    static func equipment(_ id: String, trade: String = "") -> String {
+        "equipment." + (equipmentAlias[trade + "." + id] ?? equipmentAlias[id] ?? id)
+    }
+
+    /// Items whose own picture shows something else: the picture that fits, some drawn for one trade.
+    private static let equipmentAlias: [String: String] = [
+        "kit": "kitch", "tbar": "ilift", "ilift": "tbar",
+        "carclean.wash": "carclean.wash", "fuelstation.wash": "fuelstation.wash", "trucking.wash": "trucking.wash",
+        "farm.dry": "farm.dry", "hotel.lift": "hotel.lift", "plumber.cam": "plumber.cam", "plumber.tools": "plumber.tools",
+        "dental.cad": "dental.cad", "wh3pl.rack": "palletrack", "wholesale.rack": "palletrack", "hardware.rack": "palletrack",
+        "skires.groom": "igroom",
+        "skires.chair": "tbar", "photo.cam": "photo", "laundry.wash": "laun", "laundry.dry": "laun",
+        "trucking.truck": "dtruck", "wholesale.truck": "dtruck", "electrician.lift": "lad", "mktg.tools": "crm",
+    ]
 
     static func cellFallback(_ equipmentID: String, group: String, seed: String) -> String {
         exists(equipment(equipmentID)) ? "" : (ArtLibrary.itemKey(group: group, familyKey: equipmentID, seed: seed) ?? "")
+    }
+}
+
+private struct EquipmentTradeKey: EnvironmentKey {
+    static let defaultValue: String = ""
+}
+
+extension EnvironmentValues {
+    /// The trade of the company whose equipment is listed, for trade-specific equipment pictures.
+    var equipmentTrade: String {
+        get { self[EquipmentTradeKey.self] }
+        set { self[EquipmentTradeKey.self] = newValue }
     }
 }
 

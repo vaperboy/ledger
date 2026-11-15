@@ -1,7 +1,7 @@
 import XCTest
 
 final class ScreenShotsTests: FeatureTourCase {
-    static let seenFlags: [String] = ["firstRun.tour.group", "firstRun.tour.ventures", "firstRun.tour.phone", "firstRun.tour.custom", "firstRun.tour.company", "firstRun.customTabTip",
+    static let seenFlags: [String] = ["firstRun.tour.group", "firstRun.tour.ventures", "firstRun.tour.phone", "firstRun.tour.custom", "firstRun.tour.company",
                                       "firstRun.appHelp.bank", "firstRun.appHelp.market", "firstRun.appHelp.atlas", "firstRun.appHelp.inbox", "firstRun.appHelp.news",
                                       "firstRun.appHelp.competition", "firstRun.appHelp.techPro", "firstRun.appHelp.airStay", "firstRun.appHelp.luxury",
                                       "firstRun.appHelp.marketplace", "firstRun.appHelp.auctions"]
@@ -16,7 +16,8 @@ final class ScreenShotsTests: FeatureTourCase {
             out.append("-" + key)
             out.append("YES")
         }
-        return out + ["-showcase", "-showcase-rich", "-showcase-board"]
+        // Level 25 opens every level feature, so late apps (Luxury, World, Desk, Startups) are reached too.
+        return out + ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-gold", "-showcase-level", "25"]
     }
 
     // Outside the showcase the app signs up on the game server once the terms are accepted, so the first-run walk is opt-in.
@@ -31,20 +32,53 @@ final class ScreenShotsTests: FeatureTourCase {
 
     override func setUp() {
         continueAfterFailure = true
-        testDeadline = Date().addingTimeInterval(13 * 60)
         winCache = .zero
         smallTargets = [:]
         tappedTargets = []
         app = XCUIApplication()
         let fresh: Bool = name.contains("FirstLaunch")
+        let test: String = name.components(separatedBy: " test").last.map { (t: String) -> String in String(t.prefix(1)) } ?? "X"
+        testDeadline = Date().addingTimeInterval(13 * 60)
         if fresh && !Self.firstRunAllowed { return }
         app.launchArguments = fresh ? [] : Self.showcaseArguments
+        let began: Date = Date()
         app.launch()
-        if !fresh && !reachHome() { stopped = "Home did not show within 45 s of launch" }
+        let launched: Int = Int(Date().timeIntervalSince(began))
+        if !fresh {
+            // The showcase game is simulated at launch, which is slow in a debug build.
+            let home: Bool = reachHome(Self.launchWait)
+            let took: Int = Int(Date().timeIntervalSince(began))
+            let result: String = home ? "shown" : "not shown"
+            remark("launch-" + test, "launch call \(launched) s, Home \(result) after \(took) s")
+            if !home {
+                stopped = "Home did not show within \(Int(Self.launchWait)) s of launch"
+                keep(test + "00-launch-stuck")
+                remark("stuck-" + test, launchDiag())
+            }
+        }
+        // The time cap counts the screens, not the launch.
+        testDeadline = Date().addingTimeInterval(13 * 60)
     }
 
-    private func reachHome() -> Bool {
-        let end: Date = Date().addingTimeInterval(45)
+    static let launchWait: TimeInterval = 300
+
+    func remark(_ label: String, _ text: String) {
+        let a: XCTAttachment = XCTAttachment(string: text)
+        a.name = "NOTE-" + label
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    // What is on the screen when Home never came up: the app state and the first named elements.
+    private func launchDiag() -> String {
+        let hs: [Hit] = hits()
+        let named: [Hit] = hs.filter { (h: Hit) -> Bool in h.type == .button || !h.id.isEmpty }
+        let list: [String] = named.prefix(70).map { (h: Hit) -> String in h.id + "|" + String(h.label.prefix(28)) }
+        return "state \(app.state.rawValue), \(hs.count) elements, popup \(popupUp()): " + list.joined(separator: ", ")
+    }
+
+    private func reachHome(_ limit: TimeInterval) -> Bool {
+        let end: Date = Date().addingTimeInterval(limit)
         var home = false
         while Date() < end && !home {
             let later: XCUIElement = app.buttons["ambition-later"].firstMatch
@@ -129,6 +163,20 @@ final class ScreenShotsTests: FeatureTourCase {
         act { if shown { dragPage(420) } }
     }
 
+    // A long page, one numbered shot per drag, then back to its top.
+    func scrolled(_ name: String, on: Bool, why: String, pages: Int, step: CGFloat = 540) {
+        var moved = 0
+        for i in 0..<pages {
+            let shown: Bool = screen(name + "-" + String(i + 2)) {
+                guard on else { return why }
+                dragPage(-step)
+                return nil
+            }
+            if shown { moved += 1 }
+        }
+        act { for _ in 0..<moved { dragPage(step) } }
+    }
+
     func skipCoach() {
         let q: XCUIElementQuery = app.buttons.matching(NSPredicate(format: "identifier IN %@", Self.coachIDs))
         var n = 0
@@ -158,10 +206,10 @@ final class ScreenShotsTests: FeatureTourCase {
     }
 
     // Taps what the predicate finds, scrolling the page down a few times when it is below the fold.
-    func seek(wait: TimeInterval = 2, _ pred: (Hit) -> Bool) -> Bool {
+    func seek(wait: TimeInterval = 2, drags: Int = 4, _ pred: (Hit) -> Bool) -> Bool {
         if tapWhere(wait: wait, pred) { return true }
         var moved = 0
-        while moved < 4 {
+        while moved < drags {
             dragPage(-360)
             moved += 1
             if tapWhere(wait: 0.2, pred) { return true }
@@ -170,7 +218,29 @@ final class ScreenShotsTests: FeatureTourCase {
         return false
     }
 
-    func seekID(_ id: String) -> Bool { seek { (h: Hit) -> Bool in h.id == id } }
+    func seekID(_ id: String, drags: Int = 4) -> Bool { seek(drags: drags) { (h: Hit) -> Bool in h.id == id } }
+
+    // Scrolls until the element sits near the middle of the screen, then taps it: clear of the floating ad button
+    // at the bottom right and of the title bar.
+    func tapMid(_ id: String, drags: Int = 14) -> Bool {
+        var n = 0
+        var last: CGFloat = -1
+        while n < drags + 6 {
+            n += 1
+            guard let h = find(wait: n == 1 ? 2 : 0.4, { (x: Hit) -> Bool in x.id == id }) else { dragPage(-360); continue }
+            let w: CGRect = win()
+            let off: CGFloat = h.frame.midY - w.midY
+            // A page that does not scroll leaves the element where it is: tap it there if it is on screen.
+            let stuck: Bool = abs(h.frame.midY - last) < 2
+            if abs(off) < 160 || (stuck && h.frame.midY > w.minY + 60 && h.frame.midY < w.maxY - 90) { return touch(h) }
+            last = h.frame.midY
+            dragPage(off > 0 ? -min(420, off) : min(420, -off))
+        }
+        return false
+    }
+
+    // The Store from its top: leaving the tab and coming back rebuilds the page.
+    func storeTop() -> Bool { goTab("Home") && goTab("Store") }
     func seekPrefix(_ prefix: String) -> Bool { seek { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix(prefix) } }
     func seekEnabled(_ id: String) -> Bool { seek { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id == id } }
     func seekLabel(_ label: String) -> Bool { seek { (h: Hit) -> Bool in h.type == .button && h.label == label } }
@@ -216,9 +286,43 @@ final class ScreenShotsTests: FeatureTourCase {
         return false
     }
 
-    // Opens the n-th company row of the Home list, whatever the company is called.
+    // Opens the n-th company row of the Home list, whatever the company is called. The row is first scrolled to the
+    // middle of the screen, clear of the floating Next day bar.
     func openCompanyRow(_ n: Int) -> Bool {
-        guard goTab("Home"), has("home-companies-box", wait: 6) else { return false }
+        clearPopups()
+        if !goTab("Home") { _ = tapBack(); _ = goTab("Home") }
+        // A day report can come up as Home opens.
+        if !has("home-companies-box", wait: 3) { clearPopups(); _ = goTab("Home") }
+        guard has("home-companies-box", wait: 6) else {
+            remark("company-home-\(n)", "no company list: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
+            return false
+        }
+        var tries = 0
+        while tries < 4 {
+            tries += 1
+            let rows: [Hit] = companyRows()
+            guard n < rows.count else {
+                remark("company-row-\(n)", "\(rows.count) rows: " + rows.map { (h: Hit) -> String in String(h.label.prefix(20)) + "@\(Int(h.frame.midY))" }.joined(separator: ", "))
+                return false
+            }
+            let off: CGFloat = rows[n].frame.midY - win().midY
+            if abs(off) > 200 && tries < 4 { dragPage(off > 0 ? -min(420, off) : min(420, -off)); continue }
+            touch(rows[n])
+            break
+        }
+        pause(1)
+        // A coach step can come up over the company page a moment after it opens: in the tutorial walk it is part of the
+        // picture, elsewhere it is skipped.
+        for _ in 0..<3 {
+            if !keepCoach { skipCoach() }
+            if has("company-tab-overview", wait: 3) || has("back-button") { return true }
+            if keepCoach && find({ (h: Hit) -> Bool in Self.coachIDs.contains(h.id) }) != nil { return true }
+        }
+        remark("company-open-\(n)", "after the tap: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
+        return false
+    }
+
+    private func companyRows() -> [Hit] {
         let all: [Hit] = hits()
         var box: CGRect = .null
         for h in all where h.id == "home-companies-box" { box = box.union(h.frame) }
@@ -227,10 +331,7 @@ final class ScreenShotsTests: FeatureTourCase {
         for h in all where h.type == .button && (h.id.isEmpty || h.id == "home-companies-box") {
             if area.contains(CGPoint(x: h.frame.midX, y: h.frame.midY)) { rows.append(h) }
         }
-        rows.sort { (a: Hit, b: Hit) -> Bool in a.frame.minY < b.frame.minY }
-        guard n < rows.count else { return false }
-        touch(rows[n])
-        return has("company-tab-overview", wait: 6) || has("back-button")
+        return rows.sorted { (a: Hit, b: Hit) -> Bool in a.frame.minY < b.frame.minY }
     }
 
     func when(_ on: Bool, off: String, _ why: String, _ body: () -> Bool) -> String? {
@@ -299,13 +400,28 @@ final class ScreenShotsTests: FeatureTourCase {
         act {
             if has("start-continue") { stopped = "a saved game is on this simulator and is not replaced, so the new-game walk is left out" }
         }
-        screen("setup-1-country") {
+        var avatar = false
+        screen("setup-0-avatar") {
             guard tapID("start-new") else { return "no start-new button" }
+            avatar = has("avatar-continue", wait: 8)
+            return ok(avatar, "no avatar step: a look was already saved on this simulator")
+        }
+        for part in ["hair", "outfit"] {
+            screen("setup-0-avatar-" + part) { when(avatar, off: "the avatar step did not open", "no avatar-part-\(part) segment") { tapID("avatar-part-" + part, wait: 2) } }
+        }
+        // The country rows sit under the avatar step, so they count only once it has closed.
+        screen("setup-1-country") {
+            if avatar {
+                guard tapEnabled("avatar-continue", wait: 3) else { return "Continue stayed disabled on the avatar step" }
+                var waits = 0
+                while waits < 10 && has("avatar-continue") { pause(0.5); waits += 1 }
+                if has("avatar-continue") { return "the avatar step did not close" }
+            }
             return ok(buttonUp(prefix: "country-", wait: 8), "the country step did not open")
         }
         screen("setup-2-trade") {
             guard tapPrefix("country-", wait: 2) else { return "no country row" }
-            return ok(buttonUp(prefix: "trade-", wait: 25), "no trade rows loaded")
+            return ok(buttonUp(prefix: "trade-", wait: 40), "no trade rows loaded")
         }
         screen("setup-3-trade-detail") {
             let picked: Bool = has("trade-cafe") ? tapID("trade-cafe") : tapPrefix("trade-", wait: 2)
@@ -332,24 +448,22 @@ final class ScreenShotsTests: FeatureTourCase {
             return ok(companyOpen, "the first company did not open from Home")
         }
         screen("tutorial-first-product") {
-            inCompany("no first-product picker on Sales") {
+            // A feature tour (with a Next button) over the company page is stepped through; the tutorial's own marks stay.
+            var n = 0
+            while n < 6 && has("coach-next", wait: n == 0 ? 1.5 : 0.5) { _ = tapID("coach-next", wait: 0.5); pause(0.5); n += 1 }
+            return inCompany("no first-product picker on Sales") {
                 tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && has("first-item-confirm", wait: 5)
             }
         }
-        screen("tutorial-supplier") {
+        screen("tutorial-price") {
             guard companyOpen else { return "the company page did not open" }
             let row: (Hit) -> Bool = { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix("first-item-") && h.id != "first-item-confirm" }
             guard tapWhere(wait: 2, row) else { return "no product row to pick" }
             guard seekEnabled("first-item-confirm") else { return "no enabled Start with this product button" }
-            return ok(has("item-supplier-keep", wait: 5) || has("item-supplier-done"), "no supplier question for the first product")
+            return ok(has("item-price-done", wait: 6), "the price sheet did not open after the first product")
         }
         act {
-            if !pressButton("item-supplier-keep", wait: 1) { _ = pressButton("item-supplier-done", wait: 1) }
-            pause(0.8)
-        }
-        screen("tutorial-price") { ok(has("item-keep-price", wait: 6) || has("item-price-done"), "the price sheet did not open") }
-        act {
-            if !pressButton("item-keep-price", wait: 1) { _ = pressButton("item-price-done", wait: 1) }
+            _ = pressButton("item-price-done", wait: 1)
             pause(0.8)
             clearPopups()
         }
@@ -366,12 +480,18 @@ final class ScreenShotsTests: FeatureTourCase {
             guard goTab("Home") else { return "no Home tab" }
             return ok(homeVisible(6), "Home did not show after the first day")
         }
-        screen("tutorial-phone") {
+        // The first visit to the Phone tab shows its coach tour over the grid: that overlay is the step shown here.
+        screen("tutorial-phone", settle: 1.5) {
+            clearPopups()
             guard goTab("Phone") else { return "no Phone tab" }
-            return ok(gridUp(6), "the Phone grid did not show")
+            let coach: Bool = find(wait: 6, { (h: Hit) -> Bool in Self.coachIDs.contains(h.id) || h.id.hasPrefix("phone-app-") }) != nil
+            if !coach { remark("tutorial-phone", "on screen: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", ")) }
+            return ok(coach, "neither the Phone grid nor its tour showed")
         }
         screen("tutorial-inbox") {
-            guard tapID("phone-app-Inbox") else { return "no Inbox tile on the Phone grid" }
+            skipCoach()
+            clearPopups()
+            guard openPhoneApp("Inbox") else { return "could not open the Inbox from the Phone grid (\(lastOpenWhy))" }
             pause(1)
             return ok(!gridUp(), "the Inbox did not open")
         }
@@ -392,16 +512,20 @@ final class ScreenShotsTests: FeatureTourCase {
         companyTab("fresh-company-manage", "manage")
         companyTab("fresh-company-sales", "sales")
         companyTab("fresh-company-stats", "stats")
-        screen("fresh-tab-ventures") { ok(openTab("Ventures"), "no Ventures tab") }
+        screen("fresh-tab-startups") { ok(openTab("Startups"), "no Startups tab") }
         act { clearPopups() }
         screen("fresh-tab-group") { ok(goTab("Group"), "no Group tab") }
-        screen("fresh-tab-custom") {
-            guard let t = customTab() else { return "no fourth tab" }
-            touch(t)
-            return nil
-        }
+        screen("fresh-tab-store") { ok(goTab("Store"), "no Store tab") }
         screen("fresh-phone-grid") {
             guard goTab("Phone") else { return "no Phone tab" }
+            var n = 0
+            while !gridUp(2) && n < 3 {
+                n += 1
+                skipCoach()
+                clearPopups()
+                if !tapBack() { _ = goTab("Home"); _ = goTab("Phone") }
+            }
+            if !gridUp(2) { remark("phone-grid", "on screen: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", ")) }
             return ok(gridUp(6), "the Phone grid did not show")
         }
     }
@@ -412,32 +536,41 @@ final class ScreenShotsTests: FeatureTourCase {
             guard goTab("Home") else { return "no Home tab" }
             return ok(homeVisible(6), "Home did not show")
         }
-        popup("home-goals") { ok(tapID("home-rank-ring", wait: 2), "no home-rank-ring on Home") }
+        page("home-goals") { ok(tapLabel("Rewards ready", wait: 2) || tapID("home-goal", wait: 1), "no goal strip on Home") }
         page("home-new-company") {
-            guard goTab("Home"), tapID("home-new-company", wait: 2) else { return "no Start a company button on Home in this game" }
+            toRoot()
+            _ = goTab("Home")
+            toRoot()
+            let home: Bool = tapMid("home-new-company", drags: 8) || tapID("home-new-company", wait: 1) || tapLabel("Start a company", wait: 1)
+            // The same page opens from the Group tab's add menu.
+            let viaGroup: Bool = !home && goGroup("Overview") && tapID("group-add", wait: 2) && tapText("New company", wait: 3)
+            if !home && !viaGroup {
+                remark("new-company", "on screen: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
+                return "no Start a company button on Home or in the Group add menu"
+            }
             return ok(has("back-button", wait: 4), "the new company page did not open")
         }
-        var ventures = false
-        screen("tab-ventures") {
-            guard openTab("Ventures") else { return "no Ventures tab" }
-            ventures = !popupUp(1.2)
+        var startups = false
+        screen("tab-startups") {
+            guard openTab("Startups") else { return "no Startups tab" }
+            startups = !popupUp(1.2)
             return nil
         }
         act { clearPopups() }
-        for part in ["Portfolio", "Bids", "Done"] {
-            screen("ventures-" + part.lowercased()) { when(ventures, off: "Ventures is locked in this game", "no \(part) part") { tapLabel(part, wait: 2) } }
+        for part in ["Browse", "Your shares"] {
+            screen("startups-" + part.lowercased().replacingOccurrences(of: " ", with: "-")) { when(startups, off: "Startups is locked in this game", "no \(part) part") { tapLabel(part, wait: 2) } }
         }
         screen("tab-group") { ok(goTab("Group"), "no Group tab") }
-        for part in ["Structure", "People", "Suppliers"] {
+        for part in ["Overview", "People", "Suppliers"] {
             screen("group-" + part.lowercased()) { ok(goGroup(part), "no group-home-tab-\(part)") }
         }
         var entity = false
         screen("group-company") {
-            guard goGroup("Structure"), tapPrefix("group-entity-", wait: 4) else { return "no company in the Group structure" }
+            guard goGroup("Overview"), tapPrefix("group-entity-", wait: 4) else { return "no company in the Group structure" }
             entity = has("group-back", wait: 4)
             return ok(entity, "the group company page did not open")
         }
-        for part in ["Management", "Boardroom", "Money"] {
+        for part in ["Overview", "Management", "Boardroom", "Money"] {
             screen("group-company-" + part.lowercased()) {
                 when(entity, off: "the group company page did not open", "no group-tab-\(part)") { tapInStrip("group-tab-" + part, stripPrefix: "group-tab-") }
             }
@@ -446,16 +579,7 @@ final class ScreenShotsTests: FeatureTourCase {
             guard goGroup("Overview") else { return "no Group overview" }
             return ok(tapID("group-add", wait: 2), "no group-add button")
         }
-        screen("tab-custom") {
-            guard let t = customTab() else { return "no fourth tab" }
-            touch(t)
-            return nil
-        }
-        popup("custom-tab-picker") {
-            guard let t = customTab() else { return "no fourth tab" }
-            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: t.frame.midX, dy: t.frame.midY)).press(forDuration: 1.2)
-            return ok(has("custom-picker", wait: 3) || popupUp(1), "the picker did not open")
-        }
+        screen("tab-store") { ok(goTab("Store"), "no Store tab") }
         screen("tab-phone") {
             guard goTab("Phone") else { return "no Phone tab" }
             return ok(gridUp(6), "the Phone grid did not show")
@@ -476,7 +600,7 @@ final class ScreenShotsTests: FeatureTourCase {
         page("company-worker") { inCompany("no worker row in the roster") { seekPrefix("team-worker-") } }
         companyTab("company-manage", "manage")
         lower("company-manage-lower", on: companyOpen, why: "the company page did not open")
-        popup("company-upkeep") { inCompany("no manage-upkeep row") { seekID("manage-upkeep") } }
+        popup("company-stock") { inCompany("no manage-stock row") { seekID("manage-stock") } }
         page("company-suppliers") { inCompany("no manage-suppliers row") { seekID("manage-suppliers") && has("back-button", wait: 4) } }
         page("company-equipment") { inCompany("no manage-equipment row for this trade") { seekID("manage-equipment") && has("back-button", wait: 4) } }
         page("company-licences") { inCompany("no manage-licences row for this trade") { seekID("manage-licences") && has("back-button", wait: 4) } }
@@ -487,17 +611,23 @@ final class ScreenShotsTests: FeatureTourCase {
         companyTab("company-stats", "stats")
         lower("company-stats-lower", on: companyOpen, why: "the company page did not open")
         screen("company-stats-customers") { inCompany("no stats-part-customers segment") { seekID("stats-part-customers") } }
+        popup("company-invite") {
+            inCompany("no jv-invite button on the overview of this company") {
+                tapInStrip("company-tab-overview", stripPrefix: "company-tab-") && seekID("jv-invite")
+            }
+        }
         var look = false
-        screen("company-customise-card") {
+        screen("company-customise") {
             guard companyOpen else { return "the company page did not open" }
-            look = tapID("company-customise") && has("company-look-card", wait: 4)
+            look = seekID("company-customise") && buttonUp(prefix: "company-look-", wait: 4)
             return ok(look, "no company-customise button, or its page did not open")
         }
-        for part in ["backdrop", "colours", "badge", "logo", "plate"] {
+        for part in ["name", "logo", "banner"] {
             screen("company-customise-" + part) {
                 when(look, off: "the company customise page did not open", "no company-look-\(part) segment") { tapInStrip("company-look-" + part, stripPrefix: "company-look-") }
             }
         }
+        act { if look { _ = tapBack() } }
         screen("second-company-overview") {
             companyOpen = openCompanyRow(1)
             return ok(companyOpen, "no second company row on Home")

@@ -19,8 +19,8 @@ struct FranchisesView: View {
                     } else {
                         overview(e, brands, trades)
                     }
-                    ForEach(trades, id: \.self) { t in tradeShelf(e, brands, trade: t) }
                     PlayerFranchiseShelf()
+                    ForEach(trades, id: \.self) { t in tradeShelf(e, brands, trade: t) }
                 }
                 .environment(\.insideCard, true)
                 .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.page)
@@ -28,7 +28,7 @@ struct FranchisesView: View {
             }
             .scrollIndicators(.hidden).noSidewaysDrag()
             .ledgerBackground()
-            .appScreen(title: "Franchises", subtitle: "Brands that take franchisees", tab: .group)
+            .appScreen(title: "Apply to franchises", subtitle: "Open offers from brands and players", tab: .group)
         }
     }
 
@@ -241,7 +241,7 @@ struct BrandMeetingView: View {
 
     @ViewBuilder private func termSteppers(_ b: FranchiseBrands.Brand, _ bd: Trade?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            stepper("Entry fee", feeSteps, current: ask.fee, label: { v in v < 0 ? "Pay \(Int(-v * 100))% more" : v > 0 ? "\(Int(v * 100))% off" : "Standard" }) { ask.fee = $0 }
+            stepper("Entry fee", feeSteps, current: ask.fee, label: { v in v < 0 ? "Pay \(Int(saturating: -v * 100))% more" : v > 0 ? "\(Int(saturating: v * 100))% off" : "Standard" }) { ask.fee = $0 }
             CardLine()
             stepper("Royalty", royaltySteps, current: ask.royalty, label: { v in Currency.percent(max(0, b.royalty - v), decimals: 1) + (v == 0 ? " (standard)" : "") }) { ask.royalty = $0 }
             CardLine()

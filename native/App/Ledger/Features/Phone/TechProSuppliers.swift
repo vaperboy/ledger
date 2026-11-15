@@ -150,19 +150,20 @@ struct TechProSuppliers: View {
     private func rowsFor(_ e: GameEngine, _ need: EquipmentMarket.Need, _ cur: Currency) -> [Row] {
         var out: [Row] = []
         let glyph: String = TechCategory.of(need).glyph
+        let tradeType: String = e.state.company(companyID)?.type ?? ""
         if need.isVehicle {
             for o in e.vehicleOffers(companyID: companyID, equipmentID: equipmentID) {
                 let p: Double = e.vehiclePrice(modelID: o.modelID, factor: o.priceFactor)
                 let sale: StoreDeals.Deal = e.vehicleDeal(modelID: o.modelID, factor: o.priceFactor)
                 out.append(Row(key: "v" + o.id, title: o.name, photo: TechPhotos.vehicle(model: o.modelID), glyph: Glyph.vehicle, price: p, from: "from " + cur.tidyShort(p),
                                deal: sale.isOn ? sale.percentOff : 0, sub: stars(o.rating, o.reviews) + " \u{00B7} reliability " + reliabilityWord(o.reliability), rating: o.rating, reviews: o.reviews, breakdown: o.reliability,
-                               item: ArtLibrary.itemKey(group: "vehicle", familyKey: o.modelID, seed: equipmentID + "#" + String(o.index)) ?? ""))
+                               item: ArtLibrary.vehicleCell(o.art)))
             }
         } else if need.subscription {
             for o in e.equipmentOffers(companyID: companyID, equipmentID: equipmentID) where o.cls == 1 {
                 let fees: [Double] = e.subscriptionPlans(companyID: companyID, equipmentID: equipmentID, offer: o).map { (p: EquipmentMarket.Plan) -> Double in p.monthlyFee }
                 let low: Double = fees.min() ?? 0
-                out.append(Row(key: "n\(o.index)", title: o.name, photo: "", glyph: glyph, price: low, from: "from " + cur.tidyShort(low) + "/mo", deal: 0,
+                out.append(Row(key: "n\(o.index)", title: o.name, photo: ArtAsset.equipment(equipmentID, trade: tradeType), glyph: glyph, price: low, from: "from " + cur.tidyShort(low) + "/mo", deal: 0,
                                sub: stars(o.rating, o.reviews), rating: o.rating, reviews: o.reviews, breakdown: o.reliability,
                                item: cell(need, equipmentID + "#" + String(o.index))))
             }
@@ -170,7 +171,7 @@ struct TechProSuppliers: View {
             for o in e.equipmentOffers(companyID: companyID, equipmentID: equipmentID) {
                 let p: Double = e.equipmentPrice(companyID: companyID, equipmentID: equipmentID, factor: o.priceFactor, vendorID: o.vendorID)
                 let sale: StoreDeals.Deal = e.equipmentDeal(equipmentID: equipmentID, vendorID: o.vendorID)
-                out.append(Row(key: "n\(o.index)", title: o.name, photo: "", glyph: glyph, price: p, from: "from " + cur.tidyShort(p), deal: sale.isOn ? sale.percentOff : 0,
+                out.append(Row(key: "n\(o.index)", title: o.name, photo: ArtAsset.equipment(equipmentID, trade: tradeType), glyph: glyph, price: p, from: "from " + cur.tidyShort(p), deal: sale.isOn ? sale.percentOff : 0,
                                sub: o.className + " \u{00B7} " + stars(o.rating, o.reviews), rating: o.rating, reviews: o.reviews, breakdown: o.reliability,
                                item: cell(need, equipmentID + "#" + String(o.index))))
             }
@@ -183,14 +184,14 @@ struct TechProSuppliers: View {
             let own: [SoftwareProducts.Offer] = e.ownSoftwareOffers(buyerID: companyID, equipmentName: need.name)
             if !own.isEmpty {
                 let low: Double = own.map { (o: SoftwareProducts.Offer) -> Double in o.cost }.min() ?? 0
-                out.append(Row(key: "own", title: "Your own companies", photo: "", glyph: glyph, price: low, from: low == 0 ? "free" : "from " + cur.tidyShort(low), deal: 0,
+                out.append(Row(key: "own", title: "Your own companies", photo: ArtAsset.equipment(equipmentID, trade: tradeType), glyph: glyph, price: low, from: low == 0 ? "free" : "from " + cur.tidyShort(low), deal: 0,
                                sub: own.count == 1 ? "1 product" : "\(own.count) products", rating: 5, item: cell(need, equipmentID)))
             }
         }
         let mine: [OwnListing] = e.ownCompanyListings(forBuyer: companyID).filter { (l: OwnListing) -> Bool in l.equipmentID == equipmentID }
         if !mine.isEmpty {
             let low: Double = mine.map { (l: OwnListing) -> Double in l.price }.min() ?? 0
-            out.append(Row(key: "co", title: "Your companies", photo: "", glyph: glyph, price: low, from: "from " + cur.tidyShort(low), deal: 0,
+            out.append(Row(key: "co", title: "Your companies", photo: ArtAsset.equipment(equipmentID, trade: tradeType), glyph: glyph, price: low, from: "from " + cur.tidyShort(low), deal: 0,
                            sub: mine.count == 1 ? "1 item, profit stays in the group" : "\(mine.count) items, profit stays in the group", rating: 5, item: cell(need, equipmentID)))
         }
         return out

@@ -62,8 +62,11 @@ enum ListingFormat {
     }
 
     static func photoKey(_ family: String, _ seed: String) -> String {
-        ArtLibrary.itemKey(group: "", familyKey: family, seed: seed) ?? ""
+        ArtAsset.cellFallback(family, group: "", seed: seed)
     }
+
+    /// The family's own picture; the sheet cell from `photoKey` only appears when this one is missing.
+    static func photo(_ family: String) -> String { ArtAsset.equipment(family) }
 }
 
 @MainActor
@@ -71,14 +74,17 @@ final class PlayerMarketModel: ObservableObject {
     @Published var listings: [PlayerListing] = []
     @Published var state: MarketState = .empty
     @Published var loaded = false
+    @Published var loadFailed = false
     @Published var busy = false
 
     var openDeals: Int { state.incoming.filter { (d: MarketDeal) -> Bool in d.isOpen }.count + state.outgoing.filter { (d: MarketDeal) -> Bool in d.status == "discussing" }.count }
 
     func refresh(_ online: OnlineSession) async {
         guard online.isSignedIn else { listings = []; state = .empty; loaded = true; return }
-        if let l = try? await online.service.marketBrowse(kind: nil) { listings = l }
-        if let m = try? await online.service.marketMine() { state = m }
+        var failed = false
+        do { listings = try await online.service.marketBrowse(kind: nil) } catch { failed = true }
+        do { state = try await online.service.marketMine() } catch { failed = true }
+        loadFailed = failed
         loaded = true
     }
 
@@ -99,7 +105,7 @@ final class PlayerMarketModel: ObservableObject {
             if let why = r?.reason { _ = try? await online.service.marketWithdraw(dealID: d.id); await refresh(online); return why }
             await finish(store, online)
             return nil
-        } catch { return error.localizedDescription }
+        } catch { return OnlineWords.friendly(error) }
     }
 
     func offer(_ l: PlayerListing, price: Double, store: GameStore, online: OnlineSession) async -> String? {
@@ -114,7 +120,7 @@ final class PlayerMarketModel: ObservableObject {
             if let why = r?.reason { _ = try? await online.service.marketWithdraw(dealID: d.id); await refresh(online); return why }
             await finish(store, online)
             return nil
-        } catch { return error.localizedDescription }
+        } catch { return OnlineWords.friendly(error) }
     }
 
     func withdraw(_ d: MarketDeal, store: GameStore, online: OnlineSession) async -> String? {
@@ -124,7 +130,7 @@ final class PlayerMarketModel: ObservableObject {
             _ = try await online.service.marketWithdraw(dealID: d.id)
             await finish(store, online)
             return nil
-        } catch { return error.localizedDescription }
+        } catch { return OnlineWords.friendly(error) }
     }
 
     func answer(_ d: MarketDeal, accept: Bool, store: GameStore, online: OnlineSession) async -> String? {
@@ -138,7 +144,7 @@ final class PlayerMarketModel: ObservableObject {
             _ = try await online.service.marketAnswer(dealID: d.id, accept: accept)
             await finish(store, online)
             return nil
-        } catch { return error.localizedDescription }
+        } catch { return OnlineWords.friendly(error) }
     }
 
     func respond(_ d: MarketDeal, reply: MarketReply, price: Double?, store: GameStore, online: OnlineSession) async -> String? {
@@ -148,7 +154,7 @@ final class PlayerMarketModel: ObservableObject {
             _ = try await online.service.marketRespond(dealID: d.id, reply: reply, price: price)
             await finish(store, online)
             return nil
-        } catch { return error.localizedDescription }
+        } catch { return OnlineWords.friendly(error) }
     }
 
     func list(itemID: String, price: Double, store: GameStore, online: OnlineSession) async -> String? {
@@ -162,7 +168,7 @@ final class PlayerMarketModel: ObservableObject {
             store.act { (g: inout GameEngine) in g.lockInventory(itemID: itemID, listingID: l.id) }
             await refresh(online)
             return nil
-        } catch { return error.localizedDescription }
+        } catch { return OnlineWords.friendly(error) }
     }
 
     func cancel(_ l: PlayerListing, store: GameStore, online: OnlineSession) async -> String? {
@@ -173,7 +179,7 @@ final class PlayerMarketModel: ObservableObject {
             store.act { (g: inout GameEngine) in g.unlockInventory(itemID: l.itemID) }
             await refresh(online)
             return nil
-        } catch { return error.localizedDescription }
+        } catch { return OnlineWords.friendly(error) }
     }
 }
 
@@ -198,7 +204,7 @@ struct MarketPriceField: View {
         }
         .padding(.vertical, Theme.Space.s)
         .overlay(alignment: .bottom) { Rectangle().fill(P.hairline).frame(height: 0.5) }
-        .onAppear { if value > 0, text.isEmpty { text = String(Int(value.rounded())) } }
+        .onAppear { if value > 0, text.isEmpty { text = String(Int(saturating: value.rounded())) } }
     }
 }
 
@@ -226,7 +232,7 @@ struct PlayerListingTile: View {
     var listing: PlayerListing
 
     var body: some View {
-        MarketCard(photoKey: ListingFormat.photoKey(listing.family, listing.itemID), badge: ListingFormat.condition(of: listing), title: listing.title,
+        MarketCard(photoKey: ListingFormat.photoKey(listing.family, listing.itemID), photo: ListingFormat.photo(listing.family), badge: ListingFormat.condition(of: listing), title: listing.title,
                    detail: ListingFormat.detail(listing), price: ListingFormat.money(listing.price, listing.currency), seller: listing.sellerName,
                    avatar: PlayerAvatar(initials: ArtLibrary.initials(listing.sellerName), colour: listing.avatarColour ?? AvatarCatalog.colour(for: listing.sellerName),
                                         icon: listing.avatarIcon, size: 30),
@@ -266,7 +272,7 @@ struct PlayerListingPage: View {
         let country: String = (l.sellerCountry ?? "").isEmpty ? "" : OnlineCountry.name(l.sellerCountry ?? "")
         return ShopPage(spacing: Theme.Space.m) {
             ListingHero(height: 260, location: country, counter: "1/1", shareText: "\(l.title), \(priceText)") {
-                ShopPhoto(name: "", glyph: Glyph.marketplace, height: 260, cornerRadius: 0, item: ListingFormat.photoKey(l.family, l.itemID))
+                ShopPhoto(name: ListingFormat.photo(l.family), glyph: Glyph.marketplace, height: 260, cornerRadius: 0, item: ListingFormat.photoKey(l.family, l.itemID))
             } badge: {
                 ListingPill(text: ListingFormat.condition(cond))
             }
@@ -285,7 +291,7 @@ struct PlayerListingPage: View {
             }
             ShopSection(title: "Details") { ShopFacts(facts: facts) }
             ShopSection(title: "Seller") {
-                ListingPanel {
+                sellerLink(l) {
                     HStack(spacing: Theme.Space.m) {
                         PlayerAvatar(initials: ArtLibrary.initials(l.sellerName), colour: l.avatarColour ?? AvatarCatalog.colour(for: l.sellerName), icon: l.avatarIcon, size: 40)
                             .overlay(alignment: .bottomTrailing) {
@@ -298,6 +304,7 @@ struct PlayerListingPage: View {
                         }
                         Spacer(minLength: 0)
                         if let lv = l.sellerLevel { Text("Level \(lv)").textStyle(.caption) }
+                        if !l.mine { LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.inkFaint) }
                     }
                 }
             }
@@ -307,6 +314,17 @@ struct PlayerListingPage: View {
         .accessibilityIdentifier("mk-player-listing")
         .safeAreaInset(edge: .bottom, spacing: 0) { ShopBottomAction { actions(l) }.environment(\.outsidePalette, P) }
         .centerSheet(isPresented: $offering, title: "Your offer", category: .medium, tone: .info) { offerSheet(l) }
+    }
+
+    /// The seller panel opens the seller's player card; your own listing has nothing to open.
+    @ViewBuilder private func sellerLink<C: View>(_ l: PlayerListing, @ViewBuilder content: @escaping () -> C) -> some View {
+        if l.mine {
+            ListingPanel { content() }
+        } else {
+            NavigationLink { PlayerProfileView(playerID: l.sellerID, knownName: l.sellerName) } label: { ListingPanel { content() } }
+                .buttonStyle(PressableStyle())
+                .accessibilityIdentifier("mk-seller-card")
+        }
     }
 
     private func dealNote(_ d: MarketDeal) -> some View {
@@ -512,7 +530,7 @@ struct MarketSellView: View {
             ForEach(items) { (i: InventoryItem) in
                 Button { Haptics.tap(); onOpenItem(i.id) } label: {
                     HStack(spacing: Theme.Space.s) {
-                        ShopPhoto(name: "", glyph: Glyph.marketplace, height: 64, cornerRadius: Theme.Radius.small, item: ListingFormat.photoKey(i.family, i.id)).frame(width: 84)
+                        ShopPhoto(name: ListingFormat.photo(i.family), glyph: Glyph.marketplace, height: 64, cornerRadius: Theme.Radius.small, item: ListingFormat.photoKey(i.family, i.id)).frame(width: 84)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(i.title).textStyle(.body, weight: .semibold).lineLimit(2).multilineTextAlignment(.leading)
                             Text(statusText(i)).textStyle(.caption, tint: P.inkFaint)
@@ -594,7 +612,7 @@ struct InventoryItemPage: View {
         if let e = store.engine, let i = e.inventoryItem(itemID) {
             ShopPage {
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    ShopPhoto(name: "", glyph: Glyph.marketplace, height: 280, item: ListingFormat.photoKey(i.family, i.id)).padding(.bottom, Theme.Space.m)
+                    ShopPhoto(name: ListingFormat.photo(i.family), glyph: Glyph.marketplace, height: 280, item: ListingFormat.photoKey(i.family, i.id)).padding(.bottom, Theme.Space.m)
                     Text(store.short(i.value)).textStyle(.display)
                     Text(i.title).textStyle(.title).accessibilityAddTraits(.isHeader).fixedSize(horizontal: false, vertical: true)
                 }

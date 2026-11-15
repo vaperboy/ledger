@@ -8,15 +8,22 @@ extension ScreenShotsTests {
         lower("app-bank-lower", on: appOpen, why: "the Bank did not open")
         appPart("app-bank-statements", "bank-tab-Statements", strip: "bank-tab-")
         phoneApp("Stats", "app-stats")
-        page("app-stats-reports") { inApp("no stats-reports row") { seekID("stats-reports") } }
-        page("app-stats-money") { inApp("no stats-money row") { seekID("stats-money") } }
-        page("app-stats-annual") { inApp("no stats-annual row: no finished year in this game") { seekID("stats-annual") } }
+        page("app-stats-reports") { inApp("no stats-reports row") { tapMid("stats-reports") || seekText("Reports") } }
+        page("app-stats-money") { inApp("no stats-money row") { tapMid("stats-money") || seekText("Where the money went") } }
+        page("app-stats-annual") { inApp("no stats-annual row: no finished year in this game") { tapMid("stats-annual", drags: 6) } }
         phoneApp("Insurance", "app-insurance")
         phoneApp("Market", "app-market")
-        for part in ["Companies", "Invest", "Exchange"] {
+        for part in ["Invest", "Exchange"] {
             appPart("app-market-" + part.lowercased(), "market-tab-" + part, strip: "market-tab-")
         }
         phoneApp("Luxury", "app-luxury")
+        // Luxury opens behind an application; the showcase player is rich enough to be let in at once.
+        screen("app-luxury-showroom", settle: 1.5) {
+            inApp("no luxury-apply button and no showroom") {
+                if buttonUp(prefix: "luxury-tab-", wait: 1) { return true }
+                return tapID("luxury-apply", wait: 3) && buttonUp(prefix: "luxury-tab-", wait: 4)
+            }
+        }
         appPart("app-luxury-vault", "luxury-tab-vault", strip: "luxury-tab-")
     }
 
@@ -29,15 +36,17 @@ extension ScreenShotsTests {
         phoneApp("Reviews", "app-reviews")
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {
-            inApp("only one board kind") {
-                let kinds: [String] = ids(prefix: "board-kind-", wait: 2)
-                guard kinds.count > 1 else { return false }
-                return tapInStrip(kinds[1], stripPrefix: "board-kind-")
+            inApp("no board-kind-tradingResult segment") {
+                tapWhere(wait: 3) { (h: Hit) -> Bool in h.id == "board-kind-tradingResult" } || tapText("Trading result", wait: 1)
             }
         }
         phoneApp("World", "app-world")
         for part in ["Countries", "People"] {
-            appPart("app-world-" + part.lowercased(), "world-tab-" + part, strip: "world-tab-")
+            screen("app-world-" + part.lowercased()) {
+                inApp("no world-tab-\(part) button") {
+                    tapWhere(wait: 3) { (h: Hit) -> Bool in h.id == "world-tab-" + part } || tapLabel(part, wait: 1)
+                }
+            }
         }
     }
 
@@ -72,22 +81,44 @@ extension ScreenShotsTests {
     func testG_StoreSeasonAndLootBox() {
         letter = "G"
         act { playOneDay() }
-        phoneApp("Store", "app-store")
-        lower("app-store-lower", on: appOpen, why: "the Store did not open")
-        screen("store-plans") { inApp("the plans sheet did not open") { tapID("store-plans") && popupUp(3) } }
-        screen("store-plans-lower") {
-            guard popupUp() else { return "the plans sheet is not open" }
-            dragPage(-420)
-            return nil
+        screen("store-1-top") {
+            appOpen = goTab("Store")
+            return ok(appOpen, "no Store tab")
         }
-        act { clearPopups() }
+        scrolled("store", on: appOpen, why: "the Store did not open", pages: 8)
+        popup("store-redeem-code") {
+            guard storeTop() else { return "no Store tab" }
+            return ok(seekID("store-redeem", drags: 14), "no gift code row")
+        }
+        popup("store-odds") {
+            guard storeTop() else { return "no Store tab" }
+            return ok(tapMid("box-info"), "no odds button")
+        }
+        popup("store-buy-confirm") {
+            guard storeTop() else { return "no Store tab" }
+            return ok(seek(drags: 14) { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id.hasPrefix("shelf-") }, "no shelf item left to buy")
+        }
+        popup("store-plan-options") {
+            guard storeTop() else { return "no Store tab" }
+            return ok(tapMid("plan-plus"), "no Plus plan tile")
+        }
+        page("store-save-slots") {
+            guard storeTop() else { return "no Store tab" }
+            return ok(seekID("store-shelf", drags: 14), "no save slots link")
+        }
         var season = false
-        screen("app-season") {
-            season = openApp("Season") == nil
-            if !season && openApp("Store") == nil && tapID("store-open-pass") { season = !has("store-open-pass", wait: 1) }
-            return ok(season, "no Season tile on the Phone grid and no Open pass button in the Store")
+        screen("app-goals") {
+            _ = openApp("Goals")
+            return ok(has("goals-app", wait: 2), "no Goals tile on the Phone grid")
         }
-        for part in ["Missions", "Collection"] {
+        for tab in ["Weekly", "Season", "Long-term"] {
+            screen("goals-" + tab.lowercased()) { when(has("goals-app", wait: 1), off: "Goals did not open", "no \(tab) tab") { seekLabelPrefix(tab) } }
+        }
+        screen("app-season") {
+            season = has("goals-app", wait: 1) && (tapID("goals-pass", wait: 1) || tapLabel("Battle pass", wait: 2))
+            return ok(season, "no battle pass strip on the Goals screen")
+        }
+        for part in ["Collection"] {
             screen("season-" + part.lowercased()) { when(season, off: "the Season pass did not open", "no \(part) tab") { seekLabel(part) } }
         }
         screen("season-claimed", settle: 2) {
@@ -98,8 +129,8 @@ extension ScreenShotsTests {
         act { clearPopups() }
         var box = false
         screen("loot-box") {
-            guard openApp("Store") == nil else { return "the Store did not open" }
-            guard seekText("Open it") || seekPrefix("store-box-") else { return "no box in stock and no paid boxes offered here" }
+            guard storeTop() else { return "the Store did not open" }
+            guard seek(drags: 14, { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix("store-box-") }) else { return "no box in stock and no paid boxes offered here" }
             box = has("box-open", wait: 4)
             return ok(box, "the box page did not open")
         }
@@ -130,28 +161,39 @@ extension ScreenShotsTests {
         screen("loot-box-opened", settle: 6) { ok(outcome == "opened", "no box was opened") }
         screen("loot-box-not-enough-gold") { ok(outcome == "short", "not shown: gold was enough, or no box could be tried") }
         act { clearPopups(4) }
-        page("store-collection") {
-            guard openApp("Store") == nil else { return "the Store did not open" }
-            return ok(seekText("Artifacts and cards"), "no Artifacts and cards row")
-        }
-        page("store-cosmetics") {
-            guard openApp("Store") == nil else { return "the Store did not open" }
-            return ok(seekText("Cosmetics and bundles"), "no Cosmetics and bundles row")
+        page("profile-collection") {
+            guard openApp("Profile") == nil else { return "the Profile app did not open" }
+            return ok(seekID("profile-collection", drags: 14), "no collection link")
         }
     }
 
     func testH_PlayerCustomise() {
         letter = "H"
         var custom = false
-        screen("customise-icon") {
+        screen("customise-card") {
             guard openApp("Profile") == nil else { return "the Profile app did not open" }
-            custom = seekID("profile-customise") && has("customise-part-icon", wait: 4)
+            custom = seekID("profile-customise") && buttonUp(prefix: "customise-part-", wait: 4)
             return ok(custom, "no profile-customise button, or its page did not open")
         }
-        for part in ["card", "plate", "backdrop", "theme", "flair", "colour", "badge", "showcase"] {
+        var character = false
+        screen("customise-character") {
+            guard custom else { return "the customise page did not open" }
+            character = tapInStrip("customise-part-character", stripPrefix: "customise-part-") && buttonUp(prefix: "customise-look-", wait: 3)
+            return ok(character, "no customise-part-character tile, or it has no look tabs")
+        }
+        for look in ["hair", "outfit"] {
+            screen("customise-character-" + look) {
+                when(character, off: "the character part did not open", "no customise-look-\(look) segment") { tapInStrip("customise-look-" + look, stripPrefix: "customise-look-") }
+            }
+        }
+        for part in ["backdrop", "flair"] {
             screen("customise-" + part) {
                 when(custom, off: "the customise page did not open", "no customise-part-\(part) chip") { tapInStrip("customise-part-" + part, stripPrefix: "customise-part-") }
             }
+        }
+        page("profile-friends") {
+            guard openApp("Profile") == nil else { return "the Profile app did not open" }
+            return ok(seekID("profile-add-friend"), "no profile-add-friend link")
         }
     }
 }
