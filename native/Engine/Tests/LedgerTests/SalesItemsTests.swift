@@ -160,12 +160,11 @@ final class SalesItemsTests: XCTestCase {
         let listing = try XCTUnwrap(e.ownCompanyListings(forBuyer: buyer).first)
         let ratio = IntercompanySupply.varRatio(e.state.company(seller)!, data: e.data)
         let before = e.state.company(buyer)!.value("eq")[listing.equipmentID]["bv"].double
-        let cash = e.state.company(buyer)!.cash
         XCTAssertEqual(e.buyFromOwnCompany(buyer: buyer, seller: seller, itemID: item.id, quantity: 1), .applied)
-        let paid = cash - e.state.company(buyer)!.cash
         let booked = e.state.company(buyer)!.value("eq")[listing.equipmentID]["bv"].double - before
         XCTAssertEqual(booked, listing.price.rounded() * ratio, accuracy: 1, "the group's value does not include the seller's margin")
-        XCTAssertLessThan(booked, paid)
+        // Compared with the sale price, not cash out: the buyer's cash also moves with VAT.
+        XCTAssertLessThan(booked, listing.price.rounded())
     }
 
     func testPriceCeilingIsRealistic() throws {
