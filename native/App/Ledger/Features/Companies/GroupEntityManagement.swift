@@ -20,9 +20,7 @@ struct GroupEntityManagement: View {
         VStack(alignment: .leading, spacing: Theme.Space.xl) {
             if members.count > 1 { picker(members, selected: co?.id ?? chosen) }
             if let co {
-                chainOfCommand(co)
                 people(co)
-                CompanyTargetsCard(engine: engine, company: co)
             } else {
                 Text("This company no longer exists.").textStyle(.body, tint: Theme.inkFaint)
             }
@@ -64,65 +62,14 @@ struct GroupEntityManagement: View {
         return "Complaints go to \(who(line.complaints)). Hiring is approved by \(who(line.rehire))."
     }
 
-    private func rungs(_ co: Company) -> [GroupManagement.Rung] {
-        guard let line = engine.groupManagement().lines.first(where: { (l: GroupManagement.Line) -> Bool in l.id == co.id }) else { return [] }
-        var out: [GroupManagement.Rung] = Array(line.above.reversed())
-        if let r = line.runner { out.append(r) }
-        return out
-    }
-
-    private func commandRow(name: String, title: String, authority: String?, personID: Int?) -> some View {
-        let person: Person? = personID.flatMap { (id: Int) -> Person? in engine.state.people[id] }
-        return HStack(spacing: Theme.Space.m) {
-            if personID == nil && title == "Owner" {
-                PlayerAvatar(name: name, isYou: true, size: 36)
-            } else {
-                StructureAvatar(name: name, role: person?.role, face: person?.faceKey, size: 36)
-            }
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(name).textStyle(.headline).lineLimit(1)
-                Text(title).textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
-            }
-            Spacer(minLength: Theme.Space.s)
-            if let authority { AcctPill(text: authority, tone: .neutral) }
-        }
-        .padding(.vertical, Theme.Space.s).padding(.horizontal, Theme.Space.s)
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private func chainOfCommand(_ co: Company) -> some View {
-        let list: [GroupManagement.Rung] = rungs(co)
-        let line: DelegationLine? = engine.delegationLines().first { (d: DelegationLine) -> Bool in d.id == co.id }
+    @ViewBuilder private func people(_ co: Company) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("WHO RUNS IT").capsLabel()
-            Card(padding: Theme.Space.xs, radius: Theme.Radius.hero) {
-                VStack(spacing: 0) {
-                    commandRow(name: engine.state.player.name, title: "Owner", authority: nil, personID: nil)
-                    ForEach(list) { (r: GroupManagement.Rung) in
-                        Hairline()
-                        commandRow(name: r.name, title: r.title, authority: r.authorityText, personID: r.personID)
-                    }
-                    if list.isEmpty {
-                        Hairline()
-                        Text("Nobody manages \(co.name): you run it yourself.").textStyle(.caption, tint: Theme.inkFaint)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(Theme.Space.s)
-                    }
-                }
-            }
-            if let line {
+            Text("PEOPLE").capsLabel()
+            if let line = engine.delegationLines().first(where: { (d: DelegationLine) -> Bool in d.id == co.id }) {
                 Text(delegationSentence(line, co))
                     .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("management-delegation")
             }
-            approvalNote(co)
-        }
-        .accessibilityIdentifier("management-chain-of-command")
-    }
-
-    @ViewBuilder private func people(_ co: Company) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("PEOPLE").capsLabel()
             CompanyManagement(engine: engine, company: co, showAll: true)
             CompanyTeamRoster(engine: engine, company: co)
             hireRow(co)
@@ -135,13 +82,6 @@ struct GroupEntityManagement: View {
         return LedgerRow(leading: .glyph(Glyph.hire), title: "Hire", subtitle: "Pick a role, see applicants, make an offer",
                          value: n == 0 ? "" : "\(n) waiting", identifier: "group-hire") {
             store.openHire(companyID: co.id)
-        }
-    }
-
-    @ViewBuilder private func approvalNote(_ co: Company) -> some View {
-        if let above = engine.appointmentAuthority(companyID: co.id, role: "assistant manager").needsConfirmationFrom {
-            Text(above == .ceo ? "Assistant manager: needs confirmation from the CEO" : "Assistant manager: needs your confirmation")
-                .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
         }
     }
 

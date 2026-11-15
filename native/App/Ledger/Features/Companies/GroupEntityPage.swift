@@ -29,13 +29,8 @@ struct GroupEntityPage: View {
     }
 
     @ViewBuilder private func screen(_ e: GameEngine, _ s: GroupSection) -> some View {
-        if s == .overview {
-            FixedScreen(spacing: Theme.Space.l, top: Theme.Space.l, minScale: 0.7) { content(e, s) }
-                .environment(\.insideCard, true)
-        } else {
-            ScrollScreen(spacing: Theme.Space.xl, top: Theme.Space.l) { content(e, s) }
-                .environment(\.insideCard, true)
-        }
+        ScrollScreen(spacing: Theme.Space.xl, top: Theme.Space.l) { content(e, s) }
+            .environment(\.insideCard, true)
     }
 
     private func visibleSections(_ e: GameEngine) -> [GroupSection] { GroupSection.allCases }
@@ -94,13 +89,11 @@ struct GroupEntityPage: View {
     @ViewBuilder private func content(_ e: GameEngine, _ s: GroupSection) -> some View {
         switch s {
         case .overview:
-            VStack(alignment: .leading, spacing: Theme.Space.l) {
+            VStack(alignment: .leading, spacing: Theme.Space.xl) {
                 GroupEntityOverview(engine: e, entity: entity)
-                Text("Group view: ownership, people, board and money. Day-to-day running is in the company itself.")
-                    .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                GroupEntityManagement(engine: e, entity: entity)
                 GroupEntityActions(entity: entity)
             }
-        case .management: GroupEntityManagement(engine: e, entity: entity)
         case .board: GroupBoardroom(engine: e, entity: entity)
         case .money:
             VStack(alignment: .leading, spacing: Theme.Space.xl) {
@@ -175,16 +168,9 @@ struct GroupEntityOverview: View {
         out.append(Stat(label: "Brand", value: BrandWords.label(score: brand)))
         if entity.isChain {
             out.append(Stat(label: "Stores in the chain", value: "\(cos.count)"))
-            out.append(Stat(label: "Chain CEO", value: chainCEO()))
             out.append(Stat(label: "Franchise brands", value: franchisors == 0 ? "None" : "\(franchisors)"))
         }
         return out
-    }
-
-    private func chainCEO() -> String {
-        guard let key = engine.boardKey(companyID: entity.companyID) else { return "None" }
-        let v = engine.boardVoters(key: key).first(where: { (x: ManagerModel.Voter) -> Bool in x.type == "ceo" })
-        return v?.name ?? "None"
     }
 }
 

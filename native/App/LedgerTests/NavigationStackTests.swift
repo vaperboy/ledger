@@ -46,9 +46,9 @@ final class NavigationStackTests: XCTestCase {
         let store = GameStore()
         store.tab = .company
         store.push(.companyAt(2, .staff))
-        store.push(.entity("co2", .management))
+        store.push(.entity("co2", .overview))
         XCTAssertEqual(store.tab, .company)
-        XCTAssertEqual(store.path(for: .company), [.companyAt(2, .staff), .entity("co2", .management)])
+        XCTAssertEqual(store.path(for: .company), [.companyAt(2, .staff), .entity("co2", .overview)])
         XCTAssertTrue(store.path(for: .group).isEmpty)
         store.setPath([.companyAt(2, .staff)], for: .company)
         XCTAssertEqual(store.tab, .company)

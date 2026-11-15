@@ -207,6 +207,8 @@
 - Text stays readable on screens with a backdrop: backdrops are darker behind content.
 - Group > Suppliers has a tab for each company (close one with the x, bring it back with +) and an All tab
 - Pick one supplier for all your companies, or let a company keep its own; companies in a chain can share the chain's supplier too
+- Group: Overview and Management are one Overview, with who runs a company and its people listed once; the Goals card is gone from Group
+- Boardroom shows who sits at the table, the open seats and who could be invited, in far less text; with several owners the biggest shareholder is the chair, runs the company and breaks a tie, while everyone is paid by share and votes by shares
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

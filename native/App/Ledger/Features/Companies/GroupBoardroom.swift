@@ -21,14 +21,8 @@ struct GroupBoardroom: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
-            Text("Board of " + entity.name).textStyle(.title).lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("boardroom-title")
-            BoardroomContent(engine: engine, key: engine.boardKey(companyID: entity.companyID) ?? "", keys: keys,
-                             companies: entity.isChain ? Array(companies.prefix(1)) : companies)
-        }
+        BoardroomContent(engine: engine, key: engine.boardKey(companyID: entity.companyID) ?? "", keys: keys,
+                         companies: entity.isChain ? Array(companies.prefix(1)) : companies)
     }
 }
 
@@ -81,7 +75,7 @@ struct BoardReviews: View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
             Text("Quarterly review").textStyle(.label, tint: Theme.inkFaint)
             if list.isEmpty {
-                EmptyState(glyph: Glyph.person, title: "Nobody runs it but you", message: "Appoint a manager in the Group to hold a review.", centered: false)
+                EmptyState(glyph: Glyph.person, title: "Nobody runs it but you", centered: false)
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(list.enumerated()), id: \.element.id) { (n: Int, r: ReviewRow) in
