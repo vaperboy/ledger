@@ -273,7 +273,6 @@ public enum RentalModel {
         let seasonal = (bd.seasonKey == "study" && k == "res") ? (1 - (tables.seasons["study"]?[GameCalendar.month(week: w.week)] ?? 1)) * 0.012 : 0
         let rivals = w.market(for: co).map { min(0.02, $0["n"].double * 0.0005) } ?? 0
         let housing = w.economy.housing
-        let maintIdx = min(2, max(0, co.maintenance))
         var rent = 0.0, units = 0.0, occU = 0.0, upkeep = 0.0, ptax = 0.0
         for n in props.indices {
             var p = props[n]
@@ -291,8 +290,7 @@ public enum RentalModel {
             rent += fu * occ * p.rentPerUnit * pr * m * (0.93 + 0.07 * p.condition) * pow(housing / idx0, 0.6) * (1 + (co.reputation - 50) / 700)
             upkeep += p.value * maint / 52 * (1.7 - p.condition) * (1.1 - mgrQ * 0.2 * (co.managerID != nil ? 1 : 0))
             ptax += p.value * ptaxRate / 52
-            p.condition = clamp(p.condition - 0.0006 * (cover < 1 ? 2 : 1) * [1.5, 1, 0.7][maintIdx], 0.1, 1)
-            if maintIdx == 2 { p.condition = clamp(p.condition + 0.0005, 0, 1) }
+            p.condition = clamp(p.condition - 0.0006 * (cover < 1 ? 2 : 1) * 1, 0.1, 1)
             let nv = p.cost * (housing / p.housingAtPurchase) * (0.88 + 0.12 * p.condition) * (k == "com" ? (0.92 + 0.08 * (1 - p.vacancy) / 0.9) : 1)
             co.add("reval", nv - p.value)
             p.value = nv

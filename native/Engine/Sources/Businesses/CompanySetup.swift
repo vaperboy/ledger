@@ -281,7 +281,7 @@ public enum CompanySetup {
         var knob: [String: JSONValue] = [:]
         for k in bd.knobs { knob[k.id] = .number(Double(k.defaultIndex)) }
         co.set("knob", .object(knob))
-        co.priceLevel = 0; co.ownerHours = 40; co.reputation = 45; co.quality = 45; co.ownerSkill = 40; co.maintenance = 1
+        co.priceLevel = 0; co.ownerHours = 40; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
         co.set("stockPol", 1); co.set("bid", 1); co.set("prem", .null); co.set("recv", .array([]))
         co.set("pay", .object(["wages": 0, "other": 0, "tax": 0, "rent": 0])); co.vatBalance = 0; co.inventory = 0
         co.books = Books(); co.set("hist", .array([])); co.set("mods", .array([])); co.set("tx", .array([]))
@@ -394,14 +394,12 @@ public enum CompanySetup {
         r.buffer = bd.weeklyFixedCosts * 6 * pow(size, 0.9) * city.rent * 0.5 + SpecialFamilies.extraStartupBuffer(bd, size: size, country: country)
         RentalFinance.addEstimate(&r, bd, size: size, city: city, currency: w.currency(co), tmp, w)
         if bd.family == "project" && !bd.hasTrait("dev") { r.buffer *= 3.5 }
-        let longest = Documents.needed(co, bd, w).compactMap { Documents.definition($0, country: country, tables: data.catalog.tables)?.weeks }.max() ?? 0
-        if longest > 8 { r.wait = (r.firstPayroll + monthlyRent + vehicleFull * 0.012) * Double(longest - 4) / 4.33 * 1.15 }
         let cur = Currency(country: country, rates: w.rates)
         func round(_ v: Double) -> Double { v == 0 ? 0 : Currency.nicePrice(v / cur.rate) * cur.rate }
         r.documents = round(r.documents); r.equipment = round(r.equipment); r.vehicles = round(r.vehicles); r.premises = round(r.premises)
         r.premisesFitOut = min(r.premises, round(r.premisesFitOut)); r.monthlyRent = round(monthlyRent); r.premisesLeast = min(r.premises, round(r.premisesLeast))
         r.requiredEquipment = round(r.requiredEquipment); r.requiredEquipmentUpfront = round(r.requiredEquipmentUpfront); r.requiredVehicles = round(r.requiredVehicles); r.minimumPayroll = round(r.minimumPayroll)
-        r.stock = round(r.stock); r.firstPayroll = round(r.firstPayroll); r.buffer = round(r.buffer); r.property = round(r.property); r.wait = round(r.wait)
+        r.stock = round(r.stock); r.firstPayroll = round(r.firstPayroll); r.buffer = round(r.buffer); r.property = round(r.property)
         r.registration = country.registrationFee; r.shareCapital = country.shareCapitalMinimum
         if code != s.homeCountryCode { r.abroad = Luxury.abroadFee(Ambitions.abroadFee(cur.scaledPrice(220000 + bd.openingCost * 1.5), s, data), s) }
         return r

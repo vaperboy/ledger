@@ -161,7 +161,7 @@ public enum EquipmentUnits {
 
     static func after(_ s: inout GameState, companyIndex i: Int, _ bd: Trade, utilisation util: Double, data: GameData) {
         let co0 = s.companies[i]
-        let mm = [1.5, 1.0, 0.6][min(2, max(0, co0.maintenance))]
+        let mm = 1.0
         let open = co0.status == .open
         let tables = data.catalog.tables
         let cur = World(state: s, data: data).currency(co0)
@@ -193,7 +193,7 @@ public enum EquipmentUnits {
                 var u = list[n]
                 if u["down"].double > 0 { u["down"] = .number(max(0, u["down"].double - 7)); list[n] = u; continue }
                 let rel = u["rel"].isNull ? 1 : u["rel"].double
-                u["tc"] = .number(clamp(u["tc"].double - 0.0012 * mm * rel * (0.4 + util) + (s.companies[i].maintenance == 2 ? 0.0009 : 0), 0.05, 1))
+                u["tc"] = .number(clamp(u["tc"].double - 0.0012 * mm * rel * (0.4 + util), 0.05, 1))
                 list[n] = u
                 if !open { continue }
                 let age = Double(gameYear(s.week) - (u["yr"].isNull ? gameYear(s.week) : u["yr"].int))

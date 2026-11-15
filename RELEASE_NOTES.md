@@ -198,6 +198,10 @@
 - Suppliers: send a friend request to a player-run supplier from its card; search suppliers by name, company or product
 - Suppliers: the owner's chosen backdrop shows as a banner on their company card
 - Company card share image now includes its banner
+- Startup page: the Invest button is no longer hidden behind the menu bar, and an empty Startups tab shows one "Open a startup" button instead of two
+- Papers and licences are approved the moment you send them: no waiting, no refusals, and no money held back for a long wait
+- A service or product that loses money now says why (what each sale costs against what it brings), and "Stop selling this" takes it off sale
+- Upkeep is gone: equipment and buildings wear at one normal rate, and the old Upkeep row in Manage is now just Stock (lean, balanced or generous)
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

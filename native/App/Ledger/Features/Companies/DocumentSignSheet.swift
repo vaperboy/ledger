@@ -37,9 +37,9 @@ struct DocumentSignSheet: View {
             if let f = form, let co = store.engine?.state.company(companyID) {
                 SignPopup(title: f.name, to: f.issuer.tidyText, note: f.note,
                           fee: f.fee > 0 ? store.short(f.fee, in: co) : "Free",
-                          wait: "in about \(max(1, f.weeks)) week\(f.weeks == 1 ? "" : "s")",
+                          wait: "at once",
                           button: f.status == "rejected" ? "Sign and apply again" : "Sign and send",
-                          caption: "The authority reviews it and answers by message. It can refuse; you may then apply again at once.",
+                          caption: "The authority approves it as soon as you send it.",
                           closesFirst: false, onSend: { send(f, co) }, onClose: onClose)
             }
         }
@@ -52,7 +52,7 @@ struct DocumentSignSheet: View {
     private func send(_ f: DocumentForm, _ co: Company) {
         let r = store.act { $0.applyForDocument(companyID: companyID, documentID: documentID) }
         switch r {
-        case .ok?: Haptics.success(); store.show("\(f.name): sent. The answer comes in about \(max(1, f.weeks)) week\(f.weeks == 1 ? "" : "s").", tone: "good")
+        case .ok?: Haptics.success(); store.show("\(f.name): approved.", tone: "good")
         case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash in \(co.name) for the \(store.short(f.fee, in: co)) fee.", tone: "warn")
         default: Haptics.warning(); store.show("That application is already in.", tone: "warn")
         }
@@ -107,7 +107,7 @@ struct CompanyLicences: View {
                 Spacer(minLength: Theme.Space.s)
                 Text(fee).textStyle(.headline, numeric: true)
             }
-            Text(("Unlocks " + l.unlocks.joined(separator: ", ") + " \u{00B7} review about \(max(1, l.form.weeks)) week\(l.form.weeks == 1 ? "" : "s")").tidyText)
+            Text(("Unlocks " + l.unlocks.joined(separator: ", ") + " \u{00B7} approved as soon as you send it").tidyText)
                 .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: Theme.Space.s) {
                 Text(s.0).textStyle(.caption, tint: s.1, weight: .medium)

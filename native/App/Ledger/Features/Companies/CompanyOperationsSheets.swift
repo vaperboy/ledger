@@ -56,23 +56,18 @@ struct OpsSettingSheet: View {
 
     private var title: String {
         switch kind {
-        case .upkeep: return "Upkeep"
+        case .stock: return "Stock"
         }
     }
 
     @ViewBuilder private func content(_ co: Company) -> some View {
         switch kind {
-        case .upkeep: upkeepBody(co)
+        case .stock: stockBody(co)
         }
     }
 
-    private func upkeepBody(_ co: Company) -> some View {
+    private func stockBody(_ co: Company) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("MAINTENANCE").capsLabel()
-            levelBody(co, names: OpsWords.maintenance, current: co.maintenance, note: "Thorough upkeep costs more but equipment breaks less.") { level in
-                store.act { $0.setMaintenance(companyID: co.id, level: level) }
-                store.saved("Maintenance: \(OpsWords.name(OpsWords.maintenance, level).lowercased())")
-            }
             Text("STOCK").capsLabel()
             levelBody(co, names: OpsWords.stock, current: co.int("stockPol", 1), note: "Generous stock avoids running out but ties up cash.") { level in
                 store.act { $0.setStockPolicy(companyID: co.id, level: level) }

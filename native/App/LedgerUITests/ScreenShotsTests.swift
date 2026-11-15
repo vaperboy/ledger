@@ -600,7 +600,7 @@ final class ScreenShotsTests: FeatureTourCase {
         page("company-worker") { inCompany("no worker row in the roster") { seekPrefix("team-worker-") } }
         companyTab("company-manage", "manage")
         lower("company-manage-lower", on: companyOpen, why: "the company page did not open")
-        popup("company-upkeep") { inCompany("no manage-upkeep row") { seekID("manage-upkeep") } }
+        popup("company-stock") { inCompany("no manage-stock row") { seekID("manage-stock") } }
         page("company-suppliers") { inCompany("no manage-suppliers row") { seekID("manage-suppliers") && has("back-button", wait: 4) } }
         page("company-equipment") { inCompany("no manage-equipment row for this trade") { seekID("manage-equipment") && has("back-button", wait: 4) } }
         page("company-licences") { inCompany("no manage-licences row for this trade") { seekID("manage-licences") && has("back-button", wait: 4) } }

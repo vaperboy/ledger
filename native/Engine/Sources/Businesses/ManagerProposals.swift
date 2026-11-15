@@ -114,16 +114,12 @@ extension ManagerModel {
                                            addedCost: nx - cur0, addedRevenue: (nx - cur0) * (1.1 + (70 - co.awareness) / 60) * (util < 0.9 ? 1 : 0.4), once: 0))
             }
         }
-        if let eqc = co.value("eqc").isNull ? nil : co.value("eqc").double, eqc < 0.7, co.maintenance < 2 {
-            out.append(ManagerProposal(kind: "quality", title: "Step up maintenance", why: "Equipment is at \(Int(saturating: jsRound(eqc * 100)))% and breakdowns cost us jobs.", role: "", id: "", addedCost: max(cur.scaledPrice(200), rev * 0.02), addedRevenue: rev * 0.05, once: 0))
-        }
         if util < 0.5 && co.staff.count > 1, let weak = co.staff.min(by: { (s.people[$0.id]?.skill ?? 0) < (s.people[$1.id]?.skill ?? 0) }) {
             out.append(ManagerProposal(kind: "cut", title: "Let one person go", why: "We have more people than work right now.", role: "", id: "", addedCost: -weak.monthlyWage * 1.14 * 12 / 52, addedRevenue: -rev * 0.04, once: 0))
         }
         if util > 0.9, let p = bottleneckProposal(s, co, bd, data: data), p.kind == "eq", let e = bd.equipment.first(where: { $0.id == p.id }) {
             out.append(ManagerProposal(kind: "eq", title: "Buy \(e.name)", why: "It is our bottleneck right now.", role: "", id: p.id, addedCost: 0, addedRevenue: tk * max(1, D - cap) * 0.8, once: p.cost))
         }
-        if co.maintenance > 0 && rev > 0 && out.count < 3 { out.append(ManagerProposal(kind: "save", title: "Trim upkeep", why: "A little less maintenance saves money with small risk.", role: "", id: "", addedCost: -max(cur.scaledPrice(100), rev * 0.015), addedRevenue: -rev * 0.01, once: 0)) }
         let dir = OwnerMeetings.directive(co)
         var scored: [(ManagerProposal, Double)] = out.map { x in
             let lean = dir.map { OwnerMeetings.bias(directive: $0, kind: x.kind) * max(abs(x.addedRevenue - x.addedCost), rev * 0.05) } ?? 0
