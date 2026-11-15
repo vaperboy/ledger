@@ -19,8 +19,8 @@ struct FranchisesView: View {
                     } else {
                         overview(e, brands, trades)
                     }
-                    ForEach(trades, id: \.self) { t in tradeShelf(e, brands, trade: t) }
                     PlayerFranchiseShelf()
+                    ForEach(trades, id: \.self) { t in tradeShelf(e, brands, trade: t) }
                 }
                 .environment(\.insideCard, true)
                 .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.page)
@@ -28,7 +28,7 @@ struct FranchisesView: View {
             }
             .scrollIndicators(.hidden).noSidewaysDrag()
             .ledgerBackground()
-            .appScreen(title: "Franchises", subtitle: "Brands that take franchisees", tab: .group)
+            .appScreen(title: "Apply to franchises", subtitle: "Open offers from brands and players", tab: .group)
         }
     }
 

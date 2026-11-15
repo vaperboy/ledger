@@ -7,16 +7,21 @@ import Events
 
 public extension GameEngine {
 
-    func franchiseOpenUntil(companyID: Int) -> Int? { state.company(companyID).flatMap { PlayerDeals.franchiseOpenUntil($0) } }
+    func franchiseApplicationsOpen(companyID: Int) -> Bool { PlayerDeals.isOpenToPlayers(state, companyID: companyID) }
 
     @discardableResult
-    mutating func openFranchiseToPlayers(companyID: Int, days: Int) -> PlayerDeals.OpenResult {
-        var r = PlayerDeals.OpenResult.notFranchising
-        update { s, _, _ in r = PlayerDeals.openFranchiseOffer(&s, companyID: companyID, days: days) }
-        return r
+    mutating func setFranchiseApplications(companyID: Int, open: Bool) -> Bool {
+        var ok = false
+        update { s, _, _ in ok = PlayerDeals.setFranchiseApplications(&s, companyID: companyID, open: open) }
+        return ok
     }
 
-    mutating func closeFranchiseToPlayers(companyID: Int) { update { s, _, _ in PlayerDeals.closeFranchiseOffer(&s, companyID: companyID) } }
+    @discardableResult
+    mutating func setFranchiseTerms(companyID: Int, royalty: Double, support: Int) -> Bool {
+        var ok = false
+        update { s, _, _ in ok = PlayerDeals.setFranchiseTerms(&s, companyID: companyID, royalty: royalty, support: support) }
+        return ok
+    }
 
     @discardableResult
     mutating func addFranchiseApplicant(companyID: Int, applicant: PlayerDeals.PlayerApplicant) -> Bool {
@@ -31,7 +36,7 @@ public extension GameEngine {
 
     @discardableResult
     mutating func importPlayerFranchise(_ l: PlayerDeals.FranchiseListing) -> String? {
-        guard FranchiseBrands.isFranchisable(l.tradeID), l.isOpen(today: PlayerDeals.today(state)) else { return nil }
+        guard FranchiseBrands.isFranchisable(l.tradeID), l.applicationsOpen else { return nil }
         update { s, _, _ in FranchiseBrands.importPlayerBrand(&s, listing: l) }
         return "P:" + l.id
     }

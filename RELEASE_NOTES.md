@@ -205,6 +205,9 @@
 - Upkeep is gone: equipment and buildings wear at one normal rate, and the old Upkeep row in Manage is now just Stock (lean, balanced or generous)
 - Friend and leaderboard rows show each player's picture framed by their chosen backdrop
 - Text stays readable on screens with a backdrop: backdrops are darker behind content.
+- Chain rules are on one screen (Chain > Managers and rules > Chain rules) with plain choices: cheaper, market price or premium; lean, balanced or generous ordering; market pay or 5% above; marketing by each store, chain-wide or heavy
+- Franchising is on one screen too: one switch takes or stops applications from other players, plus royalty and set-up help, applicants, units and master rights; the old extra pages are gone
+- Franchise offers from other players stay open until their owner closes them. Find them under Group > + > Apply to franchises and tap Apply; closed brands are not listed
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

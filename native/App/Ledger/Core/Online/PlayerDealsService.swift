@@ -81,7 +81,7 @@ protocol PlayerDealsService: AnyObject {
 
     func franchiseOffers(_ e: GameEngine) -> [PlayerDeals.FranchiseListing] {
         let today: Int = PlayerDeals.today(e.state)
-        return service.franchiseOffers(today: today).filter { $0.isOpen(today: today) && FranchiseBrands.isFranchisable($0.tradeID) }
+        return service.franchiseOffers(today: today).filter { $0.applicationsOpen && FranchiseBrands.isFranchisable($0.tradeID) }
             .map { (l: PlayerDeals.FranchiseListing) -> PlayerDeals.FranchiseListing in
                 var x = l
                 if x.countryCode.isEmpty { x.countryCode = e.state.homeCountryCode }
