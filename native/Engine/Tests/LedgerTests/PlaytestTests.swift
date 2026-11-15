@@ -58,6 +58,9 @@ final class PlaytestTests: XCTestCase {
             for dayN in 0..<364 {
                 e.nextDay()
                 answerPassively(&e)
+                if c == "ES", dayN >= 78, dayN <= 92, let co = e.state.companies.first {
+                    print("DIAG DAY ES d\(dayN) cash=\(Int(co.cash)) own=\(Int(e.state.cash)) loans=\(e.state.loans.map { Int($0.balance) }) msgs=\(e.state.inbox.filter { $0.week >= 12 }.map { "\($0.week):\($0.title.prefix(28)):\($0.status)" }.suffix(6))")
+                }
                 if ["ES", "NO"].contains(c), dayN % 7 == 6, e.state.week < 22, let co = e.state.companies.first {
                     let lw = co.value("lastW"); let parts: String = lw.object.keys.sorted().map { "\($0)=\(lw[$0].double.rounded())" }.joined(separator: " ")
                     print("DIAG WK \(c) w\(e.state.week) \(co.status.rawValue) cash=\(Int(co.cash)) staff=\(co.staff.count) bills=\(Int(CompanyFigures.billsOwed(co))) \(parts)")
