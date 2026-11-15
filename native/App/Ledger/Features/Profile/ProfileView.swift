@@ -51,7 +51,9 @@ struct ProfileView: View {
                 .accessibilityIdentifier("profile-customise")
             Button { Haptics.tap(); showLadder = true } label: {
                 VStack(spacing: Theme.Space.xs) {
-                    Text("Level \(info.level) \u{00B7} \(rank)").textStyle(.caption, tint: Theme.inkSoft)
+                    // the card above already names the level and rank; this line says where the bar leads
+                    Text(info.xpForNext > 0 ? "\(max(0, info.xpForNext - info.xpIntoLevel)) XP to level \(info.level + 1) \u{203A}" : "Every level \u{203A}")
+                        .textStyle(.caption, tint: Theme.inkSoft)
                     ProgressLine(fraction: info.progress, tint: accent, height: 3).frame(maxWidth: 160)
                 }
                 .frame(minHeight: 44)

@@ -120,10 +120,12 @@ struct StartupBrowseSection: View {
 
     /// Startups carry their trade by name; the picture is stored under the trade's id, so the name is matched to it.
     static func tradeKey(_ name: String, _ e: GameEngine) -> String {
-        if e.data.catalog[name] != nil { return name }
         let low: String = name.lowercased()
+        let first: String = low.split(separator: " ").first.map { String($0) } ?? low
+        let near: [String: String] = ["fitness": "gym", "games": "gamestudio", "gaming": "gamestudio", "coffee": "cafe", "café": "cafe"]
+        for k in [name, low, first, low.replacingOccurrences(of: " ", with: ""), near[first] ?? ""] where !k.isEmpty && e.data.catalog[k] != nil { return k }
         if let t = e.data.catalog.all.first(where: { $0.name.lowercased() == low }) { return t.id }
-        return e.data.catalog.all.first(where: { low.hasPrefix($0.name.lowercased()) || $0.name.lowercased().hasPrefix(low) })?.id ?? name
+        return e.data.catalog.all.first(where: { low.hasPrefix($0.name.lowercased()) || $0.name.lowercased().hasPrefix(first) })?.id ?? name
     }
 
     @ViewBuilder private func row(_ s: CrowdStartup, today: Int) -> some View {

@@ -124,7 +124,14 @@ public enum Trophies {
 
     public static func entries(_ s: GameState) -> [Entry] {
         let rec = record(s)
-        return all.map { t in
+        // the net worth steps in money order, though they are declared as two lists
+        let order: [String] = netWorthChain.first ?? []
+        let base: Double = Double(all.firstIndex { (t: Trophy) -> Bool in t.id == order.first } ?? 0)
+        func key(_ i: Int, _ t: Trophy) -> Double { order.firstIndex(of: t.id).map { (n: Int) -> Double in base + Double(n) / 100 } ?? Double(i) }
+        let sorted: [Trophy] = all.enumerated().sorted { (a: (offset: Int, element: Trophy), b: (offset: Int, element: Trophy)) -> Bool in
+            key(a.offset, a.element) < key(b.offset, b.element)
+        }.map { (p: (offset: Int, element: Trophy)) -> Trophy in p.element }
+        return sorted.map { t in
             let r = rec[t.id]
             return Entry(id: t.id, name: t.name, group: t.group, reachedWeek: r.isNull ? nil : r["w"].int, text: r["t"].string, before: r["old"].bool)
         }

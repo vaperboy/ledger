@@ -53,10 +53,13 @@ public extension GameEngine {
         return e.state.rest["start"]?["cash"].double
     }
 
-    /// What a new player starts a trade with: the money in hand after opening, and the bank loan that covered the rest.
-    static func startingTerms(countryCode: String, tradeID: String) -> (cash: Double, loan: Double)? {
+    /// What a new player starts a trade with: the money left in the account once the company is open, the bank loan that paid
+    /// for the rest, and what opening really cost (fit-out, kit and fees).
+    static func startingTerms(countryCode: String, tradeID: String) -> (cash: Double, loan: Double, cost: Double)? {
         guard let e = try? GameEngine.newGame(countryCode: countryCode, playerName: "Preview", seed: 1, story: .fresh, tradeID: tradeID),
-              let cash = e.state.rest["start"]?["cash"].double else { return nil }
-        return (cash, e.state.rest["start"]?["loan"].double ?? 0)
+              let start = e.state.rest["start"]?["cash"].double else { return nil }
+        let loan: Double = e.state.rest["start"]?["loan"].double ?? 0
+        let left: Double = e.state.cash
+        return (left, loan, max(0, start + loan - left))
     }
 }

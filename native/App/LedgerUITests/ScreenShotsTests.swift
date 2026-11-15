@@ -530,7 +530,16 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         page("home-goals") { ok(tapLabel("Rewards ready", wait: 2) || tapID("home-goal", wait: 1), "no goal strip on Home") }
         page("home-new-company") {
-            guard goTab("Home"), tapMid("home-new-company", drags: 8) || tapID("home-new-company", wait: 1) || tapLabel("Start a company", wait: 1) else { return "no Start a company button on Home in this game" }
+            toRoot()
+            _ = goTab("Home")
+            toRoot()
+            let home: Bool = tapMid("home-new-company", drags: 8) || tapID("home-new-company", wait: 1) || tapLabel("Start a company", wait: 1)
+            // The same page opens from the Group tab's add menu.
+            let viaGroup: Bool = !home && goGroup("Overview") && tapID("group-add", wait: 2) && tapText("New company", wait: 3)
+            if !home && !viaGroup {
+                remark("new-company", "on screen: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
+                return "no Start a company button on Home or in the Group add menu"
+            }
             return ok(has("back-button", wait: 4), "the new company page did not open")
         }
         var startups = false

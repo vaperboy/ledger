@@ -104,7 +104,9 @@ struct ChangeNote: View {
                 Text("level on " + against).textStyle(step, tint: Theme.inkFaint)
             } else {
                 let good: Bool = isCost ? d < 0 : d > 0
-                let size: String = ReportMath.share(now, before).map { (s: Double) -> String in
+                // a percentage across a swing from profit to loss (or back) reads as nonsense, so the amount is given instead
+                let crossed: Bool = (now < 0) != (before < 0) && abs(before) >= 0.5
+                let size: String = crossed ? format(abs(d)) : ReportMath.share(now, before).map { (s: Double) -> String in
                     let p: Double = abs(s) * 100
                     return p < 10 ? String(format: "%.1f%%", p) : String(format: "%.0f%%", p)
                 } ?? format(abs(d))
