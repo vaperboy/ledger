@@ -58,7 +58,10 @@ final class PlaytestTests: XCTestCase {
             for _ in 0..<364 {
                 e.nextDay()
                 answerPassively(&e)
-                if bankrupt == nil, isBroke(e) { bankrupt = e.state.week }
+                if bankrupt == nil, isBroke(e) {
+                    bankrupt = e.state.week
+                    if e.state.week < 30 { print("DIAG BROKE \(c) w\(e.state.week) over=\(e.state.isGameOver) cash=\(Int(e.state.cash)) cos=\(e.state.companies.map { "\($0.type) \($0.status.rawValue) cash=\(Int($0.cash)) staff=\($0.staff.count) rev=\(Int($0.lastWeekRevenue)) wagesOwed=\(Int($0.payables["wages"] ?? 0))" })") }
+                }
             }
             let end = liquid(e)
             rows.append("\(c) bankrupt=\(bankrupt.map(String.init) ?? "-") change=\(Int(end - start))")

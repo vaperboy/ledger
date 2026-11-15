@@ -32,13 +32,12 @@ final class StarterBalanceTests: XCTestCase {
                 for m in e.openDecisions where !m.options.isEmpty {
                     var k = 0
                     e.update { s, d, fc in k = EventEngine.passiveOption(of: m, s, data: d, context: fc) }
-                    if code == "NO" && ["cafe", "bakery"].contains(trade) { print("DIAG ANS \(trade) w\(w) \(m.title.prefix(40)) opt=\(k) fx=\(m.options[k]["fx"].object.keys.sorted()) cash=\(m.options[k]["fx"]["cash"].double)") }
                     _ = e.answer(messageID: m.id, option: k)
                 }
             }
-            if code == "NO" && ["cafe", "bakery"].contains(trade) && [1, 2, 3, 4, 5].contains(w) { let n = e.netWorth; print("DIAG NW \(code) \(trade) w\(w) personal=\(Int(n.personal)) companies=\(Int(n.companies)) debt=\(Int(n.debt)) tax=\(Int(n.pendingTax)) luxury=\(Int(n.luxury))") }
+            if ["cafe", "bakery"].contains(trade) && [0, 1, 2, 3, 4, 5].contains(w), let co = e.state.companies.first { let n = e.netWorth; print("DIAG NW \(code) \(trade) w\(w) coCash=\(Int(co.cash)) inv=\(Int(co.inventory)) kit=\(Int(CompanyFigures.equipmentBookValue(co))) bills=\(Int(CompanyFigures.billsOwed(co))) assets=\(Int(CompanyFigures.assets(co))) personal=\(Int(n.personal)) companies=\(Int(n.companies)) debt=\(Int(n.debt)) tax=\(Int(n.pendingTax)) luxury=\(Int(n.luxury))") }
             if checkWeeks.contains(w) { r.nw[w] = e.netWorth.total }
-            if [1, 2, 5, 12, 26].contains(w), let co = e.state.companies.first {
+            if false, let co = e.state.companies.first {
                 let lw = co.value("lastW")
                 let wages: Int = Int(co.staff.reduce(0) { $0 + $1.monthlyWage })
                 let parts: String = lw.object.keys.sorted().map { "\($0)=\(lw[$0].double.rounded())" }.joined(separator: " ")
