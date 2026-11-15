@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 import GameCore
 import Countries
 import Finance
@@ -534,7 +535,22 @@ final class GameStore: ObservableObject {
         if let e = engine, SessionHooks.cliffhanger(e.state) { homeCliffhanger += 1 }
     }
 
-    func dismissDailySheet() { dailySheet = nil }
+    func dismissDailySheet() {
+        dailySheet = nil
+        requestRatingIfDue()
+    }
+
+    /// Asks the system for a rating once the day summary is closed, never after a loss and at most once per app version.
+    private func requestRatingIfDue() {
+        guard let e = engine else { return }
+        let key = "ratingAskedVersion"
+        let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+        guard RatingPrompt.isDue(week: e.state.week, day: e.state.day, gameOver: e.state.isGameOver, version: version,
+                                 lastAskedVersion: UserDefaults.standard.string(forKey: key)) else { return }
+        guard let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else { return }
+        UserDefaults.standard.set(version, forKey: key)
+        SKStoreReviewController.requestReview(in: scene)
+    }
 
     func dismissCelebration() {
         if !celebrationQueue.isEmpty { celebrationQueue.removeFirst() }

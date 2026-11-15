@@ -1,4 +1,5 @@
 # What's new
+- Asks once, after your third finished day, whether you would like to rate the game
 - All outfits redrawn so they fit every body the same
 - Bodies redrawn: separate male and female chest under every outfit
 - App icons are flat and modern: one calm colour with a thin white line symbol
