@@ -205,6 +205,8 @@
 - Upkeep is gone: equipment and buildings wear at one normal rate, and the old Upkeep row in Manage is now just Stock (lean, balanced or generous)
 - Friend and leaderboard rows show each player's picture framed by their chosen backdrop
 - Text stays readable on screens with a backdrop: backdrops are darker behind content.
+- Group > Suppliers has a tab for each company (close one with the x, bring it back with +) and an All tab
+- Pick one supplier for all your companies, or let a company keep its own; companies in a chain can share the chain's supplier too
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

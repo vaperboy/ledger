@@ -5,12 +5,15 @@ import Finance
 import Businesses
 import Simulation
 
-// Every supplier the group's companies use, in the same groups, rows and supplier screen as each company's own list.
+// The group's suppliers: a tab per company (closable) plus All, the shared-supplier choices, and the same rows and supplier screen as each company's own list.
 struct GroupSupplierDirectory: View {
     @EnvironmentObject var store: GameStore
     @ObservedObject private var market: SupplyMarketStore = SupplyMarketStore.shared
     var embedded: Bool = false
+    @Environment(\.outsidePalette) private var P
     @State private var query: String = ""
+    @State private var selected: Int? = nil
+    @State private var closed: Set<Int> = []
 
     fileprivate struct Entry: Identifiable {
         var companyID: Int
@@ -31,13 +34,66 @@ struct GroupSupplierDirectory: View {
             let groups: [DirectoryGroup] = Self.groups(e, market: market)
             Group {
                 if embedded {
-                    VStack(alignment: .leading, spacing: Theme.Space.xl) { list(groups, e) }
+                    VStack(alignment: .leading, spacing: Theme.Space.xl) { content(groups, e) }
                 } else {
-                    ScrollScreen(spacing: Theme.Space.xl) { list(groups, e) }
+                    ScrollScreen(spacing: Theme.Space.xl) { content(groups, e) }
                 }
             }
             .task { market.sync(store) }
         }
+    }
+
+    @ViewBuilder private func content(_ groups: [DirectoryGroup], _ e: GameEngine) -> some View {
+        let live: [Company] = e.state.liveCompanies
+        let shown: Int? = selected.flatMap { (id: Int) -> Int? in live.contains(where: { (c: Company) -> Bool in c.id == id }) && !closed.contains(id) ? id : nil }
+        if live.count > 1 { tabBar(live) }
+        GroupSupplierScope(engine: e, companyID: shown)
+        list(shown.map { (id: Int) -> [DirectoryGroup] in only(groups, id) } ?? groups, e)
+    }
+
+    private func only(_ groups: [DirectoryGroup], _ id: Int) -> [DirectoryGroup] {
+        groups.compactMap { (g: DirectoryGroup) -> DirectoryGroup? in
+            let kept: [Entry] = g.entries.filter { (en: Entry) -> Bool in en.companyID == id }
+            return kept.isEmpty ? nil : DirectoryGroup(name: g.name, entries: kept)
+        }
+    }
+
+    // One tab per open company; closing a tab moves it into the + menu to reopen.
+    @ViewBuilder private func tabBar(_ live: [Company]) -> some View {
+        let open: [Company] = live.filter { (c: Company) -> Bool in !closed.contains(c.id) }
+        let shut: [Company] = live.filter { (c: Company) -> Bool in closed.contains(c.id) }
+        ScrollView(.horizontal) {
+            HStack(spacing: Theme.Space.s) {
+                SupplyPill(title: "All", on: selected == nil) { selected = nil }
+                ForEach(open, id: \.id) { (c: Company) in
+                    HStack(spacing: 0) {
+                        SupplyPill(title: c.name, on: selected == c.id) { selected = c.id }
+                        if selected == c.id {
+                            Button {
+                                Haptics.tap()
+                                closed.insert(c.id)
+                                selected = nil
+                            } label: {
+                                Image(systemName: "xmark").font(.caption2.weight(.bold)).foregroundStyle(P.inkSoft).frame(width: 32, height: 36)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Close \(c.name)")
+                        }
+                    }
+                }
+                if !shut.isEmpty {
+                    Menu {
+                        ForEach(shut, id: \.id) { (c: Company) in
+                            Button(c.name) { closed.remove(c.id); selected = c.id }
+                        }
+                    } label: {
+                        Image(systemName: "plus").font(.caption.weight(.bold)).foregroundStyle(P.accent).frame(width: 36, height: 36)
+                    }
+                    .accessibilityLabel("Reopen a closed tab")
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
     }
 
     // Keeps the entries whose product, supplier, company or owner contains every word searched for.
