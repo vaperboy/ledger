@@ -115,7 +115,7 @@ enum ArtLibrary {
         "van_s": ["van_box", "van_box_var", "van_box_v2"], "pickup": ["pickup"], "car_s": ["car_compact", "car_estate"],
         "car_ev": ["car_suv"], "car_lux": ["car_luxury", "limousine"], "taxi_ev": ["car_estate", "taxi_cmf_var"],
         "car_compact": ["car_compact"], "car_suv": ["car_suv"], "car_estate": ["car_estate"], "car_luxury": ["car_luxury"],
-        "minivan": ["minivan"], "limousine": ["limousine"], "ambulance": ["ambulance"], "tow_truck": ["tow_truck"],
+        "ship_s": ["ship_s"], "ship_l": ["ship_l"], "ferry": ["ferry"], "plane_s": ["plane_s"], "minivan": ["minivan"], "limousine": ["limousine"], "ambulance": ["ambulance"], "tow_truck": ["tow_truck"],
         "forklift": ["forklift"], "tractor_road": ["tractor_road"], "dump_truck": ["dump_truck"], "concrete_mixer": ["concrete_mixer"],
         "motorbike_courier": ["motorbike_courier"], "trailer": ["trailer"], "delivery_van_ev": ["delivery_van_ev"],
     ]
