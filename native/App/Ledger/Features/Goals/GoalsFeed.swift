@@ -67,9 +67,6 @@ enum GoalsFeed {
         if waiting > 0 {
             return Next(label: "Rewards ready", title: waiting == 1 ? "1 reward to claim" : "\(waiting) rewards to claim", ready: true, count: waiting)
         }
-        if e.ambitionCardPending {
-            return Next(label: "Ambition", title: "Choose what you want to build", ready: false)
-        }
         if let g = PlayerGoals.currentLadderGoal(e.state) {
             return Next(label: "Next goal", title: g.title, ready: false)
         }
@@ -83,7 +80,7 @@ enum GoalsFeed {
     }
 }
 
-// Ring used by goal rows and the ambition card.
+// Ring used by goal rows.
 struct GoalRing: View {
     var progress: Double
     var done: Bool

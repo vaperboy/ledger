@@ -270,11 +270,23 @@ struct AppIconTile: View {
     var picture: String? = nil
 
     var body: some View {
-        if let img = painted {
+        if let tint, picture?.hasPrefix("phoneicon.") == true {
+            flatTile(tint)
+        } else if let img = painted {
             img.resizable().interpolation(.high).scaledToFit().frame(width: size, height: size)
         } else {
             glyphTile
         }
+    }
+
+    /// Flat modern app icon: one calm colour, a thin white line glyph, no gloss.
+    private func flatTile(_ colour: Color) -> some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.225, style: .continuous)
+        return GlyphView(glyph: glyph, size: size * 0.5, weight: 1.7)
+            .environment(\.containerInk, Color.white)
+            .frame(width: size, height: size)
+            .background(shape.fill(LinearGradient(colors: [colour, colour.opacity(0.78)], startPoint: .top, endPoint: .bottom)))
+            .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
     }
 
     private var painted: Image? {

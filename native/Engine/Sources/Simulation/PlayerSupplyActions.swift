@@ -24,10 +24,11 @@ public struct OwnSupplyOffer: Equatable, Sendable {
     public var lineID: String
     public var capacity: Int
     public var logoID: String
+    public var backdropID: String
 
-    public init(companyID: Int, companyName: String, tradeID: String, city: String, country: String, currency: String, lineID: String, capacity: Int, logoID: String = "") {
+    public init(companyID: Int, companyName: String, tradeID: String, city: String, country: String, currency: String, lineID: String, capacity: Int, logoID: String = "", backdropID: String = "") {
         self.companyID = companyID; self.companyName = companyName; self.tradeID = tradeID; self.city = city; self.country = country
-        self.currency = currency; self.lineID = lineID; self.capacity = capacity; self.logoID = logoID
+        self.currency = currency; self.lineID = lineID; self.capacity = capacity; self.logoID = logoID; self.backdropID = backdropID
     }
 }
 
@@ -45,7 +46,7 @@ public extension GameEngine {
             let city: String = data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? ""
             for line in lines {
                 out.append(OwnSupplyOffer(companyID: co.id, companyName: co.name, tradeID: bd.id, city: city, country: country.code, currency: country.currencyCode,
-                                          lineID: line.id, capacity: min(OwnSupplyOffer.maxUnits, max(1, units)), logoID: companyLogoID(companyID: co.id)))
+                                          lineID: line.id, capacity: min(OwnSupplyOffer.maxUnits, max(1, units)), logoID: companyLogoID(companyID: co.id), backdropID: companyBackdrop(companyID: co.id)))
             }
         }
         return out
@@ -178,6 +179,7 @@ public extension GameEngine {
             var x = l
             x.capacityPerWeek = min(l.capacityPerWeek, room)
             x.logoID = companyLogoID(companyID: id)
+            x.backdropID = companyBackdrop(companyID: id)
             return x
         }
         update { s, _, _ in PlayerSupply.saveListings(&s, listings: capped, orders: orders) }

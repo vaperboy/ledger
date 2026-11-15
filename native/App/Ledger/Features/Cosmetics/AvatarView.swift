@@ -70,10 +70,10 @@ struct HalfBodyAvatar: View {
         let skin: Color = Color(hex: AvatarParts.skin(look.skin)?.colour ?? 0xE0B48E)
         let faceArt: Image? = face.flatMap { (f: FaceDef) -> Image? in AvatarArt.image("avatar.face.\(f.id)") }
         let front: (exists: Bool, image: Image?) = AvatarArt.hair("avatar.hair." + hairKey)
-        // Every outfit is cut to the body-base fit (shoulders 330 wide on row 372 of 563) and stands on the body base of the face's skin
-        // tone; the drawn placeholder outfit without art has no base under it.
+        // Every outfit is cut to the body-base fit (shoulders 330 wide on row 372 of 563) and stands on the chest base of the face's skin
+        // tone (m for the men, variants 0 and 1, f for the women, 2 and 3); the drawn placeholder outfit without art has no base under it.
         let fitted: Bool = outfit.map { (o: OutfitDef) -> Bool in AvatarArt.image("avatar.body." + o.id) != nil } ?? false
-        let base: Image? = fitted && faceArt != nil ? face.flatMap { (f: FaceDef) -> Image? in AvatarArt.image("avatar.base." + f.tone) } : nil
+        let base: Image? = fitted && faceArt != nil ? face.flatMap { (f: FaceDef) -> Image? in AvatarArt.image("avatar.base." + f.tone + (f.variant >= 2 ? ".f" : ".m")) } : nil
         ZStack {
             // a hood or high collar stands behind the head, and hair falls over it
             if fitted, let outfit, let back = AvatarArt.image("avatar.body." + outfit.id + ".back") {

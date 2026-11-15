@@ -26,10 +26,12 @@ struct ChainView: View {
         case .people:
             ChainStaffShortages(engine: e, chainID: sum.id)
             ExecutivePosts(engine: e, chainID: sum.id)
-            ChainRulesSection(engine: e, chainID: sum.id)
+            NavigationLink { ChainRulesScreen(chainID: sum.id) } label: {
+                CardRow(glyph: Glyph.settings, title: "Chain rules", subtitle: "Prices, ordering, pay and marketing for every store")
+            }.buttonStyle(PressableStyle())
             boardLink(e, sum)
         case .growth:
-            if let fid = sum.franchisingCompanyID, let fco = e.state.company(fid) { FranchisorCard(engine: e, company: fco) }
+            FranchisingEntry(companyID: sum.franchisingCompanyID ?? sum.stores.first?.id ?? 0)
             ChainSupplyOverview(engine: e, summary: sum, currency: cur)
             ChainAddLocation(engine: e, summary: sum, currency: cur)
             ChainJoin(engine: e, summary: sum)
@@ -316,13 +318,28 @@ struct ChainStoreComparison: View {
     }
 }
 
+/// The one screen for chain-wide rules: what stores charge, order, pay and spend on marketing.
+struct ChainRulesScreen: View {
+    @EnvironmentObject var store: GameStore
+    var chainID: Int
+
+    var body: some View {
+        if let e = store.engine, let sum = e.chainSummary(id: chainID) {
+            SettingsPage(title: "Chain rules", subtitle: sum.name, tab: .group) {
+                ChainRulesSection(engine: e, chainID: chainID)
+            }
+        } else {
+            Text("This chain no longer exists.").foregroundStyle(Theme.ivoryMuted).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
+        }
+    }
+}
+
 struct ChainRulesSection: View {
     @EnvironmentObject var store: GameStore
     var engine: GameEngine
     var chainID: Int
     @State private var pending: PendingAction?
     @State private var proposal: BoardProposal?
-    @State private var priceDraft: Double?
 
     private var rules: JSONValue { engine.chainRules(chainID: chainID) }
     private var board: Company? { engine.jvBoardCompany(chainID: chainID) }
@@ -336,11 +353,12 @@ struct ChainRulesSection: View {
     }
 
     var body: some View {
-        MoreBlock("Chain rules") {
+        MoreBlock("Rules for every store") {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 if let b = board {
                     Text("\(b.name) has co-owners, so a rule change is a proposal the owners vote on.").textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
+                Text("Prices").textStyle(.caption, tint: Theme.inkSoft)
                 priceRule
                 Text("Ordering").textStyle(.caption, tint: Theme.inkSoft)
                 orderingRule
@@ -356,22 +374,18 @@ struct ChainRulesSection: View {
     }
 
     private var priceRule: some View {
-        let saved: Double = rules["price"].double
-        let shared: Bool = board != nil
-        let current: Double = priceDraft ?? saved
-        let binding = Binding<Double>(get: { current }, set: { (v: Double) in
-            let level: Double = (v * 2).rounded() / 2
-            if shared { priceDraft = level } else { store.act { $0.setChainRule(chainID: chainID, rule: .price(level)) } }
+        let levels: [Double] = [-1.0, 0.0, 1.0]
+        let names: [String] = ["Cheaper", "Market price", "Premium"]
+        let now: Double = rules["price"].double
+        let nearest: Double = levels.min(by: { abs($0 - now) < abs($1 - now) }) ?? 0
+        let binding = Binding<Double>(get: { nearest }, set: { (v: Double) in
+            let word: String = names[levels.firstIndex(of: v) ?? 1]
+            let label: String = "Chain price rule: \(word.lowercased())"
+            if propose("price", number: v, label: label) { return }
+            let r = store.act { $0.setChainRule(chainID: chainID, rule: .price(v)) }
+            store.settle(r, label + ".")
         })
-        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            HStack { Text("Price").textStyle(.caption, tint: Theme.inkSoft); Spacer(); Text(priceWord(current)).textStyle(.caption, tint: Theme.ink) }
-            LedgerSlider(value: binding, in: -3...3, step: 0.5) { editing in
-                if editing { return }
-                guard shared else { store.saved("chain price rule."); return }
-                if let level = priceDraft, level != saved { _ = propose("price", number: level, label: "Chain price rule: \(priceWord(level).lowercased())") }
-                priceDraft = nil
-            }
-        }
+        return SegmentedPill(items: levels, title: { names[levels.firstIndex(of: $0) ?? 1] }, selection: binding)
     }
 
     private var orderingRule: some View {
@@ -386,12 +400,12 @@ struct ChainRulesSection: View {
     }
 
     private var payRule: some View {
-        let steps: [Double] = [0.0, 0.05, 0.1]
-        let labels: [String] = ["Market pay", "+5%", "+10%"]
+        let steps: [Double] = [0.0, 0.05]
+        let labels: [String] = ["Market pay", "5% above market"]
         let now: Double = rules["pay"].double
-        let nearest: Double = steps.min(by: { abs($0 - now) < abs($1 - now) }) ?? 0
+        let nearest: Double = now >= 0.025 ? 0.05 : 0.0
         let binding = Binding<Double>(get: { nearest }, set: { (v: Double) in
-            let label: String = v == 0 ? "Chain pay rule: market pay" : "Chain pay rule: \(Int(saturating: (v * 100).rounded()))% above market"
+            let label: String = v == 0 ? "Chain pay rule: market pay" : "Chain pay rule: 5% above market"
             if propose("pay", number: v, label: label) { return }
             let r = store.act { $0.setChainRule(chainID: chainID, rule: .pay(v)) }
             store.settle(r, label + ".")
@@ -400,15 +414,16 @@ struct ChainRulesSection: View {
     }
 
     private var marketingRule: some View {
-        let labels: [String: String] = ["own": "Each store", "light": "Light", "normal": "Normal", "heavy": "Heavy"]
+        let labels: [String: String] = ["own": "Each store", "normal": "Chain-wide", "heavy": "Heavy"]
         let raw: String = rules["mkt"].string
-        let binding = Binding<String>(get: { raw.isEmpty ? "own" : raw }, set: { (v: String) in
-            let label: String = v == "own" ? "Each store runs its own marketing" : "Chain marketing rule: \(v)"
+        let shown: String = (raw.isEmpty || raw == "own") ? "own" : (raw == "heavy" ? "heavy" : "normal")
+        let binding = Binding<String>(get: { shown }, set: { (v: String) in
+            let label: String = v == "own" ? "Each store runs its own marketing" : "Chain marketing rule: \((labels[v] ?? v).lowercased())"
             if propose("marketing", text: v, label: label) { return }
             let r = store.act { $0.setChainRule(chainID: chainID, rule: .marketing(v)) }
             store.settle(r, label + ".")
         })
-        return SegmentedPill(items: ["own", "light", "normal", "heavy"], title: { labels[$0] ?? $0 }, selection: binding)
+        return SegmentedPill(items: ["own", "normal", "heavy"], title: { labels[$0] ?? $0 }, selection: binding)
     }
 
     @ViewBuilder private var knobRules: some View {
@@ -478,10 +493,6 @@ struct ChainRulesSection: View {
                 store.show("\(name) is the standard. \(done.changing) changed over, \(done.exceptions) could not.", tone: done.exceptions > 0 ? "warn" : "good")
             }
         }
-    }
-
-    private func priceWord(_ l: Double) -> String {
-        switch l { case ..<(-1.9): return "Bargain"; case ..<(-0.4): return "Below market"; case ..<0.4: return "At market"; case ..<1.9: return "Premium"; default: return "Luxury" }
     }
 }
 

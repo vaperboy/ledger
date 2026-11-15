@@ -1,4 +1,9 @@
 # What's new
+- All outfits redrawn so they fit every body the same
+- Bodies redrawn: separate male and female chest under every outfit
+- App icons are flat and modern: one calm colour with a thin white line symbol
+- Finished missions of any kind now also fill the season pass, on top of the pass's own missions
+- Missions no longer say Easy or Hard, and the "Other ways to earn XP" list is gone
 - Hair has a natural colour: a character without a chosen colour gets black, brown, blonde or red hair to suit the face instead of grey, and other players and rivals no longer get grey, white or teal hair by default
 - Trophies named after a million (net worth, dividends, tax, portfolio) now need that many of your own money, so "First million" no longer says "passed £70,000"
 - Clearer text: the trade step says how much the bank lends towards the start-up cost, Home shows one "No change yet" line on a new game, the morning briefing no longer repeats its first line, Group value says "No change" without "+£0", team places say when you fill one yourself, roles you already have read "filled" instead of a tick, and cash prizes in box odds are shown in your own money
@@ -181,6 +186,37 @@
 - Operations: repair at your own garage, add retail catalogue items, analyst and ranking in Market
 - News links to the company; achievements show streaks; reports show more figures
 - Hiring: mobile and remote roles no longer need a desk; checklist always completable; picker shows affordable trades
+- Event boxes now open with their own animation, matching each box's look.
+- Home: one tighter, continuous layout; goal, battle pass and world rows are plain lines instead of separate boxes
+- Home: the Next day button no longer covers the last company
+- Removed the Ambition card from Home and Goals, and "This week in the world" from Home
+- Tapping Claim on Home opens Goals on the tab that holds the reward
+- Auctions: the Mine tab now lists everything you own that can be sold; tap a piece to put it up
+- Your artifacts and cards now live in Profile under Collection; tap one to see it. The Store no longer has a second entry
+- When an admin sends you gold, items or boxes, a popup shows what you got
+
+- Market: competing players show their real profile picture and chosen backdrop
+- Suppliers: send a friend request to a player-run supplier from its card; search suppliers by name, company or product
+- Suppliers: the backdrop the owner chose for the company now shows behind the header of its supplier card, and other players see it too (run supabase/migrations/0051_company_backdrop.sql)
+- Company card share image now includes its banner
+- Startup page: the Invest button is no longer hidden behind the menu bar, and an empty Startups tab shows one "Open a startup" button instead of two
+- Papers and licences are approved the moment you send them: no waiting, no refusals, and no money held back for a long wait
+- A service or product that loses money now says why (what each sale costs against what it brings), and "Stop selling this" takes it off sale
+- Upkeep is gone: equipment and buildings wear at one normal rate, and the old Upkeep row in Manage is now just Stock (lean, balanced or generous)
+- Friend and leaderboard rows show each player's picture framed by their chosen backdrop
+- Text stays readable on screens with a backdrop: backdrops are darker behind content.
+- Group > Suppliers has a tab for each company (close one with the x, bring it back with +) and an All tab
+- Pick one supplier for all your companies, or let a company keep its own; companies in a chain can share the chain's supplier too
+- Group: Overview and Management are one Overview, with who runs a company and its people listed once; the Goals card is gone from Group
+- Boardroom shows who sits at the table, the open seats and who could be invited, in far less text; with several owners the biggest shareholder is the chair, runs the company and breaks a tie, while everyone is paid by share and votes by shares
+- Chain rules are on one screen (Chain > Managers and rules > Chain rules) with plain choices: cheaper, market price or premium; lean, balanced or generous ordering; market pay or 5% above; marketing by each store, chain-wide or heavy
+- Franchising is on one screen too: one switch takes or stops applications from other players, plus royalty and set-up help, applicants, units and master rights; the old extra pages are gone
+- Franchise offers from other players stay open until their owner closes them. Find them under Group > + > Apply to franchises and tap Apply; closed brands are not listed
+
+- Player groups: trade associations are now groups that players create and lead. Open Profile, then Player groups, to search and browse groups, start your own, and see the ones you belong to
+- The leader of a group decides who can join (anyone who qualifies, or each member accepted by the leader), the entry rules (trade, country, minimum player level), the monthly dues, and what members commit to
+- Inside a group: Rules, Members, and Join (apply with one of your companies; the leader sees and answers applications in an Applications tab). Once accepted, you join and the dues start
+- The Trade association section in each Grow tab is gone; player groups have one home in Profile (run supabase/migrations/0052_player_groups.sql)
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

@@ -73,6 +73,16 @@ final class BoardMeetingTests: XCTestCase {
         XCTAssertTrue(v.passes)
     }
 
+    func testATieInTheRoomFollowsTheChair() {
+        var ann = who("Ann", 50, yes: false)
+        ann.since = 9
+        let v = ManagerModel.meetingVerdict([you(50), ann])
+        XCTAssertTrue(v.passes, "you hold the earlier 50 and the chair votes yes")
+        var early = who("Ann", 50, yes: false)
+        early.since = -4
+        XCTAssertFalse(ManagerModel.meetingVerdict([you(50), early]).passes, "the earlier holder is chair and votes no")
+    }
+
     func testPresentSharesAgainstVoteItDownWithoutBlamingTheAbsent() {
         let v = ManagerModel.meetingVerdict([you(30), who("Ann", 70, yes: false)])
         XCTAssertFalse(v.passes)

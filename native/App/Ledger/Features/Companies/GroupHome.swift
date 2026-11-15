@@ -264,7 +264,7 @@ struct GroupPeopleTab: View {
         if let c = m.companyID, m.id.hasPrefix("slot-\(c)-") {
             sheet = .slot(c, String(m.id.dropFirst("slot-\(c)-".count)))
         } else {
-            onPick(g, .management)
+            onPick(g, .overview)
         }
     }
 

@@ -62,6 +62,15 @@ final class SeasonPassTests: XCTestCase {
         XCTAssertEqual(p.award(.milestone, today: day0 + 100), 10, "xp stops at the top tier")
     }
 
+    func testClaimedMissionsFillThePass() {
+        var p = SeasonPass(today: day0)
+        p.observe(snap(), today: day0)
+        let before: Int = p.xp
+        XCTAssertEqual(p.observe(snap(counters: ["missionXP": 25]), today: day0), 25)
+        XCTAssertEqual(p.xp, before + 25)
+        XCTAssertEqual(p.observe(snap(counters: ["missionXP": 25]), today: day0), 0, "the same claim is not paid twice")
+    }
+
     func testObserveAwardsFromPlay() {
         var p = SeasonPass(today: day0)
         let login: Int = PassMissions.loginXP

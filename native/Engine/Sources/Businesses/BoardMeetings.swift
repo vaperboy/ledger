@@ -17,10 +17,12 @@ extension ManagerModel {
         public var chance: Double = 1
         public var present: Bool = true
         public var arrives: Double = 0
+        /// Week the holder came in; decides the chair when two holdings are equal.
+        public var since: Int = 0
 
-        public init(id: String, name: String, percent: Double, yes: Bool, isYou: Bool = false, activity: Double = 0.6, chance: Double = 1, present: Bool = true, arrives: Double = 0) {
+        public init(id: String, name: String, percent: Double, yes: Bool, isYou: Bool = false, activity: Double = 0.6, chance: Double = 1, present: Bool = true, arrives: Double = 0, since: Int = 0) {
             self.id = id; self.name = name; self.percent = percent; self.yes = yes; self.isYou = isYou
-            self.activity = activity; self.chance = chance; self.present = present; self.arrives = arrives
+            self.activity = activity; self.chance = chance; self.present = present; self.arrives = arrives; self.since = since
         }
     }
 
@@ -81,7 +83,10 @@ extension ManagerModel {
         let away = people.filter { !$0.present }
         let blockers = away.filter { $0.percent > ignorableShare }.sorted { $0.percent > $1.percent }
         let blockPct = blockers.reduce(0) { $0 + $1.percent }
-        let majority = yes > no
+        let chair = CoOwnership.chair(people.map { CoOwnership.Stake(id: $0.id, name: $0.name, shares: $0.percent, since: $0.since, isYou: $0.isYou) })
+        let tied = yes > 0 && abs(yes - no) <= CoOwnership.tolerance
+        let chairYes = tied && here.contains { $0.id == chair?.id && $0.yes }
+        let majority = yes > no + CoOwnership.tolerance || chairYes
         let blocked = majority && blockPct > yes - no
         return MeetingVerdict(passes: majority && !blocked, yesPercent: yes, noPercent: no, absentPercent: away.reduce(0) { $0 + $1.percent },
                               blockers: blockers, blockedByAbsent: blocked)
@@ -105,7 +110,8 @@ extension ManagerModel {
         return vote.owners.map { (l: VoteLine) -> Attendee in
             let match: JSONValue? = held.first(where: { $0["name"].string == l.name })
             let sat: JSONValue = match.map { $0["sat"] } ?? .null
-            return Attendee(id: l.id, name: l.name, percent: l.percent, yes: l.yes, isYou: l.isYou, activity: sat.isNull ? 0.6 : min(1, max(0, sat.double / 100)))
+            let since: Int = match == nil || match!["w0"].isNull ? co.foundedWeek : match!["w0"].int
+            return Attendee(id: l.id, name: l.name, percent: l.percent, yes: l.yes, isYou: l.isYou, activity: sat.isNull ? 0.6 : min(1, max(0, sat.double / 100)), since: since)
         }
     }
 

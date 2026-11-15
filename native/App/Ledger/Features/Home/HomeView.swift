@@ -18,7 +18,8 @@ struct HomeSummary<Companies: View>: View {
 
     var body: some View {
         let e = engine
-        VStack(alignment: .leading, spacing: compact ? Theme.Space.m : Theme.Space.l) {
+        // One column on a single rhythm: the strips under the net worth are plain rows split by hairlines, not separate boxes.
+        VStack(alignment: .leading, spacing: Theme.Space.m) {
             VStack(alignment: .leading, spacing: compact ? Theme.Space.s : Theme.Space.m) {
                 HomeTopLine(name: playerName, dateText: "\(e.homeCountry.flag) \(e.date)", engine: e)
                 if e.cashIsTight { cashTightLine }
@@ -32,12 +33,11 @@ struct HomeSummary<Companies: View>: View {
                     NetWorthCard(engine: e, chartHeight: chart ? (compact ? 24 : 32) : 0) { showInsights = true }
                 }
             }
-            if fills { Self.gap }
-            HomeGoalStrip(engine: e)
-            HomePassCard()
-            HomeRecapCard()
-            HomeWorldStrip()
-            if fills { Self.gap }
+            VStack(alignment: .leading, spacing: 0) {
+                HomeGoalStrip(engine: e)
+                HomePassCard()
+                HomeWorldStrip()
+            }
             companies()
             if fills { Self.gap }
         }
@@ -268,5 +268,14 @@ extension GameStore {
         } else if let id = engine?.state.companies.first(where: { $0.status.isLive })?.id {
             push(.companyAt(id, .staff))
         }
+    }
+}
+
+extension View {
+    /// A Home strip drawn as a plain row under a hairline, so the screen reads as one list.
+    func homeRow() -> some View {
+        self.padding(.vertical, Theme.Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .top) { Hairline() }
     }
 }

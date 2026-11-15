@@ -55,6 +55,60 @@ public struct AssociationClub: Codable, Identifiable, Equatable, Sendable {
     public var monthlyFee: Double
     public var discountCap: Double
     public var standards: [AssociationStandard]
+    /// Set only on groups a player created; nil for the game's founding groups.
+    public var ownerID: String?
+    public var ownerName: String?
+    /// True when the leader must accept each applicant; nil or false lets anyone who qualifies join at once.
+    public var needsApproval: Bool?
+    public var minLevel: Int?
+    /// What members commit to, in the leader's words.
+    public var commitment: String?
+}
+
+/// What a player-created group may ask of its members; every value is clamped so a group cannot be set up to drain members.
+public enum GroupRules {
+    public static let maxDues = 60.0, minName = 3, maxName = 40, maxLevel = 50, maxCommitment = 200
+    public static let playerCap = 0.05
+
+    public static func cleanName(_ raw: String) -> String? {
+        let t: String = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return (minName...maxName).contains(t.count) ? t : nil
+    }
+
+    public static func create(id: String, ownerID: String, ownerName: String, name: String, tradeName: String?, region: String?, dues: Double,
+                              standards: [AssociationStandard], minLevel: Int, needsApproval: Bool, commitment: String) -> AssociationClub? {
+        guard let title = cleanName(name) else { return nil }
+        let note: String = String(commitment.trimmingCharacters(in: .whitespacesAndNewlines).prefix(maxCommitment))
+        return AssociationClub(id: id, name: title, tradeName: tradeName, region: region, monthlyFee: min(max(dues.rounded(), 0), maxDues), discountCap: playerCap,
+                               standards: AssociationStandard.allCases.filter { standards.contains($0) }, ownerID: ownerID, ownerName: ownerName,
+                               needsApproval: needsApproval, minLevel: min(max(minLevel, 0), maxLevel), commitment: note.isEmpty ? nil : note)
+    }
+
+    /// Plain lines for what a group asks before someone can join.
+    public static func entryLines(_ c: AssociationClub) -> [String] {
+        var out: [String] = []
+        if let t = c.tradeName { out.append("A company in the \(t) trade.") }
+        if let r = c.region { out.append("A company in \(r).") }
+        if let l = c.minLevel, l > 0 { out.append("Player level \(l) or higher.") }
+        return out.isEmpty ? ["Open to every trade and country."] : out
+    }
+
+    /// The entry requirements this player and company do not meet; empty means they may apply.
+    public static func unmet(_ c: AssociationClub, level: Int, tradeName: String, region: String) -> [String] {
+        var out: [String] = []
+        if let t = c.tradeName, AssociationCatalogue.slug(t) != AssociationCatalogue.slug(tradeName) { out.append("This group is for the \(t) trade.") }
+        if let r = c.region, r != region { out.append("This group is for members in \(r).") }
+        if let l = c.minLevel, level < l { out.append("You need player level \(l); you are level \(level).") }
+        return out
+    }
+
+    public static func joinWords(_ c: AssociationClub) -> String {
+        c.needsApproval == true ? "The leader accepts each member." : "Anyone who qualifies can join."
+    }
+
+    public static func duesWords(_ c: AssociationClub) -> String {
+        c.monthlyFee > 0 ? "Dues are \(Int(c.monthlyFee)) a month." : "No dues."
+    }
 }
 
 public enum AssociationCatalogue {
@@ -104,7 +158,7 @@ public enum GroupPurchasing {
         let pct = (rate * 1000).rounded() / 10
         let p = pct == pct.rounded() ? String(Int(pct)) : String(pct)
         if members <= 0 { return "No pooled volume yet, so no discount." }
-        let reach = rate >= min(cap, hardCap) ? "the most this club can give" : "grows as more members join"
+        let reach = rate >= min(cap, hardCap) ? "the most this group can give" : "grows as more members join"
         return "\(members) members buy together, so suppliers give \(p) percent off catalogue supply lines. That is \(reach)."
     }
 }
@@ -174,9 +228,9 @@ public enum TradeAssociations {
 
     public static func joinPreview(_ club: AssociationClub, members: Int, standing: AssociationStanding) -> [String] {
         let rate = GroupPurchasing.rate(members: members, cap: club.discountCap)
-        var lines = ["The first monthly fee is taken now, then every fourth week: \(Int(club.monthlyFee)) a month.",
+        var lines = ["The first dues are taken now, then every fourth week: \(Int(club.monthlyFee)) a month.",
                      GroupPurchasing.words(members: members, rate: rate, cap: club.discountCap),
-                     "Each month the club checks your company against its standards. A miss brings a warning, then a fine of one more month's fee, then removal."]
+                     "Each month the group checks your company against its standards. A miss brings a warning, then a fine of one more month of dues, then removal."]
         let failing = AssociationStandards.breaches(club, standing)
         if !failing.isEmpty { lines.append("You do not meet these today: " + failing.map { $0.rule }.joined(separator: " ")) }
         return lines
@@ -189,13 +243,14 @@ public enum TradeAssociations {
     }
 
     @discardableResult
-    public static func join(_ s: inout GameState, companyID: Int, club: AssociationClub, members: Int, tradeName: String) -> JoinResult {
+    public static func join(_ s: inout GameState, companyID: Int, club: AssociationClub, members: Int, tradeName: String, playerLevel: Int = Int.max) -> JoinResult {
         guard let co = s.company(companyID), co.status == .open else { return .refused("The company is not open.") }
-        if membership(s, companyID: companyID) != nil { return .refused("This company already belongs to a club. Leave it first.") }
-        if let t = club.tradeName, AssociationCatalogue.slug(t) != AssociationCatalogue.slug(tradeName) { return .refused("This club is for \(t).") }
-        if let r = club.region, r != co.countryCode { return .refused("This club is for members in \(r).") }
-        if let until = bannedUntil(s, companyID: companyID, clubID: club.id), s.week < until { return .refused("The club removed this company recently. It can apply again in \(until - s.week) weeks.") }
-        _ = Payments.companyPays(&s, companyID: companyID, amount: club.monthlyFee, category: "oth", label: "Association fee: \(club.name)")
+        if let l = club.minLevel, playerLevel < l { return .refused("This group needs player level \(l).") }
+        if membership(s, companyID: companyID) != nil { return .refused("This company already belongs to a group. Leave it first.") }
+        if let t = club.tradeName, AssociationCatalogue.slug(t) != AssociationCatalogue.slug(tradeName) { return .refused("This group is for the \(t) trade.") }
+        if let r = club.region, r != co.countryCode { return .refused("This group is for members in \(r).") }
+        if let until = bannedUntil(s, companyID: companyID, clubID: club.id), s.week < until { return .refused("The group removed this company recently. It can apply again in \(until - s.week) weeks.") }
+        _ = Payments.companyPays(&s, companyID: companyID, amount: club.monthlyFee, category: "oth", label: "Group dues: \(club.name)")
         store(&s, companyID: companyID, AssociationMembership(club: club, joinedWeek: s.week, strikes: 0, members: members, saved: 0, feesPaid: club.monthlyFee, checkedWeek: s.week))
         return .joined
     }
@@ -227,7 +282,7 @@ public enum TradeAssociations {
                 }
             }
             if AssociationEnforcement.isDue(joined: m.joinedWeek, week: s.week) {
-                _ = Payments.companyPays(&s, companyID: id, amount: m.club.monthlyFee, category: "oth", label: "Association fee: \(m.club.name)")
+                _ = Payments.companyPays(&s, companyID: id, amount: m.club.monthlyFee, category: "oth", label: "Group dues: \(m.club.name)")
                 m.feesPaid += m.club.monthlyFee
                 let result = AssociationEnforcement.next(strikes: m.strikes, breaches: AssociationStandards.breaches(m.club, AssociationStanding(co)))
                 m.strikes = result.strikes
@@ -235,12 +290,12 @@ public enum TradeAssociations {
                 switch result.action {
                 case .clear: break
                 case .warn:
-                    s.addMessage(from: m.club.name, title: "Warning from \(m.club.name)", body: "\(co.name) does not meet the club's standards. Put it right before the next check or a fine follows.", companyID: id, tone: "bad")
+                    s.addMessage(from: m.club.name, title: "Warning from \(m.club.name)", body: "\(co.name) does not meet the group's standards. Put it right before the next check or a fine follows.", companyID: id, tone: "bad")
                 case .fine:
                     let fine = AssociationEnforcement.fine(m.club)
-                    _ = Payments.companyPays(&s, companyID: id, amount: fine, category: "oth", label: "Association fine: \(m.club.name)")
+                    _ = Payments.companyPays(&s, companyID: id, amount: fine, category: "oth", label: "Group fine: \(m.club.name)")
                     m.feesPaid += fine
-                    s.addMessage(from: m.club.name, title: "Fine from \(m.club.name)", body: "\(co.name) still misses the club's standards. One more month's fee was charged. Another miss means removal.", companyID: id, tone: "bad")
+                    s.addMessage(from: m.club.name, title: "Fine from \(m.club.name)", body: "\(co.name) still misses the group's standards. One more month of dues was charged. Another miss means removal.", companyID: id, tone: "bad")
                 case .remove:
                     store(&s, companyID: id, nil)
                     ban(&s, companyID: id, clubID: m.club.id, until: s.week + AssociationEnforcement.banWeeks)

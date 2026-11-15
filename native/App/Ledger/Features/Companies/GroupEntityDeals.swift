@@ -113,19 +113,9 @@ struct GroupEntityOwnership: View {
     }
 
     private func applicants(_ franchisors: [Company]) -> some View {
-        let chains = engine.chainSummaries
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("FRANCHISE OFFERS").capsLabel()
-            ForEach(franchisors) { (c: Company) in
-                let chain = chains.first { (s: Chains.Summary) -> Bool in s.stores.contains { (l: Chains.StoreLine) -> Bool in l.id == c.id } }
-                let cur: Currency = engine.currency(for: c)
-                ForEach(engine.franchiseApplicants(companyID: c.id)) { a in
-                    NavigationLink { FranchiseTalkView(companyID: c.id, applicantID: a.id) } label: {
-                        CardRow(glyph: Glyph.person, title: "\(a.name) applies to \(chain?.name ?? c.name)",
-                                subtitle: "\(a.experience) yr experience \u{00B7} own money \(cur.tidyShort(a.capital))", value: "Talk")
-                    }.buttonStyle(PressableStyle())
-                }
-            }
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            Text("FRANCHISING").capsLabel()
+            ForEach(franchisors) { (c: Company) in FranchisingEntry(companyID: c.id) }
         }
     }
 }

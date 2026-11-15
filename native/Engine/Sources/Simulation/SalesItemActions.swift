@@ -114,6 +114,20 @@ public extension GameEngine {
         }
     }
 
+    @discardableResult
+    mutating func removeSalesItem(companyID: Int, itemID: String) -> SettingResult {
+        let data = self.data
+        return applySetting(refuse: { s in
+            if let why = SalesItems.refusal(s, companyID: companyID, itemID: itemID, data: data) { return why }
+            guard let co = s.company(companyID), let bd = data.catalog[co.type] else { return nil }
+            let hidden = SalesItems.hiddenIDs(co)
+            if SalesItems.items(co, bd).filter({ !hidden.contains($0.id) }).count <= 1 { return "Keep at least one item on sale." }
+            return nil
+        }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in
+            SalesItems.remove(&s, companyID: companyID, itemID: itemID)
+        }
+    }
+
     func newItemOptions(companyID: Int, isService: Bool) -> NewItemOptionList {
         NewItemOptions.list(state, companyID: companyID, isService: isService, data: data)
     }

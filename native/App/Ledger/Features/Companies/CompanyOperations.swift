@@ -18,7 +18,6 @@ extension Glyph {
 }
 
 enum OpsWords {
-    static let maintenance: [String] = ["Minimal", "Normal", "Thorough"]
     static let stock: [String] = ["Lean", "Balanced", "Generous"]
     static func name(_ names: [String], _ i: Int) -> String { names[min(names.count - 1, max(0, i))] }
     static func price(_ l: Double) -> String {
@@ -27,7 +26,7 @@ enum OpsWords {
 }
 
 enum OpsSheet: String, Identifiable {
-    case upkeep
+    case stock
     var id: String { rawValue }
 }
 
@@ -52,7 +51,7 @@ struct CompanyOperations: View {
         let licences: [LicenceLine] = engine.licences(companyID: company.id)
         let rental: Bool = engine.tradeInfo(companyID: company.id)?.family == "rent"
         return PageGroup("Run the place") {
-            upkeepRow
+            stockRow
             RowRule()
             LedgerRow(leading: .glyph(Glyph.suppliers), leadingTint: P.inkSoft, title: "Suppliers", subtitle: "Who supplies what you sell and what the company needs",
                       identifier: "manage-suppliers") { part = .supply }
@@ -76,11 +75,11 @@ struct CompanyOperations: View {
         }
     }
 
-    private var upkeepRow: some View {
+    private var stockRow: some View {
         let stockNote: String = company.inventory > 0 ? store.short(company.inventory, in: company) + " tied up in stock" : ""
-        return LedgerRow(leading: .glyph(Glyph.opsWrench), leadingTint: P.inkSoft, title: "Upkeep", subtitle: stockNote,
-                         value: OpsWords.name(OpsWords.maintenance, company.maintenance), valueNote: OpsWords.name(OpsWords.stock, company.int("stockPol", 1)).lowercased() + " stock",
-                         identifier: "manage-upkeep") { sheet = .upkeep }
+        return LedgerRow(leading: .glyph(Glyph.opsWrench), leadingTint: P.inkSoft, title: "Stock", subtitle: stockNote,
+                         value: OpsWords.name(OpsWords.stock, company.int("stockPol", 1)), valueNote: "",
+                         identifier: "manage-stock") { sheet = .stock }
     }
 
     private var equipmentApplies: Bool {

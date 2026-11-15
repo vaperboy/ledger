@@ -49,6 +49,8 @@ final class StoreSession {
     @ObservationIgnored var adminHandler: ((Bool) -> Void)?
     /// Told the cosmetic id when a mission claim also found a clothing item.
     @ObservationIgnored var lootHandler: ((String) -> Void)?
+    /// Told what an administrator sent the player, once per grant.
+    @ObservationIgnored var grantHandler: ((ServerGiftReward) -> Void)?
     @ObservationIgnored private let store: any StoreService
     @ObservationIgnored private let market: any AuctionService
     @ObservationIgnored private let remote: ServerStore?
@@ -114,8 +116,18 @@ final class StoreSession {
         do {
             adopt(try await remote.state())
             await settleAccount()
+            await announceGrants(remote)
         } catch {
             readOnly = true
+        }
+    }
+
+    /// Hands each grant an administrator sent to the popup; the server marks it seen, so it shows once.
+    private func announceGrants(_ remote: ServerStore) async {
+        guard let data = try? await remote.online.storeTakeGrants(), let notices = try? remote.body([ServerGrantNotice].self, data) else { return }
+        for n in notices {
+            let boxes: [String: Int] = n.box.map { (b: String) -> [String: Int] in [b: n.boxes] } ?? [:]
+            grantHandler?(ServerGiftReward(gold: n.gold, items: n.item.map { (i: String) -> [String] in [i] } ?? [], boxes: boxes))
         }
     }
 

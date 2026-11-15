@@ -14,6 +14,8 @@ struct ProfileView: View {
     @State private var renaming = false
     @State private var friends: [PlayerProfile] = []
     @State private var pending: PendingAction?
+    @State private var detail: ArtifactItem?
+    private let session = StoreSession.shared
 
     var body: some View {
         Group {
@@ -23,8 +25,9 @@ struct ProfileView: View {
                     codeSection
                     InviteAcceptCard()
                     trophies(e)
-                    collectionRow
+                    collection
                     friendsSection
+                    playerGroupsSection
                     if online.isSignedIn, let p = online.profile { privacySection(p) }
                 }
                 .levelLadderPopup(isPresented: $showLadder, engine: e)
@@ -99,12 +102,40 @@ struct ProfileView: View {
         }
     }
 
-    private var collectionRow: some View {
-        NavigationLink { CabinetView() } label: {
-            LedgerRow(leading: .glyph(Glyph.luxury), title: "Artifacts and cards", subtitle: "Your pieces, collections and sales", chevron: true)
+    /// The home of artifacts and cards: a preview of what you own, the full cabinet (collections, sales) behind "See all".
+    private var collection: some View {
+        let items: [ArtifactItem] = session.state.cabinet.sorted
+        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+            HStack {
+                Text("Collection").capsLabel(Theme.inkFaint)
+                Spacer()
+                NavigationLink { CabinetView() } label: { Text("See all").textStyle(.body, tint: Theme.accent).frame(minHeight: 44) }
+                    .buttonStyle(PressableStyle())
+                    .accessibilityIdentifier("profile-collection")
+            }
+            if items.isEmpty {
+                Text("Artifacts and cards come from boxes, the Season Pass, levelling and auctions.")
+                    .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+            } else {
+                PieceGrid(items: Array(items.prefix(6)), idPrefix: "profile-piece-") { (item: ArtifactItem) in detail = item }
+                if items.count > 6 {
+                    Text("\(items.count - 6) more in See all").textStyle(.caption)
+                }
+            }
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("profile-collection")
+        .task { await session.load() }
+        .centerSheet(item: $detail, title: "") { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
+    }
+
+    private var playerGroupsSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            Text("Player groups").capsLabel(Theme.inkFaint)
+            NavigationLink { PlayerGroupsScreen() } label: {
+                CardRow(glyph: Glyph.people, title: "Player groups", subtitle: "Find a group, start your own, see the ones you belong to")
+            }
+            .buttonStyle(PressableStyle())
+            .accessibilityIdentifier("profile-player-groups")
+        }
     }
 
     private var friendsSection: some View {

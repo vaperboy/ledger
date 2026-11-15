@@ -29,6 +29,8 @@ struct SupplierCompany: Equatable {
     var reliability: Double? = nil
     var priceLevel: String = ""
     var isOwn: Bool = false
+    // The banner the owner chose for the company; empty shows no banner.
+    var backdropID: String = ""
 
     var ownerRef: SupplierOwnerRef { SupplierOwnerRef(code: ownerCode, name: owner, company: name, trade: trade, city: city) }
 
@@ -46,7 +48,8 @@ struct SupplierCompany: Equatable {
         return SupplierCompany(name: l.companyName.isEmpty ? l.ownerName : l.companyName, trade: l.tradeName.isEmpty ? tradeName(e, l.tradeID) : l.tradeName,
                                city: SupplyMarketWords.place(l), logoID: l.logoID, owner: l.ownerName, ownerCode: l.profileCode,
                                size: cap < 80 ? "Small" : cap < 240 ? "Mid-sized" : "Large", weeksTrading: l.record.weeksTrading,
-                               reliability: l.record.ordersTotal == 0 ? nil : l.record.deliveredShare, priceLevel: SupplyMarketWords.price(l.priceTier))
+                               reliability: l.record.ordersTotal == 0 ? nil : l.record.deliveredShare, priceLevel: SupplyMarketWords.price(l.priceTier),
+                               backdropID: l.companyID.map { (id: Int) -> String in e?.companyBackdrop(companyID: id) ?? "" } ?? l.backdropID)
     }
 
     static func from(_ s: ItemModels.SupplyLine, engine e: GameEngine?) -> SupplierCompany {
@@ -123,23 +126,29 @@ struct SupplierOwnerProfile: View {
 // A supplier's company card: who runs it, how big it is, how reliably it delivers and what it charges.
 struct SupplierCompanyCard: View {
     @Environment(\.outsidePalette) private var P
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @ObservedObject private var owners: SupplierOwners = SupplierOwners.shared
     var company: SupplierCompany
     var onOpenOwner: (() -> Void)? = nil
 
+    private var owner: PlayerProfile? { company.ownerCode.isEmpty ? nil : owners.profiles[company.ownerCode] }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack(alignment: .center, spacing: Theme.Space.m) {
-                SupplierLogo(logoID: company.logoID, name: company.name, size: 48)
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(company.name.tidyText).textStyle(.headline).lineLimit(2).multilineTextAlignment(.leading)
-                    if !company.tradeLine.isEmpty { Text(company.tradeLine.tidyText).textStyle(.caption, tint: P.inkSoft).lineLimit(1) }
+            // The company's own banner sits behind its header; a scrim keeps the white text readable.
+            header
+                .background {
+                    if let r = LookKit.item(company.backdropID) {
+                        BackdropFill(reward: r, scrim: 0.5)
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                            .accessibilityHidden(true)
+                    }
                 }
-                Spacer(minLength: 0)
-            }
             if company.isOwn {
                 YoursMark()
             } else if !company.owner.isEmpty {
                 SupplierOwnerLine(name: company.owner, onOpen: company.ownerCode.isEmpty ? nil : onOpenOwner)
+                if let p = owner, p.relation == .none || p.relation == .requestSent { SupplierFriendButton(player: p) }
             }
             VStack(spacing: Theme.Space.xxs) {
                 if !company.size.isEmpty { SupplierFact(label: "Size", value: company.staff > 0 ? "\(company.size), \(company.staff) staff" : company.size) }
@@ -150,6 +159,21 @@ struct SupplierCompanyCard: View {
             }
         }
         .accessibilityElement(children: .contain)
+        .task(id: company.ownerCode) { if let online { await owners.load(code: company.ownerCode, online: online) } }
+    }
+
+    private var header: some View {
+        let banner: Bool = LookKit.item(company.backdropID) != nil
+        return HStack(alignment: .center, spacing: Theme.Space.m) {
+            SupplierLogo(logoID: company.logoID, name: company.name, size: 48)
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                Text(company.name.tidyText).textStyle(.headline, tint: banner ? Color.white : nil).lineLimit(2).multilineTextAlignment(.leading)
+                if !company.tradeLine.isEmpty { Text(company.tradeLine.tidyText).textStyle(.caption, tint: banner ? Color.white.opacity(0.85) : P.inkSoft).lineLimit(1) }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(banner ? Theme.Space.m : 0)
+        .frame(minHeight: banner ? 96 : 0)
     }
 
     static func age(_ weeks: Int) -> String { weeks < 104 ? "\(weeks) weeks" : "\(weeks / 52) years" }
@@ -214,5 +238,46 @@ struct SupplierFact: View {
             Text(value.tidyText).textStyle(.body, tint: tint, numeric: true).multilineTextAlignment(.trailing).lineLimit(2)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+// Sends a friend request to the player who runs a supplier, through the same request the friends screen and profiles use.
+struct SupplierFriendButton: View {
+    @Environment(OnlineSession.self) private var online: OnlineSession?
+    @Environment(\.outsidePalette) private var P
+    var player: PlayerProfile
+    @State private var busy = false
+    @State private var message = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+            if player.relation == .requestSent {
+                Text("Friend request sent").textStyle(.caption, tint: P.inkSoft)
+            } else {
+                Button(busy ? "Sending" : "Add friend") { Task { await send() } }
+                    .buttonStyle(SecondaryButtonStyle(size: .compact))
+                    .disabled(busy)
+                    .accessibilityIdentifier("supplier-add-friend")
+            }
+            if !message.isEmpty { Text(message).textStyle(.caption, tint: P.caution) }
+        }
+    }
+
+    private func send() async {
+        guard let online else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            try await online.service.sendFriendRequest(to: player.id)
+            Haptics.success()
+        } catch OnlineError.requestPending {
+            // already asked; show it as sent
+        } catch {
+            message = (error as? LocalizedError)?.errorDescription ?? "Could not send the request. Try again."
+            return
+        }
+        var sent: PlayerProfile = player
+        sent.relation = .requestSent
+        SupplierOwners.shared.update(sent)
     }
 }

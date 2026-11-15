@@ -17,7 +17,7 @@ struct GroupAddMenu: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             row(.newCompany, title: "New company", line: "Any trade, any city", id: "group-add-company")
-            row(.franchise, title: "Join a franchise", line: "A known brand, for a fee", id: "group-add-franchise")
+            row(.franchise, title: "Apply to franchises", line: "Open offers from brands and other players", id: "group-add-franchise")
         }
         .centerSheetTitle("Add to group")
     }

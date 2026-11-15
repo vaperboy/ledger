@@ -56,7 +56,6 @@ public struct Company: JSONRecord, Identifiable {
     public var reputation: Double { get { num("rep", 45) } set { set("rep", newValue) } }
     public var quality: Double { get { num("q", 45) } set { set("q", newValue) } }
     public var awareness: Double { get { num("aware", 25) } set { set("aware", newValue) } }
-    public var maintenance: Int { get { int("maint", 1) } set { set("maint", newValue) } }
     public var inventory: Double { get { num("inv") } set { set("inv", newValue) } }
     public var vatBalance: Double { get { num("vatAcc") } set { set("vatAcc", newValue) } }
     public var managerID: Int? { get { value("mgr").isNull ? nil : int("mgr") } set { raw["mgr"] = newValue.map { .number(Double($0)) } ?? .null } }

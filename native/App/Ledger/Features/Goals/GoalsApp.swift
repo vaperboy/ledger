@@ -54,8 +54,13 @@ struct GoalsContent: View {
             }
         }
         .ledgerBackground()
-        .onAppear { season.refreshSeason(); store.syncMissions() }
+        .onAppear { season.refreshSeason(); store.syncMissions(); takeTab() }
+        .onChange(of: store.appRequest) { _, _ in takeTab() }
         .onChange(of: tick) { _, _ in store.syncMissions() }
+    }
+
+    private func takeTab() {
+        if let t = store.takeGoalsTabRequest() { tab = t }
     }
 
     private func ready(_ p: PlayMissions.Period) -> Int { store.missionsReady.filter { (m: PlayMissions.Entry) -> Bool in m.period == p }.count }
@@ -249,10 +254,9 @@ struct MissionRowView: View {
     var entry: PlayMissions.Entry
 
     private var meta: String {
-        let kind: String = entry.tier == .hard ? "Hard" : "Easy"
-        if entry.claimed { return kind + ". Reward claimed" }
-        if entry.done { return kind + ". Finished" }
-        return kind + ". " + GoalsFeed.progressWords(entry.fraction)
+        if entry.claimed { return "Reward claimed" }
+        if entry.done { return "Finished" }
+        return GoalsFeed.progressWords(entry.fraction)
     }
 
     /// What the mission pays, each with its picture: XP, cash and gold.
@@ -374,23 +378,7 @@ struct GoalsSeasonTab: View {
                 }
             }
         }
-        MissionList(period: .season, title: "This month's missions", note: "The long ones. New ones every 30 days.")
-        GoalsGroup(title: "Other ways to earn XP", note: "These add up to at most \(SeasonPass.dailyXPCap) XP a day. The pass fills at the pace of steady play, not in a week.") {
-            GoalsCard {
-                VStack(spacing: 0) {
-                    ForEach(Array(SeasonPass.Source.allCases.enumerated()), id: \.offset) { (i: Int, s: SeasonPass.Source) in
-                        if i > 0 { Hairline() }
-                        HStack {
-                            Text(s.title).textStyle(.body)
-                            Spacer(minLength: Theme.Space.s)
-                            Text("+\(s.xp) XP").textStyle(.body, tint: Theme.gain, numeric: true)
-                        }
-                        .frame(minHeight: 44)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-            }
-        }
+        MissionList(period: .season, title: "This month's missions", note: "The long ones. New ones every 30 days. Finished missions of any kind also fill the pass.")
     }
 }
 
@@ -420,7 +408,6 @@ struct GoalsLongTab: View {
                 Text(career.finished == 1 ? "1 career goal finished." : "\(career.finished) career goals finished.").textStyle(.caption)
             }
         }
-        if e.ambitionVisible { ambition(e) }
     }
 
     private func level(_ e: GameEngine) -> some View {
@@ -463,44 +450,6 @@ struct GoalsLongTab: View {
             }
             .frame(minHeight: 44)
             .accessibilityElement(children: .combine)
-        }
-    }
-
-    private func ambition(_ e: GameEngine) -> some View {
-        GoalsGroup(title: "Ambition", note: e.currentAmbition == nil ? "Choose what you want to build. Each path has its own milestones and a perk." : "") {
-            if let path = e.currentAmbition, let name = e.ambitionPaths.first(where: { (p: Ambitions.Path) -> Bool in p.id == path })?.name {
-                let ms: [Ambitions.Milestone] = e.ambitionMilestones(path: path)
-                let count: Int = ms.filter { (m: Ambitions.Milestone) -> Bool in m.done != nil }.count
-                let perk: String = e.ambitionPerk(path: path)
-                GoalsCard {
-                    HStack(spacing: Theme.Space.m) {
-                        GoalRing(progress: ms.isEmpty ? 0 : Double(count) / Double(ms.count), done: !ms.isEmpty && count == ms.count)
-                        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                            Text(name).textStyle(.headline)
-                            Text("\(count) of \(ms.count) milestones").textStyle(.caption)
-                            if !perk.isEmpty { Text("Perk: " + perk).textStyle(.caption, tint: Theme.accent).fixedSize(horizontal: false, vertical: true) }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(minHeight: 44)
-                    .accessibilityElement(children: .combine)
-                }
-                ForEach(ms, id: \.id) { (m: Ambitions.Milestone) in
-                    let done: Bool = m.done != nil
-                    GoalRowView(line: GoalLine(id: "amb-" + m.id, title: m.text, progress: done ? 1 : (m.target > 0 ? min(1, max(0, m.now / m.target)) : 0), done: done), claim: claim)
-                }
-            }
-            Menu {
-                ForEach(e.ambitionPaths, id: \.id) { (p: Ambitions.Path) in
-                    Button(p.name + ": " + p.detail) {
-                        let ok: Bool = store.act { $0.chooseAmbition(path: p.id) } ?? false
-                        Haptics.tap(); store.show(ok ? "Your ambition: \(p.name)." : "You cannot switch ambition yet.", tone: ok ? "good" : "warn")
-                    }
-                }
-            } label: {
-                Text(e.currentAmbition == nil ? "Choose your ambition" : "Switch ambition").textStyle(.body, tint: Theme.accent, weight: .medium).frame(minHeight: 44)
-            }
-            .accessibilityIdentifier("ambition-choose")
         }
     }
 }

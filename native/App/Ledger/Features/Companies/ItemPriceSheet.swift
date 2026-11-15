@@ -111,6 +111,7 @@ struct ItemPriceSheet: View {
     @State private var weeks = 4
     @State private var showMore = false
     @State private var overriding = false
+    @State private var pending: PendingAction?
 
     private static let listingTrades: Set<String> = ["webdev", "gamestudio", "startup", "mktg", "furniture", "factory", "hardware", "electrician", "plumber", "handy"]
 
@@ -149,7 +150,10 @@ struct ItemPriceSheet: View {
             }
             .coachAnchor(.itemPrice)
             moreSection(co, pg)
+            lossBlock(co, pg, cur)
+            stopSelling(co, pg.item)
         }
+        .confirmAction($pending)
         .frame(maxWidth: .infinity, alignment: .leading)
         .centerSheetTitle(base.item.name.tidyText)
         .popupFooter { footer(owner: setBy == nil, current: base.item.price) }
@@ -222,6 +226,51 @@ struct ItemPriceSheet: View {
             .popupText(.rowValue).foregroundStyle(weekly >= 0 ? P.gain : P.loss)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier("item-price-live")
+    }
+
+    /// Why an item loses money: what each sale costs against what it brings, and what can be done about it.
+    @ViewBuilder private func lossBlock(_ co: Company, _ pg: ItemPageData, _ cur: Currency) -> some View {
+        if pg.live.outcome == .loss {
+            VStack(alignment: .leading, spacing: PopupSpace.row) {
+                Text("Why it loses money").popupText(.rowLabel)
+                Text(lossWords(pg, cur)).popupText(.risk).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("item-loss-reason")
+        }
+    }
+
+    private func lossWords(_ pg: ItemPageData, _ cur: Currency) -> String {
+        var parts: [String] = []
+        if let r = pg.record {
+            if r.cost > 0 { parts.append((pg.item.isService ? "supplies " : "materials ") + itemAmount(r.cost, cur)) }
+            if r.prep > 0 { parts.append("preparation " + itemAmount(r.prep, cur)) }
+        }
+        let costWords: String = parts.isEmpty ? "" : " (" + parts.joined(separator: ", ") + ")"
+        let setter: String = pg.item.priceSetter.isOwner ? "You set this price." : "\(pg.item.priceSetter.label) sets this price."
+        let each: Double = pg.live.cost - pg.live.price
+        return "Each sale costs \(itemAmount(pg.live.cost, cur))\(costWords) but brings in \(itemAmount(pg.live.price, cur)), so you lose \(itemAmount(each, cur)) every time. Costs move with supplier prices and the market, so a price that paid before can stop paying. \(setter) Raise the price above the cost, or stop selling it."
+    }
+
+    /// Takes the item off sale for good; the company keeps selling its other items.
+    @ViewBuilder private func stopSelling(_ co: Company, _ it: SalesItem) -> some View {
+        if co.status == .open {
+            let name: String = it.name.tidyText
+            Button("Stop selling this") {
+                Haptics.tap()
+                pending = PendingAction(title: "Stop selling \(name)?",
+                                        message: "It comes off sale and its customers go to your other items. You can add it again later.",
+                                        button: "Stop selling", destructive: true, tone: .danger, icon: "trash") {
+                    let id: Int = companyID
+                    let item: String = itemID
+                    let r = store.act { $0.removeSalesItem(companyID: id, itemID: item) }
+                    if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn"); return }
+                    store.show("\(name) is off sale.", tone: "n")
+                    onClose()
+                }
+            }
+            .buttonStyle(TertiaryButtonStyle(size: .compact, tint: P.loss))
+            .accessibilityIdentifier("item-stop-selling")
+        }
     }
 
     /// Promotion and group listing, folded away until asked for.

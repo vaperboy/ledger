@@ -88,7 +88,9 @@ struct PlayerCompetitorsSection: View {
     private func rowBody(_ c: PlayerCompetitor) -> some View {
         let who: String = c.owner?.displayName ?? "Owner keeps to themselves"
         let place: String = c.sameCity ? "" : " \u{00B7} " + c.city
-        return LedgerRow(leading: .initials(String(c.name.prefix(1)).uppercased()), title: c.name,
+        let leading: LedgerRow.Leading = c.owner.map { (o: PlayerCompetitor.Owner) -> LedgerRow.Leading in .look(name: o.displayName, colour: o.avatarColour, look: o.avatarLook) }
+            ?? .initials(String(c.name.prefix(1)).uppercased())
+        return LedgerRow(leading: leading, title: c.name,
                          subtitle: who + place + " \u{00B7} " + c.health.title,
                          value: Self.priceWord(c.priceLevel), valueNote: Self.sizeWord(c.staff),
                          chevron: c.owner != nil, lineLimit: 1)

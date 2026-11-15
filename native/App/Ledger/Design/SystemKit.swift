@@ -11,7 +11,7 @@ struct LedgerGlyph: View {
 }
 
 struct LedgerRow: View {
-    enum Leading { case empty, glyph(String), symbol(String), initials(String), thumb(ThumbSpec), player(String) }
+    enum Leading { case empty, glyph(String), symbol(String), initials(String), thumb(ThumbSpec), player(String), look(name: String, colour: Int, look: String?) }
     enum Density { case regular, compact }
 
     @Environment(\.outsidePalette) private var P
@@ -106,6 +106,8 @@ struct LedgerRow: View {
             ThumbnailView(spec, size: 40)
         case .player(let name):
             PlayerAvatar(name: name, isYou: true, size: 40)
+        case .look(let name, let colour, let look):
+            PlayerBackdropTile(name: name, colour: colour, look: look, size: 44)
         }
     }
 }

@@ -212,7 +212,7 @@ public enum FranchiseBrands {
         s.rest["pfb", default: .object([:])][b.id] = .object([
             "trade": .string(b.tradeID), "name": .string(b.name), "origin": .string(b.origin), "units": .number(Double(b.units)), "str": .number(b.strength), "roy": .number(b.royalty),
             "mkt": .number(b.marketingFund), "supp": .number(Double(b.support)), "term": .number(Double(b.termYears)), "std": .number(b.standard), "flex": .number(b.flex),
-            "fee": .number(b.baseFee), "contact": .string(b.contact), "until": .number(Double(l.expiresDay)),
+            "fee": .number(b.baseFee), "contact": .string(b.contact), "until": .number(Double(PlayerDeals.today(s) + 28)),
         ])
     }
 

@@ -34,62 +34,59 @@ final class PlayerDealsTests: XCTestCase {
         return x
     }
 
-    func testOpeningTheFranchiseToPlayersForAChosenTime() throws {
+    func testFranchiseApplicationsAreOpenUntilClosed() throws {
         var (e, id) = try franchisor()
-        let today = PlayerDeals.today(e.state)
-        XCTAssertNil(e.franchiseOpenUntil(companyID: id))
-        XCTAssertEqual(e.openFranchiseToPlayers(companyID: id, days: 5), .badDays, "only the offered lengths")
-        XCTAssertEqual(e.openFranchiseToPlayers(companyID: id, days: 14), .ok(untilDay: today + 14))
-        XCTAssertEqual(e.franchiseOpenUntil(companyID: id), today + 14)
+        XCTAssertTrue(e.franchiseApplicationsOpen(companyID: id), "open by default")
         let listing = try XCTUnwrap(e.franchiseListing(companyID: id, ownerID: "me", ownerName: "Me", profileCode: "P1", linkKey: "me"))
         XCTAssertEqual(listing.brandName, "Corner Cafe")
         XCTAssertEqual(listing.tradeID, "cafe")
-        XCTAssertEqual(listing.expiresDay, today + 14)
-        e.closeFranchiseToPlayers(companyID: id)
-        XCTAssertNil(e.franchiseOpenUntil(companyID: id))
-        XCTAssertNil(e.franchiseListing(companyID: id, ownerID: "me", ownerName: "Me", profileCode: "P1", linkKey: "me"))
+        XCTAssertTrue(listing.applicationsOpen)
+        XCTAssertTrue(e.setFranchiseApplications(companyID: id, open: false))
+        XCTAssertFalse(e.franchiseApplicationsOpen(companyID: id))
+        let closed = try XCTUnwrap(e.franchiseListing(companyID: id, ownerID: "me", ownerName: "Me", profileCode: "P1", linkKey: "me"))
+        XCTAssertFalse(closed.applicationsOpen, "the flag travels with the listing")
+        XCTAssertTrue(e.setFranchiseApplications(companyID: id, open: true))
+        XCTAssertTrue(e.franchiseApplicationsOpen(companyID: id))
     }
 
-    func testAnUnlaunchedFranchiseCannotBeOpened() throws {
+    func testAnUnlaunchedFranchiseCannotBeOpenedOrClosed() throws {
         var e = try ChainsTests.engine("UK", seed: 4243)
         let id = ChainsTests.start(&e, "cafe")
-        XCTAssertEqual(e.openFranchiseToPlayers(companyID: id, days: 7), .notFranchising)
+        XCTAssertFalse(e.setFranchiseApplications(companyID: id, open: false))
+        XCTAssertFalse(e.franchiseApplicationsOpen(companyID: id))
+        XCTAssertNil(e.franchiseListing(companyID: id, ownerID: "me", ownerName: "Me", profileCode: "P1", linkKey: "me"))
     }
 
     func testPlayersApplyOnlyWhileOpenAndOnce() throws {
         var (e, id) = try franchisor()
-        XCTAssertFalse(e.addFranchiseApplicant(companyID: id, applicant: applicant("A1")), "not open yet")
-        e.openFranchiseToPlayers(companyID: id, days: 7)
         XCTAssertTrue(e.addFranchiseApplicant(companyID: id, applicant: applicant("A1")))
         XCTAssertFalse(e.addFranchiseApplicant(companyID: id, applicant: applicant("A1")), "once per player")
         XCTAssertTrue(e.addFranchiseApplicant(companyID: id, applicant: applicant("A2")))
         XCTAssertEqual(e.state.company(id)?.value("fr")["app"].array.count, 2)
         XCTAssertTrue(e.state.inbox.contains { $0.companyID == id && $0.title.contains("A player wants a unit") })
-        e.closeFranchiseToPlayers(companyID: id)
-        XCTAssertEqual(e.state.company(id)?.value("fr")["app"].array.count, 0, "players who did not sign leave")
+        e.setFranchiseApplications(companyID: id, open: false)
+        XCTAssertFalse(e.addFranchiseApplicant(companyID: id, applicant: applicant("A3")), "closed brands take no new applicants")
+        XCTAssertEqual(e.state.company(id)?.value("fr")["app"].array.count, 2, "applicants already waiting stay")
     }
 
-    func testTheOfferEndsOnItsDay() throws {
+    func testFranchiseTermsStayInRange() throws {
         var (e, id) = try franchisor()
-        e.openFranchiseToPlayers(companyID: id, days: 1)
-        XCTAssertTrue(e.addFranchiseApplicant(companyID: id, applicant: applicant("A1")))
-        for _ in 0..<10 { e.nextDay() }
-        e.update { s, _, _ in PlayerDeals.weekly(&s) }
-        XCTAssertNil(e.franchiseOpenUntil(companyID: id))
-        let apps = e.state.company(id)?.value("fr")["app"].array ?? []
-        XCTAssertFalse(apps.contains { $0["pl"].bool }, "players who had not signed left")
-        XCTAssertTrue(e.state.inbox.contains { $0.companyID == id && $0.title == "Your franchise offer to players ended" })
+        XCTAssertTrue(e.setFranchiseTerms(companyID: id, royalty: 0.07, support: 1))
+        XCTAssertEqual(e.franchiseSystem(companyID: id)["roy"].double, 0.07, accuracy: 0.0001)
+        XCTAssertEqual(e.franchiseSystem(companyID: id)["supp"].int, 1)
+        e.setFranchiseTerms(companyID: id, royalty: 0.5, support: 9)
+        XCTAssertEqual(e.franchiseSystem(companyID: id)["roy"].double, 0.10, accuracy: 0.0001)
+        XCTAssertEqual(e.franchiseSystem(companyID: id)["supp"].int, 1)
     }
 
-    func testAnotherPlayersFranchiseBecomesABrandUntilItEnds() throws {
+    func testAnotherPlayersFranchiseBecomesABrandOnlyWhileOpen() throws {
         var (e, id) = try franchisor()
-        e.openFranchiseToPlayers(companyID: id, days: 3)
         let listing = try XCTUnwrap(e.franchiseListing(companyID: id, ownerID: "owner-x", ownerName: "Xavi", profileCode: "PX", linkKey: "key-x"))
         let brandID = try XCTUnwrap(e.importPlayerFranchise(listing))
         XCTAssertEqual(brandID, "P:" + listing.id)
-        var late = listing
-        late.expiresDay = PlayerDeals.today(e.state) - 1
-        XCTAssertNil(e.importPlayerFranchise(late), "an ended offer cannot be taken up")
+        var closed = listing
+        closed.applicationsOpen = false
+        XCTAssertNil(e.importPlayerFranchise(closed), "a closed brand cannot be applied to")
     }
 
     func testShowingACompanyToPlayersForAChosenTime() throws {

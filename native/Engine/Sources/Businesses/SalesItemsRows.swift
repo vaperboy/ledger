@@ -124,6 +124,16 @@ public extension SalesItems {
         }
     }
 
+    /// Takes an item off sale: it is hidden and the others share its demand, so a losing item can be dropped.
+    static func remove(_ s: inout GameState, companyID: Int, itemID: String) {
+        guard let i = s.companyIndex(companyID) else { return }
+        var pick: [String: JSONValue] = s.companies[i].value(pickKey).object
+        var hide: [JSONValue] = pick["hide"]?.array ?? []
+        if !hide.contains(where: { $0.string == itemID }) { hide.append(.string(itemID)) }
+        pick["hide"] = .array(hide)
+        s.companies[i].set(pickKey, .object(pick))
+    }
+
     static func add(_ s: inout GameState, companyID: Int, name: String, isService svc: Bool, data: GameData) {
         settlePick(&s, companyID: companyID, keeping: nil, data: data)
         if let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] {

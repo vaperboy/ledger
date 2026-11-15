@@ -243,7 +243,13 @@ extension ManagerModel {
         }
         let yesPct = owners.filter { $0.yes }.reduce(0) { $0 + $1.percent }
         let big = owners.first { $0.percent >= 51 }
-        let pass = big.map { $0.yes } ?? (yesPct > 50)
+        let ballots: [CoOwnership.Stake] = owners.enumerated().map { (n: Int, l: VoteLine) -> CoOwnership.Stake in
+            let held = co.value("holders").array.first { $0["name"].string == l.name }
+            let since: Int = l.isYou || held == nil || held!["w0"].isNull ? co.foundedWeek : held!["w0"].int
+            return CoOwnership.Stake(id: "\(n)", name: l.name, shares: l.percent, since: since, isYou: l.isYou)
+        }
+        let yesIDs = Set(owners.enumerated().filter { $0.element.yes }.map { "\($0.offset)" })
+        let pass = CoOwnership.passes(ballots, yes: yesIDs)
         let dd = kind == "ceo" ? ceoDirectors(s, companyID: companyID) : DirectorsDecision(decide: false, yes: 0, total: 0, lines: [])
         let lonely = !dd.decide && pass && owners.count > 1 && owners.filter { !$0.isYou }.allSatisfy { !$0.yes }
         return BoardVote(advice: advice, board: board, owners: owners, percentYes: yesPct, passes: dd.decide ? dd.passes : pass, decidingOwner: dd.decide ? nil : big?.name,
