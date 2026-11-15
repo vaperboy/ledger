@@ -84,9 +84,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
         }
         _ = e.takeLoan(kind: "biz", amount: e.homeCurrency.scaledPrice(500_000), termMonths: 36, companyID: bakery)
         e.update { s, _, _ in _ = Brokerage.openDeposit(&s, amount: s.cash * 0.01, weeks: 30) }
-        e.update { s, data, _ in _ = Startups.pitches(&s, data: data) }
         play(&e, days: 60 * 7)
-        if let p = Startups.pitchesOnOffer(e.state).first { _ = e.investInStartup(pitchID: p.id, amount: p.raise * 0.05) }
         return e
     }
 

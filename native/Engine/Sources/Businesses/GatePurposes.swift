@@ -19,7 +19,7 @@ public enum GatePurposes {
         "airstay": "Find offices, shops and storage to rent.",
         "group": "See all your companies together as one group, with the money moving between them.",
         "atlas": "Cover your companies against the risks that could close them.",
-        "ventures": "Back start-ups and funds with your spare money for a share of what they earn.",
+        "ventures": "Open a startup that other players can back, or back theirs for a share of what it earns.",
         "luxury": "Spend your wealth on cars, art, yachts and homes that show how far you have come.",
         "ownerHours": "Your own working hours: the time you give a company each week.",
         "board": "A board of directors can steer a large company and takes decisions off your desk.",

@@ -16,6 +16,10 @@ enum AvatarArt {
     /// Height of the layer canvas relative to its width.
     static let aspect: CGFloat = 1.1
 
+
+    /// Rows of the canvas (of 563) over which a face melts into the body base below it.
+    static let faceFade: (CGFloat, CGFloat) = (350.0 / 563.0, 374.0 / 563.0)
+
     /// A hair layer: whether its art file exists, and the picture when it holds real hair. A file that is empty or holds only a stray
     /// fragment gives no picture, so nothing is drawn for it.
     static func hair(_ name: String) -> (exists: Bool, image: Image?) {
@@ -51,7 +55,8 @@ enum AvatarArt {
     #endif
 }
 
-/// The half-body avatar, drawn in layers: hair behind, face (a photo head under the outfit), body and outfit, front hair.
+/// The half-body avatar, drawn in layers: outfit back (fitted outfits), hair behind, body base (fitted outfits), face, outfit,
+/// front hair.
 /// Each layer uses its art asset when present and a vector placeholder otherwise.
 struct HalfBodyAvatar: View {
     var look: AvatarLook
@@ -65,14 +70,32 @@ struct HalfBodyAvatar: View {
         let skin: Color = Color(hex: AvatarParts.skin(look.skin)?.colour ?? 0xE0B48E)
         let faceArt: Image? = face.flatMap { (f: FaceDef) -> Image? in AvatarArt.image("avatar.face.\(f.id)") }
         let front: (exists: Bool, image: Image?) = AvatarArt.hair("avatar.hair." + hairKey)
+        // Every outfit is cut to the body-base fit (shoulders 330 wide on row 372 of 563) and stands on the body base of the face's skin
+        // tone; the drawn placeholder outfit without art has no base under it.
+        let fitted: Bool = outfit.map { (o: OutfitDef) -> Bool in AvatarArt.image("avatar.body." + o.id) != nil } ?? false
+        let base: Image? = fitted && faceArt != nil ? face.flatMap { (f: FaceDef) -> Image? in AvatarArt.image("avatar.base." + f.tone) } : nil
         ZStack {
+            // a hood or high collar stands behind the head, and hair falls over it
+            if fitted, let outfit, let back = AvatarArt.image("avatar.body." + outfit.id + ".back") {
+                back.resizable().scaledToFit()
+            }
             if let back = AvatarArt.hair("avatar.hair." + hairKey + ".back").image {
                 back.resizable().scaledToFit().colorMultiply(tint)
             } else if !front.exists {
                 AvatarHairBack(key: hairKey, w: width).foregroundStyle(tint)
             }
+            if let base { base.resizable().scaledToFit() }
             // A photo head sits under the outfit so the collar covers its neck; the drawn head sits on top as before.
-            if let faceArt { faceArt.resizable().scaledToFit() }
+            if let faceArt {
+                if base != nil {
+                    // on the body base the face ends at the collarbones, so its photo chest does not smear over the base
+                    faceArt.resizable().scaledToFit()
+                        .mask(LinearGradient(stops: [.init(color: Color.black, location: 0), .init(color: Color.black, location: AvatarArt.faceFade.0),
+                                                     .init(color: Color.clear, location: AvatarArt.faceFade.1)], startPoint: .top, endPoint: .bottom))
+                } else {
+                    faceArt.resizable().scaledToFit()
+                }
+            }
             if let outfit {
                 plain("avatar.body." + outfit.id) { AvatarBodyArt(outfit: outfit, skin: skin, w: width) }
             }

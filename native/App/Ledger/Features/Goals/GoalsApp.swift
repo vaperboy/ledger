@@ -248,20 +248,11 @@ struct MissionRowView: View {
     @EnvironmentObject var store: GameStore
     var entry: PlayMissions.Entry
 
-    private var length: String {
-        let m: Int = entry.minutes
-        if m < 60 { return "about \(m) min" }
-        let halves: Int = Int((Double(m) / 30).rounded())
-        let whole: Int = halves / 2
-        let text: String = halves % 2 == 0 ? "\(whole)" : "\(whole)\u{00BD}"
-        return "about \(text) hours"
-    }
-
     private var meta: String {
         let kind: String = entry.tier == .hard ? "Hard" : "Easy"
         if entry.claimed { return kind + ". Reward claimed" }
         if entry.done { return kind + ". Finished" }
-        return kind + ", " + length + ". " + GoalsFeed.progressWords(entry.fraction)
+        return kind + ". " + GoalsFeed.progressWords(entry.fraction)
     }
 
     /// What the mission pays, each with its picture: XP, cash and gold.
@@ -325,7 +316,7 @@ struct GoalsDailyTab: View {
     var engine: GameEngine
 
     var body: some View {
-        MissionList(period: .day, title: "Today's missions", note: "Four quick ones and one big one. A fresh set comes every day.")
+        MissionList(period: .day, title: "Today's missions", note: "Four easy ones and one hard one. A fresh set comes every day.")
         GoalsGroup(title: "Streaks") { streaks }
     }
 

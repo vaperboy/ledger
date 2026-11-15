@@ -9,24 +9,16 @@ import Businesses
 final class VentureQuotesTests: XCTestCase {
     private func rich() throws -> GameEngine {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 92)
-        e.update { s, d, _ in
+        e.update { s, _, _ in
             Ledger.move(&s, .me, 900_000_000, why: "Test funds")
-            _ = Startups.pitches(&s, data: d)
+            LegacyStakes.add(&s, name: "Harborly", amount: 1_000_000, postMoney: 5_000_000)
+            LegacyStakes.add(&s, name: "Lumenio", amount: 2_000_000, postMoney: 8_000_000)
         }
         return e
     }
 
-    func testInvestAndCommitQuotesMatchTheActions() throws {
+    func testCommitQuoteMatchesTheAction() throws {
         var e = try rich()
-        let pitch = try XCTUnwrap(e.startupPitchesOnOffer.first)
-        let q = e.startupInvestQuote(pitchID: pitch.id, amount: pitch.raise)
-        XCTAssertEqual(q.result, .ok)
-        let before = Payments.liquid(e.state)
-        XCTAssertEqual(e.investInStartup(pitchID: pitch.id, amount: pitch.raise), .ok)
-        XCTAssertEqual(before - Payments.liquid(e.state), q.amount, accuracy: 0.01)
-        XCTAssertEqual(e.startupStakes.last?.ownership ?? 0, q.ownershipPercent, accuracy: 1e-9)
-        XCTAssertEqual(e.startupInvestQuote(pitchID: pitch.id, amount: 1).result, .gone)
-
         let offer = e.privateEquityOffers()[0]
         let check = e.fundCommitCheck(offerID: offer.id, amount: offer.minimum)
         XCTAssertEqual(check.result, .ok)
@@ -37,9 +29,6 @@ final class VentureQuotesTests: XCTestCase {
 
     func testStakeSaleQuoteAndAskingPrice() throws {
         var e = try rich()
-        let pitches = e.startupPitchesOnOffer
-        XCTAssertEqual(e.investInStartup(pitchID: pitches[0].id, amount: pitches[0].raise), .ok)
-        XCTAssertEqual(e.investInStartup(pitchID: pitches[1].id, amount: pitches[1].raise), .ok)
         let ids = e.startupStakes.map { $0.id }
         let q = e.startupStakeSellQuote(stakeID: ids[0], fraction: 0.5)
         XCTAssertTrue(q.ok)
@@ -100,5 +89,16 @@ final class VentureQuotesTests: XCTestCase {
         XCTAssertEqual(before - Payments.liquid(e.state), q.price, accuracy: 0.01)
         XCTAssertEqual(e.buyGroupStake(groupID: "g1", fraction: 0.1, multiplier: 1.1, chance: 0), .failure(.outbid))
         XCTAssertEqual(e.buyGroupStake(groupID: "g1", fraction: 0.95, multiplier: 1.1, chance: 1), .failure(.alreadyHold(0.1)))
+    }
+}
+
+// Stakes in startups backed before founders' pitches were retired: they stay held, grow or fail, and can be sold.
+enum LegacyStakes {
+    static func add(_ s: inout GameState, name: String, amount: Double, postMoney: Double) {
+        let pct = amount / postMoney * 100
+        let f: JSONValue = .object(["id": .number(Double(s.makeID())), "name": .string(name), "sec": "SaaS / Software", "q": 0.6, "st": "live", "stage": 0, "pct": .number(pct),
+                                    "in": .number(amount), "val": .number(postMoney), "w0": .number(Double(s.week)), "wNext": .number(Double(s.week + 40)), "seat": .bool(pct >= 20),
+                                    "help": 0, "rounds": .array([])])
+        s.rest["startups"] = .array((s.rest["startups"]?.array ?? []) + [f])
     }
 }

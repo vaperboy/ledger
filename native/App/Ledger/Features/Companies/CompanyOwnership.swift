@@ -9,8 +9,6 @@ struct CompanyOwnershipSection: View {
     @EnvironmentObject var store: GameStore
     var engine: GameEngine
     var company: Company
-    enum Mode { case owners, raise }
-    var mode: Mode = .owners
     @State private var pending: PendingAction?
     @State private var policyOpen = false
 
@@ -25,13 +23,8 @@ struct CompanyOwnershipSection: View {
     var body: some View {
         let cur = engine.currency(for: company)
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            switch mode {
-            case .owners:
-                control
-                owners(cur)
-            case .raise:
-                investors(cur)
-            }
+            control
+            owners(cur)
         }
         .confirmAction($pending)
         .centerSheet(isPresented: $policyOpen) { DividendPolicySheet(companyID: company.id).environmentObject(store) }
@@ -144,76 +137,6 @@ struct CompanyOwnershipSection: View {
         let chosen: String = engine.dividendPolicy(companyID: company.id)
         return SharpTable {
             SettingsTableRow(title: "Dividend policy", value: Shareholders.policyNames[chosen] ?? chosen, opens: .sheet) { policyOpen = true }
-        }
-    }
-
-    private func investors(_ cur: Currency) -> some View {
-        let id = company.id
-        let amount: Double = engine.suggestedFundingAmount(companyID: id)
-        let offers = engine.fundingOffers(companyID: id)
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Card(padding: Theme.Space.l, radius: Theme.Radius.row) {
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
-                    HStack(spacing: Theme.Space.m) {
-                        IconCircle(glyph: Glyph.invest, size: 38)
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text("Investors").textStyle(.caption, tint: Theme.inkFaint, weight: .medium)
-                            Text(engine.investorInterest(companyID: id).word).textStyle(.body, tint: Theme.ink, weight: .medium)
-                        }
-                    }
-                    Button("Pitch for " + cur.tidyShort(amount)) { Haptics.tap(); pitch(amount) }
-                        .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                        .accessibilityIdentifier("raise-pitch")
-                    Text("A pitch brings offers over the coming weeks. Nothing is taken until you accept.").textStyle(.caption, tint: Theme.inkFaint)
-                }
-            }
-            if offers.isEmpty {
-                Text("No offers on the table.").textStyle(.caption, tint: Theme.inkFaint).padding(.horizontal, Theme.Space.xxs)
-            }
-            ForEach(offers) { o in offerCard(o, cur: cur) }
-        }
-    }
-
-    private func pitch(_ amount: Double) {
-        let id = company.id
-        if let r = store.act({ $0.pitchToInvestors(companyID: id, amount: amount) }) {
-            switch r {
-            case .none: Haptics.warning(); store.show("No investor bit.", tone: "warn")
-            case .tooSoon(let w): Haptics.warning(); store.show("Try again in \(w.weeksText).", tone: "warn")
-            case .notLimited: Haptics.warning(); store.show("This company cannot pitch to investors.", tone: "warn")
-            case .offers(let n): Haptics.success(); store.show("\(n) \(n == 1 ? "offer" : "offers") came in: see below. Nothing is taken until you accept.", tone: "good")
-            }
-        }
-    }
-
-    private func offerCard(_ o: Funding.FundOffer, cur: Currency) -> some View {
-        let id = company.id
-        let headline: String = "\(cur.tidyShort(o.amount)) for \(Int(saturating: o.pct.rounded()))%"
-        return Card(padding: Theme.Space.m, radius: Theme.Radius.row) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(o.name).textStyle(.body, tint: Theme.ink, weight: .medium)
-                        Text(o.says).textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Spacer(minLength: 8)
-                    Text(headline).textStyle(.body, tint: Theme.ink, numeric: true, weight: .medium)
-                }
-                DecisionChoices(labels: o.countered ? ["Accept", "Decline"] : ["Accept", "Decline", "Counter"], compact: true, pick: { (i: Int) in
-                    switch i {
-                    case 0:
-                        pending = PendingAction(title: "Take \(cur.tidyShort(o.amount)) for \(Int(saturating: o.pct.rounded()))%?", message: DealText.describe(engine.fundingOfferTerms(companyID: id, offerIndex: o.id), cur, companyName: company.name) + "\nThis cannot be undone.", button: "Accept", destructive: true) {
-                            let ok = store.act { $0.acceptFundingOffer(companyID: id, index: o.id) } ?? false
-                            if !ok { Haptics.warning() } else { Haptics.success() }
-                            store.show(ok ? "\(cur.tidyShort(o.amount)) is in your account; \(o.name) now owns \(Int(saturating: o.pct.rounded()))%." : "The offer has gone.", tone: ok ? "good" : "warn")
-                        }
-                    case 1:
-                        _ = store.settle(store.act { $0.declineFundingOffer(companyID: id, index: o.id) }, "Declined.", same: "That offer had already gone.")
-                    default:
-                        _ = store.settle(store.act { $0.counterFundingOffer(companyID: id, index: o.id) }, "Counter sent. Their answer replaces the offer.", same: "That offer has gone or was already countered.")
-                    }
-                })
-            }
         }
     }
 }

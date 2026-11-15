@@ -4,7 +4,12 @@ import Businesses
 import Simulation
 
 enum GroupHomeTab: String, CaseIterable, Hashable {
-    case overview = "Overview", people = "People", suppliers = "Suppliers"
+    case overview = "Overview", projects = "Projects", people = "People", suppliers = "Suppliers"
+
+    /// Projects shows only once one of the player's companies works on projects and tenders.
+    @MainActor static func shown(_ e: GameEngine) -> [GroupHomeTab] {
+        allCases.filter { (t: GroupHomeTab) -> Bool in t != .projects || GroupProjectsTab.applies(e) }
+    }
 }
 
 struct GroupHome: View {
@@ -18,11 +23,12 @@ struct GroupHome: View {
         let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(engine)
         let waiting: Int = list.reduce(0) { (a: Int, g: GroupEntity) -> Int in a + GroupWaiting.count(engine, g) }
         let badges: [GroupHomeTab: Int] = waiting > 0 ? [GroupHomeTab.overview: waiting] : [:]
+        let tabs: [GroupHomeTab] = GroupHomeTab.shown(engine)
         VStack(spacing: 0) {
-            GroupSectionBar(tab: $tab, badges: badges, sections: GroupHomeTab.allCases, idPrefix: "group-home-tab-",
+            GroupSectionBar(tab: $tab, badges: badges, sections: tabs, idPrefix: "group-home-tab-",
                             anchors: [GroupHomeTab.people: CoachStop.groupPeople])
                 .padding(.top, Theme.Space.s)
-            SegmentPager(items: GroupHomeTab.allCases, selection: $tab) { (t: GroupHomeTab) in
+            SegmentPager(items: tabs, selection: $tab) { (t: GroupHomeTab) in
                 ScrollScreen(spacing: Theme.Space.xxl, top: Theme.Space.l) { content(t) }
             }
         }
@@ -31,6 +37,7 @@ struct GroupHome: View {
     @ViewBuilder private func content(_ t: GroupHomeTab) -> some View {
         switch t {
         case .overview: GroupOverviewTab(engine: engine, onAdd: onAdd, onPick: onPick)
+        case .projects: GroupProjectsTab(engine: engine)
         case .people: GroupPeopleTab(engine: engine, onPick: onPick)
         case .suppliers: GroupSupplierDirectory(embedded: true)
         }
@@ -61,6 +68,7 @@ struct GroupOverviewTab: View {
                 .coachAnchor(.groupAdd)
             GroupStructureTab(engine: engine, onPick: onPick)
             needsYou(list)
+            PartnerSharesSection(part: .decisions)
         }
     }
 

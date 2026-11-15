@@ -6,9 +6,6 @@ import Events
 
 public extension GameEngine {
 
-    func startupInvestQuote(pitchID: Int, amount: Double) -> Startups.InvestQuote {
-        Startups.investQuote(state, pitchID: pitchID, amount: amount, context: context)
-    }
     func startupStakeSellQuote(stakeID: Int, fraction: Double) -> VentureSale.Quote {
         Startups.sellQuote(state, stakeID: stakeID, fraction: fraction)
     }

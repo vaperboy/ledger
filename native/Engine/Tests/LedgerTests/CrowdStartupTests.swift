@@ -164,6 +164,35 @@ final class CrowdStartupTests: XCTestCase {
         XCTAssertTrue(refused, "a new account cannot found")
     }
 
+    func testOnAServerTheEntryCostAndReleasedMoneyArriveAsSettlementsOnce() throws {
+        var e = try game(seed: 9)
+        var q: CrowdStartups.FoundQuote?
+        e.update { s, _, c in q = CrowdStartups.foundQuote(s, sector: "saas", who: "c2", seedMultiple: 1, planFactor: 3, context: c) }
+        let quote = try XCTUnwrap(q)
+        let cash0 = e.state.cash
+        var out: CrowdStartups.FoundOutcome?
+        e.update { s, d, c in
+            out = CrowdStartups.found(&s, name: "Servo", sector: "saas", product: "crm", model: "sub", who: "c2", seedMultiple: 1, planFactor: 3, pitch: "Booking for salons.",
+                                      accountWeeks: 10, level: 5, today: 0, payEntry: false, data: d, context: c)
+        }
+        guard case .ok(let st) = try XCTUnwrap(out) else { return XCTFail("found") }
+        XCTAssertEqual(st.pitch, "Booking for salons.")
+        XCTAssertLessThan(cash0 - e.state.cash, quote.entryCost, "the entry cost is left to the server")
+        let cid = try XCTUnwrap(st.companyID)
+        let cur = "GBP"
+        let fee = OnlineSettlement(id: "fee-1", amount: -quote.entryCost, currency: cur, kind: "startup_entry_fee", label: "Startup entry cost: Servo",
+                                   companyKey: "own.\(cid)")
+        let before = try XCTUnwrap(e.state.company(cid)).cash
+        let rel = OnlineSettlement(id: "rel-1", amount: 50_000, currency: cur, kind: "startup_release", label: "Investors' money released: Servo",
+                                   companyKey: "own.\(cid)", meta: .object(["stage": 0, "percent": 2.5]))
+        let cash1 = e.state.cash
+        XCTAssertEqual(e.bookOnlineSettlements([fee, rel, rel]).count, 3)
+        XCTAssertEqual(cash1 - e.state.cash, quote.entryCost, accuracy: 1, "the fee is paid once, from the player")
+        XCTAssertEqual(try XCTUnwrap(e.state.company(cid)).cash - before, 50_000, accuracy: 1, "released money reaches the startup once")
+        XCTAssertLessThan(try XCTUnwrap(e.state.company(cid)).ownership, 100, "the investors' shares are on the cap table")
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
+    }
+
     func testTheEntryCostGrowsWithThePlanSoABigRaiseIsNotCheap() throws {
         var e = try game()
         var small: CrowdStartups.FoundQuote?, big: CrowdStartups.FoundQuote?

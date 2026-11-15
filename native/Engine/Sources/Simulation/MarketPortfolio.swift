@@ -167,7 +167,7 @@ enum MarketBook {
         for st in Startups.stakes(s) where st.live || st.failed {
             out.append(make(s, id: "me:startup:\(st.id)", owner: me, ownerName: "You", kind: .startupStake, assetID: nil, name: st.name, symbol: st.stageName,
                             units: st.ownership, price: st.ownership > 0 ? st.value / st.ownership : 0, cost: st.invested, value: st.value, risk: .veryHigh,
-                            canSell: st.live, note: st.live ? "A private sale: buyers pay about 72% of the estimated value." : "The startup has failed."))
+                            canSell: false, note: st.live ? "Sold under Startups, in Your shares." : "The startup has failed."))
         }
         for f in PrivateEquity.funds(s) where f.live {
             out.append(make(s, id: "me:pe:\(f.id)", owner: me, ownerName: "You", kind: .privateEquity, assetID: nil, name: f.name, symbol: f.style,

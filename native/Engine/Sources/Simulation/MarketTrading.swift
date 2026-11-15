@@ -160,10 +160,6 @@ public extension GameEngine {
             case "managed":
                 q.feeLabel = "No fee"
                 q.cashChange = q.amount
-            case "startup":
-                q.feeLabel = "Private sale discount"
-                q.cashChange = q.amount * 0.72
-                q.fee = q.amount - q.cashChange
             case "pe":
                 q.feeLabel = "Secondary market discount"
                 let id = Int(sym) ?? 0
@@ -238,7 +234,6 @@ public extension GameEngine {
                 let kind = Brokerage.Kind(rawValue: key) ?? .fund
                 update { s, _, ctx in Brokerage.sell(&s, kind, sym, fraction: whole ? 1 : f, currency: ctx.homeCurrency(s)) }
             case "managed": update { s, _, _ in _ = FinanceManager.withdraw(&s, amount: whole ? p.value : q.amount) }
-            case "startup": update { s, _, _ in Startups.sellStake(&s, stakeID: Int(sym) ?? 0, fraction: whole ? 1 : f) }
             case "pe": update { s, _, _ in _ = PrivateEquity.sellStake(&s, fundID: Int(sym) ?? 0) }
             default: return Self.refused(p.sellNote ?? "This cannot be sold.")
             }

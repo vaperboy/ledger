@@ -189,16 +189,22 @@ enum PartnerSheet: Identifiable, Equatable {
     }
 }
 
-// The one place a player sees and answers everything about shares in other players' companies.
+// Shares in other players' companies: what is held and offered sits with the player's investments, and the votes and
+// buyback answers sit with the companies in the group.
 struct PartnerSharesSection: View {
+    enum Part { case holdings, decisions }
+
     @EnvironmentObject var store: GameStore
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var model = PartnerSharesModel.shared
     @State private var sheet: PartnerSheet?
+    var part: Part
+
+    private var title: String { part == .holdings ? "Shares in other players' companies" : "Votes and answers for shared companies" }
 
     var body: some View {
-        if !model.isEmpty {
-            LedgerSection("Shares in other players' companies") {
+        if !rows.isEmpty {
+            LedgerSection(title) {
                 VStack(alignment: .leading, spacing: 0) {
                     if model.loadFailed {
                         Text("Some of this could not be refreshed. It will try again by itself.").textStyle(.caption, tint: Theme.inkFaint).padding(.bottom, Theme.Space.s)
@@ -212,8 +218,8 @@ struct PartnerSharesSection: View {
             .centerSheet(item: $sheet, title: "", category: .medium, tone: .investment) { (s: PartnerSheet) in
                 content(s).environmentObject(store).environment(online)
             }
-        } else if model.loadFailed {
-            LedgerSection("Shares in other players' companies") {
+        } else if model.loadFailed && part == .holdings {
+            LedgerSection(title) {
                 EmptyState(glyph: Glyph.cloud, title: "Your shares could not be loaded.", actionTitle: "Try again", action: { Task { await model.refresh(online) } }, centered: false)
             }
         }
@@ -227,11 +233,21 @@ struct PartnerSharesSection: View {
     private var rows: [Row] {
         var out: [Row] = []
         let me: String? = online.accountID
-        for o in model.offers {
-            out.append(Row(id: "o" + o.id, view: LedgerRow(leading: .symbol("envelope"), title: "\(PartnerShareText.percent(o.pct)) of \(o.companyName)",
-                                                           subtitle: "\(o.chairName ?? "A player") invites you \u{00B7} answer by \(JVClock.text(o.expiresAt))",
-                                                           value: PartnerShareText.money(o.price, o.currency), pill: "Offer", pillTone: .good,
-                                                           identifier: "partner-offer") { sheet = .offer(o.id) }))
+        if part == .holdings {
+            for o in model.offers {
+                out.append(Row(id: "o" + o.id, view: LedgerRow(leading: .symbol("envelope"), title: "\(PartnerShareText.percent(o.pct)) of \(o.companyName)",
+                                                               subtitle: "\(o.chairName ?? "A player") invites you \u{00B7} answer by \(JVClock.text(o.expiresAt))",
+                                                               value: PartnerShareText.money(o.price, o.currency), pill: "Offer", pillTone: .good,
+                                                               identifier: "partner-offer") { sheet = .offer(o.id) }))
+            }
+            for v in model.held {
+                let pct: Double = v.partner(me)?.percent ?? 0
+                out.append(Row(id: "v" + v.id, view: LedgerRow(leading: .symbol("person.2"), title: v.name,
+                                                               subtitle: "Run by \(v.chairName ?? "a player") \u{00B7} you hold \(PartnerShareText.percent(pct))",
+                                                               value: PartnerShareText.money(v.value * pct / 100, v.currency), valueNote: "your share",
+                                                               identifier: "partner-holding") { sheet = .holding(v.id) }))
+            }
+            return out
         }
         for b in model.buybacks.incoming {
             let selling: Bool = b.sellerID == me
@@ -247,13 +263,6 @@ struct PartnerSharesSection: View {
                                                            subtitle: "\(m.items.count == 1 ? "1 item" : "\(m.items.count) items") \u{00B7} \(PartnerShareText.countdown(to: m.deadline))",
                                                            pill: open ? "Vote" : "Voted", pillTone: open ? .warn : .neutral,
                                                            identifier: "partner-meeting") { sheet = .meeting(m.id) }))
-        }
-        for v in model.held {
-            let pct: Double = v.partner(me)?.percent ?? 0
-            out.append(Row(id: "v" + v.id, view: LedgerRow(leading: .symbol("person.2"), title: v.name,
-                                                           subtitle: "Run by \(v.chairName ?? "a player") \u{00B7} you hold \(PartnerShareText.percent(pct))",
-                                                           value: PartnerShareText.money(v.value * pct / 100, v.currency), valueNote: "your share",
-                                                           identifier: "partner-holding") { sheet = .holding(v.id) }))
         }
         return out
     }
@@ -338,7 +347,7 @@ struct PartnerOfferSheet: View {
             Haptics.success()
             dismiss()
             if accept {
-                store.tell("You are a partner in \(o.companyName)", "You hold \(PartnerShareText.percent(o.pct)) and paid \(PartnerShareText.money(o.price, o.currency)). Board votes and dividends show under Ventures.", tone: "good")
+                store.tell("You are a partner in \(o.companyName)", "You hold \(PartnerShareText.percent(o.pct)) and paid \(PartnerShareText.money(o.price, o.currency)). Board votes show in Group; your shares show in Market, under Invest.", tone: "good")
             } else {
                 store.tell("Offer declined", "\(o.chairName ?? "The owner") is told you said no. Nothing was paid.")
             }

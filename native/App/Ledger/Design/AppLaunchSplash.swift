@@ -5,6 +5,7 @@ struct AppLaunchSplash<Content: View>: View {
     var title: String
     var tint: Color
     var palette: OutsidePalette? = nil
+    var picture: String? = nil
     @ViewBuilder var content: () -> Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -45,7 +46,7 @@ struct AppLaunchSplash<Content: View>: View {
                 .background(shape.fill(p.card))
                 .overlay(shape.strokeBorder(p.lineStrong, lineWidth: 1))
         } else {
-            AppIconTile(glyph: glyph, size: 128, tint: tint)
+            AppIconTile(glyph: glyph, size: 128, tint: tint, picture: picture)
         }
     }
 

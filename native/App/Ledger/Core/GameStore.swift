@@ -11,12 +11,12 @@ import Simulation
 enum AppTab: String, Hashable, CaseIterable, Identifiable {
     case custom, group, company, projects, phone
     var id: String { rawValue }
-    var title: String { switch self { case .company: return "Home"; case .custom: return "Store"; case .group: return "Group"; case .projects: return "Ventures"; case .phone: return "Phone" } }
+    var title: String { switch self { case .company: return "Home"; case .custom: return "Store"; case .group: return "Group"; case .projects: return "Startups"; case .phone: return "Phone" } }
     var symbol: String {
-        switch self { case .company: return "house"; case .custom: return "bag"; case .group: return "square.stack.3d.up"; case .projects: return "hammer"; case .phone: return "iphone" }
+        switch self { case .company: return "house"; case .custom: return "bag"; case .group: return "square.stack.3d.up"; case .projects: return "lightbulb"; case .phone: return "iphone" }
     }
     var glyph: String {
-        switch self { case .company: return Glyph.home; case .custom: return Glyph.shopBag; case .group: return Glyph.group; case .projects: return Glyph.projects; case .phone: return Glyph.phone }
+        switch self { case .company: return Glyph.home; case .custom: return Glyph.shopBag; case .group: return Glyph.group; case .projects: return Glyph.ventures; case .phone: return Glyph.phone }
     }
     var accent: Color {
         switch self { case .company: return Theme.gold; case .custom: return Color(hex: 0xE0BC5E); case .group: return Color(hex: 0x7F9BC4); case .projects: return Color(hex: 0xE0BC5E); case .phone: return Color(hex: 0x86B890) }
@@ -454,6 +454,8 @@ final class GameStore: ObservableObject {
             AssociationStore.shared.syncMembers(self)
             // Online suppliers report the week's deliveries as it closes, wherever the player is in the app.
             if weekClosed, SupplyMarketStore.shared.service is SupabaseSupplyMarketService { SupplyMarketStore.shared.sync(self) }
+            // Startup milestones, refunds and releases follow the weeks, not the screen.
+            if weekClosed { StartupMarketStore.shared.sync(self) }
         }
         var daily: DailyDigest = e.dailyDigest(fresh: out.newMessages)
         daily.profit = e.groupBooksProfit - profitBefore

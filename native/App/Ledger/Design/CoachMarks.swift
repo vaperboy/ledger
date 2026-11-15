@@ -206,9 +206,9 @@ enum CoachTours {
             CoachMark(stop: .groupCard, text: "Each card is a company or a stake. Open one to manage it."),
         ]),
         CoachTour(id: "ventures", trigger: .tab(.projects), marks: [
-            CoachMark(stop: .venturesHeader, text: "This is what your startups, stakes and funds are worth together."),
-            CoachMark(stop: .venturesFound, text: "Found a startup here: pick an idea and put some money in."),
-            CoachMark(stop: .venturesBacking, text: "Back other founders here: put money into a pitch for a share of it."),
+            CoachMark(stop: .venturesHeader, text: "This is what your startups and startup shares are worth together."),
+            CoachMark(stop: .venturesFound, text: "Open a startup here: pick an idea and put money in. Other players can back it."),
+            CoachMark(stop: .venturesBacking, text: "Back other players' startups here: put money into a stage for a share."),
         ]),
         CoachTour(id: "phone", trigger: .tab(.phone), marks: [
             CoachMark(stop: .phoneGrid, text: "Every app lives here, the Market too. Tap one to open it."),
