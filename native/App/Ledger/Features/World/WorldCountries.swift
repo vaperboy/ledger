@@ -16,7 +16,7 @@ struct WorldCountriesPage: View {
             let regions: [String] = Array(Set(rest.map { (c: MarketUI.CountryLine) -> String in c.region })).sorted()
             CivicPage(spacing: Theme.Space.m) {
                 hero(e, mine)
-                MarketLabel(title: "Where you are")
+                MarketLabel(title: "Your countries")
                 countryList(mine)
                 ForEach(regions, id: \.self) { (r: String) in
                     MarketLabel(title: r)
@@ -32,7 +32,7 @@ struct WorldCountriesPage: View {
         let abroad: Int = mine.filter { (c: MarketUI.CountryLine) -> Bool in !c.isHome && c.yourCompanies > 0 }.count
         let value: String = abroad == 0 ? "Home only" : (abroad + 1).countText("country", plural: "countries")
         let context: String = sites == 0 ? "" : "\(sites.countText("company", plural: "companies")) \u{00B7} home \(e.homeCountry.name)"
-        return MarketHero(label: "Where you are", value: value, context: context, identifier: "world-countries-hero")
+        return MarketHero(label: "Your reach", value: value, context: context, identifier: "world-countries-hero")
     }
 
     private func countryList(_ list: [MarketUI.CountryLine]) -> some View {

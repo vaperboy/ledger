@@ -8,15 +8,22 @@ extension ScreenShotsTests {
         lower("app-bank-lower", on: appOpen, why: "the Bank did not open")
         appPart("app-bank-statements", "bank-tab-Statements", strip: "bank-tab-")
         phoneApp("Stats", "app-stats")
-        page("app-stats-reports") { inApp("no stats-reports row") { seekID("stats-reports") } }
-        page("app-stats-money") { inApp("no stats-money row") { seekID("stats-money") } }
-        page("app-stats-annual") { inApp("no stats-annual row: no finished year in this game") { seekID("stats-annual") } }
+        page("app-stats-reports") { inApp("no stats-reports row") { tapMid("stats-reports") || seekText("Reports") } }
+        page("app-stats-money") { inApp("no stats-money row") { tapMid("stats-money") || seekText("Where the money went") } }
+        page("app-stats-annual") { inApp("no stats-annual row: no finished year in this game") { tapMid("stats-annual", drags: 6) } }
         phoneApp("Insurance", "app-insurance")
         phoneApp("Market", "app-market")
         for part in ["Invest", "Exchange"] {
             appPart("app-market-" + part.lowercased(), "market-tab-" + part, strip: "market-tab-")
         }
         phoneApp("Luxury", "app-luxury")
+        // Luxury opens behind an application; the showcase player is rich enough to be let in at once.
+        screen("app-luxury-showroom", settle: 1.5) {
+            inApp("no luxury-apply button and no showroom") {
+                if buttonUp(prefix: "luxury-tab-", wait: 1) { return true }
+                return tapID("luxury-apply", wait: 3) && buttonUp(prefix: "luxury-tab-", wait: 4)
+            }
+        }
         appPart("app-luxury-vault", "luxury-tab-vault", strip: "luxury-tab-")
     }
 
@@ -29,15 +36,17 @@ extension ScreenShotsTests {
         phoneApp("Reviews", "app-reviews")
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {
-            inApp("only one board kind") {
-                let kinds: [String] = ids(prefix: "board-kind-", wait: 2)
-                guard kinds.count > 1 else { return false }
-                return tapInStrip(kinds[1], stripPrefix: "board-kind-")
+            inApp("no board-kind-tradingResult segment") {
+                tapWhere(wait: 3) { (h: Hit) -> Bool in h.id == "board-kind-tradingResult" } || tapText("Trading result", wait: 1)
             }
         }
         phoneApp("World", "app-world")
         for part in ["Countries", "People"] {
-            appPart("app-world-" + part.lowercased(), "world-tab-" + part, strip: "world-tab-")
+            screen("app-world-" + part.lowercased()) {
+                inApp("no world-tab-\(part) button") {
+                    tapWhere(wait: 3) { (h: Hit) -> Bool in h.id == "world-tab-" + part } || tapLabel(part, wait: 1)
+                }
+            }
         }
     }
 

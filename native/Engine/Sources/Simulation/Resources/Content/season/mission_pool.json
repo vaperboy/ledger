@@ -5121,7 +5121,7 @@
 "target":8,
 "days":0,
 "minutes":6,
-"title":"Play 8 days"
+"title":"Play 8 game days"
 },
 {
 "id":"d.e.advance.all.g1",
@@ -5171,7 +5171,7 @@
 "target":125,
 "days":0,
 "minutes":100,
-"title":"Play 125 days without letting things slip"
+"title":"Play 125 game days without letting things slip"
 },
 {
 "id":"d.h.advance.all.g1",
@@ -8715,7 +8715,7 @@
 "target":44,
 "days":0,
 "minutes":35,
-"title":"Play 44 days"
+"title":"Play 44 game days"
 },
 {
 "id":"w.e.advance.all.g1",
@@ -8765,7 +8765,7 @@
 "target":175,
 "days":0,
 "minutes":140,
-"title":"Play 175 days this week"
+"title":"Play 175 game days this week"
 },
 {
 "id":"w.h.advance.all.g1",
@@ -12064,7 +12064,7 @@
 "target":125,
 "days":0,
 "minutes":100,
-"title":"Play 125 days this month"
+"title":"Play 125 game days this month"
 },
 {
 "id":"s.e.advance.all.g1",
@@ -12094,7 +12094,7 @@
 "target":375,
 "days":0,
 "minutes":300,
-"title":"Play 375 days this month"
+"title":"Play 375 game days this month"
 },
 {
 "id":"s.h.advance.all.g1",

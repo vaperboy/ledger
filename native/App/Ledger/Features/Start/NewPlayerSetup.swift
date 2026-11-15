@@ -23,6 +23,8 @@ struct NewPlayerSetup: View {
     @State private var loading = false
     @State private var picked: StarterTrade?
     @State private var startCash: Double?
+    @State private var startLoan: Double = 0
+    @State private var startCost: Double?
     @State private var countryQuery = ""
     @State private var countryPage = 0
     @State private var tradePage = 0
@@ -202,6 +204,7 @@ struct NewPlayerSetup: View {
     private func pick(_ t: StarterTrade) {
         Haptics.choose()
         startCash = nil
+        startCost = nil
         picked = t
         step = .detail
     }
@@ -210,11 +213,15 @@ struct NewPlayerSetup: View {
         VStack(alignment: .leading, spacing: 12) {
             if let t = picked {
                 Text(t.line.tidyMoney).textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                if let cost = t.startUpCost, let cur = currency {
+                // the cost of this opening as the game will run it, once worked out; the list's estimate until then
+                if let cost = startCost ?? t.startUpCost, let cur = currency {
                     PopupRow(label: "Start-up cost", value: cur.tidyShort(cost))
                 }
                 if let cash = startCash, let cur = currency {
-                    Text("You start with \(cur.tidyShort(cash)).").textStyle(.caption)
+                    // The start-up cost is more than the savings, so say where the rest comes from.
+                    Text(startLoan > 0 ? "The bank lends \(cur.tidyShort(startLoan)) of it, and \(cur.tidyShort(cash)) is left in your account to run the company."
+                                       : "\(cur.tidyShort(cash)) is left in your account to run the company.")
+                        .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
                 }
                 Button("Open \(t.name)") { Haptics.tap(); open(t) }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
@@ -223,8 +230,10 @@ struct NewPlayerSetup: View {
                     .task(id: t.id) {
                         let code: String = countryCode
                         let id: String = t.id
-                        let cash: Double? = await Task.detached { GameEngine.startingCash(countryCode: code, tradeID: id) }.value
-                        startCash = cash
+                        let terms: (cash: Double, loan: Double, cost: Double)? = await Task.detached { GameEngine.startingTerms(countryCode: code, tradeID: id) }.value
+                        startLoan = terms?.loan ?? 0
+                        startCost = terms.map { (t: (cash: Double, loan: Double, cost: Double)) -> Double in t.cost }
+                        startCash = terms?.cash
                     }
             }
         }
@@ -249,6 +258,7 @@ struct NewPlayerSetup: View {
                 .textStyle(.figure)
                 .padding(.vertical, Theme.Space.s)
                 .overlay(alignment: .bottom) { Hairline() }
+            Text("Tap the name to change it.").textStyle(.caption, tint: Theme.inkFaint)
             Button(asksChannel ? "Next" : "Start") { Haptics.tap(); field = nil; if asksChannel { step = .options } else { start() } }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .accessibilityIdentifier("setup-next")

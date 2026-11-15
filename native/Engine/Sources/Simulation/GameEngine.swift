@@ -284,7 +284,8 @@ public struct GameEngine {
         let meDelta = state.cash - mark.meBefore
         var staged = rows.map { (amount: $0.amount, label: $0.label, companyID: $0.companyID) }
         let left = meDelta - staged.reduce(0) { $0 + $1.amount }
-        if abs(left) >= 1 { staged.append((left, "Other", 0)) }
+        // Money that moved without its own line: mostly a sole trader's takings landing in the owner's account.
+        if abs(left) >= 1 { staged.append((left, left > 0 ? "Takings and other money in" : "Other money out", 0)) }
         var rm = HashedRandom("\(state.seed):me:\(state.week):\(state.day)")
         var rowList = pend["rows"].array
         for x in staged {

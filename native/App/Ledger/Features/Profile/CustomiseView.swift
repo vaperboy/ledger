@@ -71,7 +71,8 @@ struct CustomiseView: View {
     @State private var trialLook: AvatarLook?
 
     static let barClearance: CGFloat = 130
-    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 92), spacing: Theme.Space.s)]
+    // top-aligned, so a tile with a shorter note does not sit lower than its neighbours
+    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 92), spacing: Theme.Space.s, alignment: .top)]
 
     var body: some View {
         let cabinet: Cabinet = session.state.cabinet

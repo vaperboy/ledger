@@ -222,14 +222,15 @@ public enum BoxOdds {
         return largestGold(kind) <= 50 && moneyPercent(kind) <= 2
     }
 
-    public static func disclosure(_ kind: BoxKind) -> [(title: String, percent: Double)] {
+    /// `cash` writes a cash prize in the player's own money; without it the prize is given in the reference economy.
+    public static func disclosure(_ kind: BoxKind, cash: ((Int) -> String)? = nil) -> [(title: String, percent: Double)] {
         rows(kind).map { row in
             let what: String
             switch row.prize {
             case .cosmetic: what = "cosmetic"
             case .artifact: what = "artifact"
             case .gold(let g): what = "\(g) gold"
-            case .money(let m): what = "cash prize (\(m) in the reference economy, scaled to your country's money)"
+            case .money(let m): what = cash.map { (f: (Int) -> String) -> String in "cash prize of " + f(m) } ?? "cash prize (\(m) in the reference economy, scaled to your country's money)"
             case .profileCard: what = "profile card"
             case .companyCard: what = "company card"
             }

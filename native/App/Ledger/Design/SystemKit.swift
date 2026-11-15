@@ -309,7 +309,8 @@ struct LoadingState: View {
 }
 
 enum ChartPalette {
-    static let series: [Color] = [Theme.accent, Theme.slateBlue, Theme.gain, Theme.roseGold, Theme.warn]
+    // five hues far enough apart that neighbouring slices of a ring never read as one colour
+    static let series: [Color] = [Theme.accent, Theme.slateBlue, Theme.gain, Color(hex: 0xC97B5A), Color(hex: 0x9B86C4)]
     static let grid: Color = Theme.line
     static let axis: Color = Theme.inkFaint
     static let zero: Color = Theme.inkFaint.opacity(0.5)

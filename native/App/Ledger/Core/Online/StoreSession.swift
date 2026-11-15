@@ -42,6 +42,8 @@ final class StoreSession {
     /// Pays a money pack (pack id, claim id) into the open game's account; returns the game money paid.
     @ObservationIgnored var moneyPackHandler: ((String, String) -> Double?)?
     @ObservationIgnored var purse: (() -> AuctionPurse?)?
+    /// A box cash prize in the player's own money, while a game is open.
+    @ObservationIgnored var cashText: ((Int) -> String)?
     @ObservationIgnored var cashHandler: ((Int, String, String) -> Void)?
     /// Told whether the account is an administrator each time the server answers, so the game can open every level gate.
     @ObservationIgnored var adminHandler: ((Bool) -> Void)?

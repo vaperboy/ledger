@@ -19,7 +19,7 @@ struct FirstItemPicker: View {
         let choices: [SalesItem] = engine.firstItemChoices(companyID: company.id)
         let selected: String? = picked ?? choices.first?.id
         return VStack(spacing: 0) {
-            Text("Pick the \(noun) you start with. You can add more later.").textStyle(.caption, tint: P.inkFaint)
+            Text("Pick the \(noun) you start with. You can add more later.").textStyle(.caption, tint: P.inkSoft)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, Theme.Space.s)
             LazyVStack(spacing: 0) {
                 ForEach(Array(choices.enumerated()), id: \.element.id) { (i: Int, it: SalesItem) in

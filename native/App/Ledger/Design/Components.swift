@@ -173,10 +173,12 @@ struct KeyFigures: View {
     }
     var items: [Item]
     var columns = 3
+    @Environment(\.insideCard) private var insideCard
     var body: some View {
+        // the rule separates the figures from what is above them on a page; a card's own edge does that inside a card
         FigureRow(items: items, columns: columns)
-            .padding(.vertical, Theme.Space.m)
-            .overlay(alignment: .top) { Hairline() }
+            .padding(.vertical, insideCard ? Theme.Space.xs : Theme.Space.m)
+            .overlay(alignment: .top) { if !insideCard { Hairline() } }
     }
 }
 

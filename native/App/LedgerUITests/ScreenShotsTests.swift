@@ -16,7 +16,8 @@ final class ScreenShotsTests: FeatureTourCase {
             out.append("-" + key)
             out.append("YES")
         }
-        return out + ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-gold"]
+        // Level 25 opens every level feature, so late apps (Luxury, World, Desk, Startups) are reached too.
+        return out + ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-gold", "-showcase-level", "25"]
     }
 
     // Outside the showcase the app signs up on the game server once the terms are accepted, so the first-run walk is opt-in.
@@ -310,8 +311,13 @@ final class ScreenShotsTests: FeatureTourCase {
             break
         }
         pause(1)
-        skipCoach()
-        if has("company-tab-overview", wait: 6) || has("back-button") { return true }
+        // A coach step can come up over the company page a moment after it opens: in the tutorial walk it is part of the
+        // picture, elsewhere it is skipped.
+        for _ in 0..<3 {
+            if !keepCoach { skipCoach() }
+            if has("company-tab-overview", wait: 3) || has("back-button") { return true }
+            if keepCoach && find({ (h: Hit) -> Bool in Self.coachIDs.contains(h.id) }) != nil { return true }
+        }
         remark("company-open-\(n)", "after the tap: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
         return false
     }
@@ -442,7 +448,10 @@ final class ScreenShotsTests: FeatureTourCase {
             return ok(companyOpen, "the first company did not open from Home")
         }
         screen("tutorial-first-product") {
-            inCompany("no first-product picker on Sales") {
+            // A feature tour (with a Next button) over the company page is stepped through; the tutorial's own marks stay.
+            var n = 0
+            while n < 6 && has("coach-next", wait: n == 0 ? 1.5 : 0.5) { _ = tapID("coach-next", wait: 0.5); pause(0.5); n += 1 }
+            return inCompany("no first-product picker on Sales") {
                 tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && has("first-item-confirm", wait: 5)
             }
         }
@@ -471,12 +480,18 @@ final class ScreenShotsTests: FeatureTourCase {
             guard goTab("Home") else { return "no Home tab" }
             return ok(homeVisible(6), "Home did not show after the first day")
         }
-        screen("tutorial-phone") {
+        // The first visit to the Phone tab shows its coach tour over the grid: that overlay is the step shown here.
+        screen("tutorial-phone", settle: 1.5) {
+            clearPopups()
             guard goTab("Phone") else { return "no Phone tab" }
-            return ok(gridUp(6), "the Phone grid did not show")
+            let coach: Bool = find(wait: 6, { (h: Hit) -> Bool in Self.coachIDs.contains(h.id) || h.id.hasPrefix("phone-app-") }) != nil
+            if !coach { remark("tutorial-phone", "on screen: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", ")) }
+            return ok(coach, "neither the Phone grid nor its tour showed")
         }
         screen("tutorial-inbox") {
-            guard tapID("phone-app-Inbox") else { return "no Inbox tile on the Phone grid" }
+            skipCoach()
+            clearPopups()
+            guard openPhoneApp("Inbox") else { return "could not open the Inbox from the Phone grid (\(lastOpenWhy))" }
             pause(1)
             return ok(!gridUp(), "the Inbox did not open")
         }
@@ -523,7 +538,16 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         page("home-goals") { ok(tapLabel("Rewards ready", wait: 2) || tapID("home-goal", wait: 1), "no goal strip on Home") }
         page("home-new-company") {
-            guard goTab("Home"), tapMid("home-new-company", drags: 2) else { return "no Start a company button on Home in this game" }
+            toRoot()
+            _ = goTab("Home")
+            toRoot()
+            let home: Bool = tapMid("home-new-company", drags: 8) || tapID("home-new-company", wait: 1) || tapLabel("Start a company", wait: 1)
+            // The same page opens from the Group tab's add menu.
+            let viaGroup: Bool = !home && goGroup("Overview") && tapID("group-add", wait: 2) && tapText("New company", wait: 3)
+            if !home && !viaGroup {
+                remark("new-company", "on screen: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
+                return "no Start a company button on Home or in the Group add menu"
+            }
             return ok(has("back-button", wait: 4), "the new company page did not open")
         }
         var startups = false
@@ -546,7 +570,7 @@ final class ScreenShotsTests: FeatureTourCase {
             entity = has("group-back", wait: 4)
             return ok(entity, "the group company page did not open")
         }
-        for part in ["Management", "Boardroom", "Money"] {
+        for part in ["Overview", "Management", "Boardroom", "Money"] {
             screen("group-company-" + part.lowercased()) {
                 when(entity, off: "the group company page did not open", "no group-tab-\(part)") { tapInStrip("group-tab-" + part, stripPrefix: "group-tab-") }
             }

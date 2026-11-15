@@ -43,6 +43,8 @@ public enum Trophies {
         func age(_ c: Company) -> Int { s.week - (c.openedWeek ?? c.foundedWeek) }
         var portfolio: Double { netWorth.crypto + netWorth.funds }
         func money(_ v: Double) -> Double { cur.scaledPrice(v) }
+        /// A round amount a trophy names ("First million"): never less than that many units of the player's own currency, so the title holds.
+        func named(_ v: Double) -> Double { max(money(v), v * cur.rate) }
         func words(_ v: Double) -> String { v >= 1e9 ? "\(Int(v / 1e9)) billion" : "\(Int(v / 1e6)) million" }
     }
 
@@ -71,20 +73,20 @@ public enum Trophies {
         one("abroad", "First company abroad", "first") { f in f.live.first { $0.countryCode != f.s.homeCountryCode }.map { "\($0.name) opened abroad." } }
         one("ten", "Ten people on the payroll", "people") { f in f.jobs >= 10 && f.live.contains { f.profitable($0) } ? "Ten people now earn their living with you." : nil }
         one("hundred", "100 people work for you", "people") { f in f.jobs >= 100 ? "A hundred jobs. Families depend on you now." : nil }
-        one("million", "First million", "money") { f in f.nw >= f.money(1e6) ? "Your net worth passed \(f.cur.display(f.money(1e6)))." : nil }
-        one("tenm", "Net worth of 10 million", "money") { f in f.nw >= f.money(10e6) ? "Your net worth passed \(f.cur.display(f.money(10e6)))." : nil }
-        one("hm", "Net worth of 100 million", "money") { f in f.nw >= f.money(100e6) ? "Your net worth passed \(f.cur.display(f.money(100e6)))." : nil }
-        one("bn", "A billionaire", "money") { f in f.nw >= f.money(1e9) ? "Your net worth passed \(f.cur.display(f.money(1e9)))." : nil }
+        one("million", "First million", "money") { f in f.nw >= f.named(1e6) ? "Your net worth passed \(f.cur.display(f.named(1e6)))." : nil }
+        one("tenm", "Net worth of 10 million", "money") { f in f.nw >= f.named(10e6) ? "Your net worth passed \(f.cur.display(f.named(10e6)))." : nil }
+        one("hm", "Net worth of 100 million", "money") { f in f.nw >= f.named(100e6) ? "Your net worth passed \(f.cur.display(f.named(100e6)))." : nil }
+        one("bn", "A billionaire", "money") { f in f.nw >= f.named(1e9) ? "Your net worth passed \(f.cur.display(f.named(1e9)))." : nil }
         one("bank", "Your own bank", "trades") { f in f.live.contains { $0.type == "bank" && $0.status == .open } ? "You run a bank." : nil }
         L += ladder("nw", "money", [("5m", "Net worth of 5 million", 5e6), ("50m", "Net worth of 50 million", 50e6), ("500m", "Net worth of 500 million", 500e6),
                                     ("5b", "Net worth of 5 billion", 5e9), ("10b", "Net worth of 10 billion", 1e10), ("50b", "Net worth of 50 billion", 5e10)],
-                    test: { f, v in f.nw >= f.money(v) }, text: { f, v in "Your net worth passed \(f.cur.display(f.money(v)))." })
+                    test: { f, v in f.nw >= f.named(v) }, text: { f, v in "Your net worth passed \(f.cur.display(f.named(v)))." })
         L += ladder("dv", "money", [("1m", "Dividends of 1 million", 1e6), ("10m", "Dividends of 10 million", 1e7), ("100m", "Dividends of 100 million", 1e8), ("1b", "Dividends of 1 billion", 1e9)],
-                    test: { f, v in f.s.stats.dividendsReceived >= f.money(v) }, text: { f, v in "Your companies have paid you \(f.cur.display(f.money(v))) in dividends." })
+                    test: { f, v in f.s.stats.dividendsReceived >= f.named(v) }, text: { f, v in "Your companies have paid you \(f.cur.display(f.named(v))) in dividends." })
         L += ladder("tx", "money", [("1m", "A million in tax", 1e6), ("10m", "10 million in tax", 1e7), ("100m", "100 million in tax", 1e8)],
-                    test: { f, v in f.s.stats.taxPaid >= f.money(v) }, text: { f, v in "You have paid \(f.cur.display(f.money(v))) in tax. Schools and roads, partly yours." })
+                    test: { f, v in f.s.stats.taxPaid >= f.named(v) }, text: { f, v in "You have paid \(f.cur.display(f.named(v))) in tax. Schools and roads, partly yours." })
         L += ladder("pf", "money", [("1m", "A portfolio of 1 million", 1e6), ("10m", "A portfolio of 10 million", 1e7), ("100m", "A portfolio of 100 million", 1e8)],
-                    test: { f, v in f.portfolio >= f.money(v) }, text: { f, v in "Your shares, funds and coins are worth \(f.cur.display(f.money(v)))." })
+                    test: { f, v in f.portfolio >= f.named(v) }, text: { f, v in "Your shares, funds and coins are worth \(f.cur.display(f.named(v)))." })
         L += ladder("jb", "people", [("25", "25 people work for you", 25), ("50", "50 people work for you", 50), ("250", "250 people work for you", 250), ("500", "500 people work for you", 500),
                                      ("1k", "A thousand jobs", 1000), ("5k", "Five thousand jobs", 5000), ("10k", "Ten thousand jobs", 10000)],
                     test: { f, v in Double(f.jobs) >= v }, text: { _, v in "\(Int(v)) people earn their living with you." })
@@ -122,7 +124,14 @@ public enum Trophies {
 
     public static func entries(_ s: GameState) -> [Entry] {
         let rec = record(s)
-        return all.map { t in
+        // the net worth steps in money order, though they are declared as two lists
+        let order: [String] = netWorthChain.first ?? []
+        let base: Double = Double(all.firstIndex { (t: Trophy) -> Bool in t.id == order.first } ?? 0)
+        func key(_ i: Int, _ t: Trophy) -> Double { order.firstIndex(of: t.id).map { (n: Int) -> Double in base + Double(n) / 100 } ?? Double(i) }
+        let sorted: [Trophy] = all.enumerated().sorted { (a: (offset: Int, element: Trophy), b: (offset: Int, element: Trophy)) -> Bool in
+            key(a.offset, a.element) < key(b.offset, b.element)
+        }.map { (p: (offset: Int, element: Trophy)) -> Trophy in p.element }
+        return sorted.map { t in
             let r = rec[t.id]
             return Entry(id: t.id, name: t.name, group: t.group, reachedWeek: r.isNull ? nil : r["w"].int, text: r["t"].string, before: r["old"].bool)
         }

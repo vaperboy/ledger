@@ -56,7 +56,7 @@ struct InboxMailRow: View {
     private var title: String {
         let t: String = text(message.title)
         guard let e = store.engine, message.companyID != 0, e.state.companies.filter({ $0.status.isLive }).count > 1,
-              let co = e.state.company(message.companyID) else { return t }
+              let co = e.state.company(message.companyID), !t.contains(co.name) else { return t }
         return co.name + " \u{00B7} " + t
     }
 

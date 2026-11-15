@@ -216,6 +216,12 @@ final class GameStore: ObservableObject {
         guard let i = a.firstIndex(of: "-showcase-trades"), i + 1 < a.count else { return [] }
         return a[i + 1].split(separator: ",").map { String($0) }
     }
+    /// `-showcase-level N` raises the showcase game to player level N, so features that open late can be shown.
+    private static var showcaseLevel: Int? {
+        let a: [String] = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-showcase-level"), i + 1 < a.count else { return nil }
+        return Int(a[i + 1])
+    }
 
     init() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Ledger/Saves", isDirectory: true)
@@ -223,7 +229,11 @@ final class GameStore: ObservableObject {
         saves = store
         writer = store.map { SaveWriter(store: $0) }
         if isShowcase, let e = try? GameEngine.showcase(wealthy: ProcessInfo.processInfo.arguments.contains("-showcase-rich"), board: ProcessInfo.processInfo.arguments.contains("-showcase-board"),
-                                                        extraTrades: Self.showcaseTrades) { engine = e }
+                                                        extraTrades: Self.showcaseTrades) {
+            var raised: GameEngine = e
+            if let level = Self.showcaseLevel { raised.setShowcaseLevel(level) }
+            engine = raised
+        }
         else if let saves, saves.hasSave() { isLoadingSave = true }
         writer?.onFailure = { [weak self] (message: String) -> Void in self?.errorText = message }
         ConfirmThreshold.delegated = { [weak self] () -> (limit: Double, rate: Double) in self?.engine?.delegatedSpendLimit() ?? (limit: 0, rate: 0) }
@@ -234,6 +244,7 @@ final class GameStore: ObservableObject {
             let cur: Currency = e.homeCurrency
             return AuctionPurse(cash: e.auctionCash, priceLevel: e.auctionPriceLevel, format: { (n: Int) -> String in cur.display(Double(n) * cur.rate).tidyMoney })
         }
+        StoreSession.shared.cashText = { [weak self] (amount: Int) -> String in self?.engine?.boxCashText(amount) ?? String(amount) }
         StoreSession.shared.cashHandler = { [weak self] (amount: Int, id: String, label: String) -> Void in self?.settleAuctionCash(amount, claimID: id, label: label) }
         StoreSession.shared.adminHandler = { [weak self] (on: Bool) -> Void in self?.applyAdminLevels(on) }
         StoreSession.shared.lootHandler = { [weak self] (id: String) -> Void in

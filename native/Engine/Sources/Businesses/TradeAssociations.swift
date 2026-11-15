@@ -61,8 +61,14 @@ public enum AssociationCatalogue {
 
     static func slug(_ s: String) -> String { String(s.lowercased().filter { $0.isLetter || $0.isNumber }) }
 
+    /// The country's English name for a club title; the game's own "UK" is the ISO "GB".
+    static func countryName(_ code: String) -> String {
+        let iso: String = code == "UK" ? "GB" : code
+        return Locale(identifier: "en_GB").localizedString(forRegionCode: iso) ?? code
+    }
+
     public static func tradeClub(tradeName: String, region: String) -> AssociationClub {
-        AssociationClub(id: "tr.\(slug(tradeName)).\(region.lowercased())", name: "\(region) \(tradeName) Association", tradeName: tradeName, region: region,
+        AssociationClub(id: "tr.\(slug(tradeName)).\(region.lowercased())", name: "\(tradeName) Association of \(countryName(region))", tradeName: tradeName, region: region,
                         monthlyFee: tradeFee, discountCap: tradeCap, standards: [.goodName, .staffPaid, .outOfTheRed, .taxCurrent])
     }
 

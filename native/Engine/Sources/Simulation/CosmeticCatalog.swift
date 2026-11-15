@@ -24,7 +24,7 @@ public enum CosmeticCatalog {
         case .free: return "Free"
         case .level: return "Level \(c.value)"
         case .rank: return "Rank \(c.value): " + (Int(c.value).flatMap { (n: Int) -> String? in n < Career.ranks.count ? Career.ranks[n].title : nil } ?? "")
-        case .goal: return "Goal " + c.value + ": " + (Career.defs.first { $0.id == c.value }?.title ?? "")
+        case .goal: return Career.defs.first { $0.id == c.value }.map { "Career goal: " + $0.title } ?? "A career goal"
         case .mission: return "Sometimes found with a mission reward"
         case .event:
             let tier: String = EventBoxes.firstTier(of: c.id).map { (t: EventTier) -> String in t == .elite ? ", Elite box" : ", " + t.title + " box and up" } ?? ""

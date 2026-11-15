@@ -62,6 +62,9 @@ public extension GameEngine {
     /// Local money per unit of game money, so gold-based values follow the game's exchange rate only.
     var auctionPriceLevel: Double { 1 / homeCurrency.rate }
 
+    /// A box cash prize as the player would be paid it, in their own money.
+    func boxCashText(_ amount: Int) -> String { homeCurrency.display(jsRound(homeCurrency.scaledPrice(Double(amount)))) }
+
     @discardableResult
     mutating func settleAuctionCash(_ local: Int, claimID: String, label: String) -> Double? {
         var paid: Double?
