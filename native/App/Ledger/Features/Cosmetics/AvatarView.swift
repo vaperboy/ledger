@@ -16,29 +16,6 @@ enum AvatarArt {
     /// Height of the layer canvas relative to its width.
     static let aspect: CGFloat = 1.1
 
-    /// Outfits still on the older cut, which carries its own neck and shoulders. Every other outfit is cut to the body-base fit
-    /// (shoulders 330 wide on row 372 of 563): it sits on the skin-tone body base and may have a `.back` layer (hood, fur, high
-    /// collar) drawn behind the head.
-    static let unfitted: Set<String> = [
-        "camelcoat", "chinos", "cord", "dinnerrose", "ev.alpine.alpinespacoat", "ev.alpine.championsskijacket",
-        "ev.alpine.mountaineersparka", "ev.alpine.mountainguideshell", "ev.carnival.harlequinvest", "ev.carnival.sambasequinjacket",
-        "ev.garden.gardenpartyshirt", "ev.garden.orangerylinen", "ev.garden.tulipblazer", "ev.harvest.ciderhousewaistcoat",
-        "ev.harvest.harvestkingcoat", "ev.harvest.mapleflannel", "ev.harvest.maplegroverobe", "ev.harvest.millersjacket",
-        "ev.harvest.pumpkinvelvetsuit", "ev.hearts.candlelightvelvet", "ev.hearts.chocolatierscoat", "ev.hearts.cupidwingjacket",
-        "ev.hearts.roseprincecoat", "ev.hearts.roseredblazer", "ev.hearts.sweetheartgalasuit", "ev.heist.dealerswaistcoat",
-        "ev.heist.diamondheisttux", "ev.jungle.explorersshirt", "ev.jungle.rainforestlinen", "ev.jungle.templescoutjacket",
-        "ev.jungle.tropicalprintsuit", "ev.jungle.vinegreenutilityvest", "ev.lunar.dragondancerobe", "ev.lunar.fortunesilkshirt",
-        "ev.lunar.jadebuttontunic", "ev.lunar.teamastersrobe", "ev.neon.lasertux", "ev.newyear.freshstartshirt",
-        "ev.newyear.grandfinalecoat", "ev.newyear.midnighttux", "ev.newyear.sparklersuit", "ev.space.nebulasilkshirt",
-        "ev.space.orbitbomber", "ev.winter.frostcrowncape", "ev.winter.sleighdriverscoat", "goal.bannercardigan", "goal.coinvest",
-        "goal.crestblazer", "goal.crowncollar", "herringbone", "holiday", "labcoat", "linensuit", "manager", "opera", "pilotjk", "racing",
-        "rank.executive", "rank.merchant", "rank.trader", "s1.brassbtn", "s1.chairman", "s1.clerkvest", "s1.dayone", "s1.laurelcoat",
-        "s1.plus", "s2.greenhousesmock", "s2.harestitch", "s2.mantle", "s2.mint", "s2.orchardgala", "s2.springfinish", "s2.sprout",
-        "s2.tulip", "s3.azurelinen", "s3.cannes", "s3.casinotux", "s3.crown", "s3.deckpolo", "s3.dunekaftan", "s3.finisher",
-        "s3.sunsetrobe", "s3.sunsetsilk", "s3.terraceshirt", "s3.terracotta", "s3.whitetux", "shirt", "sunlinen", "vest", "whites"
-    ]
-
-    static func isFitted(_ id: String) -> Bool { !unfitted.contains(id) }
 
     /// Rows of the canvas (of 563) over which a face melts into the body base below it.
     static let faceFade: (CGFloat, CGFloat) = (350.0 / 563.0, 374.0 / 563.0)
@@ -93,8 +70,9 @@ struct HalfBodyAvatar: View {
         let skin: Color = Color(hex: AvatarParts.skin(look.skin)?.colour ?? 0xE0B48E)
         let faceArt: Image? = face.flatMap { (f: FaceDef) -> Image? in AvatarArt.image("avatar.face.\(f.id)") }
         let front: (exists: Bool, image: Image?) = AvatarArt.hair("avatar.hair." + hairKey)
-        // A fitted outfit stands on the body base of the face's skin tone; older outfits carry their own neck and shoulders.
-        let fitted: Bool = outfit.map { (o: OutfitDef) -> Bool in AvatarArt.isFitted(o.id) } ?? false
+        // Every outfit is cut to the body-base fit (shoulders 330 wide on row 372 of 563) and stands on the body base of the face's skin
+        // tone; the drawn placeholder outfit without art has no base under it.
+        let fitted: Bool = outfit.map { (o: OutfitDef) -> Bool in AvatarArt.image("avatar.body." + o.id) != nil } ?? false
         let base: Image? = fitted && faceArt != nil ? face.flatMap { (f: FaceDef) -> Image? in AvatarArt.image("avatar.base." + f.tone) } : nil
         ZStack {
             // a hood or high collar stands behind the head, and hair falls over it
