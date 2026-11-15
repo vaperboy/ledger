@@ -410,7 +410,7 @@ final class ContractTalkTests: XCTestCase {
         guard case .declined(let text) = e.contractRespond(companyID: id, personID: pid, decision: .decline) else { return XCTFail("declined") }
         XCTAssertFalse(text.isEmpty)
         let m = try XCTUnwrap(member(e, id, pid))
-        XCTAssertEqual(m.int("denied"), e.state.week, "the old mark of a refused raise")
+        XCTAssertEqual(m.int("denied"), max(1, e.state.week), "the old mark of a refused raise; week 0 is stored as 1 so it is not mistaken for none")
         XCTAssertEqual(m.happyUntilWeek, 0)
         XCTAssertTrue(StaffProfile.mood(e.state, companyID: id, staffID: pid, data: e.data)!.bad.contains { $0.contains("turned down") })
         let after = try XCTUnwrap(ContractTalk.quitYear(e.state, companyID: id, personID: pid, data: e.data))

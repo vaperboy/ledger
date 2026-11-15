@@ -101,6 +101,6 @@ public enum StaffTalks {
 
     static func markDenied(_ s: inout GameState, companyIndex i: Int, staffID: Int) {
         guard let k = s.companies[i].staff.firstIndex(where: { $0.id == staffID }) else { return }
-        var st = s.companies[i].staff; st[k].set("denied", s.week); s.companies[i].staff = st
+        var st = s.companies[i].staff; st[k].set("denied", max(1, s.week)); s.companies[i].staff = st
     }
 }

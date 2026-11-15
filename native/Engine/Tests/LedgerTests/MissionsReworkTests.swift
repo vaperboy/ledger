@@ -35,7 +35,8 @@ final class MissionsReworkTests: XCTestCase {
     func testSetupStepsEarnAtMostOneAwardInTheFirstFourteenDays() throws {
         var (e, _) = try setupGame(ladder: false)
         days(&e, 14)
-        let setupAwards = e.pendingAwards().filter { !$0.title.contains("Net worth") && !$0.title.contains("million") && $0.artKey != "goal.career" }
+        // A rank is a career result like the goals that earn it, not a setup step.
+        let setupAwards = e.pendingAwards().filter { !$0.title.contains("Net worth") && !$0.title.contains("million") && $0.artKey != "goal.career" && !$0.title.hasPrefix("New rank") }
         XCTAssertLessThanOrEqual(setupAwards.count, 1, "\(setupAwards.map { $0.title })")
         let trophies = Trophies.entries(e.state).filter { $0.reachedWeek != nil }.map { $0.id }
         XCTAssertFalse(trophies.contains("cust") || trophies.contains("emp") || trophies.contains("mgr") || trophies.contains("branch"), "\(trophies)")

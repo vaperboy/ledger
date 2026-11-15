@@ -134,7 +134,8 @@ final class IndustrialItemsTests: XCTestCase {
         e.update { s, d, _ in SalesItems.setPrice(&s, companyID: id, itemID: first.id, price: first.price * 1.1, data: d) }
         let names = e.salesItems(companyID: id).map { $0.name }
         var made = 0
-        e.update { s, d, _ in made = IndustrialItems.install(&s, companyID: id, data: d) }
+        // The weekly run already made every record, so clear them to see install fill in only the records.
+        e.update { s, d, _ in s.companies[s.companyIndex(id)!].raw["itemsv2"] = nil; made = IndustrialItems.install(&s, companyID: id, data: d) }
         XCTAssertEqual(e.salesItems(companyID: id).map { $0.name }, names)
         XCTAssertEqual(made, names.count)
     }

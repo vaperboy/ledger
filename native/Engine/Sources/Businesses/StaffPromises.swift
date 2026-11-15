@@ -323,7 +323,7 @@ public enum StaffPromises {
         if let ci = s.companyIndex(p.companyID) {
             if let k = s.companies[ci].staff.firstIndex(where: { $0.id == p.personID }) {
                 var st = s.companies[ci].staff
-                st[k].set("denied", s.week)
+                st[k].set("denied", max(1, s.week))
                 st[k].happyUntilWeek = 0
                 st[k].set("broke", s.week)
                 s.companies[ci].staff = st

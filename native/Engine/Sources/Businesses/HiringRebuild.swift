@@ -194,7 +194,7 @@ public enum PromiseReminders {
         if let ci = s.companyIndex(p.companyID), let k = s.companies[ci].staff.firstIndex(where: { $0.id == personID }) {
             var st = s.companies[ci].staff
             st[k].happyUntilWeek = min(st[k].happyUntilWeek, s.week)
-            if left == 0 { st[k].set("denied", s.week) }
+            if left == 0 { st[k].set("denied", max(1, s.week)) }
             s.companies[ci].staff = st
             if left == 0 {
                 s.note("\(n.name) has run out of patience with the promise made to them.", tone: "bad", companyID: p.companyID)

@@ -320,7 +320,7 @@ public enum ContractTalk {
 
     static func quitYear(_ s: GameState, companyID: Int, personID: Int, data: GameData, declined: Bool = false) -> Double? {
         guard let co = s.company(companyID), var m = co.staff.first(where: { $0.id == personID }), let n = s.people[personID], let bd = data.catalog[co.type] else { return nil }
-        if declined { m.set("denied", s.week); m.happyUntilWeek = 0 }
+        if declined { m.set("denied", max(1, s.week)); m.happyUntilWeek = 0 }
         let market = StaffProfile.marketPay(s, co, m, data: data)
         guard market > 0 else { return nil }
         let gap = StaffRoutine.payGap(market: market, person: n, member: m)
