@@ -218,5 +218,6 @@
 - Inside a group: Rules, Members, and Join (apply with one of your companies; the leader sees and answers applications in an Applications tab). Once accepted, you join and the dues start
 - The Trade association section in each Grow tab is gone; player groups have one home in Profile (run supabase/migrations/0052_player_groups.sql)
 
+- Fixed: a raise you refuse in the first week now counts as refused, building projects stay within their budget when material prices move, and a sale between your own companies books the same cost on both sides.
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes
