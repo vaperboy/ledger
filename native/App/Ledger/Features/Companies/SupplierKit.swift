@@ -29,6 +29,8 @@ struct SupplierCompany: Equatable {
     var reliability: Double? = nil
     var priceLevel: String = ""
     var isOwn: Bool = false
+    // The banner the owner chose for the company; empty shows no banner.
+    var backdropID: String = ""
 
     var ownerRef: SupplierOwnerRef { SupplierOwnerRef(code: ownerCode, name: owner, company: name, trade: trade, city: city) }
 
@@ -46,7 +48,8 @@ struct SupplierCompany: Equatable {
         return SupplierCompany(name: l.companyName.isEmpty ? l.ownerName : l.companyName, trade: l.tradeName.isEmpty ? tradeName(e, l.tradeID) : l.tradeName,
                                city: SupplyMarketWords.place(l), logoID: l.logoID, owner: l.ownerName, ownerCode: l.profileCode,
                                size: cap < 80 ? "Small" : cap < 240 ? "Mid-sized" : "Large", weeksTrading: l.record.weeksTrading,
-                               reliability: l.record.ordersTotal == 0 ? nil : l.record.deliveredShare, priceLevel: SupplyMarketWords.price(l.priceTier))
+                               reliability: l.record.ordersTotal == 0 ? nil : l.record.deliveredShare, priceLevel: SupplyMarketWords.price(l.priceTier),
+                               backdropID: l.companyID.map { (id: Int) -> String in e?.companyBackdrop(companyID: id) ?? "" } ?? l.backdropID)
     }
 
     static func from(_ s: ItemModels.SupplyLine, engine e: GameEngine?) -> SupplierCompany {
@@ -132,21 +135,15 @@ struct SupplierCompanyCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            // The owner's chosen profile backdrop as the company's banner.
-            if let r = PlayerLookArt.backdrop(owner?.avatarLook) {
-                BackdropFill(reward: r, scrim: 0.25)
-                    .frame(height: 72)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
-                    .accessibilityHidden(true)
-            }
-            HStack(alignment: .center, spacing: Theme.Space.m) {
-                SupplierLogo(logoID: company.logoID, name: company.name, size: 48)
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(company.name.tidyText).textStyle(.headline).lineLimit(2).multilineTextAlignment(.leading)
-                    if !company.tradeLine.isEmpty { Text(company.tradeLine.tidyText).textStyle(.caption, tint: P.inkSoft).lineLimit(1) }
+            // The company's own banner sits behind its header; a scrim keeps the white text readable.
+            header
+                .background {
+                    if let r = LookKit.item(company.backdropID) {
+                        BackdropFill(reward: r, scrim: 0.5)
+                            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous))
+                            .accessibilityHidden(true)
+                    }
                 }
-                Spacer(minLength: 0)
-            }
             if company.isOwn {
                 YoursMark()
             } else if !company.owner.isEmpty {
@@ -163,6 +160,20 @@ struct SupplierCompanyCard: View {
         }
         .accessibilityElement(children: .contain)
         .task(id: company.ownerCode) { if let online { await owners.load(code: company.ownerCode, online: online) } }
+    }
+
+    private var header: some View {
+        let banner: Bool = LookKit.item(company.backdropID) != nil
+        return HStack(alignment: .center, spacing: Theme.Space.m) {
+            SupplierLogo(logoID: company.logoID, name: company.name, size: 48)
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                Text(company.name.tidyText).textStyle(.headline, tint: banner ? Color.white : nil).lineLimit(2).multilineTextAlignment(.leading)
+                if !company.tradeLine.isEmpty { Text(company.tradeLine.tidyText).textStyle(.caption, tint: banner ? Color.white.opacity(0.85) : P.inkSoft).lineLimit(1) }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(banner ? Theme.Space.m : 0)
+        .frame(minHeight: banner ? 96 : 0)
     }
 
     static func age(_ weeks: Int) -> String { weeks < 104 ? "\(weeks) weeks" : "\(weeks / 52) years" }

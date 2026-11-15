@@ -57,7 +57,11 @@ struct PlayerRow<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: Theme.Space.m) {
-            PlayerAvatar(player: player, size: 40)
+            if player.relation != .you, PlayerLookArt.backdrop(player.avatarLook) != nil {
+                PlayerBackdropTile(name: player.displayName, colour: player.avatarColour, look: player.avatarLook, size: 40)
+            } else {
+                PlayerAvatar(player: player, size: 40)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(player.displayName).textStyle(.headline).lineLimit(1)
                 Text(player.subline).textStyle(.caption).lineLimit(1)

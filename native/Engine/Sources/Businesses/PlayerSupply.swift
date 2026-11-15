@@ -284,7 +284,7 @@ public enum PlayerSupply {
                                       "co": .number(Double(l.companyID ?? 0)), "td": .string(l.tradeID), "tn": .string(l.tradeName), "ci": .string(l.city), "rg": .string(l.region),
                                       "cc": .string(l.country), "ln": .string(l.lineID), "lnm": .string(l.lineName), "pt": .number(Double(l.priceTier)), "qt": .number(Double(l.qualityTier)),
                                       "cap": .number(Double(l.capacityPerWeek)), "ld": .number(Double(l.leadDays)), "mo": .number(Double(l.minOrder)), "tm": .number(Double(l.termsDays)),
-                                      "lk": .string(l.linkKey), "rec": .object(rec), "pa": .bool(l.paused), "st": .bool(l.stopped), "cm": .number(Double(l.committedUnits)), "lg": .string(l.logoID)]
+                                      "lk": .string(l.linkKey), "rec": .object(rec), "pa": .bool(l.paused), "st": .bool(l.stopped), "cm": .number(Double(l.committedUnits)), "lg": .string(l.logoID), "bd": .string(l.backdropID)]
         if let e = l.expiresDay { o["ex"] = .number(Double(e)) }
         if let d = l.stopsDay { o["sd"] = .number(Double(d)) }
         return .object(o)
@@ -302,6 +302,7 @@ public enum PlayerSupply {
                              stopped: j["st"].bool, expiresDay: j["ex"].isNull ? nil : j["ex"].int, committedUnits: j["cm"].int, country: j["cc"].string,
                              stopsDay: j["sd"].isNull ? nil : j["sd"].int)
         made.logoID = j["lg"].string
+        made.backdropID = j["bd"].string
         return made
     }
 

@@ -39,6 +39,7 @@ struct SupplyListingRow: Decodable, Equatable {
     var unitPrice: Double?
     var currency: String
     var logoID: String?
+    var backdropID: String?
     var isFriend: Bool
     var paused: Bool
     var stopped: Bool
@@ -98,6 +99,7 @@ enum SupabaseSupply {
                               paused: r.paused, stopped: r.stopped, expiresDay: r.availability == "offerEnded" ? -1 : nil,
                               committedUnits: max(0, r.committedUnits), country: r.country ?? "")
         l.logoID = r.logoID ?? ""
+        l.backdropID = r.backdropID ?? ""
         return l
     }
 
@@ -121,7 +123,7 @@ enum SupabaseSupply {
     static func offerParams(_ o: OwnSupplyOffer) -> [String: Any] {
         ["companyKey": companyKey(o.companyID), "companyName": String(o.companyName.trimmingCharacters(in: .whitespaces).prefix(40)), "tradeID": o.tradeID,
          "lineID": o.lineID, "capacity": min(OwnSupplyOffer.maxUnits, max(1, o.capacity)), "currency": o.currency, "city": String(o.city.prefix(60)),
-         "logoID": String(o.logoID.prefix(40))]
+         "logoID": String(o.logoID.prefix(40)), "backdropID": String(o.backdropID.prefix(40))]
     }
 
     // The game charges the fee for ending a deal when the player ends it, so the server's charge for the same end is not booked again.
@@ -141,7 +143,7 @@ enum SupabaseSupply {
     }
 
     static func offerKeys(_ offers: [OwnSupplyOffer]) -> Set<String> {
-        Set(offers.map { (o: OwnSupplyOffer) -> String in "\(o.companyID):\(o.lineID):\(o.currency):\(o.tradeID)" })
+        Set(offers.map { (o: OwnSupplyOffer) -> String in "\(o.companyID):\(o.lineID):\(o.currency):\(o.tradeID):\(o.backdropID)" })
     }
 
     // What a supplier delivers of a week's order: all of it, or three quarters in a short week, which the less reliable have more of.

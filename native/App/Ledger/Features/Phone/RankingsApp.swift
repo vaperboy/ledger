@@ -130,7 +130,11 @@ struct RankingsBoards: View {
 
     @ViewBuilder private func avatar(_ x: LeaderboardEntry, _ size: CGFloat) -> some View {
         if !x.isYou, let p = OnlineDirectoryCache.players.first(where: { (q: PlayerProfile) -> Bool in q.id == x.id }) {
-            PlayerAvatar(player: p, size: size)
+            if PlayerLookArt.backdrop(p.avatarLook) != nil {
+                PlayerBackdropTile(name: p.displayName, colour: p.avatarColour, look: p.avatarLook, size: size)
+            } else {
+                PlayerAvatar(player: p, size: size)
+            }
         } else {
             PlayerAvatar(name: x.name, isYou: x.isYou, size: size)
         }
