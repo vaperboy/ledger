@@ -3,7 +3,6 @@ import GameCore
 import Countries
 import Finance
 import Businesses
-@testable import Events
 @testable import Simulation
 
 final class PlaytestTests: XCTestCase {
@@ -17,15 +16,6 @@ final class PlaytestTests: XCTestCase {
 
     private func answerFirst(_ e: inout GameEngine) {
         for m in e.openDecisions where !m.options.isEmpty { _ = e.answer(messageID: m.id, option: 0) }
-    }
-
-    /// A passive owner gives each decision the answer it would get if left open, so no option is bought into.
-    private func answerPassively(_ e: inout GameEngine) {
-        for m in e.openDecisions where !m.options.isEmpty {
-            var k = 0
-            e.update { s, d, fc in k = EventEngine.passiveOption(of: m, s, data: d, context: fc) }
-            _ = e.answer(messageID: m.id, option: k)
-        }
     }
 
     private func liquid(_ e: GameEngine) -> Double {
@@ -57,7 +47,6 @@ final class PlaytestTests: XCTestCase {
             var bankrupt: Int? = nil
             for _ in 0..<364 {
                 e.nextDay()
-                answerPassively(&e)
                 if bankrupt == nil, isBroke(e) {
                     bankrupt = e.state.week
                     if e.state.week < 30 { print("DIAG BROKE \(c) w\(e.state.week) over=\(e.state.isGameOver) cash=\(Int(e.state.cash)) cos=\(e.state.companies.map { "\($0.type) \($0.status.rawValue) cash=\(Int($0.cash)) staff=\($0.staff.count) rev=\(Int($0.lastWeekRevenue)) wagesOwed=\(Int($0.payables["wages"] ?? 0))" })") }
