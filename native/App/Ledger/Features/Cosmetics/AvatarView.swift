@@ -16,9 +16,6 @@ enum AvatarArt {
     /// Height of the layer canvas relative to its width.
     static let aspect: CGFloat = 1.1
 
-    /// Outfits cut to the body-base fit (shoulders 330 wide on row 372 of 563): they sit on the skin-tone body base and may have a
-    /// `.back` layer (hood, fur, high collar) drawn behind the head.
-    static let fitted: Set<String> = ["brocade", "suit", "hoodie", "ev.alpine.sparobe", "polo", "parka", "goal.bellsleeve"]
 
     /// Rows of the canvas (of 563) over which a face melts into the body base below it.
     static let faceFade: (CGFloat, CGFloat) = (350.0 / 563.0, 374.0 / 563.0)
@@ -73,8 +70,9 @@ struct HalfBodyAvatar: View {
         let skin: Color = Color(hex: AvatarParts.skin(look.skin)?.colour ?? 0xE0B48E)
         let faceArt: Image? = face.flatMap { (f: FaceDef) -> Image? in AvatarArt.image("avatar.face.\(f.id)") }
         let front: (exists: Bool, image: Image?) = AvatarArt.hair("avatar.hair." + hairKey)
-        // A fitted outfit stands on the body base of the face's skin tone; older outfits carry their own neck and shoulders.
-        let fitted: Bool = outfit.map { (o: OutfitDef) -> Bool in AvatarArt.fitted.contains(o.id) } ?? false
+        // Every outfit is cut to the body-base fit (shoulders 330 wide on row 372 of 563) and stands on the body base of the face's skin
+        // tone; the drawn placeholder outfit without art has no base under it.
+        let fitted: Bool = outfit.map { (o: OutfitDef) -> Bool in AvatarArt.image("avatar.body." + o.id) != nil } ?? false
         let base: Image? = fitted && faceArt != nil ? face.flatMap { (f: FaceDef) -> Image? in AvatarArt.image("avatar.base." + f.tone) } : nil
         ZStack {
             // a hood or high collar stands behind the head, and hair falls over it

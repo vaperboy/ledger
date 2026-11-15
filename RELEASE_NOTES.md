@@ -4,6 +4,8 @@
 - A product you add later now gets its fair share of customers instead of a sliver next to your first product
 - "Capacity used" is now "How busy", with a short hint that 100% means fully booked
 - Phone app icons are now painted glossy icons (Bank, Stats, Insurance, Market, Luxury, Marketplace, Auctions, AirStay, TechPro, Store, Reviews, Rankings, World, Inbox, News, Desk, Profile, Goals, Settings, Admin), and the ten colour themes show a picture of the app in their palette
+- Outfits fit the character: all 250 outfits now sits on the same shoulders and neck as your face, with no leftover skin, cut edges or collars over the chin, whatever face, hair and outfit you combine; 90 that were cut badly have new pictures
+- Staff and managers wear their work clothes properly: every uniform was redrawn, and its collar sits on each person's own neck and shoulders instead of floating over the chin
 - Ventures is now Startups: open a startup with your own pitch, build and launch it, and let other players back it in three stages held in escrow; back theirs and resell your shares near their value (online, quiet markets are filled by other founders and backers at a believable pace)
 - Funds, group stakes and shares in other players' companies are in Market, under Invest; votes and buyback answers for shared companies are in Group, where a Projects tab with Active, Bids and Done appears once a company takes projects
 - A software company's product is on that company's own screen, and changing a startup's price steps from its usual price instead of compounding
