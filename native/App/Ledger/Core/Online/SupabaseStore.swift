@@ -134,6 +134,8 @@ struct ServerQuickSale: Decodable, Sendable {
 struct ServerRedeem: Decodable, Sendable { var ok: Bool; var kind: String?; var reason: String; var gold: Int?; var reward: ServerGiftReward? }
 /// What a gift code paid: gold, the cosmetic ids that were new to the account, and boxes by kind.
 struct ServerGiftReward: Decodable, Sendable, Equatable { var gold: Int; var items: [String]; var boxes: [String: Int] }
+/// One thing an administrator sent: gold, a cosmetic that was new to the account, and boxes of one kind.
+struct ServerGrantNotice: Decodable, Sendable { var gold: Int; var item: String?; var box: String?; var boxes: Int }
 /// The answer to an ad or mission gold claim.
 struct ServerGoldClaim: Decodable, Sendable { var ok: Bool; var gold: Int?; var reason: String?; var wait: Int?; var cosmetic: String? }
 struct ServerImport: Decodable, Sendable { var imported: Bool; var reason: String?; var gold: Int?; var items: Int? }
@@ -184,6 +186,7 @@ extension SupabaseOnlineService {
     func storeClaimLevel(_ level: Int) async throws -> Data { try await rpcData("claim_level_gold", ["p_level": level]) }
     func storeClaimLogin() async throws -> Data { try await rpcData("claim_login_day") }
     func storeClaimRace(week: Int) async throws -> Data { try await rpcData("claim_race_gold", ["p_week": week]) }
+    func storeTakeGrants() async throws -> Data { try await rpcData("take_grant_notices") }
     func storeClaimRefunds() async throws -> Data { try await rpcData("claim_refund_retired") }
     func storeQuickSell(_ items: [ServerPiece], request: String) async throws -> Data {
         let list: [[String: Any]] = items.map { (p: ServerPiece) -> [String: Any] in ["defID": p.defID, "serial": p.serial] }

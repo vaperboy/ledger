@@ -161,9 +161,9 @@ extension ScreenShotsTests {
         screen("loot-box-opened", settle: 6) { ok(outcome == "opened", "no box was opened") }
         screen("loot-box-not-enough-gold") { ok(outcome == "short", "not shown: gold was enough, or no box could be tried") }
         act { clearPopups(4) }
-        page("store-collection") {
-            guard storeTop() else { return "the Store did not open" }
-            return ok(seekID("store-collection", drags: 14), "no collection tile")
+        page("profile-collection") {
+            guard openApp("Profile") == nil else { return "the Profile app did not open" }
+            return ok(seekID("profile-collection", drags: 14), "no collection link")
         }
     }
 

@@ -190,6 +190,9 @@
 - Home: the Next day button no longer covers the last company
 - Removed the Ambition card from Home and Goals, and "This week in the world" from Home
 - Tapping Claim on Home opens Goals on the tab that holds the reward
+- Auctions: the Mine tab now lists everything you own that can be sold; tap a piece to put it up
+- Your artifacts and cards now live in Profile under Collection; tap one to see it. The Store no longer has a second entry
+- When an admin sends you gold, items or boxes, a popup shows what you got
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes
