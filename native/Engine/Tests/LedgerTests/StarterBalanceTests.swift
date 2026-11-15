@@ -37,11 +37,11 @@ final class StarterBalanceTests: XCTestCase {
             }
             if ["cafe", "bakery"].contains(trade) && [0, 1, 2, 3, 4, 5].contains(w), let co = e.state.companies.first { let n = e.netWorth; print("DIAG NW \(code) \(trade) w\(w) coCash=\(Int(co.cash)) inv=\(Int(co.inventory)) kit=\(Int(CompanyFigures.equipmentBookValue(co))) bills=\(Int(CompanyFigures.billsOwed(co))) assets=\(Int(CompanyFigures.assets(co))) personal=\(Int(n.personal)) companies=\(Int(n.companies)) debt=\(Int(n.debt)) tax=\(Int(n.pendingTax)) luxury=\(Int(n.luxury))") }
             if checkWeeks.contains(w) { r.nw[w] = e.netWorth.total }
-            if false, let co = e.state.companies.first {
+            if code == "NO", ["cafe", "bakery"].contains(trade), [1, 2, 5].contains(w), let co = e.state.companies.first {
                 let lw = co.value("lastW")
                 let wages: Int = Int(co.staff.reduce(0) { $0 + $1.monthlyWage })
                 let parts: String = lw.object.keys.sorted().map { "\($0)=\(lw[$0].double.rounded())" }.joined(separator: " ")
-                if code == "NO" && ["cafe", "bakery"].contains(trade) { print("STARTTRACE \(code) \(trade) w\(w) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) wages/mo=\(wages) cash=\(Int(co.cash)) rev=\(Int(co.lastWeekRevenue)) units=\(Int(co.lastWeekUnits)) size=\(co.size) chose=\(co.num("chose")) goals=\(Gates.goalsDone(e.state)) lw: \(parts)") }
+                if code == "NO" && ["cafe", "bakery"].contains(trade) { print("STARTTRACE \(code) \(trade) w\(w) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) wages/mo=\(wages) cash=\(Int(co.cash)) rev=\(Int(co.lastWeekRevenue)) units=\(Int(co.lastWeekUnits)) size=\(co.size) chose=\(co.num("chose")) goals=\(Gates.goalsDone(e.state)) lw: \(parts) pay=\(co.payables.mapValues { Int($0) })") }
             }
         }
         r.trophyWeeks = Trophies.entries(e.state).compactMap { $0.reachedWeek }

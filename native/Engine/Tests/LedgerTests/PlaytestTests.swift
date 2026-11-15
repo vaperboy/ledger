@@ -55,9 +55,13 @@ final class PlaytestTests: XCTestCase {
             var e = try fresh(c)
             let start = liquid(e)
             var bankrupt: Int? = nil
-            for _ in 0..<364 {
+            for dayN in 0..<364 {
                 e.nextDay()
                 answerPassively(&e)
+                if ["ES", "NO"].contains(c), dayN % 7 == 6, e.state.week < 22, let co = e.state.companies.first {
+                    let lw = co.value("lastW"); let parts: String = lw.object.keys.sorted().map { "\($0)=\(lw[$0].double.rounded())" }.joined(separator: " ")
+                    print("DIAG WK \(c) w\(e.state.week) \(co.status.rawValue) cash=\(Int(co.cash)) staff=\(co.staff.count) bills=\(Int(CompanyFigures.billsOwed(co))) \(parts)")
+                }
                 if bankrupt == nil, isBroke(e) {
                     bankrupt = e.state.week
                     if e.state.week < 30 { print("DIAG BROKE \(c) w\(e.state.week) over=\(e.state.isGameOver) cash=\(Int(e.state.cash)) cos=\(e.state.companies.map { "\($0.type) \($0.status.rawValue) cash=\(Int($0.cash)) staff=\($0.staff.count) rev=\(Int($0.lastWeekRevenue)) wagesOwed=\(Int($0.payables["wages"] ?? 0))" })") }
