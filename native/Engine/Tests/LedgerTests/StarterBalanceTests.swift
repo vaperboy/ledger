@@ -32,6 +32,12 @@ final class StarterBalanceTests: XCTestCase {
                 for m in e.openDecisions where !m.options.isEmpty { _ = e.answer(messageID: m.id, option: 0) }
             }
             if checkWeeks.contains(w) { r.nw[w] = e.netWorth.total }
+            if [1, 2, 5, 12, 26].contains(w), let co = e.state.companies.first {
+                let lw = co.value("lastW")
+                let wages: Int = Int(co.staff.reduce(0) { $0 + $1.monthlyWage })
+                let parts: String = lw.object.keys.sorted().map { "\($0)=\(lw[$0].double.rounded())" }.joined(separator: " ")
+                print("STARTTRACE \(code) \(trade) w\(w) \(co.status.rawValue) staff=\(co.staff.map { $0.role }) wages/mo=\(wages) cash=\(Int(co.cash)) rev=\(Int(co.lastWeekRevenue)) units=\(Int(co.lastWeekUnits)) size=\(co.size) chose=\(co.num("chose")) goals=\(Gates.goalsDone(e.state)) lw: \(parts)")
+            }
         }
         r.trophyWeeks = Trophies.entries(e.state).compactMap { $0.reachedWeek }
         return r

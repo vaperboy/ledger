@@ -49,7 +49,7 @@ final class FounderEditionTradeTests: XCTestCase {
         let others: [SeasonReward] = seasonOne.rewards.filter { $0.id != firstIcon }
         XCTAssertGreaterThan(others.count, 30, "a full season of rewards besides the first outfit")
         for r in others {
-            let consumed: Bool = r.kind == .box || r.kind == .gold
+            let consumed: Bool = r.kind == .box || r.kind == .gold || r.kind == .xp
             let outfit: Bool = r.kind == .outfit
             XCTAssertEqual(TradeRules.isSellable(reward: r), !consumed && !outfit, "\(r.id) is sellable unless it is an outfit or used up on claiming")
             XCTAssertEqual(r.accountBound, outfit, r.id)

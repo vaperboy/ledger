@@ -233,7 +233,7 @@ public struct RoleOption: Equatable, Sendable, Identifiable {
 }
 
 public enum RoleEffects {
-    public static let guardLossFactor = 0.55
+    public static let guardLossFactor = 0.35
     public static let marketingGain = 0.15
     public static let marketingGainOwnerAway = 0.30
     public static let ownerAwayHours = 20.0
@@ -243,7 +243,7 @@ public enum RoleEffects {
 
     struct Extra { var id: String; var effect: String }
     static let table: [String: Extra] = [
-        "guard": Extra(id: "guard", effect: "Cuts losses from theft and shrinkage by 45 percent."),
+        "guard": Extra(id: "guard", effect: "Cuts losses from theft and shrinkage by 65 percent."),
         "marketer": Extra(id: "marketer", effect: "Campaigns reach 15 percent more people, 30 percent while you work somewhere else."),
         "advisor": Extra(id: "advisor", effect: "Shows what a new product or service would do to profit and market share."),
         "acct": Extra(id: "acct", effect: "Inspections find fewer faults (10 points lower chance)."),

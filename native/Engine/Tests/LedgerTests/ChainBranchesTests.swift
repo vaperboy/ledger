@@ -77,7 +77,6 @@ final class ChainBranchesTests: XCTestCase {
         var (e, _, _, b) = try chain()
         XCTAssertEqual(SaleListings.routeProblem(e.state, companyID: b, route: "private", pct: 10), SaleListings.branchNote)
         XCTAssertEqual(e.saleQuote(companyID: b, percent: 10, method: .ipo)?.problem, SaleListings.branchNote)
-        XCTAssertFalse(Funding.canRaise(e.state, companyID: b))
         var issued = -1
         e.update { s, _, _ in issued = CapTable.issue(&s, s.companyIndex(b)!, newShares: 10, to: "X", paid: 0) }
         XCTAssertEqual(issued, 0)

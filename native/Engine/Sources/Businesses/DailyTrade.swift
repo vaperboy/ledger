@@ -173,7 +173,8 @@ public enum DailyTrade {
             L.cumulativeRoom = (L.cumulativeRoom ?? 0) + (s > 0 ? (L.capacity! * stretch + L.carry) / L.tradingDays : 0)
             room = max(0, (min(L.capacity! * stretch + L.carry - L.units, L.cumulativeRoom!) + 1e-9).rounded(.down))
         }
-        if serveShare < 1 && L.capacity! > 0 { room = min(room, max(0, (L.capacity! * serveShare - L.units + 1e-9).rounded(.down))) }
+        // A shop held back to a share of its capacity still serves at least one customer a week, so a low-volume trade is never at a standstill.
+        if serveShare < 1 && L.capacity! > 0 { room = min(room, max(0, max(1, (L.capacity! * serveShare + 1e-9).rounded(.down)) - L.units)) }
         var sold = max(0, min(L.queue, room))
         if shelfOn {
             let have = max(0, (co.num("shelf") + 1e-9).rounded(.down))
