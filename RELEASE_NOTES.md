@@ -1,4 +1,5 @@
 # What's new
+- All outfits redrawn so they fit every body the same
 - App icons are flat and modern: one calm colour with a thin white line symbol
 - Finished missions of any kind now also fill the season pass, on top of the pass's own missions
 - Missions no longer say Easy or Hard, and the "Other ways to earn XP" list is gone
