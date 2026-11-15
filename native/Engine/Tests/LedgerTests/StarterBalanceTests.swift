@@ -32,9 +32,11 @@ final class StarterBalanceTests: XCTestCase {
                 for m in e.openDecisions where !m.options.isEmpty {
                     var k = 0
                     e.update { s, d, fc in k = EventEngine.passiveOption(of: m, s, data: d, context: fc) }
+                    print("DIAGANS \(code) \(trade) w\(w) \(m.title) opt=\(k) fx=\(m.options[k]["fx"])")
                     _ = e.answer(messageID: m.id, option: k)
                 }
             }
+            if [1, 2, 5].contains(w) { let n = e.netWorth; print("DIAGNW \(code) \(trade) w\(w) personal=\(Int(n.personal)) companies=\(Int(n.companies)) debt=\(Int(n.debt)) tax=\(Int(n.pendingTax)) luxury=\(Int(n.luxury))") }
             if checkWeeks.contains(w) { r.nw[w] = e.netWorth.total }
             if [1, 2, 5, 12, 26].contains(w), let co = e.state.companies.first {
                 let lw = co.value("lastW")

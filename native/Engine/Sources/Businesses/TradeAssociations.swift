@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Countries
 import Finance
 
 public struct AssociationStanding: Equatable, Sendable {
@@ -61,11 +62,13 @@ public enum AssociationCatalogue {
 
     static func slug(_ s: String) -> String { String(s.lowercased().filter { $0.isLetter || $0.isNumber }) }
 
-    /// The country's English name for a club title; the game's own "UK" is the ISO "GB".
-    static func countryName(_ code: String) -> String {
-        let iso: String = code == "UK" ? "GB" : code
-        return Locale(identifier: "en_GB").localizedString(forRegionCode: iso) ?? code
-    }
+    private static let countryNames: [String: String] = {
+        guard let book = try? CountryBook.bundled(realCityMarket: false) else { return [:] }
+        return Dictionary(book.countries.map { ($0.code, $0.name) }, uniquingKeysWith: { a, _ in a })
+    }()
+
+    /// The country's English name for a club title, from the country data.
+    static func countryName(_ code: String) -> String { countryNames[code] ?? code }
 
     public static func tradeClub(tradeName: String, region: String) -> AssociationClub {
         AssociationClub(id: "tr.\(slug(tradeName)).\(region.lowercased())", name: "\(tradeName) Association of \(countryName(region))", tradeName: tradeName, region: region,
