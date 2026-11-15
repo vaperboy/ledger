@@ -42,6 +42,7 @@ enum AppRequest: Equatable {
     case ventures
     case newsPlayers
     case auctionListing(String)
+    case goalsTab(GoalsTab)
 }
 
 struct Toast: Identifiable, Equatable {
@@ -136,7 +137,17 @@ final class GameStore: ObservableObject {
     @Published private(set) var reportSheet: ReportDigest?
     @Published private(set) var celebrationQueue: [Celebration] = []
     @Published var homeCliffhanger: Int = 0
-    func openGoals() { openApp(.season) }
+    func openGoals(tab: GoalsTab? = nil) { openApp(.season, request: tab.map { AppRequest.goalsTab($0) }) }
+
+    /// Opens Goals on the tab that holds a waiting reward, so a claim lands on the right list.
+    func openClaimableGoals() {
+        let ready: [PlayMissions.Entry] = missionsReady
+        func has(_ p: PlayMissions.Period) -> Bool { ready.contains { (m: PlayMissions.Entry) -> Bool in m.period == p } }
+        if has(.day) { openGoals(tab: .daily) }
+        else if has(.week) { openGoals(tab: .weekly) }
+        else if has(.season) { openGoals(tab: .season) }
+        else { openGoals(tab: openGoalClaims.isEmpty ? nil : .long) }
+    }
     var playStreakShown: Int {
         guard let e = engine else { return 0 }
         let n: Int = PlayStreak.current(e.state, today: GameStore.calendarDay())
@@ -498,15 +509,6 @@ final class GameStore: ObservableObject {
         }
     }
 
-    func chooseAmbition(_ path: String?) {
-        act { e -> Bool in
-            if let path { e.chooseAmbition(path: path) }
-            e.markAmbitionPromptShown()
-            return true
-        }
-        if let path, let name = engine?.ambitionPaths.first(where: { $0.id == path })?.name { show("Your ambition: \(name). Change it freely until week 4.", tone: "good") }
-    }
-
     func refreshPending() {
         guard var e = engine, !isAdvancing else { return }
         if reportSheet == nil { reportSheet = e.pendingReportDigest() }
@@ -837,6 +839,11 @@ final class GameStore: ObservableObject {
         guard case .auctionListing(let id)? = appRequest else { return nil }
         appRequest = nil
         return id
+    }
+    func takeGoalsTabRequest() -> GoalsTab? {
+        guard case .goalsTab(let t)? = appRequest else { return nil }
+        appRequest = nil
+        return t
     }
     func takeNewsPlayersRequest() -> Bool {
         guard case .newsPlayers? = appRequest else { return false }

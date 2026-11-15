@@ -43,9 +43,8 @@ struct HomePassCard: View {
                 .accessibilityIdentifier("home-pass-get")
             }
         }
-        .padding(.horizontal, Theme.Space.m).padding(.vertical, Theme.Space.s)
         .frame(minHeight: 60)
-        .glassSurface()
+        .homeRow()
     }
 
     /// The next reward to reach: premium rewards while the premium track is closed (what the pass adds), otherwise whichever comes first.

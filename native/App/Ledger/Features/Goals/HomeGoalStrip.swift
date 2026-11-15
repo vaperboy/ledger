@@ -33,7 +33,7 @@ struct HomeGoalStrip: View {
 
     private func readyStrip(_ n: GoalsFeed.Next) -> some View {
         HStack(alignment: .center, spacing: Theme.Space.m) {
-            Button { Haptics.tap(); store.openGoals() } label: {
+            Button { Haptics.tap(); store.openClaimableGoals() } label: {
                 HStack(alignment: .center, spacing: Theme.Space.m) {
                     LedgerGlyph(glyph: Glyph.goals, size: Theme.Icon.medium, tint: Theme.gain)
                     Text("Rewards ready (\(n.count))").textStyle(.body, tint: Theme.gain, weight: .semibold).lineLimit(1)
@@ -53,8 +53,7 @@ struct HomeGoalStrip: View {
             .accessibilityLabel("Claim \(n.count) rewards")
             .accessibilityIdentifier("home-claim")
         }
-        .padding(.horizontal, Theme.Space.m).padding(.vertical, Theme.Space.xs)
-        .glassSurface()
+        .homeRow()
         .coachAnchor(.goalCard)
         .accessibilityIdentifier("home-goal")
     }
@@ -66,9 +65,8 @@ struct HomeGoalStrip: View {
             Text("Rewards claimed").textStyle(.body, tint: Theme.gain, weight: .semibold)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, Theme.Space.m).padding(.vertical, Theme.Space.s)
         .frame(minHeight: 44)
-        .glassSurface()
+        .homeRow()
         .accessibilityElement(children: .combine)
     }
 
@@ -83,9 +81,8 @@ struct HomeGoalStrip: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: Theme.inkFaint)
             }
-            .padding(.horizontal, Theme.Space.m).padding(.vertical, Theme.Space.s)
             .frame(minHeight: 44)
-            .glassSurface()
+            .homeRow()
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())

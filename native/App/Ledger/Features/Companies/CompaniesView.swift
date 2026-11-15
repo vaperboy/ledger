@@ -30,7 +30,6 @@ struct CompaniesView: View {
                         }
                         .environmentObject(store)
                     }
-                    .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: NextDayDock.reserve) }
                 }
             }
             .overlay(alignment: .bottomTrailing) {
@@ -88,7 +87,7 @@ struct CompaniesView: View {
         HomeSummary(engine: e, compact: compact, fills: fills, chart: chart) {
             companiesBlock(e, rows: rows, limit: limit, compact: compact)
         }
-        .padding(.horizontal, Theme.Space.page).padding(.top, (compact ? Theme.Space.xs : Theme.Space.s) + missingTop).padding(.bottom, Theme.Space.m)
+        .padding(.horizontal, Theme.Space.page).padding(.top, (compact ? Theme.Space.xs : Theme.Space.s) + missingTop).padding(.bottom, Theme.Space.m + NextDayDock.reserve)
         .frame(maxWidth: 1100).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
