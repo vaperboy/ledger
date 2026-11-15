@@ -186,6 +186,10 @@
 - News links to the company; achievements show streaks; reports show more figures
 - Hiring: mobile and remote roles no longer need a desk; checklist always completable; picker shows affordable trades
 - Event boxes now open with their own animation, matching each box's look.
+- Startup page: the Invest button is no longer hidden behind the menu bar, and an empty Startups tab shows one "Open a startup" button instead of two
+- Papers and licences are approved the moment you send them: no waiting, no refusals, and no money held back for a long wait
+- A service or product that loses money now says why (what each sale costs against what it brings), and "Stop selling this" takes it off sale
+- Upkeep is gone: equipment and buildings wear at one normal rate, and the old Upkeep row in Manage is now just Stock (lean, balanced or generous)
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

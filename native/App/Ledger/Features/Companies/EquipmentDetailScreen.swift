@@ -96,7 +96,6 @@ struct EquipmentDetailScreen: View {
             if u.year > 0 { lines.append(Line(label: "Built", value: "\(u.year)")) }
             if life > 0 { lines.append(Line(label: "Expected life", value: "about \(Int(saturating: life.rounded())) years")) }
             lines.append(Line(label: "Wear", value: u.daysInRepair > 0 ? "In repair \(u.daysInRepair) days" : u.wear))
-            lines.append(Line(label: "Running cost", value: "Upkeep follows your maintenance setting"))
             if o.serviceCost > 0 && o.subscription == nil && o.licence == nil { lines.append(Line(label: "Service", value: cur.tidyShort(o.serviceCost) + " each time")) }
             lines.append(Line(label: "Warranty", value: u.warranty))
             if u.boughtUsed { lines.append(Line(label: "Bought", value: "Used")) }

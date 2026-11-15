@@ -164,6 +164,8 @@ struct StartupPageView: View {
             }
         }
         .scrollIndicators(.hidden)
+        // The floating menu bar sits over the page, so the last button needs room above it.
+        .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: PillTabBar.height + Theme.Space.l) }
         .navigationTitle(market.service.startup(startupID)?.name ?? "Startup")
         .navigationBarTitleDisplayMode(.inline)
         .centerSheet(item: $sheet, title: "", category: .medium, tone: .investment) { (s: StartupSheet) in StartupSheetContent(sheet: s).environmentObject(store).environment(online) }

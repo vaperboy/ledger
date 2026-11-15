@@ -139,7 +139,7 @@ extension FeatureToursTests {
     }
 
     func testT12_ManageAndSuppliers() {
-        roundTrip("manage: Upkeep sheet closes and keeps Manage", prepare: { openCompany("Caf") && tapID("company-tab-overview") }) { tapText("Upkeep") }
+        roundTrip("manage: Stock sheet closes and keeps Manage", prepare: { openCompany("Caf") && tapID("company-tab-overview") }) { tapText("Stock") }
         step("manage: Suppliers page opens, health, Back returns to Manage") {
             guard openSuppliers() else { return .skip("no Suppliers row (the company buys nothing)") }
             let h: R = health("suppliers page")

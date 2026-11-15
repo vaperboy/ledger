@@ -69,7 +69,7 @@ public enum SpecialFamilies {
         co.set("auth", Budget.initialAuth)
         co.set("region", 0); co.set("mkt", .object([:])); co.awareness = 25
         co.set("knob", .object([:]))
-        co.priceLevel = 0; co.ownerHours = 0; co.reputation = 45; co.quality = 45; co.ownerSkill = 40; co.maintenance = 1
+        co.priceLevel = 0; co.ownerHours = 0; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
         co.set("stockPol", 1); co.set("bid", 1); co.set("prem", .null); co.set("recv", .array([]))
         co.set("pay", .object(["wages": 0, "other": 0, "tax": 0, "rent": 0])); co.vatBalance = 0; co.inventory = 0
         co.books = Books(); co.set("hist", .array([])); co.set("mods", .array([])); co.set("tx", .array([]))

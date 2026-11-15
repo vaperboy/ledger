@@ -112,8 +112,8 @@ public enum CompanyCosts {
     public static func equipmentWeek(_ s: inout GameState, companyIndex i: Int, utilisation util: Double, _ bd: Trade, data: GameData) {
         var co = s.companies[i]
         var books = co.books
-        let mm = [1.5, 1.0, 0.6][min(2, max(0, co.maintenance))]
-        let mc = [0.005, 0.011, 0.02][min(2, max(0, co.maintenance))]
+        let mm = 1.0
+        let mc = RentalUnits.upkeepRate
         var total = 0.0, weight = 0.0, eqv = 0.0
         var upkeep = 0.0
         var eq = co.value("eq")
@@ -136,7 +136,6 @@ public enum CompanyCosts {
             weight += r["cost"].double
             eqv += r["cost"].double
             upkeep += r["cost"].double * mc / 52
-            if co.maintenance == 2 { cond = clamp(cond + 0.0009, 0, 1) }
             eq[id]["cond"] = .number(cond)
         }
         var vehicles = co.value("veh").array

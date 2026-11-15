@@ -80,7 +80,7 @@ final class KnobChangeTests: XCTestCase {
         let cash0 = try XCTUnwrap(e.state.company(id)).cash
         XCTAssertEqual(e.toggleKnobOption(companyID: id, knob: k.id, option: 0, on: true), .done)
         let co = try XCTUnwrap(e.state.company(id))
-        for d in q.documents { XCTAssertEqual(co.value("docs")[d.id]["st"].string, "applied", d.id) }
+        for d in q.documents { XCTAssertEqual(co.value("docs")[d.id]["st"].string, "ok", d.id) }
         XCTAssertEqual(cash0 - co.cash, q.totalCost, accuracy: 1)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }

@@ -26,7 +26,7 @@ struct YourStartupsSection: View {
                 if live.isEmpty {
                     EmptyState(glyph: Glyph.ventures, title: "You run no startup",
                                message: "Put in the seed money and pick who builds it. Other players can back it in three stages; their money waits in escrow until each milestone. Most startups fail.",
-                               actionTitle: "Open a startup", action: { sheet = .found }, centered: false)
+                               centered: false)
                         .padding(.vertical, Theme.Space.s)
                 }
                 ForEach(Array(live.enumerated()), id: \.element.id) { item in
