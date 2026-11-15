@@ -180,15 +180,19 @@ final class CrowdStartupTests: XCTestCase {
         XCTAssertLessThan(cash0 - e.state.cash, quote.entryCost, "the entry cost is left to the server")
         let cid = try XCTUnwrap(st.companyID)
         let cur = "GBP"
-        let fee = OnlineSettlement(id: "fee-1", amount: -quote.entryCost, currency: cur, kind: "startup_entry_fee", label: "Startup entry cost: Servo",
+        var fx = 1.0
+        e.update { s, _, c in fx = c.currency("UK", s).rate }
+        // Server amounts arrive in pounds; the books keep the game's own units.
+        let fee = OnlineSettlement(id: "fee-1", amount: -quote.entryCost / fx, currency: cur, kind: "startup_entry_fee", label: "Startup entry cost: Servo",
                                    companyKey: "own.\(cid)")
-        let before = try XCTUnwrap(e.state.company(cid)).cash
         let rel = OnlineSettlement(id: "rel-1", amount: 50_000, currency: cur, kind: "startup_release", label: "Investors' money released: Servo",
                                    companyKey: "own.\(cid)", meta: .object(["stage": 0, "percent": 2.5]))
         let cash1 = e.state.cash
         XCTAssertEqual(e.bookOnlineSettlements([fee, rel, rel]).count, 3)
-        XCTAssertEqual(cash1 - e.state.cash, quote.entryCost, accuracy: 1, "the fee is paid once, from the player")
-        XCTAssertEqual(try XCTUnwrap(e.state.company(cid)).cash - before, 50_000, accuracy: 1, "released money reaches the startup once")
+        XCTAssertEqual(cash1 - e.state.cash, quote.entryCost - 50_000 * fx, accuracy: 1, "the fee is paid once and the released money arrives once, in the one account")
+        let cash2 = e.state.cash
+        XCTAssertEqual(e.bookOnlineSettlements([fee, rel]).count, 2)
+        XCTAssertEqual(e.state.cash, cash2, accuracy: 0.001, "settlements already booked are only acknowledged")
         XCTAssertLessThan(try XCTUnwrap(e.state.company(cid)).ownership, 100, "the investors' shares are on the cap table")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
