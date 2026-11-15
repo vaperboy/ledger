@@ -186,6 +186,9 @@
 - News links to the company; achievements show streaks; reports show more figures
 - Hiring: mobile and remote roles no longer need a desk; checklist always completable; picker shows affordable trades
 - Event boxes now open with their own animation, matching each box's look.
+- Auctions: the Mine tab now lists everything you own that can be sold; tap a piece to put it up
+- Your artifacts and cards now live in Profile under Collection; tap one to see it. The Store no longer has a second entry
+- When an admin sends you gold, items or boxes, a popup shows what you got
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

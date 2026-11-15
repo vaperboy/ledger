@@ -29,7 +29,6 @@ struct StoreApp: View {
             ProPlansView(part: .packs)
             StoreMoneySection(ask: ask)
             StoreFreeGoldSection()
-            collectionGroup
             ProPlansView(part: .legal)
             footer
         }
@@ -99,23 +98,6 @@ struct StoreApp: View {
                 }
                 .padding(.horizontal, Theme.Space.m)
             }
-        }
-    }
-
-    private var collectionGroup: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            StoreBand(title: "Collection", tint: StoreColors.violet)
-            NavigationLink { CabinetView() } label: {
-                StoreTile(title: "Artifacts and cards", tint: StoreColors.violet, height: 150, fills: true, wide: true) {
-                    if let picture = StoreArt.image("store.band.collection") { StoreFill(picture: picture) }
-                } price: {
-                    StorePriceLabel(text: "OPEN", minHeight: 36)
-                }
-            }
-            .buttonStyle(PressableStyle())
-            .padding(.horizontal, Theme.Space.m)
-            .accessibilityLabel("Artifacts and cards")
-            .accessibilityIdentifier("store-collection")
         }
     }
 

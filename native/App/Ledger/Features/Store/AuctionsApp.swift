@@ -57,7 +57,7 @@ struct AuctionsApp: View {
             } else if t == .live {
                 LiveAuctionsList(rarity: $rarity, opened: $opened)
             } else {
-                MyAuctionsList(opened: $opened)
+                MyAuctionsList(opened: $opened, listing: $listing)
             }
             Text("Cash only, from and to your personal account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
                 .textStyle(.caption).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.Space.m)
@@ -249,6 +249,7 @@ struct LiveAuctionsList: View {
 
 struct MyAuctionsList: View {
     @Binding var opened: OpenAuction?
+    @Binding var listing: ArtifactItem?
     private let session = StoreSession.shared
 
     private func iBid(_ a: Auction) -> Bool { a.bids.contains { (b: AuctionBid) -> Bool in b.bidder == GoldVault.meID } }
@@ -271,10 +272,21 @@ struct MyAuctionsList: View {
                 if leading.isEmpty && outbid.isEmpty && selling.isEmpty && ended.isEmpty {
                     Text("You have no bids or listings yet.").textStyle(.body, tint: Theme.inkSoft).frame(maxWidth: .infinity)
                 }
-                OnlineGroup(title: "", footer: "") {
-                    NavigationLink { CabinetView() } label: { OnlineLine(glyph: Glyph.luxury, title: "Sell a piece", note: "Pick one from your artifacts", chevron: true) }
-                        .buttonStyle(PressableStyle())
-                }
+                sellable
+            }
+        }
+    }
+
+    /// Everything owned that can go up for auction; a tap opens the listing sheet.
+    private var sellable: some View {
+        let items: [ArtifactItem] = session.state.cabinet.sorted.filter { (i: ArtifactItem) -> Bool in TradeRules.isSellable(i) }
+        return OnlineGroup(title: "Put something up", footer: "Pick a piece from what you own. Pieces bound to your account cannot be sold.") {
+            if items.isEmpty {
+                Text("You own nothing that can be auctioned yet. Artifacts and cards come from boxes, the Season Pass, levelling and auctions.")
+                    .textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true).padding(.vertical, Theme.Space.s)
+            } else {
+                PieceGrid(items: items, idPrefix: "auction-sell-") { (item: ArtifactItem) in listing = item }
+                    .padding(.vertical, Theme.Space.s)
             }
         }
     }

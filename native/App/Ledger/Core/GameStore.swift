@@ -247,6 +247,7 @@ final class GameStore: ObservableObject {
         StoreSession.shared.cashText = { [weak self] (amount: Int) -> String in self?.engine?.boxCashText(amount) ?? String(amount) }
         StoreSession.shared.cashHandler = { [weak self] (amount: Int, id: String, label: String) -> Void in self?.settleAuctionCash(amount, claimID: id, label: label) }
         StoreSession.shared.adminHandler = { [weak self] (on: Bool) -> Void in self?.applyAdminLevels(on) }
+        StoreSession.shared.grantHandler = { [weak self] (reward: ServerGiftReward) -> Void in self?.showRewards("Sent to you", reward.unlockables) }
         StoreSession.shared.lootHandler = { [weak self] (id: String) -> Void in
             // The find is shown with its picture and can be put on at once.
             if let found = Unlockable(itemID: id) { self?.showRewards("Mission find", [found]) }
