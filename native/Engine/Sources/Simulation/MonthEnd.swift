@@ -86,7 +86,7 @@ public enum MonthEnd {
     public static func closeMonth(_ s: inout GameState, companyIndex i: Int, data: GameData, context: FinanceContext) {
         let co0 = s.companies[i]
         guard let bd = data.catalog[co0.type] else { return }
-        var w = World(state: s, data: data)
+        let w = World(state: s, data: data)
         let country = w.country(co0)
         if co0.managerID != nil, co0.managerProfitBonus > 0, s.people[co0.managerID!] != nil, co0.status == .open {
             let b = co0.books.month
@@ -112,68 +112,15 @@ public enum MonthEnd {
             accrueTax(&s, companyIndex: i, bd, data: data)
             co = s.companies[i]
         }
-        w = World(state: s, data: data)
         s.companies[i] = co
         let unpaidTax = settleTax(&s, companyIndex: i, context: context)
         co = s.companies[i]
-        let freq = max(1, country.vatFilingMonths == 0 ? 2 : country.vatFilingMonths)
-        var vatUnpaid = 0.0
-        let filing = GameCalendar.monthIndex(week: s.week) % freq == freq - 1
-        let vatRoom = max(0, s.companies[i].cash + context.overdraftRoom(s.companies[i], s))
-        if filing {
-            let v = jsRound(co.vatBalance)
-            if v > 0 {
-                let pay = min(v, vatRoom)
-                if pay > 0 {
-                    AccountingLedger.note(category: "tax", label: "VAT settlement")
-                    Ledger.moveRaw(&s, .company(co.id), -pay)
-                    s.companies[i].addTransaction(week: s.week, amount: -pay, label: "VAT settlement")
-                    s.stats.taxPaid += pay
-                }
-                var rest = v - pay
-                if rest > 1 {
-                    let carried = min(s.companies[i].num("vatOver"), v)
-                    let penalty = jsRound(min(rest, max(0, v - carried)) * 0.05)
-                    Payments.book(&s, companyID: co.id, category: "fine", amount: penalty)
-                    rest += penalty
-                    s.companies[i].set("vatOver", rest)
-                    s.addDeskNotice("finance", company: co, data: data, title: "VAT return not paid at \(co.name)",
-                                    body: "\(w.currency(co).display(v - pay)) of VAT could not be paid on time. A penalty of \(w.currency(co).display(penalty)) was added and interest runs until it is paid.")
-                    vatUnpaid = rest
-                } else { rest = 0; s.companies[i].set("vatOver", 0) }
-                s.companies[i].vatBalance = rest
-            } else {
-                if v < 0 { Payments.companyReceives(&s, companyID: co.id, amount: -v, category: nil, label: "VAT refund") }
-                s.companies[i].vatBalance = 0
-                s.companies[i].set("vatOver", 0)
-            }
-        } else if s.companies[i].num("vatOver") > 1 {
-            var over = s.companies[i].num("vatOver")
-            let interest = jsRound(over * 0.01)
-            Payments.book(&s, companyID: co.id, category: "int", amount: interest)
-            over += interest
-            s.companies[i].vatBalance += interest
-            let pay = min(over, max(0, s.companies[i].vatBalance), vatRoom)
-            if pay > 0 {
-                AccountingLedger.note(category: "tax", label: "VAT settlement (overdue)")
-                Ledger.moveRaw(&s, .company(co.id), -pay)
-                s.companies[i].addTransaction(week: s.week, amount: -pay, label: "VAT settlement (overdue)")
-                s.stats.taxPaid += pay
-                s.companies[i].vatBalance -= pay
-                over -= pay
-            }
-            if over < 1 {
-                s.companies[i].set("vatOver", 0)
-                s.addDeskNotice("finance", company: co, data: data, title: "VAT paid up at \(co.name)", body: "The overdue VAT is paid. Interest stops.", tone: "good", sev: 1)
-            } else { s.companies[i].set("vatOver", over); vatUnpaid = over }
-        }
-        co = s.companies[i]
-        if unpaidTax + vatUnpaid > w.currency(co).scaledPrice(1500) {
+        if unpaidTax > w.currency(co).scaledPrice(1500) {
             co.unpaidMonths += 1
             s.companies[i] = co
             if co.unpaidMonths == 1 {
                 s.addDeskNotice("finance", company: co, data: data, title: "Could not pay all bills at \(co.name)",
-                                body: "Missing \(w.currency(co).display(unpaidTax + vatUnpaid)) this month. Put money in or cut costs.")
+                                body: "Missing \(w.currency(co).display(unpaidTax)) this month. Put money in or cut costs.")
             }
         } else { co.unpaidMonths = 0; s.companies[i] = co }
         co = s.companies[i]

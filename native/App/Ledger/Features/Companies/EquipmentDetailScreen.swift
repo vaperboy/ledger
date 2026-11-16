@@ -341,11 +341,11 @@ struct EquipmentDetailScreen: View {
         }
         let cid: Int = companyID
         let weeks: String = "\(q.weeks) " + (q.weeks == 1 ? "week" : "weeks")
-        let msg: String = q.garageName + " charges " + cur.tidyShort(q.price) + " plus " + cur.tidyShort(q.vat) + " VAT for " + kind.name.lowercased() + ", back in about " + weeks + "."
+        let msg: String = q.garageName + " charges " + cur.tidyShort(q.price) + " for " + kind.name.lowercased() + ", back in about " + weeks + "."
         pending = PendingAction(title: "Repair " + vehicle + "?", message: msg, button: "Order", amount: q.total, currency: cur, tone: .info, icon: "wrench.and.screwdriver") {
             let r: RepairResult? = store.act { (g: inout GameEngine) -> RepairResult in g.orderCarRepair(garageID: garageID, dealerID: cid, kind: kind.id, ref: vehicle) }
             switch r {
-            case .ordered(let o)?: store.show("Ordered for " + cur.tidyShort(o.price + o.vat) + ", back in \(o.weeks) " + (o.weeks == 1 ? "week" : "weeks") + ".", tone: "good")
+            case .ordered(let o)?: store.show("Ordered for " + cur.tidyShort(o.price) + ", back in \(o.weeks) " + (o.weeks == 1 ? "week" : "weeks") + ".", tone: "good")
             case .refused(let why)?: store.show(why, tone: "warn")
             case nil: break
             }

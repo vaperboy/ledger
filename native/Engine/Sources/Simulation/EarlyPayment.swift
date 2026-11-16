@@ -42,17 +42,6 @@ public extension GameEngine {
                 if short(due) { return }
                 let left = MonthEnd.settleTax(&s, companyIndex: i, context: ctx)
                 result = .paid(amount: due - left)
-            case .tax where o.id.hasPrefix("vat"):
-                let v = jsRound(co.vatBalance)
-                guard v > 1 else { result = .refused("No VAT is owed."); return }
-                if short(v) { return }
-                AccountingLedger.note(category: "tax", label: "VAT settlement")
-                Ledger.moveRaw(&s, .company(co.id), -v)
-                s.companies[i].addTransaction(week: s.week, amount: -v, label: "VAT settlement")
-                s.stats.taxPaid += v
-                s.companies[i].vatBalance = 0
-                s.companies[i].set("vatOver", 0)
-                result = .paid(amount: v)
             case .tax, .payroll, .loan:
                 result = .refused("Payroll and loan instalments are paid with their own buttons.")
             }

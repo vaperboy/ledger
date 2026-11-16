@@ -306,11 +306,11 @@ struct CompanyOverview: View {
         let matters = staffMatters(co)
         let runner: CompanyRunner.Reading = CompanyRunner.of(co, engine)
         let setupLeft = co.status == .setup ? engine.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
-        let behind = engine.state.loans.contains { $0.companyID == co.id && $0.int("miss") > 0 } || co.int("supCut") > 0 || co.num("vatOver") > 1 || co.int("loanCall") != 0
+        let behind = engine.state.loans.contains { $0.companyID == co.id && $0.int("miss") > 0 } || co.int("supCut") > 0 || co.int("loanCall") != 0
         if co.cash < 0 && co.status == .open {
             out.append(CompanyIssue(id: "cash", glyph: Glyph.warning, tint: P.loss, title: "Out of cash", sub: "Bills and wages are at risk: put money in or cut costs", action: "Open finances") { goMoney(.summary) })
         }
-        if behind { out.append(CompanyIssue(id: "behind", glyph: Glyph.warning, tint: P.loss, title: "Behind on payments", sub: "Loans, VAT or suppliers", action: "Open finances") { goMoney(.summary) }) }
+        if behind { out.append(CompanyIssue(id: "behind", glyph: Glyph.warning, tint: P.loss, title: "Behind on payments", sub: "Loans or suppliers", action: "Open finances") { goMoney(.summary) }) }
         if runner.nobody { out.append(CompanyIssue(id: "nobody", glyph: Glyph.person, tint: P.loss, title: runner.title, sub: runner.why, action: "Open Team") { go(.staff) }) }
         for m in asks.prefix(3) {
             let mid = m.id

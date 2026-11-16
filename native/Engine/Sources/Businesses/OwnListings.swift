@@ -67,14 +67,12 @@ public enum OwnListings {
         guard room >= 1 else { return "\(sp.name) has no spare capacity this week." }
         let q = min(one ? 1 : quantity, room)
         let total = (listing.price * Double(q)).rounded()
-        let vatDue = w.country(sp).usesSalesTax ? 0 : Double(jsRound(total * Vat.rate(sp, sbd, w)))
-        guard b.cash >= total + vatDue else { return "Not enough cash in \(b.name)." }
+        guard b.cash >= total else { return "Not enough cash in \(b.name)." }
         // One cost ratio, read before the sale is booked, so the seller's cost of sales and the buyer's capitalised value agree.
         let costRatio = IntercompanySupply.varRatio(sp, data: data)
         Payments.companyPays(&s, companyID: buyer, amount: total, category: nil, label: "\(listing.itemName) from \(sp.name)")
         Payments.companyReceives(&s, companyID: seller, amount: total, category: "rev", label: "Sale to \(b.name): \(listing.itemName)")
         Payments.companyPays(&s, companyID: seller, amount: total * costRatio, category: "cogs", label: nil)
-        IntercompanySupply.transferVat(&s, supplier: s.companies[si], buyerIndex: bi, net: total, data: data, w, cashNow: true)
         CompanySetup.addEquipment(&s, companyIndex: bi, e, tradeID: bbd.id, quantity: Double(q), totalPrice: total * costRatio, brand: nil, used: nil, data: data)
         let sup = s.companies[si].value("ownSup")
         let before = (!sup.isNull && sup["w"].int == s.week) ? sup["n"].double : 0

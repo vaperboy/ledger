@@ -21,8 +21,7 @@ public struct RepairQuote: Equatable, Sendable {
     public var partsCost: Double
     public var partsPrice: Double
     public var price: Double
-    public var vat: Double
-    public var total: Double { price + vat }
+    public var total: Double { price }
     public var weeks: Int
     public var dueWeek: Int
 }
@@ -34,7 +33,6 @@ public struct RepairOrder: Equatable, Identifiable, Sendable {
     public var kind: String
     public var ref: String
     public var price: Double
-    public var vat: Double
     public var partsCost: Double
     public var weeks: Int
     public var startWeek: Int
@@ -64,13 +62,13 @@ public enum CarRepairJobs {
 
     static func decode(_ j: JSONValue) -> RepairOrder {
         RepairOrder(id: j["id"].int, garageID: j["g"].int, dealerID: j["d"].int, kind: j["k"].string, ref: j["ref"].string, price: j["p"].double,
-                    vat: j["v"].double, partsCost: j["pc"].double, weeks: j["w"].int, startWeek: j["s"].int, dueWeek: j["due"].int,
+                    partsCost: j["pc"].double, weeks: j["w"].int, startWeek: j["s"].int, dueWeek: j["due"].int,
                     slotsPerWeek: j["sl"].double, done: j["done"].bool)
     }
 
     static func encode(_ o: RepairOrder) -> JSONValue {
         .object(["id": .number(Double(o.id)), "g": .number(Double(o.garageID)), "d": .number(Double(o.dealerID)), "k": .string(o.kind), "ref": .string(o.ref),
-                 "p": .number(o.price), "v": .number(o.vat), "pc": .number(o.partsCost), "w": .number(Double(o.weeks)), "s": .number(Double(o.startWeek)),
+                 "p": .number(o.price), "pc": .number(o.partsCost), "w": .number(Double(o.weeks)), "s": .number(Double(o.startWeek)),
                  "due": .number(Double(o.dueWeek)), "sl": .number(o.slotsPerWeek), "done": .bool(o.done)])
     }
 
@@ -94,7 +92,6 @@ public enum CarRepairJobs {
         let partsCost = k.parts * scale * ticket
         let partsPrice = partsCost * (1 + RetailItems.table.partsMarkup)
         let price = Double(jsRound(labour + partsPrice))
-        let vat = w.country(g).usesSalesTax ? 0 : Double(jsRound(price * Vat.rate(g, bd, w)))
         let reserved = open(s, garageID: garageID).reduce(0.0) { $0 + $1.slotsPerWeek }
         let spare = OwnListings.spareSlots(s, seller: g, bd, w) - reserved
         guard spare > 0 else { return nil }
@@ -102,7 +99,7 @@ public enum CarRepairJobs {
         let shortest = Int(saturating: (Double(k.days) * max(1, scale.squareRoot()) / 7).rounded(.up))
         let weeks = max(1, shortest, Int(saturating: (slots / spare).rounded(.up)))
         return RepairQuote(garageID: garageID, garageName: g.name, kind: k, scale: scale, hours: hours, labour: labour, partsCost: partsCost,
-                           partsPrice: partsPrice, price: price, vat: vat, weeks: weeks, dueWeek: s.week + weeks)
+                           partsPrice: partsPrice, price: price, weeks: weeks, dueWeek: s.week + weeks)
     }
 
     public static func order(_ s: inout GameState, garageID: Int, dealerID: Int, kind id: String, scale: Double = 1, ref: String = "", data: GameData) -> RepairResult {
@@ -118,13 +115,12 @@ public enum CarRepairJobs {
         Payments.companyPays(&s, companyID: dealerID, amount: q.price, category: "cogs", label: "Repair at \(g.name): \(what)")
         Payments.companyReceives(&s, companyID: garageID, amount: q.price, category: "rev", label: "Repair for \(d.name): \(what)")
         Payments.companyPays(&s, companyID: garageID, amount: q.partsCost, category: "cogs", label: nil)
-        IntercompanySupply.transferVat(&s, supplier: s.companies[gi], buyerIndex: di, net: q.price, data: data, w, cashNow: true)
         var jobs = s.companies[gi].value(key).array
         let nextID = s.companies[gi].int("w2jid") + 1
         s.companies[gi].set("w2jid", .number(Double(nextID)))
         let ticket = data.catalog[g.type].map { SalesItems.marketTicket(g, $0, w) } ?? 1
         let slots = max(1e-6, q.price / max(0.01, ticket)) / Double(q.weeks)
-        let o = RepairOrder(id: nextID, garageID: garageID, dealerID: dealerID, kind: id, ref: ref, price: q.price, vat: q.vat, partsCost: q.partsCost,
+        let o = RepairOrder(id: nextID, garageID: garageID, dealerID: dealerID, kind: id, ref: ref, price: q.price, partsCost: q.partsCost,
                             weeks: q.weeks, startWeek: s.week, dueWeek: q.dueWeek, slotsPerWeek: slots, done: false)
         jobs.append(encode(o))
         s.companies[gi].set(key, .array(jobs))

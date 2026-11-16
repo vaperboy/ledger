@@ -206,7 +206,7 @@ public extension GameEngine {
                 options.append(SupplierOption(id: "o:\(sp.id):\(m.id)", kind: .ownCompany, name: sp.name, subtitle: "Yours · \(m.name)", change: .ownCompany(sp.id, mode: m.id), isCurrent: isCur,
                                               priceFactor: pf, yearlyVsMarket: spend * (1 - pf), yearlyVsCurrent: nil, discount: nil, relationship: nil, relationshipWord: nil, nextLevel: nil,
                                               vendorID: nil, quality: nil, reliability: delivered ?? "Not measured until it delivers",
-                                              terms: "\(m.name), settled weekly between the two companies' books, VAT as on any sale in the country (reclaimed once the buyer is past the VAT threshold); never above the usual price",
+                                              terms: "\(m.name), settled weekly between the two companies' books; never above the usual price",
                                               delivery: k.local ? "Same city" : "Same country", risks: risks, blocked: nil))
             }
         }

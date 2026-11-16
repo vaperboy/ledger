@@ -27,8 +27,7 @@ final class CompanyCountryRulesTests: XCTestCase {
         XCTAssertEqual(w.country(co).code, code)
         let bd = try XCTUnwrap(e.data.catalog["cafe"])
         XCTAssertEqual(MonthEnd.taxRate(co, bd, w.country(co)), w.country(co).corporateTax)
-        let r = Vat.rate(co, bd, w)
-        XCTAssertTrue(r == 0 || r == w.country(co).vat.rate(for: bd.vatCategory))
+        XCTAssertEqual(Vat.rate(co, bd, w), 0)
     }
 
     func testSeveranceUsesCompanyCountrySocial() throws {

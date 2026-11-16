@@ -105,21 +105,20 @@ final class CountryAuditProbeTests: XCTestCase {
         }
     }
 
+    func testNoCountryHasVat() throws {
+        for c in try countries() {
+            XCTAssertEqual(c.vat.standard, 0, c.code)
+            XCTAssertEqual(c.vat.low, 0, c.code)
+            XCTAssertEqual(c.vatThreshold, 0, c.code)
+            XCTAssertFalse(c.usesSalesTax, c.code)
+        }
+    }
+
     func testEmployerOnCostIsOneRateEverywhere() throws {
         for c in try countries() {
             XCTAssertEqual(c.employerCostFactor, 1 + c.employerOnCost(monthlyWage: c.medianMonthlyWage), accuracy: 1e-9, "\(c.code) payroll factor against the shared on-cost")
             XCTAssertEqual(c.employerOnCost(monthlyWage: 1), c.employerSocialRate(monthlyWage: 1) + c.employerPension + c.employerInjury, accuracy: 1e-12)
             XCTAssertLessThan(c.employerOnCost(monthlyWage: c.medianMonthlyWage), 0.7, c.code)
-        }
-    }
-
-    func testVATDataIsCoherentInEveryCountry() throws {
-        for c in try countries() {
-            XCTAssertTrue([1, 2, 3, 6, 12].contains(c.vatFilingMonths), "\(c.code) filing every \(c.vatFilingMonths) months")
-            XCTAssertTrue(c.vat.standard > 0 && c.vat.standard < 0.3, "\(c.code) standard rate \(c.vat.standard)")
-            XCTAssertLessThanOrEqual(c.vat.food, c.vat.standard, c.code)
-            XCTAssertLessThanOrEqual(c.vat.low, c.vat.standard, c.code)
-            XCTAssertGreaterThanOrEqual(c.vatThreshold, 0, c.code)
         }
     }
 

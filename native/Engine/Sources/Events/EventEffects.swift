@@ -203,12 +203,6 @@ extension EventEngine {
     }
 
     static func writeOffInvoice(_ s: inout GameState, _ i: Int, amount gross: Double, data: GameData) {
-        let w = World(state: s, data: data)
-        let co = s.companies[i]
-        guard let bd = w.trade(co) else { return }
-        let vr = w.country(co).usesSalesTax ? 0 : Vat.rate(co, bd, w)
-        let net = gross / (1 + vr)
-        Payments.book(&s, companyID: co.id, category: "loss", amount: net)
-        s.companies[i].vatBalance -= gross - net
+        Payments.book(&s, companyID: s.companies[i].id, category: "loss", amount: gross)
     }
 }

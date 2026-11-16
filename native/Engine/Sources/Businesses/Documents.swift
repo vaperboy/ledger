@@ -33,7 +33,7 @@ public enum Documents {
             for o in Knobs.activeOptions(co, knob) { for d in o.requiredDocs where !need.contains(d) { need.append(d) } }
         }
         if !co.value("foreignOf").isNull && !need.contains("foreign_entity") { need.append("foreign_entity") }
-        return need.filter { !isSkipped($0, country: country) }
+        return need.filter { !$0.hasPrefix("vat") && !isSkipped($0, country: country) }   // no VAT registration in the game
     }
 
     public static func cost(_ id: String, company co: Company, _ bd: Trade, _ w: World) -> Double {

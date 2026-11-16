@@ -238,6 +238,7 @@
 - Auction bids now hold the money: a leading bid takes its amount out of your spendable cash everywhere in the game, being outbid, a cancelled auction or a finished one frees it at once (the winner's hold is paid), Auctions shows "held in bids" next to your cash, a bid you cannot afford is disabled with "Not enough money", and the server checks it too (run supabase/migrations/0066_auction_holds.sql)
 - Suppliers redone: one screen with "Same for all" or "Per company" (a plain row per company, no tab strip); the supplier list shows your own companies (each once, with a choice of how it charges), real players, and fill-in sellers that bring a line to four to six and step aside as real players join; every supplier shows its own logo and banner, and a supplier's page carries the seller's banner instead of yours
 - Supplier owners you meet through a seller look like any other player: a character with a backdrop, level, weeks played and a few companies, and a friend request to them is kept as sent
+- VAT is gone: takings, bills and returns no longer include VAT.
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

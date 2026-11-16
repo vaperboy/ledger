@@ -28,6 +28,12 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         return try XCTUnwrap(cos.first { $0["id"].int == id }, "company \(id) is in the save")["cash"].double
     }
 
+    /// The VAT account the original kept: the game no longer has one, so its assets and debts are compared without it.
+    func savedVat(_ id: Int) throws -> Double {
+        let cos = try Golden.load("rf_save")["cos"].array
+        return try XCTUnwrap(cos.first { $0["id"].int == id }, "company \(id) is in the save")["vatAcc"].double
+    }
+
     func close(_ a: Double, _ b: Double, _ tol: Double = 1e-9) -> Bool { abs(a - b) <= tol * max(1, abs(b)) }
 
     func compareNumbers(_ mine: JSONValue, _ theirs: JSONValue, _ tag: String, skip: Set<String> = []) -> [String] {
@@ -81,12 +87,14 @@ final class RentalFinanceDifferentialTests: XCTestCase {
             let co = s.companies[index(s, g, key)]
             // Cash sits in the one account, so a company's assets and value are the original's without the cash it kept.
             let kept = try originalCash(g["ids"][key].int)
-            if !close(CompanyFigures.assets(co), v["assets"].double - kept, 1e-9) { bad.append("\(key) assets \(CompanyFigures.assets(co)) vs \(v["assets"].double - kept)") }
-            if !close(CompanyFigures.debts(co, loans: s.loans), v["debts"].double, 1e-9) { bad.append("\(key) debts \(CompanyFigures.debts(co, loans: s.loans)) vs \(v["debts"].double)") }
+            let vat = try savedVat(g["ids"][key].int)
+            let assets = v["assets"].double - kept - max(0, -vat), debts = v["debts"].double - max(0, vat)
+            if !close(CompanyFigures.assets(co), assets, 1e-9) { bad.append("\(key) assets \(CompanyFigures.assets(co)) vs \(assets)") }
+            if !close(CompanyFigures.debts(co, loans: s.loans), debts, 1e-9) { bad.append("\(key) debts \(CompanyFigures.debts(co, loans: s.loans)) vs \(debts)") }
             if !close(CompanyFigures.fixedAssets(co), v["coAssets"].double, 1e-9) { bad.append("\(key) fixed assets") }
             if key == "resrent" || key == "comrent" || key == "parking" {
                 let val = Valuation.companyValue(co, state: s, trades: data.catalog)
-                if abs(val - (v["value"].double - kept)) > 1 { bad.append("\(key) value \(val) vs \(v["value"].double - kept)") }
+                if abs(val - (v["value"].double - kept + vat)) > 1 { bad.append("\(key) value \(val) vs \(v["value"].double - kept + vat)") }
             }
         }
         XCTAssertTrue(bad.isEmpty, "\n" + bad.joined(separator: "\n"))

@@ -168,7 +168,6 @@ public extension GameEngine {
             if t.fromAccount > 0 { Payments.companyPays(&s, companyID: co.id, amount: t.fromAccount, category: nil, label: "Debts repaid at closing") }
             for l in s.loans.filter({ $0.companyID == co.id }) { Banking.close(loanID: l.id, repaid: l.balance, state: &s) }
             s.companies[i].payables = [:]
-            if s.companies[i].vatBalance > 0 { s.companies[i].vatBalance = 0 }
             if t.toOwner > 0 {
                 Payments.playerReceives(&s, t.toOwner, label: "Liquidation of \(co.name)", companyID: co.id)
             }

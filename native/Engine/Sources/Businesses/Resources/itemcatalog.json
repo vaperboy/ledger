@@ -168,7 +168,7 @@
    { "n": "Bookkeeping plan", "svc": true },
    { "n": "Annual accounts and tax", "svc": true },
    { "n": "Payroll service", "svc": true },
-   { "n": "VAT returns", "svc": true },
+   { "n": "Company tax returns", "svc": true },
    { "n": "Tax returns for private clients", "svc": true },
    { "n": "Business advisory", "svc": true },
    { "n": "Audit support", "svc": true },

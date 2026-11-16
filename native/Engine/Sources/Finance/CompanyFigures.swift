@@ -20,7 +20,6 @@ public enum CompanyFigures {
         let owned = prem["owned"].bool ? prem["val"].double : 0
         let fm = co.value("fm")
         return co.receivables.reduce(0) { $0 + $1.amount }
-            + max(0, -co.vatBalance)
             + co.inventory
             + prem["dep"].double
             + equipmentBookValue(co)
@@ -47,7 +46,6 @@ public enum CompanyFigures {
         total += p["other"] ?? 0
         total += p["inv"] ?? 0
         total += p["rent"] ?? 0
-        total += max(0, co.vatBalance)
         total += p["tax"] ?? 0
         total += p["legal"] ?? 0
         total += p["warr"] ?? 0

@@ -84,7 +84,7 @@ public extension GameEngine {
 
     private static let categoryNames: [(id: String, name: String)] = [
         ("sales", "Sales"), ("purchases", "Supplier purchases"), ("payroll", "Payroll"), ("rent", "Rent"), ("marketing", "Marketing"), ("insurance", "Insurance"),
-        ("running", "Running costs"), ("interest", "Interest"), ("loans", "Loans"), ("tax", "Tax and VAT"), ("accounting", "Accounting fees"), ("fines", "Fines"),
+        ("running", "Running costs"), ("interest", "Interest"), ("loans", "Loans"), ("tax", "Tax"), ("accounting", "Accounting fees"), ("fines", "Fines"),
         ("equipment", "Equipment"), ("owner", "Owner"), ("other", "Other"),
     ]
 
@@ -108,7 +108,7 @@ public extension GameEngine {
         }
         let l = label.lowercased()
         if l.contains("loan") { return "loans" }
-        if l.contains("vat") || l.contains("tax") { return "tax" }
+        if l.contains("tax") { return "tax" }
         if l.contains("payroll") || l.contains("wages") || l.contains("salary") || l.contains("back pay") { return "payroll" }
         if l.contains("rent") { return "rent" }
         if l.contains("stock") || l.contains("supplier") || l.contains("goods") { return "purchases" }
@@ -238,7 +238,7 @@ public extension GameEngine {
         for (id, d) in co.value("docs").object.sorted(by: { $0.key < $1.key }) where !["chain", "fran", "trademark", "ops_manual"].contains(id) {
             guard let def = Documents.definition(id, country: country, tables: data.catalog.tables) else { continue }
             let st = d["st"].string
-            let isTax = id.hasPrefix("vat") || id == "tax"
+            let isTax = id == "tax"
             add(isTax ? .tax : .company, id == "registration" ? "registration" : "licence", "doc-" + id, def.name, def.issuer, st == "ok" ? "Held" : st.isEmpty ? "Not held" : st.capitalized,
                 week: d["ok"].isNull ? nil : d["ok"].int)
         }
@@ -247,7 +247,6 @@ public extension GameEngine {
             add(.tax, "filing", "tax-" + t.id, t.label, t.counterparty, "Paid", week: t.week, amount: -t.amount)
         }
         if (co.payables["tax"] ?? 0) > 1 { add(.tax, "filing", "taxopen", "Corporate tax owed", "Unpaid: the account could not cover it", "Open", amount: co.payables["tax"] ?? 0) }
-        if co.vatBalance > 1 { add(.tax, "filing", "vatopen", "VAT balance", "To be settled with the next return", "Open", amount: co.vatBalance) }
         for m in co.staff {
             let name = state.people[m.id]?.name ?? "Employee"
             let ft = m.raw["ft"].map { $0.isNull ? nil : $0.int } ?? nil

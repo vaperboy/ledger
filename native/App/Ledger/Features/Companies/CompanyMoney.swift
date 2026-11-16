@@ -76,7 +76,7 @@ struct CompanyMoneySummary: View {
         let taxTint: Color = o.taxesOwed > 0 ? Theme.caution : Theme.ivory
         let dueTint: Color = o.dueWithin30Days > max(0, company.cash) ? Theme.loss : Theme.ivory
         let cells: [StatStrip.Cell] = [
-            .init(label: "Tax and VAT owed", value: cur.tidyShort(o.taxesOwed), tint: taxTint),
+            .init(label: "Tax owed", value: cur.tidyShort(o.taxesOwed), tint: taxTint),
             .init(label: "Debt", value: cur.tidyShort(h.debt), tint: debtTint),
             .init(label: "Due in 30 days", value: cur.tidyShort(o.dueWithin30Days), tint: dueTint),
         ]
@@ -115,15 +115,13 @@ struct CompanyPaymentStress: View {
         let called = company.int("loanCall")
         let weeksLeft = called - engine.state.week
         let sup = company.int("supCut")
-        let vatOver = company.num("vatOver")
         let billsOwed = (company.payables["rent"] ?? 0) + (company.payables["other"] ?? 0)
-        if missed > 0 || company.flag("loanFrozen") || called != 0 || sup > 0 || vatOver > 1 {
+        if missed > 0 || company.flag("loanFrozen") || called != 0 || sup > 0 {
             CardSection("Behind on payments") {
                 VStack(alignment: .leading, spacing: Theme.Space.s) {
                     if called != 0 { line("The bank has called the loan: pay the next instalment within \(max(0, weeksLeft).weeksText) or the company is wound up.", Theme.loss) }
                     else if missed > 0 { line("\(missed) loan instalment\(missed == 1 ? "" : "s") missed. Unpaid interest and a penalty were added to the loan.", Theme.loss) }
                     if company.flag("loanFrozen") { line("Credit restricted: no new loans until the instalments are back on track.", Theme.caution) }
-                    if vatOver > 1 { line("VAT overdue \(cur.tidyShort(vatOver)), with interest running and a penalty added.", Theme.loss) }
                     if sup >= 2 { line("Suppliers have stopped delivering stock until the overdue bills are paid.", Theme.loss) }
                     else if sup == 1 { line("Suppliers only deliver stock against cash in the account.", Theme.caution) }
                     if billsOwed > 0 { line("Rent and supplier bills waiting for month end: \(cur.tidyShort(billsOwed)).", Theme.ivoryMuted) }

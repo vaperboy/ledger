@@ -130,9 +130,6 @@ extension UsedCarDealer {
         if sup != 0, let si = s.companyIndex(sup), s.companies[si].status.isLive {
             Payments.companyReceives(&s, companyID: sup, amount: price, category: "rev", label: "Repairs for \(dealer)")
             Payments.companyPays(&s, companyID: sup, amount: price * partsShare, category: "cogs", label: "Parts for repairs")
-            if s.companies[si].countryCode == s.companies[i].countryCode {
-                IntercompanySupply.transferVat(&s, supplier: s.companies[si], buyerIndex: i, net: price, data: data, World(state: s, data: data), cashNow: true)
-            }
         }
         c["rep"] = .number(c["rep"].double + price)
         c["fx"] = .bool(true)

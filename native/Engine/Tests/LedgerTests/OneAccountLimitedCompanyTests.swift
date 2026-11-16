@@ -139,7 +139,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         var hit = 0.0
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
-            s.companies[i].payables = [:]; s.companies[i].vatBalance = 0
+            s.companies[i].payables = [:]
             let value = CompanyFigures.assets(s.companies[i])
             _ = addLoan(&s, company: id, balance: value * 10 + 1_000_000, guaranteed: true)
             hit = Failure.bankrupt(&s, companyIndex: i, reason: "cash", data: data, context: ctx)
@@ -162,7 +162,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         var wealth0 = 0.0, spent = 0.0, claw = 0.0, borrowed = 0.0
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
-            s.companies[i].payables = [:]; s.companies[i].vatBalance = 0
+            s.companies[i].payables = [:]
             wealth0 = ownerWealth(s, spent: 0, company: id)
             borrowed = max(0, CompanyFigures.assets(s.companies[i])) * 20 + 50_000_000
             _ = addLoan(&s, company: id, balance: borrowed)
@@ -189,7 +189,7 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         let handedOver = 2_000_000.0
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
-            s.companies[i].payables = [:]; s.companies[i].vatBalance = 0
+            s.companies[i].payables = [:]
             s.companies[i].retainedCash = 0
             let things = max(0, CompanyFigures.assets(s.companies[i])) * 0.45
             let balance = things + handedOver * 5

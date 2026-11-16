@@ -104,20 +104,6 @@ final class AuditFixesTests: XCTestCase {
         }
     }
 
-    func testVatPenaltyIsChargedOnceOnTheNewUnpaidAmount() throws {
-        var (e, id) = try cafe()
-        e.update { s, d, c in
-            let i = s.companyIndex(id)!
-            let freq = max(1, c.country(of: s.companies[i], s).vatFilingMonths == 0 ? 2 : c.country(of: s.companies[i], s).vatFilingMonths)
-            while GameCalendar.monthIndex(week: s.week) % freq != freq - 1 { s.week += 1 }
-            Ledger.set(&s, to: -1e9)
-            s.companies[i].vatBalance = 125_000
-            s.companies[i].set("vatOver", 105_000)
-            MonthEnd.closeMonth(&s, companyIndex: i, data: d, context: c)
-            XCTAssertEqual(s.companies[i].vatBalance, 126_000, accuracy: 1, "5% of the 20,000 new unpaid VAT, not of the whole 125,000")
-        }
-    }
-
     private func playToHeldMoney(_ e: inout GameEngine, _ id: Int) {
         hireOne(&e, id)
         for _ in 0..<(7 * 30) {
