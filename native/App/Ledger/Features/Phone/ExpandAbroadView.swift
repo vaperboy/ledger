@@ -30,7 +30,10 @@ struct AbroadOptionsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     HeroFigure(label: "Cash and savings", value: e.homeCurrency.tidyDisplay(liquid), note: "Registration and share capital come from this.")
-                    if weak { NoteCard(text: "The brand is too weak to start abroad. Build its reputation at home first.", glyph: Glyph.warning, tint: Theme.caution) }
+                    if weak {
+                        InfoLine("The brand is too weak to start abroad yet.", title: "Brand too weak",
+                                 full: "Build \(co.name)'s reputation at home first. A new company starts low, so this usually clears after its first weeks of trading.", tint: Theme.caution)
+                    }
                     countryTable(e, options, have, liquid)
                     if let pick { detail(e, co, pick, liquid: liquid, weak: weak) }
                     InfoLine("Brand carried over: about 55% of reputation, 40% of awareness.", title: "Expanding abroad",
@@ -42,6 +45,9 @@ struct AbroadOptionsView: View {
             .scrollIndicators(.hidden)
             .appScreen(title: "Where to?", subtitle: "Pick the country for \(co.name)", tab: .company)
             .confirmAction($pending)
+        } else {
+            EmptyState(glyph: Glyph.world, title: "Nothing to expand yet", message: "Your first week's data arrives on Monday. Then you can pick a country here.")
+                .padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
         }
     }
 
