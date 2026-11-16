@@ -18,6 +18,15 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.159",
+          "buildVersion": "159",
+          "date": "2026-11-16T09:54:49Z",
+          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v159/Ledger-unsigned.ipa",
+          "size": 183949275,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# What's new\n- Asks once, after your third finished day, whether you would like to rate the game\n- All outfits redrawn so they fit every body the same\n- Bodies redrawn: separate male and female chest under every outfit\n- App icons are flat and modern: one calm colour with a thin white line symbol\n- Finished missions of any kind now also fill the season pass, on top of the pass's own missions\n- Missions no longer say Easy or Hard, and the \"Other ways to earn XP\" list is gone\n- Hair has a natural colour: a character without a chosen colour gets black, brown, blonde or red hair to suit the face instead of grey, and other players and rivals no longer get grey, white or teal hair by default\n- Trophies named after a million (net worth, dividends, tax, portfolio) now need that many of your own money, so \"First million\" no longer says \"passed \u00a370,000\"\n- Clearer text: the trade step says how much the bank lends towards the start-up cost, Home shows one \"No change yet\" line on a new game, the morning briefing no longer repeats its first line, Group value says \"No change\" without \"+\u00a30\", team places say when you fill one yourself, roles you already have read \"filled\" instead of a tick, and cas"
+        },
+        {
           "version": "1.0.158",
           "buildVersion": "158",
           "date": "2026-11-16T08:50:54Z",
@@ -187,22 +196,13 @@
           "size": 131381204,
           "minOSVersion": "17.0",
           "localizedDescription": "# What's new\n- Simpler price popup: just the price, one result line and Done (suppliers and product stats live on their own screens); no more computer rival companies in Ventures or new-company text, and one place to open another outlet\n- Your company's backdrop now shows behind all of its menus (sections, hiring, suppliers, insurance, boards) and a group company's pages, as a still picture under a dark fade so text stays easy to read\n- Store offers show how many you can still buy (\"Available 1/1\" on the weekly featured bundle, \"Remaining 2/3\" on bundles and money packs, with the time until they come back), and gold packs are marked \"Most popular\" and \"Best value\"\n- Cleaner \"Invite a friend\": pick a face, then one slider each for share and price (tap the number to type, a small mark shows fair value), Partner or CFO, and one summary line above Send offer; all popups keep a safe margin from their edges\n- Inviting a co-owner lists only your real friends\n- New art: outfits, faces, hair styles, backdrops, flairs, store offers, packs and box opening animations\n- New Store prices that make sense: Basic, Premium and Elite boxes (Elite has the best odds and its own bundle), the rarest box "
-        },
-        {
-          "version": "1.0.139",
-          "buildVersion": "139",
-          "date": "2026-11-14T02:02:07Z",
-          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v139/Ledger-unsigned.ipa",
-          "size": 131350904,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# What's new\n- Simpler price popup: just the price, one result line and Done (suppliers and product stats live on their own screens); no more computer rival companies in Ventures or new-company text, and one place to open another outlet\n- Cleaner \"Invite a friend\": pick a face, then one slider each for share and price (tap the number to type, a small mark shows fair value), Partner or CFO, and one summary line above Send offer; all popups keep a safe margin from their edges\n- Inviting a co-owner lists only your real friends\n- New art: outfits, faces, hair styles, backdrops, flairs, store offers, packs and box opening animations\n- New Store prices that make sense: Basic, Premium and Elite boxes (Elite has the best odds and its own bundle), the rarest box prizes are cosmetics, and a guaranteed epic now costs more than three Premium boxes; a bought bundle opens box by box with a \"Skip to results\" summary\n- Six event boxes with their own exclusive epic and legendary items, changing every two weeks; most starter clothes are now found with mission rewards (what you already have stays yours)\n- Redeem gift codes at the top of the Store: gold, cosmetics or boxes, with a reward popup\n- Brigh"
         }
       ],
       "iconURL": "https://raw.githubusercontent.com/vaperboy/ledger/native-swiftui/native/App/Ledger/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-      "version": "1.0.158",
-      "versionDate": "2026-11-16T08:50:54Z",
-      "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v158/Ledger-unsigned.ipa",
-      "size": 183947962
+      "version": "1.0.159",
+      "versionDate": "2026-11-16T09:54:49Z",
+      "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v159/Ledger-unsigned.ipa",
+      "size": 183949275
     }
   ]
 }
