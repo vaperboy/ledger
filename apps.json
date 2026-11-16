@@ -18,6 +18,15 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.157",
+          "buildVersion": "157",
+          "date": "2026-11-16T08:31:41Z",
+          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v157/Ledger-unsigned.ipa",
+          "size": 183941839,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# What's new\n- Asks once, after your third finished day, whether you would like to rate the game\n- All outfits redrawn so they fit every body the same\n- Bodies redrawn: separate male and female chest under every outfit\n- App icons are flat and modern: one calm colour with a thin white line symbol\n- Finished missions of any kind now also fill the season pass, on top of the pass's own missions\n- Missions no longer say Easy or Hard, and the \"Other ways to earn XP\" list is gone\n- Hair has a natural colour: a character without a chosen colour gets black, brown, blonde or red hair to suit the face instead of grey, and other players and rivals no longer get grey, white or teal hair by default\n- Trophies named after a million (net worth, dividends, tax, portfolio) now need that many of your own money, so \"First million\" no longer says \"passed \u00a370,000\"\n- Clearer text: the trade step says how much the bank lends towards the start-up cost, Home shows one \"No change yet\" line on a new game, the morning briefing no longer repeats its first line, Group value says \"No change\" without \"+\u00a30\", team places say when you fill one yourself, roles you already have read \"filled\" instead of a tick, and cas"
+        },
+        {
           "version": "1.0.156",
           "buildVersion": "156",
           "date": "2026-11-15T23:44:04Z",
@@ -187,22 +196,13 @@
           "size": 131320253,
           "minOSVersion": "17.0",
           "localizedDescription": "# What's new\n- Inviting a co-owner lists only your real friends\n- New art: outfits, faces, hair styles, backdrops, flairs, store offers, packs and box opening animations\n- Redeem gift codes at the top of the Store: gold, cosmetics or boxes, with a reward popup\n- Brighter Store: clear offer cards with big reward icons and prices, a new cosmetics shelf every day (never Battle Pass items), a small \"watch an ad for gold\" button on Home and the Store, open Supporter perks, and one Redeem a code field for beta keys\n- Battle pass grows to 50 tiers with more costumes, Season 3 \"Riviera Summer\" starts on its own by date, 38 new store cosmetics, Creator and Beta tester badges, work uniforms per trade, and animated legendary items\n- Smoother app: lighter visuals with no live blur or heavy shadows, only the open tab is drawn, no animations in Low Power Mode, swipe between sub-tabs, and Market overview and Companies in one screen\n- Fairer first company: every starter begins with the same savings, the bank lends what the kit costs beyond them, and the start-up grant is a few weeks of running costs that counts for no trophy, milestone or ranking; no trophies in the first four weeks; the gym now o"
-        },
-        {
-          "version": "1.0.137",
-          "buildVersion": "137",
-          "date": "2026-11-14T01:23:07Z",
-          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v137/Ledger-unsigned.ipa",
-          "size": 108102377,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# What's new\n- Inviting a co-owner lists only your real friends\n- Redeem gift codes at the top of the Store: gold, cosmetics or boxes, with a reward popup\n- Brighter Store: clear offer cards with big reward icons and prices, a new cosmetics shelf every day (never Battle Pass items), a small \"watch an ad for gold\" button on Home and the Store, open Supporter perks, and one Redeem a code field for beta keys\n- Battle pass grows to 50 tiers with more costumes, Season 3 \"Riviera Summer\" starts on its own by date, 38 new store cosmetics, Creator and Beta tester badges, work uniforms per trade, and animated legendary items\n- Smoother app: lighter visuals with no live blur or heavy shadows, only the open tab is drawn, no animations in Low Power Mode, swipe between sub-tabs, and Market overview and Companies in one screen\n- Fairer first company: every starter begins with the same savings, the bank lends what the kit costs beyond them, and the start-up grant is a few weeks of running costs that counts for no trophy, milestone or ranking; no trophies in the first four weeks; the gym now opens as a second company\n- Prices: you can always change a price your manager or market advisor sets, and "
         }
       ],
       "iconURL": "https://raw.githubusercontent.com/vaperboy/ledger/native-swiftui/native/App/Ledger/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-      "version": "1.0.156",
-      "versionDate": "2026-11-15T23:44:04Z",
-      "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v156/Ledger-unsigned.ipa",
-      "size": 183923456
+      "version": "1.0.157",
+      "versionDate": "2026-11-16T08:31:41Z",
+      "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v157/Ledger-unsigned.ipa",
+      "size": 183941839
     }
   ]
 }
