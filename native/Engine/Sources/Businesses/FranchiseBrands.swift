@@ -212,7 +212,7 @@ public enum FranchiseBrands {
         s.rest["pfb", default: .object([:])][b.id] = .object([
             "trade": .string(b.tradeID), "name": .string(b.name), "origin": .string(b.origin), "units": .number(Double(b.units)), "str": .number(b.strength), "roy": .number(b.royalty),
             "mkt": .number(b.marketingFund), "supp": .number(Double(b.support)), "term": .number(Double(b.termYears)), "std": .number(b.standard), "flex": .number(b.flex),
-            "fee": .number(b.baseFee), "contact": .string(b.contact), "until": .number(Double(PlayerDeals.today(s) + 28)),
+            "fee": .number(b.baseFee), "contact": .string(b.contact), "until": .number(Double(PlayerDeals.today(s) + 28)), "srv": .bool(l.fromServer),
         ])
     }
 
@@ -445,6 +445,8 @@ public enum FranchiseBrands {
             guard let b = brand(id, w) else { continue }
             let st = a["st"].string
             if st == "pending" && s.week >= a["due"].int {
+                // A real franchisor answers these; their answer arrives through PlayerDeals.answerApplication.
+                if s.rest["pfb"]?[id]["srv"].bool == true { continue }
                 let p = power(b, nil, s, w, country: a["country"].string.isEmpty ? s.homeCountryCode : a["country"].string)
                 if p < b.flex - 28 && s.random.chance(0.55) {
                     s.rest["fbApps", default: .object([:])][id]["st"] = "refused"

@@ -8,6 +8,10 @@ import Simulation
 enum PlayerDealsEvent: Equatable {
     case applicant(companyID: Int, PlayerDeals.PlayerApplicant)
     case buyerOffer(companyID: Int, buyer: CompanySale.PlayerBuyer, price: Double)
+    /// From the server: a real player applied to this company's franchise. Money figures are in base units. The game confirms with `taken(_:)`.
+    case serverApplicant(token: String, companyID: Int, PlayerDeals.PlayerApplicant)
+    /// From the server: the franchisor's answer to an application this player sent. The game confirms with `taken(_:)`.
+    case franchiseAnswer(token: String, brandID: String, answer: PlayerDeals.FranchiseAnswer)
 }
 
 protocol PlayerDealsService: AnyObject {
@@ -25,6 +29,28 @@ protocol PlayerDealsService: AnyObject {
     func withdrawCompany(companyID: Int)
 
     func advance(today: Int) -> [PlayerDealsEvent]
+
+    /// False when sales of companies between players are not available, so the screens do not offer them.
+    var companySalesOpen: Bool { get }
+    /// Which saved game is playing, so listings and applications of one game are not mixed with another's.
+    func useSave(_ id: String)
+    /// Reads the server in the background; the screens refresh through `onChange`.
+    func refresh()
+    /// Sends this player's application for a unit of another player's franchise; throws when the server refuses it.
+    func apply(franchise: PlayerDeals.FranchiseListing, applicant: PlayerDeals.PlayerApplicant) async throws
+    /// The franchisor's decision about the player who applied with this profile code.
+    func answer(applicant profileCode: String, companyID: Int, accepted: Bool)
+    /// The game has booked a server event, so the server need not send it again.
+    func taken(_ token: String)
+}
+
+extension PlayerDealsService {
+    var companySalesOpen: Bool { true }
+    func useSave(_ id: String) {}
+    func refresh() {}
+    func apply(franchise: PlayerDeals.FranchiseListing, applicant: PlayerDeals.PlayerApplicant) async throws {}
+    func answer(applicant profileCode: String, companyID: Int, accepted: Bool) {}
+    func taken(_ token: String) {}
 }
 
 @MainActor final class PlayerDealsStore: ObservableObject {
@@ -35,7 +61,13 @@ protocol PlayerDealsService: AnyObject {
         didSet { service.onChange = { [weak self] in self?.touch() }; touch() }
     }
 
-    init(service: PlayerDealsService = MockPlayerDealsService()) {
+    // With a game server, offers come from real players; the device market is only for playing offline.
+    nonisolated static func makeService() -> PlayerDealsService {
+        if let server = OnlineBackend.shared as? SupabaseOnlineService { return SupabasePlayerDealsService(online: server) }
+        return MockPlayerDealsService()
+    }
+
+    init(service: PlayerDealsService = PlayerDealsStore.makeService()) {
         self.service = service
         service.onChange = { [weak self] in self?.touch() }
     }
@@ -48,6 +80,8 @@ protocol PlayerDealsService: AnyObject {
         guard let e = store.engine else { return }
         let me = Me(name: e.state.player.name)
         let today: Int = PlayerDeals.today(e.state)
+        service.useSave(GameStore.saveID(e.state))
+        service.refresh()
         for co in e.state.companies {
             if co.status.isLive, let l = e.franchiseListing(companyID: co.id, ownerID: me.id, ownerName: me.name, profileCode: me.code, linkKey: me.link) {
                 service.publish(franchise: l)
@@ -63,16 +97,29 @@ protocol PlayerDealsService: AnyObject {
         }
         for ev in service.advance(today: today) {
             switch ev {
-            case .applicant(let id, var a):
-                if a.cityID.isEmpty, let co = e.state.company(id) {
-                    let cities = e.data.countries.resolve(co.countryCode, orHome: e.state.homeCountryCode).cities
-                    if !cities.isEmpty { a.cityID = cities[(Int(a.profileCode.dropFirst()) ?? 0) % cities.count].id }
-                }
-                _ = store.act { $0.addFranchiseApplicant(companyID: id, applicant: a) }
+            case .applicant(let id, let a):
+                _ = book(store, e, companyID: id, applicant: a)
+            case .serverApplicant(let token, let id, var a):
+                // Their capital arrives in base units; the franchisor reads it in the company's own currency.
+                if let co = e.state.company(id) { a.capital = e.currency(for: co).scaledPrice(a.capital) }
+                if book(store, e, companyID: id, applicant: a) { service.taken(token) }
             case .buyerOffer(let id, let b, let price):
                 _ = store.act { $0.addPlayerSaleOffer(companyID: id, buyer: b, price: price) }
+            case .franchiseAnswer(let token, let brandID, let answer):
+                // An answer to an application made in another saved game stays on the server until that game is played.
+                if store.act({ $0.answerPlayerFranchiseApplication(brandID: brandID, answer: answer) }) == true { service.taken(token) }
             }
         }
+    }
+
+    private func book(_ store: GameStore, _ e: GameEngine, companyID id: Int, applicant: PlayerDeals.PlayerApplicant) -> Bool {
+        var a: PlayerDeals.PlayerApplicant = applicant
+        if a.cityID.isEmpty, let co = e.state.company(id) {
+            let cities = e.data.countries.resolve(co.countryCode, orHome: e.state.homeCountryCode).cities
+            if !cities.isEmpty { a.cityID = cities[(Int(a.profileCode.dropFirst()) ?? 0) % cities.count].id }
+        }
+        let placed: Bool? = store.act { $0.addFranchiseApplicant(companyID: id, applicant: a) }
+        return placed == true
     }
 
     static func asking(_ e: GameEngine, _ companyID: Int) -> Double {

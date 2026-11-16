@@ -30,6 +30,23 @@ public extension GameEngine {
         return ok
     }
 
+    /// What a franchisor sees when this player applies. Money is in base units, as listings are, so any currency reads it the same way;
+    /// skill follows the standing of the player's open companies and experience the years played. Age is not tracked for players.
+    func franchiseApplicantFigures() -> PlayerDeals.PlayerApplicant {
+        let ref: Double = max(0.0001, homeCurrency.scaledPrice(100_000) / 100_000)
+        let open = state.companies.filter { $0.status.isLive }
+        let standing: Double = open.isEmpty ? 40 : open.reduce(0.0) { $0 + $1.reputation } / Double(open.count)
+        return PlayerDeals.PlayerApplicant(name: state.player.name, profileCode: "", cityID: "", capital: max(1, (Payments.liquid(state) / ref).rounded()),
+                                           skill: min(95, max(20, 35 + standing * 0.5)), experience: min(60, max(0, state.week / 52)), age: 30)
+    }
+
+    @discardableResult
+    mutating func answerPlayerFranchiseApplication(brandID: String, answer: PlayerDeals.FranchiseAnswer) -> Bool {
+        var ok = false
+        update { s, _, _ in ok = PlayerDeals.answerApplication(&s, brandID: brandID, answer: answer) }
+        return ok
+    }
+
     func franchiseListing(companyID: Int, ownerID: String, ownerName: String, profileCode: String, linkKey: String) -> PlayerDeals.FranchiseListing? {
         PlayerDeals.franchiseListing(state, companyID: companyID, ownerID: ownerID, ownerName: ownerName, profileCode: profileCode, linkKey: linkKey, data: data)
     }

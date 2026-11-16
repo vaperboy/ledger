@@ -11,6 +11,7 @@ struct PlayerFranchiseShelf: View {
     @EnvironmentObject var store: GameStore
     @ObservedObject private var deals: PlayerDealsStore = PlayerDealsStore.shared
     @State private var pending: PendingAction?
+    @State private var sending = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -64,7 +65,25 @@ struct PlayerFranchiseShelf: View {
         pending = PendingAction(title: "Apply to \(l.brandName)?", message: "You apply to run a unit under this brand. \(l.ownerName) reviews you, then you agree the terms.", button: "Apply") { apply(l) }
     }
 
+    // A brand from the server is applied to there first, so an application the franchisor cannot receive is never kept here.
     private func apply(_ l: PlayerDeals.FranchiseListing) {
+        guard l.fromServer, let e = store.engine else { applyHere(l); return }
+        guard !sending else { return }
+        sending = true
+        let figures: PlayerDeals.PlayerApplicant = e.franchiseApplicantFigures()
+        Task { @MainActor in
+            defer { sending = false }
+            do {
+                try await deals.service.apply(franchise: l, applicant: figures)
+                applyHere(l)
+            } catch {
+                Haptics.warning()
+                store.show((error as? OnlineError)?.errorDescription ?? "The application could not be sent. Check your connection and try again.", tone: "warn")
+            }
+        }
+    }
+
+    private func applyHere(_ l: PlayerDeals.FranchiseListing) {
         let result: FranchiseBrands.ApplyResult? = store.act({ (e: inout GameEngine) -> FranchiseBrands.ApplyResult? in
             guard let id = e.importPlayerFranchise(l) else { return nil }
             return e.applyToFranchiseBrand(id)
@@ -85,7 +104,7 @@ struct SaleToPlayersCard: View {
     @State private var days = 7
 
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID) {
+        if deals.service.companySalesOpen, let e = store.engine, let co = e.state.company(companyID) {
             let cur: Currency = e.currency(for: co)
             let today: Int = PlayerDeals.today(e.state)
             let until: Int? = e.playerSaleUntil(companyID: companyID)

@@ -1,5 +1,22 @@
 import Foundation
 import GameCore
+import Events
+
+// Joint ventures online: partners are real friends and every answer, vote and offer comes from them through the server (VentureBoardService).
+// Nothing is simulated, so the sample-partner steps of the protocol stay empty.
+final class ServerJointVentureService: JointVentureService, @unchecked Sendable {
+    private let online: any OnlineService
+
+    init(online: any OnlineService) { self.online = online }
+
+    func invitable() async -> [PlayerProfile] { (try? await online.friends())?.friends ?? [] }
+    func send(_ offer: JVOffer) async {}
+    func reply(to offer: JVOffer, week: Int) async -> JVReply? { nil }
+    func votes(_ query: JVVoteQuery) async -> [JVCastVote] { [] }
+    func buybackReply(_ query: JVBuybackQuery) async -> JVReply? { nil }
+    func emergency(companyID: Int, week: Int, profitable: Bool, cashTight: Bool, partners: [JVVoteQuery.Partner]) async -> JVEmergency? { nil }
+    func offers(for friendID: String) async -> [JVOffer] { [] }
+}
 
 extension SupabaseOnlineService: VentureBoardService {
     func ventures() async throws -> [VentureInfo] { try decode([VentureInfo].self, try await rpcData("my_ventures")) }

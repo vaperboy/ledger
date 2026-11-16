@@ -453,6 +453,8 @@ final class OnlineSession {
         } catch {}
         await bookSettlements(store: store)
         if !store.isAdvancing { SupplyMarketStore.shared.sync(store) }
+        // Franchise applications and answers from other players are picked up here, not only when a franchise screen is open.
+        if !store.isAdvancing, PlayerDealsStore.shared.service is SupabasePlayerDealsService { PlayerDealsStore.shared.sync(store) }
         await syncSharedCompanies(store: store)
         if let e = store.engine, sharedWeek != e.state.week {
             sharedWeek = e.state.week

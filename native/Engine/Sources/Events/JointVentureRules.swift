@@ -99,6 +99,8 @@ public enum JVRules {
         if pct < smallestStakePercent { return "A partner holds at least \(Int(smallestStakePercent))%." }
         if pct > largestInvitePercent { return "A partner cannot be given more than \(Int(largestInvitePercent))%: you keep control of the company." }
         if ownerAfterPct < 1 { return "That would leave you with nothing." }
+        // The chair is the largest holder and the server keeps the same rule: a new partner may never hold more than the owner.
+        if ownerAfterPct < pct { return "You must stay the largest owner, so a new partner cannot hold more than you keep." }
         return nil
     }
 
