@@ -58,7 +58,9 @@ public enum Suppliers {
 
     // Every line keeps at least four sellers: real players take the places first and fill-in players cover the rest.
     public static let minimumSuppliers = 4
-    public static func fakeSlots(needed: Int, real: Int, off: Bool) -> Int { max(minimumSuppliers, needed - max(0, real)) }
+    // The pool always holds enough fill-ins for the largest seller target, so a line can show six.
+    public static let maximumSuppliers = 6
+    public static func fakeSlots(needed: Int, real: Int, off: Bool) -> Int { max(minimumSuppliers, max(needed, maximumSuppliers) - max(0, real)) }
 
     // How many sellers a line shows on a day: four to six, steady through the day and different between lines and days.
     public static func sellerTarget(line: String, day: Int) -> Int {

@@ -148,13 +148,15 @@ struct SupplierOwnerProfile: View {
             companies.append(OnlineCompany(id: id + ":" + String(k), name: last + " " + words[(h / (13 + k)) % words.count], trade: trades[(h / (17 + k)) % trades.count],
                                            city: r.city, countryCode: "", health: health[(h / (19 + k)) % health.count]))
         }
+        // The same three settings real players have; companies are hidden from non-friends by the usual visibility rules.
+        let privacies: [PrivacyLevel] = [.everyone, .everyone, .everyone, .friends, .friends, .onlyMe]
+        let privacy: PrivacyLevel = privacies[(h / 23) % privacies.count]
         let ago: Double = Double(1 + h % 90) * 3_600
-        var p = PlayerProfile(id: id, code: r.code, displayName: r.name, avatarColour: AvatarCatalog.colour(for: r.name), countryCode: "",
-                              level: 4 + h % 24, badges: badges, privacy: .everyone, companyCount: companies.count, companies: companies,
+        let p = PlayerProfile(id: id, code: r.code, displayName: r.name, avatarColour: AvatarCatalog.colour(for: r.name), countryCode: "",
+                              level: 4 + h % 24, badges: badges, privacy: privacy, companyCount: companies.count, companies: companies,
                               gameWeek: 20 + h % 300, tradesCompleted: 30 + (h / 3) % 900, relation: .none,
                               avatarIcon: AvatarCatalog.simulatedIcon(for: r.name), lastSeen: Date().timeIntervalSince1970 - ago, avatarLook: look)
-        p.relation = FillInFriends.relation(id)
-        return p
+        return ProfileVisibility.apply(p, relation: FillInFriends.relation(id))
     }
 }
 
