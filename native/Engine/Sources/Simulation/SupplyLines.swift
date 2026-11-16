@@ -40,17 +40,8 @@ public struct SupplyOfferRow: Identifiable, Equatable, Sendable {
     public var companyID: Int? = nil
     public var backdropID: String = ""
 
-    // True for your own companies and other players' contracts; false for the computer-run default suppliers.
-    public var isPlayer: Bool {
-        switch change {
-        case .catalogue(_, let offer): return offer.hasPrefix("P:")
-        case .input(_, let c):
-            switch c {
-            case .ownCompany, .businessCustomer: return true
-            default: return false
-            }
-        }
-    }
+    // The place of a fill-in seller in its line's order (0 is the line's default); nil for your own companies and contracts.
+    public var fillSlot: Int? = nil
 }
 
 public struct SupplyRow: Identifiable, Equatable, Sendable {
@@ -179,6 +170,7 @@ public extension GameEngine {
         row.owner = v.owner
         row.ownerCode = v.ownerCode
         row.logoID = v.logoID
+        row.fillSlot = v.slot
         row.tradeID = v.tradeID
         row.city = v.city
         row.size = SupplyPlayers.sizeWord(v)

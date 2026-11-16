@@ -28,12 +28,10 @@ struct GroupSupplierScope: View {
 
     private func sharedRow(_ input: String, _ title: String) -> some View {
         let rule = engine.groupSupplierRule(input: input)
-        // Only your own companies can be shared by all; computer-run suppliers are never offered.
+        // The unnamed "usual supplier" option is left out; every choice is a named company.
         let choices: [ChainSupplierChoice] = engine.groupSupplierChoices(input: input).filter { (c: ChainSupplierChoice) -> Bool in
-            switch c.change {
-            case .ownCompany, .businessCustomer: return true
-            default: return false
-            }
+            if case .outside = c.change { return false }
+            return true
         }
         return HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 2) {

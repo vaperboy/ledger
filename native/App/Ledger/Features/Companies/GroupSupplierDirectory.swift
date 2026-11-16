@@ -70,12 +70,12 @@ struct GroupSupplierDirectory: View {
         }
     }
 
-    // Your player suppliers now, never the computer-run defaults.
+    // Who supplies this company now: the first supplier by name, and how many more.
     private func summary(_ e: GameEngine, _ c: Company) -> String {
         var names: [String] = []
         for g in e.supplyLines(companyID: c.id) {
             for r in g.rows {
-                if let n = r.now, n.isPlayer, !names.contains(n.name) { names.append(n.name) }
+                if let n = r.now, !names.contains(n.name) { names.append(n.name) }
             }
         }
         if names.isEmpty { return "No supplier chosen" }

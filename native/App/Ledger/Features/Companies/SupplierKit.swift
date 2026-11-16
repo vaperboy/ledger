@@ -40,10 +40,17 @@ struct SupplierCompany: Equatable {
 
     static func tradeName(_ e: GameEngine?, _ id: String) -> String { e?.data.catalog[id]?.name ?? "" }
 
+    // A fill-in seller gets a stable banner from its name, like most players have one; none for a few, as with real players.
+    static func fillBackdrop(_ name: String) -> String {
+        let h: Int = abs(EmblemCatalog.hash("banner" + name))
+        let ids: [String] = SeasonRewards.all.filter { (r: SeasonReward) -> Bool in r.kind == .backdrop }.map { (r: SeasonReward) -> String in r.id }.sorted()
+        return h % 5 < 3 && !ids.isEmpty ? ids[(h / 5) % ids.count] : ""
+    }
+
     static func from(_ o: SupplyOfferRow, engine e: GameEngine?) -> SupplierCompany {
         SupplierCompany(name: o.name, trade: tradeName(e, o.tradeID), city: o.city, logoID: o.logoID, owner: o.isOwn ? "" : o.owner, ownerCode: o.ownerCode,
                         size: o.size, staff: o.staff, weeksTrading: o.weeksTrading, reliability: o.trust, priceLevel: o.priceLevel, isOwn: o.isOwn,
-                        backdropID: o.backdropID, companyID: o.companyID)
+                        backdropID: o.fillSlot != nil ? fillBackdrop(o.name) : o.backdropID, companyID: o.companyID)
     }
 
     // The logo and banner come from the selling company: your own company's current look, or what the listing carries. Never the viewer's.

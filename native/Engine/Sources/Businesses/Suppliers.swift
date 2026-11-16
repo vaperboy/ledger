@@ -56,8 +56,8 @@ public enum Suppliers {
     public static func fakesOff(_ s: GameState) -> Bool { (s.rest["fake"] ?? .null)["off"].bool }
     public static func realSuppliers(_ s: GameState) -> Int { max(0, (s.rest["fake"] ?? .null)["real"].int) }
 
-    // Every line keeps at least two suppliers: real players take the other places first.
-    public static let minimumSuppliers = 2
+    // Every line keeps at least four sellers: real players take the places first and fill-in players cover the rest.
+    public static let minimumSuppliers = 4
     public static func fakeSlots(needed: Int, real: Int, off: Bool) -> Int { max(minimumSuppliers, needed - max(0, real)) }
 
     // The line a scope buys on: goods is the stock line, fix the building or machine upkeep line.

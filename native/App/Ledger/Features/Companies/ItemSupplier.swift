@@ -122,8 +122,17 @@ struct SupplierPopup: View {
         let cur: Currency = e.currency(for: co)
         let currentID: String? = p.record?.supplierID
         let need: Int = e.itemMonthlyNeed(companyID: companyID, itemID: id)
-        // Item vendors are computer-run; only players' companies are offered, so this list stays empty until a player sells it.
-        let choices: [SupplierChoice] = []
+        // Fill-in sellers cover the item up to the line's seller count; they look like any other player's company.
+        let target: Int = Self.sellerTarget(e, id)
+        let shown: [ItemModels.SupplyLine] = p.offers.enumerated().filter { (n: Int, o: ItemModels.SupplyLine) -> Bool in n < target || o.vendorID == currentID }.map { (_, o: ItemModels.SupplyLine) -> ItemModels.SupplyLine in o }
+        let choices: [SupplierChoice] = shown.map { (o: ItemModels.SupplyLine) -> SupplierChoice in
+            let mine: Bool = o.vendorID == currentID
+            var company: SupplierCompany = SupplierCompany.from(o, engine: e)
+            company.backdropID = Self.fillBackdrop(company.name)
+            return SupplierChoice(id: o.vendorID, company: company, price: itemAmount(o.buyPrice, cur) + " a unit", trust: o.reliability,
+                                  delivery: o.leadDays > 0 ? "\(o.leadDays) days" : "", cost: o.buyPrice, current: mine,
+                                  blocked: !mine && o.fit == .cannot ? "Cannot supply what it needs" : nil, action: .vendor(o.vendorID), fit: o.fit)
+        }
         let weeks: Int = e.itemRepickWeeksLeft(companyID: companyID, itemID: id)
         let fee: Double? = currentID == nil ? nil : e.itemCancelFee(companyID: companyID, itemID: id)
         return SupplierSheet(title: "Who supplies \(p.item.name.tidyText)?", subtitle: "It needs about \(need) units a month. Pick who you buy them from.", currency: cur,
@@ -135,8 +144,12 @@ struct SupplierPopup: View {
         guard let row = e.supplyLines(companyID: companyID).flatMap({ $0.rows }).first(where: { $0.id == id }) else { return nil }
         let cur: Currency = e.currency(for: co)
         let contract: SupplyContract? = market.service.contract(buyerCompanyID: companyID, lineID: id)
-        // Only players' companies are offered: your own (once each) and other players'. The computer-run defaults never show.
-        let own: [SupplierChoice] = Self.oneRowPerCompany(row.offers.filter { (o: SupplyOfferRow) -> Bool in o.isOwn }.map { (o: SupplyOfferRow) -> SupplierChoice in
+        // Your own companies (once each), other players, and fill-in players that bring the line to four to six sellers and step aside as real players join.
+        let realCount: Int = row.governed == nil ? market.service.listings(lineID: id).filter { (l: SupplyListing) -> Bool in e.playerSupplyAllowed(companyID: companyID, listing: l) }.count : 0
+        let room: Int = max(0, Self.sellerTarget(e, id) - realCount)
+        let fillIns: [SupplyOfferRow] = row.offers.filter { (o: SupplyOfferRow) -> Bool in o.fillSlot != nil }.sorted { (a: SupplyOfferRow, b: SupplyOfferRow) -> Bool in (a.fillSlot ?? 0) < (b.fillSlot ?? 0) }
+        let kept: Set<String> = Set(fillIns.enumerated().filter { (n: Int, o: SupplyOfferRow) -> Bool in n < room || o.isCurrent }.map { (_, o: SupplyOfferRow) -> String in o.id })
+        let own: [SupplierChoice] = Self.oneRowPerCompany(row.offers.filter { (o: SupplyOfferRow) -> Bool in o.isOwn || kept.contains(o.id) }.map { (o: SupplyOfferRow) -> SupplierChoice in
             var cost: Double = 1
             if let w = o.weekly, let base = row.weekly, base > 0 { cost = w / base }
             var blocked: String? = o.blocked
@@ -151,7 +164,7 @@ struct SupplierPopup: View {
         }
         // A running player contract whose listing is gone still shows as the current supplier.
         if contract != nil, !choices.contains(where: { (c: SupplierChoice) -> Bool in c.current }),
-           let o = row.offers.first(where: { (x: SupplyOfferRow) -> Bool in x.isCurrent && x.isPlayer && !x.isOwn }) {
+           let o = row.offers.first(where: { (x: SupplyOfferRow) -> Bool in x.isCurrent && x.fillSlot == nil && !x.isOwn }) {
             choices.append(SupplierChoice(id: "o:" + o.id, company: SupplierCompany.from(o, engine: e), price: o.weekly.map { cur.tidyShort($0) + " a week" } ?? "Paid per job",
                                           trust: o.trust, delivery: Self.leadText(o.lead), cost: 1, current: true, blocked: nil, action: .offer(o), fit: o.fit, quality: o.quality))
         }
@@ -184,6 +197,13 @@ struct SupplierPopup: View {
                                   action: .listing(l), fit: fit, quality: SupplyMarketWords.quality(l.qualityTier))
         }
     }
+
+    // Four to six sellers per line, steady through a day and different between lines and days.
+    private static func sellerTarget(_ e: GameEngine, _ key: String) -> Int {
+        4 + abs(EmblemCatalog.hash("sellers" + key + "\(SupplyMarketStore.today(e))")) % 3
+    }
+
+    private static func fillBackdrop(_ name: String) -> String { SupplierCompany.fillBackdrop(name) }
 
     // Your own company can charge three ways; it shows once, as the way in use or else the cheapest, with the others as choices on the confirm page.
     private static func oneRowPerCompany(_ list: [SupplierChoice]) -> [SupplierChoice] {
