@@ -206,6 +206,22 @@ final class BillsAndLoansTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
+    func testCalledLoanOnlyBustsACompanyWhenDebtsExceedWhatCompaniesAreWorth() throws {
+        for (huge, seed) in [(false, 61), (true, 62)] {
+            var (e, id) = try cafe(seed: seed)
+            e.update { s, data, _ in
+                s.week += 60
+                let worth = Valuation.totalCompanyWorth(s, trades: data.catalog)
+                let i = s.companyIndex(id)!
+                _ = addLoan(&s, company: id, balance: huge ? worth * 3 + 1_000_000 : 1)
+                s.companies[i].set("loanCall", s.week)
+                XCTAssertEqual(Valuation.canCoverDebts(s, trades: data.catalog), !huge)
+            }
+            e.runFailureChecks()
+            XCTAssertEqual(e.state.company(id)?.status == .bust, huge, huge ? "debts above worth: the call ends in bankruptcy" : "worth covers the debt: no bankruptcy")
+        }
+    }
+
     func testCalledLoanEndsInBankruptcy() throws {
         var (e, id) = try cafe(seed: 42)
         e.update { s, data, ctx in

@@ -93,7 +93,7 @@ public extension GameEngine {
     func bankAccounts() -> BankAccounts {
         let s = state
         let rows: [BankAccountRow] = [
-            BankAccountRow(id: .personal, kind: .personal, name: "Your account", detail: "", balance: s.cash, loanCount: loans().count),
+            BankAccountRow(id: .personal, kind: .personal, name: "Your account", detail: "", balance: s.accountBalance, loanCount: loans().count),
             BankAccountRow(id: .investments, kind: .investments, name: "Investments", detail: "Shares · crypto · funds", balance: investmentsValue, loanCount: 0),
         ]
         let fo = financeOverview()
@@ -107,7 +107,7 @@ public extension GameEngine {
         case .personal:
             let thisMonth = GameCalendar.monthIndex(week: s.week)
             let month = bankTransactions(.personal, limit: 4000).filter { GameCalendar.monthIndex(week: $0.week) == thisMonth }.reduce(0) { $0 + $1.amount }
-            return BankAccountDetail(id: id, name: "Your account", detail: s.player.name, balance: s.cash, available: max(0, s.cash + s.overdraftLimit),
+            return BankAccountDetail(id: id, name: "Your account", detail: s.player.name, balance: s.accountBalance, available: max(0, s.cash + s.overdraftLimit),
                                      overdraftLimit: s.overdraftLimit, overdraftUsed: max(0, -s.cash),
                                      overdraftRate: Banking.overdraftRate(state: s, country: home, home: home, personal: true), monthChange: month,
                                      upcoming: financeOverview().upcoming, recent: bankTransactions(id, limit: 10),

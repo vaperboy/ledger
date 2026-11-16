@@ -436,16 +436,16 @@ public struct GameEngine {
     }
 
     mutating func runFailureChecks() {
-        Failure.warn(&state, context: context)
+        Failure.warn(&state, context: context, trades: data.catalog)
         FirstYear.freezeSweep(&state, balance: data.balance)
         let bankruptcyOn = data.balance.firstYear.bankruptcyActive(week: state.week)
         for i in state.companies.indices where bankruptcyOn {
             let c = state.companies[i]
             if state.isBranch(c) { continue }
-            if (c.status == .open || c.status == .closed) && c.int("loanCall") > 0 && state.week >= c.int("loanCall") {
+            if (c.status == .open || c.status == .closed) && c.int("loanCall") > 0 && state.week >= c.int("loanCall") && !Valuation.canCoverDebts(state, trades: data.catalog) {
                 Failure.bankrupt(&state, companyIndex: i, reason: "loan", data: data, context: context)
             }
-            else if (c.status == .open || c.status == .closed) && c.cash < 0 && Payday.unpaidForMonths(c, today: Payday.dayNumber(week: state.week, day: state.day)) {
+            else if (c.status == .open || c.status == .closed) && c.cash < 0 && Payday.unpaidForMonths(c, today: Payday.dayNumber(week: state.week, day: state.day)) && !Valuation.canCoverDebts(state, trades: data.catalog) {
                 Failure.bankrupt(&state, companyIndex: i, reason: "unpaid", data: data, context: context)
             }
         }

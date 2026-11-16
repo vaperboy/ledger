@@ -100,7 +100,8 @@ final class HeldMoneyAndFiguresTests: XCTestCase {
         let nw = e.netWorth
         XCTAssertEqual(nw.total, nw.totalAssets - nw.debt - nw.pendingTax, accuracy: 0.01)
         XCTAssertEqual(nw.debt, Banking.totalDebt(e.state), accuracy: 0.5, "one account: every loan, personal or a company's, is debt")
-        XCTAssertEqual(nw.personal, e.state.cash + HeldMoney.playerRemaining(e.state), accuracy: 0.01)
+        XCTAssertEqual(nw.personal, e.state.accountBalance, accuracy: 0.01, "your account is the one pooled balance")
+        XCTAssertEqual(nw.arriving, HeldMoney.playerRemaining(e.state), accuracy: 0.01)
         let co = try XCTUnwrap(e.state.company(id))
         XCTAssertEqual(nw.companies, (Valuation.valueBeforeLoans(co, state: e.state, trades: e.data.catalog) + HeldMoney.remaining(e.state, companyID: co.id)) * co.ownership / 100, accuracy: 1,
                        "companies count before their loans, which are in the debt")

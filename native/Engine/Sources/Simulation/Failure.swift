@@ -96,9 +96,11 @@ public enum Failure {
             let today = Payday.dayNumber(week: s.week, day: s.day)
             let running = L.filter { $0.status == .open || $0.status == .closed }
             if running.isEmpty { continue }
+            // Missed loan calls and unpaid bills only end a chain when what is owed is more than the companies are worth.
+            let covered = Valuation.canCoverDebts(s, trades: data.catalog)
             var reason: String?
-            if running.contains(where: { $0.int("loanCall") > 0 && s.week >= $0.int("loanCall") }) { reason = "loan" }
-            else if s.cash < 0 && running.contains(where: { Payday.unpaidForMonths($0, today: today) }) { reason = "unpaid" }
+            if !covered && running.contains(where: { $0.int("loanCall") > 0 && s.week >= $0.int("loanCall") }) { reason = "loan" }
+            else if !covered && s.cash < 0 && running.contains(where: { Payday.unpaidForMonths($0, today: today) }) { reason = "unpaid" }
             else if L.contains(where: { insolvent.contains($0.id) }) { reason = "insolvent" }
             if let r = reason { chainBankrupt(&s, chainID: ch["id"].int, reason: r, data: data, context: context) }
         }
@@ -168,7 +170,7 @@ public enum Failure {
             od += 1
             if od == 1 {
                 s.addMessage(from: "Bank", title: "Overdraft limit exceeded",
-                             body: "Your account is below the limit. Within 8 weeks the bank sells your investments and then forces a sale of a company. Pay yourself a salary or dividend, or put money in.", tone: "bad")
+                             body: "Your account is below the limit. Within 8 weeks the bank sells your investments and, if what you owe is more than your companies are worth, forces a sale of a company. You only go bankrupt if what you owe is more than your companies are worth. Pay yourself a salary or dividend, or put money in.", tone: "bad")
             }
             if od == 5 {
                 s.addMessage(from: "Bank", title: "Final warning: forced sale in 3 weeks",
@@ -176,7 +178,7 @@ public enum Failure {
             }
             if od >= 8 {
                 liquidate(&s, -s.overdraftLimit * 0.5)
-                if s.cash < -s.overdraftLimit {
+                if s.cash < -s.overdraftLimit && !Valuation.canCoverDebts(s, trades: data.catalog) {
                     let list = s.companies.indices.filter { s.companies[$0].status.isLive}
                         .sorted { Valuation.companyValue(s.companies[$0], state: s, trades: data.catalog) > Valuation.companyValue(s.companies[$1], state: s, trades: data.catalog) }
                     for i in list {
@@ -191,7 +193,7 @@ public enum Failure {
         s.rest["flags"] = flags
         let nw = Valuation.netWorth(s, trades: data.catalog).total
         let live = s.companies.filter { $0.status.isLive }
-        if s.cash < -s.overdraftLimit && od >= 8 && nw <= 0 {
+        if s.cash < -s.overdraftLimit && od >= 8 && nw <= 0 && !Valuation.canCoverDebts(s, trades: data.catalog) {
             s.gameOver = .object(["reason": "insolvent", "week": .number(Double(s.week)), "nw": .number(nw)]); return
         }
         if s.cash < -s.overdraftLimit * 3 && live.isEmpty {

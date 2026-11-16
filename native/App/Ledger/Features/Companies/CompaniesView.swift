@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct CompaniesView: View {
-    enum Sort: String, CaseIterable, Hashable { case attention = "Needs attention", profit = "Profit", revenue = "Revenue", cash = "Cash", name = "Name" }
+    enum Sort: String, CaseIterable, Hashable { case attention = "Needs attention", profit = "Profit", revenue = "Revenue", worth = "Worth", name = "Name" }
     @EnvironmentObject var store: GameStore
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -164,7 +164,9 @@ struct CompaniesView: View {
             return ra != rb ? ra < rb : a.h.profitTTM < b.h.profitTTM
         case .profit: return a.h.profitTTM > b.h.profitTTM
         case .revenue: return a.h.revenueTTM > b.h.revenueTTM
-        case .cash: return a.co.cash > b.co.cash
+        case .worth:
+            guard let e = store.engine else { return false }
+            return CompanySale.estimatedValue(e.state, companyID: a.co.id, data: e.data) > CompanySale.estimatedValue(e.state, companyID: b.co.id, data: e.data)
         case .name: return a.co.name < b.co.name
         }
     }
@@ -210,7 +212,7 @@ struct CompanyTable: View {
     var body: some View {
         Grid(alignment: .leading, horizontalSpacing: Theme.Space.l, verticalSpacing: 0) {
             GridRow {
-                ForEach(["Company", "Status", "Revenue 12 mo", "Profit 12 mo", "Margin", "Cash", "Cash lasts", "Run by", "Staff", "Limited by"], id: \.self) { h in
+                ForEach(["Company", "Status", "Revenue 12 mo", "Profit 12 mo", "Margin", "Worth", "Cash lasts", "Run by", "Staff", "Limited by"], id: \.self) { h in
                     Text(h).textStyle(.label, tint: Theme.inkFaint).lineLimit(1)
                 }
             }
@@ -233,7 +235,7 @@ struct CompanyTable: View {
                     num(store.short(r.h.revenueTTM, in: r.co))
                     num(store.short(r.h.profitTTM, in: r.co), Theme.change(r.h.profitTTM) == Theme.inkSoft ? Theme.ink : Theme.change(r.h.profitTTM))
                     num(r.h.marginTTM.map { String(format: "%.0f%%", $0 * 100) } ?? "–")
-                    num(store.short(r.co.cash, in: r.co), r.co.cash < 0 ? Theme.loss : Theme.ink)
+                    num(store.short(CompanySale.estimatedValue(engine.state, companyID: r.co.id, data: engine.data), in: r.co))
                     num(RunwayText.of(r.h), r.h.runwayWeeks.map { $0 < 8 ? Theme.loss : Theme.warn } ?? Theme.inkSoft)
                     Text(RunBy.name(engine, r.co)).textStyle(.caption).lineLimit(1)
                     num("\(r.co.staff.count)")

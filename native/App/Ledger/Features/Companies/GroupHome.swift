@@ -149,7 +149,7 @@ struct GroupOverviewTab: View {
         let staff: Int = ov.companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
         let sign: String = profit > 0.5 ? "+" : (profit < -0.5 ? "\u{2212}" : "")
         return KeyFigures(items: [
-            KeyFigures.Item(label: "Cash", value: store.short(engine.state.cash), live: engine.state.cash),
+            KeyFigures.Item(label: "Your account", value: store.short(engine.state.accountBalance), live: engine.state.accountBalance),
             KeyFigures.Item(label: "Profit this month", value: sign + store.short(abs(profit)), tint: Theme.change(profit)),
             KeyFigures.Item(label: "Staff", value: "\(staff)"),
         ])

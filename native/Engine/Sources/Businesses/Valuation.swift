@@ -11,10 +11,19 @@ public struct NetWorth: Equatable, Sendable {
     public var debt: Double
     public var pendingTax: Double
     public var exchange: Double = 0
+    /// Your own money of the staged week that has not landed in the account yet (negative = payments still to leave).
+    public var arriving: Double = 0
 
-    public var totalAssets: Double { personal + crypto + funds + companies + luxury + exchange }
+    public var totalAssets: Double { personal + arriving + crypto + funds + companies + luxury + exchange }
     public var total: Double { totalAssets - debt - pendingTax }
     public var investments: Double { crypto + funds + exchange }
+}
+
+public extension GameState {
+    /// The one pooled account: every "Your account" or cash figure, for the player and for every company, reads this.
+    var accountBalance: Double { cash }
+    /// Money of the staged week still on its way into (or out of) the account; shown beside the balance, never inside it.
+    var accountArriving: Double { HeldMoney.playerRemaining(self) }
 }
 
 public enum Valuation {
@@ -44,6 +53,21 @@ public enum Valuation {
         let net = CompanyFigures.assets(co) - CompanyFigures.billsOwed(co)
         if bd.id == StartupModel.tradeID { return jsRound(max(0, StartupModel.value(co, state: s, net: net))) }
         return max(0, jsRound(net + goodwill(co, state: s, trades: trades)))
+    }
+
+    /// What the player's companies could be sold for before their loans, counted at the player's share.
+    public static func totalCompanyWorth(_ s: GameState, trades: any TradeCatalogProviding) -> Double {
+        s.companies.filter { $0.status.isLive }.reduce(0) { $0 + (valueBeforeLoans($1, state: s, trades: trades) + CompanyFigures.billsOwed($1)) * $1.ownership / 100 }
+    }
+
+    /// Everything owed: an overdrawn account, every loan and the bills companies have not paid.
+    public static func totalOwed(_ s: GameState) -> Double {
+        max(0, -s.accountBalance) + s.loans.reduce(0) { $0 + $1.balance } + s.companies.filter { $0.status.isLive }.reduce(0) { $0 + CompanyFigures.billsOwed($1) }
+    }
+
+    /// Bankruptcy needs debts larger than the companies are worth: while the companies cover what is owed, nobody forces a sale or closes them.
+    public static func canCoverDebts(_ s: GameState, trades: any TradeCatalogProviding) -> Bool {
+        totalCompanyWorth(s, trades: trades) > totalOwed(s)
     }
 
     public static func goodwill(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
@@ -85,7 +109,7 @@ public enum Valuation {
         let debt = s.loans.reduce(0) { $0 + $1.balance }
         // The start-up grant is given, not earned: trophies, milestones and rankings count without it.
         let given: Double = forGoals ? startGrant(s) : 0
-        return NetWorth(personal: s.cash + HeldMoney.playerRemaining(s) - given, crypto: crypto, funds: funds, companies: companies,
-                        luxury: lux, debt: debt, pendingTax: s.tax.pending, exchange: PublicExchange.holdingsValue(s))
+        return NetWorth(personal: s.accountBalance - given, crypto: crypto, funds: funds, companies: companies,
+                        luxury: lux, debt: debt, pendingTax: s.tax.pending, exchange: PublicExchange.holdingsValue(s), arriving: s.accountArriving)
     }
 }

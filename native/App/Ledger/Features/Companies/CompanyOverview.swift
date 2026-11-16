@@ -240,8 +240,9 @@ struct CompanyOverview: View {
     private func goMoney(_ part: CompanyMoneyPart) { Haptics.choose(); openMoney(part) }
 
     private func hero(_ co: Company, _ h: CompanyHealth) -> some View {
-        CompanyHero(label: "Cash", value: store.money(co.cash, in: co), tint: co.cash < 0 ? P.loss : nil,
-                    context: verdict(co, h), live: co.cash,
+        let worth: Double = CompanySale.estimatedValue(engine.state, companyID: co.id, data: engine.data)
+        return CompanyHero(label: "Worth", value: store.money(worth, in: co),
+                    context: verdict(co, h), live: worth,
                     liveFormat: { (v: Double) -> String in store.money(v, in: co) })
     }
 
@@ -269,9 +270,7 @@ struct CompanyOverview: View {
         case .bust: return "Bankrupt"
         default: break
         }
-        if co.cash < 0 { return "Out of cash: bills and wages are at risk" }
-        if h.runwayWeeks != nil { return "Losing money: the cash lasts \(RunwayText.of(h))" }
-        return h.label == "New" ? "Profit shows after the first full month" : "\(String(format: "%.0f", h.weeksOfCash)) weeks of costs in hand"
+        return "What you could sell it for"
     }
 
     private func allClear(_ h: CompanyHealth) -> some View {
