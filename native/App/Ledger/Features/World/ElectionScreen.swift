@@ -85,7 +85,7 @@ struct ElectionScreen: View {
         switch el.status {
         case .nomination: return "Nominations close in \(CivicWords.weeks(max(0, el.nominateUntil - r.week))), then voting opens for \(CivicWords.weeks(Politics.votingWeeks))."
         case .voting: return "Voting closes in \(CivicWords.weeks(max(0, el.votingUntil - r.week))). The count is shown only after that."
-        case .counted: return "The votes are counted. An administrator must confirm the result before the winner takes office."
+        case .counted: return "The votes are counted and the winner takes office."
         case .closed: return el.winner == nil ? noElectionLine : "The result is final."
         }
     }
@@ -152,7 +152,7 @@ struct ElectionScreen: View {
             if let w = winner {
                 Text(el.confirmed ? "Elected" : "Leads the count").font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(P.accent2)
                 Text(r.shown(w.name, account: w.account)).font(.system(size: 28, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-                Text(el.confirmed ? "Confirmed by an administrator. The term runs \(Government.termWeeks) weeks." : "Waiting for an administrator to confirm.")
+                Text(el.confirmed ? "The term runs \(Government.termWeeks) weeks." : "The votes are counted. The winner takes office now.")
                     .textStyle(.body)
             } else {
                 Text("No winner").font(.system(size: 24, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
@@ -202,7 +202,6 @@ struct ElectionScreen: View {
                             Text(CivicWords.promise(p, trades: tradeName)).textStyle(.caption, tint: P.inkSoft)
                         }
                     }
-                    if !c.promisesApproved { Text("Promises are waiting for an administrator.").textStyle(.caption, tint: P.caution) }
                 }
                 if let v = votes {
                     HStack(spacing: 8) {
@@ -251,7 +250,7 @@ struct ElectionScreen: View {
     private var rules: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("HOW IT WORKS").font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(P.inkFaint)
-            Text("Nominations run \(CivicWords.weeks(Politics.nominationWeeks)), voting \(CivicWords.weeks(Politics.votingWeeks)), and a term is \(CivicWords.weeks(Government.termWeeks)). A candidate may make up to \(Politics.maxPromises) promises, each checked against what the office can really do. An administrator confirms promises and the result.")
+            Text("Nominations run \(CivicWords.weeks(Politics.nominationWeeks)), voting \(CivicWords.weeks(Politics.votingWeeks)), and a term is \(CivicWords.weeks(Government.termWeeks)). A candidate may make up to \(Politics.maxPromises) promises, each checked against what the office can really do when it is made. The result takes effect as soon as the votes are counted.")
                 .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
         }
     }

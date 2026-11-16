@@ -25,7 +25,7 @@ extension GovError: LocalizedError {
         case .treasuryShort: return "The treasury does not hold enough."
         case .unrealistic(let why): return why
         case .needsConfirmation: return "Read the warning and confirm first."
-        case .alreadyPending: return "A change of that kind is already waiting for an administrator."
+        case .alreadyPending: return "A change of that kind is already in progress."
         case .cannotAfford(let why): return why
         }
     }

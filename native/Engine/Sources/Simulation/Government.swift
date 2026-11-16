@@ -214,6 +214,17 @@ public struct Government: Codable, Equatable, Sendable {
     public mutating func confirm(admin: String, pendingID: Int, week: Int) throws {
         try requireAdmin(admin)
         guard let i = pending.firstIndex(where: { $0.id == pendingID && $0.status == .open }) else { throw GovError.notFound }
+        try apply(at: i, by: admin, week: week)
+    }
+
+    public mutating func reject(admin: String, pendingID: Int, week: Int) throws {
+        try requireAdmin(admin)
+        guard let i = pending.firstIndex(where: { $0.id == pendingID && $0.status == .open }) else { throw GovError.notFound }
+        refuse(at: i, by: admin, week: week)
+    }
+
+    /// Puts an open item into effect after the rules for its kind were checked again; nothing changes if a check fails.
+    private mutating func apply(at i: Int, by actor: String, week: Int) throws {
         let p = pending[i]
         switch p.kind {
         case .policy:
@@ -238,22 +249,29 @@ public struct Government: Codable, Equatable, Sendable {
             try installWinner(p, week: week)
         }
         pending[i].status = .confirmed
-        pending[i].decidedBy = admin
+        pending[i].decidedBy = actor
         pending[i].decidedWeek = week
-        log(admin, "confirm", p.summary, week: week)
+        log(actor, "confirm", p.summary, week: week)
     }
 
-    public mutating func reject(admin: String, pendingID: Int, week: Int) throws {
-        try requireAdmin(admin)
-        guard let i = pending.firstIndex(where: { $0.id == pendingID && $0.status == .open }) else { throw GovError.notFound }
+    private mutating func refuse(at i: Int, by actor: String, week: Int) {
         let p = pending[i]
         if p.kind == .priceSupport, let k = supports.firstIndex(where: { $0.id == p.supportID }) { supports[k].status = .rejected }
         if p.kind == .electionResult { rejectResult(p, week: week) }
         if p.kind == .promises { stripPromises(p) }
         pending[i].status = .rejected
-        pending[i].decidedBy = admin
+        pending[i].decidedBy = actor
         pending[i].decidedWeek = week
-        log(admin, "reject", p.summary, week: week)
+        log(actor, "reject", p.summary, week: week)
+    }
+
+    /// The rules decide what no one has to confirm: promises, the election result, rate changes and price support are checked once more and then take effect,
+    /// or are refused if the check fails. Oldest first, so promises are settled before the count.
+    public mutating func settleByRules(week: Int) {
+        for id in pending.filter({ $0.status == .open }).map({ $0.id }).sorted() {
+            guard let i = pending.firstIndex(where: { $0.id == id && $0.status == .open }) else { continue }
+            do { try apply(at: i, by: "rules", week: week) } catch { refuse(at: i, by: "rules", week: week) }
+        }
     }
 
     public var openPending: [GovPending] { pending.filter { $0.status == .open } }

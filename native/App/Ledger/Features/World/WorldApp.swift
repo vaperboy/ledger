@@ -173,7 +173,7 @@ struct WorldOverview: View {
         switch el.status {
         case .nomination: return "Nominations are open."
         case .voting: return "Voting is open."
-        default: return "Counted. An administrator confirms."
+        default: return "Counted. The winner takes office."
         }
     }
 
