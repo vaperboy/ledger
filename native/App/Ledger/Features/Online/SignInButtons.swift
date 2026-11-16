@@ -54,6 +54,8 @@ struct SignInButtons: View {
                 return
             }
             let raw: String = nonce
+            // Apple's one-time code, kept until the server has exchanged it so the Apple authorisation can be revoked when the account is deleted.
+            AppleAuthCode.hold(credential.authorizationCode.flatMap { (d: Data) -> String? in String(data: d, encoding: .utf8) })
             Task { await online.connect(.apple(idToken: token, nonce: raw), engine: store.engine) }
         case .failure(let error):
             if (error as? ASAuthorizationError)?.code == .canceled { return }

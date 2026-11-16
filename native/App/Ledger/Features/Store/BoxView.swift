@@ -186,6 +186,8 @@ struct BoxResultCard: View {
     @State private var canSkip = false
     @State private var start = Date()
     @State private var faceUp = false
+    /// The pending turn-over of the current card, cancelled when the next opening starts so it cannot flip the new card early.
+    @State private var turning: Task<Void, Never>?
     @State private var showInfo = false
     @State private var desk = PieceDesk()
 
@@ -261,6 +263,7 @@ struct BoxResultCard: View {
     }
 
     private func play() async {
+        turning?.cancel()
         faceUp = false
         if reduceMotion {
             revealed = true
@@ -281,7 +284,8 @@ struct BoxResultCard: View {
         if revealed { return }
         Motion.animate(.spring(response: 0.55, dampingFraction: 0.66)) { revealed = true }
         onRevealed(opened.id)
-        Task { await turnOver(r) }
+        turning?.cancel()
+        turning = Task { await turnOver(r) }
     }
 
     /// The face-down card waits a moment, longer for rarer prizes, then turns over.

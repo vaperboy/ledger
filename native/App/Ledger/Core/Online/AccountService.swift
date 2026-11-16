@@ -104,3 +104,18 @@ enum AccountGameCodec {
         return d
     }
 }
+
+/// Apple's one-time authorization code from the latest Sign in with Apple, held in memory until it is sent to the server.
+final class AppleAuthCode: @unchecked Sendable {
+    private static let lock = NSLock()
+    private static var code: String?
+
+    static func hold(_ value: String?) { lock.lock(); code = value; lock.unlock() }
+
+    static func take() -> String? {
+        lock.lock(); defer { lock.unlock() }
+        let value: String? = code
+        code = nil
+        return value
+    }
+}

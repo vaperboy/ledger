@@ -5,6 +5,8 @@ import Simulation
 enum StoreWireText {
     static let alreadyClaimed = "This has already been claimed."
     static let noReward = "There is no reward for that."
+    /// The server refused a receipt that belongs to a different account; the purchase screen tells the player once.
+    static let wrongAccount = "This purchase belongs to another account. Sign in with that account to receive it."
 }
 
 /// What the server keeps for the account besides the wallet, boxes and cabinet the Store shows.
