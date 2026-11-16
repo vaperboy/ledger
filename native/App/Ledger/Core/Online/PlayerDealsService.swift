@@ -56,9 +56,14 @@ protocol PlayerDealsService: AnyObject {
     /// Lists a company for sale; `rate` is game money per unit of `currency`, and `today` is the game's day, which the listing's last day is measured from.
     func publish(company: PlayerDeals.CompanyListing, currency: String, rate: Double, today: Int)
     /// Sends an offer, in the listing's currency, for a company another player lists; throws when the server refuses it.
-    func sendOffer(listingID: String, price: Double) async throws
-    /// The seller's answer to an offer that came through the server; accepting makes the server book the sale.
-    func answer(offerID: String, accepted: Bool) async throws
+    /// `cash` is what the buyer holds, in the same currency as the price.
+    func sendOffer(listingID: String, price: Double, cash: Double) async throws
+    /// The seller's answer to an offer that came through the server; accepting makes the server book the sale. Returns the server's verdict: accepted, declined or buyer_short.
+    func answer(offerID: String, accepted: Bool) async throws -> String
+    /// Tells the server how much cash this player holds (game money and the rate to the server's currency), so offers are judged against it.
+    func reportCash(_ cash: Double, rate: Double)
+    /// Asks the server to undo a purchase the game could not book.
+    func reverse(offerID: String) async throws
 }
 
 extension PlayerDealsService {
@@ -71,8 +76,10 @@ extension PlayerDealsService {
     var offersAnsweredLater: Bool { false }
     var offeredListings: Set<String> { [] }
     func publish(company: PlayerDeals.CompanyListing, currency: String, rate: Double, today: Int) { publish(company: company) }
-    func sendOffer(listingID: String, price: Double) async throws {}
-    func answer(offerID: String, accepted: Bool) async throws {}
+    func sendOffer(listingID: String, price: Double, cash: Double) async throws {}
+    func answer(offerID: String, accepted: Bool) async throws -> String { "" }
+    func reportCash(_ cash: Double, rate: Double) {}
+    func reverse(offerID: String) async throws {}
 }
 
 @MainActor final class PlayerDealsStore: ObservableObject {
@@ -104,6 +111,7 @@ extension PlayerDealsService {
         let today: Int = PlayerDeals.today(e.state)
         let home: Currency = e.homeCurrency
         service.useSave(GameStore.saveID(e.state))
+        service.reportCash(e.liquidCash, rate: home.rate)
         service.refresh()
         for co in e.state.companies {
             if co.status.isLive, let l = e.franchiseListing(companyID: co.id, ownerID: me.id, ownerName: me.name, profileCode: me.code, linkKey: me.link) {
@@ -173,7 +181,8 @@ extension PlayerDealsService {
 
     /// Sends an offer for a company another player lists; the price is in game money and goes out in the listing's currency.
     func sendOffer(_ e: GameEngine, listing l: PlayerDeals.CompanyListing, price: Double) async throws {
-        try await service.sendOffer(listingID: l.id, price: price / max(0.0001, e.settlementRate(l.currencyCode)))
+        let rate: Double = max(0.0001, e.settlementRate(l.currencyCode))
+        try await service.sendOffer(listingID: l.id, price: price / rate, cash: e.liquidCash / rate)
     }
 
     func companyOffers(_ e: GameEngine) -> [PlayerDeals.CompanyListing] {

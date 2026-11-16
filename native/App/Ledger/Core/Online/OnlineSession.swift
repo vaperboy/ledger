@@ -484,6 +484,10 @@ final class OnlineSession {
         }
         guard let done = store.act({ (e: inout GameEngine) -> [String] in e.bookOnlineSettlements(items) }) else { return }
         try? await service.acknowledgeSettlements(done)
+        // A company the game could not hand over was not charged: the server undoes the deal, and is asked again next time if it cannot be reached.
+        for id in store.engine?.failedCompanyPurchases ?? [] {
+            if (try? await PlayerDealsStore.shared.service.reverse(offerID: id)) != nil { store.act { $0.clearFailedCompanyPurchase(id) } }
+        }
     }
 
     @discardableResult

@@ -61,7 +61,13 @@ struct CompanySaleSection: View {
     private func acceptOnline(_ o: CompanySale.Offer) {
         Task { @MainActor in
             do {
-                try await PlayerDealsStore.shared.service.answer(offerID: o.serverID, accepted: true)
+                let verdict: String = try await PlayerDealsStore.shared.service.answer(offerID: o.serverID, accepted: true)
+                if verdict == "buyer_short" {
+                    Haptics.warning()
+                    store.show("\(o.buyer) no longer has the cash for this, so the offer has failed. Nothing was sold.", tone: "warn")
+                    store.act { $0.update { s, _, _ in CompanySale.decline(&s, companyID: company.id, offerID: o.id) } }
+                    return
+                }
                 Haptics.success()
                 store.show("\(company.name) is sold to \(o.buyer). The money and the hand-over come through within a couple of minutes.", tone: "good")
             } catch {

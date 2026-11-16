@@ -34,7 +34,10 @@ create table if not exists public.company_offers (
   created_at timestamptz not null default now(),
   answered_at timestamptz,
   delivered_at timestamptz,
-  seen_at timestamptz
+  seen_at timestamptz,
+  buyer_cash numeric(18, 2) not null default 0,
+  cash_at timestamptz not null default now(),
+  reversed_at timestamptz
 );
 create unique index if not exists company_offer_open on public.company_offers (listing_id, buyer_id) where status = 'pending';
 create index if not exists company_offers_buyer on public.company_offers (buyer_id, status);
@@ -131,7 +134,8 @@ begin
 end $$;
 
 -- A buyer offers a price for a listed company. The price must sit in the same band around the reported value, so an offer cannot be a way to move money for nothing.
-create or replace function public.make_company_offer(p_listing uuid, p_price numeric) returns jsonb language plpgsql security definer set search_path = '' as $$
+drop function if exists public.make_company_offer(uuid, numeric);
+create or replace function public.make_company_offer(p_listing uuid, p_price numeric, p_cash numeric) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); l public.company_listings; made uuid;
 begin
   perform private.require_free(uid, 'trade');
@@ -146,10 +150,11 @@ begin
   if p_price is null or p_price <= 0 or p_price < l.value * private.rule_num('band.startup_low') - 0.005 or p_price > l.value * private.rule_num('band.startup_high') + 0.005 then
     raise exception 'outside_band' using errcode = 'P0001';
   end if;
+  if p_cash is null or p_cash < 0 or p_cash > 1000000000000 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
   if exists (select 1 from public.company_offers where listing_id = l.id and buyer_id = uid and status = 'pending') then raise exception 'already_offered' using errcode = 'P0001'; end if;
   if (select count(*) from public.company_offers where listing_id = l.id and status = 'pending') >= 6 then raise exception 'offers_full' using errcode = 'P0001'; end if;
   if (select count(*) from public.company_offers where buyer_id = uid and status = 'pending') >= 10 then raise exception 'too_many_offers' using errcode = 'P0001'; end if;
-  insert into public.company_offers (listing_id, buyer_id, price) values (l.id, uid, round(p_price, 2)) returning id into made;
+  insert into public.company_offers (listing_id, buyer_id, price, buyer_cash) values (l.id, uid, round(p_price, 2), round(p_cash, 2)) returning id into made;
   return jsonb_build_object('id', made);
 end $$;
 
@@ -175,6 +180,11 @@ begin
   end if;
   select country_code into bcc from public.profiles where id = o.buyer_id;
   tax := round(o.price * private.transfer_tax_rate(bcc), 2);
+  -- The buyer's game reports its cash; an offer the buyer can no longer pay fails here instead of leaving them overdrawn.
+  if o.buyer_cash < o.price + tax or o.cash_at < now() - interval '3 days' then
+    update public.company_offers set status = 'declined', answered_at = now(), delivered_at = coalesce(delivered_at, now()) where id = o.id;
+    return jsonb_build_object('status', 'buyer_short', 'repeated', false);
+  end if;
   buyer_name := private.display_name(o.buyer_id);
   seller_name := private.display_name(uid);
   update public.company_offers set status = 'accepted', answered_at = now(), delivered_at = coalesce(delivered_at, now()) where id = o.id;
@@ -183,9 +193,39 @@ begin
   perform private.settle(uid, o.price, l.currency, 'company_sale', o.id::text, 'Sold ' || l.company_name || ' to ' || buyer_name,
     jsonb_build_object('listingKey', l.company_key, 'price', o.price, 'buyer', buyer_name, 'name', l.company_name));
   perform private.settle(o.buyer_id, -(o.price + tax), l.currency, 'company_purchase', o.id::text, 'Bought ' || l.company_name || ' from ' || seller_name,
-    jsonb_build_object('price', o.price, 'transferTax', tax, 'seller', seller_name, 'name', l.company_name, 'snapshot', l.snapshot));
+    jsonb_build_object('offerID', o.id, 'price', o.price, 'transferTax', tax, 'seller', seller_name, 'name', l.company_name, 'snapshot', l.snapshot));
   perform private.treasury_post(bcc, tax, 'company_transfer_tax', l.id::text);
+  update public.company_offers set buyer_cash = greatest(0, buyer_cash - o.price - tax) where buyer_id = o.buyer_id and status = 'pending';
   return jsonb_build_object('status', 'accepted', 'price', o.price, 'repeated', false);
+end $$;
+
+-- The buyer's game says how much cash it holds now, so offers are judged against it when the seller answers.
+create or replace function public.report_company_cash(p_cash numeric) returns void language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player();
+begin
+  if p_cash is null or p_cash < 0 or p_cash > 1000000000000 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
+  update public.company_offers set buyer_cash = round(p_cash, 2), cash_at = now() where buyer_id = uid and status = 'pending';
+end $$;
+
+-- The buyer's game could not rebuild the company it was sold, so it did not book the purchase. The deal is undone once: the buyer is refunded, the
+-- seller's price is taken back, and both are told in the settlement label. Only a deal accepted in the last day, and only by its buyer.
+create or replace function public.reverse_company_purchase(p_offer uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); o public.company_offers; l public.company_listings; tax numeric; bcc text;
+begin
+  select * into o from public.company_offers where id = p_offer and buyer_id = uid for update;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if o.reversed_at is not null then return jsonb_build_object('status', 'reversed', 'repeated', true); end if;
+  select * into l from public.company_listings where id = o.listing_id for update;
+  if o.status <> 'accepted' or o.answered_at < now() - interval '1 day' then raise exception 'invalid_action' using errcode = 'P0001'; end if;
+  select country_code into bcc from public.profiles where id = uid;
+  tax := round(o.price * private.transfer_tax_rate(bcc), 2);
+  update public.company_offers set reversed_at = now() where id = o.id;
+  perform private.settle(uid, o.price + tax, l.currency, 'company_refund', o.id::text, 'Refund: ' || l.company_name || ' could not be handed over',
+    jsonb_build_object('offerID', o.id, 'name', l.company_name));
+  perform private.settle(l.owner_id, -o.price, l.currency, 'company_sale_reversed', o.id::text, 'Sale of ' || l.company_name || ' undone: the buyer could not take it over',
+    jsonb_build_object('offerID', o.id, 'name', l.company_name));
+  perform private.treasury_post(bcc, -tax, 'company_transfer_tax_refund', l.id::text);
+  return jsonb_build_object('status', 'reversed', 'repeated', false);
 end $$;
 
 -- Each device says which offers, answers and sold companies it has taken, so none is shown twice.
@@ -200,6 +240,8 @@ begin
 end $$;
 
 revoke execute on function public.publish_company_listing(text, text, text, text, text, numeric, numeric, int, jsonb), public.withdraw_company_listing(text),
-  public.company_market(), public.make_company_offer(uuid, numeric), public.answer_company_offer(uuid, boolean), public.ack_company_deals(uuid[], uuid[], text[]) from public, anon;
+  public.company_market(), public.make_company_offer(uuid, numeric, numeric), public.answer_company_offer(uuid, boolean), public.ack_company_deals(uuid[], uuid[], text[]),
+  public.report_company_cash(numeric), public.reverse_company_purchase(uuid) from public, anon;
 grant execute on function public.publish_company_listing(text, text, text, text, text, numeric, numeric, int, jsonb), public.withdraw_company_listing(text),
-  public.company_market(), public.make_company_offer(uuid, numeric), public.answer_company_offer(uuid, boolean), public.ack_company_deals(uuid[], uuid[], text[]) to authenticated;
+  public.company_market(), public.make_company_offer(uuid, numeric, numeric), public.answer_company_offer(uuid, boolean), public.ack_company_deals(uuid[], uuid[], text[]),
+  public.report_company_cash(numeric), public.reverse_company_purchase(uuid) to authenticated;

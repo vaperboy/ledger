@@ -32,6 +32,8 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     private var answers: [PendingAnswer] = []
     private var ackIncoming: Set<String> = []
     private var ackAnswers: Set<String> = []
+    private var reportedCash: Double = 0
+    private var cashAt: Date = .distantPast
     private var companyRows: [CompanyRow] = []
     private var sentCompanies: [String: SentCompany] = [:]
     private var heldCompanies: Set<String> = []
@@ -213,16 +215,40 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         }
     }
 
-    func sendOffer(listingID: String, price: Double) async throws {
+    func sendOffer(listingID: String, price: Double, cash: Double) async throws {
         guard live else { return }
-        _ = try await online.rpcData("make_company_offer", ["p_listing": listingID, "p_price": (price * 100).rounded() / 100])
+        _ = try await online.rpcData("make_company_offer", ["p_listing": listingID, "p_price": (price * 100).rounded() / 100, "p_cash": (max(0, cash) * 100).rounded() / 100])
         lock.withLock { _ = offered.insert(listingID) }
         onChange?()
     }
 
-    func answer(offerID: String, accepted: Bool) async throws {
-        guard live else { return }
-        _ = try await online.rpcData("answer_company_offer", ["p_offer": offerID, "p_accept": accepted])
+    private struct Verdict: Decodable { var status: String }
+
+    func answer(offerID: String, accepted: Bool) async throws -> String {
+        guard live else { return "" }
+        let data: Data = try await online.rpcData("answer_company_offer", ["p_offer": offerID, "p_accept": accepted])
+        return (try? await online.decode(Verdict.self, data))?.status ?? ""
+    }
+
+    // The cash is sent only while an offer is waiting, and again only when it has moved by a tenth or a few minutes have passed.
+    func reportCash(_ cash: Double, rate: Double) {
+        let amount: Double = (max(0, cash) / max(0.0001, rate) * 100).rounded() / 100
+        let go: Bool = lock.withLock { () -> Bool in
+            guard isLive, !offered.isEmpty else { return false }
+            if abs(amount - reportedCash) <= reportedCash * 0.1, Date().timeIntervalSince(cashAt) < 600 { return false }
+            reportedCash = amount
+            cashAt = Date()
+            return true
+        }
+        guard go else { return }
+        Task { [self] in
+            if (try? await online.rpcData("report_company_cash", ["p_cash": amount])) == nil { lock.withLock { cashAt = .distantPast } }
+        }
+    }
+
+    func reverse(offerID: String) async throws {
+        guard live else { throw OnlineError.offline }
+        _ = try await online.rpcData("reverse_company_purchase", ["p_offer": offerID])
     }
 
     func apply(franchise l: PlayerDeals.FranchiseListing, applicant a: PlayerDeals.PlayerApplicant) async throws {

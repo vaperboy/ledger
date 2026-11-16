@@ -30,7 +30,14 @@ enum PlayerCompanyDeals {
         let snap: JSONValue = item.meta["snapshot"]
         let l: PlayerDeals.CompanyListing = PlayerDeals.listing(fromSnapshot: snap, id: item.id, ownerID: "", ownerName: item.meta["seller"].string, profileCode: "", linkKey: "",
                                                                 isFriend: false, askPrice: price, expiresDay: 0, currencyCode: item.currency)
-        guard case .ok = PlayerDeals.bookPurchase(&s, listing: l, paid: price, data: data, context: fc) else { return false }
+        guard case .ok = PlayerDeals.bookPurchase(&s, listing: l, paid: price, data: data, context: fc) else {
+            // Nothing is charged here; the offer is kept so the server can be asked to undo the deal.
+            var online: JSONValue = s.rest["online"] ?? .null
+            online["failedBuys"] = .array(online["failedBuys"].array + [.string(item.meta["offerID"].string)])
+            s.rest["online"] = online
+            s.note("\(l.companyName) could not be handed over to you, so the purchase is being undone.", tone: "warn")
+            return true
+        }
         if tax > 0 { Payments.playerPays(&s, tax, label: "Transfer tax on \(l.companyName)") }
         return true
     }

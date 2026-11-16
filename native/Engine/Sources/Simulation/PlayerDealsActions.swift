@@ -94,6 +94,20 @@ public extension GameEngine {
         return ok
     }
 
+    /// Cash the player can spend, which the server compares with the price of a company offer.
+    var liquidCash: Double { Payments.liquid(state) }
+
+    /// Purchases the game could not book, by the server's offer id, waiting for the server to undo them.
+    var failedCompanyPurchases: [String] { (state.rest["online"] ?? .null)["failedBuys"].array.map { (v: JSONValue) -> String in v.string }.filter { !$0.isEmpty } }
+
+    mutating func clearFailedCompanyPurchase(_ offerID: String) {
+        update { s, _, _ in
+            var online: JSONValue = s.rest["online"] ?? .null
+            online["failedBuys"] = .array(online["failedBuys"].array.filter { $0.string != offerID })
+            s.rest["online"] = online
+        }
+    }
+
     /// What one unit of a currency is worth in game money, for prices the server holds in a currency.
     func settlementRate(_ currency: String) -> Double { OnlineSettlements.rate(currency, state, data) }
 
