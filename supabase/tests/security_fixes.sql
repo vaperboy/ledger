@@ -265,6 +265,12 @@ begin
     continue when f = 'invest_in_startup' and to_regprocedure('public.startup_market(text)') is not null;
     -- Bidding opens again with 0048, which brings its own limits.
     continue when f = 'place_bid' and to_regprocedure('public.list_auction(text, int, bigint, bigint, bigint, int, text)') is not null;
+    -- Listing on the exchange opens again with 0060, which matches orders on the server.
+    continue when f = 'list_on_exchange' and to_regprocedure('public.place_live_order(uuid,public.exchange_side,bigint,numeric,text,numeric)') is not null;
+    -- Elections and country policy open again with 0059, where rules settle them.
+    continue when f in ('cast_ballot', 'set_country_policy') and to_regprocedure('public.election_state(text)') is not null;
+    -- Groups open again with 0052, which checks leaders and limits.
+    continue when f = 'join_club' and to_regprocedure('public.search_groups(text)') is not null;
     if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = f
                 and has_function_privilege('authenticated', p.oid, 'execute')) then raise exception 'still open to players: %', f; end if;
   end loop;
