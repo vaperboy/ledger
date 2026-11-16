@@ -150,11 +150,14 @@ struct PlayerAvatar: View {
     var size: CGFloat = 44
     var seed: String = ""
     var look: String? = nil
+    /// False draws the bare head, for the backdrop tile that already frames it.
+    var framed: Bool = true
     @ObservedObject private var local = ProfileLocal.shared
+    @ObservedObject private var season = SeasonModel.shared
 
-    init(initials: String, colour: Int, icon: String?, isYou: Bool = false, size: CGFloat = 44, seed: String = "", look: String? = nil) {
+    init(initials: String, colour: Int, icon: String?, isYou: Bool = false, size: CGFloat = 44, seed: String = "", look: String? = nil, framed: Bool = true) {
         self.initials = initials; self.colour = colour; self.icon = icon; self.isYou = isYou; self.size = size
-        self.seed = seed.isEmpty ? initials : seed; self.look = look
+        self.seed = seed.isEmpty ? initials : seed; self.look = look; self.framed = framed
     }
 
     init(player: PlayerProfile, size: CGFloat = 44) {
@@ -172,9 +175,25 @@ struct PlayerAvatar: View {
         return AvatarLook.generated(for: seed)
     }
 
+    /// The chosen personal backdrop: your own worn one, or the one in another player's shared look.
+    private var backdrop: SeasonReward? {
+        guard framed, size >= 30 else { return nil }
+        if isYou { return season.pass.equipped[SeasonReward.Kind.backdrop.rawValue].flatMap { (id: String) -> SeasonReward? in LookKit.item(id) } }
+        return PlayerLookArt.backdrop(look)
+    }
+
     var body: some View {
         let count: Int = ProfileAvatar.colours.count
         let tone: Color = ProfileAvatar.colours[((colour % count) + count) % count]
-        AvatarHead(look: resolved, size: size, backdrop: tone.opacity(0.5))
+        if let r = backdrop {
+            ZStack(alignment: .bottom) {
+                BackdropFill(reward: r, scrim: 0.2)
+                AvatarHead(look: resolved, size: size * 0.78, backdrop: tone.opacity(0.5)).padding(.bottom, 2)
+            }
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+        } else {
+            AvatarHead(look: resolved, size: size, backdrop: tone.opacity(0.5))
+        }
     }
 }
