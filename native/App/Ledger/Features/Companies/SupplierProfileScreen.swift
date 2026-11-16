@@ -270,6 +270,8 @@ struct SupplierProfileScreen: View {
         .task { market.sync(store) }
         .appScreen(title: "Supplier", subtitle: co.name, tab: .company)
         .accessibilityIdentifier("supplier-profile")
+        // The page carries the selling company's banner, not the buyer's.
+        .screenBackdrop(LookKit.item(f.company?.backdropID ?? ""))
     }
 
     // The supplier's company card, then what it supplies to this company.
