@@ -119,6 +119,9 @@ final class AdCoordinator {
 
     var freeMoneyLeft: Int { AdPolicy.freeMoneyLeft(now: TrustedClock.now(), ledger) }
 
+    /// The free pack tile is shown only when an ad network can serve it (ad-free players claim without one).
+    var showsFreePack: Bool { available || entitlements.effective.isAdFree(now: Date()) }
+
     var canOfferFreeMoney: Bool {
         let adFree: Bool = entitlements.effective.isAdFree(now: Date())
         return !isShowing && (adFree || available) && AdPolicy.canOfferFreeMoney(entitlements: entitlements.effective, now: TrustedClock.now(), ledger)

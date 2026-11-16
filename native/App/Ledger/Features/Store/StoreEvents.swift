@@ -13,7 +13,7 @@ struct EventBoxesSection: View {
             StoreBand(title: title, tint: StoreColors.pink, trailing: session.eventsEnd, info: { showInfo = true })
             HStack(alignment: .top, spacing: Theme.Space.s) {
                 ForEach(boxes) { (b: EventBox) in
-                    NavigationLink { BoxView(kind: b.kind, paidBoxesAllowed: true) } label: { EventBoxTile(box: b) }
+                    NavigationLink { BoxView(kind: b.kind, paidBoxesAllowed: StoreGate.paidBoxesAllowed) } label: { EventBoxTile(box: b) }
                         .buttonStyle(PressableStyle())
                         .accessibilityIdentifier("store-event-" + b.kind.rawValue)
                 }

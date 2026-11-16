@@ -6,7 +6,7 @@ final class MockNewsFeedService: NewsFeedService {
     private static let slotsShown = 24
 
     private func directory() -> [PlayerProfile] {
-        OnlineDirectoryCache.players.isEmpty ? SampleRoster.players() : OnlineDirectoryCache.players
+        OnlineDirectoryCache.players.isEmpty && !OnlineDirectoryCache.live ? SampleRoster.players() : OnlineDirectoryCache.players
     }
 
     func isFriend(_ playerID: String) -> Bool { directory().first { $0.id == playerID }?.relation == .friend }

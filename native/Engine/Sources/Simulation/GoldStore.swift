@@ -54,7 +54,7 @@ public enum GoldStore {
 }
 
 public enum StoreAccess {
-    public static let paidBoxRestrictedCountries: Set<String> = []
+    public static let paidBoxRestrictedCountries: Set<String> = ["BE", "NL"]
 
     public enum Access: Equatable, Sendable {
         case hidden
