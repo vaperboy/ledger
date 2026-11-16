@@ -31,6 +31,8 @@ struct SupplierCompany: Equatable {
     var isOwn: Bool = false
     // The banner the owner chose for the company; empty shows no banner.
     var backdropID: String = ""
+    // Set for your own companies, so each shows once however many ways it can charge.
+    var companyID: Int? = nil
 
     var ownerRef: SupplierOwnerRef { SupplierOwnerRef(code: ownerCode, name: owner, company: name, trade: trade, city: city) }
 
@@ -40,16 +42,24 @@ struct SupplierCompany: Equatable {
 
     static func from(_ o: SupplyOfferRow, engine e: GameEngine?) -> SupplierCompany {
         SupplierCompany(name: o.name, trade: tradeName(e, o.tradeID), city: o.city, logoID: o.logoID, owner: o.isOwn ? "" : o.owner, ownerCode: o.ownerCode,
-                        size: o.size, staff: o.staff, weeksTrading: o.weeksTrading, reliability: o.trust, priceLevel: o.priceLevel, isOwn: o.isOwn)
+                        size: o.size, staff: o.staff, weeksTrading: o.weeksTrading, reliability: o.trust, priceLevel: o.priceLevel, isOwn: o.isOwn,
+                        backdropID: o.backdropID, companyID: o.companyID)
     }
 
+    // The logo and banner come from the selling company: your own company's current look, or what the listing carries. Never the viewer's.
     static func from(_ l: SupplyListing, engine e: GameEngine?) -> SupplierCompany {
         let cap: Int = SupplyGuards.effectiveCapacity(l)
+        var logo: String = l.logoID
+        var backdrop: String = l.backdropID
+        if let id = l.companyID, let e {
+            logo = e.companyLogoID(companyID: id)
+            backdrop = e.companyBackdrop(companyID: id)
+        }
         return SupplierCompany(name: l.companyName.isEmpty ? l.ownerName : l.companyName, trade: l.tradeName.isEmpty ? tradeName(e, l.tradeID) : l.tradeName,
-                               city: SupplyMarketWords.place(l), logoID: l.logoID, owner: l.ownerName, ownerCode: l.profileCode,
+                               city: SupplyMarketWords.place(l), logoID: logo, owner: l.ownerName, ownerCode: l.profileCode,
                                size: cap < 80 ? "Small" : cap < 240 ? "Mid-sized" : "Large", weeksTrading: l.record.weeksTrading,
                                reliability: l.record.ordersTotal == 0 ? nil : l.record.deliveredShare, priceLevel: SupplyMarketWords.price(l.priceTier),
-                               backdropID: l.companyID.map { (id: Int) -> String in e?.companyBackdrop(companyID: id) ?? "" } ?? l.backdropID)
+                               isOwn: l.companyID != nil, backdropID: backdrop, companyID: l.companyID)
     }
 
     static func from(_ s: ItemModels.SupplyLine, engine e: GameEngine?) -> SupplierCompany {
@@ -177,6 +187,27 @@ struct SupplierCompanyCard: View {
     }
 
     static func age(_ weeks: Int) -> String { weeks < 104 ? "\(weeks) weeks" : "\(weeks / 52) years" }
+}
+
+// A supplier company's own logo over its own banner; a neutral tile when it has no banner.
+struct SupplierTile: View {
+    @Environment(\.outsidePalette) private var P
+    var company: SupplierCompany
+    var size: CGFloat = 44
+
+    var body: some View {
+        ZStack {
+            if let r = LookKit.item(company.backdropID) {
+                BackdropStill(reward: r, scrim: 0.25)
+            } else {
+                P.inset
+            }
+            SupplierLogo(logoID: company.logoID, name: company.name, size: size * 0.7)
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+        .accessibilityHidden(true)
+    }
 }
 
 struct SupplierLogo: View {

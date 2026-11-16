@@ -36,6 +36,21 @@ public struct SupplyOfferRow: Identifiable, Equatable, Sendable {
     public var free: Int?
     public var fit: SupplyFit = .fine
     public var isOwn: Bool = false
+    // The own company behind an own-company row, and the banner and logo its owner picked.
+    public var companyID: Int? = nil
+    public var backdropID: String = ""
+
+    // True for your own companies and other players' contracts; false for the computer-run default suppliers.
+    public var isPlayer: Bool {
+        switch change {
+        case .catalogue(_, let offer): return offer.hasPrefix("P:")
+        case .input(_, let c):
+            switch c {
+            case .ownCompany, .businessCustomer: return true
+            default: return false
+            }
+        }
+    }
 }
 
 public struct SupplyRow: Identifiable, Equatable, Sendable {
@@ -188,6 +203,9 @@ public extension GameEngine {
             row.isOwn = o.kind == .ownCompany
             row.priceLevel = supplyPriceLevel(o.priceFactor ?? 1)
             if case .ownCompany(let sid, _) = o.change, let sp = state.company(sid) {
+                row.companyID = sid
+                row.logoID = companyLogoID(companyID: sid)
+                row.backdropID = companyBackdrop(companyID: sid)
                 row.tradeID = sp.type
                 row.city = data.countries.resolve(sp.countryCode, orHome: state.homeCountryCode).city(sp.cityID)?.name ?? ""
                 row.staff = sp.staff.count

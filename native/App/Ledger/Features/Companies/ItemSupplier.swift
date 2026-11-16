@@ -53,6 +53,10 @@ private struct SupplierChoice: Identifiable {
     var blocked: String?
     var action: SupplierAction
     var fit: SupplyFit = .fine
+    var quality: String = ""
+    // How an own company charges (full price, cost plus, at cost); the choices of one company share a single row.
+    var modeName: String = ""
+    var modes: [SupplierChoice] = []
     var name: String { company.name }
 }
 
@@ -86,6 +90,7 @@ struct SupplierPopup: View {
     @State private var message: String?
     @State private var confirming: SupplierChoice?
     @State private var opened: String?
+    @State private var modePick: String?
     @State private var ending: Bool = false
     @State private var query: String = ""
 
@@ -117,12 +122,8 @@ struct SupplierPopup: View {
         let cur: Currency = e.currency(for: co)
         let currentID: String? = p.record?.supplierID
         let need: Int = e.itemMonthlyNeed(companyID: companyID, itemID: id)
-        let choices: [SupplierChoice] = p.offers.map { (o: ItemModels.SupplyLine) -> SupplierChoice in
-            let mine: Bool = o.vendorID == currentID
-            return SupplierChoice(id: o.vendorID, company: SupplierCompany.from(o, engine: e), price: itemAmount(o.buyPrice, cur) + " a unit", trust: o.reliability,
-                                  delivery: o.leadDays > 0 ? "\(o.leadDays) days" : "", cost: o.buyPrice, current: mine,
-                                  blocked: !mine && o.fit == .cannot ? "Cannot supply what it needs" : nil, action: .vendor(o.vendorID), fit: o.fit)
-        }
+        // Item vendors are computer-run; only players' companies are offered, so this list stays empty until a player sells it.
+        let choices: [SupplierChoice] = []
         let weeks: Int = e.itemRepickWeeksLeft(companyID: companyID, itemID: id)
         let fee: Double? = currentID == nil ? nil : e.itemCancelFee(companyID: companyID, itemID: id)
         return SupplierSheet(title: "Who supplies \(p.item.name.tidyText)?", subtitle: "It needs about \(need) units a month. Pick who you buy them from.", currency: cur,
@@ -134,17 +135,25 @@ struct SupplierPopup: View {
         guard let row = e.supplyLines(companyID: companyID).flatMap({ $0.rows }).first(where: { $0.id == id }) else { return nil }
         let cur: Currency = e.currency(for: co)
         let contract: SupplyContract? = market.service.contract(buyerCompanyID: companyID, lineID: id)
-        var choices: [SupplierChoice] = row.offers.map { (o: SupplyOfferRow) -> SupplierChoice in
+        // Only players' companies are offered: your own (once each) and other players'. The computer-run defaults never show.
+        let own: [SupplierChoice] = Self.oneRowPerCompany(row.offers.filter { (o: SupplyOfferRow) -> Bool in o.isOwn }.map { (o: SupplyOfferRow) -> SupplierChoice in
             var cost: Double = 1
             if let w = o.weekly, let base = row.weekly, base > 0 { cost = w / base }
             var blocked: String? = o.blocked
             if blocked == nil && !o.isCurrent && o.fit == .cannot { blocked = "Cannot supply what you need" }
             return SupplierChoice(id: "o:" + o.id, company: SupplierCompany.from(o, engine: e), price: o.weekly.map { cur.tidyShort($0) + " a week" } ?? "Paid per job",
                                   trust: o.trust, delivery: Self.leadText(o.lead), cost: cost, current: o.isCurrent && contract == nil, blocked: blocked,
-                                  action: .offer(o), fit: o.fit)
-        }
+                                  action: .offer(o), fit: o.fit, quality: o.quality, modeName: Self.modeWord(o.detail))
+        })
+        var choices: [SupplierChoice] = own
         if row.governed == nil && !SupplyMarketCatalogue.tradesSupplying(line: id).isEmpty {
             choices.append(contentsOf: listingChoices(e, row, cur, contract))
+        }
+        // A running player contract whose listing is gone still shows as the current supplier.
+        if contract != nil, !choices.contains(where: { (c: SupplierChoice) -> Bool in c.current }),
+           let o = row.offers.first(where: { (x: SupplyOfferRow) -> Bool in x.isCurrent && x.isPlayer && !x.isOwn }) {
+            choices.append(SupplierChoice(id: "o:" + o.id, company: SupplierCompany.from(o, engine: e), price: o.weekly.map { cur.tidyShort($0) + " a week" } ?? "Paid per job",
+                                          trust: o.trust, delivery: Self.leadText(o.lead), cost: 1, current: true, blocked: nil, action: .offer(o), fit: o.fit, quality: o.quality))
         }
         return SupplierSheet(title: "Who supplies \(row.title.lowercased())?", subtitle: "You need about \(row.need) units a week. Pick who you buy them from.", currency: cur,
                              choices: choices, governed: row.governed, weekly: row.weekly ?? 0, lineID: id, lineTitle: row.title, goodsTier: row.input == "goods",
@@ -172,8 +181,33 @@ struct SupplierPopup: View {
             if blocked == nil && !mine && fit == .cannot { blocked = "Cannot supply what you need" }
             return SupplierChoice(id: "l:" + l.id, company: SupplierCompany.from(l, engine: e), price: price, trust: l.record.ordersTotal == 0 ? nil : l.record.deliveredShare,
                                   delivery: delivery.joined(separator: " \u{00B7} "), cost: l.priceFactor * (r?.landedFactor ?? 1), current: mine, blocked: blocked,
-                                  action: .listing(l), fit: fit)
+                                  action: .listing(l), fit: fit, quality: SupplyMarketWords.quality(l.qualityTier))
         }
+    }
+
+    // Your own company can charge three ways; it shows once, as the way in use or else the cheapest, with the others as choices on the confirm page.
+    private static func oneRowPerCompany(_ list: [SupplierChoice]) -> [SupplierChoice] {
+        var order: [Int] = []
+        var byCompany: [Int: [SupplierChoice]] = [:]
+        var loose: [SupplierChoice] = []
+        for c in list {
+            guard let id = c.company.companyID else { loose.append(c); continue }
+            if byCompany[id] == nil { order.append(id) }
+            byCompany[id, default: []].append(c)
+        }
+        let merged: [SupplierChoice] = order.compactMap { (id: Int) -> SupplierChoice? in
+            guard let all = byCompany[id] else { return nil }
+            let open: [SupplierChoice] = all.filter { (c: SupplierChoice) -> Bool in c.blocked == nil }
+            guard var pick = all.first(where: { (c: SupplierChoice) -> Bool in c.current }) ?? open.min(by: { (a: SupplierChoice, b: SupplierChoice) -> Bool in a.cost < b.cost }) ?? all.first else { return nil }
+            pick.modes = open.count > 1 ? open : []
+            return pick
+        }
+        return merged + loose
+    }
+
+    // "Yours · Full price" reads as "Full price".
+    private static func modeWord(_ detail: String) -> String {
+        detail.components(separatedBy: " \u{00B7} ").dropFirst().joined(separator: " \u{00B7} ")
     }
 
     private static func short(_ text: String) -> String {
@@ -206,6 +240,9 @@ struct SupplierPopup: View {
         let suggested: SupplierChoice? = now == nil ? (fine ?? usable.first) : nil
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
             Text(sheet.subtitle).popupText(.subtitle)
+            if sheet.choices.count > 1 {
+                AcctSearchField(text: $query, prompt: "Search name, company or product", identifier: "supply-search")
+            }
             if let g = sheet.governed { Text(g.tidyText).popupText(.risk) }
             if sheet.goodsTier { goodsTier(co) }
             if sheet.cooldown > 0 {
@@ -223,21 +260,14 @@ struct SupplierPopup: View {
             } else {
                 Text("No supplier chosen yet.").popupText(.risk)
             }
-            if all.count > 1 {
-                AcctSearchField(text: $query, prompt: "Search name, company or product", identifier: "supply-search")
-            }
             if others.isEmpty && !all.isEmpty { Text("No supplier matches that search.").popupText(.caption) }
-            if !usable.isEmpty {
-                heading("Other suppliers")
-                if usable.count > 1 {
-                    SegmentedPill(items: SupplierRank.allCases, title: { (r: SupplierRank) -> String in r.title }, selection: $rank,
-                                  identifier: { (r: SupplierRank) -> String in "supply-rank-\(r.rawValue)" })
-                }
-                ForEach(Array(usable.enumerated()), id: \.element.id) { (n: Int, c: SupplierChoice) in
-                    if n > 0 { Hairline() }
-                    row(c, sheet, locked: sheet.governed != nil || sheet.cooldown > 0)
-                }
+            if all.isEmpty && now == nil { Text("No player sells this yet.").popupText(.subtitle) }
+            if usable.count > 1 {
+                SegmentedPill(items: SupplierRank.allCases, title: { (r: SupplierRank) -> String in r.title }, selection: $rank,
+                              identifier: { (r: SupplierRank) -> String in "supply-rank-\(r.rawValue)" })
             }
+            section("Your companies", usable.filter { (c: SupplierChoice) -> Bool in c.company.isOwn }, sheet)
+            section("Other players", usable.filter { (c: SupplierChoice) -> Bool in !c.company.isOwn }, sheet)
             if !unavailable.isEmpty {
                 heading("Not available")
                 ForEach(Array(unavailable.enumerated()), id: \.element.id) { (n: Int, c: SupplierChoice) in
@@ -260,6 +290,17 @@ struct SupplierPopup: View {
         if words.isEmpty { return true }
         let text: String = [c.company.name, c.company.owner, c.company.trade, c.company.city, sheet.lineTitle].joined(separator: " ").lowercased()
         return words.allSatisfy { (w: String) -> Bool in text.contains(w) }
+    }
+
+    // One titled group of supplier rows; nothing when the group is empty.
+    @ViewBuilder private func section(_ title: String, _ list: [SupplierChoice], _ sheet: SupplierSheet) -> some View {
+        if !list.isEmpty {
+            heading(title)
+            ForEach(Array(list.enumerated()), id: \.element.id) { (n: Int, c: SupplierChoice) in
+                if n > 0 { Hairline() }
+                row(c, sheet, locked: sheet.governed != nil || sheet.cooldown > 0)
+            }
+        }
     }
 
     private func heading(_ text: String) -> some View {
@@ -293,13 +334,13 @@ struct SupplierPopup: View {
                 opened = open ? nil : c.id
             } label: {
                 HStack(alignment: .center, spacing: Theme.Space.s) {
-                    SupplierLogo(logoID: c.company.logoID, name: c.name, size: 36)
+                    SupplierTile(company: c.company, size: 44)
                     VStack(alignment: .leading, spacing: 1) {
                         HStack(spacing: Theme.Space.xs) {
                             Text(c.name.tidyText).popupText(.rowValue).lineLimit(1)
                             if c.company.isOwn { YoursMark() }
                         }
-                        Text(([c.price, c.delivery].filter { (s: String) -> Bool in !s.isEmpty }).joined(separator: " \u{00B7} ")).popupText(.caption).lineLimit(1)
+                        Text(([c.price, c.quality, c.delivery].filter { (s: String) -> Bool in !s.isEmpty }).joined(separator: " \u{00B7} ")).popupText(.caption).lineLimit(2)
                     }
                     Spacer(minLength: Theme.Space.xs)
                     FitMark(fit: c.fit)
@@ -349,9 +390,15 @@ struct SupplierPopup: View {
     }
 
     // One check before switching: the price, and whether they can cover the need.
-    private func confirmView(_ c: SupplierChoice, _ sheet: SupplierSheet) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+    private func confirmView(_ base: SupplierChoice, _ sheet: SupplierSheet) -> some View {
+        let c: SupplierChoice = base.modes.first(where: { (m: SupplierChoice) -> Bool in m.id == modePick }) ?? base
+        return VStack(alignment: .leading, spacing: Theme.Space.m) {
             SupplierCompanyCard(company: c.company, onOpenOwner: ownerAction(c))
+            if base.modes.count > 1 {
+                Text("How it charges").popupText(.rowLabel)
+                SegmentedPill(items: base.modes.map { (m: SupplierChoice) -> String in m.id }, title: { (id: String) -> String in base.modes.first(where: { (m: SupplierChoice) -> Bool in m.id == id })?.modeName ?? "" },
+                              selection: Binding<String>(get: { c.id }, set: { (id: String) in modePick = id }))
+            }
             HStack {
                 Text("Price").popupText(.rowLabel)
                 Spacer(minLength: Theme.Space.s)
