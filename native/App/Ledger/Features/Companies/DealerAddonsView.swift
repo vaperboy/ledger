@@ -190,9 +190,9 @@ struct DealerAddonsView: View {
         VStack(alignment: .leading, spacing: 8) {
             CardLine()
             stepper(label, percent(value), minus: { commission(a, value - step) }, plus: { commission(a, value + step) })
-            Text(a == .loan ? "The bank takes it from the customer's rate: a higher commission means a dearer loan and fewer customers choosing it. The bank's schedule allows 1 to 3 percent."
-                             : "The insurer's budget for selling is fixed: what you take is what the customer does not save. The insurer's schedule allows 10 to 20 percent.")
-                .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+            InfoLine(a == .loan ? "Your commission comes out of the customer's rate." : "Your commission is what the customer does not save.", title: "Commission",
+                     full: a == .loan ? "A higher commission means a dearer loan and fewer customers choosing it. The bank's schedule allows 1 to 3 percent."
+                                      : "The insurer's budget for selling is fixed: what you take is what the customer does not save. The insurer's schedule allows 10 to 20 percent.")
         }
     }
 

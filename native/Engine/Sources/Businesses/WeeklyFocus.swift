@@ -156,7 +156,7 @@ public enum WeeklyFocus {
         s.rest["wfoc"] = f
         let line: String
         if let c = r.revenueChange, let g = r.grossChange {
-            line = "Takings were \(Engagement.percentText(c)) and gross profit \(Engagement.percentText(g)) against a usual week. Other things move a week too, so read it as a hint, not a verdict."
+            line = "Takings were \(Engagement.percentText(c)) and gross profit \(Engagement.percentText(g)) against a usual week. Read it as a hint, not a verdict."
         } else {
             line = "It is too early to compare with a usual week. The numbers will be there next time."
         }

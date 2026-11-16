@@ -77,8 +77,8 @@ private struct JobList: View {
 
     private var terms: String {
         board.isEvent
-            ? "Clients pay 30% when they book and the rest after the event. Preparation goes to the nearest date first; a booking is turned away when the team cannot prepare it in time."
-            : "Short jobs are paid when finished. Big or long jobs pay 30% at the start, 40% halfway and the rest at the end. Business clients then pay their invoices after a few weeks. New requests are turned away when you are booked more than three weeks ahead."
+            ? "Clients pay 30% when they book, the rest after the event. A booking is turned away if the team cannot prepare in time."
+            : "Short jobs pay when done; big ones 30% at the start, 40% halfway, the rest at the end. Business clients pay weeks later. Requests stop at three weeks booked."
     }
 
     private func jobRow(_ j: ProjectBoard.JobRow) -> some View {
@@ -245,8 +245,8 @@ private struct DevelopmentList: View {
             }) {
                 if showStart { Card(padding: Theme.Space.l, radius: Theme.Radius.card) { startSheet } }
                 if active.isEmpty && !showStart {
-                    Text("No project yet. Buy land and wait for zoning (about six months, and it can be refused), build (about 16 months), then sell the units. The first income arrives roughly two years after you start, so keep cash for the wait.")
-                        .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                    InfoLine("No project yet. Buy land, wait for zoning, build, then sell.", title: "How a project runs",
+                             full: "Zoning takes about six months and can be refused. Building takes about 16 months. The first income arrives roughly two years after you start, so keep cash for the wait.")
                 }
                 VStack(spacing: Theme.Space.m) {
                     ForEach(active, id: \.id) { (p: ProjectBoard.DevelopmentRow) in projectRow(p) }

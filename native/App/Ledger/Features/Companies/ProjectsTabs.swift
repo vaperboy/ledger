@@ -273,8 +273,8 @@ struct ProjectsBidsTab: View {
             Toggle(isOn: $higherQuality) {
                 Text("Commit to higher quality (costs about 3% more to deliver)").textStyle(.caption, tint: Theme.ink)
             }.tint(Theme.accent).frame(minHeight: 44)
-            Text("Lower prices win more often on price-heavy tenders, but you deliver at that price. Bids close in \(max(0, t.weeksToBid).weeksText); the buyer decides on \(GameCalendar.dateString(week: t.awardWeek)). Writing the bid costs \(store.money(t.bidCost, in: x.co)) even if you lose.")
-                .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+            InfoLine("Lower prices win more often, but you deliver at that price.", title: "Bidding",
+                     full: "Bids close in \(max(0, t.weeksToBid).weeksText); the buyer decides on \(GameCalendar.dateString(week: t.awardWeek)). Writing the bid costs \(store.money(t.bidCost, in: x.co)) even if you lose.")
             Button("Send the bid") { Haptics.tap(); askBid(x) }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
         }
         .padding(.top, Theme.Space.xxs)

@@ -71,7 +71,7 @@ public enum StartupModel {
             if phase == "build" && prog >= 0.5 { phase = "beta"; s.note("\(name) is ready to test. You can switch it on in your own companies.", tone: "good", companyID: co.id) }
             if prog >= 1 {
                 phase = "ready"
-                s.addMessage(kind: "info", from: name, title: "\(name): the product is finished", body: "Development is done. Decide the launch: the price, how much to spend on marketing, and who looks after customers. Until you launch, nothing is sold and the team's wages keep running.",
+                s.addMessage(kind: "info", from: name, title: "\(name): the product is finished", body: "Development is done. Set the price, marketing and support, then launch. Until then nothing sells and wages keep running.",
                              companyID: co.id, tone: "good")
             }
         } else if phase == "ready", s.week % 8 == 0 {

@@ -25,8 +25,9 @@ struct CompanyLabourCard: View {
                     .padding(.vertical, Theme.Space.s)
                     .accessibilityElement(children: .combine)
                 }
-                Text("Offers below the minimum are raised to it. Hours over the standard week cost the overtime premium and tire people. Letting someone go pays notice and severance by years of service.")
-                    .textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true).padding(.top, Theme.Space.s)
+                InfoLine("Minimum pay, overtime and severance rules apply.", title: "Pay rules",
+                         full: "Offers below the minimum are raised to it. Hours over the standard week cost the overtime premium and tire people. Letting someone go pays notice and severance by years of service.", tint: P.inkFaint)
+                    .padding(.top, Theme.Space.s)
             }
         }
     }

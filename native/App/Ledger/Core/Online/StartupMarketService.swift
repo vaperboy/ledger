@@ -158,7 +158,7 @@ final class StartupMarketStore: ObservableObject {
                 } ?? 0
                 changed = true
                 store.tell(CrowdStartupRules.milestoneNames[stage],
-                           released > 0 ? "\(cur.tidyShort(released)) of investors' money is released from escrow to \(st.name). Their shares are now on its cap table, so your share is smaller." : "No investor money was waiting for this stage.", tone: "good")
+                           released > 0 ? "\(cur.tidyShort(released)) of investors' money moves from escrow to \(st.name). Their shares join the cap table, so your share shrinks." : "No investor money was waiting for this stage.", tone: "good")
             }
             st.assets = p.assets
             if today % 7 == 0 || st.weeklyProfit.isEmpty { st.weeklyProfit.append(p.weeklyProfit) } else { st.weeklyProfit[st.weeklyProfit.count - 1] = p.weeklyProfit }

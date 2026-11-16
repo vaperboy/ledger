@@ -248,7 +248,7 @@ struct ItemPriceSheet: View {
         let costWords: String = parts.isEmpty ? "" : " (" + parts.joined(separator: ", ") + ")"
         let setter: String = pg.item.priceSetter.isOwner ? "You set this price." : "\(pg.item.priceSetter.label) sets this price."
         let each: Double = pg.live.cost - pg.live.price
-        return "Each sale costs \(itemAmount(pg.live.cost, cur))\(costWords) but brings in \(itemAmount(pg.live.price, cur)), so you lose \(itemAmount(each, cur)) every time. Costs move with supplier prices and the market, so a price that paid before can stop paying. \(setter) Raise the price above the cost, or stop selling it."
+        return "Each sale costs \(itemAmount(pg.live.cost, cur))\(costWords) but brings in \(itemAmount(pg.live.price, cur)): you lose \(itemAmount(each, cur)) each time. \(setter) Raise the price above the cost, or stop selling it."
     }
 
     /// Takes the item off sale for good; the company keeps selling its other items.

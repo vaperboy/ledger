@@ -59,8 +59,9 @@ struct AuctionsApp: View {
             } else {
                 MyAuctionsList(opened: $opened, listing: $listing)
             }
-            Text("Cash only, from and to your personal account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
-                .textStyle(.caption).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.Space.m)
+            InfoLine("Cash only. A sale carries a \(AuctionRules.feePercent)% seller fee.", title: "Auction rules",
+                     full: "Cash only, from and to your personal account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
+                .padding(.horizontal, Theme.Space.m)
         }
     }
 

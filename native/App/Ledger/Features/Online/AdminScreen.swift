@@ -264,8 +264,8 @@ struct AdminScreen: View {
     private var queueTab: some View {
         let items: [PendingConfirmation] = snap?.confirmations ?? []
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("Changes a president proposed and election results wait here. Nothing takes effect until you confirm it, and you cannot decide a change you proposed yourself.")
-                .textStyle(.caption, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
+            InfoLine("Proposed changes wait here until you confirm them.", title: "Pending changes",
+                     full: "Changes a president proposed and election results wait here. Nothing takes effect until you confirm it, and you cannot decide a change you proposed yourself.", tint: P.inkSoft)
             if items.isEmpty {
                 panel {
                     HStack(spacing: Theme.Space.m) {

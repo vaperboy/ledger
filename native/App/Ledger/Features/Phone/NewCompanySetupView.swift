@@ -164,8 +164,8 @@ struct NewCompanyDetailedSetupView: View {
                 Text("This trade needs no fixed premises, so there is no rent to pay.").textStyle(.body, tint: Theme.inkSoft)
             case .home:
                 SegmentedPill(items: [Way.home], title: { $0.rawValue }, selection: .constant(Way.home))
-                Text("It starts at home: no rent, no deposit. Once the team reaches four people morale and quality slip every week until you move into a workshop or office. You can do that later under Operations.")
-                    .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                InfoLine("Starts at home: no rent. From four people, quality slips.", title: "Working from home",
+         full: "It starts at home: no rent, no deposit. At four people morale and quality slip every week until you move into a workshop or office. You can move later under Operations.")
             case .place:
                 placePicker(plan)
             }
@@ -191,11 +191,11 @@ struct NewCompanyDetailedSetupView: View {
         }
         if let o = option {
             if way == .buy && o.canBuy {
-                Text("Buying: \(store.money(o.purchasePrice)). You pay \(store.money(o.downPayment)) down and \(store.money(o.fitOut)) to fit it out; the rest is a 15-year commercial mortgage. You own the place and pay no rent, but the money is tied up.")
-                    .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                InfoLine("Buying: \(store.money(o.purchasePrice)). You own it and pay no rent.", title: "Buying the premises",
+                         full: "You pay \(store.money(o.downPayment)) down and \(store.money(o.fitOut)) to fit it out. A 15-year commercial mortgage covers the rest. You pay no rent, but the money is tied up.")
             } else {
-                Text("Renting: a deposit of \(store.money(o.deposit)) (three months, returned when you leave) and \(store.money(o.fitOut)) to fit it out. Moving later is possible.")
-                    .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                InfoLine("Renting: \(store.money(o.deposit)) deposit, returned when you leave.", title: "Renting the premises",
+                         full: "The deposit is three months of rent, returned when you leave. Fitting it out costs \(store.money(o.fitOut)). You can move later.")
             }
         }
         if placeIndex == nil {
@@ -308,8 +308,8 @@ struct NewCompanyReviewView: View {
                         LedgerSection("Risks") {
                             VStack(alignment: .leading, spacing: Theme.Space.s) {
                                 if plan.shortfall > 0 {
-                                    Text("The company is \(store.money(plan.shortfall)) short of that scope: set-up pays the mandatory costs first, skips what the cash cannot carry and opening waits for money.")
-                                        .textStyle(.caption, tint: Theme.warn).fixedSize(horizontal: false, vertical: true)
+                                    InfoLine("Short by \(store.money(plan.shortfall)): opening waits for money.", title: "Not enough cash",
+                                             full: "Set-up pays the mandatory costs first and skips what the cash cannot carry. The company opens when the money is there.", tint: Theme.warn)
                                 }
                                 ForEach(Array(plan.risks.enumerated()), id: \.offset) { (_: Int, r: String) in
                                     Text(r.tidyMoney).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
