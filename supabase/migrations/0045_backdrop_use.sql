@@ -1657,4 +1657,6 @@ $$;
 -- store catalog end
 
 -- Every backdrop has exactly one group and nothing else has one.
+-- Run the deferred catalog checks first so the table can be altered in the same transaction.
+set constraints all immediate;
 alter table private.store_cosmetics add constraint store_cosmetics_backdrop_use check ((kind = 'backdrop') = (backdrop_use is not null));
