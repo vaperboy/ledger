@@ -241,5 +241,6 @@
 - Your account is the same number everywhere, companies show what they are worth instead of cash, and you only go bankrupt if what you owe is more than your companies are worth.
 - VAT is gone: takings, bills and returns no longer include VAT.
 
+- Ads are live for free players: one ad a week and optional rewarded ads.
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes
