@@ -164,6 +164,8 @@ public enum Failure {
         TaxSettlement.refresh(&s, data: data, context: context)
         CreditorPressure.weekly(&s, data: data)
         var od = s.rest["flags"]?["od"].int ?? 0
+        // Forced sales and game over belong to the bankruptcy phase: before it the overdraft clock stops at the final warning.
+        let phase = data.balance.firstYear.bankruptcyActive(week: s.week)
         let choosingTaxPayment = s.inbox.contains { $0.status == "open" && $0.actionID == PersonalFinance.dueAction }
         if s.cash < -s.overdraftLimit && choosingTaxPayment {
         } else if s.cash < -s.overdraftLimit {
@@ -176,7 +178,8 @@ public enum Failure {
                 s.addMessage(from: "Bank", title: "Final warning: forced sale in 3 weeks",
                              body: "Your account is still below the overdraft limit. Bring it back up or the bank forces a sale.", tone: "bad")
             }
-            if od >= 8 {
+            if !phase { od = min(od, 4) }
+            if od >= 8 && phase {
                 liquidate(&s, -s.overdraftLimit * 0.5)
                 if s.cash < -s.overdraftLimit && !Valuation.canCoverDebts(s, trades: data.catalog) {
                     let list = s.companies.indices.filter { s.companies[$0].status.isLive}
@@ -193,6 +196,7 @@ public enum Failure {
         s.rest["flags"] = flags
         let nw = Valuation.netWorth(s, trades: data.catalog).total
         let live = s.companies.filter { $0.status.isLive }
+        guard phase else { return }
         if s.cash < -s.overdraftLimit && od >= 8 && nw <= 0 && !Valuation.canCoverDebts(s, trades: data.catalog) {
             s.gameOver = .object(["reason": "insolvent", "week": .number(Double(s.week)), "nw": .number(nw)]); return
         }
