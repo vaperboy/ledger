@@ -246,46 +246,6 @@ final class BillsAndLoansTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testUnpaidVatReturnIsLateAndPenalised() throws {
-        var (e, id) = try cafe(seed: 51)
-        var filingWeek = 0, otherWeek = 0
-        e.update { s, data, _ in
-            let c = data.countries.resolve(s.companies[s.companyIndex(id)!].countryCode, orHome: s.homeCountryCode)
-            let freq = max(1, c.vatFilingMonths == 0 ? 2 : c.vatFilingMonths)
-            filingWeek = (60..<200).first { GameCalendar.monthIndex(week: $0) % freq == freq - 1 } ?? 0
-            otherWeek = (filingWeek..<filingWeek + 40).first { GameCalendar.monthIndex(week: $0) % freq != freq - 1 } ?? filingWeek
-        }
-        try XCTSkipIf(filingWeek == 0)
-        e.update { s, data, ctx in
-            s.week = filingWeek
-            drain(&s, id, ctx)
-            let i = s.companyIndex(id)!
-            s.companies[i].vatBalance = 5_000_000
-            let cash0 = s.companies[i].cash
-            MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
-            let co = s.companies[i]
-            XCTAssertGreaterThanOrEqual(co.cash, cash0 - 1, "no silent overdraft")
-            XCTAssertGreaterThan(co.vatBalance, 5_000_000, "penalty added")
-            XCTAssertGreaterThan(co.num("vatOver"), 5_000_000)
-            XCTAssertGreaterThanOrEqual(co.unpaidMonths, 1, "counts as unpaid")
-        }
-        XCTAssertTrue(e.state.inbox.contains { $0.title.hasPrefix("VAT return not paid") })
-        e.update { s, data, ctx in
-            s.week = otherWeek
-            let i = s.companyIndex(id)!
-            let owed0 = s.companies[i].vatBalance
-            if otherWeek != filingWeek {
-                MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
-                XCTAssertGreaterThan(s.companies[i].vatBalance, owed0 - 1, "1 % interest, still unpaid")
-            }
-            fund(&s, id, 500_000_000)
-            MonthEnd.closeMonth(&s, companyIndex: i, data: data, context: ctx)
-            XCTAssertEqual(s.companies[i].num("vatOver"), 0, accuracy: 1)
-            XCTAssertLessThan(abs(s.companies[i].vatBalance), 100, "paid up")
-        }
-        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
-    }
-
     func testCompanyLoanRateUsesItsOwnCountry() throws {
         var (e, id) = try cafe(seed: 61)
         var shift = 0.0, homeShift = 1.0

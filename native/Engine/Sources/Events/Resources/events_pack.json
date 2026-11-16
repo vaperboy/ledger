@@ -4045,22 +4045,6 @@
 "svc"
 ]
 },
-"r_vat_change": {
-"area": "regulatory",
-"tone": "n",
-"sev": 1,
-"w": 0.0007,
-"t": "A VAT or sales tax change hits {n}",
-"b": "The rate on part of your sales changes next month. Prices and invoices need updating.",
-"cat": "none",
-"cool": 100,
-"exp": 2,
-"fx": {
-"cash": {
-"expr": "-wk*0.04"
-}
-}
-},
 "r_subsidy": {
 "area": "regulatory",
 "tone": "good",

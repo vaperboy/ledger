@@ -60,39 +60,6 @@ final class DealerWiringTests: XCTestCase {
         balanced(e, "new car add-ons")
     }
 
-    func testOwnGarageBillCarriesVatInTheSameCountry() throws {
-        var (e, id) = try game(trade: "usedcar")
-        guard case .success(let rid) = e.startCompany(tradeID: "carrepair", cityID: e.state.player.cityID) else { throw XCTSkip("no mechanic") }
-        _ = e.quickSetup(companyID: rid)
-        _ = e.openCompany(companyID: rid)
-        e.update { s, _, _ in if let i = s.companyIndex(rid) { s.companies[i].status = .open } }
-        e.update { s, _, _ in
-            for cid in [rid, id] {
-                let i = s.companyIndex(cid)!
-                s.companies[i].monthlyHistory = (0..<12).map { MonthRecord(monthIndex: $0, revenue: 2_000_000_000, profit: 0, cash: 0) }
-                var lw = s.companies[i].value("lastW"); lw["rev"] = .number(5_000_000); s.companies[i].set("lastW", lw)
-            }
-        }
-        let lemon = try XCTUnwrap(Marketplace.pool(e.state, companyID: id, data: e.data).first { $0.h.vehicle && $0.h.equipmentID.isEmpty && $0.h.kind == 2 })
-        _ = e.buyListing(listingID: lemon.l.id, companyID: id, price: lemon.l.askingPrice)
-        days(&e, 15)
-        let c = try XCTUnwrap(e.usedCarStock(companyID: id).first)
-        XCTAssertEqual(c.repairSupplierID, rid)
-        let vat0 = e.state.company(rid)!.vatBalance
-        let dealerVat0 = e.state.company(id)!.vatBalance
-        var billed = false
-        e.update { s, d, _ in
-            let i = s.companyIndex(id)!
-            guard let k = s.companies[i].value("stk").array.firstIndex(where: { $0["id"].int == c.id }) else { return }
-            var car = s.companies[i].value("stk").array[k]
-            billed = UsedCarDealer.finishJob(&s, i, &car, data: d)
-        }
-        XCTAssertTrue(billed, "the dealer can pay the garage")
-        XCTAssertGreaterThan(e.state.company(rid)!.vatBalance - vat0, 0, "the garage owes VAT on its bill to the dealer")
-        XCTAssertLessThan(e.state.company(id)!.vatBalance - dealerVat0, 0.001, "the dealer reclaims it")
-        balanced(e, "own garage VAT")
-    }
-
     func testLoansAreApprovedAndDeclinedInTheirOdds() throws {
         var (e, id) = try game(trade: "cardealer", cash: 1_500_000_000)
         ready(&e, id)

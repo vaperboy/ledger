@@ -88,7 +88,7 @@ final class HeldMoneyAndFiguresTests: XCTestCase {
         XCTAssertEqual(health.value, Valuation.companyValue(co, state: e.state, trades: e.data.catalog), accuracy: 0.5)
         XCTAssertEqual(health.weeklyCost, e.context.weeklyCost(co, e.state), accuracy: 0.01)
         let overview = e.financeOverview(companyID: id)
-        XCTAssertEqual(overview.taxesOwed, max(0, co.vatBalance) + (co.payables["tax"] ?? 0), accuracy: 0.5)
+        XCTAssertEqual(overview.taxesOwed, co.payables["tax"] ?? 0, accuracy: 0.5)
         let hist = co.monthlyHistory.suffix(12)
         XCTAssertEqual(health.profitTTM, hist.reduce(0) { $0 + $1.profit }, accuracy: 0.5)
         XCTAssertEqual(health.revenueTTM, hist.reduce(0) { $0 + $1.revenue }, accuracy: 0.5)

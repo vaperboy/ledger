@@ -139,24 +139,6 @@ public enum IntercompanySupply {
 
     public static func heldBack(_ c: Company) -> Double { c.num("int27u") }
 
-    @discardableResult
-    static func transferVat(_ s: inout GameState, supplier sp: Company, buyerIndex bi: Int, net: Double, data: GameData, _ w: World, cashNow: Bool) -> Double {
-        guard net > 0, let sbd = data.catalog[sp.type], !w.country(sp).usesSalesTax else { return 0 }
-        let vat = jsRound(net * Vat.rate(sp, sbd, w))
-        guard vat > 0, let si = s.companyIndex(sp.id) else { return 0 }
-        s.companies[si].vatBalance += Double(vat)
-        if cashNow {
-            Ledger.moveRaw(&s, .company(sp.id), Double(vat))
-            Ledger.moveRaw(&s, .company(s.companies[bi].id), -Double(vat))
-        }
-        if Vat.isExempt(s.companies[bi], w) {
-            var b = s.companies[bi].books; b.add("oth", Double(vat)); s.companies[bi].books = b
-        } else {
-            s.companies[bi].vatBalance -= Double(vat)
-        }
-        return Double(vat)
-    }
-
     static func weekly(_ s: inout GameState, data: GameData) {
         guard !rawLinks(s).isEmpty || s.companies.contains(where: { $0.num("int27u") > 0 }) else { return }
         let titanCut = Ambitions.supplyCostCut(s, data)
@@ -197,8 +179,7 @@ public enum IntercompanySupply {
             if let terms = SupplyTerms.groupTerm(l["tm"].string), terms.days > 0, got > 0 {
                 Payments.companyReceives(&s, companyID: b.id, amount: got, category: nil, label: nil)
                 Payments.book(&s, companyID: b.id, category: K.category, amount: -jsRound(got))
-                let vat = transferVat(&s, supplier: sp, buyerIndex: bi, net: got * pf, data: data, w0, cashNow: false)
-                SupplyTerms.issue(&s, buyer: b.id, provider: sp.id, vendorID: "", name: sp.name, kind: K.id, amount: got * pf + vat, weeks: terms.weeks)
+                SupplyTerms.issue(&s, buyer: b.id, provider: sp.id, vendorID: "", name: sp.name, kind: K.id, amount: got * pf, weeks: terms.weeks)
                 Payments.book(&s, companyID: b.id, category: K.category, amount: jsRound(got * pf))
                 Payments.book(&s, companyID: sp.id, category: "rev", amount: jsRound(got * pf))
                 Payments.companyPays(&s, companyID: sp.id, amount: got * vr, category: "cogs", label: nil)
@@ -212,7 +193,6 @@ public enum IntercompanySupply {
                 if got > 0 {
                     Payments.companyReceives(&s, companyID: sp.id, amount: got * pf, category: "rev", label: nil)
                     Payments.companyPays(&s, companyID: sp.id, amount: got * vr, category: "cogs", label: nil)
-                    transferVat(&s, supplier: sp, buyerIndex: bi, net: got * pf, data: data, w0, cashNow: true)
                 }
             }
             if f < 0.98 {

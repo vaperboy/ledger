@@ -52,7 +52,7 @@ final class DocumentReviewTests: XCTestCase {
         let form = try XCTUnwrap(e.documentForm(companyID: id, documentID: "registration"))
         XCTAssertTrue(["", "ok"].contains(form.status))
         let ids = e.openingChecklist(companyID: id).map { $0.id }
-        XCTAssertFalse(ids.contains("doc:vat"), "VAT is booked by itself and is never a step")
+        XCTAssertFalse(ids.contains("doc:vat"), "there is no VAT step")
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
             var docs = s.companies[i].value("docs"); docs["registration"] = .object(["st": "rejected"]); s.companies[i].set("docs", docs)

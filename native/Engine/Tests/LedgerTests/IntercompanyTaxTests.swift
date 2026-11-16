@@ -28,39 +28,42 @@ final class IntercompanyTaxTests: XCTestCase {
         return (e, hotel, cleaning)
     }
 
-    private func settleOnce(_ e: inout GameEngine, hotel: Int, cleaning: Int) -> (vatSupplier: Double, vatBuyer: Double, cashSupplier: Double, cashBuyer: Double, revenueBooked: Double) {
-        var out = (0.0, 0.0, 0.0, 0.0, 0.0)
+    private func settleOnce(_ e: inout GameEngine, hotel: Int, cleaning: Int) -> (cashSupplier: Double, cashBuyer: Double, revenueBooked: Double) {
+        var out = (0.0, 0.0, 0.0)
         e.update { s, d, _ in
-            let v0 = (s.company(cleaning)!.vatBalance, s.company(hotel)!.vatBalance)
             let c0 = (s.company(cleaning)!.cash, s.company(hotel)!.cash)
             let r0 = s.company(cleaning)!.books.week["rev"] ?? 0
             IntercompanySupply.weekly(&s, data: d)
-            out = (s.company(cleaning)!.vatBalance - v0.0, s.company(hotel)!.vatBalance - v0.1, s.company(cleaning)!.cash - c0.0, s.company(hotel)!.cash - c0.1,
+            out = (s.company(cleaning)!.cash - c0.0, s.company(hotel)!.cash - c0.1,
                    (s.company(cleaning)!.books.week["rev"] ?? 0) - r0)
         }
         return out
     }
 
-    func testRegisteredBuyerReclaimsTheVatTheSupplierOwes() throws {
+    func testTransferBetweenOwnCompaniesBooksTheSaleWithoutTax() throws {
         var (e, hotel, cleaning) = try setup(buyerRegistered: true)
         let r = settleOnce(&e, hotel: hotel, cleaning: cleaning)
         XCTAssertGreaterThan(r.revenueBooked, 0, "a sale was booked")
-        XCTAssertGreaterThan(r.vatSupplier, 0, "the supplier owes output VAT on the transfer")
-        XCTAssertEqual(r.vatBuyer, -r.vatSupplier, accuracy: 1e-9, "the registered buyer reclaims exactly that")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
-    func testBuyerBelowTheThresholdBearsTheVatAsACost() throws {
-        var (e, hotel, cleaning) = try setup(buyerRegistered: false)
-        let hotelBefore = e.state.company(hotel)!.books.week["oth"] ?? 0
-        let r = settleOnce(&e, hotel: hotel, cleaning: cleaning)
-        guard r.vatSupplier > 0 else { return XCTFail("no VAT charged: \(r)") }
-        XCTAssertEqual(r.vatBuyer, 0, accuracy: 1e-9, "no input credit")
-        XCTAssertGreaterThan((e.state.company(hotel)!.books.week["oth"] ?? 0) - hotelBefore, 0)
+    func testNothingCarriesVat() throws {
+        var e = try ChainsTests.engine("NO", seed: 5)
+        let hotel = ChainsTests.start(&e, "hotel")
+        let cleaning = ChainsTests.start(&e, "cleaning")
+        ChainsTests.play(&e, days: 70)
+        _ = e.switchSupplier(companyID: hotel, input: "clean", to: .ownCompany(cleaning, mode: "c10"))
+        ChainsTests.play(&e, days: 200)
+        for co in e.state.companies {
+            XCTAssertEqual(co.num("vatAcc"), 0, "\(co.name) holds no VAT account")
+            XCTAssertEqual(co.num("vatOver"), 0)
+            XCTAssertFalse(co.transactions.contains { $0["l"].string.contains("VAT") }, "\(co.name) has no VAT line")
+        }
+        XCTAssertFalse(e.state.inbox.contains { $0.title.contains("VAT") || $0.body.contains("VAT") }, "no VAT message")
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testPaidOnInvoiceTheInvoiceCarriesTheVatAndTheBooksBalanceOverAYear() throws {
+    func testPaidOnInvoiceTheBooksBalanceOverAYear() throws {
         for seed in [5, 17] {
             var e = try ChainsTests.engine("NO", seed: seed)
             let hotel = ChainsTests.start(&e, "hotel")

@@ -13,26 +13,6 @@ final class ModelRulesTests: XCTestCase {
         return (e, id)
     }
 
-    func testInputVATIsACostBelowTheThresholdAndReclaimedAboveIt() throws {
-        var (e, id) = try cafe()
-        e.update { s, d, _ in
-            let i = s.companyIndex(id)!
-            let rate = World(state: s, data: d).country(s.companies[i]).vat.standard
-            var cash = s.companies[i].cash
-            let oth0 = s.companies[i].books.week["oth"] ?? 0
-            Vat.input(&s, companyIndex: i, net: 1000, data: d)
-            XCTAssertEqual(cash - s.companies[i].cash, (1000 * rate).rounded(), accuracy: 1)
-            XCTAssertEqual((s.companies[i].books.week["oth"] ?? 0) - oth0, (1000 * rate).rounded(), accuracy: 1, "unreclaimable VAT is a cost")
-            let threshold = World(state: s, data: d).country(s.companies[i]).vatThreshold
-            s.companies[i].monthlyHistory = [MonthRecord(monthIndex: 0, revenue: threshold + 1, profit: 0, cash: 0)]
-            XCTAssertFalse(Vat.isExempt(s.companies[i], World(state: s, data: d)), "sales past the threshold bring the company into VAT with no step to take")
-            let before = s.companies[i].vatBalance; cash = s.companies[i].cash
-            Vat.input(&s, companyIndex: i, net: 1000, data: d)
-            XCTAssertEqual(before - s.companies[i].vatBalance, (1000 * rate).rounded(), accuracy: 1, "past the threshold: reclaimed through the VAT account")
-            XCTAssertEqual(cash - s.companies[i].cash, (1000 * rate).rounded(), accuracy: 1)
-        }
-    }
-
     func testPerksCarryEmployerOnCost() throws {
         var (e, id) = try cafe()
         var pid = 0
@@ -107,19 +87,19 @@ final class ModelRulesTests: XCTestCase {
             let bd = d.catalog["construction"]!
             XCTAssertEqual(bd.trait("retention"), 0.05)
             XCTAssertEqual(d.catalog["plumber"]!.trait("retention") ?? 0, 0)
-            let vr = 0.2, share = 1 - bd.businessShare
+            let share = 1 - bd.businessShare
             s.companies[i].receivables = []
-            var ctx = CompanyWeek.WeekContext(units: 1, rev: 1000, cogs: 0, D: 1, cap: 1, util: 0.5, price: 1000, paidDuringWeek: 950 * (1 + vr) * share)
+            var ctx = CompanyWeek.WeekContext(units: 1, rev: 1000, cogs: 0, D: 1, cap: 1, util: 0.5, price: 1000, paidDuringWeek: 950 * share)
             ctx.retentionHeld = [77: 50]
             let cash = s.companies[i].cash
-            CompanyWeek.book(&s, i, bd, ctx, vat: vr, data: d)
+            CompanyWeek.book(&s, i, bd, ctx, data: d)
             XCTAssertEqual(s.companies[i].cash - cash, 0, accuracy: 2, "the held-back share is not received")
             let held = s.companies[i].receivables.first { $0.flag("held") }
             XCTAssertNotNil(held)
-            XCTAssertEqual(held?.amount ?? 0, 50 * (1 + vr), accuracy: 1.5)
+            XCTAssertEqual(held?.amount ?? 0, 50, accuracy: 1.5)
             var done = CompanyWeek.WeekContext(units: 0, rev: 0, cogs: 0, D: 1, cap: 1, util: 0.5, price: 1, paidDuringWeek: 0)
             done.retentionReleased = [77]
-            CompanyWeek.book(&s, i, bd, done, vat: vr, data: d)
+            CompanyWeek.book(&s, i, bd, done, data: d)
             let r = s.companies[i].receivables.first { $0.int("pj") == 77 }!
             XCTAssertFalse(r.flag("held"))
             XCTAssertEqual(r.dueWeek, s.week + 26)

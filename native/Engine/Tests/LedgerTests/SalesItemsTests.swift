@@ -163,7 +163,7 @@ final class SalesItemsTests: XCTestCase {
         XCTAssertEqual(e.buyFromOwnCompany(buyer: buyer, seller: seller, itemID: item.id, quantity: 1), .applied)
         let booked = e.state.company(buyer)!.value("eq")[listing.equipmentID]["bv"].double - before
         XCTAssertEqual(booked, listing.price.rounded() * ratio, accuracy: 1, "the group's value does not include the seller's margin")
-        // Compared with the sale price, not cash out: the buyer's cash also moves with VAT.
+        // Compared with the sale price.
         XCTAssertLessThan(booked, listing.price.rounded())
     }
 

@@ -54,7 +54,7 @@ struct ActivityView: View {
     private func classify(_ label: String, amount: Double) -> Kind {
         let l: String = label.lowercased()
         func has(_ words: [String]) -> Bool { words.contains { l.contains($0) } }
-        if has(["tax", "vat"]) { return .tax }
+        if has(["tax"]) { return .tax }
         if has(["payroll", "back pay", "wage"]) { return .wages }
         if has(["loan", "overdraft", "interest", "mortgage", "instalment"]) { return .loans }
         if has(["bought", "sold ", "dividend", "fund manager", "savings", "deposit", "showcase funds"]) { return .investments }

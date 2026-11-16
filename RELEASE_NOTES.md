@@ -239,6 +239,7 @@
 - Suppliers redone: one screen with "Same for all" or "Per company" (a plain row per company, no tab strip); the supplier list shows your own companies (each once, with a choice of how it charges), real players, and fill-in sellers that bring a line to four to six and step aside as real players join; every supplier shows its own logo and banner, and a supplier's page carries the seller's banner instead of yours
 - Supplier owners you meet through a seller look like any other player: a character with a backdrop, level, weeks played and a few companies, and a friend request to them is kept as sent
 - Your account is the same number everywhere, companies show what they are worth instead of cash, and you only go bankrupt if what you owe is more than your companies are worth.
+- VAT is gone: takings, bills and returns no longer include VAT.
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

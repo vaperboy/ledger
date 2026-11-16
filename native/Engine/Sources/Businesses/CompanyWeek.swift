@@ -83,26 +83,25 @@ public enum CompanyWeek {
         if RentalFinance.handles(bd) {
             var ctx = RentalFinance.week(&s, i, bd, data: data)
             SalesItems.gate(&ctx, s.companies[i])
-            let w = World(state: s, data: data)
-            book(&s, i, bd, ctx, vat: Vat.rate(s.companies[i], bd, w), data: data)
+            book(&s, i, bd, ctx, data: data)
             weekEnd(&s, i, bd, ctx, data: data, marketing: marketing)
             return
         }
         if bd.id == UsedCarDealer.tradeID {
             let ctx = UsedCarDealer.week(&s, i, bd, data)
-            book(&s, i, bd, ctx, vat: Vat.rate(s.companies[i], bd, World(state: s, data: data)), data: data)
+            book(&s, i, bd, ctx, data: data)
             weekEnd(&s, i, bd, ctx, data: data, marketing: marketing)
             return
         }
         if bd.id == CarDealer.tradeID {
             let ctx = CarDealer.week(&s, i, bd, data)
-            book(&s, i, bd, ctx, vat: Vat.rate(s.companies[i], bd, World(state: s, data: data)), data: data)
+            book(&s, i, bd, ctx, data: data)
             weekEnd(&s, i, bd, ctx, data: data, marketing: marketing)
             return
         }
         if Brokers.handles(bd) {
             let ctx = Brokers.week(&s, i, bd, data)
-            book(&s, i, bd, ctx, vat: Vat.rate(s.companies[i], bd, World(state: s, data: data)), data: data)
+            book(&s, i, bd, ctx, data: data)
             weekEnd(&s, i, bd, ctx, data: data, marketing: marketing)
             return
         }
@@ -112,15 +111,14 @@ public enum CompanyWeek {
                 ? ProjectDeveloper.week(&s, i, bd, data: data, context: FinanceContext(countries: data.countries, trades: data.catalog))
                 : ProjectWeek.closeWeek(&s, i, bd, data: data)
             if ProjectModel.isDeveloper(bd) || bd.family != "project" { SalesItems.gate(&ctx, s.companies[i]) }
-            let vat = Vat.rate(s.companies[i], bd, World(state: s, data: data))
-            book(&s, i, bd, ctx, vat: vat, data: data)
+            book(&s, i, bd, ctx, data: data)
             weekEnd(&s, i, bd, ctx, data: data, marketing: marketing)
             return
         }
-        let (dm, cp, ticketPrice, vat, goods): (DemandResult, CapacityResult, Double, Double, (m: Double, q: Double)) = {
+        let (dm, cp, ticketPrice, goods): (DemandResult, CapacityResult, Double, (m: Double, q: Double)) = {
             let w = World(state: s, data: data)
             let co = s.companies[i]
-            return (DemandModel.compute(co, bd, w), CapacityModel.compute(co, bd, w), Pricing.ticket(co, bd, w), Vat.rate(co, bd, w),
+            return (DemandModel.compute(co, bd, w), CapacityModel.compute(co, bd, w), Pricing.ticket(co, bd, w),
                     goodsEffect(co, bd, marketing, w.state, data))
         }()
         var D = dm.customers * SupplyCatalogue.availability(s, s.companies[i], bd, week: s.week, data: data)
@@ -178,7 +176,7 @@ public enum CompanyWeek {
         ctx.cogs *= ItemHooks.cogsFactor(s, companyID: co.id, data: data)
         rev = ctx.rev; cogs = ctx.cogs
         co = s.companies[i]
-        book(&s, i, bd, ctx, vat: vat, data: data)
+        book(&s, i, bd, ctx, data: data)
         Suppliers.recordGoods(&s, companyIndex: i, cogs: ctx.cogs, data: data)
         weekEnd(&s, i, bd, ctx, data: data, marketing: marketing)
     }
@@ -325,10 +323,8 @@ public enum CompanyWeek {
         s.companies[i] = co
     }
 
-    static func book(_ s: inout GameState, _ i: Int, _ bd: Trade, _ ctx: WeekContext, vat vr: Double, data: GameData) {
+    static func book(_ s: inout GameState, _ i: Int, _ bd: Trade, _ ctx: WeekContext, data: GameData) {
         var co = s.companies[i]
-        let w = World(state: s, data: data)
-        let country = w.country(co)
         let rev = jsRound(ctx.rev), cogs = jsRound(ctx.cogs)
         var books = co.books
         books.add("rev", rev)
@@ -341,8 +337,7 @@ public enum CompanyWeek {
         hist.append(.object(["w": .number(Double(s.week)), "D": .number(ctx.D), "cap": .number(ctx.cap), "u": .number(ctx.units)]))
         co.set("wkHist", .array(Array(hist.suffix(8))))
         let cashShare = 1 - bd.businessShare
-        let gross = rev * (1 + vr)
-        let grossB2B = country.usesSalesTax ? rev : gross
+        let gross = rev
         co.books = books
         s.companies[i] = co
         InvoiceBook.sendDrafts(&co, week: s.week)
@@ -350,26 +345,25 @@ public enum CompanyWeek {
         var acctCash = 0.0, acctCredit = 0.0
         if !ctx.acct.isEmpty && rev > 0 {
             let list = co.value("accts").array
-            let gRatio = gross / rev, bRatio = grossB2B / rev
             for a in ctx.acct {
                 let relationship = list.first { $0["id"].int == a.id }?["rel"].double ?? 0
                 let late = SupplyTerms.customerLateness(s, companyID: co.id, accountID: a.id, relationship: relationship)
                 var h = HashedRandom("\(s.seed):cbad:\(s.week):\(co.id):\(a.id)")
                 let odds = 0.012 * (s.economy.demand < 0.97 ? 2 : 1)
-                let cashPart = a.rev * gRatio * cashShare, creditPart = a.rev * bRatio * bd.businessShare
+                let cashPart = a.rev * cashShare, creditPart = a.rev * bd.businessShare
                 acctCash += cashPart; acctCredit += creditPart
                 acctInvoices.append((a.id, jsRound(cashPart + creditPart), s.week + bd.paymentTermsWeeks + late, late, h.next() < odds))
             }
         }
         var heldCash = 0.0, heldCredit = 0.0
         for (_, net) in ctx.retentionHeld.sorted(by: { $0.key < $1.key }) {
-            heldCash += net * (1 + vr) * cashShare
-            heldCredit += net * (country.usesSalesTax ? 1 : 1 + vr) * bd.businessShare
+            heldCash += net * cashShare
+            heldCredit += net * bd.businessShare
         }
         Payments.companyReceives(&s, companyID: co.id, amount: gross * cashShare - ctx.paidDuringWeek - acctCash - heldCash, category: "rev", label: "Sales at the till", bookInPnL: false)
         co = s.companies[i]
         for (job, net) in ctx.retentionHeld.sorted(by: { $0.key < $1.key }) where net > 0 {
-            let part = jsRound(net * (1 + vr) * cashShare + net * (country.usesSalesTax ? 1 : 1 + vr) * bd.businessShare)
+            let part = jsRound(net * cashShare + net * bd.businessShare)
             var recv = co.receivables
             if let k = recv.firstIndex(where: { $0.int("pj") == job && $0.flag("held") }) { recv[k].amount += part }
             else { var r = Receivable(amount: part, dueWeek: s.week + 1000, willDefault: false); r.set("pj", job); r.set("held", true); recv.append(r) }
@@ -386,10 +380,9 @@ public enum CompanyWeek {
         for inv in acctInvoices where inv.amount > 0 {
             var r = Receivable(amount: inv.amount, dueWeek: inv.due, willDefault: inv.bad)
             r.set("ac", inv.id); r.set("ld", inv.late)
-            let taxPart = country.usesSalesTax ? 0 : inv.amount - inv.amount / (1 + vr)
             let who = co.value("accts").array.first { $0["id"].int == inv.id }?["name"].string ?? ""
-            r.set("iv", InvoiceBook.issue(&co, week: s.week, customer: who.isEmpty ? "Business customer" : who, gross: inv.amount, tax: taxPart, dueWeek: inv.due,
-                                          lines: [InvoiceBook.Line(description: "Goods and services supplied, week \(s.week + 1)", quantity: 1, net: inv.amount - taxPart)]))
+            r.set("iv", InvoiceBook.issue(&co, week: s.week, customer: who.isEmpty ? "Business customer" : who, gross: inv.amount, tax: 0, dueWeek: inv.due,
+                                          lines: [InvoiceBook.Line(description: "Goods and services supplied, week \(s.week + 1)", quantity: 1, net: inv.amount)]))
             var recv = co.receivables; recv.append(r); co.receivables = recv
         }
         if bd.businessShare > 0 && rev > 0 {
@@ -397,30 +390,18 @@ public enum CompanyWeek {
             let t = bd.paymentTermsWeeks + extra
             let defaultOdds = 0.012 * (s.economy.demand < 0.97 ? 2 : 1)
             var recv = co.receivables
-            var trade = Receivable(amount: max(0, jsRound(grossB2B * bd.businessShare - acctCredit - heldCredit)), dueWeek: s.week + t, willDefault: s.random.chance(defaultOdds))
+            var trade = Receivable(amount: max(0, jsRound(gross * bd.businessShare - acctCredit - heldCredit)), dueWeek: s.week + t, willDefault: s.random.chance(defaultOdds))
             if trade.amount > 0 {
-                let taxPart = country.usesSalesTax ? 0 : trade.amount - trade.amount / (1 + vr)
-                trade.set("iv", InvoiceBook.issue(&co, week: s.week, customer: "Trade customers", gross: trade.amount, tax: taxPart, dueWeek: trade.dueWeek,
-                                                  lines: [InvoiceBook.Line(description: "Sales on account, week \(s.week + 1)", quantity: 1, net: trade.amount - taxPart)]))
+                trade.set("iv", InvoiceBook.issue(&co, week: s.week, customer: "Trade customers", gross: trade.amount, tax: 0, dueWeek: trade.dueWeek,
+                                                  lines: [InvoiceBook.Line(description: "Sales on account, week \(s.week + 1)", quantity: 1, net: trade.amount)]))
             }
             recv.append(trade)
             co.receivables = recv
         }
         let goodsTerm = ctx.cogsIsAccounting ? nil : SupplyTerms.goodsTerm(s, co, data: data)
         var termOwed = 0.0
-        let salesTax = country.usesSalesTax
-        let vBase = country.vat.rate(for: bd.vatCategory)
-        let exempt = vr == 0 && vBase > 0 && Vat.isExempt(co, w)
-        let vatIn = (vr > 0 && !salesTax) ? min(vr, 0.25) * 0.9 : 0
-        co.vatBalance += rev * vr * (salesTax ? 1 - bd.businessShare : 1)
-        if ctx.cogsIsAccounting {
-        } else if exempt {
-            let extra = cogs * min(vBase, 0.25) * 0.9
-            if goodsTerm != nil { termOwed = cogs + extra } else { co.addPayable("other", cogs + extra) }
-            var b = co.books; b.add("oth", extra); co.books = b
-        } else {
-            if goodsTerm != nil { termOwed = cogs * (1 + vatIn) } else { co.addPayable("other", cogs * (1 + vatIn)) }
-            co.vatBalance -= vatIn * cogs
+        if !ctx.cogsIsAccounting {
+            if goodsTerm != nil { termOwed = cogs } else { co.addPayable("other", cogs) }
         }
         s.companies[i] = co
         if let t = goodsTerm, termOwed > 0 { SupplyTerms.buyGoods(&s, companyIndex: i, amount: termOwed, term: t, data: data) }
@@ -431,7 +412,7 @@ public enum CompanyWeek {
         var co = s.companies[i]
         var remaining: [Receivable] = []
         var received = 0.0
-        var lostNet = 0.0, lostVAT = 0.0
+        var lostNet = 0.0
         let w0 = World(state: s, data: data)
         var customersPaid: [(account: Int, late: Int, amount: Double)] = []
         for r in co.receivables {
@@ -442,14 +423,12 @@ public enum CompanyWeek {
                 if r.int("ac") != 0 && !r.willDefault { customersPaid.append((r.int("ac"), r.int("ld"), r.amount)) }
                 if !r.willDefault { received += r.amount }
                 else {
-                    let vr = w0.country(co).usesSalesTax ? 0 : Vat.rate(co, bd, w0)
-                    let net = r.amount / (1 + vr)
-                    lostNet += net; lostVAT += r.amount - net
+                    lostNet += r.amount
                 }
             } else { remaining.append(r) }
         }
         co.receivables = remaining
-        if lostNet > 0 { var b = co.books; b.add("loss", lostNet); co.books = b; co.vatBalance -= lostVAT }
+        if lostNet > 0 { var b = co.books; b.add("loss", lostNet); co.books = b }
         s.companies[i] = co
         if received != 0 { Payments.companyReceives(&s, companyID: id, amount: received, category: "rev", label: "Customer invoices paid", bookInPnL: false); MarketEvents.notePayment(&s, companyID: id, amount: received, from: "Invoiced customers") }
         SupplyTerms.customersPaid(&s, companyIndex: i, paid: customersPaid, country: w0.country(co))

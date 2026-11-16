@@ -78,7 +78,7 @@ final class VehiclesTravelTests: XCTestCase {
         return (before - s.companies[i].cash, s.companies[i].value("veh").array.reduce(0) { $0 + $1["km"].double } - km0)
     }
 
-    private func fuelBill(_ net: Double, _ c: Country) -> Double { jsRound(net) + (c.usesSalesTax ? 0 : jsRound(net * c.vat.standard)) }
+    private func fuelBill(_ net: Double, _ c: Country) -> Double { jsRound(net) }
 
     func testAPlumberPaysFuelForTheKilometresItsOdometerCounts() throws {
         let (e, id) = try startedCompany("plumber")
@@ -93,7 +93,7 @@ final class VehiclesTravelTests: XCTestCase {
         let km = VehicleRunning.kmPerWeek(bd, tables: e.data.catalog.tables) * util
         XCTAssertEqual(one.km, km * Double(vans.count), accuracy: 1e-6, "the odometer turns by the trait's kilometres for every vehicle")
         XCTAssertGreaterThan(perKm, 0)
-        XCTAssertEqual(two.cash - one.cash, fuelBill(2 * km * perKm, w.country(co)) - fuelBill(km * perKm, w.country(co)), accuracy: 1e-6, "doubling the fuel price adds exactly the fuel bill of those kilometres, with the input VAT paid on it")
+        XCTAssertEqual(two.cash - one.cash, fuelBill(2 * km * perKm, w.country(co)) - fuelBill(km * perKm, w.country(co)), accuracy: 1e-6, "doubling the fuel price adds exactly the fuel bill of those kilometres")
     }
 
     func testTradesThatCarryFuelInTheirCostOfSalesOrLetTheCustomerPayGetNoSecondFuelLine() throws {

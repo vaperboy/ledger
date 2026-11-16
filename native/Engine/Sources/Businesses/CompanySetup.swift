@@ -283,7 +283,7 @@ public enum CompanySetup {
         co.set("knob", .object(knob))
         co.priceLevel = 0; co.ownerHours = 40; co.reputation = 45; co.quality = 45; co.ownerSkill = 40
         co.set("stockPol", 1); co.set("bid", 1); co.set("prem", .null); co.set("recv", .array([]))
-        co.set("pay", .object(["wages": 0, "other": 0, "tax": 0, "rent": 0])); co.vatBalance = 0; co.inventory = 0
+        co.set("pay", .object(["wages": 0, "other": 0, "tax": 0, "rent": 0])); co.inventory = 0
         co.books = Books(); co.set("hist", .array([])); co.set("mods", .array([])); co.set("tx", .array([]))
         co.set("ins", .object([:])); co.set("flags", .object([:])); co.set("fm", .object([:]))
         co.set("lossCarry", 0); co.set("capital", 0); co.set("inj", 0)
