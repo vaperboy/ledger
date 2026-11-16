@@ -10,7 +10,7 @@ public extension GameEngine {
         var done: [String] = []
         update { s, d, fc in
             done = OnlineSettlements.book(&s, items, data: d, handler: { (st: inout GameState, item: OnlineSettlement, amount: Double) -> Bool in
-                if item.kind == "company_sale" || item.kind == "company_purchase" {
+                if item.kind.hasPrefix("company_") {
                     return PlayerCompanyDeals.book(&st, item, amount: amount, data: d, context: fc)
                 }
                 if item.kind == "startup_release", let cid = OnlineSettlements.companyID(fromKey: item.companyKey) {

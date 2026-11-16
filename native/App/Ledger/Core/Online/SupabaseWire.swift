@@ -184,6 +184,7 @@ enum SupabaseWire {
         case "too_many_partners": return .rejected("The company has as many partners as it can have.")
         case "invalid_stake": return .rejected("That share is not allowed: a partner holds 2% to 49%.")
         case "chair_must_lead": return .rejected("You must stay the largest owner, so a partner cannot hold more than you keep.")
+        case "reversal_limit": return .rejected("A purchase has already been undone for you this month. Please contact support.")
         case "already_offered": return .rejected("You already have an offer waiting on this company.")
         case "offers_full": return .rejected("This company has as many offers as it can handle. Try again later.")
         case "too_many_offers": return .rejected("You have too many offers waiting. Wait for answers first.")

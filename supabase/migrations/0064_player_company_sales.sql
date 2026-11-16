@@ -217,13 +217,15 @@ begin
   if o.reversed_at is not null then return jsonb_build_object('status', 'reversed', 'repeated', true); end if;
   select * into l from public.company_listings where id = o.listing_id for update;
   if o.status <> 'accepted' or o.answered_at < now() - interval '1 day' then raise exception 'invalid_action' using errcode = 'P0001'; end if;
+  -- A buyer may have one deal undone in 30 days; more than that is for support to look at.
+  if exists (select 1 from public.company_offers where buyer_id = uid and reversed_at > now() - interval '30 days') then raise exception 'reversal_limit' using errcode = 'P0001'; end if;
   select country_code into bcc from public.profiles where id = uid;
   tax := round(o.price * private.transfer_tax_rate(bcc), 2);
   update public.company_offers set reversed_at = now() where id = o.id;
   perform private.settle(uid, o.price + tax, l.currency, 'company_refund', o.id::text, 'Refund: ' || l.company_name || ' could not be handed over',
     jsonb_build_object('offerID', o.id, 'name', l.company_name));
   perform private.settle(l.owner_id, -o.price, l.currency, 'company_sale_reversed', o.id::text, 'Sale of ' || l.company_name || ' undone: the buyer could not take it over',
-    jsonb_build_object('offerID', o.id, 'name', l.company_name));
+    jsonb_build_object('offerID', o.id, 'name', l.company_name, 'listingKey', l.company_key, 'snapshot', l.snapshot));
   perform private.treasury_post(bcc, -tax, 'company_transfer_tax_refund', l.id::text);
   return jsonb_build_object('status', 'reversed', 'repeated', false);
 end $$;
