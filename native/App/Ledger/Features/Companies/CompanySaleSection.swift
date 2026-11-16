@@ -57,7 +57,27 @@ struct CompanySaleSection: View {
         pending = PendingAction(title: stake ? "Sell part of \(company.name)?" : "Sell \(company.name)?", message: message, button: "Sell for " + cur.tidyShort(mine), destructive: true) { accept(o) }
     }
 
+    // A real player's offer is answered on the server, which books the sale for both; the company leaves and the money arrives with the next sync.
+    private func acceptOnline(_ o: CompanySale.Offer) {
+        Task { @MainActor in
+            do {
+                try await PlayerDealsStore.shared.service.answer(offerID: o.serverID, accepted: true)
+                Haptics.success()
+                store.show("\(company.name) is sold to \(o.buyer). The money and the hand-over come through within a couple of minutes.", tone: "good")
+            } catch {
+                Haptics.warning()
+                store.show((error as? OnlineError)?.errorDescription ?? "The sale could not be completed. Check your connection and try again.", tone: "warn")
+            }
+        }
+    }
+
+    private func decline(_ o: CompanySale.Offer) {
+        let told: Bool = store.settle(store.act { $0.declineSaleOffer(companyID: company.id, offerID: o.id) }, "Offer from \(o.buyer) declined.", same: "That offer had already gone.")
+        if told, !o.serverID.isEmpty { Task { _ = try? await PlayerDealsStore.shared.service.answer(offerID: o.serverID, accepted: false) } }
+    }
+
     private func accept(_ o: CompanySale.Offer) {
+        if !o.serverID.isEmpty { acceptOnline(o); return }
         let wasStake: Bool = stake
         let alone = engine.boardVote(kind: "sell", companyID: company.id).pushedThroughAlone
         let got = store.act { $0.update { s, data, ctx in CompanySale.accept(&s, companyID: company.id, offerID: o.id, data: data, context: ctx) } }
@@ -123,7 +143,7 @@ struct CompanySaleSection: View {
                         switch i {
                         case 0: askToSell(o)
                         case 1: talking = o.id
-                        default: _ = store.settle(store.act { $0.declineSaleOffer(companyID: company.id, offerID: o.id) }, "Offer from \(o.buyer) declined.", same: "That offer had already gone.")
+                        default: decline(o)
                         }
                     })
                 }.padding(.vertical, Theme.Space.s)

@@ -94,6 +94,17 @@ public extension GameEngine {
         return ok
     }
 
+    /// What one unit of a currency is worth in game money, for prices the server holds in a currency.
+    func settlementRate(_ currency: String) -> Double { OnlineSettlements.rate(currency, state, data) }
+
+    /// The server sold this company and its game has not let it go yet; the price comes separately as a settlement.
+    @discardableResult
+    mutating func releaseSoldCompany(companyID: Int) -> Bool {
+        var ok = false
+        update { s, d, ctx in ok = CompanySale.completeServerSale(&s, companyID: companyID, price: 0, buyer: "another player", data: d, context: ctx) }
+        return ok
+    }
+
     func playerCompanyBuyPlan(_ l: PlayerDeals.CompanyListing, price: Double) -> PlayerDeals.BuyPlan? { PlayerDeals.buyPlan(state, listing: l, price: price, data: data) }
 
     @discardableResult

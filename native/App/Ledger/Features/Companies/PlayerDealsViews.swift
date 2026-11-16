@@ -197,6 +197,8 @@ struct PlayerCompanyOfferSheet: View {
     @State private var counter: Double?
     @State private var agreed: Double?
     @State private var message: String?
+    @State private var sending = false
+    @State private var sentOffer = false
 
     var body: some View {
         if let e = store.engine, let l = deals.companyOffers(e).first(where: { $0.id == listingID }) {
@@ -225,6 +227,8 @@ struct PlayerCompanyOfferSheet: View {
             Hairline()
             if linked {
                 Text("Not available: linked account").popupText(.risk)
+            } else if deals.service.offersAnsweredLater {
+                onlineOffer(e, l, cur)
             } else if let price = agreed {
                 purchase(e, l, price, cur)
             } else {
@@ -234,6 +238,62 @@ struct PlayerCompanyOfferSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .centerSheetTitle(l.companyName)
+    }
+
+    // The seller answers later, so the offer is only sent; the price must stay near the value the seller reported.
+    private func bounds(_ l: PlayerDeals.CompanyListing) -> ClosedRange<Double> {
+        guard l.askPrice > 0, l.reportedValue > 0 else { return 0.6...1.1 }
+        let lo: Double = max(0.6, 0.83 * l.reportedValue / l.askPrice)
+        return lo...max(lo + 0.01, min(1.1, 1.22 * l.reportedValue / l.askPrice))
+    }
+
+    private func onlineOfferPrice(_ l: PlayerDeals.CompanyListing) -> Double {
+        let r: ClosedRange<Double> = bounds(l)
+        return max(100, (l.askPrice * min(max(multiple, r.lowerBound), r.upperBound) / 100).rounded() * 100)
+    }
+
+    @ViewBuilder private func onlineOffer(_ e: GameEngine, _ l: PlayerDeals.CompanyListing, _ cur: Currency) -> some View {
+        if sentOffer || deals.service.offeredListings.contains(l.id) {
+            Text("Your offer is with \(l.ownerName). They can answer for two weeks. If they accept, the company opens as yours and the price leaves your cash.").popupText(.body)
+        } else {
+            let price: Double = onlineOfferPrice(l)
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                Text("Your offer").popupText(.rowLabel)
+                Text(cur.tidyShort(price)).popupText(.figure)
+                Text(String(format: "%.0f%% of what they ask", price / max(1, l.askPrice) * 100)).popupText(.caption)
+            }
+            LedgerSlider(value: $multiple, in: bounds(l), step: 0.01)
+            if let plan = e.playerCompanyBuyPlan(l, price: price) {
+                line("In all, with set-up and merging", cur.tidyShort(plan.cashNeeded))
+                line("You have", cur.tidyShort(plan.cash))
+                Text("A transfer tax of 2% is charged on the price when the sale goes through.").popupText(.caption)
+                if plan.affordable {
+                    PopupOptionButton(title: sending ? "Sending\u{2026}" : "Send the offer", highlighted: true) { sendOnline(l, price) }
+                } else {
+                    Text("You are \(cur.tidyShort(plan.cashNeeded - plan.cash)) short.").popupText(.risk)
+                }
+            } else {
+                Text("This business cannot be set up here.").popupText(.risk)
+            }
+        }
+    }
+
+    private func sendOnline(_ l: PlayerDeals.CompanyListing, _ price: Double) {
+        guard !sending, let e = store.engine else { return }
+        sending = true
+        message = nil
+        Task { @MainActor in
+            defer { sending = false }
+            do {
+                try await deals.sendOffer(e, listing: l, price: price)
+                sentOffer = true
+                Haptics.success()
+                store.show("Offer sent to \(l.ownerName).", tone: "good")
+            } catch {
+                Haptics.warning()
+                message = (error as? OnlineError)?.errorDescription ?? "The offer could not be sent. Check your connection and try again."
+            }
+        }
     }
 
     private func priceNow(_ l: PlayerDeals.CompanyListing) -> Double { max(1000, (l.askPrice * multiple / 1000).rounded() * 1000) }

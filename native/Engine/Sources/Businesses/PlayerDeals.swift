@@ -178,6 +178,11 @@ public enum PlayerDeals {
         public var debt: Double = 0
         /// What the company owns less its bills, before loans; a floor under the earnings value.
         public var netAssets: Double = 0
+        /// For a company listed through the server: the currency its money figures are in, and that it is not a device listing.
+        public var currencyCode: String = ""
+        public var fromServer: Bool = false
+        /// The value the seller reported to the server, which bounds the prices offers may take.
+        public var reportedValue: Double = 0
 
         public init(id: String, ownerID: String, ownerName: String, profileCode: String, linkKey: String, isFriend: Bool = false, companyName: String, tradeID: String,
                     cityID: String, countryCode: String, size: Double, yearlyRevenue: Double, yearlyProfit: Double, staff: Int, reputation: Double, weeksTrading: Int,
@@ -248,15 +253,23 @@ public enum PlayerDeals {
         if buyerLinkKeys.contains(l.linkKey) { return .notAllowed("Not available: linked account") }
         if !l.isOpen(today: today(s)) { return .notAllowed("This listing has ended.") }
         guard reply(to: price, on: l, round: 0) == .accept else { return .notAllowed("The seller would not take that.") }
-        guard let plan = buyPlan(s, listing: l, price: price, data: data), let bd = data.catalog[l.tradeID] else { return .notAllowed("This business cannot be set up here.") }
+        guard let plan = buyPlan(s, listing: l, price: price, data: data) else { return .notAllowed("This business cannot be set up here.") }
         guard plan.affordable else { return .notEnoughCash }
+        return bookPurchase(&s, listing: l, paid: price, data: data, context: fc)
+    }
+
+    /// Opens the bought company as a new one of the buyer's and takes the price out of their cash. The caller has already agreed the price and checked the cash.
+    @discardableResult
+    public static func bookPurchase(_ s: inout GameState, listing l: CompanyListing, paid price: Double, data: GameData, context fc: FinanceContext) -> BuyResult {
+        guard let bd = data.catalog[l.tradeID] else { return .notAllowed("This business cannot be set up here.") }
         let size = clamp(l.size * 0.8, bd.minSize, bd.maxSize)
         guard case .success(let id) = CompanySetup.create(&s, tradeID: l.tradeID, cityID: l.cityID, size: size, name: l.companyName, countryCode: l.countryCode, data: data, context: fc) else {
             return .notAllowed("The new company could not be set up.")
         }
         Payments.playerPays(&s, price, label: "Purchase of \(l.companyName) from \(l.ownerName)", companyID: id)
         _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
-        if plan.integration > 0 { _ = Payments.companyPays(&s, companyID: id, amount: plan.integration, category: "oth", label: "Integration of \(l.companyName): merging systems and suppliers") }
+        let integration = jsRound(price * Rivals.integrationShare)
+        if integration > 0 { _ = Payments.companyPays(&s, companyID: id, amount: integration, category: "oth", label: "Integration of \(l.companyName): merging systems and suppliers") }
         if let i = s.companyIndex(id) {
             s.companies[i].reputation = max(s.companies[i].reputation, min(80, 40 + l.reputation * 0.4))
             s.companies[i].awareness = max(s.companies[i].awareness, 30 + l.size * 15)

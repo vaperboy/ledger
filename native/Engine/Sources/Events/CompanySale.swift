@@ -16,6 +16,8 @@ public enum CompanySale {
         public var maxPrice: Double = 0
         public var patience: Int = 3
         public var talk: [TalkLine] = []
+        /// Set for an offer from a real player: the server's id for it, which the sale goes through instead of the game's own books.
+        public var serverID: String = ""
     }
     public struct TalkLine: Equatable {
         public var mine: Bool
@@ -48,7 +50,7 @@ public enum CompanySale {
                            Offer(id: $0["id"].int, kind: $0["k"].string, buyer: $0["name"].string, price: $0["price"].double, note: $0["note"].string,
                                  expiresWeek: $0["exp"].int, countered: $0["ctr"].bool, maxPrice: $0["max"].double,
                                  patience: $0["pat"].isNull ? 3 : $0["pat"].int,
-                                 talk: $0["talk"].array.map { TalkLine(mine: $0["me"].bool, system: $0["sys"].bool, text: $0["t"].string) })
+                                 talk: $0["talk"].array.map { TalkLine(mine: $0["me"].bool, system: $0["sys"].bool, text: $0["t"].string) }, serverID: $0["srv"].string)
                        }, pct: raw["pct"].isNull ? 100 : raw["pct"].int,
                        route: raw["m"].string == "auction" ? "auction" : "private", reserve: raw["res"].double, round: raw["rnd"].int)
     }
@@ -99,6 +101,8 @@ public enum CompanySale {
     @discardableResult
     public static func accept(_ s: inout GameState, companyID: Int, offerID: Int, data: GameData, context fc: FinanceContext) -> Double? {
         guard let l = listing(s, companyID: companyID), let o = l.offers.first(where: { $0.id == offerID }), let i = s.companyIndex(companyID) else { return nil }
+        // A player's offer is accepted on the server, which sends the money; the game books the sale when that arrives.
+        if !o.serverID.isEmpty { return nil }
         if Shareholders.isBlocked(s, companyID: companyID) { return nil }
         let board = SaleListings.isBoardListing(s, companyID: companyID)
         if l.pct >= 100 {
