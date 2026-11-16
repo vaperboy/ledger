@@ -67,13 +67,15 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         var bad: [String] = []
         for (key, v) in g["values"].object.sorted(by: { $0.key < $1.key }) {
             let co = s.companies[index(s, g, key)]
-            if !close(CompanyFigures.assets(co), v["assets"].double, 1e-9) { bad.append("\(key) assets \(CompanyFigures.assets(co)) vs \(v["assets"].double)") }
-            if !close(CompanyFigures.debts(co, loans: s.loans), v["debts"].double, 1e-9) { bad.append("\(key) debts \(CompanyFigures.debts(co, loans: s.loans)) vs \(v["debts"].double)") }
+            // The original's figures include the VAT account saved with the company; the game no longer has one.
+            let vat = co.num("vatAcc"), vatOwed = max(0, vat), vatBack = max(0, -vat)
+            if !close(CompanyFigures.assets(co), v["assets"].double - vatBack, 1e-9) { bad.append("\(key) assets \(CompanyFigures.assets(co)) vs \(v["assets"].double)") }
+            if !close(CompanyFigures.debts(co, loans: s.loans), v["debts"].double - vatOwed, 1e-9) { bad.append("\(key) debts \(CompanyFigures.debts(co, loans: s.loans)) vs \(v["debts"].double)") }
             if !close(CompanyFigures.fixedAssets(co), v["coAssets"].double, 1e-9) { bad.append("\(key) fixed assets") }
             // Property companies carry no goodwill in the original; a limited company is worth its net assets, to the unit.
             if key == "resrent" || key == "comrent" || key == "parking" {
                 let val = Valuation.companyValue(co, state: s, trades: data.catalog)
-                if abs(val - v["value"].double) > 1 { bad.append("\(key) value \(val) vs \(v["value"].double)") }
+                if abs(val - (v["value"].double + vatOwed - vatBack)) > 1 { bad.append("\(key) value \(val) vs \(v["value"].double)") }
             }
         }
         XCTAssertTrue(bad.isEmpty, "\n" + bad.joined(separator: "\n"))
