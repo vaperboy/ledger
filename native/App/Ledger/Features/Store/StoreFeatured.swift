@@ -319,6 +319,7 @@ struct ShelfTile: View {
 
 /// MONEY: game money bought with gold, a three-column grid. The first tile is the free pack; each pack sells a few times a day.
 struct StoreMoneySection: View {
+    @Environment(AdCoordinator.self) private var ads
     var ask: (GoldGood) -> Void
 
     var body: some View {
@@ -326,7 +327,7 @@ struct StoreMoneySection: View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             StoreBand(title: "Money", tint: StoreColors.green)
             LazyVGrid(columns: columns, spacing: Theme.Space.s) {
-                FreeMoneyTile()
+                if ads.showsFreePack { FreeMoneyTile() }
                 ForEach(MoneyPacks.packs, id: \.id) { (pack: MoneyPack) in
                     MoneyPackTile(pack: pack) { ask(.moneyPack(pack)) }
                 }

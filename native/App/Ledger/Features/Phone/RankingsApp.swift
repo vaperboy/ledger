@@ -169,7 +169,7 @@ struct RankingsBoards: View {
         await Self.service.publish(me)
         let real: [LeaderboardSubmission] = await Self.service.submissions().filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
         let scale: Double = max(100_000, e.richListStanding.hundredth)
-        let rivals: [LeaderboardSubmission] = BoardRivals.fill(template: me, real: real, scale: scale, week: e.state.week, seed: e.state.seed, taken: [me.name])
+        let rivals: [LeaderboardSubmission] = OnlineDirectoryCache.live ? [] : BoardRivals.fill(template: me, real: real, scale: scale, week: e.state.week, seed: e.state.seed, taken: [me.name])
         others = real + rivals
         realCount = real.count
         loaded = true

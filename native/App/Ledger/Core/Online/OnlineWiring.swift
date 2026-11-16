@@ -4,11 +4,20 @@ import Simulation
 
 enum OnlineDirectoryCache {
     nonisolated(unsafe) static var players: [PlayerProfile] = []
+    /// True when the directory comes from the real server, so empty means no players rather than sample fallback.
+    nonisolated(unsafe) static var live = false
 
     static func refresh(from service: any OnlineService) async {
-        let mock: MockOnlineService = (service as? MockOnlineService) ?? OnlineBackend.standIn
-        players = await mock.visibleDirectory()
-        await StartupMarketStore.shared.attach(mock)
+        if let mock = service as? MockOnlineService {
+            live = false
+            players = await mock.visibleDirectory()
+            await StartupMarketStore.shared.attach(mock)
+        } else {
+            // A real server: only real players are shown; the sample roster stays an offline-only stand-in.
+            live = true
+            players = ((try? await service.searchPlayers(query: "")) ?? []).filter { !FakePlayers.isFake(ownerID: $0.id) }
+            await StartupMarketStore.shared.attach(OnlineBackend.standIn)
+        }
     }
 
     static func playerCompanies() -> [RealCompany] {

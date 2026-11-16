@@ -67,7 +67,7 @@ enum StorePurchase {
     static func ask(_ good: GoldGood, pending: Binding<PendingAction?>, onShort: @escaping (Int) -> Void, then: @escaping (Bool) -> Void = { _ in }) {
         ask(offer: offer(good), pending: pending, onShort: onShort) {
             Task {
-                let done: Bool = await session.buy(good, paidBoxesAllowed: true)
+                let done: Bool = await session.buy(good, paidBoxesAllowed: StoreGate.paidBoxesAllowed)
                 if done { Haptics.success() }
                 then(done)
             }
