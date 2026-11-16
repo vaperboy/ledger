@@ -234,6 +234,7 @@
 - Rewards that arrive together now queue and show one after another instead of replacing each other; the notification permission waits for a calm moment and never meets the rating prompt; animated cards show a still frame in thumbnails, lists and Low Power Mode; figures appearing in lists show their final value without counting; the pulse and guide hand loops stop reliably
 - The World is now one shared world online: the president, candidates, votes, promises, results and the country's tax rates come from the server for every real player (stand, vote, withdraw and set rates there), the game uses the server's gains tax, and loading, empty and error states show instead of sample candidates; offline the local rules version stays (needs supabase/migrations/0059_world_auto.sql)
 - Selling a whole company to another real player now works online: show it to players with an asking price, they make offers, you accept or decline, and on accept the company leaves your save with the price paid in, while the buyer gets it rebuilt and pays (run supabase/migrations/0064_player_company_sales.sql)
+- Battle Pass: a tier that is not claimed is only a preview ("Reach level N" or "Claim this tier"), never "Use"; avatars everywhere now sit in the player's chosen personal backdrop (yours and other players'), other players' profiles show their real backdrop with a neutral default instead of brown, and a look with many worn items no longer fails to save (backdrop is kept first)
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

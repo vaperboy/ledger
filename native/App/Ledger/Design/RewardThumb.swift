@@ -278,13 +278,15 @@ struct RewardThumb: View {
     var opensPreview: Bool = true
     /// Greyed for a reward that is claimed or out of reach.
     var dimmed: Bool = false
+    /// Why the reward cannot be used yet (an unclaimed pass tier); the preview then shows this line instead of "Use now".
+    var lock: String? = nil
     @EnvironmentObject var store: GameStore
     @Environment(\.popupClose) private var popupClose
 
     var body: some View {
         if opensPreview {
             // Inside a popup the preview has no way out to another screen, so it leaves the links off.
-            Button { Haptics.tap(); store.showReward(item, links: popupClose == nil) } label: { tile }
+            Button { Haptics.tap(); store.showReward(item, links: popupClose == nil, lock: lock) } label: { tile }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel(item.title)
                 .accessibilityHint("Shows what it is")
@@ -406,11 +408,13 @@ struct RewardReveal: Identifiable {
     var items: [Unlockable]
     /// False when the popup opened over another popup, where a link to another screen would land behind it.
     var links: Bool = true
+    /// Set on a preview of a reward the player has not unlocked: it is shown without a way to use it.
+    var lock: String? = nil
 }
 
 extension GameStore {
-    func showReward(_ item: Unlockable, links: Bool = true) {
-        let r = RewardReveal(title: "", items: [item], links: links)
+    func showReward(_ item: Unlockable, links: Bool = true, lock: String? = nil) {
+        let r = RewardReveal(title: "", items: [item], links: links, lock: lock)
         // A preview replaces another preview, but never a claim that is still open.
         if let open = rewardReveal, !open.title.isEmpty { rewardQueue.append(r) } else { rewardReveal = r }
     }
@@ -507,6 +511,8 @@ struct RewardUseBar: View {
     /// False hides the "Show me" link, for places that say where the reward went themselves.
     var showsPlace: Bool = true
     var links: Bool = true
+    /// A reason the reward cannot be used yet; shown in place of every button.
+    var lock: String? = nil
     @EnvironmentObject var store: GameStore
     @Environment(OnlineSession.self) private var online
     @Environment(\.popupClose) private var popupClose
@@ -523,7 +529,9 @@ struct RewardUseBar: View {
     var body: some View {
         let use: RewardUse = RewardUse.of(item)
         Group {
-            if choosing {
+            if let lock {
+                Text(lock).textStyle(.caption, tint: Theme.inkSoft, weight: .semibold).multilineTextAlignment(.center)
+            } else if choosing {
                 companyList(use)
             } else {
                 switch use {
@@ -743,7 +751,7 @@ struct RewardRevealCard: View {
                 if !item.note.isEmpty {
                     Text(item.note).textStyle(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
-                RewardUseBar(item: item, links: reveal.links).frame(maxWidth: 320).id(at)
+                RewardUseBar(item: item, links: reveal.links, lock: reveal.lock).frame(maxWidth: 320).id(at)
             }
         }
         .frame(maxWidth: .infinity)

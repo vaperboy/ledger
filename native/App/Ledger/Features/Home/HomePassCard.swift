@@ -17,7 +17,7 @@ struct HomePassCard: View {
         let line: String = next.map { (r: SeasonReward) -> String in "Next: " + r.title } ?? "Every reward is within reach"
         HStack(alignment: .center, spacing: Theme.Space.s) {
             // The next reward's picture opens its preview; the rest of the card opens the pass.
-            if let next { RewardThumb(item: Unlockable(next), size: 44) } else { LedgerGlyph(glyph: Glyph.achievements, size: Theme.Icon.large, tint: Theme.gold) }
+            if let next { RewardThumb(item: Unlockable(next), size: 44, lock: "Reach level \(next.tier)") } else { LedgerGlyph(glyph: Glyph.achievements, size: Theme.Icon.large, tint: Theme.gold) }
             Button { Haptics.tap(); store.openSeasonPass() } label: {
                 HStack(alignment: .center, spacing: Theme.Space.m) {
                     VStack(alignment: .leading, spacing: Theme.Space.xxs) {

@@ -240,15 +240,25 @@ struct AvatarOwnership {
 struct ProfileLookCode {
     static let keys: [(kind: String, short: String)] = [("backdrop", "bd"), ("namePlate", "np"), ("richListFlair", "fl"), ("theme", "fr"), ("profileCard", "pc")]
 
+    /// The server rejects a look text longer than this, which dropped the whole look (backdrop included) for players wearing many items.
+    static let maxLength = 240
+
+    /// Parts are added in priority order (backdrop first, badges last) and any part that would pass the server limit is left out.
     static func encode(avatar: AvatarLook, worn: [String: String], badges: [String]) -> String {
         var parts: [String] = [avatar.code]
+        var length: Int = avatar.code.count
+        func add(_ part: String) {
+            guard length + 1 + part.count <= maxLength else { return }
+            parts.append(part)
+            length += 1 + part.count
+        }
         for k in keys {
             guard let id = worn[k.kind], !id.isEmpty else { continue }
             let shareable: String = k.kind == "profileCard" ? CardCatalog.defID(ofItem: id) : id
-            if isSafe(shareable) { parts.append(k.short + "=" + shareable) }
+            if isSafe(shareable) { add(k.short + "=" + shareable) }
         }
         let safe: [String] = badges.filter { isSafe($0) }.prefix(3).map { $0 }
-        if !safe.isEmpty { parts.append("bg=" + safe.joined(separator: ",")) }
+        if !safe.isEmpty { add("bg=" + safe.joined(separator: ",")) }
         return parts.joined(separator: "|")
     }
 
