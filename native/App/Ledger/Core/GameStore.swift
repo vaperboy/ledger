@@ -264,10 +264,11 @@ final class GameStore: ObservableObject {
         StoreSession.shared.purse = { [weak self] () -> AuctionPurse? in
             guard let e = self?.engine else { return nil }
             let cur: Currency = e.homeCurrency
-            return AuctionPurse(cash: e.auctionCash, priceLevel: e.auctionPriceLevel, format: { (n: Int) -> String in cur.display(Double(n) * cur.rate).tidyMoney })
+            return AuctionPurse(cash: e.auctionBalance, priceLevel: e.auctionPriceLevel, format: { (n: Int) -> String in cur.display(Double(n) * cur.rate).tidyMoney })
         }
         StoreSession.shared.cashText = { [weak self] (amount: Int) -> String in self?.engine?.boxCashText(amount) ?? String(amount) }
         StoreSession.shared.cashHandler = { [weak self] (amount: Int, id: String, label: String) -> Void in self?.settleAuctionCash(amount, claimID: id, label: label) }
+        StoreSession.shared.holdHandler = { [weak self] (units: Int) -> Void in self?.holdAuctionBids(units) }
         StoreSession.shared.adminHandler = { [weak self] (on: Bool) -> Void in self?.applyAdminLevels(on) }
         StoreSession.shared.grantHandler = { [weak self] (reward: ServerGiftReward) -> Void in self?.showRewards("Sent to you", reward.unlockables) }
         StoreSession.shared.lootHandler = { [weak self] (id: String) -> Void in
@@ -275,6 +276,12 @@ final class GameStore: ObservableObject {
             if let found = Unlockable(itemID: id) { self?.showRewards("Mission find", [found]) }
             else { self?.tell("Mission find", "You found a new look with your mission reward. Wear it in Customise.", tone: "good") }
         }
+    }
+
+    /// Keeps the cash of the bids the player leads out of the spendable balance; a no-op when the amount is already held.
+    func holdAuctionBids(_ units: Int) {
+        guard let e = engine, e.auctionHeld != max(0, units) else { return }
+        act({ $0.syncAuctionHold(units) })
     }
 
     func settleAuctionCash(_ amount: Int, claimID: String, label: String) {

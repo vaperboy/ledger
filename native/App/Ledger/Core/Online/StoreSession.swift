@@ -54,6 +54,8 @@ final class StoreSession {
     /// A box cash prize in the player's own money, while a game is open.
     @ObservationIgnored var cashText: ((Int) -> String)?
     @ObservationIgnored var cashHandler: ((Int, String, String) -> Void)?
+    /// Told the total of the bids the player leads each time the auctions are read, so the game keeps exactly that cash out of reach.
+    @ObservationIgnored var holdHandler: ((Int) -> Void)?
     /// Told whether the account is an administrator each time the server answers, so the game can open every level gate.
     @ObservationIgnored var adminHandler: ((Bool) -> Void)?
     /// Told the cosmetic id when a mission claim also found a clothing item.
@@ -89,8 +91,11 @@ final class StoreSession {
 
     var gold: Int { state.wallet.balance }
     var available: Int { state.wallet.available }
+    /// The player's auction money before holds: the spendable balance plus what the leading bids hold.
     var cash: Int { purse?()?.cash ?? 0 }
+    /// Money held in the bids the player leads.
     var heldCash: Int { AuctionRules.held(by: GoldVault.meID, in: auctions?.auctions ?? []) }
+    /// What can still be spent: the balance without the held bids.
     var spendableCash: Int { max(0, cash - heldCash) }
     var priceLevel: Double { purse?()?.priceLevel ?? 1 }
     func money(_ n: Int) -> String { purse?()?.format(n) ?? n.formatted() }
@@ -815,6 +820,8 @@ final class StoreSession {
     private func apply(_ snap: AuctionsSnapshot) {
         auctions = snap
         if remote == nil { state = snap.state } else if let server = snap.server { adopt(server) }
+        // Outbid, won and cancelled auctions leave the leading bids here, which frees their hold before a win is paid.
+        holdHandler?(heldCash)
         for s in snap.settled {
             grantCollections(s.completed)
             if s.cash != 0 { cashHandler?(s.cash, s.auctionID + "|" + s.status.rawValue, cashLabel(for: s)) }
