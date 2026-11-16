@@ -23,7 +23,7 @@ struct StoreApp: View {
             RedeemGiftRow { (start: String) in redeemStart = start; showRedeem = true }
             StoreOffersSection(ask: ask).id(prices).storeAppear(0)
             StoreBundlesSection(ask: ask).id(prices).storeAppear(1)
-            if paid { EventBoxesSection().id(prices) }
+            EventBoxesSection(paid: paid).id(prices)
             lootBoxes(paid: paid).id(prices).storeAppear(2)
             StoreShelfSection(ask: ask)
             ProPlansView(part: .packs)
@@ -64,10 +64,10 @@ struct StoreApp: View {
         return false
     }
 
-    private func boxRow(_ kinds: [BoxKind]) -> some View {
+    private func boxRow(_ kinds: [BoxKind], paid: Bool) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3), spacing: Theme.Space.s) {
             ForEach(kinds, id: \.self) { (kind: BoxKind) in
-                NavigationLink { BoxView(kind: kind, paidBoxesAllowed: true) } label: { BoxTile(kind: kind) }
+                NavigationLink { BoxView(kind: kind, paidBoxesAllowed: paid) } label: { BoxTile(kind: kind) }
                     .buttonStyle(PressableStyle())
                     .accessibilityIdentifier("store-box-" + kind.rawValue)
             }
@@ -80,13 +80,12 @@ struct StoreApp: View {
         let stock: [BoxKind] = BoxKind.allCases.filter { session.state.count($0) > 0 && (!$0.isPaid || paid) }
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
             StoreBand(title: "Boxes", tint: StoreColors.orange, info: { showInfo = true })
-            if paid {
-                boxRow(BoxKind.standard.filter { $0.isPaid })
-                StoreBand(title: "Card packs", tint: StoreColors.blue).padding(.top, Theme.Space.s)
-                boxRow(BoxKind.cardPacks)
-            } else {
-                Text("Paid boxes are not offered where you are.").textStyle(.caption).padding(.horizontal, Theme.Space.m)
+            if !paid {
+                Text("Where you are, boxes are sold with X-ray: you see the item inside first and buy that item.").textStyle(.caption).padding(.horizontal, Theme.Space.m)
             }
+            boxRow(BoxKind.standard.filter { $0.isPaid }, paid: paid)
+            StoreBand(title: "Card packs", tint: StoreColors.blue).padding(.top, Theme.Space.s)
+            boxRow(BoxKind.cardPacks, paid: paid)
             if !stock.isEmpty {
                 StoreBand(title: "Your boxes", tint: StoreColors.cyan).padding(.top, Theme.Space.s)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3), spacing: Theme.Space.s) {

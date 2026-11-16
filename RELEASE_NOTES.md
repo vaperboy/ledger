@@ -224,6 +224,7 @@
 - Fixed: purchase and Pro paywall popups now show, Plus names its price next to the free trial, a purchase for another account is explained once, Sign in with Apple is offered after a first purchase, deleting an account revokes Apple sign-in (run supabase/migrations/0053_apple_tokens.sql, deploy apple-revoke, set APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY, APPLE_CLIENT_ID), boxes no longer flip the next card early, and Pro lists its real benefits
 - Online, rankings and the directory show only real players (samples stay offline), paid boxes are closed in Belgium and the Netherlands by device region, the free-pack ad tile is hidden without an ad network, and business types the game cannot run are no longer listed in the picker
 - Long explanations no longer fill the screen: each shows one short line with an (i) button that opens the full text, and the longest messages and help lines are shorter
+- Paid boxes are back in Belgium and the Netherlands as X-ray boxes: scan a box for free, see the one item inside, buy exactly that item at the box price, and buy it to scan the next (run supabase/migrations/0063_xray_boxes.sql)
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes
