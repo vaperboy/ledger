@@ -436,7 +436,7 @@ struct StartupLaunchSheet: View {
                             .init(label: "Your cash", value: cur.tidyShort(f.cash), sub: "\(f.runwayWeeks) weeks of runway"),
                         ])
                     }
-                    Text("Customers beyond what the team can look after leave faster. A support person serves far more customers than a builder; hire one in the company's Team screen.").popupText(.caption)
+                    Text("Customers beyond what the team can serve leave faster. Support staff serve far more than builders; hire one under Team.").popupText(.caption)
                     Button(launched ? "Set this price" : "Launch at \(cur.tidyDisplay(price))") { decide(price, weekly) }
                         .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 }

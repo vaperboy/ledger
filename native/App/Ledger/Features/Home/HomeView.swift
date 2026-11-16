@@ -151,7 +151,7 @@ struct NetWorthCard: View {
                         .minimumScaleFactor(0.8).lineLimit(2)
                 }
                 changeLine(today: store.dayChip?.profit, week: week, month: month)
-                balanceRow(personal: engine.state.accountBalance, arriving: nw.arriving, total: nw.total, weekAgo: weekAgo, monthAgo: monthAgo)
+                balanceRow(personal: engine.state.accountBalance, arriving: nw.arriving, held: nw.heldInBids, total: nw.total, weekAgo: weekAgo, monthAgo: monthAgo)
                 if series.count >= 2 && chartHeight > 0 {
                     let rising: Bool = (series.last ?? 0) >= (series.first ?? 0)
                     LiveSparkline(values: series, tint: rising ? Theme.gain : Theme.loss, filled: true)
@@ -197,13 +197,16 @@ struct NetWorthCard: View {
         }
     }
 
-    private func balanceRow(personal: Double, arriving: Double, total: Double, weekAgo: Double?, monthAgo: Double?) -> some View {
+    private func balanceRow(personal: Double, arriving: Double, held: Double, total: Double, weekAgo: Double?, monthAgo: Double?) -> some View {
         HStack(alignment: .top, spacing: Theme.Space.m) {
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                 Text("Your account").textStyle(.caption, tint: Theme.inkFaint).lineLimit(1).minimumScaleFactor(0.8)
                 HeldValue(live: personal) { (v: Double) in
                     RollingMoney(value: v) { (x: Double) -> String in store.short(x) }
                         .textStyle(.body, tint: v < 0 ? Theme.loss : Theme.ink, numeric: true, weight: .medium).lineLimit(1)
+                }
+                if held >= 0.5 {
+                    Text(store.short(held) + " held in bids").textStyle(.caption, tint: Theme.inkFaint, numeric: true).lineLimit(1)
                 }
                 if abs(arriving) >= 0.5 {
                     Text((arriving > 0 ? "+" : "\u{2212}") + store.short(abs(arriving)) + " arriving").textStyle(.caption, tint: Theme.inkFaint, numeric: true).lineLimit(1)

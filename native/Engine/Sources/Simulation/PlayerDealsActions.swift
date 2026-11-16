@@ -30,6 +30,23 @@ public extension GameEngine {
         return ok
     }
 
+    /// What a franchisor sees when this player applies. Money is in base units, as listings are, so any currency reads it the same way;
+    /// skill follows the standing of the player's open companies and experience the years played. Age is not tracked for players.
+    func franchiseApplicantFigures() -> PlayerDeals.PlayerApplicant {
+        let ref: Double = max(0.0001, homeCurrency.scaledPrice(100_000) / 100_000)
+        let open = state.companies.filter { $0.status.isLive }
+        let standing: Double = open.isEmpty ? 40 : open.reduce(0.0) { $0 + $1.reputation } / Double(open.count)
+        return PlayerDeals.PlayerApplicant(name: state.player.name, profileCode: "", cityID: "", capital: max(1, (Payments.liquid(state) / ref).rounded()),
+                                           skill: min(95, max(20, 35 + standing * 0.5)), experience: min(60, max(0, state.week / 52)), age: 30)
+    }
+
+    @discardableResult
+    mutating func answerPlayerFranchiseApplication(brandID: String, answer: PlayerDeals.FranchiseAnswer) -> Bool {
+        var ok = false
+        update { s, _, _ in ok = PlayerDeals.answerApplication(&s, brandID: brandID, answer: answer) }
+        return ok
+    }
+
     func franchiseListing(companyID: Int, ownerID: String, ownerName: String, profileCode: String, linkKey: String) -> PlayerDeals.FranchiseListing? {
         PlayerDeals.franchiseListing(state, companyID: companyID, ownerID: ownerID, ownerName: ownerName, profileCode: profileCode, linkKey: linkKey, data: data)
     }
@@ -74,6 +91,31 @@ public extension GameEngine {
     mutating func addPlayerSaleOffer(companyID: Int, buyer: CompanySale.PlayerBuyer, price: Double) -> Bool {
         var ok = false
         update { s, _, ctx in ok = CompanySale.addPlayerOffer(&s, companyID: companyID, buyer: buyer, price: price, context: ctx) }
+        return ok
+    }
+
+    /// Cash the player can spend, which the server compares with the price of a company offer.
+    var liquidCash: Double { Payments.liquid(state) }
+
+    /// Purchases the game could not book, by the server's offer id, waiting for the server to undo them.
+    var failedCompanyPurchases: [String] { (state.rest["online"] ?? .null)["failedBuys"].array.map { (v: JSONValue) -> String in v.string }.filter { !$0.isEmpty } }
+
+    mutating func clearFailedCompanyPurchase(_ offerID: String) {
+        update { s, _, _ in
+            var online: JSONValue = s.rest["online"] ?? .null
+            online["failedBuys"] = .array(online["failedBuys"].array.filter { $0.string != offerID })
+            s.rest["online"] = online
+        }
+    }
+
+    /// What one unit of a currency is worth in game money, for prices the server holds in a currency.
+    func settlementRate(_ currency: String) -> Double { OnlineSettlements.rate(currency, state, data) }
+
+    /// The server sold this company and its game has not let it go yet; the price comes separately as a settlement.
+    @discardableResult
+    mutating func releaseSoldCompany(companyID: Int) -> Bool {
+        var ok = false
+        update { s, d, ctx in ok = CompanySale.completeServerSale(&s, companyID: companyID, price: 0, buyer: "another player", data: d, context: ctx) }
         return ok
     }
 

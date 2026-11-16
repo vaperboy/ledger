@@ -97,6 +97,8 @@ struct AtlasApp: View {
             if let o {
                 coverageHero(co, o)
                 policiesSection(e, co, o)
+            } else {
+                EmptyState(glyph: Glyph.atlas, title: "Cover opens with your first week", message: "Your first week's data arrives on Monday. Then the policies for \(co.name) show up here.")
             }
         }
         .accessibilityIdentifier("atlas-home")

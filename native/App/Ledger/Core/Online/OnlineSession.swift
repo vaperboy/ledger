@@ -321,6 +321,7 @@ final class OnlineSession {
         isAdmin = false
         isBetaTester = false
         accountID = nil
+        ServerWorldStore.shared.reset()
         linkReward = nil
         pulse = nil
         friendActivity = .empty
@@ -453,6 +454,10 @@ final class OnlineSession {
         } catch {}
         await bookSettlements(store: store)
         if !store.isAdvancing { SupplyMarketStore.shared.sync(store) }
+        // Franchise applications and answers from other players are picked up here, not only when a franchise screen is open.
+        if !store.isAdvancing, PlayerDealsStore.shared.service is SupabasePlayerDealsService { PlayerDealsStore.shared.sync(store) }
+        // The shared World (president, votes, tax rates) is read here so the game follows the server's rates without a World screen open.
+        if !store.isAdvancing, ServerWorldStore.shared.isLive(self) { await ServerWorldStore.shared.refresh(store: store) }
         await syncSharedCompanies(store: store)
         if let e = store.engine, sharedWeek != e.state.week {
             sharedWeek = e.state.week
@@ -470,7 +475,7 @@ final class OnlineSession {
         await shares.refresh(self)
         for o in shares.unseenOffers() {
             store.tell("\(o.chairName ?? "A player") invites you into \(o.companyName)",
-                       "You are offered \(PartnerShareText.percent(o.pct)) for \(PartnerShareText.money(o.price, o.currency)). Open Market, under Invest, to read the offer and answer.", tone: "good")
+                       "You are offered \(PartnerShareText.percent(o.pct)) for \(PartnerShareText.money(o.price, o.currency)). Open Market, under Invest, to answer.", tone: "good")
         }
     }
 
@@ -482,6 +487,10 @@ final class OnlineSession {
         }
         guard let done = store.act({ (e: inout GameEngine) -> [String] in e.bookOnlineSettlements(items) }) else { return }
         try? await service.acknowledgeSettlements(done)
+        // A company the game could not hand over was not charged: the server undoes the deal, and is asked again next time if it cannot be reached.
+        for id in store.engine?.failedCompanyPurchases ?? [] {
+            if (try? await PlayerDealsStore.shared.service.reverse(offerID: id)) != nil { store.act { $0.clearFailedCompanyPurchase(id) } }
+        }
     }
 
     @discardableResult

@@ -198,7 +198,7 @@ struct ContractDiscussionView: View {
                     if choice == "mix" || choice == "com" { steps(PayPlans.rateSteps, current: rate) { rate = $0 }; Text("Commission: \(Int(saturating: (rate * 100).rounded()))% of their sales.").popupText(.caption) }
                 case .bonus:
                     if !isManager && !options.isEmpty {
-                        Text("A bonus plan is paid through payroll with the employer's charges, like wages: a share for every target the company meets, a year-end bonus when the budget is met, and a reward for the better half of the team in a month without a loss.").popupText(.caption)
+                        Text("Paid with wages: a share per target met, a year-end bonus if the budget is met, and a reward for the better half of the team in a month with no loss.").popupText(.caption)
                         pick(options)
                         if choice == "commission" { steps(PayPlans.rateSteps, current: rate) { rate = $0 } }
                     } else {
@@ -206,7 +206,7 @@ struct ContractDiscussionView: View {
                         steps(isManager ? [0.05, 0.1, 0.15, 0.2, 0.3] : PayPlans.rateSteps, current: rate) { rate = $0 }
                     }
                 case .term:
-                    Text("A permanent contract has no end date. A fixed term ends on its date unless you renew it; you are asked a few weeks before. Someone who wants security may not take a fixed term.").popupText(.caption)
+                    Text("A permanent contract has no end date. A fixed term ends on its date unless renewed; you are asked weeks before. Some people refuse fixed terms.").popupText(.caption)
                     pick(options)
                 case .benefits:
                     pick(options)

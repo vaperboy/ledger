@@ -62,7 +62,7 @@ struct AccountSettingsGroup: View {
     private var footer: String {
         let reward: String = online.linkRewardGold > 0 ? "\(online.linkRewardGold) gold" : "gold"
         guard online.canLink else { return "" }
-        return "Sign in to save your profile and game to your account. On a new phone, sign in the same way to get them back. The first sign-in pays a one-time reward of \(reward). It is not used to find friends."
+        return "Sign in to save your profile and game, and get them back on a new phone. The first sign-in pays a one-time reward of \(reward). It is not used to find friends."
     }
 
     private var linked: some View {
@@ -107,7 +107,7 @@ struct DeleteAccountGroup: View {
 
     var body: some View {
         if online.isSignedIn {
-            OnlineGroup(title: "", footer: "Deleting the account removes your profile, friends and everything saved online. Anything still open with other players is settled first. The game on this device is not touched.") {
+            OnlineGroup(title: "", footer: "Removes your profile, friends and online data; open deals are settled first. This device's game stays. Cancel Ledger Plus in App Store settings.") {
                 Button { askToDelete() } label: { OnlineLine(glyph: Glyph.warning, title: "Delete account", note: "Removes everything online", tint: Theme.loss, chevron: true) }
                     .buttonStyle(PressableStyle())
                     .disabled(checking)
@@ -129,7 +129,7 @@ struct DeleteAccountGroup: View {
             guard let preview else { Haptics.warning(); return }
             let settled: String = preview.items.isEmpty ? "" : "\n\nSettled first:\n" + preview.items.map { (line: String) -> String in "• " + line }.joined(separator: "\n")
             pending = PendingAction(title: "Delete your account?",
-                                    message: "Your profile, friends, saved game and everything else online are removed for good. Your game on this device is kept." + settled,
+                                    message: "Your profile, friends, saved game and everything else online are removed for good. Your game on this device is kept.\n\nIf you subscribe, cancel it in your App Store account settings: deleting the account does not stop billing." + settled,
                                     button: "Delete account", destructive: true, alwaysAsk: true, risk: "This cannot be undone.") {
                 Task {
                     await online.deleteAccount()

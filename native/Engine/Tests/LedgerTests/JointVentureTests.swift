@@ -61,6 +61,8 @@ final class JointVentureTests: XCTestCase {
         XCTAssertNotNil(JVRules.stakeProblem(pct: 60, existingPartners: 0, ownerAfterPct: 40))
         XCTAssertNotNil(JVRules.stakeProblem(pct: 10, existingPartners: JVRules.maxPartners, ownerAfterPct: 50))
         XCTAssertNil(JVRules.stakeProblem(pct: 10, existingPartners: 1, ownerAfterPct: 80))
+        XCTAssertNotNil(JVRules.stakeProblem(pct: 30, existingPartners: 1, ownerAfterPct: 20), "the owner stays the largest holder, as the chair is on the server")
+        XCTAssertNil(JVRules.stakeProblem(pct: 30, existingPartners: 1, ownerAfterPct: 30), "a tie is the chair's")
     }
 
     func testDissolvingPaysByShareAtRealValueAndNothingExtra() {

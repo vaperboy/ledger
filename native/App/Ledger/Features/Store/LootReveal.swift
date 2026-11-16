@@ -107,13 +107,15 @@ struct LootPulse {
         let now: Double = min(total, max(0, t))
         let quiet: Double = min(1, now / lead)
         let open: Double = min(1, max(0, (now - lead) / LootTiming.burst))
+        // Once the burst is over the box stops: the last swing must not freeze as a tilt.
+        let still: Bool = t >= total
         let phase: Double = LootTiming.shakePhase(min(now, lead), lead: lead)
         let jolt: Double = 0.5 - 0.5 * cos(2 * Double.pi * phase)
         let envelope: Double = open > 0 ? max(jolt * jolt, min(1, open * 4)) : jolt * jolt
         build = quiet
         burst = open
-        shake = LootPulse.smooth((quiet - 0.2) / 0.8)
-        wobble = sin(now * 42) * envelope
+        shake = still ? 0 : LootPulse.smooth((quiet - 0.2) / 0.8)
+        wobble = still ? 0 : sin(now * 42) * envelope
         gas = 0.14 + 0.36 * quiet * quiet + 0.5 * LootPulse.smooth(open * 1.4)
         colour = LootPulse.smooth((now - (total - 1.3)) / 0.85)
         flash = LootPulse.smooth((now - (total - 0.24)) / 0.24)

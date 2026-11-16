@@ -27,7 +27,6 @@ struct PresidentScreen: View {
     }
 
     private var pol: GovPolicy { r.gov.policy }
-    private var openPolicy: Bool { r.gov.pending.contains { $0.kind == .policy && $0.status == .open } }
     private var weeksToChange: Int {
         guard let last = pol.lastChangeWeek else { return 0 }
         return max(0, GovPolicy.changeGapWeeks - (r.week - last))
@@ -95,15 +94,14 @@ struct PresidentScreen: View {
         let gLow: Double = max(GovPolicy.gainsRange.lowerBound, pol.gainsTax - GovPolicy.step)
         let gHigh: Double = min(GovPolicy.gainsRange.upperBound, pol.gainsTax + GovPolicy.step)
         let changed: Bool = abs(transfer - pol.transferTax) > 1e-9 || abs(gains - pol.gainsTax) > 1e-9
-        let blocked: String? = openPolicy ? "A rate change is already waiting for an administrator."
-            : weeksToChange > 0 ? "Rates can change again in \(CivicWords.weeks(weeksToChange))."
-            : changed ? nil : "Move a rate by one point to propose it."
-        return desk("Propose new rates") {
+        let blocked: String? = weeksToChange > 0 ? "Rates can change again in \(CivicWords.weeks(weeksToChange))."
+            : changed ? nil : "Move a rate by one point to change it."
+        return desk("New rates") {
             rateRow("Transfer tax", now: pol.transferTax, value: $transfer, range: tLow...tHigh)
             Rectangle().fill(P.hairline).frame(height: 1)
             rateRow("Gains tax", now: pol.gainsTax, value: $gains, range: gLow...gHigh)
-            PrimaryAction(title: "Propose to the administrators", blockedReason: blocked, identifier: "president-propose-rates") { proposeRates() }
-            Text("One point at a time, at most every \(GovPolicy.changeGapWeeks) weeks. Nothing changes until an administrator confirms.")
+            PrimaryAction(title: "Set the new rates", blockedReason: blocked, identifier: "president-propose-rates") { proposeRates() }
+            Text("One point at a time, at most every \(GovPolicy.changeGapWeeks) weeks. The new rates start at once.")
                 .textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -127,7 +125,7 @@ struct PresidentScreen: View {
                 _ = try gov.proposePolicy(by: acct, transferTax: t, gainsTax: g, week: wk)
             }
         }
-        if ok { Haptics.success(); store.outcome(chosen: "Proposed new rates", result: "Transfer tax \(CivicWords.pct1(t)), gains tax \(CivicWords.pct1(g)). They start when an administrator confirms.") }
+        if ok { Haptics.success(); store.outcome(chosen: "Set new rates", result: "Transfer tax \(CivicWords.pct1(t)), gains tax \(CivicWords.pct1(g)). They apply now.") }
     }
 
     private var supportDesk: some View {
@@ -140,7 +138,7 @@ struct PresidentScreen: View {
             : budget == nil ? "Type the weekly budget."
             : (budget ?? 0) > maxBudget ? "The weekly budget may not exceed \(r.cur.tidyDisplay(maxBudget)), 5% of the treasury."
             : nil
-        return desk("Propose price support") {
+        return desk("New price support") {
             Menu {
                 ForEach(trades) { (t: Trade) in Button(t.name) { supportTrade = t.id } }
             } label: {
@@ -169,7 +167,7 @@ struct PresidentScreen: View {
                 Text("Up to \(r.cur.tidyDisplay(maxBudget)) a week. The state pays out of the treasury, and no single account draws more than a quarter of it.")
                     .textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true)
             }
-            PrimaryAction(title: "Propose to the administrators", blockedReason: blocked, identifier: "president-propose-support") { proposeSupport(budget ?? 0) }
+            PrimaryAction(title: "Start price support", blockedReason: blocked, identifier: "president-propose-support") { proposeSupport(budget ?? 0) }
         }
     }
 
@@ -185,7 +183,7 @@ struct PresidentScreen: View {
         if ok {
             Haptics.success()
             budgetText = ""
-            store.outcome(chosen: "Proposed price support", result: "\(tradeName(trade)): \(CivicWords.pct(pct)) of sales for \(CivicWords.weeks(weeks)). It starts when an administrator confirms.")
+            store.outcome(chosen: "Started price support", result: "\(tradeName(trade)): \(CivicWords.pct(pct)) of sales for \(CivicWords.weeks(weeks)). It runs now.")
         }
     }
 
@@ -218,9 +216,9 @@ struct PresidentScreen: View {
 
     private var proposals: some View {
         let list: [GovPending] = Array(r.gov.pending.filter { $0.kind == .policy || $0.kind == .priceSupport }.prefix(6))
-        return desk("Proposals") {
+        return desk("Decisions") {
             if list.isEmpty {
-                Text("Nothing has been proposed.").textStyle(.body)
+                Text("Nothing has been decided yet.").textStyle(.body)
             } else {
                 ForEach(list) { (p: GovPending) in
                     HStack(alignment: .top) {
@@ -229,7 +227,7 @@ struct PresidentScreen: View {
                             Text(CivicWords.date(p.week)).textStyle(.caption, tint: P.inkFaint)
                         }
                         Spacer(minLength: 8)
-                        CivicTag(text: p.status == .open ? "Waiting" : p.status == .confirmed ? "Confirmed" : "Refused",
+                        CivicTag(text: p.status == .open ? "Waiting" : p.status == .confirmed ? "In force" : "Refused",
                                  tint: p.status == .open ? P.caution : p.status == .confirmed ? P.gain : P.loss)
                     }
                     if p.id != list.last?.id { Rectangle().fill(P.hairline).frame(height: 1) }

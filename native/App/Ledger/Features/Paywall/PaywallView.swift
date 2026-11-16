@@ -82,6 +82,6 @@ struct PostM7Paywall: ViewModifier {
         armed = false
         guard !shownBefore, !ent.isPro else { return }
         UserDefaults.standard.set(true, forKey: Self.shownKey)
-        ent.paywall = PaywallRequest(title: "Ledger Pro", lead: "Your first profitable month. Pro adds extra save slots. The whole game stays free.")
+        ent.paywall = PaywallRequest(title: "Ledger Pro", lead: "Your first profitable month. Pro adds three save slots and removes ads. The whole game stays free.")
     }
 }

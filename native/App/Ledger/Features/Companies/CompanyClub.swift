@@ -371,7 +371,7 @@ struct ClubMarketView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.l) {
                     MoreHeader(glyph: Glyph.achievements, title: "A professional club",
-                               blurb: "You own it and set the budget, sponsors and ticket prices; the manager picks the players. Many owners will not sell at any price, and clubs come with debt. Most clubs lose money or break even.")
+                               blurb: "You own it and set budget, sponsors and ticket prices; the manager picks the players. Clubs carry debt and most lose money.")
                     PageGroup("League") {
                         VStack(alignment: .leading, spacing: 6) {
                             Picker("Country", selection: Binding(get: { code }, set: { country = $0 })) { ForEach(countries) { Text("\($0.flag) \($0.name)").tag($0.code) } }.pickerStyle(.menu)

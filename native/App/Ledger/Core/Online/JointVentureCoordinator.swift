@@ -3,23 +3,30 @@ import GameCore
 import Events
 import Simulation
 
-// Keeps shared companies moving. Partners who are real players are handled by the game server; sample partners answer on this device.
+// Keeps shared companies moving. Partners who are real players are handled by the game server; sample partners exist only when playing offline.
 @MainActor
 final class JointVentureCoordinator {
     static let shared = JointVentureCoordinator()
 
     private(set) var service: any JointVentureService
+    // Answers for sample partners already seated in a saved game, so an offline company does not stall after the player goes online.
+    private var sample: any JointVentureService
     private(set) var board: (any VentureBoardService)?
     private var online: any OnlineService
     private var attachedTo: ObjectIdentifier?
     private var running = false
-    private var realIDs: Set<String> = []
     private var warned: Set<String> = []
 
     private init() {
         online = OnlineBackend.shared
-        service = MockJointVentureService(online: OnlineBackend.shared)
+        service = Self.make(OnlineBackend.shared)
+        sample = MockJointVentureService(online: OnlineBackend.shared)
         board = OnlineBackend.shared as? any VentureBoardService
+    }
+
+    // With a game server, partners are real players only; the sample partners belong to offline play.
+    private static func make(_ online: any OnlineService) -> any JointVentureService {
+        online is any VentureBoardService ? ServerJointVentureService(online: online) : MockJointVentureService(online: online)
     }
 
     func attach(_ online: any OnlineService) {
@@ -27,18 +34,16 @@ final class JointVentureCoordinator {
         guard attachedTo != id else { return }
         attachedTo = id
         self.online = online
-        service = MockJointVentureService(online: online)
+        service = Self.make(online)
+        sample = MockJointVentureService(online: online)
         board = online as? any VentureBoardService
     }
 
     /// Only real friends can be invited; with none, the sheet shows how to add one.
-    func invitable() async -> [PlayerProfile] {
-        guard let overview = try? await online.friends() else { return [] }
-        if board != nil { realIDs.formUnion(overview.friends.map { (p: PlayerProfile) -> String in p.id }) }
-        return overview.friends
-    }
+    func invitable() async -> [PlayerProfile] { await service.invitable() }
 
-    func isReal(_ playerID: String) -> Bool { board != nil && realIDs.contains(playerID) }
+    /// Online, every invited friend is a real player and the server sends the invitation; sample invitations exist only offline.
+    func isReal(_ playerID: String) -> Bool { board != nil }
 
     func offer(engine e: GameEngine, companyID: Int, inviteID: Int, friendName: String, friendID: String, pct: Double, price: Double) -> JVOffer? {
         guard let t = e.jvTerms(companyID: companyID, pct: pct, price: price) else { return nil }
@@ -53,9 +58,13 @@ final class JointVentureCoordinator {
         if let board { await followServer(store, board) }
         guard let start = store.engine else { return }
         for co in start.jointVentures {
-            await answers(store, companyID: co.id)
+            if board == nil {
+                await answers(store, companyID: co.id)
+                await calls(store, companyID: co.id)
+            } else {
+                dropSampleInvites(store, companyID: co.id)
+            }
             await buybacks(store, companyID: co.id)
-            await calls(store, companyID: co.id)
             await votes(store, companyID: co.id)
         }
         settle(store)
@@ -422,13 +431,23 @@ final class JointVentureCoordinator {
         store.act { (g: inout GameEngine) -> Void in g.jvSettle(now: Date()) }
     }
 
+    // An invitation made offline to a sample partner cannot be answered once the game is online, so it is closed instead of left hanging.
+    private func dropSampleInvites(_ store: GameStore, companyID id: Int) {
+        guard let st = store.engine?.jointVenture(companyID: id) else { return }
+        for inv in st.invites where inv.status == "sent" && inv.mock {
+            store.act { (g: inout GameEngine) -> Bool in
+                g.jvDropInvite(companyID: id, inviteID: inv.id, status: "failed", why: "Sample partners only exist when playing offline. Invite a friend instead.")
+            }
+        }
+    }
+
     private func answers(_ store: GameStore, companyID: Int) async {
         guard let e = store.engine, let st = e.jointVenture(companyID: companyID) else { return }
         for inv in st.invites where inv.status == "sent" && inv.mock {
             guard let offer = offer(engine: e, companyID: companyID, inviteID: inv.id, friendName: inv.name, friendID: inv.playerID, pct: inv.pct, price: inv.price) else { continue }
             var sent = offer
             sent.sentWeek = inv.sent
-            guard let reply = await service.reply(to: sent, week: e.state.week) else { continue }
+            guard let reply = await sample.reply(to: sent, week: e.state.week) else { continue }
             let name: String = inv.name
             let company: String = e.state.company(companyID)?.name ?? "the company"
             let problem: String? = store.act { (g: inout GameEngine) -> String? in g.jvRespond(companyID: companyID, inviteID: inv.id, accept: reply == .accepted) } ?? nil
@@ -443,7 +462,7 @@ final class JointVentureCoordinator {
         let now: Double = Date().timeIntervalSince1970
         for o in e.jvBuyBackOffers(companyID: companyID) where o.mock {
             let q = JVBuybackQuery(companyID: companyID, offerID: o.id, memberID: o.memberID, price: o.price, fair: o.fair, sentAt: o.sentAt, now: now)
-            guard let reply = await service.buybackReply(q) else { continue }
+            guard let reply = await sample.buybackReply(q) else { continue }
             let name: String = o.name
             let company: String = e.state.company(companyID)?.name ?? "the company"
             let problem: String? = store.act { (g: inout GameEngine) -> String? in g.jvAnswerBuyBack(companyID: companyID, offerID: o.id, accept: reply == .accepted) } ?? nil
@@ -458,7 +477,7 @@ final class JointVentureCoordinator {
         guard !st.meetings.contains(where: { !$0.closed && $0.urgent }) else { return }
         let mocks: [JVVoteQuery.Partner] = st.members.filter { $0.mock && $0.id != JointVenture.Member.me }.map { JVVoteQuery.Partner(memberID: $0.id, name: $0.name) }
         let p3: Double = co.monthlyHistory.suffix(3).reduce(0) { $0 + $1.profit }
-        guard let call = await service.emergency(companyID: companyID, week: e.state.week, profitable: p3 >= 0, cashTight: co.cash < 0, partners: mocks),
+        guard let call = await sample.emergency(companyID: companyID, week: e.state.week, profitable: p3 >= 0, cashTight: co.cash < 0, partners: mocks),
               let partner = st.members.first(where: { $0.id == call.memberID }) else { return }
         let made = store.act { (g: inout GameEngine) -> (item: JointVenture.Item?, problem: String?) in
             switch call.kind {
@@ -488,7 +507,7 @@ final class JointVentureCoordinator {
             let q = JVVoteQuery(companyID: companyID, meetingID: m.id, now: now, opened: opened, closes: closes, profitable: p3 >= 0, cashTight: tight,
                                 items: m.items.map { (it: JointVenture.Item) -> JVVoteQuery.Item in JVVoteQuery.Item(id: it.id, kind: it.kind, raises: raises(it, current: policy)) },
                                 partners: mocks.map { JVVoteQuery.Partner(memberID: $0.id, name: $0.name) })
-            for v in await service.votes(q) {
+            for v in await sample.votes(q) {
                 guard let item = store.engine?.jointVenture(companyID: companyID)?.meetings.first(where: { $0.id == m.id && !$0.closed })?.items.first(where: { $0.id == v.itemID }),
                       item.votes[v.memberID] == nil else { continue }
                 store.act { (g: inout GameEngine) -> Bool in g.jvVote(companyID: companyID, meetingID: m.id, itemID: v.itemID, member: v.memberID, choice: v.choice, now: Date()) }

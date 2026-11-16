@@ -149,7 +149,7 @@ enum SupabaseWire {
         case "outside_band": return .rejected("That price is outside the range around the company's value.")
         case "too_many": return .rejected("You do not hold that many shares.")
         case "too_small": return .rejected("The company is too small for this.")
-        case "invalid_order", "invalid_amount", "invalid_listing", "invalid_reserve", "invalid_units", "invalid_progress": return .rejected("Check the figures and try again.")
+        case "invalid_order", "invalid_amount", "invalid_listing", "invalid_application", "invalid_reserve", "invalid_units", "invalid_progress": return .rejected("Check the figures and try again.")
         case "not_reportable", "invalid_event": return .rejected("That cannot be reported.")
         case "rate_limited": return .rejected("Too many requests. Try again later.")
         case "start_price_too_low": return .rejected("The starting price is too low.")
@@ -183,6 +183,15 @@ enum SupabaseWire {
         case "already_partner": return .rejected("That player is a partner already.")
         case "too_many_partners": return .rejected("The company has as many partners as it can have.")
         case "invalid_stake": return .rejected("That share is not allowed: a partner holds 2% to 49%.")
+        case "chair_must_lead": return .rejected("You must stay the largest owner, so a partner cannot hold more than you keep.")
+        case "reversal_limit": return .rejected("A purchase has already been undone for you this month. Please contact support.")
+        case "already_offered": return .rejected("You already have an offer waiting on this company.")
+        case "offers_full": return .rejected("This company has as many offers as it can handle. Try again later.")
+        case "too_many_offers": return .rejected("You have too many offers waiting. Wait for answers first.")
+        case "already_applied": return .rejected("You have already applied to this brand.")
+        case "application_lock": return .rejected("This brand turned you down recently. Try again later.")
+        case "applicants_full": return .rejected("This brand has as many applicants as it can handle. Try again later.")
+        case "too_many_applications": return .rejected("You have too many applications open. Wait for answers first.")
         case "worthless": return .rejected("The company is worth nothing yet, so its shares cannot be priced.")
         case "offer_open": return .rejected("An offer for these shares is already waiting for an answer.")
         case "locked": return .rejected("These shares cannot be sold yet.")
@@ -204,11 +213,12 @@ enum SupabaseWire {
         case "no_reward": return .rejected(StoreWireText.noReward)
         case "unknown_item", "unknown_product": return .rejected("That is not in the store.")
         case "no_box": return .rejected("You have no box of that kind.")
+        case "no_scan": return .rejected("Scan the box first.")
         case "needs_premium": return .rejected("This reward is on the premium track.")
         case "tier_not_reached": return .rejected("This tier is not reached yet.")
         case "season_over": return .rejected("That season has ended.")
         case "invalid_receipt", "wrong_app", "mismatch": return .rejected("The App Store could not confirm this purchase.")
-        case "wrong_account": return .rejected("This purchase belongs to another player account.")
+        case "wrong_account": return .rejected(StoreWireText.wrongAccount)
         case "stage_full": return .rejected("This stage has no room left.")
         case "investor_cap": return .rejected("That is more than one investor may put into this startup.")
         case "ticket_too_small": return .rejected("That is below the smallest investment in this stage.")
@@ -219,6 +229,8 @@ enum SupabaseWire {
         default:
             if key.hasPrefix("listing_") { return .rejected("That offer is not available.") }
             if key.hasPrefix("auction_") { return .rejected(AuctionWireText.message(key)) }
+            if let text = AssociationWireText.message(key, amount) { return .rejected(text) }
+            if let text = ExchangeWireText.message(key) { return .rejected(text) }
         }
         if code == "23514", (message + hint).contains("display_name") { return .nameRejected("Use 2 to 20 letters, numbers and . - _ ' only.") }
         if code == "23505", (message + hint).contains("friendships") { return .requestPending }

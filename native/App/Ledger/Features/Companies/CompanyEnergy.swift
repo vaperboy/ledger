@@ -71,8 +71,8 @@ struct CompanyEnergy: View {
                         Spacer()
                         StepperPill(value: $megawatts, range: 1...100, step: 5)
                     }
-                    Text("About \(cur.tidyShort(perMW * megawatts)) now (\(cur.tidyShort(perMW)) per MW). New capacity takes \(buildWeeks) weeks to build and only then produces. Output follows the weather and the season.")
-                        .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                    InfoLine("About \(cur.tidyShort(perMW * megawatts)) now (\(cur.tidyShort(perMW)) per MW).", title: "Building capacity",
+                             full: "New capacity takes \(buildWeeks) weeks to build and only then produces. Output follows the weather and the season.")
                     Button("Order \(Int(megawatts)) MW…") {
                         let mw = megawatts
                         pending = PendingAction(title: "Order \(Int(mw)) MW?", message: "About \(cur.tidyDisplay(perMW * mw)) is paid from your account (it has \(cur.tidyShort(company.cash))). Nothing is produced for \(buildWeeks) weeks, and output then follows the weather and the power price.", button: "Order", amount: perMW * mw, currency: cur, tone: .investment, icon: "bolt") {

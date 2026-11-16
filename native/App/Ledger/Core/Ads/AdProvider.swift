@@ -2,29 +2,6 @@ import Foundation
 import SwiftUI
 import UIKit
 
-enum AdConfig {
-    static let testAppID = "ca-app-pub-3940256099942544~1458002511"
-    static let testInterstitial = "ca-app-pub-3940256099942544/4411468910"
-    static let testRewarded = "ca-app-pub-3940256099942544/1712485313"
-    static let releaseInterstitial = ""
-    static let releaseRewarded = ""
-
-    static var interstitialUnit: String {
-        #if DEBUG
-        return testInterstitial
-        #else
-        return releaseInterstitial.isEmpty ? testInterstitial : releaseInterstitial
-        #endif
-    }
-    static var rewardedUnit: String {
-        #if DEBUG
-        return testRewarded
-        #else
-        return releaseRewarded.isEmpty ? testRewarded : releaseRewarded
-        #endif
-    }
-}
-
 @MainActor
 protocol AdProvider: AnyObject {
     var isAvailable: Bool { get }
@@ -36,13 +13,12 @@ protocol AdProvider: AnyObject {
 
 @MainActor
 enum AdProviders {
-    /// The one place that picks the ad network. To connect a real network, return its provider here.
+    /// The one place that picks the ad network: AdMob when the SDK is linked and its IDs are configured.
     static func make() -> AdProvider {
         #if canImport(GoogleMobileAds) && canImport(UserMessagingPlatform)
-        return AdMobProvider()
-        #else
-        return PlaceholderAdProvider()
+        if AdUnits.isConfigured { return AdMobProvider() }
         #endif
+        return PlaceholderAdProvider()
     }
 }
 

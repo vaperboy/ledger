@@ -54,6 +54,16 @@ public enum GovernmentBridge {
         s.governmentWorld = w
     }
 
+    /// Takes the country's tax rates from the shared server world so the local screens and gains tax show what the real president set.
+    public static func adoptRates(_ s: inout GameState, transferTax: Double, gainsTax: Double) {
+        var w = world(s)
+        guard var g = w.government, g.policy.transferTax != transferTax || g.policy.gainsTax != gainsTax else { return }
+        g.policy.transferTax = transferTax
+        g.policy.gainsTax = gainsTax
+        w.government = g
+        s.governmentWorld = w
+    }
+
     static func currentGovernment(_ w: GovernmentWorld, _ s: GameState, _ context: FinanceContext) -> Government {
         w.government ?? Government(admins: [], startingSupply: max(1, context.homeCurrency(s).scaledPrice(1_000_000_000)))
     }
@@ -78,6 +88,7 @@ public enum GovernmentBridge {
         syncRules(&w, s)
         guard var g = w.government else { throw GovError.notFound }
         let r = try body(&g, w.account, s.week)
+        g.settleByRules(week: s.week)
         w.government = g
         flushNews(&s, &w)
         s.governmentWorld = w
@@ -116,6 +127,7 @@ public enum GovernmentBridge {
         guard s.cash >= fee else { throw GovError.cannotAfford("Standing costs \(context.homeCurrency(s).display(fee)) and it is not refunded.") }
         Payments.playerPays(&s, fee, label: "Candidacy fee")
         try g.stand(c, manifesto: manifesto, promises: promises, fee: fee, week: s.week)
+        g.settleByRules(week: s.week)
         w.government = g
         flushNews(&s, &w)
         s.governmentWorld = w
@@ -228,6 +240,7 @@ public enum GovernmentBridge {
         if var g = w.government {
             let justice = w.justice
             g.advance(week: week, canStand: { !justice.barred($0, .office, week: week) })
+            g.settleByRules(week: week)
             let r = GovInflation.rate(g.supply, week: week)
             if r > 0 { s.economy.inflationIndex *= 1 + r }
             let home = context.homeCurrency(s)

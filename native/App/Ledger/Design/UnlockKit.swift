@@ -90,6 +90,7 @@ extension GameStore {
             act { (e: inout GameEngine) -> Bool in e.markUnlockShown(id: fid, companyID: cid); return true }
         }
         unlockQueue.removeAll(where: { (x: UnlockPrompt) -> Bool in x.id == p.id })
+        requestRatingIfDue()
     }
 
     func goToUnlock(_ p: UnlockPrompt) {

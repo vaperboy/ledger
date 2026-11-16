@@ -52,7 +52,7 @@ extension AuctionError: LocalizedError {
         case .linkedAccount: return "You cannot bid on an auction of a linked account."
         case .alreadyLeading: return "You already lead this auction."
         case .tooLow: return "That is below the lowest bid."
-        case .notEnoughCash: return "You do not have enough cash for that."
+        case .notEnoughCash: return "Not enough money."
         case .notYours: return "That piece is not in your cabinet."
         case .hasBids: return "It has bids, so it cannot be taken back."
         case .badPrice(let why): return why
@@ -135,7 +135,7 @@ public enum AuctionRules {
         else if linked { problem = "You cannot bid on an auction of a linked account." }
         else if a.leader == bidder { problem = "You already lead this auction." }
         else if amount < minimum { problem = "That is below the lowest bid." }
-        else if amount > available { problem = "You do not have enough cash for that bid." }
+        else if amount > available { problem = "Not enough money." }
         let ext = extendedEnd(endsAt: a.endsAt, extensions: a.extensions, bidAt: now)
         return BidPreview(amount: amount, minimum: minimum, allowed: problem == nil, problem: problem, shortBy: max(0, amount - available),
                           heldAfter: held + amount, availableAfter: available - amount,

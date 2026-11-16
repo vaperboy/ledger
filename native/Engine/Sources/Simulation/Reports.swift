@@ -47,7 +47,7 @@ public enum Reports {
         let nw = Valuation.netWorth(s, trades: data.catalog)
         var r = ReportNetWorth()
         // Money of the week still on its way sits with the companies it came from, so "Your account" is always the pooled balance.
-        r.cash = nw.personal; r.investments = nw.investments; r.companies = nw.companies + nw.arriving; r.luxury = nw.luxury
+        r.cash = nw.personal; r.investments = nw.investments; r.companies = nw.companies + nw.arriving + nw.heldInBids; r.luxury = nw.luxury
         r.debt = nw.debt + nw.pendingTax; r.total = nw.total
         snap.nw = r
         snap.loans = s.loans.map { LoanMark(id: $0.id, companyID: $0.companyID, balance: $0.balance) }

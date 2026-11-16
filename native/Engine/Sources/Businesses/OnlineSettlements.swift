@@ -56,7 +56,7 @@ public enum OnlineSettlements {
         return done
     }
 
-    static func rate(_ currency: String, _ s: GameState, _ data: GameData) -> Double {
+    public static func rate(_ currency: String, _ s: GameState, _ data: GameData) -> Double {
         let country: Country = data.countries.countries.first { (c: Country) -> Bool in c.currencyCode == currency }
             ?? data.countries.resolve(s.homeCountryCode, orHome: s.homeCountryCode)
         return Currency(country: country, rates: ExchangeRates(drift: s.exchangeRates.values)).rate

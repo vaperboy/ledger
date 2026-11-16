@@ -10,6 +10,14 @@ final class AdCoordinator {
     @ObservationIgnored private var ledger: AdLedger
     @ObservationIgnored private var readyTask: Task<Void, Never>?
     private static let ledgerKey = "ledger.adLedger"
+    private static let lastInterstitialKey = "ledger.ads.lastInterstitialShown"
+    private static let interstitialInterval: TimeInterval = 7 * 24 * 3600
+
+    /// At most one interstitial per real week, whatever the game-week policy allows.
+    private var weeklyInterstitialDue: Bool {
+        guard let last = UserDefaults.standard.object(forKey: Self.lastInterstitialKey) as? Date else { return true }
+        return Date().timeIntervalSince(last) >= Self.interstitialInterval
+    }
 
     private(set) var isShowing = false
     /// Bumped when a free money pack is used, so screens that show the count left refresh.
@@ -54,14 +62,15 @@ final class AdCoordinator {
     func weekReportContinued(reportWeek: Int, m4Done: Bool, blockingInboxOpen: Bool) async -> Bool {
         let c = AdPolicy.Context(reportWeek: reportWeek, m4Done: m4Done, blockingInboxOpen: blockingInboxOpen, now: Date(), entitlements: entitlements.effective)
         var l = ledger
-        let should: Bool = available && !isShowing && AdPolicy.reportContinued(c, &l)
+        guard available, !isShowing, weeklyInterstitialDue else { return false }
+        let should: Bool = AdPolicy.reportContinued(c, &l)
         ledger = l; store()
         guard should else { return false }
         isShowing = true
         defer { isShowing = false }
         await ensureReady()
         let shown: Bool = await provider.showInterstitial()
-        if !shown { ledger.refundInterstitial(); store() }
+        if shown { UserDefaults.standard.set(Date(), forKey: Self.lastInterstitialKey) } else { ledger.refundInterstitial(); store() }
         return shown
     }
 
@@ -118,6 +127,9 @@ final class AdCoordinator {
     }
 
     var freeMoneyLeft: Int { AdPolicy.freeMoneyLeft(now: TrustedClock.now(), ledger) }
+
+    /// The free pack tile is shown only when an ad network can serve it (ad-free players claim without one).
+    var showsFreePack: Bool { available || entitlements.effective.isAdFree(now: Date()) }
 
     var canOfferFreeMoney: Bool {
         let adFree: Bool = entitlements.effective.isAdFree(now: Date())

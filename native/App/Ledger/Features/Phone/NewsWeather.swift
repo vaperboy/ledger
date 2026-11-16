@@ -164,6 +164,9 @@ struct WeatherWeeksCard: View {
     var body: some View {
         let f = engine.weatherForecast(countryCode: country)
         return CardSection(title: "The weeks ahead", trailing: { EmptyView() }) {
+            if f.ahead.isEmpty {
+                Text("The forecast for the weeks ahead arrives on Monday.").textStyle(.body, tint: P.inkSoft)
+            }
             VStack(spacing: 0) {
                 ForEach(f.ahead, id: \.week) { d in
                     row(d)
@@ -224,7 +227,7 @@ struct WeatherCompaniesCard: View {
     }
 
     private func effects(_ l: (weather: Double, tourists: Double, workingTime: Double, kind: String)?) -> String {
-        guard let l else { return "No reading" }
+        guard let l else { return "Its first weather reading arrives on Monday" }
         var parts: [String] = []
         if abs(l.weather - 1) >= 0.03 { parts.append("customers \(WeatherText.pct(l.weather)) from the weather") }
         if abs(l.tourists - 1) >= 0.03 { parts.append("visitors \(WeatherText.pct(l.tourists))") }

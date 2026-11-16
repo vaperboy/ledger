@@ -23,6 +23,8 @@ struct WorldTabBar: View {
 
 struct WorldApp: View {
     @EnvironmentObject var store: GameStore
+    @Environment(OnlineSession.self) private var online
+    @ObservedObject private var world = ServerWorldStore.shared
     @State private var tab: WorldTab = .government
     @State private var page: WorldSection = .overview
     @State private var route: MarketRoute?
@@ -35,7 +37,11 @@ struct WorldApp: View {
             }
         }
         .swipeBackEnabled(canStep: { page != .overview }, step: { page = .overview })
-        .task { store.ensureWorld() }
+        .task(id: world.isLive(online)) {
+            store.ensureWorld()
+            // Online the president, votes and rates are the server's; the local rules version stays for offline play.
+            if world.isLive(online) { await world.refresh(store: store) } else { world.reset() }
+        }
         .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r).environment(\.outsidePalette, OutsidePalette.game) }
         .accessibilityIdentifier("world-app")
     }
@@ -85,8 +91,12 @@ struct WorldApp: View {
         switch page {
         case .overview: EmptyView()
         case .donate: politics(home) { DonateScreen(e: e, r: r, back: home) }
-        case .election: politics(home) { ElectionScreen(e: e, r: r, back: home) }
-        case .president: PresidentScreen(e: e, r: r, back: home)
+        case .election:
+            politics(home) {
+                if world.isLive(online) { OnlineElectionScreen(back: home) } else { ElectionScreen(e: e, r: r, back: home) }
+            }
+        case .president:
+            if world.isLive(online) { OnlinePresidentScreen(back: home) } else { PresidentScreen(e: e, r: r, back: home) }
         case .record: RecordScreen(e: e, r: r, back: home)
         case .shadow: politics(home) { ShadowScreen(e: e, back: home) }
         }
@@ -102,6 +112,8 @@ struct WorldOverview: View {
     var r: WorldRead
     var open: (WorldSection) -> Void
     @EnvironmentObject var store: GameStore
+    @Environment(OnlineSession.self) private var online
+    @ObservedObject private var world = ServerWorldStore.shared
     @State private var showAllMints = false
     private let P: OutsidePalette = .civic
 
@@ -109,8 +121,8 @@ struct WorldOverview: View {
         CivicPage(spacing: 20) {
             hero
             tiles
-            rates
-            presidentCard
+            if live && world.country == nil { liveWaiting("Tax rates") } else { rates }
+            if live { livePresidentCard } else { presidentCard }
             supplyCard
             priceCard
             flowsCard
@@ -168,19 +180,93 @@ struct WorldOverview: View {
         CivicTile(glyph: glyph, title: title, line: line, fill: P.card, edge: P.line, tint: P.accent, ink: P.ink, soft: P.inkSoft) { open(target) }
     }
 
+    private var live: Bool { world.isLive(online) }
+
     private var electionLine: String {
+        if live { return liveElectionLine }
         guard let el = r.gov.election, el.status != .closed else { return r.gov.office == nil ? "No vote under way." : "Next vote when the term ends." }
         switch el.status {
         case .nomination: return "Nominations are open."
         case .voting: return "Voting is open."
-        default: return "Counted. An administrator confirms."
+        default: return "Counted. The winner takes office."
         }
     }
 
-    private var deskLine: String { r.isPresident ? "You hold the office." : "Rates and price support." }
+    private var deskLine: String {
+        if live { return world.country?.isPresident == true ? "You hold the office." : "The rates of your country." }
+        return r.isPresident ? "You hold the office." : "Rates and price support."
+    }
+
+    private var liveElectionLine: String {
+        guard let s = world.state else { return "Opening the shared world." }
+        guard let el = s.election, el.status != "closed" else { return s.president == nil ? "No vote under way." : "Next vote when the term ends." }
+        return el.status == "nomination" ? "Nominations are open." : "Voting is open."
+    }
+
+    private func liveWaiting(_ title: String) -> some View {
+        section(title) {
+            if case .failed(let why) = world.phase {
+                Text(why).textStyle(.body).fixedSize(horizontal: false, vertical: true)
+                Button("Try again") { Task { @MainActor in await world.refresh(store: store, force: true) } }.buttonStyle(SecondaryButtonStyle())
+            } else {
+                HStack(spacing: 10) {
+                    ProgressView().tint(P.inkSoft)
+                    Text("Opening the shared world").textStyle(.body)
+                }
+            }
+        }
+    }
+
+    private var livePresidentCard: some View {
+        section("President") {
+            if let s = world.state {
+                if let o = s.president {
+                    HStack(alignment: .center, spacing: 14) {
+                        ZStack {
+                            Circle().fill(P.accent.opacity(0.18))
+                            Text(ServerWorldWords.initials(o.name)).font(.system(size: 20, weight: .medium, design: .serif)).foregroundStyle(P.accent)
+                        }
+                        .frame(width: 56, height: 56)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(world.isMe(o.id, online) ? "You" : o.name).font(.system(size: 19, weight: .medium, design: .serif)).foregroundStyle(P.ink)
+                            Text("In office until \(ServerWorldWords.when(o.termEnd)), \(ServerWorldWords.left(o.termEnd)) left").textStyle(.caption)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    if !o.promises.isEmpty {
+                        Rectangle().fill(P.hairline).frame(height: 1)
+                        ForEach(Array(o.promises.enumerated()), id: \.offset) { (_: Int, p: ServerElection.Promise) in
+                            HStack(spacing: 10) {
+                                GlyphView(glyph: p.kept ? Glyph.check : Glyph.ring, size: 16, weight: 1.8, tint: p.kept ? P.gain : P.inkFaint)
+                                Text(ServerWorldWords.promise(p)).textStyle(.body)
+                                Spacer(minLength: 6)
+                                Text(p.kept ? "Kept" : "Open").textStyle(.caption, tint: p.kept ? P.gain : P.inkFaint)
+                            }
+                        }
+                    }
+                } else {
+                    HStack(spacing: 12) {
+                        GlyphView(glyph: Glyph.person, size: 26, weight: 1.4, tint: P.inkFaint)
+                        Text(s.election == nil || s.election?.status == "closed" ? "The office is vacant. A new vote opens soon." : "The office is vacant. The election is under way.")
+                            .textStyle(.body).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Button("Go to the election") { open(.election) }.buttonStyle(SecondaryButtonStyle())
+                }
+            } else if case .failed(let why) = world.phase {
+                Text(why).textStyle(.body).fixedSize(horizontal: false, vertical: true)
+                Button("Try again") { Task { @MainActor in await world.refresh(store: store, force: true) } }.buttonStyle(SecondaryButtonStyle())
+            } else {
+                HStack(spacing: 10) {
+                    ProgressView().tint(P.inkSoft)
+                    Text("Opening the shared world").textStyle(.body)
+                }
+            }
+        }
+    }
 
     private var rates: some View {
-        let pol: GovPolicy = r.gov.policy
+        var pol: GovPolicy = r.gov.policy
+        if live, let c = world.country { pol.transferTax = c.transferTax; pol.gainsTax = c.gainsTax }
         let tr: ClosedRange<Double> = GovPolicy.transferRange
         let gr: ClosedRange<Double> = GovPolicy.gainsRange
         let tf: Double = (pol.transferTax - tr.lowerBound) / (tr.upperBound - tr.lowerBound)
@@ -197,6 +283,7 @@ struct WorldOverview: View {
     }
 
     private func rateNote(_ pol: GovPolicy) -> String {
+        if live { return "A rate moves one point at a time. The country's president sets it, the same for every player." }
         let base: String = "A rate moves one point at a time, and not more often than every \(GovPolicy.changeGapWeeks) weeks."
         guard let last = pol.lastChangeWeek else { return base }
         let left: Int = GovPolicy.changeGapWeeks - (r.week - last)

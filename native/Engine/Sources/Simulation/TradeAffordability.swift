@@ -17,13 +17,14 @@ public struct TradeAffordability: Identifiable, Equatable, Sendable {
     public var shortfall: Double { max(0, (minimum ?? cost ?? 0) - available) }
     public var isFunded: Bool { blocked == nil && cost != nil && shortfall == 0 }
 
+    /// Only trades the engine can run are listed, so the picker never offers one that would be refused.
     public static func rows(state s: GameState, data: GameData, cityID: String, countryCode: String? = nil) -> [TradeAffordability] {
         let country = data.countries.resolve(countryCode ?? s.homeCountryCode, orHome: s.homeCountryCode)
         let city = country.city(cityID) ?? country.cities[0]
         let available = Payments.liquid(s)
         var probe = s; probe.cash += Double(Int32.max)
-        let rows: [TradeAffordability] = data.catalog.all.filter { !SpecialFamilies.isRetired($0) }.map { t in
-            let blocked = CompanySetup.banReason(t.id, country: country) ?? TradeUnlocks.refusal(t, s) ?? (SpecialFamilies.isStartable(t) ? nil : "Coming in a later update")
+        let rows: [TradeAffordability] = data.catalog.all.filter { SpecialFamilies.isStartable($0) }.map { t in
+            let blocked = CompanySetup.banReason(t.id, country: country) ?? TradeUnlocks.refusal(t, s)
             guard blocked == nil else { return TradeAffordability(tradeID: t.id, cost: nil, available: available, blocked: blocked) }
             let rec = CompanySetup.recommendedSize(t, city: city)
             func price(_ size: Double) -> CompanySetup.Estimate? {

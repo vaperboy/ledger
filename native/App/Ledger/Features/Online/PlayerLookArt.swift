@@ -9,7 +9,7 @@ enum PlayerLookArt {
     }
 }
 
-/// A player's head portrait framed by their chosen backdrop; plain head when they wear none.
+/// A player's head portrait framed by their chosen backdrop (the avatar draws the frame itself); plain head when they wear none.
 struct PlayerBackdropTile: View {
     var name: String
     var colour: Int
@@ -17,21 +17,7 @@ struct PlayerBackdropTile: View {
     var size: CGFloat = 44
 
     var body: some View {
-        if let r = PlayerLookArt.backdrop(look) {
-            ZStack(alignment: .bottom) {
-                BackdropFill(reward: r, scrim: 0.2)
-                head(size * 0.78).padding(.bottom, 2)
-            }
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
-            .accessibilityHidden(true)
-        } else {
-            head(size)
-        }
-    }
-
-    private func head(_ s: CGFloat) -> some View {
-        PlayerAvatar(initials: ArtLibrary.initials(name), colour: colour, icon: nil, isYou: false, size: s, seed: name, look: look)
+        PlayerAvatar(initials: ArtLibrary.initials(name), colour: colour, icon: nil, isYou: false, size: size, seed: name, look: look)
     }
 }
 

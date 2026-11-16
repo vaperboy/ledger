@@ -15,20 +15,25 @@ struct StoreApp: View {
     @State private var shortOfGold = false
     @State private var shortNeed = 0
     @State private var bundleRun: BundleRun?
+    @State private var moreOpen = false
 
     var body: some View {
         let paid: Bool = paidBoxesAllowed
         let prices: Int = session.priceVersion
         PhonePageScroll(spacing: Theme.Space.xl) {
-            RedeemGiftRow { (start: String) in redeemStart = start; showRedeem = true }
             StoreOffersSection(ask: ask).id(prices).storeAppear(0)
             StoreBundlesSection(ask: ask).id(prices).storeAppear(1)
-            if paid { EventBoxesSection().id(prices) }
+            EventBoxesSection(paid: paid).id(prices)
             lootBoxes(paid: paid).id(prices).storeAppear(2)
-            StoreShelfSection(ask: ask)
             ProPlansView(part: .packs)
             StoreMoneySection(ask: ask)
-            StoreFreeGoldSection()
+            cardPacks(paid: paid).id(prices)
+            moreRow
+            if moreOpen {
+                RedeemGiftRow { (start: String) in redeemStart = start; showRedeem = true }
+                StoreShelfSection(ask: ask)
+                StoreFreeGoldSection()
+            }
             ProPlansView(part: .legal)
             footer
         }
@@ -64,10 +69,10 @@ struct StoreApp: View {
         return false
     }
 
-    private func boxRow(_ kinds: [BoxKind]) -> some View {
+    private func boxRow(_ kinds: [BoxKind], paid: Bool) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3), spacing: Theme.Space.s) {
             ForEach(kinds, id: \.self) { (kind: BoxKind) in
-                NavigationLink { BoxView(kind: kind, paidBoxesAllowed: true) } label: { BoxTile(kind: kind) }
+                NavigationLink { BoxView(kind: kind, paidBoxesAllowed: paid) } label: { BoxTile(kind: kind) }
                     .buttonStyle(PressableStyle())
                     .accessibilityIdentifier("store-box-" + kind.rawValue)
             }
@@ -75,18 +80,42 @@ struct StoreApp: View {
         .padding(.horizontal, Theme.Space.m)
     }
 
-    /// Boxes, card packs and the boxes in stock, each a titled row of the same tiles.
+    /// The rarely used rows (gift codes, the daily shelf, free gold) wait behind one row so a first visit stays short.
+    private var moreRow: some View {
+        Button {
+            Haptics.tap()
+            withAnimation(Motion.quick(false)) { moreOpen.toggle() }
+        } label: {
+            HStack {
+                Text("More in the store").font(.headline).foregroundStyle(Theme.ivory)
+                Spacer(minLength: 0)
+                Image(systemName: moreOpen ? "chevron.up" : "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.ivoryMuted)
+            }
+            .frame(minHeight: 44).contentShape(Rectangle())
+            .padding(.horizontal, Theme.Space.m)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityLabel("More in the store")
+        .accessibilityValue(moreOpen ? "Expanded" : "Collapsed")
+        .accessibilityIdentifier("store-more")
+    }
+
+    private func cardPacks(paid: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            StoreBand(title: "Card packs", tint: StoreColors.blue)
+            boxRow(BoxKind.cardPacks, paid: paid)
+        }
+    }
+
+    /// The boxes for sale, then the boxes already in stock, each a titled row of the same tiles.
     private func lootBoxes(paid: Bool) -> some View {
         let stock: [BoxKind] = BoxKind.allCases.filter { session.state.count($0) > 0 && (!$0.isPaid || paid) }
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
             StoreBand(title: "Boxes", tint: StoreColors.orange, info: { showInfo = true })
-            if paid {
-                boxRow(BoxKind.standard.filter { $0.isPaid })
-                StoreBand(title: "Card packs", tint: StoreColors.blue).padding(.top, Theme.Space.s)
-                boxRow(BoxKind.cardPacks)
-            } else {
-                Text("Paid boxes are not offered where you are.").textStyle(.caption).padding(.horizontal, Theme.Space.m)
+            if !paid {
+                Text("Where you are, boxes are sold with X-ray: you see the item inside first and buy that item.").textStyle(.caption).padding(.horizontal, Theme.Space.m)
             }
+            boxRow(BoxKind.standard.filter { $0.isPaid }, paid: paid)
             if !stock.isEmpty {
                 StoreBand(title: "Your boxes", tint: StoreColors.cyan).padding(.top, Theme.Space.s)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3), spacing: Theme.Space.s) {

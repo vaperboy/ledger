@@ -71,7 +71,7 @@ struct PlanStatement: View {
             TableRow(columns: Self.columns, title: "Set-up budget left", values: [cur.tidyShort(plan.companyCashAfterSetup)])
         }
         if plan.shortfall > 0 {
-            NoteCard(text: "The company is \(cur.tidyShort(plan.shortfall)) short of the scope above. Set-up pays the mandatory costs first and skips what the cash cannot carry (it is listed afterwards); the company opens when the money is there.", glyph: Glyph.warning, tint: Theme.caution)
+            NoteCard(text: "Short by \(cur.tidyShort(plan.shortfall)). Set-up pays the mandatory costs first and skips what cash cannot carry (listed after); it opens when the money is there.", glyph: Glyph.warning, tint: Theme.caution)
         }
         if choices.putInto != nil {
             QuietButton(title: "Go back to the amount that keeps my reserve") { choices.putInto = nil }

@@ -13,8 +13,10 @@ public struct NetWorth: Equatable, Sendable {
     public var exchange: Double = 0
     /// Your own money of the staged week that has not landed in the account yet (negative = payments still to leave).
     public var arriving: Double = 0
+    /// Cash set aside for the player's leading auction bids: still the player's, just not spendable.
+    public var heldInBids: Double = 0
 
-    public var totalAssets: Double { personal + arriving + crypto + funds + companies + luxury + exchange }
+    public var totalAssets: Double { personal + arriving + heldInBids + crypto + funds + companies + luxury + exchange }
     public var total: Double { totalAssets - debt - pendingTax }
     public var investments: Double { crypto + funds + exchange }
 }
@@ -24,6 +26,8 @@ public extension GameState {
     var accountBalance: Double { cash }
     /// Money of the staged week still on its way into (or out of) the account; shown beside the balance, never inside it.
     var accountArriving: Double { HeldMoney.playerRemaining(self) }
+    /// Cash held back for leading auction bids; the balance above is the free cash without it.
+    var accountHeldInBids: Double { rest["aucHold"]?.double ?? 0 }
 }
 
 public enum Valuation {
@@ -110,6 +114,6 @@ public enum Valuation {
         // The start-up grant is given, not earned: trophies, milestones and rankings count without it.
         let given: Double = forGoals ? startGrant(s) : 0
         return NetWorth(personal: s.accountBalance - given, crypto: crypto, funds: funds, companies: companies,
-                        luxury: lux, debt: debt, pendingTax: s.tax.pending, exchange: PublicExchange.holdingsValue(s), arriving: s.accountArriving)
+                        luxury: lux, debt: debt, pendingTax: s.tax.pending, exchange: PublicExchange.holdingsValue(s), arriving: s.accountArriving, heldInBids: s.accountHeldInBids)
     }
 }

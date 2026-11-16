@@ -36,7 +36,9 @@ struct SeasonView: View {
             .scrollIndicators(.hidden)
             .onAppear {
                 model.refreshSeason()
-                let target: Int = min(SeasonPass.tierCount, max(1, pass.tier))
+                // Land on the first level with a reward to claim, otherwise on the current level.
+                let waiting: Int? = (1...SeasonPass.tierCount).first { (t: Int) -> Bool in pass.canClaim(.free, tier: t, isPlus: premium) || pass.canClaim(.premium, tier: t, isPlus: premium) }
+                let target: Int = waiting ?? min(SeasonPass.tierCount, max(1, pass.tier))
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { withAnimation(.smooth(duration: 0.4)) { proxy.scrollTo("tier\(target)", anchor: .center) } }
             }
         }
@@ -152,7 +154,7 @@ struct SeasonView: View {
             let locked: Bool = track == .premium && !premium
             // The picture opens the preview; the words beside it claim the tier.
             HStack(alignment: .center, spacing: 8) {
-                RewardThumb(item: Unlockable(r), size: 44, dimmed: claimed)
+                RewardThumb(item: Unlockable(r), size: 44, dimmed: claimed, lock: claimed ? nil : lockNote(t, ready: ready, locked: locked))
                 Button { tap(track, t) } label: {
                     HStack(alignment: .center, spacing: 4) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -177,6 +179,13 @@ struct SeasonView: View {
         } else {
             Color.clear.frame(maxWidth: .infinity, minHeight: 1)
         }
+    }
+
+    /// An unclaimed tier is only a preview: it says what is still needed, never "Use".
+    private func lockNote(_ t: Int, ready: Bool, locked: Bool) -> String {
+        if ready { return "Claim this tier in the pass to use it." }
+        if t > pass.tier { return "Reach level \(t)" }
+        return locked ? "Needs the premium pass" : "Claim this tier in the pass to use it."
     }
 
     private func tap(_ track: SeasonPass.Track, _ t: Int) {

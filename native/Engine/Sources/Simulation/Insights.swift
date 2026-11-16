@@ -184,7 +184,7 @@ public extension GameEngine {
             }
             let profit3 = a.reduce(0) { $0 + $1.profit }
             if profit3 > 0, let c0 = b.last?.cash, co.cash < c0 * 0.85 {
-                out.append(Insight(id: "cashprofit", symbol: "arrow.left.arrow.right", text: "The company made \(cur.short(profit3)) in three months, yet its cash fell from \(cur.short(c0)) to \(cur.short(co.cash)): repayments, purchases or payouts are taking more than it earns.", tone: .warn))
+                out.append(Insight(id: "cashprofit", symbol: "arrow.left.arrow.right", text: "The company made \(cur.short(profit3)) in three months, yet cash fell from \(cur.short(c0)) to \(cur.short(co.cash)): repayments, purchases or payouts exceed earnings.", tone: .warn))
             }
         }
         if co.status.isLive, let big = financeOverview(companyID: co.id).upcoming.filter({ $0.daysAway <= 31 && $0.essential }).max(by: { $0.amount < $1.amount }),

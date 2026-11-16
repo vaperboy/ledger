@@ -278,13 +278,15 @@ struct RewardThumb: View {
     var opensPreview: Bool = true
     /// Greyed for a reward that is claimed or out of reach.
     var dimmed: Bool = false
+    /// Why the reward cannot be used yet (an unclaimed pass tier); the preview then shows this line instead of "Use now".
+    var lock: String? = nil
     @EnvironmentObject var store: GameStore
     @Environment(\.popupClose) private var popupClose
 
     var body: some View {
         if opensPreview {
             // Inside a popup the preview has no way out to another screen, so it leaves the links off.
-            Button { Haptics.tap(); store.showReward(item, links: popupClose == nil) } label: { tile }
+            Button { Haptics.tap(); store.showReward(item, links: popupClose == nil, lock: lock) } label: { tile }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel(item.title)
                 .accessibilityHint("Shows what it is")
@@ -406,23 +408,44 @@ struct RewardReveal: Identifiable {
     var items: [Unlockable]
     /// False when the popup opened over another popup, where a link to another screen would land behind it.
     var links: Bool = true
+    /// Set on a preview of a reward the player has not unlocked: it is shown without a way to use it.
+    var lock: String? = nil
 }
 
 extension GameStore {
-    func showReward(_ item: Unlockable, links: Bool = true) {
-        rewardReveal = RewardReveal(title: "", items: [item], links: links)
+    func showReward(_ item: Unlockable, links: Bool = true, lock: String? = nil) {
+        let r = RewardReveal(title: "", items: [item], links: links, lock: lock)
+        // A preview replaces another preview, but never a claim that is still open.
+        if let open = rewardReveal, !open.title.isEmpty { rewardQueue.append(r) } else { rewardReveal = r }
     }
 
     /// What a claim gave, each with its picture and a way to use it at once.
     func showRewards(_ title: String, _ items: [Unlockable]) {
         guard !items.isEmpty else { return }
-        // Claims that land together are shown in one popup, not one after another.
-        if var open = rewardReveal, open.title == title, !title.isEmpty {
-            open.items += items
-            rewardReveal = open
-            return
+        // Claims that land together are shown in one popup; a different title waits its turn.
+        if !title.isEmpty {
+            if var open = rewardReveal, open.title == title {
+                open.items += items
+                rewardReveal = open
+                return
+            }
+            if let i = rewardQueue.firstIndex(where: { $0.title == title }) {
+                rewardQueue[i].items += items
+                return
+            }
         }
-        rewardReveal = RewardReveal(title: title, items: items)
+        let r = RewardReveal(title: title, items: items)
+        if rewardReveal == nil { rewardReveal = r } else { rewardQueue.append(r) }
+    }
+
+    /// Called when the reward popup closes: shows the next queued reward after the close animation, or lets the calm-moment prompts run.
+    func rewardClosed() {
+        rewardReveal = nil
+        guard !rewardQueue.isEmpty else { requestRatingIfDue(); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, self.rewardReveal == nil, !self.rewardQueue.isEmpty else { return }
+            self.rewardReveal = self.rewardQueue.removeFirst()
+        }
     }
 
     func open(_ place: RewardPlace) {
@@ -431,7 +454,7 @@ extension GameStore {
         case .wardrobe: push(.customise)
         case .wallet: openApp(.store)
         case .bank: openApp(.bank)
-        case .pass: openGoals()
+        case .pass: openSeasonPass()
         }
     }
 }
@@ -488,6 +511,8 @@ struct RewardUseBar: View {
     /// False hides the "Show me" link, for places that say where the reward went themselves.
     var showsPlace: Bool = true
     var links: Bool = true
+    /// A reason the reward cannot be used yet; shown in place of every button.
+    var lock: String? = nil
     @EnvironmentObject var store: GameStore
     @Environment(OnlineSession.self) private var online
     @Environment(\.popupClose) private var popupClose
@@ -504,7 +529,9 @@ struct RewardUseBar: View {
     var body: some View {
         let use: RewardUse = RewardUse.of(item)
         Group {
-            if choosing {
+            if let lock {
+                Text(lock).textStyle(.caption, tint: Theme.inkSoft, weight: .semibold).multilineTextAlignment(.center)
+            } else if choosing {
                 companyList(use)
             } else {
                 switch use {
@@ -724,7 +751,7 @@ struct RewardRevealCard: View {
                 if !item.note.isEmpty {
                     Text(item.note).textStyle(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
-                RewardUseBar(item: item, links: reveal.links).frame(maxWidth: 320).id(at)
+                RewardUseBar(item: item, links: reveal.links, lock: reveal.lock).frame(maxWidth: 320).id(at)
             }
         }
         .frame(maxWidth: .infinity)
@@ -735,7 +762,7 @@ struct RewardRevealCard: View {
 extension View {
     /// The one home of the reward preview and the claim popup.
     func rewardRevealPopup(_ store: GameStore) -> some View {
-        centerSheet(item: Binding<RewardReveal?>(get: { store.rewardReveal }, set: { store.rewardReveal = $0 }), title: "", category: .detail) { (r: RewardReveal) -> AnyView in
+        centerSheet(item: Binding<RewardReveal?>(get: { store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } }), title: "", category: .detail) { (r: RewardReveal) -> AnyView in
             AnyView(RewardRevealCard(reveal: r).environmentObject(store))
         }
     }

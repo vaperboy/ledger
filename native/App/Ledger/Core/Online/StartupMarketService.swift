@@ -94,7 +94,8 @@ final class StartupMarketStore: ObservableObject {
     func accountWeeks(_ e: GameEngine) -> Int { server?.accountWeeks ?? e.state.week }
     static func today(_ e: GameEngine) -> Int { e.state.week * 7 + e.state.day }
 
-    func gainsRate(_ e: GameEngine) -> Double { e.context.homeCountry(e.state).capitalGainsTax }
+    /// Online the country's president sets this rate on the server; offline the country's own rule applies.
+    func gainsRate(_ e: GameEngine) -> Double { ServerWorldRates.gainsTax ?? e.context.homeCountry(e.state).capitalGainsTax }
 
     static func isMine(_ s: CrowdStartup) -> Bool { s.founderID == CrowdStartups.me }
 
@@ -158,7 +159,7 @@ final class StartupMarketStore: ObservableObject {
                 } ?? 0
                 changed = true
                 store.tell(CrowdStartupRules.milestoneNames[stage],
-                           released > 0 ? "\(cur.tidyShort(released)) of investors' money is released from escrow to \(st.name). Their shares are now on its cap table, so your share is smaller." : "No investor money was waiting for this stage.", tone: "good")
+                           released > 0 ? "\(cur.tidyShort(released)) of investors' money moves from escrow to \(st.name). Their shares join the cap table, so your share shrinks." : "No investor money was waiting for this stage.", tone: "good")
             }
             st.assets = p.assets
             if today % 7 == 0 || st.weeklyProfit.isEmpty { st.weeklyProfit.append(p.weeklyProfit) } else { st.weeklyProfit[st.weeklyProfit.count - 1] = p.weeklyProfit }

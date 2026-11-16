@@ -134,7 +134,7 @@ struct HireWorkersView: View {
         let share: Int = Int(saturating: (Agency.salaryShare * 100).rounded())
         let words: String = method == .ad
             ? "The ad runs four weeks. People answer a few at a time, and each reply comes as a message."
-            : "Three suggestions now and better ones over the next weeks. Costs far more than an ad, and \(share) percent of the hired person's salary for \(Agency.months) months."
+            : "Three suggestions now, better ones later. Costs far more than an ad, plus \(share) percent of the salary for \(Agency.months) months."
         return TeamBlock("How to look") {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 SegmentedPill(items: Method.allCases, title: { (m: Method) -> String in m.rawValue }, selection: $method)

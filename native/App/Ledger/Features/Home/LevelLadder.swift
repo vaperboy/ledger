@@ -17,8 +17,8 @@ struct LevelLadderView: View {
                     LazyVStack(spacing: Theme.Space.s) {
                         ForEach(1...PlayerLevel.maxLevel, id: \.self) { (level: Int) in row(level, info).id(level) }
                     }
-                    Text("The highest level is \(PlayerLevel.maxLevel). XP comes from \(PlayerLevel.ladderXP) for each step of the ladder, \(PlayerLevel.dailyXP) for the daily goal and \(PlayerLevel.weekXP) for every week you play. Level outfits belong to your account and cannot be traded.")
-                        .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+                    InfoLine("Top level is \(PlayerLevel.maxLevel). XP comes from the ladder, daily goal and weekly play.", title: "Levels and XP",
+                             full: "XP comes from \(PlayerLevel.ladderXP) for each ladder step, \(PlayerLevel.dailyXP) for the daily goal and \(PlayerLevel.weekXP) for every week you play. Level outfits belong to your account and cannot be traded.", tint: nil)
                 }
                 .padding(.bottom, Theme.Space.l)
             }

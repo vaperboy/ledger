@@ -34,6 +34,9 @@ struct RootView: View {
         }
         .rewardRevealPopup(store)
         .modifier(PostM7Paywall())
+        // Inside the popup host's scope: outside it these popups have nowhere to draw and silently never show.
+        .modifier(PaywallHost())
+        .modifier(PurchaseHost())
         .overlay(alignment: .top) { LinkRewardBanner() }
         .modifier(AccountChoiceHost())
         .overlay { PopupLayer() }

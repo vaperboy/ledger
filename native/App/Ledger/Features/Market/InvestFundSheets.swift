@@ -42,7 +42,7 @@ struct FundCommitSheet: View {
                 PopupRow(label: "Net worth it needs", value: cur.tidyShort(check.requiredNetWorth))
                 PopupRow(label: "Your net worth", value: cur.tidyShort(check.netWorth))
                 PopupRow(label: "Most you can commit", value: cur.tidyShort(check.largestCommitment))
-                Text("The fund calls the money in steps as it invests, charges fees, and pays back as it sells. Most of the return comes late. You can sell your share on the secondary market at a discount.")
+                Text("The fund calls money in steps, charges fees and pays back as it sells. Most return comes late. You can sell your share later at a discount.")
                     .popupText(.caption).fixedSize(horizontal: false, vertical: true)
                 if check.result == .notRichEnough {
                     Text("Funds take a commitment only from investors worth \(String(format: "%.1f", PrivateEquity.netWorthMultiple)) times that amount. The most you can commit now is \(cur.tidyShort(check.largestCommitment)).")

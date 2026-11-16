@@ -30,8 +30,8 @@ struct NewCompanyView: View {
                     SectionTabs(items: sectors, primary: Array(sectors.prefix(5)), title: { $0 }, selection: $sector)
                         .padding(.horizontal, -Theme.Space.margin)
                     table(e, shown)
-                    Text("Demand is for this city; staff is the usual team size. Start-up costs are exact; the rest is an estimate and your result depends on price, location and management.")
-                        .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                    InfoLine("Start-up costs are exact; the rest is an estimate.", title: "About these figures",
+                             full: "Demand is for this city; staff is the usual team size. Start-up costs are exact. The rest is an estimate: your result depends on price, location and management.")
                 }
                 .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.s).padding(.bottom, 20)
                 .frame(maxWidth: 760).frame(maxWidth: .infinity)

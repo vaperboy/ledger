@@ -122,8 +122,8 @@ struct PlayerProfileView: View {
                                                    button: "Send request", tone: .info, icon: "person.fill.badge.plus") { run { try await online.service.sendFriendRequest(to: p.id) } }
                 }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("profile-add-friend")
-                Text("If you add \(p.displayName), they get a request. Once they accept you are friends: friends see the companies you run (as your privacy setting allows) and can be invited into a joint venture. You can remove them any time.")
-                    .textStyle(.caption, tint: Theme.inkFaint).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                InfoLine("They get a request. Once they accept, you are friends.", title: "Adding a friend",
+                         full: "If you add \(p.displayName), they get a request. Friends see the companies you run (as your privacy setting allows) and can be invited into a joint venture. You can remove them any time.")
             case .requestSent:
                 Text("Friend request sent").textStyle(.body, tint: Theme.inkSoft)
                 Button("Cancel request") {

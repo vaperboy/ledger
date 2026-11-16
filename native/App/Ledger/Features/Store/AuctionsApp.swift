@@ -59,8 +59,9 @@ struct AuctionsApp: View {
             } else {
                 MyAuctionsList(opened: $opened, listing: $listing)
             }
-            Text("Cash only, from and to your personal account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
-                .textStyle(.caption).fixedSize(horizontal: false, vertical: true).padding(.horizontal, Theme.Space.m)
+            InfoLine("Cash only. A sale carries a \(AuctionRules.feePercent)% seller fee.", title: "Auction rules",
+                     full: "Cash only, from and to your personal account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
+                .padding(.horizontal, Theme.Space.m)
         }
     }
 
@@ -69,7 +70,7 @@ struct AuctionsApp: View {
             Text("Cash available").textStyle(.caption)
             Text(session.money(session.spendableCash)).textStyle(.headline, numeric: true)
             Spacer()
-            if session.heldCash > 0 { Text("\(session.money(session.heldCash)) set aside").textStyle(.caption) }
+            if session.heldCash > 0 { Text("\(session.money(session.heldCash)) held in bids").textStyle(.caption) }
         }
         .padding(.horizontal, Theme.Space.m)
     }
@@ -265,8 +266,8 @@ struct MyAuctionsList: View {
             let ended: [Auction] = all.filter { (a: Auction) -> Bool in a.status != .live && (a.seller == me || iBid(a)) }.sorted { $0.endsAt > $1.endsAt }
             VStack(spacing: Theme.Space.l) {
                 if !session.notes.isEmpty { notes }
-                group("You lead", "The cash for your bid is set aside until the auction ends or someone outbids you.", leading, now)
-                group("Outbid", "The cash you had set aside is free again.", outbid, now)
+                group("You lead", "The money for your bid is held until the auction ends or someone outbids you.", leading, now)
+                group("Outbid", "The money held for your bid is free again.", outbid, now)
                 group("You are selling", "A piece comes off sale if nobody bids and you cancel; with bids it runs to the end.", selling, now)
                 group("Ended", "", ended, now)
                 if leading.isEmpty && outbid.isEmpty && selling.isEmpty && ended.isEmpty {
@@ -421,7 +422,7 @@ struct AuctionPopup: View {
         if a.seller == GoldVault.meID {
             Text(a.bids.isEmpty ? "Nobody has bid, so you can still take it back." : "It has bids, so it runs to the end.").textStyle(.caption)
         } else if a.leader == GoldVault.meID {
-            Text("You lead. \(session.money(a.currentPrice)) is set aside and is free again if you are outbid.").textStyle(.body, tint: Theme.gain)
+            Text("You lead. \(session.money(a.currentPrice)) is held and is free again if you are outbid.").textStyle(.body, tint: Theme.gain)
         } else {
             let p = AuctionRules.preview(a, amount: amount, bidder: GoldVault.meID, cash: session.cash, held: session.heldCash, now: now)
             HStack(spacing: Theme.Space.m) {

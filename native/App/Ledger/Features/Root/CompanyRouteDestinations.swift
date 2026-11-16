@@ -42,6 +42,7 @@ struct CompanyRouteDestination: View {
                 SupplierOwnerProfile(ref: ref)
             case .cabinet: CabinetView()
             case .customise: CustomiseView()
+            case .seasonPass: SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")
             }
         }
         .screenBackdrop(backdrop)

@@ -198,7 +198,7 @@ struct PulseOnce: ViewModifier {
     }
 
     private func run() async {
-        if reduceMotion {
+        if Motion.still(reduceMotion) {
             marked = true
             try? await Task.sleep(nanoseconds: UInt64(Motion.pulseSeconds * 1_000_000_000))
             marked = false
@@ -206,6 +206,7 @@ struct PulseOnce: ViewModifier {
         }
         Motion.animate(Motion.pulseAnimation) { dim = true }
         try? await Task.sleep(nanoseconds: UInt64(Motion.pulseSeconds * 1_000_000_000))
-        Motion.animate(Motion.quickAnimation) { dim = false }
+        // A new non-repeating animation on the same value is what ends the repeatForever loop.
+        Motion.animate(.linear(duration: 0)) { dim = false }
     }
 }

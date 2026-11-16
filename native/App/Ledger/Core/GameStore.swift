@@ -42,7 +42,8 @@ enum AppRequest: Equatable {
     case ventures
     case newsPlayers
     case auctionListing(String)
-    case goalsTab(GoalsTab)
+    /// Goals on one tab, optionally scrolled to and pulsing one row.
+    case goals(tab: GoalsTab, focus: String?)
 }
 
 struct Toast: Identifiable, Equatable {
@@ -126,7 +127,10 @@ final class GameStore: ObservableObject {
     var teamOverviewNow: TeamOverview? { memo("team") { $0.teamOverview() } }
     @Published private(set) var notices: [Toast] = []
     @Published private(set) var redAlerts: [Message] = []
-    func dismissRedAlert() { if !redAlerts.isEmpty { redAlerts.removeFirst() } }
+    func dismissRedAlert() {
+        if !redAlerts.isEmpty { redAlerts.removeFirst() }
+        requestRatingIfDue()
+    }
     var toast: Toast? { notices.first }
     @Published private(set) var outcomes: [OutcomeNote] = []
     var outcomeCapture: OutcomeCapture?
@@ -137,16 +141,20 @@ final class GameStore: ObservableObject {
     @Published private(set) var reportSheet: ReportDigest?
     @Published private(set) var celebrationQueue: [Celebration] = []
     @Published var homeCliffhanger: Int = 0
-    func openGoals(tab: GoalsTab? = nil) { openApp(.season, request: tab.map { AppRequest.goalsTab($0) }) }
+    /// Opens Goals on a tab and row. When Goals is already the top screen only the request changes, so it never stacks twice.
+    func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
+        let request: AppRequest? = tab.map { (t: GoalsTab) -> AppRequest in AppRequest.goals(tab: t, focus: focus) }
+        if path(for: self.tab).last == .app(.season) { appRequest = request; return }
+        openApp(.season, request: request)
+    }
+
+    /// Opens the Battle Pass levels, which scroll to the reward waiting to be claimed.
+    func openSeasonPass() { push(.seasonPass) }
 
     /// Opens Goals on the tab that holds a waiting reward, so a claim lands on the right list.
     func openClaimableGoals() {
-        let ready: [PlayMissions.Entry] = missionsReady
-        func has(_ p: PlayMissions.Period) -> Bool { ready.contains { (m: PlayMissions.Entry) -> Bool in m.period == p } }
-        if has(.day) { openGoals(tab: .daily) }
-        else if has(.week) { openGoals(tab: .weekly) }
-        else if has(.season) { openGoals(tab: .season) }
-        else { openGoals(tab: openGoalClaims.isEmpty ? nil : .long) }
+        guard let t = GoalsFeed.claimTarget(missions: missionsReady, claims: openGoalClaims) else { openGoals(); return }
+        openGoals(tab: t.tab, focus: t.focus)
     }
     var playStreakShown: Int {
         guard let e = engine else { return 0 }
@@ -169,8 +177,9 @@ final class GameStore: ObservableObject {
     func showReturnRecap() {
         let left: Double = UserDefaults.standard.double(forKey: GameStore.leftAtKey)
         guard left > 0, Date().timeIntervalSince1970 - left >= GameStore.recapAfterAway else { return }
-        UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey)
+        // Kept until a game is loaded and the recap can show, so a launch before the save loads does not lose it.
         guard var e = engine, !isAdvancing, reportSheet == nil, notices.isEmpty, outcomes.isEmpty, let seen: Int = e.lastSeenDay else { return }
+        UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey)
         if let recap: ReturnRecap = e.sinceYouLeft(lastSeenDay: seen) {
             var t = Toast(title: recap.title, text: recap.lines.joined(separator: "\n"), tone: "n")
             t.style = "recap"
@@ -191,6 +200,8 @@ final class GameStore: ObservableObject {
     @Published var workerPopup: WorkerPopupRef?
     /// The reward shown in the shared preview and claim popup.
     @Published var rewardReveal: RewardReveal?
+    /// Rewards that arrived while another was open; shown one after another.
+    var rewardQueue: [RewardReveal] = []
     @Published private(set) var homeEvents: [HomeEvent] = []
     private func logEvents(_ items: [HomeEvent]) {
         guard !items.isEmpty else { return }
@@ -253,10 +264,11 @@ final class GameStore: ObservableObject {
         StoreSession.shared.purse = { [weak self] () -> AuctionPurse? in
             guard let e = self?.engine else { return nil }
             let cur: Currency = e.homeCurrency
-            return AuctionPurse(cash: e.auctionCash, priceLevel: e.auctionPriceLevel, format: { (n: Int) -> String in cur.display(Double(n) * cur.rate).tidyMoney })
+            return AuctionPurse(cash: e.auctionBalance, priceLevel: e.auctionPriceLevel, format: { (n: Int) -> String in cur.display(Double(n) * cur.rate).tidyMoney })
         }
         StoreSession.shared.cashText = { [weak self] (amount: Int) -> String in self?.engine?.boxCashText(amount) ?? String(amount) }
         StoreSession.shared.cashHandler = { [weak self] (amount: Int, id: String, label: String) -> Void in self?.settleAuctionCash(amount, claimID: id, label: label) }
+        StoreSession.shared.holdHandler = { [weak self] (units: Int) -> Void in self?.holdAuctionBids(units) }
         StoreSession.shared.adminHandler = { [weak self] (on: Bool) -> Void in self?.applyAdminLevels(on) }
         StoreSession.shared.grantHandler = { [weak self] (reward: ServerGiftReward) -> Void in self?.showRewards("Sent to you", reward.unlockables) }
         StoreSession.shared.lootHandler = { [weak self] (id: String) -> Void in
@@ -264,6 +276,12 @@ final class GameStore: ObservableObject {
             if let found = Unlockable(itemID: id) { self?.showRewards("Mission find", [found]) }
             else { self?.tell("Mission find", "You found a new look with your mission reward. Wear it in Customise.", tone: "good") }
         }
+    }
+
+    /// Keeps the cash of the bids the player leads out of the spendable balance; a no-op when the amount is already held.
+    func holdAuctionBids(_ units: Int) {
+        guard let e = engine, e.auctionHeld != max(0, units) else { return }
+        act({ $0.syncAuctionHold(units) })
     }
 
     func settleAuctionCash(_ amount: Int, claimID: String, label: String) {
@@ -530,28 +548,47 @@ final class GameStore: ObservableObject {
             return true
         }
         reportSheet = nil
-        if d.kind == .week { Reminders.askOnce() }
+        if d.kind == .week { notificationsWaiting = true; requestRatingIfDue() }
         if let e = engine, SessionHooks.cliffhanger(e.state) { homeCliffhanger += 1 }
     }
 
     func dismissDailySheet() {
         dailySheet = nil
+        ratingWaiting = true
         requestRatingIfDue()
     }
 
-    /// Asks the system for a rating once the day summary is closed, never after a loss and at most once per app version.
-    private func requestRatingIfDue() {
-        guard let e = engine else { return }
-        let key = "ratingAskedVersion"
-        let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-        guard RatingPrompt.isDue(week: e.state.week, day: e.state.day, gameOver: e.state.isGameOver, version: version,
-                                 lastAskedVersion: UserDefaults.standard.string(forKey: key)) else { return }
-        guard RatingRequest.ask() else { return }
-        UserDefaults.standard.set(version, forKey: key)
+    /// True while the rating prompt is waiting for the day summary's popups and notices to clear.
+    private var ratingWaiting = false
+
+    /// True when no popup, celebration, unlock or reward is on screen or queued.
+    private var calmMoment: Bool { !popupOpen && unlockQueue.isEmpty && rewardReveal == nil && rewardQueue.isEmpty }
+
+    /// True while the notification permission ask waits for a calm moment.
+    private var notificationsWaiting = false
+
+    /// Asks the system for a rating once the day summary is closed and nothing else is on screen, never after a loss and at most once per app version.
+    /// The notification permission follows only when no rating is pending or just shown, so two system alerts never meet.
+    func requestRatingIfDue() {
+        if ratingWaiting, calmMoment, let e = engine {
+            ratingWaiting = false
+            let key = "ratingAskedVersion"
+            let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+            if RatingPrompt.isDue(week: e.state.week, day: e.state.day, gameOver: e.state.isGameOver, version: version,
+                                  lastAskedVersion: UserDefaults.standard.string(forKey: key)), RatingRequest.ask() {
+                UserDefaults.standard.set(version, forKey: key)
+                return
+            }
+        }
+        if notificationsWaiting, !ratingWaiting, calmMoment {
+            notificationsWaiting = false
+            Reminders.askOnce()
+        }
     }
 
     func dismissCelebration() {
         if !celebrationQueue.isEmpty { celebrationQueue.removeFirst() }
+        requestRatingIfDue()
     }
 
     private func report(_ fresh: [Message]) {
@@ -701,9 +738,15 @@ final class GameStore: ObservableObject {
         SoundCues.play(.paymentOut)
         outcome(chosen: action.button, result: c.lines.joined(separator: "\n"))
     }
-    func dismissOutcome() { if !outcomes.isEmpty { outcomes.removeFirst() } }
+    func dismissOutcome() {
+        if !outcomes.isEmpty { outcomes.removeFirst() }
+        requestRatingIfDue()
+    }
 
-    func dismissNotice() { if !notices.isEmpty { notices.removeFirst() } }
+    func dismissNotice() {
+        if !notices.isEmpty { notices.removeFirst() }
+        requestRatingIfDue()
+    }
 
     func go(popup action: Suggestion.Action) {
         if case .openMessage(let id) = action, engine?.state.inbox.contains(where: { $0.id == id && $0.status == "open" }) == true {
@@ -855,10 +898,10 @@ final class GameStore: ObservableObject {
         appRequest = nil
         return id
     }
-    func takeGoalsTabRequest() -> GoalsTab? {
-        guard case .goalsTab(let t)? = appRequest else { return nil }
+    func takeGoalsRequest() -> (tab: GoalsTab, focus: String?)? {
+        guard case .goals(let t, let focus)? = appRequest else { return nil }
         appRequest = nil
-        return t
+        return (t, focus)
     }
     func takeNewsPlayersRequest() -> Bool {
         guard case .newsPlayers? = appRequest else { return false }

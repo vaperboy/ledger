@@ -17,6 +17,7 @@ struct PlayerGroupPage: View {
     @State private var problem: String?
     @State private var editing: Bool = false
     @State private var notes: [Int: String] = [:]
+    @State private var busy: Set<String> = []
 
     private var current: AssociationClub { hub.service.groups().first { (c: AssociationClub) -> Bool in c.id == club.id } ?? club }
 
@@ -36,12 +37,46 @@ struct PlayerGroupPage: View {
                 .frame(maxWidth: 760).frame(maxWidth: .infinity)
             }
             .scrollIndicators(.hidden)
+            .refreshable { await reload() }
         }
+        .task(id: tab) { await reload() }
         .appScreen(title: c.name, subtitle: c.ownerName.map { "Led by \($0)" } ?? "Founding group")
         .centerSheet(item: $consequence, category: .medium, tone: .info) { (ch: AssociationChoice) in
-            AssociationConsequencePopup(choice: ch) { (why: String?) in consequence = nil; problem = why; hub.changed() }.environmentObject(store)
+            AssociationConsequencePopup(choice: ch) { (why: String?) in
+                consequence = nil
+                problem = why
+                hub.changed()
+                Task { await reload() }
+            }.environmentObject(store)
         }
         .navigationDestination(isPresented: $editing) { PlayerGroupEditor(existing: c) }
+    }
+
+    /// Reads this group's members and applications, and the answers to this player's own applications, from the server.
+    private func reload() async {
+        await hub.attachBackend(online.service)
+        await hub.refresh()
+        await hub.refreshDetail(of: club)
+    }
+
+    /// A spinner while the server answers, a retry when it did not; nil once the lists can be shown.
+    @ViewBuilder private func serverState(_ c: AssociationClub) -> some View {
+        switch hub.service.detailStatus(of: c) {
+        case .failed(let why):
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                InlineMessage(text: why)
+                Button { Task { await reload() } } label: { Text("Try again") }
+                    .buttonStyle(SecondaryButtonStyle(size: .compact)).accessibilityIdentifier("pg-retry")
+            }
+        case .signedOut: Text("Sign in to see the members.").textStyle(.body, tint: Theme.inkSoft)
+        case .loading:
+            HStack(spacing: Theme.Space.s) {
+                ProgressView().tint(Theme.inkSoft)
+                Text("Loading").textStyle(.caption, tint: Theme.inkSoft)
+            }
+            .accessibilityIdentifier("pg-loading")
+        case .ready: EmptyView()
+        }
     }
 
     @ViewBuilder private func content(_ e: GameEngine, _ c: AssociationClub, _ leader: Bool) -> some View {
@@ -97,6 +132,12 @@ struct PlayerGroupPage: View {
     @ViewBuilder private func members(_ e: GameEngine, _ c: AssociationClub) -> some View {
         let rows: [AssociationMemberRow] = hub.service.members(of: c)
         let mine: [Company] = e.state.companies.filter { (co: Company) -> Bool in TradeAssociations.membership(e.state, companyID: co.id)?.club.id == c.id }
+        let state: AssociationStatus = hub.service.detailStatus(of: c)
+        if hub.service.isLive && state != .ready && rows.isEmpty { serverState(c).padding(.vertical, Theme.Space.s) }
+        if !hub.service.isLive || state == .ready || !rows.isEmpty || !mine.isEmpty { memberList(c, rows, mine) }
+    }
+
+    private func memberList(_ c: AssociationClub, _ rows: [AssociationMemberRow], _ mine: [Company]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if rows.isEmpty && mine.isEmpty { Text("No members yet.").textStyle(.body, tint: Theme.inkSoft).padding(.vertical, Theme.Space.m) }
             ForEach(Array(mine.enumerated()), id: \.element.id) { (i: Int, co: Company) in
@@ -124,6 +165,8 @@ struct PlayerGroupPage: View {
         if c.needsApproval != true {
             Text("This group is open: anyone who meets the rules joins at once, so nothing waits for you. Turn on \"I accept each member\" in the rules to review applicants.")
                 .textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+        } else if list.isEmpty && hub.service.isLive && hub.service.detailStatus(of: c) != .ready {
+            serverState(c)
         } else if list.isEmpty {
             Text("No applications waiting.").textStyle(.body, tint: Theme.inkSoft)
         } else {
@@ -134,14 +177,29 @@ struct PlayerGroupPage: View {
                         .compactMap { $0 }.joined(separator: " · ")).textStyle(.caption, tint: Theme.inkSoft)
                     if !a.note.isEmpty { Text("\"" + a.note + "\"").textStyle(.body).fixedSize(horizontal: false, vertical: true) }
                     HStack(spacing: Theme.Space.s) {
-                        Button { hub.service.decide(a, accept: false); hub.changed() } label: { Text("Decline") }
-                            .buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("pg-decline-\(a.id)")
-                        Button { hub.service.decide(a, accept: true); hub.changed() } label: { Text("Accept") }
-                            .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("pg-accept-\(a.id)")
+                        Button { answer(a, accept: false) } label: { Text("Decline") }
+                            .buttonStyle(SecondaryButtonStyle()).accessibilityIdentifier("pg-decline-\(a.id)").disabled(busy.contains(a.id))
+                        Button { answer(a, accept: true) } label: { Text("Accept") }
+                            .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("pg-accept-\(a.id)").disabled(busy.contains(a.id))
                     }
                 }
                 .padding(Theme.Space.m).frame(maxWidth: .infinity, alignment: .leading).glassSurface()
             }
+        }
+    }
+
+    private func answer(_ a: GroupApplication, accept: Bool) {
+        guard busy.insert(a.id).inserted else { return }
+        problem = nil
+        Task { @MainActor in
+            do {
+                try await hub.service.answerApplication(a, accept: accept)
+                hub.changed()
+            } catch {
+                problem = AssociationWireText.text(error)
+            }
+            busy.remove(a.id)
+            await reload()
         }
     }
 
@@ -179,24 +237,36 @@ struct PlayerGroupPage: View {
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("pg-join-\(id)")
             } else if app?.status == .pending {
                 Text("Sent. Waiting for the leader to answer.").textStyle(.body, tint: Theme.inkSoft)
-                Button { hub.changed() } label: { Text("Check for an answer") }
+                Button { Task { await reload() } } label: { Text("Check for an answer") }
                     .buttonStyle(SecondaryButtonStyle(fullWidth: true)).accessibilityIdentifier("pg-check-\(id)")
             } else {
                 if app?.status == .declined { Text("The leader declined this application. You can apply again.").textStyle(.body, tint: Theme.loss).fixedSize(horizontal: false, vertical: true) }
                 TextField("Why do you want to join? (optional)", text: Binding(get: { notes[id] ?? "" }, set: { notes[id] = String($0.prefix(200)) }), axis: .vertical)
                     .textFieldStyle(.plain).textStyle(.body).lineLimit(1...3)
                     .accessibilityIdentifier("pg-note-\(id)")
-                Button { send(e, c, co) } label: { Text("Send application") }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("pg-apply-\(id)")
+                Button { send(e, c, co) } label: { Text(busy.contains("apply.\(id)") ? "Sending" : "Send application") }
+                    .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("pg-apply-\(id)").disabled(busy.contains("apply.\(id)"))
             }
         }
         .padding(Theme.Space.m).frame(maxWidth: .infinity, alignment: .leading).glassSurface()
     }
 
     private func send(_ e: GameEngine, _ c: AssociationClub, _ co: Company) {
-        _ = hub.service.apply(to: c, as: GroupApplicant(name: online.profile?.displayName ?? "You", level: e.playerLevel.level, countryCode: co.countryCode,
-                                                      companyKey: "\(co.id)", companyName: co.name, note: notes[co.id] ?? ""))
-        notes[co.id] = nil
-        hub.changed()
+        let key: String = "apply.\(co.id)"
+        guard busy.insert(key).inserted else { return }
+        problem = nil
+        let who = GroupApplicant(name: online.profile?.displayName ?? "You", level: e.playerLevel.level, countryCode: co.countryCode,
+                                 companyKey: "\(co.id)", companyName: co.name, note: notes[co.id] ?? "", tradeName: e.tradeName(co))
+        let id: Int = co.id
+        Task { @MainActor in
+            do {
+                _ = try await hub.service.sendApplication(to: c, as: who)
+                notes[id] = nil
+                hub.changed()
+            } catch {
+                problem = AssociationWireText.text(error)
+            }
+            busy.remove(key)
+        }
     }
 }

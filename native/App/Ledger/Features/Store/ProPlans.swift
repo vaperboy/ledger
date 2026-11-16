@@ -86,6 +86,8 @@ struct ProPlansView: View {
         if let owned = owned(p) { return owned }
         switch p {
         case .plus:
+            // The billed price is shown next to the trial, never left to the caption.
+            if purchases.trialEligible, let price = purchases.price(.plan(.plusYearly)) { return "TRY FREE · " + price + "/YR" }
             if purchases.trialEligible { return "TRY FREE" }
             return purchases.price(.plan(.plusYearly)).map { (x: String) -> String in x + " / year" } ?? "OPTIONS"
         case .pro: return purchases.price(.plan(.pro)) ?? "OPTIONS"
@@ -122,8 +124,8 @@ struct ProPlansView: View {
 
     private func line(_ p: Plan) -> String {
         switch p {
-        case .plus: return "The Battle Pass premium track every season, a small profile flair and a profile icon."
-        case .pro: return "A big gold bundle, \(StoreText.gold(GoldPrices.proBundleGold)), worth about 10 loot boxes, and an exclusive profile icon that cannot be traded."
+        case .plus: return "The Battle Pass premium track every season, a small profile flair, a profile icon, three save slots and no ads."
+        case .pro: return "A big gold bundle, \(StoreText.gold(GoldPrices.proBundleGold)), worth about 10 loot boxes, an exclusive profile icon that cannot be traded, three save slots and no ads."
         case .founder: return "The top tier: \(StoreText.gold(GoldPrices.founderBundleGold)), a Founder flair, an exclusive pack of profile pictures and company logos, and the Season 1 Battle Pass with \(GoldPrices.founderPassTiers) tiers unlocked. Season 1 only, bought once."
         }
     }
@@ -152,7 +154,7 @@ struct ProPlansView: View {
                 Text("Included with your Pro subscription.").textStyle(.caption)
             } else {
                 optionRow("Yearly", plusYearlyNote) {
-                    PurchaseButton(item: .plan(.plusYearly), title: purchases.trialEligible ? "Try free" : "Subscribe", showsPrice: !purchases.trialEligible, minHeight: 44, identifier: "plan-" + LedgerProduct.plusYearly.rawValue)
+                    PurchaseButton(item: .plan(.plusYearly), title: plusYearlyButton, showsPrice: !purchases.trialEligible, minHeight: 44, identifier: "plan-" + LedgerProduct.plusYearly.rawValue)
                 }
                 optionRow("Monthly", purchases.price(.plan(.plusMonthly)).map { (x: String) -> String in x + " a month" } ?? "") {
                     PurchaseButton(item: .plan(.plusMonthly), title: "Subscribe", minHeight: 44, identifier: "plan-" + LedgerProduct.plusMonthly.rawValue)
@@ -217,6 +219,13 @@ struct ProPlansView: View {
         }
         .buttonStyle(PressableStyle())
         .accessibilityIdentifier("plans-manage")
+    }
+
+    /// With a trial the button names what is billed after it; without one it is plain "Subscribe" and the button adds the price.
+    private var plusYearlyButton: String {
+        guard purchases.trialEligible else { return "Subscribe" }
+        guard let price = purchases.price(.plan(.plusYearly)) else { return "Try free" }
+        return "Try free, then " + price + "/year"
     }
 
     private var plusYearlyNote: String {

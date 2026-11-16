@@ -110,17 +110,17 @@ struct PlayerCard: View {
         if let b = backdrop {
             BackdropFill(reward: b, scrim: 0.12)
         } else if let d = cardDef {
-            CardFace(def: d, radius: 0)
+            CardFace(def: d, radius: 0, live: false)
         } else {
-            LinearGradient(colors: [Theme.accent.opacity(0.4), Color(hex: 0x1A1B1D)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(colors: [Color(hex: 0x3A4250), Color(hex: 0x1A1B1D)], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
     }
 
     /// Clear over the picture, then darker down to the text area.
     private var scrim: some View {
         LinearGradient(stops: [.init(color: Color.black.opacity(0), location: 0),
-                               .init(color: Color.black.opacity(0), location: 0.3),
-                               .init(color: Color.black.opacity(0.72), location: 0.58),
+                               .init(color: Color.black.opacity(0), location: 0.42),
+                               .init(color: Color.black.opacity(0.72), location: 0.66),
                                .init(color: Color.black.opacity(0.9), location: 1)],
                        startPoint: .top, endPoint: .bottom)
     }

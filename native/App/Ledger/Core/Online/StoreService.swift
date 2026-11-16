@@ -102,7 +102,12 @@ enum StoreBackend {
 }
 
 enum StoreGate {
+    /// Paid boxes are closed when either the profile country or the device region is a restricted one.
     static func access(countryCode: String?) -> StoreAccess.Access {
-        StoreAccess.access(adultConfirmed: true, countryCode: countryCode ?? Locale.current.region?.identifier)
+        let device: StoreAccess.Access = StoreAccess.access(adultConfirmed: true, countryCode: Locale.current.region?.identifier)
+        let profile: StoreAccess.Access = StoreAccess.access(adultConfirmed: true, countryCode: countryCode)
+        return device == .open(paidBoxes: false) ? device : profile
     }
+
+    static var paidBoxesAllowed: Bool { access(countryCode: nil) == .open(paidBoxes: true) }
 }

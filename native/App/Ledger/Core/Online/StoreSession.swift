@@ -22,6 +22,13 @@ private struct OwedMissionGold: Codable, Equatable {
     var gold: Int
 }
 
+/// The item an X-ray scan found for a paid box: shown before paying, bought at the box price.
+struct XRayScan: Equatable, Sendable {
+    var kind: BoxKind
+    var result: BoxResult
+    var price: Int
+}
+
 @MainActor @Observable
 final class StoreSession {
     static let shared = StoreSession()
@@ -36,6 +43,8 @@ final class StoreSession {
     var problem: String?
     private(set) var notes: [String] = []
     private(set) var pendingOpening: BoxOpening?
+    /// Scanned items waiting to be bought, by box kind; kept on the server per account.
+    private(set) var scans: [String: XRayScan] = [:]
     @ObservationIgnored private var opening = false
 
     @ObservationIgnored var moneyPrizeHandler: ((Int, String) -> Void)?
@@ -45,6 +54,8 @@ final class StoreSession {
     /// A box cash prize in the player's own money, while a game is open.
     @ObservationIgnored var cashText: ((Int) -> String)?
     @ObservationIgnored var cashHandler: ((Int, String, String) -> Void)?
+    /// Told the total of the bids the player leads each time the auctions are read, so the game keeps exactly that cash out of reach.
+    @ObservationIgnored var holdHandler: ((Int) -> Void)?
     /// Told whether the account is an administrator each time the server answers, so the game can open every level gate.
     @ObservationIgnored var adminHandler: ((Bool) -> Void)?
     /// Told the cosmetic id when a mission claim also found a clothing item.
@@ -80,8 +91,11 @@ final class StoreSession {
 
     var gold: Int { state.wallet.balance }
     var available: Int { state.wallet.available }
+    /// The player's auction money before holds: the spendable balance plus what the leading bids hold.
     var cash: Int { purse?()?.cash ?? 0 }
+    /// Money held in the bids the player leads.
     var heldCash: Int { AuctionRules.held(by: GoldVault.meID, in: auctions?.auctions ?? []) }
+    /// What can still be spent: the balance without the held bids.
     var spendableCash: Int { max(0, cash - heldCash) }
     var priceLevel: Double { purse?()?.priceLevel ?? 1 }
     func money(_ n: Int) -> String { purse?()?.format(n) ?? n.formatted() }
@@ -133,6 +147,7 @@ final class StoreSession {
 
     /// Takes the server's answer as the truth and mirrors it into the pass and look models.
     private func adopt(_ snap: ServerStoreSnapshot) {
+        if let known = server?.account, known != snap.info.account { scans = [:] }
         state = snap.state
         server = snap.info
         readOnly = false
@@ -394,6 +409,11 @@ final class StoreSession {
         let n: Int = min(10, max(1, count))
         guard let data = await run({ try await remote.online.storeOpen(kind: kind.rawValue, count: n, request: request) }),
               let rolled = try? remote.body(ServerBoxOpening.self, data) else { return nil }
+        return await finishServerOpening(kind, rolled: rolled, data: data, remote: remote)
+    }
+
+    /// Takes a server opening into the wallet, the look models and the game's money, and holds it for the result popup.
+    private func finishServerOpening(_ kind: BoxKind, rolled: ServerBoxOpening, data: Data, remote: ServerStore) async -> BoxOpening {
         if let snap = try? remote.snapshot(data) { adopt(snap) }
         var paid: [String] = []
         for roll in rolled.results {
@@ -409,6 +429,56 @@ final class StoreSession {
         let out = BoxOpening(kind: kind, results: rolled.results.map(\.result), state: state, completed: completed)
         pendingOpening = out
         return out
+    }
+
+    // MARK: X-ray boxes
+
+    /// Where paid boxes are closed the player scans a box for free, sees the item it holds and may buy exactly that item.
+    /// The scan is rolled and kept on the server, so it needs the online account.
+    private var xrayOffline: String { "X-ray needs a connection to the server." }
+
+    /// Reads the scans the server keeps for the account, so a new phone shows the same items.
+    func loadScans() async {
+        guard let remote else { return }
+        guard let data = await run({ try await remote.online.storeXRayPending() }),
+              let found = try? remote.body([String: ServerXRay].self, data) else { return }
+        var next: [String: XRayScan] = [:]
+        for (key, x) in found {
+            if let k = BoxKind(rawValue: key) { next[key] = XRayScan(kind: k, result: x.result, price: x.price) }
+        }
+        scans = next
+    }
+
+    /// Scans a box. The server keeps the first roll, so scanning again shows the same item until it is bought.
+    @discardableResult
+    func scan(_ kind: BoxKind) async -> XRayScan? {
+        problem = nil
+        guard kind.isPaid else { return nil }
+        guard let remote else { problem = xrayOffline; return nil }
+        guard let data = await run({ try await remote.online.storeXRayScan(kind: kind.rawValue) }),
+              let found = try? remote.body(ServerXRay.self, data) else { return nil }
+        let scan = XRayScan(kind: kind, result: found.result, price: found.price)
+        scans[kind.rawValue] = scan
+        return scan
+    }
+
+    /// Pays the box price and takes exactly the scanned item.
+    func buyScan(_ kind: BoxKind) async -> BoxOpening? {
+        guard !opening, pendingOpening == nil else { return nil }
+        opening = true
+        defer { opening = false }
+        problem = nil
+        guard let remote else { problem = xrayOffline; return nil }
+        let request: String = UUID().uuidString
+        guard let data = await run({ try await remote.online.storeXRayBuy(kind: kind.rawValue, request: request) }),
+              let rolled = try? remote.body(ServerBoxOpening.self, data) else { return nil }
+        scans[kind.rawValue] = nil
+        if rolled.stale == true {
+            if let snap = try? remote.snapshot(data) { adopt(snap) }
+            problem = "You already have this item, so nothing was charged. Scan the box again."
+            return nil
+        }
+        return await finishServerOpening(kind, rolled: rolled, data: data, remote: remote)
     }
 
     var canSellForCash: Bool { purse?() != nil }
@@ -750,6 +820,8 @@ final class StoreSession {
     private func apply(_ snap: AuctionsSnapshot) {
         auctions = snap
         if remote == nil { state = snap.state } else if let server = snap.server { adopt(server) }
+        // Outbid, won and cancelled auctions leave the leading bids here, which frees their hold before a win is paid.
+        holdHandler?(heldCash)
         for s in snap.settled {
             grantCollections(s.completed)
             if s.cash != 0 { cashHandler?(s.cash, s.auctionID + "|" + s.status.rawValue, cashLabel(for: s)) }

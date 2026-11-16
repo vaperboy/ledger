@@ -111,9 +111,9 @@ struct WeekReportShell<More: View>: View {
         let isWeek: Bool = digest.kind == .week
         let week: Int = store.engine?.state.week ?? 0
         let m4: Bool = store.engine.map { (e: GameEngine) -> Bool in PlayerGoals.ladder(e.state)?.first(where: { (g: PlayerGoals.LadderGoal) -> Bool in g.id == "M4" })?.done ?? true } ?? true
-        let blocking: Bool = store.blockingMessageID != nil
         dismissFolded()
         store.dismissReportSheet()
+        let blocking: Bool = store.blockingMessageID != nil || !store.celebrationQueue.isEmpty || !store.unlockQueue.isEmpty
         if isWeek { Task { await ads.weekReportContinued(reportWeek: week, m4Done: m4, blockingInboxOpen: blocking) } }
     }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 import Businesses
 import Simulation
 
@@ -179,9 +180,48 @@ extension PhoneApp {
 
     func visibility(_ e: GameEngine) -> GateVisibility {
         if self == .admin { return AdminAccess.isAdmin ? .open : .hidden }
+        if let rule = PhoneUnlocks.rule(self), !rule.isOpen(e.state) { return .locked(rule.line) }
         if let f = levelFeature { return LevelGates.visibility(f, e.state) }
         if self == .competition { return Gates.visibility(.reviews, e.state, data: e.data) }
         guard let gate else { return .open }
         return Gates.visibility(gate, e.state, data: e.data)
+    }
+}
+
+/// The one table that paces the launcher for apps with no level feature of their own. Bank, Goals, Inbox, Stats, Settings and Store are
+/// always open. An app opens at its level or once the player owns enough companies; saves without the ladder see everything.
+enum PhoneUnlocks {
+    struct Rule {
+        var level: Int
+        var companies: Int
+
+        var line: String { "Unlocks at level \(level)" }
+
+        func isOpen(_ s: GameState) -> Bool {
+            guard Gates.ladderOn(s), !FeatureUnlocks.allOpen(s) else { return true }
+            return LevelCurve.level(s) >= level || Gates.companiesOwned(s) >= companies
+        }
+    }
+
+    static let table: [PhoneApp: Rule] = [
+        .profile: Rule(level: 2, companies: 2),
+        .news: Rule(level: 3, companies: 2),
+        .market: Rule(level: 4, companies: 2),
+        .rankings: Rule(level: 6, companies: 3),
+    ]
+
+    static func rule(_ app: PhoneApp) -> Rule? { table[app] }
+}
+
+extension PhoneApp {
+    /// What the launcher shows: far-off apps appear dimmed with their unlock line rather than vanishing, and an app with something waiting is always open.
+    func launcherState(_ e: GameEngine, waiting: Bool) -> GateVisibility {
+        let v: GateVisibility = visibility(e)
+        if self == .admin { return v }
+        if waiting { return .open }
+        guard v == .hidden else { return v }
+        if let f = levelFeature { return .locked(LevelGates.lockLine(f)) }
+        if let line = gate?.lockText { return .locked(line) }
+        return .open
     }
 }

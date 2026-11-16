@@ -465,6 +465,10 @@ struct FranchiseTalkView: View {
         guard let r = store.act({ $0.offerToApplicant(companyID: companyID, applicantID: applicantID, terms: terms) }) ?? nil else { return }
         log.append((false, r.answer.text))
         if let n = r.note { log.append((false, n)) }
+        // A real player waits for this outcome: signing is a yes, walking away a no.
+        if a.isPlayer, r.signed || r.walkedAway {
+            PlayerDealsStore.shared.service.answer(applicant: a.profileCode, companyID: companyID, accepted: r.signed)
+        }
         if r.signed { finished = true; Haptics.success(); store.show("\(a.name) signed. The unit opens.", tone: "good") }
         else {
             patience -= 1

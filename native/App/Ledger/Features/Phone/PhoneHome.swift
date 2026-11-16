@@ -63,7 +63,7 @@ struct PhoneHome: View {
 
     private func gateState(_ app: PhoneApp) -> GateVisibility {
         guard let e = store.engine else { return GateVisibility.open }
-        return app.visibility(e)
+        return app.launcherState(e, waiting: (store.phoneBadges[app] ?? 0) > 0 || (app == .desk && store.deskWaitingNow))
     }
 
     private var clock: some View {

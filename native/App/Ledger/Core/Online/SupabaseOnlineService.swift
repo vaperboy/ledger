@@ -38,7 +38,10 @@ actor SupabaseOnlineService: OnlineService {
 
     func link(_ request: SignInRequest) async throws -> OnlineAccount {
         switch request {
-        case .apple(let idToken, let nonce): return account(from: try await tokens.linkApple(idToken: idToken, nonce: nonce))
+        case .apple(let idToken, let nonce):
+            let linked: OnlineAccount = account(from: try await tokens.linkApple(idToken: idToken, nonce: nonce))
+            await sendAppleCode()
+            return linked
         case .google: return account(from: try await tokens.link(.google))
         }
     }
@@ -64,6 +67,7 @@ actor SupabaseOnlineService: OnlineService {
         pendingSwitch = nil
         await tokens.adopt(held.session)
         switchedGame = held.game
+        await sendAppleCode()
         return account(from: held.session)
     }
 
@@ -119,7 +123,15 @@ actor SupabaseOnlineService: OnlineService {
 
     func signOut() async {}
 
+    /// Hands Apple's one-time sign-in code to the server (best effort) so it can keep the token that revokes Apple's authorisation later.
+    private func sendAppleCode() async {
+        guard let code = AppleAuthCode.take() else { return }
+        _ = try? await functionData("apple-revoke", ["action": "store", "code": code])
+    }
+
     func deleteAccount() async throws {
+        // Apple requires the Sign in with Apple authorisation to be revoked when the account goes; if that is not set up, deletion still proceeds.
+        _ = try? await functionData("apple-revoke", ["action": "revoke"])
         _ = try await rpcData("delete_my_account")
         await tokens.discard()
     }

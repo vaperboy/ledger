@@ -30,11 +30,14 @@ struct AbroadOptionsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     HeroFigure(label: "Cash and savings", value: e.homeCurrency.tidyDisplay(liquid), note: "Registration and share capital come from this.")
-                    if weak { NoteCard(text: "The brand is too weak to start abroad. Build its reputation at home first.", glyph: Glyph.warning, tint: Theme.caution) }
+                    if weak {
+                        InfoLine("The brand is too weak to start abroad yet.", title: "Brand too weak",
+                                 full: "Build \(co.name)'s reputation at home first. A new company starts low, so this usually clears after its first weeks of trading.", tint: Theme.caution)
+                    }
                     countryTable(e, options, have, liquid)
                     if let pick { detail(e, co, pick, liquid: liquid, weak: weak) }
-                    Text("Brand carried over: about 55% of the reputation and 40% of the awareness of \(co.name). Each country you operate in sets new rules from time to time; a head-office desk for that country handles them, without one a late change is fined.")
-                        .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                    InfoLine("Brand carried over: about 55% of reputation, 40% of awareness.", title: "Expanding abroad",
+                             full: "\(co.name)'s brand carries over in part. Each country sets new rules from time to time; a head-office desk for that country handles them. Without one, a late change is fined.")
                 }
                 .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 20)
                 .frame(maxWidth: 760).frame(maxWidth: .infinity)
@@ -42,6 +45,9 @@ struct AbroadOptionsView: View {
             .scrollIndicators(.hidden)
             .appScreen(title: "Where to?", subtitle: "Pick the country for \(co.name)", tab: .company)
             .confirmAction($pending)
+        } else {
+            EmptyState(glyph: Glyph.world, title: "Nothing to expand yet", message: "Your first week's data arrives on Monday. Then you can pick a country here.")
+                .padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
         }
     }
 
