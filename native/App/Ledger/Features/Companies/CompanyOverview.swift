@@ -4,6 +4,7 @@ import GameCore
 import Countries
 import Finance
 import Businesses
+import Events
 import Simulation
 
 struct CompanyHero: View {

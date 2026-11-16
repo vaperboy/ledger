@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import GameCore
 import Businesses
+import Events
 import Simulation
 
 struct CompaniesView: View {
