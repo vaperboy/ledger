@@ -107,7 +107,7 @@ struct DeleteAccountGroup: View {
 
     var body: some View {
         if online.isSignedIn {
-            OnlineGroup(title: "", footer: "Deleting the account removes your profile, friends and everything saved online. Anything still open with other players is settled first. The game on this device is not touched.") {
+            OnlineGroup(title: "", footer: "Deleting the account removes your profile, friends and everything saved online. Anything still open with other players is settled first. The game on this device is not touched. Deleting does not cancel a subscription: cancel Ledger Plus in your App Store account settings.") {
                 Button { askToDelete() } label: { OnlineLine(glyph: Glyph.warning, title: "Delete account", note: "Removes everything online", tint: Theme.loss, chevron: true) }
                     .buttonStyle(PressableStyle())
                     .disabled(checking)
@@ -129,7 +129,7 @@ struct DeleteAccountGroup: View {
             guard let preview else { Haptics.warning(); return }
             let settled: String = preview.items.isEmpty ? "" : "\n\nSettled first:\n" + preview.items.map { (line: String) -> String in "• " + line }.joined(separator: "\n")
             pending = PendingAction(title: "Delete your account?",
-                                    message: "Your profile, friends, saved game and everything else online are removed for good. Your game on this device is kept." + settled,
+                                    message: "Your profile, friends, saved game and everything else online are removed for good. Your game on this device is kept.\n\nIf you subscribe, cancel it in your App Store account settings: deleting the account does not stop billing." + settled,
                                     button: "Delete account", destructive: true, alwaysAsk: true, risk: "This cannot be undone.") {
                 Task {
                     await online.deleteAccount()

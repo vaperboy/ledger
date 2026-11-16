@@ -46,8 +46,6 @@ struct LedgerApp: App {
                 PopupGallery().popupHost().preferredColorScheme(.dark)
             } else {
             RootView()
-                .modifier(PaywallHost())
-                .modifier(PurchaseHost())
                 .environmentObject(store)
                 .environment(entitlements)
                 .environment(purchases)

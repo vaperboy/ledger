@@ -10,6 +10,8 @@ struct PurchaseNotice: Identifiable, Equatable {
     var title: String
     var lines: [String]
     var retry: PurchaseItem? = nil
+    /// A paid purchase: the card may ask an anonymous account to link Sign in with Apple, since the gold is kept on the account.
+    var paid = false
 }
 
 @MainActor @Observable
@@ -259,6 +261,11 @@ final class PurchaseManager {
                 return
             }
             guard let delivery = await StoreSession.shared.deliver(item, receipt: signed) else {
+                if StoreSession.shared.problem == StoreWireText.wrongAccount {
+                    // The server will never accept this receipt for this account: say so once instead of retrying silently.
+                    tellWrongAccountOnce(transactionID)
+                    return
+                }
                 notice = Self.failure("Your payment went through but the purchase could not be added yet. It is added the next time the app opens.")
                 return
             }
@@ -269,6 +276,15 @@ final class PurchaseManager {
             }
             await transaction.finish()
         }
+    }
+
+    /// Shows the wrong-account message the first time a transaction is refused for it (the mark is kept on the device).
+    private func tellWrongAccountOnce(_ transactionID: String) {
+        let key = "ledger.wrongAccountShown"
+        let shown: [String] = UserDefaults.standard.stringArray(forKey: key) ?? []
+        guard !shown.contains(transactionID) else { return }
+        UserDefaults.standard.set(shown + [transactionID], forKey: key)
+        notice = PurchaseNotice(kind: .info, title: "Another account", lines: [StoreWireText.wrongAccount])
     }
 
     private func receipt(_ item: PurchaseItem, transactionID: String, gold: Int) -> PurchaseNotice {
@@ -291,7 +307,7 @@ final class PurchaseManager {
         }
         if let price = product?.displayPrice { lines.append("Paid " + price + ".") }
         lines.append("Receipt number " + transactionID)
-        return PurchaseNotice(kind: .success, title: "Purchase complete", lines: lines)
+        return PurchaseNotice(kind: .success, title: "Purchase complete", lines: lines, paid: true)
     }
 
     private static func failure(_ line: String, retry: PurchaseItem? = nil) -> PurchaseNotice {

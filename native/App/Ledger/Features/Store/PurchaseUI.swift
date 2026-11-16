@@ -49,6 +49,7 @@ struct PurchaseButton: View {
 struct PurchaseNoticeCard: View {
     var notice: PurchaseNotice
     @Environment(PurchaseManager.self) private var purchases
+    @Environment(OnlineSession.self) private var online
     @Environment(\.popupClose) private var popupClose
     @Environment(\.dismiss) private var systemDismiss
 
@@ -60,6 +61,14 @@ struct PurchaseNoticeCard: View {
         }
     }
 
+    @State private var nudgesLink = false
+    private static let linkNudgeKey = "ledger.linkNudgeShown"
+
+    /// Once, after the first paid purchase on an account with no sign-in: gold and passes live on the account, so a new phone needs the link.
+    private var eligibleForLinkNudge: Bool {
+        notice.paid && online.isSignedIn && online.provider == nil && !UserDefaults.standard.bool(forKey: Self.linkNudgeKey)
+    }
+
     private func close() { if let c = popupClose { c() } else { systemDismiss() } }
 
     var body: some View {
@@ -68,10 +77,20 @@ struct PurchaseNoticeCard: View {
             ForEach(Array(notice.lines.enumerated()), id: \.offset) { (_: Int, line: String) in
                 Text(line).textStyle(.body, tint: Theme.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
+            if nudgesLink {
+                Text("Your purchases are kept on this account. Link Sign in with Apple so you do not lose them on a new phone.")
+                    .textStyle(.body, tint: Theme.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                SignInButtons()
+            }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("purchase-notice")
+        .onAppear {
+            guard eligibleForLinkNudge else { return }
+            nudgesLink = true
+            UserDefaults.standard.set(true, forKey: Self.linkNudgeKey)
+        }
         .popupFooter {
             if let item = notice.retry {
                 VStack(spacing: Theme.Space.s) {

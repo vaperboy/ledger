@@ -169,8 +169,9 @@ final class GameStore: ObservableObject {
     func showReturnRecap() {
         let left: Double = UserDefaults.standard.double(forKey: GameStore.leftAtKey)
         guard left > 0, Date().timeIntervalSince1970 - left >= GameStore.recapAfterAway else { return }
-        UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey)
+        // Kept until a game is loaded and the recap can show, so a launch before the save loads does not lose it.
         guard var e = engine, !isAdvancing, reportSheet == nil, notices.isEmpty, outcomes.isEmpty, let seen: Int = e.lastSeenDay else { return }
+        UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey)
         if let recap: ReturnRecap = e.sinceYouLeft(lastSeenDay: seen) {
             var t = Toast(title: recap.title, text: recap.lines.joined(separator: "\n"), tone: "n")
             t.style = "recap"

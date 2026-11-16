@@ -208,7 +208,7 @@ enum SupabaseWire {
         case "tier_not_reached": return .rejected("This tier is not reached yet.")
         case "season_over": return .rejected("That season has ended.")
         case "invalid_receipt", "wrong_app", "mismatch": return .rejected("The App Store could not confirm this purchase.")
-        case "wrong_account": return .rejected("This purchase belongs to another player account.")
+        case "wrong_account": return .rejected(StoreWireText.wrongAccount)
         case "stage_full": return .rejected("This stage has no room left.")
         case "investor_cap": return .rejected("That is more than one investor may put into this startup.")
         case "ticket_too_small": return .rejected("That is below the smallest investment in this stage.")
