@@ -27,6 +27,8 @@ struct ShadowScreen: View {
     private var openCompanies: [Company] { e.state.companies.filter { $0.status == .open } }
     private var company: Company? { openCompanies.first { $0.id == companyID } ?? openCompanies.first }
     private var world: GovernmentWorld { GovernmentBridge.world(e.state) }
+    /// Rival companies a trick can be aimed at; with none, only the routes are offered.
+    private var trickTargets: [String] { e.rivalsOpen ? e.rivalMarkets().flatMap { (m: RivalMarket) -> [String] in m.cards.map { (c: RivalStories.Card) -> String in c.name } } : [] }
 
     var body: some View {
         CivicPage(spacing: 18) {
@@ -92,7 +94,12 @@ struct ShadowScreen: View {
             }
             VStack(alignment: .leading, spacing: 10) {
                 Text("Dirty tricks").textStyle(.label)
-                ForEach(DirtyTrick.allCases, id: \.rawValue) { (k: DirtyTrick) in trickRow(co, k) }
+                if trickTargets.isEmpty {
+                    Text("A trick needs a rival company to aim at. None is in the market yet, so only the routes above are open to you.").textStyle(.caption, tint: P.inkFaint)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    ForEach(DirtyTrick.allCases, id: \.rawValue) { (k: DirtyTrick) in trickRow(co, k) }
+                }
                 Text("One a week, no more than \(DirtyTrick.perAccountPerWindow) in \(DirtyTrick.windowWeeks) weeks, and a target never loses more than \(Int(DirtyTrick.targetCap)) reputation points in that time.")
                     .textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true)
             }
@@ -193,7 +200,7 @@ struct ShadowScreen: View {
     }
 
     private func targetPage(_ co: Company, _ a: Act) -> some View {
-        let names: [String] = e.rivalsOpen ? e.rivalMarkets().flatMap { (m: RivalMarket) -> [String] in m.cards.map { (c: RivalStories.Card) -> String in c.name } } : []
+        let names: [String] = trickTargets
         let clean: String = target.trimmingCharacters(in: .whitespacesAndNewlines)
         return VStack(alignment: .leading, spacing: 14) {
             Text("Who is it aimed at?").textStyle(.body)

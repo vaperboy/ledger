@@ -228,5 +228,6 @@
 - Paid boxes are back in Belgium and the Netherlands as X-ray boxes: scan a box for free, see the one item inside, buy exactly that item at the box price, and buy it to scan the next (run supabase/migrations/0063_xray_boxes.sql)
 
 - Player groups now work with real players online: create a group, set its rules, apply, let the leader accept or decline, and leave, with real members only (run supabase/migrations/0052_player_groups.sql, then 0057_player_groups_fix.sql); the sample groups stay offline only
+- World runs without administrators: elections count, install the winner, check promises and apply rate changes by rules, and the server closes votes itself; the stock exchange has a Players page where companies are listed, bought and sold between players with limit and market orders matched on the server, market hours by country and holidays (run supabase/migrations/0059_world_auto.sql, then 0060_exchange_live.sql); the Shadow page offers dirty tricks only when a rival exists
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

@@ -78,6 +78,7 @@ public enum GovernmentBridge {
         syncRules(&w, s)
         guard var g = w.government else { throw GovError.notFound }
         let r = try body(&g, w.account, s.week)
+        g.settleByRules(week: s.week)
         w.government = g
         flushNews(&s, &w)
         s.governmentWorld = w
@@ -116,6 +117,7 @@ public enum GovernmentBridge {
         guard s.cash >= fee else { throw GovError.cannotAfford("Standing costs \(context.homeCurrency(s).display(fee)) and it is not refunded.") }
         Payments.playerPays(&s, fee, label: "Candidacy fee")
         try g.stand(c, manifesto: manifesto, promises: promises, fee: fee, week: s.week)
+        g.settleByRules(week: s.week)
         w.government = g
         flushNews(&s, &w)
         s.governmentWorld = w
@@ -228,6 +230,7 @@ public enum GovernmentBridge {
         if var g = w.government {
             let justice = w.justice
             g.advance(week: week, canStand: { !justice.barred($0, .office, week: week) })
+            g.settleByRules(week: week)
             let r = GovInflation.rate(g.supply, week: week)
             if r > 0 { s.economy.inflationIndex *= 1 + r }
             let home = context.homeCurrency(s)

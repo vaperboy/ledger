@@ -94,7 +94,7 @@ struct MarketExchangePage: View {
     var open: (MarketRoute) -> Void
     @State private var part: Part = .market
 
-    enum Part: String, CaseIterable, Hashable { case market = "Market", prices = "Prices", orders = "Orders", positions = "Positions" }
+    enum Part: String, CaseIterable, Hashable { case market = "Market", prices = "Prices", players = "Players", orders = "Orders", positions = "Positions" }
 
     var body: some View {
         if let e = store.engine {
@@ -108,6 +108,7 @@ struct MarketExchangePage: View {
                 switch part {
                 case .market: shares(e, cur, rows)
                 case .prices: ExchangePriceBoard()
+                case .players: ExchangeLivePage()
                 case .orders: openOrders(e, cur, rows, orders)
                 case .positions: positions(e, cur, rows)
                 }
@@ -145,7 +146,7 @@ struct MarketExchangePage: View {
 
     @ViewBuilder private func shares(_ e: GameEngine, _ cur: Currency, _ rows: [ExchangeRow]) -> some View {
         if rows.isEmpty {
-            EmptyState(glyph: Glyph.stats, title: "The exchange opens soon", message: "Shares appear here once the market has its first prices.")
+            EmptyState(glyph: Glyph.stats, title: "No shares to show yet", message: "Shares appear here once the market has its first prices. Other players' companies are under Players.")
         } else {
             VStack(spacing: Theme.Space.s) {
                 ForEach(rows) { (r: ExchangeRow) in

@@ -310,4 +310,23 @@ final class GovernmentTests: XCTestCase {
         let back = try JSONDecoder().decode(Government.self, from: data)
         XCTAssertEqual(back, g)
     }
+
+    func testRulesSettleAnElectionWithoutAnAdministrator() throws {
+        var g = Government(admins: [], startingSupply: 1_000_000)
+        g.advance(week: 0, canStand: anyone)
+        try g.stand(cit("pres"), manifesto: "Fair", promises: [CampaignPromise(kind: .transferTax, value: 0.03)], fee: 1_000, week: 1)
+        g.settleByRules(week: 1)
+        XCTAssertEqual(g.election?.candidates.first?.promisesApproved, true, "a promise that passes the realism check is approved by the rules")
+        g.advance(week: 7, canStand: anyone)
+        try g.castBallot(cit("pres"), for: "pres", week: 8)
+        g.advance(week: 14, canStand: anyone)
+        g.settleByRules(week: 14)
+        XCTAssertTrue(g.isPresident("pres", week: 14))
+        XCTAssertEqual(g.election?.confirmed, true)
+        XCTAssertTrue(g.openPending.isEmpty)
+        _ = try g.proposePolicy(by: "pres", transferTax: 0.03, gainsTax: 0.20, week: 15)
+        g.settleByRules(week: 15)
+        XCTAssertEqual(g.policy.transferTax, 0.03, "a legal rate change takes effect without confirmation")
+        XCTAssertEqual(g.office?.promises.first?.kept, true)
+    }
 }
