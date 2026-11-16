@@ -118,7 +118,23 @@ struct ServerBoxRoll: Decodable, Sendable {
     }
 }
 
-struct ServerBoxOpening: Decodable, Sendable { var kind: String; var results: [ServerBoxRoll]; var completed: [String] }
+struct ServerBoxOpening: Decodable, Sendable {
+    var kind: String
+    var results: [ServerBoxRoll]
+    var completed: [String]
+    /// True when an X-ray purchase found the scanned cosmetic already owned: nothing was charged and the box can be scanned again.
+    var stale: Bool?
+}
+
+/// The item an X-ray scan found for one box kind, with the box price it is sold at. An artifact has no serial until it is bought.
+struct ServerXRay: Decodable, Sendable {
+    var rarity: String
+    var guaranteed: Bool
+    var content: ServerBoxRoll.Content
+    var price: Int
+
+    var result: BoxResult { ServerBoxRoll(rarity: rarity, guaranteed: guaranteed, content: content).result }
+}
 struct ServerSpend: Decodable, Sendable { var claimID: String? }
 struct ServerPassClaim: Decodable, Sendable {
     struct Reward: Decodable, Sendable { var id: String; var kind: String; var amount: Int; var item: ServerPiece? }
@@ -180,6 +196,9 @@ extension SupabaseOnlineService {
     func storeOpen(kind: String, count: Int, request: String) async throws -> Data {
         try await rpcData("open_boxes", ["p_kind": kind, "p_count": count, "p_request": request])
     }
+    func storeXRayScan(kind: String) async throws -> Data { try await rpcData("xray_scan", ["p_kind": kind]) }
+    func storeXRayPending() async throws -> Data { try await rpcData("xray_pending") }
+    func storeXRayBuy(kind: String, request: String) async throws -> Data { try await rpcData("xray_buy", ["p_kind": kind, "p_request": request]) }
     func storeFreeMoney(request: String) async throws -> Data { try await rpcData("claim_free_money", ["p_request": request]) }
     func storeConfirmMoney(_ ids: [String]) async throws -> Data { try await rpcData("confirm_money_claims", ["p_ids": ids]) }
     func storeClaimPass(season: Int, track: String, tier: Int) async throws -> Data {

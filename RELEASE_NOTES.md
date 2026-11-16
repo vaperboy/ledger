@@ -225,6 +225,7 @@
 - Online, rankings and the directory show only real players (samples stay offline), paid boxes are closed in Belgium and the Netherlands by device region, the free-pack ad tile is hidden without an ad network, and business types the game cannot run are no longer listed in the picker
 - Long explanations no longer fill the screen: each shows one short line with an (i) button that opens the full text, and the longest messages and help lines are shorter
 - Free players now see real ads through Google AdMob: rewarded ads for the free pack and bonuses, and at most one short ad per week after the weekly report. Consent and the tracking question appear once before the first ad, ads stay off for Pro and Plus, and nothing shows until ad IDs are set
+- Paid boxes are back in Belgium and the Netherlands as X-ray boxes: scan a box for free, see the one item inside, buy exactly that item at the box price, and buy it to scan the next (run supabase/migrations/0063_xray_boxes.sql)
 
 - Player groups now work with real players online: create a group, set its rules, apply, let the leader accept or decline, and leave, with real members only (run supabase/migrations/0052_player_groups.sql, then 0057_player_groups_fix.sql); the sample groups stay offline only
 # Missing / coming next

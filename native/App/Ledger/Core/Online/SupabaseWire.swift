@@ -204,6 +204,7 @@ enum SupabaseWire {
         case "no_reward": return .rejected(StoreWireText.noReward)
         case "unknown_item", "unknown_product": return .rejected("That is not in the store.")
         case "no_box": return .rejected("You have no box of that kind.")
+        case "no_scan": return .rejected("Scan the box first.")
         case "needs_premium": return .rejected("This reward is on the premium track.")
         case "tier_not_reached": return .rejected("This tier is not reached yet.")
         case "season_over": return .rejected("That season has ended.")

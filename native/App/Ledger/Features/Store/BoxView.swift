@@ -43,6 +43,8 @@ struct BoxView: View {
 
     private var paidAllowed: Bool { paidBoxesAllowed }
     private var locked: Bool { working || opened != nil }
+    /// Where paid boxes are closed they are sold as X-ray: the player sees the item first and buys that item.
+    private var xray: Bool { kind.isPaid && !paidAllowed }
 
     var body: some View {
         let stock: Int = session.state.count(kind)
@@ -50,14 +52,16 @@ struct BoxView: View {
         let ten: BoxPlan = BoxPlan(kind: kind, count: 10, stock: stock, gold: session.available)
         VStack(spacing: Theme.Space.l) {
             Spacer(minLength: 0)
-            BoxPicture(kind: kind, size: 190).storeFloat(amplitude: 5, period: 4.6)
+            BoxPicture(kind: kind, size: xray && scan != nil ? 120 : 190).storeFloat(amplitude: 5, period: 4.6)
             VStack(spacing: Theme.Space.s) {
                 Text(kind.blurb).textStyle(.body).multilineTextAlignment(.center).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                if xray { xrayPanel }
                 if kind.isPaid && stock == 0 { GoldAmount(amount: kind.price, style: .figure) }
                 Text(statusLine(stock)).textStyle(.caption).multilineTextAlignment(.center).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                if xray, let why = session.problem { Text(why).textStyle(.caption, tint: Theme.loss).multilineTextAlignment(.center) }
             }
             Spacer(minLength: 0)
-            VStack(spacing: Theme.Space.s) {
+            if xray { xrayButtons } else { VStack(spacing: Theme.Space.s) {
                 Button { open(1) } label: { Text(one.title).frame(maxWidth: .infinity) }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .disabled(locked || (!kind.isPaid && stock == 0) || (kind.isPaid && !paidAllowed))
@@ -66,22 +70,24 @@ struct BoxView: View {
                     .buttonStyle(SecondaryButtonStyle(fullWidth: true))
                     .disabled(locked || (!kind.isPaid && !ten.possible) || (kind.isPaid && !paidAllowed))
                     .accessibilityIdentifier("box-open-ten")
-            }
+            } }
         }
         .padding(.horizontal, Theme.Space.page).padding(.bottom, Theme.Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ledgerBackground()
-        .appScreen(title: kind.title, subtitle: kind.isPaid ? "Paid with gold" : "A gift from the Season Pass") {
+        .appScreen(title: kind.title, subtitle: xray ? "X-ray: see it, then buy it" : kind.isPaid ? "Paid with gold" : "A gift from the Season Pass") {
             LootInfoButton { showInfo = true }
         }
         .task {
             await session.load()
+            if xray { await session.loadScans() }
             if opened == nil, let unseen = session.pendingOpening { opened = OpenedBox(opening: unseen) }
         }
         .confirmAction($pending)
         .centerSheet(isPresented: $showInfo, title: "Odds and rules", size: .tallBleed) { LootBoxInfoSheet(kind: kind) }
-        .centerSheet(item: sheet(batch: false), title: "You opened a box", size: .fitFixed, category: .detail) { (o: OpenedBox) in
-            BoxResultCard(opened: o, paidBoxesAllowed: paidAllowed, onShort: { short(for: 1) }, onNew: { opened = $0 }, onRevealed: seen)
+        .centerSheet(item: sheet(batch: false), title: xray ? "Your item" : "You opened a box", size: .fitFixed, category: .detail) { (o: OpenedBox) in
+            BoxResultCard(opened: o, paidBoxesAllowed: paidAllowed, onShort: { short(for: 1) }, onNew: { opened = $0 }, onRevealed: seen,
+                          known: xray, onNext: { Task { await scanBox() } })
                 .environment(\.rewardPlaceOpener, { (place: RewardPlace) in show(place) })
         }
         .centerSheet(item: sheet(batch: true), title: "You opened 10 boxes", size: .tall) { (o: OpenedBox) in
@@ -133,7 +139,7 @@ struct BoxView: View {
     }
 
     private func statusLine(_ stock: Int) -> String {
-        if kind.isPaid && !paidAllowed { return "Paid boxes are not offered in your region." }
+        if xray { return scan == nil ? "\(StoreText.gold(session.available)) available." : "Buy this to scan the next one." }
         if stock > 0 { return stock == 1 ? "You have 1 box in stock." : "You have \(stock) boxes in stock." }
         if kind.isPaid { return "\(StoreText.gold(session.available)) available." }
         return "You have no Season boxes right now."
@@ -152,6 +158,67 @@ struct BoxView: View {
         let effect: String = from > 0 ? "you open \(what) now, \(from) from your stock and the rest bought." : "you open \(what) now."
         let offer = GoldOffer(title: "Open \(count == 1 ? "a box" : "\(count) boxes")?", effect: effect, price: plan.cost, icon: "art:" + BoxPicture.name(kind))
         StorePurchase.ask(offer: offer, pending: $pending, onShort: { (_: Int) in shortNeed = plan.cost; shortOfGold = true }) { start(count, plan) }
+    }
+
+    private var scan: XRayScan? { session.scans[kind.rawValue] }
+
+    /// The scanned item with its rarity, shown before anything is paid; an artifact's number is only drawn when it is bought.
+    @ViewBuilder private var xrayPanel: some View {
+        if let scan, let entry = xrayEntry(scan.result) {
+            VStack(spacing: Theme.Space.xs) {
+                LootFlipCard(entry: entry, faceUp: true, width: 110)
+                RewardFacts(item: entry.unlockable, rarity: scan.result.rarity)
+                if scan.result.guaranteed { Text("A guaranteed rare.").textStyle(.caption) }
+            }
+        } else {
+            Text("X-ray shows the item inside this box before you pay. It is free.").textStyle(.caption).multilineTextAlignment(.center)
+        }
+    }
+
+    private func xrayEntry(_ r: BoxResult) -> HaulEntry? {
+        var entry: HaulEntry? = HaulEntry.group([r]).first
+        entry?.item = nil
+        entry?.detail = ""
+        return entry
+    }
+
+    private var xrayButtons: some View {
+        VStack(spacing: Theme.Space.s) {
+            if let scan {
+                Button { buyScanned(scan) } label: { Text("Buy for \(StoreText.gold(kind.price))").frame(maxWidth: .infinity) }
+                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                    .disabled(locked)
+                    .accessibilityIdentifier("box-xray-buy")
+            } else {
+                Button { Task { await scanBox() } } label: { Text("X-ray the box").frame(maxWidth: .infinity) }
+                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                    .disabled(locked)
+                    .accessibilityIdentifier("box-xray")
+            }
+        }
+    }
+
+    private func scanBox() async {
+        guard !working else { return }
+        working = true
+        await session.scan(kind)
+        working = false
+    }
+
+    private func buyScanned(_ scan: XRayScan) {
+        guard !working, opened == nil else { return }
+        let name: String = HaulEntry.group([scan.result]).first?.title ?? "this item"
+        let offer = GoldOffer(title: "Buy \(name)?", effect: "you get exactly \(name), the item the X-ray showed. Then you can scan the next box.",
+                              price: kind.price, icon: "art:" + BoxPicture.name(kind))
+        StorePurchase.ask(offer: offer, pending: $pending, onShort: { (_: Int) in shortNeed = kind.price; shortOfGold = true }) {
+            working = true
+            Task {
+                let out = await session.buyScan(kind)
+                if let out { opened = OpenedBox(opening: out) }
+                else if session.available < kind.price { shortNeed = kind.price; shortOfGold = true }
+                working = false
+            }
+        }
     }
 
     private func start(_ count: Int, _ plan: BoxPlan) {
@@ -176,6 +243,9 @@ struct BoxResultCard: View {
     var onShort: () -> Void
     var onNew: (OpenedBox) -> Void
     var onRevealed: (UUID) -> Void
+    /// The item was shown by an X-ray scan before it was bought: no suspense, the card turns over at once.
+    var known: Bool = false
+    var onNext: (() -> Void)? = nil
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -265,6 +335,14 @@ struct BoxResultCard: View {
     private func play() async {
         turning?.cancel()
         faceUp = false
+        if known {
+            revealed = true
+            canSkip = true
+            showInfo = false
+            onRevealed(opened.id)
+            await turnOver(opened.opening.results[0])
+            return
+        }
         if reduceMotion {
             revealed = true
             canSkip = true
@@ -290,7 +368,7 @@ struct BoxResultCard: View {
 
     /// The face-down card waits a moment, longer for rarer prizes, then turns over.
     private func turnOver(_ r: BoxResult) async {
-        try? await Task.sleep(nanoseconds: UInt64(LootTiming.hold(r.rarity) * 1_000_000_000))
+        try? await Task.sleep(nanoseconds: UInt64((known ? 0.5 : LootTiming.hold(r.rarity)) * 1_000_000_000))
         if Task.isCancelled || faceUp { return }
         Motion.animate(.easeOut(duration: 0.35)) { faceUp = true }
         await LootHaptics.flip(r.rarity)
@@ -368,12 +446,14 @@ struct BoxResultCard: View {
     }
 
     private var canAgain: Bool {
+        if known { return true }
         let stock: Int = session.state.count(kind)
         if stock > 0 { return true }
         return kind.isPaid && paidBoxesAllowed
     }
 
     private var againTitle: String {
+        if known { return "Scan the next box" }
         let stock: Int = session.state.count(kind)
         if stock > 0 { return "Open another (\(stock) in stock)" }
         return kind.isPaid ? "Open another for \(StoreText.gold(kind.price))" : "No more boxes"
@@ -381,6 +461,7 @@ struct BoxResultCard: View {
 
     private func another() {
         guard !working, shown else { return }
+        if known { close(); onNext?(); return }
         if session.state.count(kind) == 0 && kind.isPaid && session.available < kind.price { close(); onShort(); return }
         working = true
         Task {

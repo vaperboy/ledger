@@ -3,6 +3,7 @@ import Simulation
 
 /// The running event: its name with the time left, and its Basic, Premium and Elite boxes with exclusive epic and legendary items.
 struct EventBoxesSection: View {
+    var paid: Bool
     private let session = StoreSession.shared
     @State private var showInfo = false
 
@@ -13,7 +14,7 @@ struct EventBoxesSection: View {
             StoreBand(title: title, tint: StoreColors.pink, trailing: session.eventsEnd, info: { showInfo = true })
             HStack(alignment: .top, spacing: Theme.Space.s) {
                 ForEach(boxes) { (b: EventBox) in
-                    NavigationLink { BoxView(kind: b.kind, paidBoxesAllowed: StoreGate.paidBoxesAllowed) } label: { EventBoxTile(box: b) }
+                    NavigationLink { BoxView(kind: b.kind, paidBoxesAllowed: paid) } label: { EventBoxTile(box: b) }
                         .buttonStyle(PressableStyle())
                         .accessibilityIdentifier("store-event-" + b.kind.rawValue)
                 }
