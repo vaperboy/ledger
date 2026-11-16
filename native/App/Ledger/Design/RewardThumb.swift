@@ -410,19 +410,38 @@ struct RewardReveal: Identifiable {
 
 extension GameStore {
     func showReward(_ item: Unlockable, links: Bool = true) {
-        rewardReveal = RewardReveal(title: "", items: [item], links: links)
+        let r = RewardReveal(title: "", items: [item], links: links)
+        // A preview replaces another preview, but never a claim that is still open.
+        if let open = rewardReveal, !open.title.isEmpty { rewardQueue.append(r) } else { rewardReveal = r }
     }
 
     /// What a claim gave, each with its picture and a way to use it at once.
     func showRewards(_ title: String, _ items: [Unlockable]) {
         guard !items.isEmpty else { return }
-        // Claims that land together are shown in one popup, not one after another.
-        if var open = rewardReveal, open.title == title, !title.isEmpty {
-            open.items += items
-            rewardReveal = open
-            return
+        // Claims that land together are shown in one popup; a different title waits its turn.
+        if !title.isEmpty {
+            if var open = rewardReveal, open.title == title {
+                open.items += items
+                rewardReveal = open
+                return
+            }
+            if let i = rewardQueue.firstIndex(where: { $0.title == title }) {
+                rewardQueue[i].items += items
+                return
+            }
         }
-        rewardReveal = RewardReveal(title: title, items: items)
+        let r = RewardReveal(title: title, items: items)
+        if rewardReveal == nil { rewardReveal = r } else { rewardQueue.append(r) }
+    }
+
+    /// Called when the reward popup closes: shows the next queued reward after the close animation, or lets the calm-moment prompts run.
+    func rewardClosed() {
+        rewardReveal = nil
+        guard !rewardQueue.isEmpty else { requestRatingIfDue(); return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, self.rewardReveal == nil, !self.rewardQueue.isEmpty else { return }
+            self.rewardReveal = self.rewardQueue.removeFirst()
+        }
     }
 
     func open(_ place: RewardPlace) {
@@ -735,7 +754,7 @@ struct RewardRevealCard: View {
 extension View {
     /// The one home of the reward preview and the claim popup.
     func rewardRevealPopup(_ store: GameStore) -> some View {
-        centerSheet(item: Binding<RewardReveal?>(get: { store.rewardReveal }, set: { store.rewardReveal = $0 }), title: "", category: .detail) { (r: RewardReveal) -> AnyView in
+        centerSheet(item: Binding<RewardReveal?>(get: { store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } }), title: "", category: .detail) { (r: RewardReveal) -> AnyView in
             AnyView(RewardRevealCard(reveal: r).environmentObject(store))
         }
     }

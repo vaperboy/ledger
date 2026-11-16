@@ -322,20 +322,24 @@ extension LookKit {
     }
 }
 
+/// The moving layer of an animated card: redraws at 20fps only while on screen.
 struct CardMotion: View {
     var def: CardDef
+    @State private var visible: Bool = true
 
     private func tone(_ i: Int) -> Color { Color(hex: def.colors[min(i, def.colors.count - 1)]) }
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
-            TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { (ctx: TimelineViewDefaultContext) in
+            TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: !visible)) { (ctx: TimelineViewDefaultContext) in
                 layer(ctx.date.timeIntervalSinceReferenceDate, geo.size)
                     .frame(width: geo.size.width, height: geo.size.height)
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .onAppear { visible = true }
+        .onDisappear { visible = false }
     }
 
     @ViewBuilder private func layer(_ t: Double, _ size: CGSize) -> some View {
@@ -378,7 +382,10 @@ struct CardMotion: View {
 struct CardFace: View {
     var def: CardDef
     var radius: CGFloat = Theme.Radius.card
+    /// False in thumbnails, grids and lists, which show a still frame; only a large focused card animates.
+    var live: Bool = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lowPower: Bool = PowerMode.isLow
 
     private var rim: Double {
         switch def.rarity {
@@ -393,7 +400,10 @@ struct CardFace: View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         ZStack {
             shape.fill(LinearGradient(colors: def.colors.map { (c: UInt32) -> Color in Color(hex: c) }, startPoint: .topLeading, endPoint: .bottomTrailing))
-            if def.isAnimated && !reduceMotion { CardMotion(def: def) }
+            if live && def.isAnimated && !reduceMotion && !lowPower { CardMotion(def: def) }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name.NSProcessInfoPowerStateDidChange)) { (_: Notification) in
+            lowPower = PowerMode.isLow
         }
         .clipShape(shape)
         .overlay(shape.strokeBorder(Color.white.opacity(rim), lineWidth: 1))
@@ -406,7 +416,7 @@ struct CardThumb: View {
 
     var body: some View {
         ZStack {
-            CardFace(def: def, radius: Theme.Radius.small)
+            CardFace(def: def, radius: Theme.Radius.small, live: false)
             if !def.logo.isEmpty {
                 Image(systemName: def.logo).font(.system(size: width * 0.3, weight: .semibold)).foregroundStyle(Color.white.opacity(0.92))
             }
@@ -457,7 +467,7 @@ struct CompanyCardView: View {
         .frame(maxWidth: .infinity)
         .background {
             ZStack {
-                if let def { CardFace(def: def) } else { shape.fill(Theme.inset) }
+                if let def { CardFace(def: def, live: !still) } else { shape.fill(Theme.inset) }
                 if let backdrop { if still { BackdropStill(reward: backdrop, scrim: 0.12) } else { BackdropFill(reward: backdrop, scrim: 0.12) } }
                 if backdrop != nil || def != nil {
                     LinearGradient(stops: [.init(color: Color.black.opacity(0), location: 0.35), .init(color: Color.black.opacity(0.7), location: 1)], startPoint: .top, endPoint: .bottom)

@@ -200,6 +200,8 @@ final class GameStore: ObservableObject {
     @Published var workerPopup: WorkerPopupRef?
     /// The reward shown in the shared preview and claim popup.
     @Published var rewardReveal: RewardReveal?
+    /// Rewards that arrived while another was open; shown one after another.
+    var rewardQueue: [RewardReveal] = []
     @Published private(set) var homeEvents: [HomeEvent] = []
     private func logEvents(_ items: [HomeEvent]) {
         guard !items.isEmpty else { return }
@@ -539,7 +541,7 @@ final class GameStore: ObservableObject {
             return true
         }
         reportSheet = nil
-        if d.kind == .week { Reminders.askOnce() }
+        if d.kind == .week { notificationsWaiting = true; requestRatingIfDue() }
         if let e = engine, SessionHooks.cliffhanger(e.state) { homeCliffhanger += 1 }
     }
 
@@ -552,16 +554,29 @@ final class GameStore: ObservableObject {
     /// True while the rating prompt is waiting for the day summary's popups and notices to clear.
     private var ratingWaiting = false
 
+    /// True when no popup, celebration, unlock or reward is on screen or queued.
+    private var calmMoment: Bool { !popupOpen && unlockQueue.isEmpty && rewardReveal == nil && rewardQueue.isEmpty }
+
+    /// True while the notification permission ask waits for a calm moment.
+    private var notificationsWaiting = false
+
     /// Asks the system for a rating once the day summary is closed and nothing else is on screen, never after a loss and at most once per app version.
+    /// The notification permission follows only when no rating is pending or just shown, so two system alerts never meet.
     func requestRatingIfDue() {
-        guard ratingWaiting, !popupOpen, unlockQueue.isEmpty, rewardReveal == nil, let e = engine else { return }
-        ratingWaiting = false
-        let key = "ratingAskedVersion"
-        let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-        guard RatingPrompt.isDue(week: e.state.week, day: e.state.day, gameOver: e.state.isGameOver, version: version,
-                                 lastAskedVersion: UserDefaults.standard.string(forKey: key)) else { return }
-        guard RatingRequest.ask() else { return }
-        UserDefaults.standard.set(version, forKey: key)
+        if ratingWaiting, calmMoment, let e = engine {
+            ratingWaiting = false
+            let key = "ratingAskedVersion"
+            let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
+            if RatingPrompt.isDue(week: e.state.week, day: e.state.day, gameOver: e.state.isGameOver, version: version,
+                                  lastAskedVersion: UserDefaults.standard.string(forKey: key)), RatingRequest.ask() {
+                UserDefaults.standard.set(version, forKey: key)
+                return
+            }
+        }
+        if notificationsWaiting, !ratingWaiting, calmMoment {
+            notificationsWaiting = false
+            Reminders.askOnce()
+        }
     }
 
     func dismissCelebration() {

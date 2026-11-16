@@ -78,6 +78,8 @@ struct GuidePointer: View {
                 guard !still else { return }
                 withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) { on = true }
             }
+            // Off screen the loop is replaced by a zero-length animation so it stops.
+            .onDisappear { withAnimation(.linear(duration: 0)) { on = false } }
     }
 }
 

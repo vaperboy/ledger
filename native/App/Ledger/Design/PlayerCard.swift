@@ -110,7 +110,7 @@ struct PlayerCard: View {
         if let b = backdrop {
             BackdropFill(reward: b, scrim: 0.12)
         } else if let d = cardDef {
-            CardFace(def: d, radius: 0)
+            CardFace(def: d, radius: 0, live: false)
         } else {
             LinearGradient(colors: [Theme.accent.opacity(0.4), Color(hex: 0x1A1B1D)], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
