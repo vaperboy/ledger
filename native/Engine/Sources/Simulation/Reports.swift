@@ -46,7 +46,8 @@ public enum Reports {
         snap.stats = ["taxPaid": s.stats.taxPaid, "dividends": s.stats.dividendsReceived, "wagesPaid": s.stats.wagesPaid, "interest": s.stats.interestPaid]
         let nw = Valuation.netWorth(s, trades: data.catalog)
         var r = ReportNetWorth()
-        r.cash = nw.personal; r.investments = nw.investments; r.companies = nw.companies; r.luxury = nw.luxury
+        // Money of the week still on its way sits with the companies it came from, so "Your account" is always the pooled balance.
+        r.cash = nw.personal; r.investments = nw.investments; r.companies = nw.companies + nw.arriving; r.luxury = nw.luxury
         r.debt = nw.debt + nw.pendingTax; r.total = nw.total
         snap.nw = r
         snap.loans = s.loans.map { LoanMark(id: $0.id, companyID: $0.companyID, balance: $0.balance) }

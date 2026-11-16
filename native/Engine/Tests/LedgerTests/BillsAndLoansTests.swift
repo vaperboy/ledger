@@ -211,6 +211,7 @@ final class BillsAndLoansTests: XCTestCase {
             var (e, id) = try cafe(seed: seed)
             e.update { s, data, _ in
                 s.week += 60
+                s.companies[s.companyIndex(id)!].status = .open
                 let worth = Valuation.totalCompanyWorth(s, trades: data.catalog)
                 let i = s.companyIndex(id)!
                 _ = addLoan(&s, company: id, balance: huge ? worth * 3 + 1_000_000 : 1)
