@@ -31,6 +31,7 @@
 - Operations: repair at your own garage, add retail catalogue items, analyst and ranking in Market
 - News links to the company; achievements show streaks; reports show more figures
 - Hiring: mobile and remote roles no longer need a desk; checklist always completable; picker shows affordable trades
+- VAT is gone: takings, bills and returns no longer include VAT.
 
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

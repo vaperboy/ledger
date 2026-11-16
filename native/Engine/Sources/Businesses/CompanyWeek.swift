@@ -249,7 +249,7 @@ public enum CompanyWeek {
         /// held-back money now starts its defect period.
         var retentionHeld: [Int: Double] = [:]
         var retentionReleased: [Int] = []
-        /// What each business customer ordered this week at the prices they pay (net of VAT): they pay on the trade's terms, some of them late.
+        /// What each business customer ordered this week at the prices they pay : they pay on the trade's terms, some of them late.
         var acct: [(id: Int, rev: Double)] = []
         /// What limited the week's capacity (a role, a machine, the space), kept so the app can say why a week went badly.
         var bottleneck: String?
@@ -369,7 +369,7 @@ public enum CompanyWeek {
 
     // MARK: Book the week
 
-    /// Revenue, cost of sales, VAT and customer invoices. Original: `book`.
+    /// Revenue, cost of sales and customer invoices. Original: `book`.
     static func book(_ s: inout GameState, _ i: Int, _ bd: Trade, _ ctx: WeekContext, vat vr: Double, data: GameData) {
         var co = s.companies[i]
         let w = World(state: s, data: data)
@@ -463,22 +463,9 @@ public enum CompanyWeek {
         }
         let goodsTerm = ctx.cogsIsAccounting ? nil : SupplyTerms.goodsTerm(s, co, data: data)
         var termOwed = 0.0
-        let salesTax = country.usesSalesTax
-        let vBase = country.vat.rate(for: bd.vatCategory)
-        let exempt = vr == 0 && vBase > 0 && Vat.isExempt(co, w)
-        let vatIn = (vr > 0 && !salesTax) ? min(vr, 0.25) * 0.9 : 0
-        co.vatBalance += rev * vr * (salesTax ? 1 - bd.businessShare : 1)
         if ctx.cogsIsAccounting {
             // Land and building costs were paid in cash as they fell due; the cost of sales here is only an accounting entry.
-        } else if exempt {
-            // Below the VAT threshold: input VAT on purchases cannot be reclaimed and becomes a cost.
-            let extra = cogs * min(vBase, 0.25) * 0.9
-            if goodsTerm != nil { termOwed = cogs + extra } else { co.addPayable("other", cogs + extra) }
-            var b = co.books; b.add("oth", extra); co.books = b
-        } else {
-            if goodsTerm != nil { termOwed = cogs * (1 + vatIn) } else { co.addPayable("other", cogs * (1 + vatIn)) }
-            co.vatBalance -= vatIn * cogs
-        }
+        } else if goodsTerm != nil { termOwed = cogs } else { co.addPayable("other", cogs) }
         s.companies[i] = co
         // Goods bought on agreed terms (`SupplyTerms`): paid on delivery or owed on an invoice instead of the monthly bill.
         if let t = goodsTerm, termOwed > 0 { SupplyTerms.buyGoods(&s, companyIndex: i, amount: termOwed, term: t, data: data) }
@@ -492,7 +479,7 @@ public enum CompanyWeek {
         var co = s.companies[i]
         var remaining: [Receivable] = []
         var received = 0.0
-        var lostNet = 0.0, lostVAT = 0.0
+        var lostNet = 0.0
         let w0 = World(state: s, data: data)
         var customersPaid: [(account: Int, late: Int, amount: Double)] = []
         for r in co.receivables {
@@ -503,14 +490,12 @@ public enum CompanyWeek {
                 if r.int("ac") != 0 && !r.willDefault { customersPaid.append((r.int("ac"), r.int("ld"), r.amount)) }
                 if !r.willDefault { received += r.amount }
                 else {
-                    let vr = w0.country(co).usesSalesTax ? 0 : Vat.rate(co, bd, w0)
-                    let net = r.amount / (1 + vr)
-                    lostNet += net; lostVAT += r.amount - net
+                    lostNet += r.amount
                 }
             } else { remaining.append(r) }
         }
         co.receivables = remaining
-        if lostNet > 0 { var b = co.books; b.add("loss", lostNet); co.books = b; co.vatBalance -= lostVAT }
+        if lostNet > 0 { var b = co.books; b.add("loss", lostNet); co.books = b }
         s.companies[i] = co
         if received != 0 { Payments.companyReceives(&s, companyID: id, amount: received, category: "rev", label: "Customer invoices paid", bookInPnL: false); MarketEvents.notePayment(&s, companyID: id, amount: received, from: "Invoiced customers") }
         SupplyTerms.customersPaid(&s, companyIndex: i, paid: customersPaid, country: w0.country(co))
@@ -521,7 +506,7 @@ public enum CompanyWeek {
         co = s.companies[i]
         let fixed = CompanyCosts.fixedOverhead(co, bd, w)
         Payments.companyPays(&s, companyID: id, amount: fixed, category: "oth")
-        Vat.input(&s, companyIndex: i, net: fixed, data: data)   // input VAT on the overhead, by the country's rules
+        Vat.input(&s, companyIndex: i, net: fixed, data: data)
         accountantFee(&s, i, data: data)
         // Insurance
         let w2 = World(state: s, data: data)

@@ -95,7 +95,7 @@ public enum CompanyCosts {
         return (bd.fixedWeekly * size06 + Knobs.effect(co, bd, "w", w, sum: true)) * w.inflationIndex
     }
 
-    /// The week's instalments on leased equipment (service included) and leased vehicles, with their input VAT. A lease is a contract: it runs while
+    /// The week's instalments on leased equipment (service included) and leased vehicles. A lease is a contract: it runs while
     /// the company is open or temporarily closed, and ends only when the company is wound up or fails (`EquipmentMarket.endAllLeases`).
     static func leaseInstalments(_ s: inout GameState, companyIndex i: Int, data: GameData) {
         let id = s.companies[i].id

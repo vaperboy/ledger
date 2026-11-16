@@ -80,8 +80,6 @@ public struct Company: JSONRecord, Identifiable {
     public var maintenance: Int { get { int("maint", 1) } set { set("maint", newValue) } }
     /// Stock on hand, at cost. Original: `inv`.
     public var inventory: Double { get { num("inv") } set { set("inv", newValue) } }
-    /// VAT collected minus VAT paid, waiting to be settled. Original: `vatAcc`.
-    public var vatBalance: Double { get { num("vatAcc") } set { set("vatAcc", newValue) } }
     public var managerID: Int? { get { value("mgr").isNull ? nil : int("mgr") } set { raw["mgr"] = newValue.map { .number(Double($0)) } ?? .null } }
     public var managerMonthlyWage: Double { get { num("mgrWage") } set { set("mgrWage", newValue) } }
     public var managerProfitBonus: Double { get { num("mgrBonus") } set { set("mgrBonus", newValue) } }

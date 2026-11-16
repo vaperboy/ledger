@@ -31,7 +31,9 @@ struct ActivityView: View {
     var body: some View {
         if let e = store.engine {
             let lines: [StatementLine] = Array(e.state.statement.prefix(shown))
+            let companyTax: [CompanyMovement] = Array(e.companyMovements().filter { $0.kind == .tax && $0.amount < 0 }.prefix(5))
             PhonePageScroll(spacing: 14) {
+                if !companyTax.isEmpty { companyTaxCard(companyTax) }
                 if lines.isEmpty {
                     EmptyState(glyph: Glyph.list, title: "Nothing has moved yet", message: "Salary, dividends, loans and purchases from your own account are listed here as they happen.")
                 } else {
@@ -39,6 +41,25 @@ struct ActivityView: View {
                     feed(lines)
                     if e.state.statement.count > shown {
                         Text("Older lines are kept in the save but not listed here.").font(.caption).foregroundStyle(Theme.ivoryFaint)
+                    }
+                }
+            }
+        }
+    }
+
+    /// Corporate tax is paid from the company's account, not yours, so it is not a line of the feed below; it is listed here so it is not missed.
+    private func companyTaxCard(_ rows: [CompanyMovement]) -> some View {
+        Card(padding: 14, radius: Theme.Radius.hero) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Company tax paid").capsLabel()
+                ForEach(rows) { (m: CompanyMovement) in
+                    HStack(alignment: .firstTextBaseline) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Corporate tax \u{00B7} " + m.companyName).textStyle(.body).lineLimit(2)
+                            Text(GameCalendar.dateString(week: m.week, dayOffset: 0)).textStyle(.caption, tint: Theme.inkFaint)
+                        }
+                        Spacer(minLength: 8)
+                        Text("\u{2212}" + store.short(abs(m.amount))).textStyle(.body, numeric: true, weight: .medium)
                     }
                 }
             }

@@ -33,7 +33,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
         return id
     }
 
-    /// Paperwork a business needs to chain or franchise, and a VAT registration.
+    /// Paperwork a business needs to chain or franchise.
     static func season(_ e: inout GameEngine, _ id: Int) {
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }
@@ -249,7 +249,6 @@ final class DeterminismSavesDatesTests: XCTestCase {
         var paydayMessageDays: [Int] = []
         var weeks = 0
         var companies: [Int] = []
-        var filing = 0
     }
 
     /// Plays `weeks` weeks of a seeded game with three companies and records every dated thing that happens.
@@ -260,12 +259,9 @@ final class DeterminismSavesDatesTests: XCTestCase {
         let ids = [Self.start(&e, "cafe"), Self.start(&e, "barber"), Self.start(&e, "bakery")]
         XCTAssertFalse(ids.contains(0), "\(country): the three companies start")
         out.companies = ids
-        let freq = max(1, e.homeCountry.vatFilingMonths == 0 ? 2 : e.homeCountry.vatFilingMonths)
-        out.filing = freq
         e.update { s, _, _ in
             for id in ids {
                 guard let i = s.companyIndex(id) else { continue }
-                var docs = s.companies[i].value("docs"); docs["vat"] = .object(["st": "ok", "done": 0, "ok": 0]); s.companies[i].set("docs", docs)
                 s.companies[i].managerID = 0   // a hired manager replaces people who leave, so the three shops keep trading for three years
             }
         }
@@ -317,14 +313,12 @@ final class DeterminismSavesDatesTests: XCTestCase {
                 let cfg = Payday.config(co, today: t)
                 if cfg.paidMonth != sn.pm { out.events.append(Ev(kind: "payroll", co: id, week: w, day: d, month: cfg.paidMonth)); sn.pm = cfg.paidMonth }
                 if cfg.billsMonth != sn.bm { out.events.append(Ev(kind: "bills", co: id, week: w, day: d, month: cfg.billsMonth)); sn.bm = cfg.billsMonth }
-                if co.vatBalance != 0, !out.events.contains(where: { $0.kind == "vatSeen" && $0.co == id }) { out.events.append(Ev(kind: "vatSeen", co: id, week: w, day: d)) }
                 if cfg.lateSince != nil { out.events.append(Ev(kind: "latePayroll", co: id, week: w, day: d, note: cfg.lateWhy)) }
                 if let last = co.monthlyHistory.last?.monthIndex, last != sn.lastMonth { out.events.append(Ev(kind: "monthClose", co: id, week: w, day: d, month: last)); sn.lastMonth = last }
                 if co.taxDueWeek != sn.taxDueWeek, co.taxDue { out.events.append(Ev(kind: "yearEnd", co: id, week: w, day: d, month: co.taxDueWeek, note: "\(co.taxPrevYear)")); sn.taxDueWeek = co.taxDueWeek }
                 for tx in co.transactions {
                     if key(tx) == sn.txHead { break }
                     let l = tx["l"].string
-                    if l == "VAT settlement" || l == "VAT refund" { out.events.append(Ev(kind: "vat", co: id, week: w, day: d, note: l)) }
                     if l == "Corporate tax" { out.events.append(Ev(kind: "corpTax", co: id, week: w, day: d)) }
                 }
                 sn.txHead = co.transactions.first.map(key) ?? sn.txHead
@@ -366,7 +360,7 @@ final class DeterminismSavesDatesTests: XCTestCase {
         func tag(_ s: String) -> String { "\(country): \(s)" }
         var counts: [String: Int] = [:]
         for e in r.events { counts[e.kind, default: 0] += 1 }
-        print("DATES \(country) weeks=\(W) filing=\(r.filing):", counts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))
+        print("DATES \(country) weeks=\(W):", counts.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " "))
         XCTAssertTrue(r.events.filter { $0.kind == "latePayroll" || $0.kind == "missedInstalment" }.isEmpty, tag("nothing is late or missed in a well-funded game: \(r.events.filter { $0.kind == "latePayroll" || $0.kind == "missedInstalment" }.prefix(3))"))
 
         // Pay day: once a month per company, on the 25th (the Friday before on a weekend), and a "Payday" message that day.
@@ -396,18 +390,6 @@ final class DeterminismSavesDatesTests: XCTestCase {
             XCTAssertEqual(ev.map { $0.week }, closeWeeks, tag("company \(id): month closes in the right weeks"))
             XCTAssertTrue(ev.allSatisfy { $0.day == 0 }, tag("month closes on the first day of the week"))
             XCTAssertEqual(ev.map { $0.month }, closeWeeks.map { GameCalendar.monthIndex(week: $0) }, tag("company \(id): month numbers"))
-        }
-
-        // VAT: only at closes whose month ends a filing period, once each.
-        let filingWeeks = closeWeeks.filter { GameCalendar.monthIndex(week: $0) % r.filing == r.filing - 1 }
-        for id in r.companies {
-            let ev = r.events.filter { $0.kind == "vat" && $0.co == id }
-            XCTAssertTrue(ev.allSatisfy { filingWeeks.contains($0.week) && $0.day == 0 }, tag("company \(id): VAT only in filing months: \(ev.map { $0.week })"))
-            XCTAssertEqual(Set(ev.map { $0.week }).count, ev.count, tag("company \(id): never two VAT payments in one filing"))
-            let charges = r.events.first { $0.kind == "vatSeen" && $0.co == id }
-            XCTAssertTrue(charges != nil || ev.isEmpty, tag("company \(id): no VAT is filed when none was ever charged"))
-            if charges != nil { XCTAssertGreaterThanOrEqual(ev.count, filingWeeks.filter { $0 > charges!.week }.count - 1, tag("company \(id): VAT filed every \(r.filing) month(s): \(ev.count) of \(filingWeeks.count)")) }
-            if charges != nil, charges!.week < 8, r.filing == 1 && W == 156 { XCTAssertGreaterThanOrEqual(ev.count, 35, tag("12 filings a year where VAT is filed monthly")) }
         }
 
         // Loan instalments: one per month close, no gaps, from the first close; the 36 month loan ends after 36 (35 to 36 allowed for the weeks-to-months rounding).
@@ -451,16 +433,14 @@ final class DeterminismSavesDatesTests: XCTestCase {
         }
     }
 
-    func testEveryDateFiredItemOverThreeYearsMonthlyFilingCountry() throws {
-        let (data, _, _) = try GameEngine.loadResources()
-        let code = try XCTUnwrap(data.countries.countries.map { $0.code }.sorted().first { data.countries[$0]?.vatFilingMonths == 1 })
+    func testEveryDateFiredItemOverThreeYearsNorwayCountry() throws {
+        let code = "NO"
         let r = try playDated(country: code, weeks: Self.weeksToPlay)
         checkDates(r, country: code)
     }
 
-    func testEveryDateFiredItemOverThreeYearsQuarterlyFilingCountry() throws {
-        let (data, _, _) = try GameEngine.loadResources()
-        let code = data.countries["UK"]?.vatFilingMonths == 3 ? "UK" : try XCTUnwrap(data.countries.countries.map { $0.code }.sorted().first { data.countries[$0]?.vatFilingMonths == 3 })
+    func testEveryDateFiredItemOverThreeYearsUKCountry() throws {
+        let code = "UK"
         let r = try playDated(country: code, weeks: Self.weeksToPlay)
         checkDates(r, country: code)
     }

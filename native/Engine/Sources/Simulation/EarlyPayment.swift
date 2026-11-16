@@ -14,7 +14,7 @@ public enum EarlyPaymentOutcome: Equatable, Sendable {
 public extension GameEngine {
     /// Pay a coming bill now instead of on its date (Bank > Bills). It is the same payment the due date makes, through the same code:
     /// rent and supplier bills (`Payday.payBillsEarly`, landlord paid too), supplier invoices (`SupplyTerms.payNow`), last year's corporate tax
-    /// (`MonthEnd.settleTax`) and the VAT return (booked as the filing books it). Once paid the liability is gone, so the date charges nothing
+    /// (`MonthEnd.settleTax`). Once paid the liability is gone, so the date charges nothing
     /// more for it; only costs that build up afterwards are still charged then. All or nothing: if the company's account (with its overdraft
     /// room) cannot cover the whole amount, nothing moves. Payroll and loan instalments have their own actions (`resolvePayrollAlert`, `repayLoan`).
     @discardableResult
@@ -51,18 +51,6 @@ public extension GameEngine {
                 if short(due) { return }
                 let left = MonthEnd.settleTax(&s, companyIndex: i, context: ctx, early: true)
                 result = .paid(amount: due - left)
-            case .tax where o.id.hasPrefix("vat"):
-                let v = jsRound(co.vatBalance)
-                guard v > 1 else { result = .refused("No VAT is owed."); return }
-                if short(v) { return }
-                // As the return books it: cash out, "VAT settlement", counted as tax paid, the balance and any arrears cleared.
-                AccountingLedger.note(category: "tax", label: "VAT settlement")
-                Ledger.moveRaw(&s, .company(co.id), -v)
-                s.companies[i].addTransaction(week: s.week, amount: -v, label: "VAT settlement")
-                s.stats.taxPaid += v
-                s.companies[i].vatBalance = 0
-                s.companies[i].set("vatOver", 0)
-                result = .paid(amount: v)
             case .tax, .payroll, .loan:
                 result = .refused("Payroll and loan instalments are paid with their own buttons.")
             }

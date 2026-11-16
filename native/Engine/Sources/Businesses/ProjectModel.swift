@@ -140,7 +140,7 @@ public enum ProjectModel {
         public var hoursDone: Double { get { num("done") } set { set("done", newValue) } }
         public var contractValue: Double { get { num("v") } set { set("v", newValue) } }
         public var paid: Double { get { num("paid") } set { set("paid", newValue) } }
-        /// Retention held back by the client on the milestone payments so far (net of VAT); paid after completion and the defect period.
+        /// Retention held back by the client on the milestone payments so far; paid after completion and the defect period.
         public var retained: Double { get { num("ret") } set { set("ret", newValue) } }
         /// Materials and subcontractors as a share of what the client pays.
         public var costShare: Double { get { num("cf") } set { set("cf", newValue) } }

@@ -16,7 +16,7 @@ enum BankMoveKind: String, Identifiable {
 enum BankPay {
     // Payroll is run in Accounting (Accounting > Payroll > Run payroll); the Bank only links there and holds the money.
 
-    /// Pay a coming rent, supplier, invoice, tax or VAT bill now (`payObligationNow`): the engine settles it exactly as its date would and
+    /// Pay a coming rent, supplier, invoice or tax bill now (`payObligationNow`): the engine settles it exactly as its date would and
     /// says what happened; the toast is the engine's real result.
     static func early(_ store: GameStore, _ o: Obligation) {
         guard let outcome = store.act({ $0.payObligationNow(o) }) else { return }

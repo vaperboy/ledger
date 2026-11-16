@@ -112,7 +112,7 @@ public extension GameEngine {
     func companyReserves(companyID: Int) -> CompanyReserves? {
         guard let co = state.company(companyID) else { return nil }
         let payroll = (co.payables["wages"] ?? 0) + Payroll.weeklyCost(co, country: context.country(of: co, state)) * 4.33
-        let tax = (co.payables["tax"] ?? 0) + max(0, co.vatBalance)
+        let tax = (co.payables["tax"] ?? 0)
         return CompanyReserves(payroll: payroll, tax: tax, free: co.cash - payroll - tax)
     }
 

@@ -8,7 +8,7 @@ import Simulation
 
 /// Audit part 4a: the 16 countries the first calculations audit did not probe (all 23 minus UK, US, MX, PL, DE, JP, NO).
 /// Per country: a limited-company cafe played 26 weeks day by day (ledger gaps empty, equity = capital put in + profit), the minimum wage on
-/// the cheapest job, notice and severance quoted equal to what is booked, the employer on-cost shared by payroll and the quotes, VAT data and the
+/// the cheapest job, notice and severance quoted equal to what is booked, the employer on-cost shared by payroll and the quotes and the
 /// personal-tax quote.
 final class CountryAuditProbeTests: XCTestCase {
     static let codes = ["SE", "LT", "FR", "ES", "NL", "CA", "AU", "KR", "BR", "CH", "AE", "IT", "DK", "FI", "IE", "SG"]
@@ -121,13 +121,11 @@ final class CountryAuditProbeTests: XCTestCase {
         }
     }
 
-    func testVATDataIsCoherentInEveryCountry() throws {
+    func testNoCountryHasVat() throws {
         for c in try countries() {
-            XCTAssertTrue([1, 2, 3, 6, 12].contains(c.vatFilingMonths), "\(c.code) filing every \(c.vatFilingMonths) months")
-            XCTAssertTrue(c.vat.standard > 0 && c.vat.standard < 0.3, "\(c.code) standard rate \(c.vat.standard)")
-            XCTAssertLessThanOrEqual(c.vat.food, c.vat.standard, c.code)
-            XCTAssertLessThanOrEqual(c.vat.low, c.vat.standard, c.code)
-            XCTAssertGreaterThanOrEqual(c.vatThreshold, 0, c.code)
+            XCTAssertEqual(c.vat.standard, 0, c.code)
+            XCTAssertEqual(c.vatThreshold, 0, c.code)
+            XCTAssertFalse(c.usesSalesTax, c.code)
         }
     }
 

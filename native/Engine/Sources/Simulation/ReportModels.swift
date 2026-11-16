@@ -180,7 +180,7 @@ public struct ReportGroup: Codable, Equatable, Sendable {
     public var ownerOut = 0.0
     public var loansTaken = 0.0
     public var loansRepaid = 0.0
-    /// Cash taxes of the period (corporate, VAT, personal) from the game's tax statistics; dividends received; personal tax paid.
+    /// Cash taxes of the period (corporate, personal) from the game's tax statistics; dividends received; personal tax paid.
     public var taxPaid = 0.0
     public var dividendsReceived = 0.0
     public var personalTax = 0.0

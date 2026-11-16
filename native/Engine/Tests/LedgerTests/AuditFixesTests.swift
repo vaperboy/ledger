@@ -7,7 +7,7 @@ import Finance
 @testable import Events
 @testable import Simulation
 
-/// Fixes from the connectivity and calculations audits (first steps, trophies, payroll on-cost, VAT penalty, held week money, inbox actions).
+/// Fixes from the connectivity and calculations audits (first steps, trophies, payroll on-cost, held week money, inbox actions).
 final class AuditFixesTests: XCTestCase {
     private func cafe(seed: Int = 11) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
@@ -109,22 +109,6 @@ final class AuditFixesTests: XCTestCase {
             let booked = CompanyCosts.wages(&s, companyIndex: i, d.catalog[s.companies[i].type]!, data: d)
             XCTAssertGreaterThan(est, 0)
             XCTAssertEqual(est, booked, accuracy: 1e-6, "the estimate and the accrual are the same function")
-        }
-    }
-
-    // MARK: VAT penalty
-
-    func testVatPenaltyIsChargedOnceOnTheNewUnpaidAmount() throws {
-        var (e, id) = try cafe()
-        e.update { s, d, c in
-            let i = s.companyIndex(id)!
-            let freq = max(1, c.country(of: s.companies[i], s).vatFilingMonths == 0 ? 2 : c.country(of: s.companies[i], s).vatFilingMonths)
-            while GameCalendar.monthIndex(week: s.week) % freq != freq - 1 { s.week += 1 }
-            Ledger.set(&s, .company(id), to: -1e9)   // no room to pay anything
-            s.companies[i].vatBalance = 125_000
-            s.companies[i].set("vatOver", 105_000)   // earlier arrears, penalty and interest included
-            MonthEnd.closeMonth(&s, companyIndex: i, data: d, context: c)
-            XCTAssertEqual(s.companies[i].vatBalance, 126_000, accuracy: 1, "5% of the 20,000 new unpaid VAT, not of the whole 125,000")
         }
     }
 

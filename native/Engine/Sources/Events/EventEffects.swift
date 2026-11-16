@@ -203,14 +203,8 @@ extension EventEngine {
         else { writeOffInvoice(&s, i, amount: r.amount, data: data) }
     }
 
-    /// An unpaid invoice (amount includes VAT): the net part is a loss, the VAT part is reclaimed. Original: `recvLoss`.
-    static func writeOffInvoice(_ s: inout GameState, _ i: Int, amount gross: Double, data: GameData) {
-        let w = World(state: s, data: data)
-        let co = s.companies[i]
-        guard let bd = w.trade(co) else { return }
-        let vr = w.country(co).usesSalesTax ? 0 : Vat.rate(co, bd, w)
-        let net = gross / (1 + vr)
-        Payments.book(&s, companyID: co.id, category: "loss", amount: net)
-        s.companies[i].vatBalance -= gross - net
+    /// An unpaid invoice: the whole amount is a loss. Original: `recvLoss`.
+    static func writeOffInvoice(_ s: inout GameState, _ i: Int, amount: Double, data: GameData) {
+        Payments.book(&s, companyID: s.companies[i].id, category: "loss", amount: amount)
     }
 }

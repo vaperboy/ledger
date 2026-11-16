@@ -94,11 +94,10 @@ final class HeldMoneyAndFiguresTests: XCTestCase {
         XCTAssertEqual(health.weeklyCost, e.context.weeklyCost(co, e.state), accuracy: 0.01)
         // cash
         XCTAssertEqual(sheet.assets.first { $0.id == "cash" }?.amount ?? 0, co.cash, accuracy: 0.5)
-        // VAT and tax owed: the balance sheet and the Finance screen
+        // Tax owed: the balance sheet and the Finance screen
         let overview = e.financeOverview(companyID: id)
-        let vat = sheet.debts.first { $0.id == "vat" }?.amount ?? 0
         let tax = sheet.debts.first { $0.id == "tax" }?.amount ?? 0
-        XCTAssertEqual(overview.taxesOwed, vat + tax, accuracy: 0.5)
+        XCTAssertEqual(overview.taxesOwed, tax, accuracy: 0.5)
         // profit and revenue over twelve months: one definition (the closed months on record) wherever it is quoted
         let hist = co.monthlyHistory.suffix(12)
         XCTAssertEqual(health.profitTTM, hist.reduce(0) { $0 + $1.profit }, accuracy: 0.5)

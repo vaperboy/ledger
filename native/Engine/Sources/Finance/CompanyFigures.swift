@@ -6,9 +6,9 @@ import Employees
 /// Accounting figures of a company, computed from its saved state. Originals in engine/money/money.js.
 ///
 /// Definitions (so the numbers never contradict each other):
-///  - assets    = cash + customers' unpaid invoices + VAT refund due + stock + lease deposit + equipment & vehicles
+///  - assets    = cash + customers' unpaid invoices + stock + lease deposit + equipment & vehicles
 ///                at book value + owned premises + owned property + financial-company assets
-///  - debts     = loans of the company + unpaid wages, bills, supplier invoices, rent, tax + VAT owed + financial-company liabilities
+///  - debts     = loans of the company + unpaid wages, bills, supplier invoices, rent, tax + financial-company liabilities
 ///  - equity    = assets - debts
 public enum CompanyFigures {
     /// Equipment and vehicles at book value. Original: `eqBook`.
@@ -30,7 +30,6 @@ public enum CompanyFigures {
         let fm = co.value("fm")
         return co.cash
             + co.receivables.reduce(0) { $0 + $1.amount }
-            + max(0, -co.vatBalance)
             + co.inventory
             + prem["dep"].double
             + equipmentBookValue(co)
@@ -52,7 +51,7 @@ public enum CompanyFigures {
         return loanSum + billsOwed(co)
     }
 
-    /// Everything the company owes except loans: unpaid wages, bills, supplier invoices, rent, VAT, tax and financial-company liabilities.
+    /// Everything the company owes except loans: unpaid wages, bills, supplier invoices, rent, tax and financial-company liabilities.
     /// The one list that the balance sheet, wind-up and bankruptcy all use.
     public static func billsOwed(_ co: Company) -> Double {
         let p = co.payables
@@ -61,7 +60,6 @@ public enum CompanyFigures {
         total += p["other"] ?? 0
         total += p["inv"] ?? 0
         total += p["rent"] ?? 0
-        total += max(0, co.vatBalance)
         total += p["tax"] ?? 0
         total += p["legal"] ?? 0
         total += p["warr"] ?? 0

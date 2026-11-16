@@ -122,7 +122,7 @@ final class BalanceTraceTests: XCTestCase {
             if d % 7 == 6 {
                 let co = e.state.company(id)!
                 let b = co.books.total
-                print("WEEK \(d / 7 + 1) cash=\(Int(co.cash)) inv=\(Int(co.inventory)) vat=\(Int(co.vatBalance)) pay=\(co.value("pay")) rev=\(Int(b["rev"] ?? 0)) cogs=\(Int(b["cogs"] ?? 0)) oth=\(Int(b["oth"] ?? 0)) tax=\(Int(b["tax"] ?? 0)) wages=\(Int(b["wages"] ?? 0)) rent=\(Int(b["rent"] ?? 0))")
+                print("WEEK \(d / 7 + 1) cash=\(Int(co.cash)) inv=\(Int(co.inventory)) pay=\(co.value("pay")) rev=\(Int(b["rev"] ?? 0)) cogs=\(Int(b["cogs"] ?? 0)) oth=\(Int(b["oth"] ?? 0)) tax=\(Int(b["tax"] ?? 0)) wages=\(Int(b["wages"] ?? 0)) rent=\(Int(b["rent"] ?? 0))")
             }
         }
     }

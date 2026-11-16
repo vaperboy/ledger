@@ -5,7 +5,7 @@ import Finance
 @testable import Businesses
 @testable import Simulation
 
-/// Accounting rules: input VAT on repairs and leases, employer on-cost on perks, football disposals, salmon stock, project retention, the inflation index.
+/// Accounting rules: employer on-cost on perks, football disposals, salmon stock, project retention, the inflation index.
 final class ModelRulesTests: XCTestCase {
     private func cafe(seed: Int = 11) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
@@ -14,22 +14,23 @@ final class ModelRulesTests: XCTestCase {
         return (e, id)
     }
 
-    func testInputVATIsReclaimedWhenRegisteredAndACostWhenNot() throws {
+    func testNothingCarriesVat() throws {
         var (e, id) = try cafe()
         e.update { s, d, _ in
             let i = s.companyIndex(id)!
-            let rate = World(state: s, data: d).country(s.companies[i]).vat.standard
-            var cash = s.companies[i].cash
-            let oth0 = s.companies[i].books.week["oth"] ?? 0
-            Vat.input(&s, companyIndex: i, net: 1000, data: d)   // below the threshold: not registered
-            XCTAssertEqual(cash - s.companies[i].cash, (1000 * rate).rounded(), accuracy: 1)
-            XCTAssertEqual((s.companies[i].books.week["oth"] ?? 0) - oth0, (1000 * rate).rounded(), accuracy: 1, "unreclaimable VAT is a cost")
-            var docs = s.companies[i].value("docs"); docs["vat"] = .object(["st": .string("ok")]); s.companies[i].set("docs", docs)
-            let before = s.companies[i].vatBalance; cash = s.companies[i].cash
+            let w = World(state: s, data: d)
+            XCTAssertEqual(w.country(s.companies[i]).vat.standard, 0)
+            XCTAssertEqual(Vat.rate(s.companies[i], d.catalog["cafe"]!, w), 0)
+            let cash = s.companies[i].cash
             Vat.input(&s, companyIndex: i, net: 1000, data: d)
-            XCTAssertEqual(before - s.companies[i].vatBalance, (1000 * rate).rounded(), accuracy: 1, "registered: reclaimed through the VAT account")
-            XCTAssertEqual(cash - s.companies[i].cash, (1000 * rate).rounded(), accuracy: 1)
+            XCTAssertEqual(s.companies[i].cash, cash, "a purchase adds no input tax")
         }
+        for _ in 0..<(7 * 30) { _ = e.nextDay() }
+        let co = try XCTUnwrap(e.state.company(id))
+        XCTAssertFalse(co.transactions.contains { $0["l"].string.contains("VAT") }, "no VAT settlement or refund is ever booked")
+        XCTAssertFalse(e.financeOverview(companyID: id).taxes.contains { $0.label.contains("VAT") })
+        XCTAssertNil(e.companyBalanceSheet(companyID: id)?.debts.first { $0.id == "vat" })
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
     func testPerksCarryEmployerOnCost() throws {
@@ -106,7 +107,7 @@ final class ModelRulesTests: XCTestCase {
             let bd = d.catalog["construction"]!
             XCTAssertEqual(bd.trait("retention"), 0.05)
             XCTAssertEqual(d.catalog["plumber"]!.trait("retention") ?? 0, 0)
-            let vr = 0.2, share = 1 - bd.businessShare
+            let vr = 0.0, share = 1 - bd.businessShare
             s.companies[i].receivables = []
             var ctx = CompanyWeek.WeekContext(units: 1, rev: 1000, cogs: 0, D: 1, cap: 1, util: 0.5, price: 1000, paidDuringWeek: 950 * (1 + vr) * share)
             ctx.retentionHeld = [77: 50]

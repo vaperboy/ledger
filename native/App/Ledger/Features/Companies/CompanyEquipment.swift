@@ -303,7 +303,7 @@ struct CompanyEquipmentScreen: View {
             .font(.caption2).foregroundStyle(Theme.ivoryFaint)
     }
 
-    /// A worn or broken vehicle can go to a garage of yours: the quote shows price, VAT and weeks before anything is paid.
+    /// A worn or broken vehicle can go to a garage of yours: the quote shows price and weeks before anything is paid.
     @ViewBuilder private func garageRepair(_ e: GameEngine, _ owned: [EquipmentMarket.Owned], _ cur: Currency) -> some View {
         let garages: [Int] = e.carRepairGarages(for: companyID)
         let worn: [EquipmentMarket.VehicleRow] = owned.flatMap { (o: EquipmentMarket.Owned) -> [EquipmentMarket.VehicleRow] in o.vehicles }
@@ -322,7 +322,7 @@ struct CompanyEquipmentScreen: View {
                             } label: { Text("Repair").font(.subheadline.weight(.medium)).foregroundStyle(Theme.gold) }
                         }.padding(.vertical, 8).overlay(alignment: .top) { if i > 0 { CardLine() } }
                     }
-                    Text((e.state.company(gid)?.name ?? "Your garage") + " does the job at its own price, with VAT.")
+                    Text((e.state.company(gid)?.name ?? "Your garage") + " does the job at its own price.")
                         .font(.caption2).foregroundStyle(Theme.ivoryFaint).padding(.top, 4)
                 }
             }
@@ -335,11 +335,11 @@ struct CompanyEquipmentScreen: View {
         }
         let cid: Int = companyID
         let weeks: String = "\(q.weeks) " + (q.weeks == 1 ? "week" : "weeks")
-        let msg: String = q.garageName + " charges " + cur.tidyShort(q.price) + " plus " + cur.tidyShort(q.vat) + " VAT for " + kind.name.lowercased() + ", back in about " + weeks + "."
+        let msg: String = q.garageName + " charges " + cur.tidyShort(q.price) + " for " + kind.name.lowercased() + ", back in about " + weeks + "."
         asking = PendingAction(title: "Repair " + vehicle + "?", message: msg, button: "Order", amount: q.total, currency: cur) {
             let r: RepairResult? = store.act { (g: inout GameEngine) -> RepairResult in g.orderCarRepair(garageID: garageID, dealerID: cid, kind: kind.id, ref: vehicle) }
             switch r {
-            case .ordered(let o)?: store.show("Ordered for " + cur.tidyShort(o.price + o.vat) + ", back in \(o.weeks) " + (o.weeks == 1 ? "week" : "weeks") + ".", tone: "good")
+            case .ordered(let o)?: store.show("Ordered for " + cur.tidyShort(o.price) + ", back in \(o.weeks) " + (o.weeks == 1 ? "week" : "weeks") + ".", tone: "good")
             case .refused(let why)?: store.show(why, tone: "warn")
             case nil: break
             }

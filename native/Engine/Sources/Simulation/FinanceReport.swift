@@ -42,7 +42,7 @@ public struct Obligation: Identifiable, Equatable, Sendable {
 /// Everything the Finance & Taxes screen shows, derived from the books, payables, loans and calendar. Nothing here is stored.
 public struct FinanceOverview: Equatable, Sendable {
     public var monthRevenue = 0.0, monthProfit = 0.0, yearRevenue = 0.0, yearProfit = 0.0, lastYearProfit = 0.0
-    /// What is owed in tax and VAT now, and what has been set aside this year.
+    /// What is owed in tax now, and what has been set aside this year.
     public var taxes: [FinanceLine] = []
     public var taxesOwed = 0.0
     public var upcoming: [Obligation] = []
@@ -104,7 +104,7 @@ public extension GameEngine {
         (o.costsThisMonth, o.costTotalThisMonth) = breakdown(cos.map { $0.books.month })
         (o.costsThisYear, o.costTotalThisYear) = breakdown(cos.map { $0.books.year })
 
-        // Taxes and VAT
+        // Taxes
         for co in cos {
             let country = context.country(of: co, s)
             let bd = data.catalog[co.type]
@@ -114,11 +114,6 @@ public extension GameEngine {
                 o.taxes.append(FinanceLine(id: "ct\(co.id)", label: "Corporate tax · \(co.name)", amount: owed,
                                            detail: "\(Currency.percent(rate, decimals: 1)) of taxable profit; \(currency(for: co).display(co.taxAccrued)) set aside for this year"))
                 o.taxesOwed += owed
-            }
-            if abs(co.vatBalance) > 1 {
-                o.taxes.append(FinanceLine(id: "vat\(co.id)", label: (co.vatBalance > 0 ? "VAT to pay · " : "VAT to reclaim · ") + co.name, amount: abs(co.vatBalance),
-                                           detail: "Collected from customers, not income. Filed every \(max(1, country.vatFilingMonths == 0 ? 2 : country.vatFilingMonths)) months."))
-                if co.vatBalance > 0 { o.taxesOwed += co.vatBalance }
             }
         }
         if companyID == nil {
@@ -166,13 +161,6 @@ public extension GameEngine {
                 let due = Payday.dayNumber(week: co.taxDueWeek, day: 0)
                 add("ctax\(co.id)", "Corporate tax · \(co.name)", "For last year", min(taxOwed, co.taxPrevYear), max(due, today), kind: .tax, essential: true, company: co.id)
             }
-            if co.vatBalance > 1 {
-                let freq = max(1, country.vatFilingMonths == 0 ? 2 : country.vatFilingMonths)
-                var m = GameCalendar.monthIndex(week: s.week)
-                while m % freq != freq - 1 { m += 1 }
-                let y = m / 12, mo = m % 12
-                add("vat\(co.id)", "VAT return · \(co.name)", "Filed every \(freq) months", co.vatBalance, Payday.billDate(year: y, month: mo), kind: .tax, essential: true, company: co.id)
-            }
         }
         // A loan instalment is listed once, for the month it is still to be collected: paid early (or already collected) this month, the next month's is shown.
         func loanRow(_ l: Loan, id: String) {
@@ -215,9 +203,6 @@ public extension GameEngine {
             RuleLine(label: "Tax on savings interest", value: pct(country.savingsInterestTax)),
             RuleLine(label: "Employer contributions", value: pct(country.employerSocial + country.employerPension + country.employerInjury)),
             RuleLine(label: "Employee contributions", value: pct(country.employeeSocial)),
-            RuleLine(label: country.usesSalesTax ? "Sales tax" : "VAT, standard rate", value: pct(country.vat.standard)),
-            RuleLine(label: "VAT, reduced rate", value: pct(country.vat.low)),
-            RuleLine(label: "VAT return", value: country.vatFilingMonths == 1 ? "every month" : "every \(country.vatFilingMonths) months"),
         ]
         let b = country.pack["dataBasis"]
         o.basis = b["status"].string == "verified" ? (b["taxes"].string) : "Estimate. " + (b["taxes"].isNull ? "Rates are rounded for play and not checked against current law." : b["taxes"].string)

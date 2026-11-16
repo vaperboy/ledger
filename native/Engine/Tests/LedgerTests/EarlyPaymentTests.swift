@@ -87,29 +87,6 @@ final class EarlyPaymentTests: XCTestCase {
         XCTAssertEqual(e.state.company(id)!.cash, cash1, accuracy: 0.01, "the due date charges nothing more")
     }
 
-    func testVATPaidEarlyClearsTheReturnAndRefusesWhenTheAccountCannotCoverIt() throws {
-        var (e, id) = try game()
-        e.update { s, _, _ in s.companies[s.companyIndex(id)!].vatBalance = 90_000 }
-        let o = try XCTUnwrap(obligation(e, id, "vat"))
-        let cash0 = e.state.company(id)!.cash, paid0 = e.state.stats.taxPaid
-        XCTAssertEqual(e.payObligationNow(o), .paid(amount: 90_000))
-        let co = e.state.company(id)!
-        XCTAssertEqual(co.cash, cash0 - 90_000, accuracy: 0.01)
-        XCTAssertEqual(co.vatBalance, 0)
-        XCTAssertEqual(e.state.stats.taxPaid, paid0 + 90_000, accuracy: 0.01)
-        XCTAssertNil(obligation(e, id, "vat"))
-        // Too little money: nothing moves.
-        e.update { s, _, _ in
-            let i = s.companyIndex(id)!
-            s.companies[i].vatBalance = 90_000
-            s.companies[i].cash = -1e12
-        }
-        let broke = e.state.company(id)!.cash
-        if case .refused = e.payObligationNow(Obligation(id: "vat\(id)", title: "", detail: "", amount: 90_000, dayNumber: 0, dateText: "", daysAway: 0, essential: true, companyID: id, kind: .tax)) {} else { XCTFail("should refuse") }
-        XCTAssertEqual(e.state.company(id)!.cash, broke)
-        XCTAssertEqual(e.state.company(id)!.vatBalance, 90_000)
-    }
-
     func testAddOnMonthlyCostIsTheWeeklyOverheadTimesFiftyTwoOverTwelve() throws {
         let (e, id) = try game()
         let co = try XCTUnwrap(e.state.company(id))

@@ -51,9 +51,9 @@ final class DocumentReviewTests: XCTestCase {
         guard case .success(let id) = e.startCompany(tradeID: "webdev", cityID: e.state.player.cityID, form: .soleTrader, fundWith: 5_000_000, quickSetup: false) else { throw XCTSkip("no company") }
         let form = try XCTUnwrap(e.documentForm(companyID: id, documentID: "registration"))
         XCTAssertTrue(["", "ok", "applied"].contains(form.status))
-        // VAT is always on the opening list unless the business is exempt
+        // there is no VAT registration on the opening list
         let ids = e.openingChecklist(companyID: id).map { $0.id }
-        XCTAssertTrue(ids.contains("doc:vat") || e.state.company(id).map { Vat.isExempt($0, World(state: e.state, data: e.data)) } == true)
+        XCTAssertFalse(ids.contains("doc:vat"))
         // force a refused state and reapply straight away
         e.update { s, _, _ in
             guard let i = s.companyIndex(id) else { return }

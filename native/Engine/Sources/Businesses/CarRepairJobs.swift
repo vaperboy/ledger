@@ -25,10 +25,9 @@ public struct RepairQuote: Equatable, Sendable {
     /// What the parts cost the garage, and what it charges for them.
     public var partsCost: Double
     public var partsPrice: Double
-    /// The price before VAT: labour plus parts at the garage's markup.
+    /// The price: labour plus parts at the garage's markup.
     public var price: Double
-    public var vat: Double
-    public var total: Double { price + vat }
+    public var total: Double { price }
     /// Whole weeks until the car is back (at least the days the job needs, longer when the garage is busy).
     public var weeks: Int
     public var dueWeek: Int
@@ -41,7 +40,6 @@ public struct RepairOrder: Equatable, Identifiable, Sendable {
     public var kind: String
     public var ref: String
     public var price: Double
-    public var vat: Double
     public var partsCost: Double
     public var weeks: Int
     public var startWeek: Int
@@ -58,7 +56,7 @@ public enum RepairResult: Equatable, Sendable {
 
 /// Job orders: a garage of yours (carrepair) is the supplier of another company of yours (the used car dealer) for repairs. The garage quotes labour hours
 /// at its hourly rate plus parts at its markup, from its real spare capacity; the order books the garage's revenue and its parts cost, and the dealer's
-/// repair cost, in real double entry (same country, with VAT as between any two of your companies). Orders are kept on the garage (`w2jobs`) and take
+/// repair cost, in real double entry (same country). Orders are kept on the garage (`w2jobs`) and take
 /// their share of its capacity until they are done.
 public enum CarRepairJobs {
     static let key = "w2jobs"
@@ -79,13 +77,13 @@ public enum CarRepairJobs {
 
     static func decode(_ j: JSONValue) -> RepairOrder {
         RepairOrder(id: j["id"].int, garageID: j["g"].int, dealerID: j["d"].int, kind: j["k"].string, ref: j["ref"].string, price: j["p"].double,
-                    vat: j["v"].double, partsCost: j["pc"].double, weeks: j["w"].int, startWeek: j["s"].int, dueWeek: j["due"].int,
+                    partsCost: j["pc"].double, weeks: j["w"].int, startWeek: j["s"].int, dueWeek: j["due"].int,
                     slotsPerWeek: j["sl"].double, done: j["done"].bool)
     }
 
     static func encode(_ o: RepairOrder) -> JSONValue {
         .object(["id": .number(Double(o.id)), "g": .number(Double(o.garageID)), "d": .number(Double(o.dealerID)), "k": .string(o.kind), "ref": .string(o.ref),
-                 "p": .number(o.price), "v": .number(o.vat), "pc": .number(o.partsCost), "w": .number(Double(o.weeks)), "s": .number(Double(o.startWeek)),
+                 "p": .number(o.price), "pc": .number(o.partsCost), "w": .number(Double(o.weeks)), "s": .number(Double(o.startWeek)),
                  "due": .number(Double(o.dueWeek)), "sl": .number(o.slotsPerWeek), "done": .bool(o.done)])
     }
 
@@ -116,7 +114,6 @@ public enum CarRepairJobs {
         let partsCost = k.parts * scale * ticket
         let partsPrice = partsCost * (1 + RetailItems.table.partsMarkup)
         let price = Double(jsRound(labour + partsPrice))
-        let vat = w.country(g).usesSalesTax ? 0 : Double(jsRound(price * Vat.rate(g, bd, w)))
         // the garage's own spare capacity (customers a week), less what the jobs already booked take each week
         let reserved = open(s, garageID: garageID).reduce(0.0) { $0 + $1.slotsPerWeek }
         let spare = OwnListings.spareSlots(s, seller: g, bd, w) - reserved
@@ -125,33 +122,32 @@ public enum CarRepairJobs {
         let shortest = Int((Double(k.days) * max(1, scale.squareRoot()) / 7).rounded(.up))
         let weeks = max(1, shortest, Int((slots / spare).rounded(.up)))
         return RepairQuote(garageID: garageID, garageName: g.name, kind: k, scale: scale, hours: hours, labour: labour, partsCost: partsCost,
-                           partsPrice: partsPrice, price: price, vat: vat, weeks: weeks, dueWeek: s.week + weeks)
+                           partsPrice: partsPrice, price: price, weeks: weeks, dueWeek: s.week + weeks)
     }
 
     // MARK: Order
 
     /// Order a repair: the dealer pays the garage. The garage books the sale (revenue) and what the parts cost it; the dealer books the repair cost
-    /// (category `cogs`, so the cars it sells carry it); VAT moves as between any two of your companies. Nothing is paid when refused.
+    /// (category `cogs`, so the cars it sells carry it). Nothing is paid when refused.
     public static func order(_ s: inout GameState, garageID: Int, dealerID: Int, kind id: String, scale: Double = 1, ref: String = "", data: GameData) -> RepairResult {
         guard let gi = s.companyIndex(garageID), let di = s.companyIndex(dealerID), garageID != dealerID else { return .refused("That company no longer exists.") }
         guard isGarage(s.companies[gi]) else { return .refused("That is not an open car repair garage.") }
         guard s.companies[di].status == .open else { return .refused("The buyer is not open.") }
         guard s.companies[gi].countryCode == s.companies[di].countryCode else { return .refused("The garage works in another country.") }
         guard let q = quote(s, garageID: garageID, kind: id, scale: scale, data: data) else { return .refused("The garage has no room for this job now.") }
-        guard s.companies[di].cash >= q.total else { return .refused("Not enough cash in \(s.companies[di].name).") }
+        guard s.companies[di].cash >= q.price else { return .refused("Not enough cash in \(s.companies[di].name).") }
         let w = World(state: s, data: data)
         let g = s.companies[gi], d = s.companies[di]
         let what = ref.isEmpty ? q.kind.name : "\(q.kind.name): \(ref)"
         Payments.companyPays(&s, companyID: dealerID, amount: q.price, category: "cogs", label: "Repair at \(g.name): \(what)")
         Payments.companyReceives(&s, companyID: garageID, amount: q.price, category: "rev", label: "Repair for \(d.name): \(what)")
         Payments.companyPays(&s, companyID: garageID, amount: q.partsCost, category: "cogs", label: nil)
-        IntercompanySupply.transferVat(&s, supplier: s.companies[gi], buyerIndex: di, net: q.price, data: data, w, cashNow: true)
         var jobs = s.companies[gi].value(key).array
         let nextID = s.companies[gi].int("w2jid") + 1
         s.companies[gi].set("w2jid", .number(Double(nextID)))
         let ticket = data.catalog[g.type].map { SalesItems.marketTicket(g, $0, w) } ?? 1
         let slots = max(1e-6, q.price / max(0.01, ticket)) / Double(q.weeks)
-        let o = RepairOrder(id: nextID, garageID: garageID, dealerID: dealerID, kind: id, ref: ref, price: q.price, vat: q.vat, partsCost: q.partsCost,
+        let o = RepairOrder(id: nextID, garageID: garageID, dealerID: dealerID, kind: id, ref: ref, price: q.price, partsCost: q.partsCost,
                             weeks: q.weeks, startWeek: s.week, dueWeek: q.dueWeek, slotsPerWeek: slots, done: false)
         jobs.append(encode(o))
         s.companies[gi].set(key, .array(jobs))
@@ -182,7 +178,7 @@ public extension RetailItems {
         CarRepairJobs.quote(s, garageID: garageID, kind: kind, scale: scale, data: data)
     }
 
-    /// `orderRepair` books it for real: garage revenue and parts cost, dealer repair cost, VAT.
+    /// `orderRepair` books it for real: garage revenue and parts cost, dealer repair cost.
     static func orderRepair(_ s: inout GameState, garageID: Int, dealerID: Int, kind: String, scale: Double = 1, ref: String = "", data: GameData) -> RepairResult {
         CarRepairJobs.order(&s, garageID: garageID, dealerID: dealerID, kind: kind, scale: scale, ref: ref, data: data)
     }

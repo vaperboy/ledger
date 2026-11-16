@@ -208,7 +208,7 @@ public extension GameEngine {
 
     private static let categoryNames: [(id: String, name: String)] = [
         ("sales", "Sales"), ("purchases", "Supplier purchases"), ("payroll", "Payroll"), ("rent", "Rent"), ("marketing", "Marketing"), ("insurance", "Insurance"),
-        ("running", "Running costs"), ("interest", "Interest"), ("loans", "Loans"), ("tax", "Tax and VAT"), ("accounting", "Accounting fees"), ("fines", "Fines"),
+        ("running", "Running costs"), ("interest", "Interest"), ("loans", "Loans"), ("tax", "Tax"), ("accounting", "Accounting fees"), ("fines", "Fines"),
         ("equipment", "Equipment"), ("owner", "Owner"), ("other", "Other"),
     ]
 
@@ -232,7 +232,7 @@ public extension GameEngine {
         }
         let l = label.lowercased()
         if l.contains("loan") { return "loans" }
-        if l.contains("vat") || l.contains("tax") { return "tax" }
+        if l.contains("tax") { return "tax" }
         if l.contains("payroll") || l.contains("wages") || l.contains("salary") || l.contains("back pay") { return "payroll" }
         if l.contains("rent") { return "rent" }
         if l.contains("stock") || l.contains("supplier") || l.contains("goods") { return "purchases" }
@@ -496,20 +496,19 @@ public extension GameEngine {
         let acc = co.value("acc")
         if !acc["id"].isNull { add(.company, "registration", "accagr", "Accountant agreement", acc["name"].string, co.value("docs")["accountant_agreement"]["st"].string == "ok" ? "In force" : "Pending", week: acc["w0"].int) }
         let w = World(state: state, data: data)
-        for (id, d) in co.value("docs").object.sorted(by: { $0.key < $1.key }) where id != "accountant_agreement" && !["chain", "fran", "trademark", "ops_manual"].contains(id) {
+        for (id, d) in co.value("docs").object.sorted(by: { $0.key < $1.key }) where id != "accountant_agreement" && !id.hasPrefix("vat") && !["chain", "fran", "trademark", "ops_manual"].contains(id) {
             guard let def = Documents.definition(id, country: country, tables: data.catalog.tables) else { continue }
             let st = d["st"].string
-            let isTax = id.hasPrefix("vat") || id == "tax"
+            let isTax = id == "tax"
             add(isTax ? .tax : .company, id == "registration" ? "registration" : "licence", "doc-" + id, def.name, def.issuer, st == "ok" ? "Held" : st.isEmpty ? "Not held" : st.capitalized,
                 week: d["ok"].isNull ? nil : d["ok"].int)
         }
         _ = w
-        // Tax: filings and payments recorded in the ledger (real VAT and corporate tax settlements).
+        // Tax: filings and payments recorded in the ledger (corporate tax settlements).
         for t in ledgerTransactions(co) where t.categoryID == "tax" && t.amount < 0 {
             add(.tax, "filing", "tax-" + t.id, t.label, t.counterparty, "Paid", week: t.week, amount: -t.amount)
         }
         if co.taxAccrued > 0 || (co.payables["tax"] ?? 0) > 0 { add(.tax, "filing", "taxopen", "Corporate tax this year", "Accrued, not yet due", "Open", amount: max(co.taxAccrued, co.payables["tax"] ?? 0)) }
-        if co.vatBalance > 1 { add(.tax, "filing", "vatopen", "VAT balance", "To be settled with the next return", "Open", amount: co.vatBalance) }
         // Contracts: employment, supplier, customer, financing, chain/franchise.
         for m in co.staff {
             let name = state.people[m.id]?.name ?? "Employee"

@@ -4,7 +4,7 @@ import Countries
 import Finance
 
 /// Own-company selling: an item flagged `listedForGroup` can be bought by another open company of the same owner in the same country as
-/// equipment or supplies. The buyer pays the listing price (and VAT, as in `IntercompanySupply.transferVat`), the SELLING company books the
+/// equipment or supplies. The buyer pays the listing price, the SELLING company books the
 /// revenue and the cost of sales (so the profit is its own), and the buyer receives the item through the same path TechPro uses
 /// (`CompanySetup.addEquipment`). What an item can be depends on the seller's trade (`kindsBySeller`) and on what the buyer's trade can use.
 public enum OwnListings {
@@ -80,13 +80,11 @@ public enum OwnListings {
         guard room >= 1 else { return "\(sp.name) has no spare capacity this week." }
         let q = min(one ? 1 : quantity, room)
         let total = (listing.price * Double(q)).rounded()
-        let vatDue = w.country(sp).usesSalesTax ? 0 : Double(jsRound(total * Vat.rate(sp, sbd, w)))
-        guard b.cash >= total + vatDue else { return "Not enough cash in \(b.name)." }
+        guard b.cash >= total else { return "Not enough cash in \(b.name)." }
         // the buyer pays, the seller books the sale and what it cost to make
         Payments.companyPays(&s, companyID: buyer, amount: total, category: nil, label: "\(listing.itemName) from \(sp.name)")
         Payments.companyReceives(&s, companyID: seller, amount: total, category: "rev", label: "Sale to \(b.name): \(listing.itemName)")
         Payments.companyPays(&s, companyID: seller, amount: total * IntercompanySupply.varRatio(sp, data: data), category: "cogs", label: nil)
-        IntercompanySupply.transferVat(&s, supplier: s.companies[si], buyerIndex: bi, net: total, data: data, w, cashNow: true)
         CompanySetup.addEquipment(&s, companyIndex: bi, e, tradeID: bbd.id, quantity: Double(q), totalPrice: total, brand: nil, used: nil, data: data)
         // The seller's capacity used this week, and a note when it could not supply everything asked for.
         let sup = s.companies[si].value("ownSup")

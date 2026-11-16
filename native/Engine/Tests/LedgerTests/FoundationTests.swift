@@ -64,7 +64,6 @@ final class FoundationTests: XCTestCase {
             assertClose(c.shareCapitalMinimum, e["asCapital"].double, tol: 1e-12)
             assertClose(c.registrationFee, e["asFee"].double, tol: 1e-12)
             assertClose(c.conversionFee, e["asConvFee"].double, tol: 1e-12)
-            assertClose(c.vatThreshold, e["vatThr"].double, tol: 1e-12)
             if !Self.correctedEmployerCost.contains(c.code) { assertClose(c.employerCostFactor, 1 + e["empNI"].double + e["otp"].double + e["injury"].double, tol: 1e-12) }
             assertClose(c.inheritanceFree, e["inhFree"].double, tol: 1e-12)
             XCTAssertEqual(c.cities.count, e["cities"].array.count)
@@ -105,9 +104,8 @@ final class FoundationTests: XCTestCase {
         // MX: annual tariff of Anexo 8 RMF 2026 (DOF 28 Dec 2025): second step from MXN 10,135.12
         XCTAssertEqual(c("MX").income.brackets[1].from, local("MX", 10135), accuracy: 1e-6)
         XCTAssertEqual(c("MX").income.brackets.last!.from, local("MX", 5107704), accuracy: 1e-6)
-        // Owner-supplied 2026 rules: MX ISR 30% on taxable profit, IVA 16%, dividend withholding 10%, state payroll tax 3% plus IMSS from the table
+        // Owner-supplied 2026 rules: MX ISR 30% on taxable profit, dividend withholding 10%, state payroll tax 3% plus IMSS from the table
         XCTAssertEqual(c("MX").corporateTax, 0.30, accuracy: 1e-12)
-        XCTAssertEqual(c("MX").vat.standard, 0.16, accuracy: 1e-12)
         XCTAssertEqual(c("MX").dividendTax, 0.10, accuracy: 1e-12)
         XCTAssertEqual(c("MX").statePayrollTax, 0.03, accuracy: 1e-12)
         XCTAssertFalse(c("MX").employerContributions.isEmpty)
@@ -115,11 +113,6 @@ final class FoundationTests: XCTestCase {
         let mx = c("MX"), tableSum = mx.employerContributions.reduce(0) { $0 + $1.rate }
         XCTAssertEqual(mx.employerSocialRate(monthlyWage: mx.contributionUnitMonthly * 5), tableSum + 0.03, accuracy: 1e-9)
         XCTAssertLessThan(mx.employerSocialRate(monthlyWage: mx.contributionUnitMonthly * 250), tableSum + 0.03)
-        // LT: standard VAT 21%; the reduced category rate (old 9%) is 12% from 2026; the other reduced rate and the zero rate stay separate
-        XCTAssertEqual(c("LT").vat.standard, 0.21, accuracy: 1e-12)
-        XCTAssertEqual(c("LT").vat.food, 0.12, accuracy: 1e-12)
-        XCTAssertEqual(c("LT").vat.low, 0.05, accuracy: 1e-12)
-        XCTAssertEqual(c("LT").vat.zero, 0, accuracy: 1e-12)
         XCTAssertEqual(c("BR").employerPension, 0.08, accuracy: 1e-12)   // employer FGTS 8% is payroll cost
         // FI: combined state (12.64 / 19 / 30.25 / 33.25 / 37.5% , Vero 2026) + municipal scale, fitted to Veronmaksajat's 2026 table
         XCTAssertEqual(c("FI").income.brackets.map { $0.rate }, [0, 0.27, 0.33, 0.42, 0.44])

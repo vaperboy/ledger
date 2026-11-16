@@ -256,11 +256,11 @@ extension Country {
         inheritanceRate = inh["rate"].double
         inheritanceBusinessRelief = inh["biz"].double
         inheritanceBusinessFree = inh.isNull ? 0 : B(inh["bizFree"].double)
-        let rates = p["vat"]["rates"]
-        vat = VAT(standard: rates["std"].double, food: rates["food"].double, low: rates["low"].double, zero: rates["zero"].double)
-        vatThreshold = B(p["vat"]["threshold"].double)
-        vatFilingMonths = p["vat"]["filingMonths"].int
-        usesSalesTax = p["vat"]["salesTax"].bool
+        // No VAT or sales tax in the game, whatever the country data lists.
+        vat = VAT(standard: 0, food: 0, low: 0, zero: 0)
+        vatThreshold = 0
+        vatFilingMonths = 0
+        usesSalesTax = false
         shareCapitalMinimum = B(p["companies"]["capital"].double)
         registrationFee = jsRound(B(p["companies"]["registrationFee"].double))
         conversionFee = B(p["companies"]["conversionFee"].double)

@@ -32,15 +32,13 @@ public enum Documents {
     /// Which documents the company needs now. Original: `docNeeds`.
     public static func needed(_ co: Company, _ bd: Trade, _ w: World) -> [String] {
         let country = w.country(co)
-        var need = bd.documents.filter { !($0 == "vat" && Vat.isExempt(co, w)) }
+        var need = bd.documents.filter { !$0.hasPrefix("vat") }   // no VAT registration in the game
         for knob in bd.knobs {
             for o in Knobs.activeOptions(co, knob) { for d in o.requiredDocs where !need.contains(d) { need.append(d) } }
         }
         if !co.value("foreignOf").isNull && !need.contains("foreign_entity") { need.append("foreign_entity") }
         if co.form == .limited && !need.contains("accountant_agreement") { need.append("accountant_agreement") }
-        // VAT registration is always on the opening list: you do it once and forget it. Not for an exempt business.
-        if !need.contains("vat") && !Vat.isExempt(co, w) { need.append("vat") }
-        return need.filter { !isSkipped($0, country: country) }
+        return need.filter { !$0.hasPrefix("vat") && !isSkipped($0, country: country) }
     }
 
     /// Fee for an application. Original: `docCost`.

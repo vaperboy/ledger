@@ -42,7 +42,6 @@ public extension GameEngine {
         let assets: [FinanceLine?] = [
             line("cash", "Cash", co.cash),
             line("recv", "Customers still to pay", co.receivables.reduce(0) { $0 + $1.amount }),
-            line("vatback", "VAT to get back", max(0, -co.vatBalance)),
             line("stock", "Stock", co.inventory),
             line("dep", "Lease deposit", prem["dep"].double),
             line("eq", "Equipment and vehicles", CompanyFigures.equipmentBookValue(co), "book value after depreciation"),
@@ -58,7 +57,6 @@ public extension GameEngine {
             line("bills", "Supplier and other bills", p["other"] ?? 0),
             line("inv", "Supplier invoices", p["inv"] ?? 0),
             line("rent", "Rent owed", p["rent"] ?? 0),
-            line("vat", "VAT owed", max(0, co.vatBalance)),
             line("tax", "Tax owed", p["tax"] ?? 0),
             line("legal", "Court judgments to pay", p["legal"] ?? 0),
             line("warr", "Warranty reserve", p["warr"] ?? 0, "set aside for claims on warranties sold"),

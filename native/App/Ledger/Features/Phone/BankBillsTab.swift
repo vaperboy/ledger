@@ -5,7 +5,7 @@ import Finance
 import Simulation
 
 /// A list of coming payments, each with Pay now: payroll is run in Accounting (a link opens it there); a loan
-/// instalment is paid now with `payLoanInstalmentNow`; rent, supplier bills, invoices, corporate tax and VAT are settled by the engine's
+/// instalment is paid now with `payLoanInstalmentNow`; rent, supplier bills, invoices and corporate tax are settled by the engine's
 /// `payObligationNow`, the same payment the due date makes, so nothing is charged again on the date.
 struct BankBillsList: View {
     @Environment(\.outsidePalette) private var P
@@ -63,7 +63,7 @@ struct BankBillsList: View {
     }
 }
 
-/// Bills: what is due in 30 days and whether it is covered, every coming payment, tax and VAT owed, the tax rules and licences, and (for a
+/// Bills: what is due in 30 days and whether it is covered, every coming payment, tax owed, the tax rules and licences, and (for a
 /// company) the pay day and payroll run. The old Group > Money Overview, Taxes and Costs, and the company payroll desk, in one place.
 struct BankBillsTab: View {
     @Environment(\.outsidePalette) private var P
@@ -115,14 +115,12 @@ struct BankBillsTab: View {
     }
 
     private func taxCard(_ o: FinanceOverview, _ fmt: BankFmt) -> some View {
-        BankCard(title: "Tax and VAT", trailing: fmt.short(o.taxesOwed) + " owed") {
+        BankCard(title: "Tax", trailing: fmt.short(o.taxesOwed) + " owed") {
             VStack(spacing: 0) {
                 if o.taxes.isEmpty { EmptyState(title: "No tax is owed.", centered: false) }
                 ForEach(Array(o.taxes.enumerated()), id: \.element.id) { n, l in
                     FlatRow(label: l.label, value: fmt.full(l.amount), sub: l.detail.tidyMoney, rule: n > 0)
                 }
-                Text("VAT is collected for the state and is not income.")
-                    .font(.caption2).foregroundStyle(P.inkFaint).fixedSize(horizontal: false, vertical: true).padding(.top, 6)
             }
         }
     }

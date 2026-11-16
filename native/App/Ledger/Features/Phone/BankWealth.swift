@@ -98,7 +98,7 @@ struct BankReservesCard: View {
         BankCard(title: "Reserves", trailing: "display only") {
             VStack(alignment: .leading, spacing: 0) {
                 FlatRow(label: "Payroll", value: fmt.short(reserves.payroll), sub: "wages owed and building up", rule: false)
-                FlatRow(label: "Tax", value: fmt.short(reserves.tax), sub: "tax and VAT owed")
+                FlatRow(label: "Tax", value: fmt.short(reserves.tax), sub: "tax owed")
                 FlatRow(label: "Free to use", value: fmt.short(reserves.free), sub: "cash after the two reserves", tint: reserves.free < 0 ? P.loss : nil)
             }
         }

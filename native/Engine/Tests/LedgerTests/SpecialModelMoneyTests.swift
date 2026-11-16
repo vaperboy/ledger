@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 /// Audit part 3b: the special models' money. One seeded game per model, a year of play: the ledger has no gaps, the weekly reports add up to
-/// the books of every company, and the holding earns no VAT on its own interest.
+/// the books of every company.
 final class SpecialModelMoneyTests: XCTestCase {
     /// Play whole weeks, freezing the books at the end of the last day of the last week (just before it is reported).
     private func play(_ e: inout GameEngine, weeks: Int) -> [Int: [String: Double]] {
@@ -66,14 +66,13 @@ final class SpecialModelMoneyTests: XCTestCase {
         try check(&e, "club")
     }
 
-    func testHoldingYearAndNoVATOnItsOwnInterest() throws {
+    func testHoldingYear() throws {
         var e = try SpecialTradesTests.engine("UK", seed: 9)
         let cafe = SpecialTradesTests.start(&e, "cafe")
         guard case .success(let hid) = e.createHolding(name: "Money Holding", companies: [cafe]) else { return XCTFail("holding") }
         e.update { s, _, _ in Payments.injectCash(&s, companyID: hid, amount: 50_000_000) }
         try check(&e, "holding")
         let h = try XCTUnwrap(e.state.company(hid))
-        XCTAssertEqual(h.vatBalance, 0, accuracy: 0.01, "interest on a holding's cash is not a VATable sale")
         XCTAssertTrue(h.receivables.isEmpty, "interest is paid at once, not invoiced")
     }
 }

@@ -7,7 +7,7 @@ import Businesses
 @testable import Businesses
 
 /// The dealers call the add-ons: at a customer sale (`DealerAddons.apply`) and once a week (`weekly`); the warranty reserve is a debt, never paid as a bill;
-/// the own garage's bill carries VAT. LEDGER_PROBE=1 runs the two-year dealer probe.
+/// the own garage's bill is plain revenue and cost. LEDGER_PROBE=1 runs the two-year dealer probe.
 final class DealerWiringTests: XCTestCase {
     private func game(trade: String, seed: Int = 7, cash: Double = 900_000_000) throws -> (GameEngine, Int) {
         var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: seed)
@@ -64,7 +64,7 @@ final class DealerWiringTests: XCTestCase {
         balanced(e, "new car add-ons")
     }
 
-    func testOwnGarageBillCarriesVatInTheSameCountry() throws {
+    func testOwnGarageBillBalancesInTheSameCountry() throws {
         var (e, id) = try game(trade: "usedcar")
         guard case .success(let rid) = e.startCompany(tradeID: "carrepair", cityID: e.state.player.cityID, form: .limited, fundWith: 100_000_000) else { throw XCTSkip("no mechanic") }
         _ = e.quickSetup(companyID: rid)
@@ -82,12 +82,8 @@ final class DealerWiringTests: XCTestCase {
         days(&e, 15)
         let c = try XCTUnwrap(e.usedCarStock(companyID: id).first)
         XCTAssertEqual(c.repairSupplierID, rid)
-        let vat0 = e.state.company(rid)!.vatBalance
-        let dealerVat0 = e.state.company(id)!.vatBalance
         days(&e, 7 * (c.repairWeeksLeft + 2))
-        XCTAssertGreaterThan(e.state.company(rid)!.vatBalance - vat0, 0, "the garage owes VAT on its bill to the dealer")
-        XCTAssertLessThan(e.state.company(id)!.vatBalance - dealerVat0, 0.001, "the dealer reclaims it")
-        balanced(e, "own garage VAT")
+        balanced(e, "own garage bill")
     }
 
     func testLoansAreApprovedAndDeclinedInTheirOdds() throws {

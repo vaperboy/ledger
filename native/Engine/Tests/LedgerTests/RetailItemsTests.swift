@@ -166,8 +166,8 @@ final class RetailItemsTests: XCTestCase {
         XCTAssertEqual(big.labour, q.labour * 2, accuracy: 1e-6)
         guard case .ordered(let o) = e.orderCarRepair(garageID: garage, dealerID: dealer, kind: "mechanical", ref: "Golf") else { return XCTFail("refused") }
         let g = e.state.company(garage)!, d = e.state.company(dealer)!
-        XCTAssertEqual(g.cash - gBefore.cash, o.price - o.partsCost + o.vat, accuracy: 1.5)
-        XCTAssertEqual(dBefore.cash - d.cash, o.price + o.vat, accuracy: 1.5)
+        XCTAssertEqual(g.cash - gBefore.cash, o.price - o.partsCost, accuracy: 1.5)
+        XCTAssertEqual(dBefore.cash - d.cash, o.price, accuracy: 1.5)
         XCTAssertGreaterThan((g.books.total["rev", default: 0]) - (gBefore.books.total["rev", default: 0]), o.price - 1.5)
         XCTAssertGreaterThan((d.books.total["cogs", default: 0]) - (dBefore.books.total["cogs", default: 0]), o.price - 1.5)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
