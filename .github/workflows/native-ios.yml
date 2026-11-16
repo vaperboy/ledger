@@ -316,6 +316,9 @@ jobs:
             sips -Z 1100 -s format jpeg -s formatOptions 60 "$f" --out "$RUNNER_TEMP/small/$(basename "${f%.*}").jpg" >/dev/null 2>&1 || true
           done
           cp screens/SKIPPED-*.txt screens/NOTE-*.txt "$RUNNER_TEMP/small/" 2>/dev/null || true
+          # Full-size PNGs for the App Store listing.
+          mkdir -p "$RUNNER_TEMP/small/full"
+          cp screens/*.png "$RUNNER_TEMP/small/full/" 2>/dev/null || true
           cd "$RUNNER_TEMP/small"
           git init -q -b screens
           git config user.name "ledger-ci"
