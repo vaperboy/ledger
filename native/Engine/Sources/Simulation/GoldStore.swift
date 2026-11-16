@@ -54,7 +54,14 @@ public enum GoldStore {
 }
 
 public enum StoreAccess {
-    public static let paidBoxRestrictedCountries: Set<String> = ["BE", "NL"]
+    /// Countries where paid boxes must show their item before purchase; kept in Content/store/rules.json.
+    public static let paidBoxRestrictedCountries: Set<String> = {
+        struct Rules: Decodable { var paidBoxRestrictedCountries: [String] }
+        guard let url = Bundle.module.url(forResource: "rules", withExtension: "json", subdirectory: "Resources/Content/store"),
+              let data = try? Data(contentsOf: url),
+              let rules = try? JSONDecoder().decode(Rules.self, from: data) else { return [] }
+        return Set(rules.paidBoxRestrictedCountries)
+    }()
 
     public enum Access: Equatable, Sendable {
         case hidden
