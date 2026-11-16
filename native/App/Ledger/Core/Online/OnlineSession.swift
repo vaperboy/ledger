@@ -321,6 +321,7 @@ final class OnlineSession {
         isAdmin = false
         isBetaTester = false
         accountID = nil
+        ServerWorldStore.shared.reset()
         linkReward = nil
         pulse = nil
         friendActivity = .empty
@@ -455,6 +456,8 @@ final class OnlineSession {
         if !store.isAdvancing { SupplyMarketStore.shared.sync(store) }
         // Franchise applications and answers from other players are picked up here, not only when a franchise screen is open.
         if !store.isAdvancing, PlayerDealsStore.shared.service is SupabasePlayerDealsService { PlayerDealsStore.shared.sync(store) }
+        // The shared World (president, votes, tax rates) is read here so the game follows the server's rates without a World screen open.
+        if !store.isAdvancing, ServerWorldStore.shared.isLive(self) { await ServerWorldStore.shared.refresh(store: store) }
         await syncSharedCompanies(store: store)
         if let e = store.engine, sharedWeek != e.state.week {
             sharedWeek = e.state.week

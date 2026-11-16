@@ -54,6 +54,16 @@ public enum GovernmentBridge {
         s.governmentWorld = w
     }
 
+    /// Takes the country's tax rates from the shared server world so the local screens and gains tax show what the real president set.
+    public static func adoptRates(_ s: inout GameState, transferTax: Double, gainsTax: Double) {
+        var w = world(s)
+        guard var g = w.government, g.policy.transferTax != transferTax || g.policy.gainsTax != gainsTax else { return }
+        g.policy.transferTax = transferTax
+        g.policy.gainsTax = gainsTax
+        w.government = g
+        s.governmentWorld = w
+    }
+
     static func currentGovernment(_ w: GovernmentWorld, _ s: GameState, _ context: FinanceContext) -> Government {
         w.government ?? Government(admins: [], startingSupply: max(1, context.homeCurrency(s).scaledPrice(1_000_000_000)))
     }

@@ -94,7 +94,8 @@ final class StartupMarketStore: ObservableObject {
     func accountWeeks(_ e: GameEngine) -> Int { server?.accountWeeks ?? e.state.week }
     static func today(_ e: GameEngine) -> Int { e.state.week * 7 + e.state.day }
 
-    func gainsRate(_ e: GameEngine) -> Double { e.context.homeCountry(e.state).capitalGainsTax }
+    /// Online the country's president sets this rate on the server; offline the country's own rule applies.
+    func gainsRate(_ e: GameEngine) -> Double { ServerWorldRates.gainsTax ?? e.context.homeCountry(e.state).capitalGainsTax }
 
     static func isMine(_ s: CrowdStartup) -> Bool { s.founderID == CrowdStartups.me }
 
