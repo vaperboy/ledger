@@ -37,7 +37,7 @@ struct PlayerProfileView: View {
                 } else {
                     detailGroups(p)
                 }
-                if preset == nil { actions(p) }
+                if preset == nil || isFillIn { actions(p) }
             } else if failure != nil {
                 loadStatus.padding(.top, Theme.Space.xl)
             } else {
@@ -84,6 +84,18 @@ struct PlayerProfileView: View {
         }
     }
 
+    /// A supplier's owner built on the device: requests and blocks are kept locally and always succeed.
+    private var isFillIn: Bool { playerID.hasPrefix("supplier:") }
+
+    private func relate(_ p: PlayerProfile, _ r: FriendRelation, _ call: @escaping () async throws -> Void) {
+        if isFillIn {
+            FillInFriends.set(p.id, r)
+            profile?.relation = r
+        } else {
+            run(call)
+        }
+    }
+
     private func header(_ p: PlayerProfile) -> some View {
         PlayerCard(data: PlayerCardData(profile: p))
     }
@@ -119,7 +131,7 @@ struct PlayerProfileView: View {
                 Button("Add friend") {
                     pending = PendingAction.online(title: "Add \(p.displayName)?",
                                                    effect: "a friend request is sent to \(p.displayName). If they accept, you become friends and can see each other's companies as your privacy settings allow.",
-                                                   button: "Send request", tone: .info, icon: "person.fill.badge.plus") { run { try await online.service.sendFriendRequest(to: p.id) } }
+                                                   button: "Send request", tone: .info, icon: "person.fill.badge.plus") { relate(p, .requestSent) { try await online.service.sendFriendRequest(to: p.id) } }
                 }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("profile-add-friend")
                 InfoLine("They get a request. Once they accept, you are friends.", title: "Adding a friend",
@@ -128,7 +140,7 @@ struct PlayerProfileView: View {
                 Text("Friend request sent").textStyle(.body, tint: Theme.inkSoft)
                 Button("Cancel request") {
                     pending = PendingAction.online(title: "Cancel the request?", effect: "your request to \(p.displayName) is withdrawn. You can send it again later.",
-                                                   button: "Cancel request", tone: .neutral, icon: "xmark.circle") { run { try await online.service.cancelFriendRequest(to: p.id) } }
+                                                   button: "Cancel request", tone: .neutral, icon: "xmark.circle") { relate(p, .none) { try await online.service.cancelFriendRequest(to: p.id) } }
                 }.buttonStyle(SecondaryButtonStyle(fullWidth: true))
             case .requestReceived:
                 Button("Accept request") {
@@ -142,12 +154,12 @@ struct PlayerProfileView: View {
             case .friend:
                 Button("Remove friend") {
                     pending = PendingAction.online(title: "Remove \(p.displayName)?", effect: "you are no longer friends and they no longer see your companies. You can add them again later.",
-                                                   button: "Remove friend", tone: .warning, icon: "person.fill.xmark") { run { try await online.service.removeFriend(p.id) } }
+                                                   button: "Remove friend", tone: .warning, icon: "person.fill.xmark") { relate(p, .none) { try await online.service.removeFriend(p.id) } }
                 }.buttonStyle(SecondaryButtonStyle(fullWidth: true))
             case .blocked:
                 Button("Unblock") {
                     pending = PendingAction.online(title: "Unblock \(p.displayName)?", effect: "they can find you in search and send you requests again. You are not made friends again.",
-                                                   button: "Unblock", tone: .info, icon: "person.fill.checkmark") { run { try await online.service.unblockPlayer(p.id) } }
+                                                   button: "Unblock", tone: .info, icon: "person.fill.checkmark") { relate(p, .none) { try await online.service.unblockPlayer(p.id) } }
                 }.buttonStyle(SecondaryButtonStyle(fullWidth: true))
             case .you:
                 EmptyView()
@@ -155,7 +167,7 @@ struct PlayerProfileView: View {
             if p.relation != .blocked && p.relation != .you {
                 Button("Block") {
                     pending = PendingAction.online(title: "Block \(p.displayName)?", effect: "they are removed from your friends and requests, and cannot find you in search or send you requests.",
-                                                   button: "Block", destructive: true, tone: .danger, icon: "hand.raised") { run { try await online.service.blockPlayer(p.id) } }
+                                                   button: "Block", destructive: true, tone: .danger, icon: "hand.raised") { relate(p, .blocked) { try await online.service.blockPlayer(p.id) } }
                 }.buttonStyle(TertiaryButtonStyle(tint: Theme.loss))
             }
             if p.relation != .you {

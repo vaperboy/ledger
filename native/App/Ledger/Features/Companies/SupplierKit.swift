@@ -33,6 +33,8 @@ struct SupplierCompany: Equatable {
     var backdropID: String = ""
     // Set for your own companies, so each shows once however many ways it can charge.
     var companyID: Int? = nil
+    // A fill-in seller: its owner card is built on the device from the seed.
+    var isFill: Bool = false
 
     var ownerRef: SupplierOwnerRef { SupplierOwnerRef(code: ownerCode, name: owner, company: name, trade: trade, city: city) }
 
@@ -43,14 +45,14 @@ struct SupplierCompany: Equatable {
     // A fill-in seller gets a stable banner from its name, like most players have one; none for a few, as with real players.
     static func fillBackdrop(_ name: String) -> String {
         let h: Int = abs(EmblemCatalog.hash("banner" + name))
-        let ids: [String] = SeasonRewards.all.filter { (r: SeasonReward) -> Bool in r.kind == .backdrop }.map { (r: SeasonReward) -> String in r.id }.sorted()
+        let ids: [String] = SeasonRewards.all.filter { (r: SeasonReward) -> Bool in r.kind == .backdrop && r.fitsCompany }.map { (r: SeasonReward) -> String in r.id }.sorted()
         return h % 5 < 3 && !ids.isEmpty ? ids[(h / 5) % ids.count] : ""
     }
 
     static func from(_ o: SupplyOfferRow, engine e: GameEngine?) -> SupplierCompany {
         SupplierCompany(name: o.name, trade: tradeName(e, o.tradeID), city: o.city, logoID: o.logoID, owner: o.isOwn ? "" : o.owner, ownerCode: o.ownerCode,
                         size: o.size, staff: o.staff, weeksTrading: o.weeksTrading, reliability: o.trust, priceLevel: o.priceLevel, isOwn: o.isOwn,
-                        backdropID: o.fillSlot != nil ? fillBackdrop(o.name) : o.backdropID, companyID: o.companyID)
+                        backdropID: o.fillSlot != nil ? fillBackdrop(o.name) : o.backdropID, companyID: o.companyID, isFill: o.fillSlot != nil)
     }
 
     // The logo and banner come from the selling company: your own company's current look, or what the listing carries. Never the viewer's.
@@ -127,16 +129,48 @@ struct SupplierOwnerProfile: View {
         }
     }
 
+    // A fill-in seller's owner, drawn from the seed alone so the card never changes: look, backdrop, level, weeks played and companies.
     static func profile(_ r: SupplierOwnerRef) -> PlayerProfile {
-        let h: Int = EmblemCatalog.hash("owner" + r.code + r.name)
+        let id: String = "supplier:" + r.code
+        let h: Int = abs(EmblemCatalog.hash("owner" + r.code + r.name))
         let pool: [String] = ["Early player", "Cash positive", "Debt free", "Hired fifty", "Five-star shop", "Season one", "First profit"]
         let badges: [String] = Array(Set([pool[h % pool.count], pool[(h / 7) % pool.count]])).sorted()
         let health: [OnlineCompanyHealth] = [.steady, .growing, .thriving]
-        let company = OnlineCompany(id: "supplier:" + r.code, name: r.company, trade: r.trade, city: r.city, countryCode: "", health: health[h % health.count])
-        let raw = PlayerProfile(id: "supplier:" + r.code, code: r.code, displayName: r.name, avatarColour: AvatarCatalog.colour(for: r.name), countryCode: "",
-                                level: 4 + h % 24, badges: badges, privacy: .everyone, companyCount: 1 + (h / 11) % 4, companies: [company],
-                                gameWeek: nil, tradesCompleted: nil, relation: .none, avatarIcon: AvatarCatalog.simulatedIcon(for: r.name))
-        return ProfileVisibility.apply(raw, relation: .none)
+        let backdrops: [String] = SeasonRewards.all.filter { (x: SeasonReward) -> Bool in x.kind == .backdrop && x.fitsPlayerCard }.map { (x: SeasonReward) -> String in x.id }.sorted()
+        var worn: [String: String] = [:]
+        if !backdrops.isEmpty && h % 5 < 4 { worn["backdrop"] = backdrops[(h / 5) % backdrops.count] }
+        let look: String = ProfileLookCode.encode(avatar: AvatarLook.generated(for: r.name + r.code), worn: worn, badges: [])
+        var companies: [OnlineCompany] = [OnlineCompany(id: id, name: r.company, trade: r.trade, city: r.city, countryCode: "", health: health[h % health.count])]
+        let last: String = r.name.split(separator: " ").last.map { (x: Substring) -> String in String(x) } ?? r.name
+        let words: [String] = ["Holdings", "Trading", "Services", "Partners", "Group"]
+        let trades: [String] = ["Retail", "Wholesale", "Services", "Property", "Transport", "Food"]
+        for k in 0..<((h / 11) % 3) {
+            companies.append(OnlineCompany(id: id + ":" + String(k), name: last + " " + words[(h / (13 + k)) % words.count], trade: trades[(h / (17 + k)) % trades.count],
+                                           city: r.city, countryCode: "", health: health[(h / (19 + k)) % health.count]))
+        }
+        let ago: Double = Double(1 + h % 90) * 3_600
+        var p = PlayerProfile(id: id, code: r.code, displayName: r.name, avatarColour: AvatarCatalog.colour(for: r.name), countryCode: "",
+                              level: 4 + h % 24, badges: badges, privacy: .everyone, companyCount: companies.count, companies: companies,
+                              gameWeek: 20 + h % 300, tradesCompleted: 30 + (h / 3) % 900, relation: .none,
+                              avatarIcon: AvatarCatalog.simulatedIcon(for: r.name), lastSeen: Date().timeIntervalSince1970 - ago, avatarLook: look)
+        p.relation = FillInFriends.relation(id)
+        return p
+    }
+}
+
+// Friend requests to fill-in owners: kept on the device, shown as sent and never answered, so they never fail.
+enum FillInFriends {
+    private static let key = "fillInFriendRelations"
+
+    static func relation(_ id: String) -> FriendRelation {
+        let d: [String: String] = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
+        return d[id].flatMap { (v: String) -> FriendRelation? in FriendRelation(rawValue: v) } ?? .none
+    }
+
+    static func set(_ id: String, _ r: FriendRelation) {
+        var d: [String: String] = UserDefaults.standard.dictionary(forKey: key) as? [String: String] ?? [:]
+        d[id] = r.rawValue
+        UserDefaults.standard.set(d, forKey: key)
     }
 }
 
@@ -148,7 +182,10 @@ struct SupplierCompanyCard: View {
     var company: SupplierCompany
     var onOpenOwner: (() -> Void)? = nil
 
-    private var owner: PlayerProfile? { company.ownerCode.isEmpty ? nil : owners.profiles[company.ownerCode] }
+    private var owner: PlayerProfile? {
+        if company.ownerCode.isEmpty { return nil }
+        return company.isFill ? SupplierOwnerProfile.profile(company.ownerRef) : owners.profiles[company.ownerCode]
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
@@ -176,7 +213,7 @@ struct SupplierCompanyCard: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .task(id: company.ownerCode) { if let online { await owners.load(code: company.ownerCode, online: online) } }
+        .task(id: company.ownerCode) { if let online, !company.isFill { await owners.load(code: company.ownerCode, online: online) } }
     }
 
     private var header: some View {
@@ -286,10 +323,13 @@ struct SupplierFriendButton: View {
     var player: PlayerProfile
     @State private var busy = false
     @State private var message = ""
+    @State private var sentHere = false
+
+    private var fillIn: Bool { player.id.hasPrefix("supplier:") }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            if player.relation == .requestSent {
+            if player.relation == .requestSent || sentHere {
                 Text("Friend request sent").textStyle(.caption, tint: P.inkSoft)
             } else {
                 Button(busy ? "Sending" : "Add friend") { Task { await send() } }
@@ -302,6 +342,12 @@ struct SupplierFriendButton: View {
     }
 
     private func send() async {
+        if fillIn {
+            FillInFriends.set(player.id, .requestSent)
+            Haptics.success()
+            sentHere = true
+            return
+        }
         guard let online else { return }
         busy = true
         defer { busy = false }

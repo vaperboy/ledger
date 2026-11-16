@@ -146,9 +146,8 @@ struct SupplierPopup: View {
         let contract: SupplyContract? = market.service.contract(buyerCompanyID: companyID, lineID: id)
         // Your own companies (once each), other players, and fill-in players that bring the line to four to six sellers and step aside as real players join.
         let realCount: Int = row.governed == nil ? market.service.listings(lineID: id).filter { (l: SupplyListing) -> Bool in e.playerSupplyAllowed(companyID: companyID, listing: l) }.count : 0
-        let room: Int = max(0, Self.sellerTarget(e, id) - realCount)
         let fillIns: [SupplyOfferRow] = row.offers.filter { (o: SupplyOfferRow) -> Bool in o.fillSlot != nil }.sorted { (a: SupplyOfferRow, b: SupplyOfferRow) -> Bool in (a.fillSlot ?? 0) < (b.fillSlot ?? 0) }
-        let kept: Set<String> = Set(fillIns.enumerated().filter { (n: Int, o: SupplyOfferRow) -> Bool in n < room || o.isCurrent }.map { (_, o: SupplyOfferRow) -> String in o.id })
+        let kept: Set<String> = Set(Suppliers.shownFillIns(fillIns.map { (o: SupplyOfferRow) -> (id: String, isCurrent: Bool) in (id: o.id, isCurrent: o.isCurrent) }, target: Self.sellerTarget(e, id), real: realCount))
         let own: [SupplierChoice] = Self.oneRowPerCompany(row.offers.filter { (o: SupplyOfferRow) -> Bool in o.isOwn || kept.contains(o.id) }.map { (o: SupplyOfferRow) -> SupplierChoice in
             var cost: Double = 1
             if let w = o.weekly, let base = row.weekly, base > 0 { cost = w / base }
@@ -200,29 +199,20 @@ struct SupplierPopup: View {
 
     // Four to six sellers per line, steady through a day and different between lines and days.
     private static func sellerTarget(_ e: GameEngine, _ key: String) -> Int {
-        4 + abs(EmblemCatalog.hash("sellers" + key + "\(SupplyMarketStore.today(e))")) % 3
+        Suppliers.sellerTarget(line: key, day: SupplyMarketStore.today(e))
     }
 
     private static func fillBackdrop(_ name: String) -> String { SupplierCompany.fillBackdrop(name) }
 
     // Your own company can charge three ways; it shows once, as the way in use or else the cheapest, with the others as choices on the confirm page.
     private static func oneRowPerCompany(_ list: [SupplierChoice]) -> [SupplierChoice] {
-        var order: [Int] = []
-        var byCompany: [Int: [SupplierChoice]] = [:]
-        var loose: [SupplierChoice] = []
-        for c in list {
-            guard let id = c.company.companyID else { loose.append(c); continue }
-            if byCompany[id] == nil { order.append(id) }
-            byCompany[id, default: []].append(c)
-        }
-        let merged: [SupplierChoice] = order.compactMap { (id: Int) -> SupplierChoice? in
-            guard let all = byCompany[id] else { return nil }
-            let open: [SupplierChoice] = all.filter { (c: SupplierChoice) -> Bool in c.blocked == nil }
-            guard var pick = all.first(where: { (c: SupplierChoice) -> Bool in c.current }) ?? open.min(by: { (a: SupplierChoice, b: SupplierChoice) -> Bool in a.cost < b.cost }) ?? all.first else { return nil }
-            pick.modes = open.count > 1 ? open : []
-            return pick
-        }
-        return merged + loose
+        Suppliers.onePerCompany(list, company: { (c: SupplierChoice) -> Int? in c.company.companyID }, isCurrent: { (c: SupplierChoice) -> Bool in c.current },
+                                isOpen: { (c: SupplierChoice) -> Bool in c.blocked == nil }, cost: { (c: SupplierChoice) -> Double in c.cost })
+            .map { (m: (pick: SupplierChoice, modes: [SupplierChoice])) -> SupplierChoice in
+                var pick: SupplierChoice = m.pick
+                pick.modes = m.modes
+                return pick
+            }
     }
 
     // "Yours · Full price" reads as "Full price".
@@ -467,9 +457,14 @@ struct SupplierPopup: View {
         }
     }
 
+    // The seller the line goes back to, by its company name.
+    private func fallbackName(_ sheet: SupplierSheet) -> String {
+        store.engine?.defaultSellerName(companyID: companyID, line: sheet.lineID) ?? "its default seller"
+    }
+
     private func endView(_ sheet: SupplierSheet, fee: Double) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("Ending the supply costs a fee of two weeks of the order: " + sheet.currency.tidyShort(fee) + ". \(sheet.lineTitle) then goes back to your usual supplier.").popupText(.subtitle)
+            Text("Ending the supply costs a fee of two weeks of the order: " + sheet.currency.tidyShort(fee) + ". \(sheet.lineTitle) then goes back to " + fallbackName(sheet) + ".").popupText(.subtitle)
             if let message { Text(message).popupText(.risk) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

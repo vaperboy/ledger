@@ -326,7 +326,10 @@ struct SupplierProfileScreen: View {
     private func askEnd(_ f: SupplierFacts, _ fee: Double, _ cur: Currency) {
         let cid: Int = companyID
         let subject: SupplierSubject = f.subject
-        pending = PendingAction(title: "End this supply?", message: "Ending it costs a fee of two weeks of the order, about " + cur.tidyShort(fee) + ". \(f.what) then goes back to your usual supplier.",
+        var lineID: String? = nil
+        if case .line(let l) = subject { lineID = l }
+        let fallback: String = store.engine?.defaultSellerName(companyID: cid, line: lineID) ?? "its default seller"
+        pending = PendingAction(title: "End this supply?", message: "Ending it costs a fee of two weeks of the order, about " + cur.tidyShort(fee) + ". \(f.what) then goes back to \(fallback).",
                                 button: "End supply", alwaysAsk: true, tone: .danger, icon: "xmark.circle") {
             var why: String?
             switch subject {

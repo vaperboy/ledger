@@ -100,6 +100,12 @@ public extension GameEngine {
         }
     }
 
+    // The seller a line falls back to when none is chosen: a fill-in player company, named like any other seller. A nil line means the stock line.
+    func defaultSellerName(companyID: Int, line: String?) -> String? {
+        guard let co = state.company(companyID), let bd = data.catalog[co.type], let id = line ?? SupplyMap.stockLine(bd.id)?.line else { return nil }
+        return Suppliers.lineSuppliers(state, company: co, line: id, data: data).first?.name
+    }
+
     func supplyAsk(companyID: Int, itemID: String) -> SupplyAsk? {
         if !ItemModels.offers(state, companyID: companyID, itemID: itemID, data: data).isEmpty { return .item }
         guard let co = state.company(companyID), let bd = data.catalog[co.type], let stock = SupplyCatalogue.stockLine(co, bd), stock.input != "goods",
