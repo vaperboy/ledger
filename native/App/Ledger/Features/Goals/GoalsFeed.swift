@@ -54,27 +54,46 @@ enum GoalsFeed {
         return (open, all.filter { (g: Career.Goal) -> Bool in g.done }.count)
     }
 
+    /// The row id a claimable goal has in the Long-term tab, so a tap can scroll to it.
+    static func rowID(_ c: GoalClaims.Claimable) -> String {
+        (c.kind == .career ? "career-" : "ladder-") + c.goalID
+    }
+
+    /// Where the first waiting reward lives: missions by period (daily first), then goal rewards on the Long-term tab.
+    static func claimTarget(missions: [PlayMissions.Entry], claims: [GoalClaims.Claimable]) -> (tab: GoalsTab, focus: String)? {
+        let order: [(PlayMissions.Period, GoalsTab)] = [(.day, .daily), (.week, .weekly), (.season, .season)]
+        for (p, t) in order {
+            if let m = missions.first(where: { (x: PlayMissions.Entry) -> Bool in x.period == p && x.ready }) { return (t, m.id) }
+        }
+        return claims.first.map { (c: GoalClaims.Claimable) -> (tab: GoalsTab, focus: String) in (GoalsTab.long, rowID(c)) }
+    }
+
     // The single goal the Home strip points at: rewards first, then the ladder, today's goal, the closest career goal.
     struct Next {
         var label: String
         var title: String
         var ready: Bool
         var count: Int = 0
+        /// The tab and row the strip opens, so the goal is found where it lives.
+        var tab: GoalsTab? = nil
+        var focus: String? = nil
     }
 
     static func next(_ e: GameEngine, missions: [PlayMissions.Entry], claims: [GoalClaims.Claimable]) -> Next? {
         let waiting: Int = missions.filter { (m: PlayMissions.Entry) -> Bool in m.ready }.count + claims.count
         if waiting > 0 {
-            return Next(label: "Rewards ready", title: waiting == 1 ? "1 reward to claim" : "\(waiting) rewards to claim", ready: true, count: waiting)
+            let target = claimTarget(missions: missions, claims: claims)
+            return Next(label: "Rewards ready", title: waiting == 1 ? "1 reward to claim" : "\(waiting) rewards to claim", ready: true, count: waiting,
+                        tab: target?.tab, focus: target?.focus)
         }
         if let g = PlayerGoals.currentLadderGoal(e.state) {
-            return Next(label: "Next goal", title: g.title, ready: false)
+            return Next(label: "Next goal", title: g.title, ready: false, tab: .long, focus: "ladder-" + g.id)
         }
         if let m = missions.first(where: { (x: PlayMissions.Entry) -> Bool in !x.done && x.period == .day }) {
-            return Next(label: "Today", title: m.title, ready: false)
+            return Next(label: "Today", title: m.title, ready: false, tab: .daily, focus: m.id)
         }
         if let g = e.careerNextGoals.filter({ (x: Career.Goal) -> Bool in !x.done }).max(by: { (a: Career.Goal, b: Career.Goal) -> Bool in a.progress < b.progress }) {
-            return Next(label: "Next goal", title: g.title, ready: false)
+            return Next(label: "Next goal", title: g.title, ready: false, tab: .long, focus: "career-" + g.id)
         }
         return nil
     }

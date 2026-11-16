@@ -17,6 +17,8 @@ enum NavRoute: Hashable {
     case supplierOwner(SupplierOwnerRef)
     /// The player's artifacts and cards, and the screen where looks are put on.
     case cabinet, customise
+    /// The Battle Pass levels.
+    case seasonPass
 
     var key: String {
         switch self {
@@ -33,6 +35,7 @@ enum NavRoute: Hashable {
         case .supplierOwner(let r): return "supplierOwner.\(r.code).\(r.company)"
         case .cabinet: return "cabinet"
         case .customise: return "customise"
+        case .seasonPass: return "seasonPass"
         }
     }
 

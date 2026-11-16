@@ -36,7 +36,9 @@ struct SeasonView: View {
             .scrollIndicators(.hidden)
             .onAppear {
                 model.refreshSeason()
-                let target: Int = min(SeasonPass.tierCount, max(1, pass.tier))
+                // Land on the first level with a reward to claim, otherwise on the current level.
+                let waiting: Int? = (1...SeasonPass.tierCount).first { (t: Int) -> Bool in pass.canClaim(.free, tier: t, isPlus: premium) || pass.canClaim(.premium, tier: t, isPlus: premium) }
+                let target: Int = waiting ?? min(SeasonPass.tierCount, max(1, pass.tier))
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { withAnimation(.smooth(duration: 0.4)) { proxy.scrollTo("tier\(target)", anchor: .center) } }
             }
         }

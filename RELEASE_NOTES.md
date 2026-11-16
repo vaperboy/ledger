@@ -220,5 +220,6 @@
 - The Trade association section in each Grow tab is gone; player groups have one home in Profile (run supabase/migrations/0052_player_groups.sql)
 
 - Fixed: a raise you refuse in the first week now counts as refused, building projects stay within their budget when material prices move, and a sale between your own companies books the same cost on both sides.
+- Every "rewards ready" and goal tap now opens the exact mission, goal or Battle Pass level to claim (scrolled into view and highlighted), the Goals icon on the phone shows how many rewards wait, and the rating question waits until pop-ups and notices are cleared
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

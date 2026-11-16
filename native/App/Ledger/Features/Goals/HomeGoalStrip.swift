@@ -71,7 +71,7 @@ struct HomeGoalStrip: View {
     }
 
     private func strip(_ n: GoalsFeed.Next) -> some View {
-        Button { Haptics.tap(); store.openGoals() } label: {
+        Button { Haptics.tap(); store.openGoals(tab: n.tab, focus: n.focus) } label: {
             HStack(alignment: .center, spacing: Theme.Space.m) {
                 LedgerGlyph(glyph: Glyph.goals, size: Theme.Icon.medium, tint: Theme.inkSoft)
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {

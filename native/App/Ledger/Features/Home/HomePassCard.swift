@@ -18,7 +18,7 @@ struct HomePassCard: View {
         HStack(alignment: .center, spacing: Theme.Space.s) {
             // The next reward's picture opens its preview; the rest of the card opens the pass.
             if let next { RewardThumb(item: Unlockable(next), size: 44) } else { LedgerGlyph(glyph: Glyph.achievements, size: Theme.Icon.large, tint: Theme.gold) }
-            Button { Haptics.tap(); store.openGoals() } label: {
+            Button { Haptics.tap(); store.openSeasonPass() } label: {
                 HStack(alignment: .center, spacing: Theme.Space.m) {
                     VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                         Text(heading).textStyle(.label, tint: ready > 0 ? Theme.gain : Theme.inkFaint).lineLimit(1)

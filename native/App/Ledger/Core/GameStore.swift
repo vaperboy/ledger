@@ -42,7 +42,8 @@ enum AppRequest: Equatable {
     case ventures
     case newsPlayers
     case auctionListing(String)
-    case goalsTab(GoalsTab)
+    /// Goals on one tab, optionally scrolled to and pulsing one row.
+    case goals(tab: GoalsTab, focus: String?)
 }
 
 struct Toast: Identifiable, Equatable {
@@ -126,7 +127,10 @@ final class GameStore: ObservableObject {
     var teamOverviewNow: TeamOverview? { memo("team") { $0.teamOverview() } }
     @Published private(set) var notices: [Toast] = []
     @Published private(set) var redAlerts: [Message] = []
-    func dismissRedAlert() { if !redAlerts.isEmpty { redAlerts.removeFirst() } }
+    func dismissRedAlert() {
+        if !redAlerts.isEmpty { redAlerts.removeFirst() }
+        requestRatingIfDue()
+    }
     var toast: Toast? { notices.first }
     @Published private(set) var outcomes: [OutcomeNote] = []
     var outcomeCapture: OutcomeCapture?
@@ -137,16 +141,20 @@ final class GameStore: ObservableObject {
     @Published private(set) var reportSheet: ReportDigest?
     @Published private(set) var celebrationQueue: [Celebration] = []
     @Published var homeCliffhanger: Int = 0
-    func openGoals(tab: GoalsTab? = nil) { openApp(.season, request: tab.map { AppRequest.goalsTab($0) }) }
+    /// Opens Goals on a tab and row. When Goals is already the top screen only the request changes, so it never stacks twice.
+    func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
+        let request: AppRequest? = tab.map { (t: GoalsTab) -> AppRequest in AppRequest.goals(tab: t, focus: focus) }
+        if path(for: self.tab).last == .app(.season) { appRequest = request; return }
+        openApp(.season, request: request)
+    }
+
+    /// Opens the Battle Pass levels, which scroll to the reward waiting to be claimed.
+    func openSeasonPass() { push(.seasonPass) }
 
     /// Opens Goals on the tab that holds a waiting reward, so a claim lands on the right list.
     func openClaimableGoals() {
-        let ready: [PlayMissions.Entry] = missionsReady
-        func has(_ p: PlayMissions.Period) -> Bool { ready.contains { (m: PlayMissions.Entry) -> Bool in m.period == p } }
-        if has(.day) { openGoals(tab: .daily) }
-        else if has(.week) { openGoals(tab: .weekly) }
-        else if has(.season) { openGoals(tab: .season) }
-        else { openGoals(tab: openGoalClaims.isEmpty ? nil : .long) }
+        guard let t = GoalsFeed.claimTarget(missions: missionsReady, claims: openGoalClaims) else { openGoals(); return }
+        openGoals(tab: t.tab, focus: t.focus)
     }
     var playStreakShown: Int {
         guard let e = engine else { return 0 }
@@ -536,12 +544,17 @@ final class GameStore: ObservableObject {
 
     func dismissDailySheet() {
         dailySheet = nil
+        ratingWaiting = true
         requestRatingIfDue()
     }
 
-    /// Asks the system for a rating once the day summary is closed, never after a loss and at most once per app version.
-    private func requestRatingIfDue() {
-        guard let e = engine else { return }
+    /// True while the rating prompt is waiting for the day summary's popups and notices to clear.
+    private var ratingWaiting = false
+
+    /// Asks the system for a rating once the day summary is closed and nothing else is on screen, never after a loss and at most once per app version.
+    func requestRatingIfDue() {
+        guard ratingWaiting, !popupOpen, unlockQueue.isEmpty, rewardReveal == nil, let e = engine else { return }
+        ratingWaiting = false
         let key = "ratingAskedVersion"
         let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         guard RatingPrompt.isDue(week: e.state.week, day: e.state.day, gameOver: e.state.isGameOver, version: version,
@@ -552,6 +565,7 @@ final class GameStore: ObservableObject {
 
     func dismissCelebration() {
         if !celebrationQueue.isEmpty { celebrationQueue.removeFirst() }
+        requestRatingIfDue()
     }
 
     private func report(_ fresh: [Message]) {
@@ -701,9 +715,15 @@ final class GameStore: ObservableObject {
         SoundCues.play(.paymentOut)
         outcome(chosen: action.button, result: c.lines.joined(separator: "\n"))
     }
-    func dismissOutcome() { if !outcomes.isEmpty { outcomes.removeFirst() } }
+    func dismissOutcome() {
+        if !outcomes.isEmpty { outcomes.removeFirst() }
+        requestRatingIfDue()
+    }
 
-    func dismissNotice() { if !notices.isEmpty { notices.removeFirst() } }
+    func dismissNotice() {
+        if !notices.isEmpty { notices.removeFirst() }
+        requestRatingIfDue()
+    }
 
     func go(popup action: Suggestion.Action) {
         if case .openMessage(let id) = action, engine?.state.inbox.contains(where: { $0.id == id && $0.status == "open" }) == true {
@@ -855,10 +875,10 @@ final class GameStore: ObservableObject {
         appRequest = nil
         return id
     }
-    func takeGoalsTabRequest() -> GoalsTab? {
-        guard case .goalsTab(let t)? = appRequest else { return nil }
+    func takeGoalsRequest() -> (tab: GoalsTab, focus: String?)? {
+        guard case .goals(let t, let focus)? = appRequest else { return nil }
         appRequest = nil
-        return t
+        return (t, focus)
     }
     func takeNewsPlayersRequest() -> Bool {
         guard case .newsPlayers? = appRequest else { return false }

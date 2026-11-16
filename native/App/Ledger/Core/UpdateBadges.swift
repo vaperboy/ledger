@@ -80,6 +80,9 @@ enum UpdateFeed {
             return freshListings(e, marks: marks) + freshMessages(e, app, marks: marks).count
         case .bank, .airStay, .techPro, .atlas:
             return freshMessages(e, app, marks: marks).count
+        case .season:
+            // Missions and goal rewards waiting for a tap; the same count as the Home "Rewards ready" strip.
+            return e.missionsReady.count + e.claimableGoals(now: Date()).filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily }.count
         default:
             return 0
         }

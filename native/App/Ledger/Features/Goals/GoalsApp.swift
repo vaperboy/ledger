@@ -20,10 +20,47 @@ enum GoalsTab: String, CaseIterable, Hashable {
     case daily = "Daily", weekly = "Weekly", season = "Season", long = "Long-term"
 }
 
+private struct GoalsFocusKey: EnvironmentKey { static let defaultValue: String? = nil }
+
+extension EnvironmentValues {
+    /// The goal or mission row a tap on Home asked to show.
+    var goalsFocus: String? {
+        get { self[GoalsFocusKey.self] }
+        set { self[GoalsFocusKey.self] = newValue }
+    }
+}
+
+/// Gives a row its scroll id and a short pulsing outline while it is the focused row.
+private struct GoalFocusMark: ViewModifier {
+    var id: String
+    @Environment(\.goalsFocus) private var focus
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lit = false
+
+    func body(content: Content) -> some View {
+        content
+            .id(id)
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .strokeBorder(Theme.accent, lineWidth: 3).opacity(lit ? 1 : 0).allowsHitTesting(false)
+            )
+            .onAppear { pulse() }
+            .onChange(of: focus) { _, _ in pulse() }
+    }
+
+    private func pulse() {
+        guard focus == id else { lit = false; return }
+        if reduceMotion { lit = true; return }
+        lit = false
+        withAnimation(.easeInOut(duration: 0.45).repeatCount(5, autoreverses: true)) { lit = true }
+    }
+}
+
 struct GoalsContent: View {
     @EnvironmentObject var store: GameStore
     @ObservedObject private var season = SeasonModel.shared
     @State private var tab: GoalsTab = .daily
+    @State private var focus: String?
     var engine: GameEngine
 
     var body: some View {
@@ -37,20 +74,25 @@ struct GoalsContent: View {
                         badge: { (t: GoalsTab) -> Int in badge(t, claims) })
             // The pass strip and the tabs stay put; each tab is a page that slides with the finger.
             SegmentPager(items: GoalsTab.allCases, selection: $tab) { (t: GoalsTab) in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Theme.Space.l) {
-                        switch t {
-                        case .daily: GoalsDailyTab(engine: e)
-                        case .weekly: GoalsWeeklyTab()
-                        case .season: GoalsSeasonTab()
-                        case .long: GoalsLongTab(engine: e, claims: claims, claim: claim)
+                ScrollViewReader { (proxy: ScrollViewProxy) in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: Theme.Space.l) {
+                            switch t {
+                            case .daily: GoalsDailyTab(engine: e)
+                            case .weekly: GoalsWeeklyTab()
+                            case .season: GoalsSeasonTab()
+                            case .long: GoalsLongTab(engine: e, claims: claims, claim: claim)
+                            }
                         }
+                        .environment(\.goalsFocus, focus)
+                        .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.m).padding(.bottom, 40)
+                        .frame(maxWidth: 760, alignment: .leading).frame(maxWidth: .infinity)
                     }
-                    .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.m).padding(.bottom, 40)
-                    .frame(maxWidth: 760, alignment: .leading).frame(maxWidth: .infinity)
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                    .onChange(of: focus) { _, _ in scrollToFocus(proxy) }
+                    .onAppear { scrollToFocus(proxy) }
                 }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
             }
         }
         .ledgerBackground()
@@ -60,7 +102,23 @@ struct GoalsContent: View {
     }
 
     private func takeTab() {
-        if let t = store.takeGoalsTabRequest() { tab = t }
+        guard let r = store.takeGoalsRequest() else { return }
+        tab = r.tab
+        focus = r.focus
+        guard let f = r.focus else { return }
+        // The highlight lasts a few seconds, then the row returns to normal.
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_800_000_000)
+            if focus == f { focus = nil }
+        }
+    }
+
+    /// Scrolls the focused row to the middle once its tab page is on screen; unknown ids do nothing.
+    private func scrollToFocus(_ proxy: ScrollViewProxy) {
+        guard let f = focus else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            withAnimation(.smooth(duration: 0.4)) { proxy.scrollTo(f, anchor: .center) }
+        }
     }
 
     private func ready(_ p: PlayMissions.Period) -> Int { store.missionsReady.filter { (m: PlayMissions.Entry) -> Bool in m.period == p }.count }
@@ -219,6 +277,7 @@ struct GoalRowView: View {
             }
         }
         .accessibilityElement(children: .contain)
+        .modifier(GoalFocusMark(id: line.id))
     }
 
     @ViewBuilder private var mark: some View {
@@ -293,6 +352,7 @@ struct MissionRowView: View {
             .frame(minHeight: 44)
             .accessibilityElement(children: .contain)
         }
+        .modifier(GoalFocusMark(id: entry.id))
     }
 }
 
