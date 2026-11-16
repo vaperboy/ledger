@@ -222,5 +222,6 @@
 - Fixed: a raise you refuse in the first week now counts as refused, building projects stay within their budget when material prices move, and a sale between your own companies books the same cost on both sides.
 - Every "rewards ready" and goal tap now opens the exact mission, goal or Battle Pass level to claim (scrolled into view and highlighted), the Goals icon on the phone shows how many rewards wait, and the rating question waits until pop-ups and notices are cleared
 - Fixed: purchase and Pro paywall popups now show, Plus names its price next to the free trial, a purchase for another account is explained once, Sign in with Apple is offered after a first purchase, deleting an account revokes Apple sign-in (run supabase/migrations/0053_apple_tokens.sql, deploy apple-revoke, set APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY, APPLE_CLIENT_ID), boxes no longer flip the next card early, and Pro lists its real benefits
+- Player groups now work with real players online: create a group, set its rules, apply, let the leader accept or decline, and leave, with real members only (run supabase/migrations/0052_player_groups.sql, then 0057_player_groups_fix.sql); the sample groups stay offline only
 # Missing / coming next
 - Wider skilled-vs-idle gap; screen-tour fixes

@@ -7,6 +7,7 @@ import Simulation
 /// The one entry to player groups: search and browse, start your own, and see the ones you belong to.
 struct PlayerGroupsScreen: View {
     @EnvironmentObject var store: GameStore
+    @Environment(OnlineSession.self) private var online
     @ObservedObject private var hub: AssociationStore = AssociationStore.shared
     @State private var query: String = ""
     @State private var creating: Bool = false
@@ -17,6 +18,14 @@ struct PlayerGroupsScreen: View {
         }
         .appScreen(title: "Player groups", subtitle: "Join one or start your own")
         .navigationDestination(isPresented: $creating) { PlayerGroupEditor(existing: nil) }
+        .task(id: query) {
+            await hub.attachBackend(online.service)
+            // A typed search waits for a pause before asking the server.
+            if !query.isEmpty { try? await Task.sleep(nanoseconds: 400_000_000) }
+            guard !Task.isCancelled else { return }
+            await hub.refresh(query: query)
+        }
+        .refreshable { await hub.refresh(query: query) }
     }
 
     @ViewBuilder private func content(_ e: GameEngine) -> some View {
@@ -27,15 +36,48 @@ struct PlayerGroupsScreen: View {
         searchGroup
         Button { creating = true } label: { Text("Create a player group") }
             .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("groups-create")
+            .disabled(hub.service.status == .signedOut)
+        serverNotice
         if !mine.isEmpty {
             OnlineGroup(title: "My groups") { rows(mine, e) }
         }
         OnlineGroup(title: "Find a group", footer: "A company belongs to one group at a time. The group's leader sets who may join and what members commit to.") {
             if found.isEmpty {
-                Text("No group matches.").textStyle(.body, tint: Theme.inkSoft).frame(minHeight: 48, alignment: .leading)
+                Text(emptyWords).textStyle(.body, tint: Theme.inkSoft).frame(minHeight: 48, alignment: .leading).fixedSize(horizontal: false, vertical: true)
             } else {
                 rows(found, e)
             }
+        }
+    }
+
+    /// What the server said about loading: a spinner the first time, a retry when it failed, a sign-in note for a guest.
+    @ViewBuilder private var serverNotice: some View {
+        switch hub.service.status {
+        case .ready: EmptyView()
+        case .loading:
+            if hub.service.isLive && hub.service.groups().isEmpty {
+                HStack(spacing: Theme.Space.s) {
+                    ProgressView().tint(Theme.inkSoft)
+                    Text("Loading groups of real players").textStyle(.caption, tint: Theme.inkSoft)
+                }
+                .accessibilityIdentifier("groups-loading")
+            }
+        case .signedOut:
+            Text("Sign in to find, join and lead groups with real players.").textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+        case .failed(let why):
+            VStack(alignment: .leading, spacing: Theme.Space.s) {
+                InlineMessage(text: why)
+                Button { Task { await hub.refresh(query: query) } } label: { Text("Try again") }
+                    .buttonStyle(SecondaryButtonStyle(size: .compact)).accessibilityIdentifier("groups-retry")
+            }
+        }
+    }
+
+    private var emptyWords: String {
+        switch hub.service.status {
+        case .loading where hub.service.isLive: return "Looking for groups."
+        case .failed, .signedOut: return "Groups of players are not shown right now."
+        default: return query.isEmpty && hub.service.isLive ? "No player has started a group yet. Start the first one." : "No group matches."
         }
     }
 
@@ -65,6 +107,8 @@ struct PlayerGroupsScreen: View {
 
     private func subtitle(_ c: AssociationClub) -> String {
         let n: Int = hub.pooledMembers(of: c, includingYou: false)
+        // A founding group's real membership is read from the server when its page opens, so no count is claimed before then.
+        if hub.service.isLive, c.ownerID == nil, n == 0 { return "Founding group" }
         return [c.ownerName.map { "Led by \($0)" } ?? "Founding group", "\(n) \(n == 1 ? "member" : "members")"].joined(separator: " · ")
     }
 }
@@ -84,6 +128,7 @@ struct PlayerGroupEditor: View {
     @State private var standards: Set<AssociationStandard>
     @State private var commitment: String
     @State private var problem: String?
+    @State private var saving: Bool = false
 
     init(existing: AssociationClub?) {
         self.existing = existing
@@ -165,11 +210,13 @@ struct PlayerGroupEditor: View {
         if existing != nil {
             Text("Changes apply to companies that join after you save.").textStyle(.caption, tint: Theme.inkFaint)
         }
-        Button { save() } label: { Text(existing == nil ? "Create group" : "Save rules") }
+        Button { save() } label: { Text(saving ? "Saving" : existing == nil ? "Create group" : "Save rules") }
             .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("group-edit-save")
+            .disabled(saving)
     }
 
     private func save() {
+        guard !saving else { return }
         let hub: AssociationStore = AssociationStore.shared
         let id: String = existing?.id ?? "pg." + String(UUID().uuidString.prefix(8)).lowercased()
         let club: AssociationClub? = GroupRules.create(
@@ -180,8 +227,18 @@ struct PlayerGroupEditor: View {
             problem = "Give the group a name of \(GroupRules.minName) to \(GroupRules.maxName) letters."
             return
         }
-        hub.service.save(club)
-        hub.changed()
-        dismiss()
+        problem = nil
+        saving = true
+        let isNew: Bool = existing == nil
+        Task { @MainActor in
+            do {
+                if isNew { _ = try await hub.service.createGroup(club) } else { _ = try await hub.service.updateGroup(club) }
+                await hub.refresh()
+                dismiss()
+            } catch {
+                problem = AssociationWireText.text(error)
+                saving = false
+            }
+        }
     }
 }
