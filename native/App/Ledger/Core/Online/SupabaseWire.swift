@@ -219,6 +219,7 @@ enum SupabaseWire {
         default:
             if key.hasPrefix("listing_") { return .rejected("That offer is not available.") }
             if key.hasPrefix("auction_") { return .rejected(AuctionWireText.message(key)) }
+            if let text = AssociationWireText.message(key, amount) { return .rejected(text) }
         }
         if code == "23514", (message + hint).contains("display_name") { return .nameRejected("Use 2 to 20 letters, numbers and . - _ ' only.") }
         if code == "23505", (message + hint).contains("friendships") { return .requestPending }
