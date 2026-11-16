@@ -1,5 +1,4 @@
 import SwiftUI
-import StoreKit
 import GameCore
 import Countries
 import Finance
@@ -547,9 +546,8 @@ final class GameStore: ObservableObject {
         let version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
         guard RatingPrompt.isDue(week: e.state.week, day: e.state.day, gameOver: e.state.isGameOver, version: version,
                                  lastAskedVersion: UserDefaults.standard.string(forKey: key)) else { return }
-        guard let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else { return }
+        guard RatingRequest.ask() else { return }
         UserDefaults.standard.set(version, forKey: key)
-        SKStoreReviewController.requestReview(in: scene)
     }
 
     func dismissCelebration() {
