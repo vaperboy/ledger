@@ -56,9 +56,45 @@ public enum Suppliers {
     public static func fakesOff(_ s: GameState) -> Bool { (s.rest["fake"] ?? .null)["off"].bool }
     public static func realSuppliers(_ s: GameState) -> Int { max(0, (s.rest["fake"] ?? .null)["real"].int) }
 
-    // Every line keeps at least two suppliers: real players take the other places first.
-    public static let minimumSuppliers = 2
-    public static func fakeSlots(needed: Int, real: Int, off: Bool) -> Int { max(minimumSuppliers, needed - max(0, real)) }
+    // Every line keeps at least four sellers: real players take the places first and fill-in players cover the rest.
+    public static let minimumSuppliers = 4
+    // The pool always holds enough fill-ins for the largest seller target, so a line can show six.
+    public static let maximumSuppliers = 6
+    public static func fakeSlots(needed: Int, real: Int, off: Bool) -> Int { max(minimumSuppliers, max(needed, maximumSuppliers) - max(0, real)) }
+
+    // How many sellers a line shows on a day: four to six, steady through the day and different between lines and days.
+    public static func sellerTarget(line: String, day: Int) -> Int {
+        var r = HashedRandom("sellers:\(line):\(day)")
+        return minimumSuppliers + min(2, Int(r.next() * 3))
+    }
+
+    // Which fill-in sellers show: they bring the line up to its target together with the real players, and step aside as real players list.
+    // A fill-in you already buy from stays so it is never hidden. `fillIns` is in line order, the default seller first.
+    public static func shownFillIns(_ fillIns: [(id: String, isCurrent: Bool)], target: Int, real: Int) -> [String] {
+        let room = max(0, target - max(0, real))
+        return fillIns.enumerated().filter { $0.offset < room || $0.element.isCurrent }.map { $0.element.id }
+    }
+
+    // Your own company can charge several ways but is one seller: the way in use, else the cheapest open way, with the other open ways as modes.
+    // Items without a company stay as they are, after the companies.
+    public static func onePerCompany<T>(_ items: [T], company: (T) -> Int?, isCurrent: (T) -> Bool, isOpen: (T) -> Bool, cost: (T) -> Double) -> [(pick: T, modes: [T])] {
+        var order: [Int] = []
+        var byCompany: [Int: [T]] = [:]
+        var loose: [T] = []
+        for c in items {
+            guard let id = company(c) else { loose.append(c); continue }
+            if byCompany[id] == nil { order.append(id) }
+            byCompany[id, default: []].append(c)
+        }
+        var out: [(pick: T, modes: [T])] = []
+        for id in order {
+            guard let all = byCompany[id] else { continue }
+            let open = all.filter(isOpen)
+            guard let pick = all.first(where: isCurrent) ?? open.min(by: { cost($0) < cost($1) }) ?? all.first else { continue }
+            out.append((pick: pick, modes: open.count > 1 ? open : []))
+        }
+        return out + loose.map { (pick: $0, modes: []) }
+    }
 
     // The line a scope buys on: goods is the stock line, fix the building or machine upkeep line.
     public static func scopeLine(_ co: Company, _ bd: Trade, scope: String) -> String? {

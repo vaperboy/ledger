@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       which:
-        description: 'Manual job: popup (screenshots), screens (a screenshot of every main screen), launch (simulator launch check) tours (feature tours, log-only report) or appstore (sign and upload to App Store Connect)'
+        description: 'Manual job: popup (screenshots), screens (a screenshot of every main screen), launch (simulator launch check) tours (feature tours, log-only report)'
         default: 'popup'
       only:
         description: 'tours only: one test method to run, e.g. testT12_ManageAndSuppliers (empty runs every tour)'
@@ -447,69 +447,3 @@ jobs:
           git add apps.json
           git commit -m "AltStore source: build v${{ steps.ver.outputs.n }}" || echo "nothing to commit"
           for i in 1 2 3; do git pull --rebase origin "$SOURCE_BRANCH" && git push origin "HEAD:$SOURCE_BRANCH" && break; sleep 5; done
-
-  # Signs a Release build with the App Store Connect API key and uploads it to App Store Connect (TestFlight).
-  appstore:
-    if: github.event_name == 'workflow_dispatch' && inputs.which == 'appstore'
-    runs-on: macos-15
-    env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check the App Store Connect key is set
-        run: |
-          for v in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8; do
-            if [ -z "${!v}" ]; then echo "error: repository secret $v is missing"; exit 1; fi
-          done
-      - name: Use the newest installed Xcode
-        run: |
-          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1); [ -n "$X" ] || X=$(ls -d /Applications/Xcode_16*.app | sort -V | tail -n 1)
-          sudo xcode-select -s "$X/Contents/Developer"
-      - name: Generate the Xcode project
-        working-directory: native/App
-        run: |
-          brew install xcodegen
-          # Store builds use the production push service.
-          sed -i '' 's/aps-environment: development/aps-environment: production/' project.yml
-          xcodegen generate
-      - name: Write the API key
-        run: |
-          mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
-      - name: Archive
-        working-directory: native/App
-        run: |
-          set -o pipefail
-          xcodebuild archive -project Ledger.xcodeproj -scheme Ledger -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Ledger.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            MARKETING_VERSION=1.0.0 CURRENT_PROJECT_VERSION=${{ github.run_number }} \
-            SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) APP_STORE' | tail -n 40
-      - name: Upload to App Store Connect
-        run: |
-          set -o pipefail
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<'PLIST'
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
-            <key>teamID</key><string>435TYS8H35</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>uploadSymbols</key><true/>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict></plist>
-          PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Ledger.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" | tail -n 40
-      - name: Remove the API key
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/keys"
-

@@ -36,6 +36,12 @@ public struct SupplyOfferRow: Identifiable, Equatable, Sendable {
     public var free: Int?
     public var fit: SupplyFit = .fine
     public var isOwn: Bool = false
+    // The own company behind an own-company row, and the banner and logo its owner picked.
+    public var companyID: Int? = nil
+    public var backdropID: String = ""
+
+    // The place of a fill-in seller in its line's order (0 is the line's default); nil for your own companies and contracts.
+    public var fillSlot: Int? = nil
 }
 
 public struct SupplyRow: Identifiable, Equatable, Sendable {
@@ -92,6 +98,12 @@ public extension GameEngine {
             let rs = rows.filter { $0.group == g }
             return rs.isEmpty ? nil : SupplyGroup(name: g, rows: rs)
         }
+    }
+
+    // The seller a line falls back to when none is chosen: a fill-in player company, named like any other seller. A nil line means the stock line.
+    func defaultSellerName(companyID: Int, line: String?) -> String? {
+        guard let co = state.company(companyID), let bd = data.catalog[co.type], let id = line ?? SupplyMap.stockLine(bd.id)?.line else { return nil }
+        return Suppliers.lineSuppliers(state, company: co, line: id, data: data).first?.name
     }
 
     func supplyAsk(companyID: Int, itemID: String) -> SupplyAsk? {
@@ -164,6 +176,7 @@ public extension GameEngine {
         row.owner = v.owner
         row.ownerCode = v.ownerCode
         row.logoID = v.logoID
+        row.fillSlot = v.slot
         row.tradeID = v.tradeID
         row.city = v.city
         row.size = SupplyPlayers.sizeWord(v)
@@ -188,6 +201,9 @@ public extension GameEngine {
             row.isOwn = o.kind == .ownCompany
             row.priceLevel = supplyPriceLevel(o.priceFactor ?? 1)
             if case .ownCompany(let sid, _) = o.change, let sp = state.company(sid) {
+                row.companyID = sid
+                row.logoID = companyLogoID(companyID: sid)
+                row.backdropID = companyBackdrop(companyID: sid)
                 row.tradeID = sp.type
                 row.city = data.countries.resolve(sp.countryCode, orHome: state.homeCountryCode).city(sp.cityID)?.name ?? ""
                 row.staff = sp.staff.count
