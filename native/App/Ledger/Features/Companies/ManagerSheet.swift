@@ -258,7 +258,7 @@ struct ManagerSheet: View {
             Text("Hire a \(title.lowercased())").popupText(.figure)
             RoleScopeBadge(role: co.name, scope: "store")
         }
-        Text("Runs \(co.name) day to day: hires, prices, stock, and keeps the team up. You give the direction and the budget and step back from the work. They are not cheap, and a manager nobody checks on slowly slips.")
+        Text("Runs \(co.name) day to day: hires, prices and stock. You set direction and budget. Check in on them or they slip.")
             .popupText(.caption)
         Button(candidates.isEmpty ? "Executive search \u{00B7} \(cur.tidyShort(fee))" : "Search again \u{00B7} \(cur.tidyShort(fee))") {
             pending = PendingAction(title: "Pay for an executive search?",

@@ -287,7 +287,7 @@ public enum StaffPromises {
             if p.status == .pending, s.week >= p.dueWeek {
                 p.status = .due; changed = true
                 s.addMessage(kind: "info", from: n.name, title: "\(ManagerModelNames.first(n.name)) is waiting for what you promised",
-                             body: "You promised: \(p.text) It is due now. \(isGroup(s, companyID: p.companyID, personID: personID) ? p.kind.fulfilledByForGroup : p.kind.fulfilledBy) Keep it, or ask to move the date in the Promises list.", companyID: p.companyID, tone: "n", status: "done",
+                             body: "You promised: \(p.text) It is due now. \(isGroup(s, companyID: p.companyID, personID: personID) ? p.kind.fulfilledByForGroup : p.kind.fulfilledBy) Keep it, or move the date in Promises.", companyID: p.companyID, tone: "n", status: "done",
                              data: .object(["promise": .number(Double(p.id)), "pid": .number(Double(personID))]))
                 list[i].0 = p
             } else if p.status == .due, s.week >= p.dueWeek + graceWeeks {

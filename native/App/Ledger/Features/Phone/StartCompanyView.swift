@@ -321,7 +321,7 @@ enum SalesChannelWords {
         case .consumers:
             return "Customers buy straight from you and sales happen by themselves every week.\nMore customers, but lower prices and thinner margins."
         case .business:
-            return "Companies and other players order in bulk and pay better prices, and this is how you supply them.\nOrders are rarer. Each contract arrives in your Inbox to accept or decline, then runs by itself. Late deliveries cost you your name."
+            return "Companies and players order in bulk at better prices.\nOrders are rarer. Each contract comes to your Inbox; late deliveries cost your name."
         }
     }
 }

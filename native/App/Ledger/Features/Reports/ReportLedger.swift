@@ -65,8 +65,8 @@ struct ReportMovements: View {
                     }
                 }
             }
-            Text(incomplete ? "Each company keeps only its latest \(GameEngine.movementsKept) movements, so this period may be incomplete. Sales and daily costs are booked in the profit and loss, not here."
-                 : "Payroll, bills, tax, owner money and one-off payments. Sales and daily costs are booked in the profit and loss, not here.")
+            Text(incomplete ? "Only each company's latest \(GameEngine.movementsKept) movements are kept, so this period may be incomplete. Sales and daily costs are in the profit and loss."
+                 : "Payroll, bills, tax, owner money and one-off payments. Sales and daily costs are in the profit and loss.")
                 .font(.caption2).foregroundStyle(Theme.ivoryFaint).fixedSize(horizontal: false, vertical: true)
         }
     }

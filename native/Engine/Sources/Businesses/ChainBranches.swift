@@ -223,7 +223,7 @@ public enum ChainBranches {
         Payments.companyReceives(&s, companyID: q.receiverID, amount: q.price, category: nil, label: "Sale of \(q.storeName) as a going concern")
         if q.assets > q.price { Payments.book(&s, companyID: q.receiverID, category: "loss", amount: q.assets - q.price) }
         handOver(&s, storeID: storeID, to: q.receiverID, end: .object(["k": "sold", "w": .number(Double(s.week)), "price": .number(q.price), "to": .number(Double(q.receiverID))]))
-        s.note("\(q.storeName) was sold as a going concern for \(World(state: s, data: data).currency(co).display(q.price)). The buyer takes the site and the staff; the money went to \(q.receiverName).", tone: "good", companyID: q.receiverID)
+        s.note("\(q.storeName) was sold for \(World(state: s, data: data).currency(co).display(q.price)), with its site and staff. The money went to \(q.receiverName).", tone: "good", companyID: q.receiverID)
         return .success(q)
     }
 

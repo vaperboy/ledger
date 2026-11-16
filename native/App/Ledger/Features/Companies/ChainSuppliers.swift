@@ -49,8 +49,8 @@ struct ChainSupplyOverview: View {
         if !all.isEmpty {
             MoreBlock(title: "Suppliers", card: false, trailing: { Text("\(links.count) from your own").textStyle(.caption, tint: Theme.inkFaint) }) {
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
-                    Text("The usual provider of each input across the stores, and the stores that differ. Set a chain rule to make one provider the choice for every store the chain governs; without a rule each store chooses its own. A board agreement can set goods for every company.")
-                        .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    InfoLine("Usual provider per input, and the stores that differ.", title: "Chain suppliers",
+                             full: "Set a chain rule to make one provider the choice for every store the chain governs. Without a rule each store chooses its own. A board agreement can set goods for every company.", tint: Theme.inkSoft)
                     ForEach(rules) { rule in ruleBlock(rule) }
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(active.enumerated()), id: \.element.id) { n, r in

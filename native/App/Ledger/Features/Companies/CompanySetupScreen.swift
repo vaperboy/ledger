@@ -56,7 +56,7 @@ struct CompanySetupScreen: View {
             PageGroup("Appoint a manager") {
                 LedgerRow(leading: .glyph(has ? Glyph.check : Glyph.person), leadingTint: has ? P.gain : P.accent,
                           title: has ? "A manager is appointed" : "Appoint a manager",
-                          subtitle: "The manager hires staff up to the head office plan, orders stock and equipment for the demand they see, and keeps to the budget you set (tight, normal or free). Without one, you do all of it by hand.",
+                          subtitle: "The manager hires, orders stock and keeps to your budget (tight, normal or free). Without one, you do it all by hand.",
                           valueNote: has ? "Open orders" : "Choose", valueNoteTint: P.accent) { appointing = true }
             }
             .centerSheet(isPresented: $appointing, category: .detail, tone: .info) {

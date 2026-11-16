@@ -84,8 +84,8 @@ struct StartupBrowseSection: View {
         return VStack(alignment: .leading, spacing: Theme.Space.l) {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 Text("Startups of other players").textStyle(.title).accessibilityAddTraits(.isHeader)
-                Text("Put money into a stage for a share. It waits in escrow and goes to the startup when it reaches the milestone; if it fails first, the escrow comes back. Most startups fail.")
-                    .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                InfoLine("Money waits in escrow until the milestone. Most startups fail.", title: "How investing works",
+                         full: "Put money into a stage for a share. It waits in escrow and goes to the startup when the stage reaches its milestone. If the stage fails first, the escrow comes back.")
             }
             filters(trades)
             if shown.isEmpty {
@@ -238,8 +238,8 @@ struct StartupPageView: View {
                     }
                 }
             }
-            Text("If a stage does not reach its milestone in \(CrowdStartupRules.stageDeadlineWeeks) weeks, or the startup fails first, the money in escrow goes back to the investors.")
-                .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+            InfoLine("Escrow goes back if a stage misses its deadline.", title: "Escrow",
+                     full: "If a stage does not reach its milestone in \(CrowdStartupRules.stageDeadlineWeeks) weeks, or the startup fails first, the money in escrow goes back to the investors.")
         }
     }
 

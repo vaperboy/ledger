@@ -55,8 +55,8 @@ struct AdminAccessView: View {
 
     /// Codes are typed in one place only: the Store's "Redeem gift code".
     private var entry: some View {
-        Text("An administrator code is given out by the owner of the game and works once. Type it in the Store under Redeem gift code, at the top of the Store page.")
-            .textStyle(.body, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
+        InfoLine("Enter your one-time administrator code in the Store.", title: "Administrator code",
+                 full: "The owner of the game gives out an administrator code. It works once. Type it in the Store under Redeem gift code, at the top of the Store page.", tint: P.inkSoft)
             .accessibilityIdentifier("admin-code-where")
     }
 }

@@ -65,8 +65,8 @@ struct CompanyFinanceBook: View {
                         if n < products.count - 1 { Hairline() }
                     }
                 }
-                Text("Each product needs the regulator's approval, and each salesperson must be verified for it before they sell it. Big storms can hit many policies at once; premiums minus claims is your profit. Your other companies can buy insurance here.")
-                    .textStyle(.caption, tint: Theme.inkFaint)
+                InfoLine("Each product needs approval, and each seller must be verified.", title: "How insurance works",
+                     full: "Each product needs the regulator's approval, and each salesperson must be verified before selling it. Big storms can hit many policies at once. Premiums minus claims is your profit. Your other companies can buy insurance here.")
             }
             if sellers.isEmpty {
                 CardSection("Salespeople") {
@@ -111,8 +111,8 @@ struct CompanyFinanceBook: View {
             ])
             CardSection("How the bank earns") {
                 Meter(label: "Capital", value: 100 * min(1, b.requiredRatio > 0 ? b.capitalRatio / (b.requiredRatio * 2) : 0))
-                Text("The bank earns the gap between what borrowers pay and what savers are paid. Bad loans reduce capital, and rumours can start a run on deposits: a solvent bank short of cash borrows from the central bank and repays as deposits come back. Choose the loan book and funding under Operations. Your other companies borrow cheaper here.")
-                    .textStyle(.caption, tint: Theme.inkFaint)
+                InfoLine("The bank earns the gap between loan rates and saver rates.", title: "How the bank earns",
+                         full: "Bad loans reduce capital. Rumours can start a run on deposits: a solvent bank short of cash borrows from the central bank and repays as deposits return. Choose the loan book and funding under Operations. Your other companies borrow cheaper here.")
             }
         }
     }
@@ -126,8 +126,8 @@ struct CompanyFinanceBook: View {
                 .init(label: "High-water mark", value: String(format: "%.3f", b.highWaterMark), sub: b.unitValue > b.highWaterMark * 1.04 ? "fee due at year end" : "fee above +4%"),
                 .init(label: "Performance fee", value: Currency.percent(b.performanceFee, decimals: 0), sub: "of gains above the mark"),
             ])
-            Text("You earn a fee on the assets every week and a performance fee at year end when the fund has beaten its high-water mark by 4%. Money flows in when returns are good and out when they are poor; the strategy and fee class under Operations decide how much risk you take and how many investors you attract.")
-                .textStyle(.caption, tint: Theme.inkFaint)
+            InfoLine("A weekly fee, plus a year-end fee when the fund beats its high-water mark.", title: "Fund income",
+                     full: "You earn a fee on the assets every week and a performance fee at year end when the fund has beaten its high-water mark by 4%. Money flows in when returns are good and out when they are poor. The strategy and fee class under Operations decide your risk and how many investors you attract.")
         }
     }
 

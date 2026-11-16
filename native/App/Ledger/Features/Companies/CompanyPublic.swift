@@ -31,10 +31,10 @@ struct PublicCompanyCard: View {
             SharpTable {
                 SettingsTableRow(title: "Dividend", value: Shareholders.policyNames[chosen] ?? chosen, opens: .sheet) { policyOpen = true }
             }
-            Text("The board decides on the dividend once a quarter, right after the results, and pays it to every shareholder by the share they own. You cannot take money out at other times.")
-                .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
-            Text("While the shares are public, closing the company, selling its equipment or property, and taking a very large loan need a vote of all shareholders, so they are not possible.")
-                .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+            InfoLine("Dividends are decided once a quarter, after the results.", title: "Dividends",
+                     full: "The board decides on the dividend once a quarter, right after the results, and pays every shareholder by the share they own. You cannot take money out at other times.")
+            InfoLine("While public, big moves need a vote of all shareholders.", title: "Public company limits",
+                     full: "While the shares are public, closing the company, selling its equipment or property, and taking a very large loan need a vote of all shareholders, so they are not possible.")
         }
         .centerSheet(isPresented: $policyOpen) { DividendPolicySheet(companyID: company.id).environmentObject(store) }
     }

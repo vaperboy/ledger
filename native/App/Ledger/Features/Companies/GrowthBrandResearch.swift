@@ -133,7 +133,7 @@ struct GroupBrandLine: View {
     var body: some View {
         let b: BrandValue = engine.groupBrandValue()
         let parts: String = "Reputation: \(BrandWords.level(value: b.reputation, of: 40))\nYears trading: \(BrandWords.level(value: b.yearsTrading, of: 15))\nReach: \(BrandWords.level(value: b.reach, of: 25))\nAwards: \(BrandWords.level(value: b.awards, of: 20))"
-        let help: String = "How well people know and trust the group's name. It lifts sale offers and franchise fees. It grows with a good reputation, more years trading, wider reach and awards.\n" + parts
+        let help: String = "How well people know and trust the group's name. It lifts sale offers and franchise fees, and grows with reputation, years trading, reach and awards.\n" + parts
         return HStack(spacing: 6) {
             Text("Brand").textStyle(.caption)
             Text(BrandWords.label(score: b.score)).textStyle(.caption, tint: Theme.accent, weight: .semibold)
