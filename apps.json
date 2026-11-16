@@ -18,6 +18,15 @@
       "screenshotURLs": [],
       "versions": [
         {
+          "version": "1.0.162",
+          "buildVersion": "162",
+          "date": "2026-11-16T12:40:10Z",
+          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v162/Ledger-unsigned.ipa",
+          "size": 185871979,
+          "minOSVersion": "17.0",
+          "localizedDescription": "# What's new\n- Asks once, after your third finished day, whether you would like to rate the game\n- All outfits redrawn so they fit every body the same\n- Bodies redrawn: separate male and female chest under every outfit\n- App icons are flat and modern: one calm colour with a thin white line symbol\n- Finished missions of any kind now also fill the season pass, on top of the pass's own missions\n- Missions no longer say Easy or Hard, and the \"Other ways to earn XP\" list is gone\n- Hair has a natural colour: a character without a chosen colour gets black, brown, blonde or red hair to suit the face instead of grey, and other players and rivals no longer get grey, white or teal hair by default\n- Trophies named after a million (net worth, dividends, tax, portfolio) now need that many of your own money, so \"First million\" no longer says \"passed \u00a370,000\"\n- Clearer text: the trade step says how much the bank lends towards the start-up cost, Home shows one \"No change yet\" line on a new game, the morning briefing no longer repeats its first line, Group value says \"No change\" without \"+\u00a30\", team places say when you fill one yourself, roles you already have read \"filled\" instead of a tick, and cas"
+        },
+        {
           "version": "1.0.161",
           "buildVersion": "161",
           "date": "2026-11-16T12:15:22Z",
@@ -187,22 +196,13 @@
           "size": 136710794,
           "minOSVersion": "17.0",
           "localizedDescription": "# What's new\n- Box opening rebuilt: a slower build-up (the box sits still, shakes harder, then bursts), gas and light in the colour of what you won (grey, blue, purple or gold) that only shows its colour at the end, no ring or disc round the box or the prize, and a popup that keeps one size and never scrolls, with Sell, Auction, Open another and Done always in view\n- Event boxes now come in three kinds like the other boxes: Basic, Premium and Elite under the event's name, each with its own odds and loot (Elite drops every event item); a new event every two weeks, and event boxes you already hold became Premium event boxes\n- Equipment now shows real photos in their setting (114 new pictures), with the right picture per trade for car wash, pressure washer, grain dryer, hotel lift, drain camera, pipe tools, dental scanner and pallet racking; season 1 has its crown box picture\n- Tidier avatars: on your card the character now stands behind a clear ledge line with a soft fade, every small round avatar shows the face centred with the collar visible, the level badge on Home sits on the edge of the picture, and stray hair fragments are no longer drawn\n- New characters: pick a skin colour an"
-        },
-        {
-          "version": "1.0.142",
-          "buildVersion": "142",
-          "date": "2026-11-14T16:38:57Z",
-          "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v142/Ledger-unsigned.ipa",
-          "size": 132071544,
-          "minOSVersion": "17.0",
-          "localizedDescription": "# What's new\n- Box opening rebuilt: a slower build-up (the box sits still, shakes harder, then bursts), gas and light in the colour of what you won (grey, blue, purple or gold) that only shows its colour at the end, no ring or disc round the box or the prize, and a popup that keeps one size and never scrolls, with Sell, Auction, Open another and Done always in view\n- Equipment now shows real photos in their setting (114 new pictures), with the right picture per trade for car wash, pressure washer, grain dryer, hotel lift, drain camera, pipe tools, dental scanner and pallet racking; season 1 has its crown box picture\n- Simpler price popup: just the price, one result line and Done (suppliers and product stats live on their own screens); no more computer rival companies in Ventures or new-company text, and one place to open another outlet\n- Your company's backdrop now shows behind all of its menus (sections, hiring, suppliers, insurance, boards) and a group company's pages, as a still picture under a dark fade so text stays easy to read\n- Store offers show how many you can still buy (\"Available 1/1\" on the weekly featured bundle, \"Remaining 2/3\" on bundles and money packs, with the ti"
         }
       ],
       "iconURL": "https://raw.githubusercontent.com/vaperboy/ledger/native-swiftui/native/App/Ledger/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
-      "version": "1.0.161",
-      "versionDate": "2026-11-16T12:15:22Z",
-      "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v161/Ledger-unsigned.ipa",
-      "size": 185869375
+      "version": "1.0.162",
+      "versionDate": "2026-11-16T12:40:10Z",
+      "downloadURL": "https://github.com/vaperboy/ledger/releases/download/v162/Ledger-unsigned.ipa",
+      "size": 185871979
     }
   ]
 }
