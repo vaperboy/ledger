@@ -126,6 +126,20 @@ struct ExchangeLivePage: View {
             Haptics.tap()
             ticket = l
         } label: {
+            cardLabel(l, cur)
+        }
+        .buttonStyle(PressableStyle())
+        .accessibilityIdentifier("exchange-live-\(l.id)")
+    }
+
+    /// Split from `card` so the compiler type-checks each part quickly.
+    private func cardLabel(_ l: LiveListing, _ cur: Currency) -> some View {
+        let bid: String = l.bestBid.map { (v: Double) -> String in ExchangeLive.price(v, cur) } ?? "none"
+        let ask: String = l.bestAsk.map { (v: Double) -> String in ExchangeLive.price(v, cur) } ?? "none"
+        let cap: String = "Market cap " + cur.tidyShort(l.marketCap * cur.rate)
+        let day: String = "Day " + ExchangeLive.price(l.dayLow, cur) + " to " + ExchangeLive.price(l.dayHigh, cur)
+        let quotes: String = "Bid " + bid + " \u{00B7} Ask " + ask
+        return VStack(alignment: .leading, spacing: 0) {
             ExchangeCard {
                 HStack(alignment: .top, spacing: Theme.Space.m) {
                     VStack(alignment: .leading, spacing: Theme.Space.xxs) {
@@ -139,26 +153,23 @@ struct ExchangeLivePage: View {
                     }
                 }
                 HStack {
-                    Text("Market cap " + cur.tidyShort(l.marketCap * cur.rate)).textStyle(.caption, numeric: true).lineLimit(1)
+                    Text(cap).textStyle(.caption, numeric: true).lineLimit(1)
                     Spacer(minLength: Theme.Space.s)
                     Text("Volume \(l.volume.formatted())").textStyle(.caption, numeric: true).lineLimit(1)
                 }
                 HStack {
-                    Text("Day " + ExchangeLive.price(l.dayLow, cur) + " to " + ExchangeLive.price(l.dayHigh, cur)).textStyle(.caption, numeric: true).lineLimit(1)
+                    Text(day).textStyle(.caption, numeric: true).lineLimit(1)
                     Spacer(minLength: Theme.Space.s)
                     if l.myShares > 0 { Text("You hold \(l.myShares.formatted())").textStyle(.caption, tint: P.accent, numeric: true, weight: .semibold) }
                 }
                 HStack {
-                    Text("Bid " + (l.bestBid.map { (v: Double) -> String in ExchangeLive.price(v, cur) } ?? "none")
-                         + " \u{00B7} Ask " + (l.bestAsk.map { (v: Double) -> String in ExchangeLive.price(v, cur) } ?? "none")).textStyle(.caption, numeric: true).lineLimit(1)
+                    Text(quotes).textStyle(.caption, numeric: true).lineLimit(1)
                 }
                 Text(ExchangeLive.status(l)).textStyle(.caption, tint: l.isOpen ? P.gain : P.caution)
             }
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("exchange-live-\(l.id)")
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     private func orders(_ e: GameEngine) -> some View {
@@ -256,13 +267,28 @@ struct ExchangeTicketSheet: View {
 
     var body: some View {
         let cur: Currency? = store.engine.map { (e: GameEngine) -> Currency in ExchangeLive.currency(listing.currency, e) }
-        let rate: Double = cur?.rate ?? 1
         ScrollView {
+            form(cur)
+                .padding(Theme.Space.page)
+        }
+        .task { book = try? await model.service.book(listing.id) }
+    }
+
+    private var sendBlocked: Bool {
+        if busy || shares <= 0 { return true }
+        if market { return !listing.isOpen }
+        return (limit ?? 0) <= 0
+    }
+
+    /// The order form, split from `body` so the compiler type-checks it quickly.
+    @ViewBuilder private func form(_ cur: Currency?) -> some View {
+        let rate: Double = cur?.rate ?? 1
+        let title: String = busy ? "Sending" : (buy ? "Buy" : "Sell")
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 Text(listing.name.tidyText).textStyle(.title)
                 Text(ExchangeLive.status(listing)).textStyle(.caption, tint: listing.isOpen ? P.gain : P.caution)
                 if let cur {
-                    Text("Last price " + ExchangeLive.price(listing.price, cur) + ". Today's limits " + ExchangeLive.price(listing.limitLow, cur) + " to " + ExchangeLive.price(listing.limitHigh, cur) + ".")
+                    Text(lastLine(cur))
                         .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
                     if let b = book { depth(b, cur) }
                 }
@@ -271,17 +297,21 @@ struct ExchangeTicketSheet: View {
                 field("Shares", text: $sharesText, keyboard: .numberPad)
                 if !market { field("Limit price in " + listing.currency, text: $priceText, keyboard: .decimalPad) }
                 Text(note).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-                Button(busy ? "Sending" : (buy ? "Buy" : "Sell")) { send(rate) }
+                Button(title) { send(rate) }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                    .disabled(busy || shares <= 0 || (!market && (limit ?? 0) <= 0) || (market && !listing.isOpen))
+                    .disabled(sendBlocked)
                     .accessibilityIdentifier("exchange-send")
                 if listing.mine {
                     Button("Take the company off the exchange") { delist() }.buttonStyle(SecondaryButtonStyle(size: .compact))
                 }
             }
-            .padding(Theme.Space.page)
-        }
-        .task { book = try? await model.service.book(listing.id) }
+    }
+
+    private func lastLine(_ cur: Currency) -> String {
+        let last: String = ExchangeLive.price(listing.price, cur)
+        let low: String = ExchangeLive.price(listing.limitLow, cur)
+        let high: String = ExchangeLive.price(listing.limitHigh, cur)
+        return "Last price \(last). Today's limits \(low) to \(high)."
     }
 
     private var note: String {
