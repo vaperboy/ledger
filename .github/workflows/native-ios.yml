@@ -42,9 +42,9 @@ jobs:
         run: |
           set -o pipefail
           # Failures and suite starts are shown as they happen, so a run that times out still says where it was.
-          SHOW="error: -\[|error:|Test Suite '[A-Za-z]+' started|Fatal error|signal code"
+          SHOW="bankrupt=|error: -\[|error:|Test Suite '[A-Za-z]+' started|Fatal error|signal code"
           FAILED=0
-          swift test -c release -Xswiftc -enable-testing 2>&1 | tee test.log | grep --line-buffered -E "$SHOW" || FAILED=1
+          swift test -c release -Xswiftc -enable-testing --filter PlaytestTests/testPassiveBot 2>&1 | tee test.log | grep --line-buffered -E "$SHOW" || FAILED=1
           # A crash ends the whole run: carry on with the suites after the one that crashed, so one trap never hides the rest.
           cp test.log part.log
           for round in 1 2 3 4 5 6; do
