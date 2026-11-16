@@ -213,7 +213,7 @@ final class AuctionRulesTests: XCTestCase {
         let short = AuctionRules.preview(a, amount: 400, bidder: me, cash: 300, held: 0, now: t0 + 100)
         XCTAssertFalse(short.allowed)
         XCTAssertEqual(short.shortBy, 100)
-        XCTAssertEqual(short.problem, "You do not have enough cash for that bid.")
+        XCTAssertEqual(short.problem, "Not enough money.")
         XCTAssertFalse(AuctionRules.preview(a, amount: 102, bidder: me, cash: 300, held: 0, now: t0 + 100).allowed, "below the minimum")
         let tied = AuctionRules.preview(a, amount: 150, bidder: me, cash: 300, held: 200, now: t0 + 100)
         XCTAssertFalse(tied.allowed, "cash set aside for other leading bids is not free")

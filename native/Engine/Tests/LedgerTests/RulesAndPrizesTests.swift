@@ -47,6 +47,23 @@ final class RulesAndPrizesTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
+    func testAuctionHoldTakesOnlyTheDifferenceAndFreesOnRelease() throws {
+        var e = try game()
+        let rate = e.homeCurrency.rate
+        let before = e.state.cash
+        let total = e.auctionBalance
+        e.syncAuctionHold(300)
+        XCTAssertEqual(e.auctionHeld, 300)
+        XCTAssertEqual(e.state.cash, before - 300 * rate, accuracy: 1)
+        XCTAssertEqual(e.auctionBalance, total, "free plus held is the balance the bid rules see")
+        e.syncAuctionHold(500)
+        XCTAssertEqual(e.state.cash, before - 500 * rate, accuracy: 1)
+        e.syncAuctionHold(0)
+        XCTAssertEqual(e.auctionHeld, 0)
+        XCTAssertEqual(e.state.cash, before, accuracy: 1)
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
+    }
+
     func testStartupGateNeedsAgeAndLevel() {
         XCTAssertFalse(CrowdStartupRules.foundGate(accountWeeks: 0, level: 5).allowed)
         XCTAssertFalse(CrowdStartupRules.foundGate(accountWeeks: 50, level: 1).allowed)
