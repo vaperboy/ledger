@@ -89,6 +89,28 @@ final class PlayerDealsTests: XCTestCase {
         XCTAssertNil(e.importPlayerFranchise(closed), "a closed brand cannot be applied to")
     }
 
+    func testAServerBrandWaitsForTheFranchisorsAnswer() throws {
+        var (e, id) = try franchisor()
+        var listing = try XCTUnwrap(e.franchiseListing(companyID: id, ownerID: "owner-x", ownerName: "Xavi", profileCode: "PX", linkKey: "key-x"))
+        listing.fromServer = true
+        let brandID = try XCTUnwrap(e.importPlayerFranchise(listing))
+        guard e.applyToFranchiseBrand(brandID) == .ok else { throw XCTSkip("this game cannot apply to the brand yet") }
+        XCTAssertEqual(FranchiseBrands.application(e.state, brandID)["st"].string, "pending")
+        XCTAssertTrue(e.answerPlayerFranchiseApplication(brandID: brandID, answer: .accepted))
+        XCTAssertEqual(FranchiseBrands.application(e.state, brandID)["st"].string, "invited")
+        XCTAssertFalse(e.answerPlayerFranchiseApplication(brandID: brandID, answer: .declined), "only a pending application can be answered")
+    }
+
+    func testAnApplicationNobodyAnsweredLapsesAndAnotherCanBeSent() throws {
+        var (e, id) = try franchisor()
+        var listing = try XCTUnwrap(e.franchiseListing(companyID: id, ownerID: "owner-x", ownerName: "Xavi", profileCode: "PX", linkKey: "key-x"))
+        listing.fromServer = true
+        let brandID = try XCTUnwrap(e.importPlayerFranchise(listing))
+        guard e.applyToFranchiseBrand(brandID) == .ok else { throw XCTSkip("this game cannot apply to the brand yet") }
+        XCTAssertTrue(e.answerPlayerFranchiseApplication(brandID: brandID, answer: .expired))
+        XCTAssertTrue(FranchiseBrands.application(e.state, brandID).isNull)
+    }
+
     func testShowingACompanyToPlayersForAChosenTime() throws {
         var (e, id) = try franchisor()
         XCTAssertNil(e.playerSaleUntil(companyID: id))

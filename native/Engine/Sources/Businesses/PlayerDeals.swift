@@ -72,6 +72,37 @@ public enum PlayerDeals {
         return true
     }
 
+    /// What a real franchisor decided about an application to their brand.
+    public enum FranchiseAnswer: String, Equatable, Sendable { case accepted, declined, expired }
+
+    /// Settles a pending application to a server brand: an accepted one becomes an invitation to talk terms, a declined one locks the brand for 26 weeks,
+    /// and one nobody answered is dropped so the player can apply again.
+    @discardableResult
+    public static func answerApplication(_ s: inout GameState, brandID: String, answer: FranchiseAnswer) -> Bool {
+        guard FranchiseBrands.application(s, brandID)["st"].string == "pending", s.rest["pfb"]?[brandID]["srv"].bool == true else { return false }
+        let name: String = s.rest["pfb"]?[brandID]["name"].string ?? "The brand"
+        switch answer {
+        case .accepted:
+            s.rest["fbApps", default: .object([:])][brandID]["st"] = "invited"
+            s.rest["fbApps", default: .object([:])][brandID]["exp"] = .number(Double(s.week + 8))
+            s.addMessage(kind: "info", from: name, title: "\(name) wants to talk",
+                         body: "The owner accepted your application and invites you to discuss terms. The invitation stands for eight weeks.", tone: "good")
+        case .declined:
+            s.rest["fbApps", default: .object([:])][brandID]["st"] = "refused"
+            var lock = s.rest["fbLock"] ?? .object([:])
+            lock[brandID] = .number(Double(s.week + 26))
+            s.rest["fbLock"] = lock
+            s.addMessage(kind: "info", from: name, title: "\(name) declines your application",
+                         body: "The owner is not taking you on right now. Build a record and try again later.", tone: "bad")
+        case .expired:
+            var apps = s.rest["fbApps"]?.object ?? [:]
+            apps[brandID] = nil
+            s.rest["fbApps"] = .object(apps)
+            s.addMessage(kind: "info", from: name, title: "\(name) did not answer", body: "Your application lapsed without an answer. You can apply again.", tone: "n")
+        }
+        return true
+    }
+
     public struct FranchiseListing: Identifiable, Equatable, Sendable {
         public var id: String
         public var ownerID: String
@@ -92,13 +123,16 @@ public enum PlayerDeals {
         public var standard: Double
         /// False once the franchisor closes applications; the listing stays so the flag travels with it.
         public var applicationsOpen: Bool
+        /// True when the listing comes from the game server: the franchisor's real answer decides an application, not the brand's rules.
+        public var fromServer: Bool
 
         public init(id: String, ownerID: String, ownerName: String, profileCode: String, linkKey: String, isFriend: Bool = false, brandName: String, tradeID: String,
                     countryCode: String, baseFee: Double, royalty: Double, marketingFund: Double, support: Int, termYears: Int, units: Int, strength: Double, standard: Double,
-                    applicationsOpen: Bool = true) {
+                    applicationsOpen: Bool = true, fromServer: Bool = false) {
             self.id = id; self.ownerID = ownerID; self.ownerName = ownerName; self.profileCode = profileCode; self.linkKey = linkKey; self.isFriend = isFriend
             self.brandName = brandName; self.tradeID = tradeID; self.countryCode = countryCode; self.baseFee = baseFee; self.royalty = royalty; self.marketingFund = marketingFund
             self.support = support; self.termYears = termYears; self.units = units; self.strength = strength; self.standard = standard; self.applicationsOpen = applicationsOpen
+            self.fromServer = fromServer
         }
     }
 
