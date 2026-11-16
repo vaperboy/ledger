@@ -2,6 +2,10 @@ name: Supabase migrate
 
 on:
   workflow_dispatch:
+    inputs:
+      apply:
+        description: 'yes = also apply to the live Supabase project after the tests pass'
+        default: 'no'
 
 jobs:
   sql-tests:
@@ -35,6 +39,7 @@ jobs:
 
   migrate:
     needs: sql-tests
+    if: inputs.apply == 'yes'
     runs-on: ubuntu-latest
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -50,3 +55,4 @@ jobs:
       - run: supabase functions deploy send-push --no-verify-jwt
       - run: supabase functions deploy store-purchase
       - run: supabase functions deploy store-notify --no-verify-jwt
+      - run: supabase functions deploy apple-revoke
