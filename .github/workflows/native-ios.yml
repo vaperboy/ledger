@@ -20,7 +20,8 @@ permissions:
 
 jobs:
   engine-tests:
-    if: github.event_name != 'workflow_dispatch'
+    # Private repo: Mac minutes are billed 10x, so engine tests run on Linux outside CI.
+    if: github.event_name == 'pull_request'
     concurrency:
       group: native-engine-tests-${{ github.ref }}
       cancel-in-progress: true
@@ -328,7 +329,8 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens
 
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/native-swiftui'
+    # AltStore needs a public repo; turn on with repository variable ALTSTORE_RELEASE=on.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/native-swiftui' && vars.ALTSTORE_RELEASE == 'on'
     runs-on: macos-15
     needs: app-build
     concurrency:
