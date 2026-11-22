@@ -47,7 +47,20 @@ struct AvatarSetupStep: View {
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.page.ignoresSafeArea())
-        .onAppear { username = local.name; look = local.avatar }
+        .onAppear {
+            username = local.name.isEmpty ? Self.suggestedName() : local.name
+            look = local.avatar
+            checker.check(username, current: local.name, online: online)
+        }
+    }
+
+    /// A valid starting username, so a new player can continue at once and change it if they like.
+    private static func suggestedName() -> String {
+        for _ in 0..<20 {
+            let name: String = "Trader" + String(Int.random(in: 1000...9999))
+            if ProfileRules.problem(with: name) == nil { return name }
+        }
+        return "Trader"
     }
 
     private var preview: some View {

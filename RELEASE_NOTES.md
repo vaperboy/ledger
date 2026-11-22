@@ -1,4 +1,5 @@
 # What's new
+- A new game no longer waits for you to invent a username: one is filled in, and you can change it
 - Asks once, after your third finished day, whether you would like to rate the game
 - All outfits redrawn so they fit every body the same
 - Bodies redrawn: separate male and female chest under every outfit
