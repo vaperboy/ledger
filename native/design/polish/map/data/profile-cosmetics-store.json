@@ -1,0 +1,582 @@
+{
+ "slice": "profile-cosmetics-store",
+ "summary": "Profile, wardrobe, avatar, Store tab, box opening, cabinet, auctions and purchase plumbing. The Store is a loud catalogue of identical tiles; everything it leads to is muted dark forms. The box opening is the only set piece (recoloured clip, gas, flip, confetti, timed haptics) but plays silent inside a generic dialog, leaks rarity early and replays in full each time. Elsewhere motion is near zero, success is a green sentence, money never moves, and stock iOS controls show. Several pieces are dead or broken: stub sheen/float, an unread profile showcase, frozen animated cards, a silent failed open. Read from source only; nothing was run.",
+ "surfaces": [
+  {
+   "name": "ProfileView",
+   "file": "Features/Profile/ProfileView.swift:8",
+   "kind": "screen",
+   "purpose": "Own profile from the Home avatar: card, rename, Customise, level, trophies, collection, friends, privacy.",
+   "motionNow": "One tap haptic on the level line. No animation, transition or sound.",
+   "gaps": [
+    "Level is a caption over a 3 pt line",
+    "Settings-style stack with See all links and a system Menu",
+    "Net worth and trophies recomputed in body on every store publish"
+   ],
+   "signatureMoment": "Card is dealt from the Home avatar; the level seal presses in with a thud while net worth counts up.",
+   "effort": "M"
+  },
+  {
+   "name": "PlayerCard",
+   "file": "Design/PlayerCard.swift:74",
+   "kind": "component",
+   "purpose": "The one player card: backdrop, half-body avatar, name, flair, badges, rank, three figures. Tappable parts in edit mode.",
+   "motionNow": "Tap haptics on parts in edit mode. The card itself is fully static.",
+   "gaps": [
+    "Animated profile cards drawn with live: false, never animate here",
+    "No shine, tilt or avatar life",
+    "badgeIcons and badgeTexts carried but never drawn"
+   ],
+   "signatureMoment": "A foil band slides across the card as the phone tilts, stronger on rarer backdrops, with the name embossed.",
+   "effort": "M"
+  },
+  {
+   "name": "CustomiseView",
+   "file": "Features/Profile/CustomiseView.swift:7",
+   "kind": "screen",
+   "purpose": "Wardrobe: pick Character, Backdrop or Flair, wear owned items, try locked ones on the live card.",
+   "motionNow": "Default scroll-to animation on part tap; choose and success haptics. Looks swap in one frame.",
+   "gaps": [
+    "Preview card scrolls off screen while choosing",
+    "Chips plus thumbnail grid; equipping is a border change",
+    "Catalogue filtered and scanned in body per render"
+   ],
+   "signatureMoment": "Tailor's mirror: card stays pinned, a picked outfit is pulled on in a quick change; locked items carry a swinging price tag.",
+   "effort": "L"
+  },
+  {
+   "name": "AvatarFacePicker / AvatarHairPicker / AvatarOutfitPicker",
+   "file": "Features/Cosmetics/AvatarPickers.swift:71",
+   "kind": "tab",
+   "purpose": "Face, hair and outfit grids inside Customise, owned first, locked ones greyed with a source note.",
+   "motionNow": "Haptics.choose on each pick. No animation.",
+   "gaps": [
+    "Swatches and thumbnails in a grid",
+    "AvatarOwnership and catalogue rebuilt in every body",
+    "Each outfit tile draws a full layered avatar"
+   ],
+   "signatureMoment": "Outfits hang on a sliding rail; the picked hanger lifts off its hook and the avatar is wearing it.",
+   "effort": "M"
+  },
+  {
+   "name": "HalfBodyAvatar / AvatarHead / PlayerAvatar",
+   "file": "Features/Cosmetics/AvatarView.swift:61",
+   "kind": "component",
+   "purpose": "Layered photo avatar used on the card and on every player row.",
+   "motionNow": "None.",
+   "gaps": [
+    "No blink, breath or reaction to being dressed",
+    "Full-canvas layers decoded full size on main thread, drawn at 36 pt",
+    "Legacy icon and initials parameters never drawn"
+   ],
+   "signatureMoment": "The portrait breathes and blinks, and glances down at an item the moment it is put on.",
+   "effort": "M"
+  },
+  {
+   "name": "UsernameChange + RenameCard",
+   "file": "Features/Profile/UsernameChange.swift:4",
+   "kind": "popup",
+   "purpose": "Rename from the card: free first time, gold after, via a text-field popup and a gold confirm.",
+   "motionNow": "Tap haptic on submit, success haptic at the end; the name changes silently.",
+   "gaps": [
+    "Server name claimed before gold is charged (likely bug)",
+    "Plain input, validation text, submit button",
+    "No visible confirmation after success"
+   ],
+   "signatureMoment": "New name is engraved onto the card's nameplate letter by letter; the old one is struck through.",
+   "effort": "S"
+  },
+  {
+   "name": "TrophyShowcase",
+   "file": "Features/Profile/TrophyShowcase.swift:18",
+   "kind": "screen",
+   "purpose": "All earned trophies and business awards, grouped, from Profile's See all.",
+   "motionNow": "None, and no haptics.",
+   "gaps": [
+    "Copy says showroom, screen is a two-column card grid",
+    "Locked trophies not shown, nothing to aim for",
+    "Trophy list filtered and sorted in body"
+   ],
+   "signatureMoment": "Lit trophy cabinet: unearned trophies are dust outlines, the newest rises on its plinth under a spotlight sweep.",
+   "effort": "M"
+  },
+  {
+   "name": "HomeProfileButton / HomeGoldChip / HomeRoundButton",
+   "file": "Features/Profile/HomeProfileControls.swift:5",
+   "kind": "component",
+   "purpose": "Home avatar button with level and XP line, gold chip to the Store, round glass buttons.",
+   "motionNow": "Tap haptics only; level, XP and gold change with no animation.",
+   "gaps": [
+    "Gold is a flat dot here, a coin disc in the Store",
+    "No level-up or gold-gain moment"
+   ],
+   "signatureMoment": "Coins arc into the gold chip and the number rolls; on level-up the ring closes and the badge flips.",
+   "effort": "S"
+  },
+  {
+   "name": "ProfileBadgeMark / SupporterMark",
+   "file": "Design/ProfileBadges.swift:30",
+   "kind": "component",
+   "purpose": "Creator, beta and Supporter marks beside the name.",
+   "motionNow": "None.",
+   "gaps": [
+    "Static 22 pt marks with no explanation on tap"
+   ],
+   "signatureMoment": "A badge is pressed onto the card like a wax seal the first time it shows.",
+   "effort": "S"
+  },
+  {
+   "name": "StoreApp",
+   "file": "Features/Store/StoreApp.swift:5",
+   "kind": "tab",
+   "purpose": "Store tab: eleven bands of offers, plans, bundles, boxes, gold, money, card packs, shelf, codes, free gold.",
+   "motionNow": "First three sections fade up with a stagger; press dims tiles; tap and success haptics. No sound.",
+   "gaps": [
+    "One catalogue page of identical tiles, nothing staged",
+    "Buying a shelf cosmetic only flips the bar to OWNED",
+    "Whole page built eagerly; up to four product loads per open"
+   ],
+   "signatureMoment": "A roller shutter lifts on tab entry, a shop light hits the day's offer, the gold till rings on each sale.",
+   "effort": "L"
+  },
+  {
+   "name": "StoreTile / StoreHero / StoreBand",
+   "file": "Features/Store/StoreLook.swift:204",
+   "kind": "component",
+   "purpose": "Slanted section bands, picture tiles with a dark and yellow price bar, full-width hero offers.",
+   "motionNow": "None; StoreSheen and StoreFloat are empty stubs still called.",
+   "gaps": [
+    "Every good is the same rectangle with a different PNG",
+    "Sold out only changes text",
+    "Pictures looked up in body, decoded full size on main thread"
+   ],
+   "signatureMoment": "The yellow price bar is a till key: it sinks with a clunk and drops a coin toward the gold chip.",
+   "effort": "M"
+  },
+  {
+   "name": "StoreOffersSection / StoreSeasonCard",
+   "file": "Features/Store/StoreFeatured.swift:157",
+   "kind": "component",
+   "purpose": "Battle pass offer or progress card, plus the featured bundle with timer.",
+   "motionNow": "Tap haptics; the progress bar never animates.",
+   "gaps": [
+    "Two unexplained price buttons side by side",
+    "Pass progress is a static 10 pt capsule"
+   ],
+   "signatureMoment": "Season ticket: a perforated progress strip, and a punch clips the next tier with a snap when rewards are ready.",
+   "effort": "M"
+  },
+  {
+   "name": "StoreBundlesSection",
+   "file": "Features/Store/StoreFeatured.swift:213",
+   "kind": "component",
+   "purpose": "Remaining box bundles as green tiles with saving percent and daily limit.",
+   "motionNow": "Tap haptic and press dim.",
+   "gaps": [
+    "Five chests shown as one picture and the text x5"
+   ],
+   "signatureMoment": "Chests stacked on a pallet; tapping makes the stack shift and rattle.",
+   "effort": "S"
+  },
+  {
+   "name": "EventBoxesSection / EventBoxTile",
+   "file": "Features/Store/StoreEvents.swift:5",
+   "kind": "component",
+   "purpose": "The running event's three box tiers with countdown and odds.",
+   "motionNow": "Tap haptic only; minute-resolution timer text.",
+   "gaps": [
+    "Three tiers share one picture, differ by tile colour only",
+    "Band still draws with no event running",
+    "A limited event looks like any other row"
+   ],
+   "signatureMoment": "Three event chests on a lit stage in the set's own weather, countdown on a split-flap board.",
+   "effort": "M"
+  },
+  {
+   "name": "BoxTile / StockBoxTile",
+   "file": "Features/Store/StoreShowcase.swift:55",
+   "kind": "component",
+   "purpose": "Box and card-pack tiles; cyan stock tiles for boxes already owned.",
+   "motionNow": "None beyond press dim.",
+   "gaps": [
+    "A free box waiting in stock has no pull"
+   ],
+   "signatureMoment": "A stocked chest rattles now and then and light leaks from its lid seam.",
+   "effort": "S"
+  },
+  {
+   "name": "ProPlansView packs / PackTile",
+   "file": "Features/Store/ProPlans.swift:239",
+   "kind": "component",
+   "purpose": "Real-money gold packs with App Store prices: game confirm, Apple sheet, receipt popup.",
+   "motionNow": "Tap haptic; no haptic or motion on success.",
+   "gaps": [
+    "Two confirmations then a receipt number",
+    "Gold chip changes silently behind the popup"
+   ],
+   "signatureMoment": "The bought pouch bursts and coins pour in an arc into the gold chip while the total rolls up.",
+   "effort": "M"
+  },
+  {
+   "name": "ProPlansView offers + plan sheet",
+   "file": "Features/Store/ProPlans.swift:33",
+   "kind": "sheet",
+   "purpose": "Plus, Pro and Founder tiles; popup with options, renewal terms and legal links.",
+   "motionNow": "Tap haptic only.",
+   "gaps": [
+    "Pricing table in a modal",
+    "Owning a plan only changes a tag"
+   ],
+   "signatureMoment": "A metal membership card flips to show perks engraved on its back; the Founder's has a stamped serial.",
+   "effort": "M"
+  },
+  {
+   "name": "StoreMoneySection / MoneyPackTile / FreeMoneyTile",
+   "file": "Features/Store/StoreFeatured.swift:321",
+   "kind": "component",
+   "purpose": "Game cash bought with gold, plus a free ad-funded pack, with daily limits.",
+   "motionNow": "Success haptic; the result is a generic Money added notice.",
+   "gaps": [
+    "Cash, the game's core number, arrives as a sentence",
+    "All tiles dim to Open a game when no game is open"
+   ],
+   "signatureMoment": "A note counter riffles the bundle, the total ticks up, a bank slip stamps PAID IN.",
+   "effort": "M"
+  },
+  {
+   "name": "More rows: StoreShelfSection / RedeemGiftRow / StoreFreeGoldSection",
+   "file": "Features/Store/StoreFeatured.swift:258",
+   "kind": "component",
+   "purpose": "Collapsed extras: redeem row, daily cosmetic shelf, save-slot link, free-gold terms.",
+   "motionNow": "0.22 s toggle and tap haptics.",
+   "gaps": [
+    "Daily shelf hidden behind a collapsed row",
+    "Third rarity palette on shelf tiles",
+    "System PasteButton in the row"
+   ],
+   "signatureMoment": "At midnight the three shelf items flip over on their pegs to tomorrow's.",
+   "effort": "S"
+  },
+  {
+   "name": "RedeemCodeCard",
+   "file": "Features/Store/StoreRedeem.swift:6",
+   "kind": "popup",
+   "purpose": "One field for gift, beta and admin codes, with a link to Apple offer codes.",
+   "motionNow": "Success or warning haptic; the result is a coloured text line.",
+   "gaps": [
+    "Coupon field with a system paste button",
+    "Eleven outcomes all rendered as one text line"
+   ],
+   "signatureMoment": "The code is a paper voucher whose blocks fill as you type; redeeming stamps it and tears it off.",
+   "effort": "S"
+  },
+  {
+   "name": "StoreShelfView",
+   "file": "Features/Store/StoreShelfView.swift:5",
+   "kind": "screen",
+   "purpose": "Extra save slots for gold, bought in order.",
+   "motionNow": "None; slot buttons have no haptic.",
+   "gaps": [
+    "A whole screen for three or four tiles",
+    "Purchase only flips the bar to OWNED"
+   ],
+   "signatureMoment": "Slots are deposit-box drawers; buying slides a new drawer into the wall and turns its key.",
+   "effort": "S"
+  },
+  {
+   "name": "StoreGoldChip",
+   "file": "Features/Store/StoreShowcase.swift:4",
+   "kind": "component",
+   "purpose": "Gold balance in the Store header.",
+   "motionNow": "None; the number swaps.",
+   "gaps": [
+    "No roll, bump or coin landing",
+    "Not tappable here, unlike the Home chip"
+   ],
+   "signatureMoment": "The counter rolls digit by digit and the chip bulges as coins land.",
+   "effort": "S"
+  },
+  {
+   "name": "AdGoldBubble",
+   "file": "Features/Store/AdGoldBubble.swift:6",
+   "kind": "overlay",
+   "purpose": "Floating watch-an-ad-for-gold pill on Home and Store with cooldown and daily cap.",
+   "motionNow": "Tap and success haptics; states swap in one frame.",
+   "gaps": [
+    "Opacity transition with no animation behind it",
+    "One-second timeline runs even when idle"
+   ],
+   "signatureMoment": "After the ad a coin flips out of the bubble and arcs into the gold chip.",
+   "effort": "S"
+  },
+  {
+   "name": "Gold purchase confirm (StorePurchase.ask)",
+   "file": "Features/Store/StorePurchase.swift:60",
+   "kind": "flow-step",
+   "purpose": "Generic confirm popup before any gold spend.",
+   "motionNow": "Popup entrance; success haptic when the purchase returns.",
+   "gaps": [
+    "Price is the last clause of a legal sentence",
+    "First box asks, Open another does not"
+   ],
+   "signatureMoment": "The till prints a short receipt: item, price in coins, balance after, PAID stamped on confirm.",
+   "effort": "M"
+  },
+  {
+   "name": "ShortOfGoldCard",
+   "file": "Features/Store/BoxView.swift:927",
+   "kind": "popup",
+   "purpose": "Not-enough-gold popup suggesting two or three packs.",
+   "motionNow": "None.",
+   "gaps": [
+    "See all packs only closes the popup on the Store",
+    "Sheen on the best pack is a stub"
+   ],
+   "signatureMoment": "The till drawer opens with the missing coins as empty slots; the suggested pack fills them.",
+   "effort": "S"
+  },
+  {
+   "name": "PurchaseNoticeCard / PurchaseButton / PurchaseManager",
+   "file": "Features/Store/PurchaseUI.swift:49",
+   "kind": "popup",
+   "purpose": "App Store purchase result: complete, pending, failed with retry, restored, wrong account.",
+   "motionNow": "No haptic call; generic popup entrance only.",
+   "gaps": [
+    "Success is a receipt with a transaction number",
+    "Sign-in nudge appended inside the same card",
+    "Third price-button style, an accent capsule"
+   ],
+   "signatureMoment": "A PAID stamp lands on a receipt that tears off and drops into the wallet as coins.",
+   "effort": "M"
+  },
+  {
+   "name": "BoxView",
+   "file": "Features/Store/BoxView.swift:28",
+   "kind": "screen",
+   "purpose": "One box: picture, blurb, price, Open 1 and Open 10; X-ray variant scans then buys.",
+   "motionNow": "None: the float modifier is a stub and the Open buttons have no haptic.",
+   "gaps": [
+    "Failed open is silent; no waiting state",
+    "Product page: picture, description, two buy buttons",
+    "X-ray has no scan effect; chest size snaps"
+   ],
+   "signatureMoment": "Chest on the counter under a lamp: drag to shake and hear it; the button is its latch.",
+   "effort": "M"
+  },
+  {
+   "name": "BoxShake",
+   "file": "Features/Store/LootReveal.swift:133",
+   "kind": "overlay",
+   "purpose": "The 3.6 to 4.5 s build-up: shaking recoloured clip, gas, sparks, colour turn, whiteout.",
+   "motionNow": "60 fps timeline, muted video, canvas gas and sparks, soft and medium haptics on accelerating beats.",
+   "gaps": [
+    "No sound; no haptic at the burst peak",
+    "Length and shake strength leak the rarity early",
+    "Cold-start video with per-frame CI filter; capped at 60 fps"
+   ],
+   "signatureMoment": "Prize-coloured light leaks only through the lid seam, the latch strains, the lid blows off-screen in sync with sound.",
+   "effort": "L"
+  },
+  {
+   "name": "BoxResultCard",
+   "file": "Features/Store/BoxView.swift:240",
+   "kind": "popup",
+   "purpose": "Single-box result: build-up, face-down card, flip, facts, use, sell, auction, open another.",
+   "motionNow": "Spring card-in, flash, 0.75 s flip, static rays, confetti for rare and up, rarity haptics at flip start.",
+   "gaps": [
+    "Plays in a dialog titled You opened a box, with footer chrome",
+    "Gold and cash never count up or fly",
+    "Full build-up replays on every repeat"
+   ],
+   "signatureMoment": "The prize is lifted out of the open chest on a velvet tray; an appraiser's tag prints its number and value.",
+   "effort": "L"
+  },
+  {
+   "name": "LootFlipCard",
+   "file": "Features/Store/LootReveal.swift:420",
+   "kind": "component",
+   "purpose": "Prize card: dark back with a question mark, front showing the prize in a rarity frame.",
+   "motionNow": "0.75 s Y-axis flip with perspective and an 8% bump; cross-fade under Reduce Motion.",
+   "gaps": [
+    "Back is tinted with the rarity before the flip",
+    "Back art is an SF Symbol question mark"
+   ],
+   "signatureMoment": "Neutral foil back; the rarity colour escapes round the edge only at the half turn, and the card lands with weight.",
+   "effort": "M"
+  },
+  {
+   "name": "BoxBatchCard",
+   "file": "Features/Store/BoxView.swift:641",
+   "kind": "popup",
+   "purpose": "Ten-box result: one shared build-up, ten small cards flipping in turn, then a haul grid.",
+   "motionNow": "Same build-up; flips every 230 ms with per-card haptics; 0.2 s fades between states.",
+   "gaps": [
+    "Ten boxes look exactly like one",
+    "All ten rarities visible before any flip",
+    "A legendary gets a 52 pt card, no glow or confetti"
+   ],
+   "signatureMoment": "Ten crates come off a pallet and pop in a run, the best held back under a drum roll.",
+   "effort": "L"
+  },
+  {
+   "name": "BundleOpenSequence",
+   "file": "Features/Store/StoreEvents.swift:76",
+   "kind": "flow-step",
+   "purpose": "Opens a bought bundle box by box, or skips to a list of everything won.",
+   "motionNow": "Stock ProgressView, then the single-box card; no motion of its own.",
+   "gaps": [
+    "Summary is a plain list",
+    "Footer has two buttons with one action",
+    "Bundle never shown as a shrinking stack"
+   ],
+   "signatureMoment": "The bought chests stand stacked beside the stage and the pile loses one at each opening.",
+   "effort": "M"
+  },
+  {
+   "name": "LootBoxInfoSheet / BoxOddsTable",
+   "file": "Features/Store/BoxInfo.swift:18",
+   "kind": "popup",
+   "purpose": "Exact odds per rarity and prize, exclusives, pity counter, eleven rule paragraphs.",
+   "motionNow": "Tap haptic; 0.2 s ease when swapped inside result cards.",
+   "gaps": [
+    "Wall of caption text",
+    "Three different info buttons open it"
+   ],
+   "signatureMoment": "The odds are an engraved brass plate riveted to the chest, each rarity a weight on a balance.",
+   "effort": "S"
+  },
+  {
+   "name": "PieceActions",
+   "file": "Features/Store/BoxView.swift:506",
+   "kind": "component",
+   "purpose": "Sell-now and Auction buttons for a piece, with lock and level states.",
+   "motionNow": "Success haptic on sale; buttons replaced by a green sentence.",
+   "gaps": [
+    "Cash from a sale never appears or moves",
+    "Sell button has no tap haptic"
+   ],
+   "signatureMoment": "The pawnbroker counts notes onto the counter and the piece slides away under his hand.",
+   "effort": "S"
+  },
+  {
+   "name": "RewardRevealCard + RewardStage / RewardUseBar / RewardThumb",
+   "file": "Design/RewardThumb.swift:720",
+   "kind": "popup",
+   "purpose": "Shared reward popup: preview of any reward, or what a claim gave, with Use now.",
+   "motionNow": "Slides in from the right; green capsule note and success haptic on use.",
+   "gaps": [
+    "A claim and a preview look identical",
+    "Stepping between rewards has no animation",
+    "AvatarOwnership rebuilt in body"
+   ],
+   "signatureMoment": "A claim arrives as a courier parcel stamped with its source that tears open; previews stay plain.",
+   "effort": "M"
+  },
+  {
+   "name": "CabinetView",
+   "file": "Features/Store/CabinetView.swift:5",
+   "kind": "screen",
+   "purpose": "Owned artifacts and cards on shelves, then collections with rewards.",
+   "motionNow": "Tap haptic on a piece. Nothing else.",
+   "gaps": [
+    "Wood shelves are three hex colours and stop at collections",
+    "Numbered pieces show no numbers; no empty places",
+    "Non-lazy stacks over every owned piece"
+   ],
+   "signatureMoment": "Glass-fronted cabinet: brass number plates, missing pieces as dust rings, a new piece set down under a spotlight.",
+   "effort": "L"
+  },
+  {
+   "name": "ArtifactDetailCard",
+   "file": "Features/Store/CabinetView.swift:85",
+   "kind": "popup",
+   "purpose": "One piece: rarity, number, first owner, show or use, gift, sell, auction.",
+   "motionNow": "Haptics on actions; mode changes swap with no transition.",
+   "gaps": [
+    "Show on your profile writes a list nothing reads",
+    "Success haptic fires before the equip is confirmed"
+   ],
+   "signatureMoment": "The piece lifts onto a turntable you spin with a finger; serial and first owner on an engraved plaque.",
+   "effort": "M"
+  },
+  {
+   "name": "CollectionCard",
+   "file": "Features/Store/CollectionCards.swift:6",
+   "kind": "component",
+   "purpose": "Collection progress, member thumbs, reward and claim button.",
+   "motionNow": "Success haptic on claim, then the shared reward popup.",
+   "gaps": [
+    "Completing a collection has no moment",
+    "Stock ProgressView bar"
+   ],
+   "signatureMoment": "Pieces sit in velvet cut-outs; the last snaps in, the frame turns gold, the reward drawer slides out.",
+   "effort": "M"
+  },
+  {
+   "name": "CardFace / CardMotion / BackdropFill",
+   "file": "Features/Store/CabinetView.swift:382",
+   "kind": "component",
+   "purpose": "Profile and company cards: gradient face, four drawn animation styles for animated cards.",
+   "motionNow": "20 fps sheen, drift, pulse or aurora on large live cards only.",
+   "gaps": [
+    "The rarest collectable is a plain gradient",
+    "No .anim.mp4 exists, so backdrop loops never play",
+    "Aurora uses blur 22 with additive blending"
+   ],
+   "signatureMoment": "A pressed foil card with an embossed serial number that catches light as the phone tilts.",
+   "effort": "M"
+  },
+  {
+   "name": "AuctionsApp (LiveAuctionsList / MyAuctionsList)",
+   "file": "Features/Store/AuctionsApp.swift:6",
+   "kind": "screen",
+   "purpose": "Live auctions and my bids and listings for artifacts and cards, paid in cash.",
+   "motionNow": "Tap haptic on a tile; values re-render each second with no transition.",
+   "gaps": [
+    "Marketplace listing page, no room or lot numbers",
+    "Outbid is a word changing colour; a win is a string",
+    "Whole list re-filtered and rebuilt every second; 2 s polling"
+   ],
+   "signatureMoment": "Auction room: lots on easels; in the last ten seconds the clock goes red and a gavel hangs over the lot.",
+   "effort": "L"
+  },
+  {
+   "name": "AuctionPopup",
+   "file": "Features/Store/AuctionsApp.swift:319",
+   "kind": "popup",
+   "purpose": "One auction: hero, current bid, countdown, last five bidders, stepper, Bid and Buy now.",
+   "motionNow": "Default animation on the bidder list; tap and success haptics.",
+   "gaps": [
+    "Built from the property kit with a meaningless 1/1 photo counter",
+    "Bid, outbid and win have no visual answer",
+    "Text field sits inside a one-second timeline"
+   ],
+   "signatureMoment": "Your paddle goes up, the price board flips split-flap to the new figure, a win ends with gavel and SOLD stamp.",
+   "effort": "L"
+  },
+  {
+   "name": "ListingCard",
+   "file": "Features/Store/AuctionsApp.swift:498",
+   "kind": "popup",
+   "purpose": "Put a piece up: start price, optional reserve and buy-now, length, proceeds preview.",
+   "motionNow": "Success haptic on listing. No animation.",
+   "gaps": [
+    "Form with number fields and two stock Toggles",
+    "The piece goes nowhere on screen when listed"
+   ],
+   "signatureMoment": "A lot ticket is written out and tied to the piece, which is carried to the block.",
+   "effort": "M"
+  }
+ ],
+ "crossCutting": [
+  "Store uses its own loud palette and 4 pt corners; every screen it leads to uses the muted app theme.",
+  "No sound call anywhere in the slice; the box-opening clip is muted.",
+  "Success feedback is green caption text or a Done modal; gold and cash never count up or move.",
+  "Rarity has three colour palettes (tint, storeTint, LootGlow); gold has three pictures; three price-button styles; five item tile designs.",
+  "Everything is a centerSheet, including the box opening; PressableStyle is opacity only; stock Menu, Toggle, PasteButton and ProgressView show through.",
+  "Dead code still wired in: StoreFloat and StoreSheen stubs, CountingNumber, CosmeticsUI views, unread profile showcase, no .anim.mp4 loops in the bundle.",
+  "Heavy body work: catalogue scans, net-worth reads, full-size image decode on the main thread, one-second timelines wrapped around whole lists.",
+  "Bugs by code reading: silent failed box open, username claimed before gold charged, animated profile cards frozen, See all packs does nothing on the Store."
+ ],
+ "reportPath": "/home/user/ledger/native/design/polish/map/profile-cosmetics-store.md"
+}

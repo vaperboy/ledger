@@ -1,0 +1,392 @@
+{
+ "slice": "day-loop-reports",
+ "summary": "The Next day loop and the screens that report progress: daily and weekly popups, Reports, Stats, Goals, Season Pass. The day does not pass on screen: a 0.35 s ring, a main-thread stall, then a blocking text card over a dimmed Home, six times a week plus a report card. Figures marked live never count on first show. Reports, Stats and Goals are hairline lists with one stock chart and no art. Claiming a reward opens a Done dialog. Several effects are empty or dead. A normal day costs two taps and about 2.2 s of forced wait. Read from code only; nothing was run.",
+ "surfaces": [
+  {
+   "name": "NextDayDock",
+   "file": "Features/Home/NextDayDock.swift:4",
+   "kind": "component",
+   "purpose": "Home's Next day pill and Store shortcut; the only way to advance time.",
+   "motionNow": "3 pt ring trims round the pill for 0.35 s, press dims to 60%, soft tap haptic. No sound.",
+   "gaps": [
+    "Nothing on Home moves while the day passes",
+    "Day 7 looks like any other day; icon never changes with state",
+    "Fixed 0.35 s sleep, then a main-thread stall"
+   ],
+   "signatureMoment": "Play glyph becomes a clock hand sweeping once while Home runs dawn to dusk and takings tick in; day 7 reads Close the week.",
+   "effort": "M"
+  },
+  {
+   "name": "DailyReportPopup",
+   "file": "Features/Reports/MorningBriefing.swift:21",
+   "kind": "popup",
+   "purpose": "Blocking Morning briefing after every ordinary day: net worth, cash, profit, three lines, one suggestion.",
+   "motionNow": "Lines fade in with a 6 pt rise over 1.6 s; Continue hidden until then; tap text to skip. Figures do not count.",
+   "gaps": [
+    "Modal hides the Home it reports on, every single day",
+    "Forced 1.6 s wait, kept even in Low Power Mode",
+    "Best-day flag and inbox line computed but never shown"
+   ],
+   "signatureMoment": "Takings print as a till receipt, one line per company, total rolls up, receipt tears off into Home's net worth figure.",
+   "effort": "L"
+  },
+  {
+   "name": "DayCloseView",
+   "file": "Features/Reports/DayCloseView.swift:3",
+   "kind": "component",
+   "purpose": "Seven-segment week bar and Profit today row inside the briefing.",
+   "motionNow": "Newest 3 pt segment changes colour over 0.22 s. Nothing else.",
+   "gaps": [
+    "Priority line and three parameters are dead",
+    "Seventh segment can never be seen filled"
+   ],
+   "signatureMoment": "Desk calendar: today's leaf tears off with a paper haptic; report day marked in red ink.",
+   "effort": "S"
+  },
+  {
+   "name": "WeekReportShell",
+   "file": "Features/Reports/WeekReportShell.swift:6",
+   "kind": "popup",
+   "purpose": "Week, month and year report card: profit, story sentence, three bars, one next step, Continue.",
+   "motionNow": "Card slides in from right; number scales 0.9 to 1; three bars grow 0.6 s; medium haptic; record adds trophy scale and system sound.",
+   "gaps": [
+    "Digits never count; haptic timed for a count that is absent",
+    "Record confetti likely invisible; body built after first frame",
+    "Year end identical in weight to a week"
+   ],
+   "signatureMoment": "The week's ledger page: columns written in, pen rules the double underline, profit in black or red ink, brass BEST WEEK stamp.",
+   "effort": "L"
+  },
+  {
+   "name": "ReportDigestSheet",
+   "file": "Features/Reports/ReportPrompt.swift:7",
+   "kind": "popup",
+   "purpose": "Six-figure grid, changes, risks and decisions; shown under More on month and year reports.",
+   "motionNow": "Five blocks stagger-fade 0.04 s apart, usually finished below the fold before the player scrolls there.",
+   "gaps": [
+    "KPI grid plus bullet lists",
+    "Never seen on ordinary weeks; stagger wasted on month and year"
+   ],
+   "signatureMoment": "A bank statement sheet for the month, risks red-flagged in the margin, filed behind the week pages.",
+   "effort": "M"
+  },
+  {
+   "name": "CelebrationPopup",
+   "file": "Features/Reports/ReportPrompt.swift:109",
+   "kind": "popup",
+   "purpose": "Goal, trophy and milestone celebrations queued after the day summary.",
+   "motionNow": "Goal: check stroke draws, card confetti, auto-dismiss at 1.5 s. Trophy: full-screen gold confetti, ring scale-in, Claim after 1.95 s.",
+   "gaps": [
+    "Goal sound and haptic fire seconds earlier, at day close",
+    "Reward figure roll is dead code",
+    "Goal card shows two marks: trophy ring and check"
+   ],
+   "signatureMoment": "Trophy plaque engraved letter by letter with title and game date, then set on its cabinet shelf; net worth milestone as an odometer rollover.",
+   "effort": "M"
+  },
+  {
+   "name": "GroupReviewPopup",
+   "file": "Features/Stats/GroupReviewPopup.swift:57",
+   "kind": "popup",
+   "purpose": "Quarterly review: last quarter's figures and grades, pick one or two targets.",
+   "motionNow": "Tap haptic on toggle, success haptic on set. Selection swaps fill instantly. A second Done modal follows.",
+   "gaps": [
+    "Grade reveal is one 13.5 pt word",
+    "Three buttons stacked in scroll body; Set silently does nothing when empty",
+    "Checklist form, no board or people"
+   ],
+   "signatureMoment": "Boardroom table: last quarter's target cards turn over and get stamped BEAT, MET or MISSED; pin new target cards to the board.",
+   "effort": "M"
+  },
+  {
+   "name": "ReportsContent / ReportsPage",
+   "file": "Features/Reports/ReportsView.swift:6",
+   "kind": "screen",
+   "purpose": "Reports screen with Week, Month, Year tabs: hero profit, chart, story, profit and loss table, links to detail.",
+   "motionNow": "Five blocks stagger-fade on entry, chart wipes in, selection haptic on period steppers. Period change swaps instantly; figures count.",
+   "gaps": [
+    "Dashboard layout: KPI, chart, table, link list",
+    "All company-scoped branches are unreachable",
+    "No transition between periods"
+   ],
+   "signatureMoment": "The bound ledger: earlier and later turn a page with a paper curl, hero figure written in ink, red ribbon on the current period.",
+   "effort": "L"
+  },
+  {
+   "name": "ReportChartCard",
+   "file": "Features/Reports/ReportOverview.swift:118",
+   "kind": "component",
+   "purpose": "Bar chart of the last twelve periods, switchable between profit and net worth.",
+   "motionNow": "Left-to-right mask wipe when the metric changes. Bars do not grow.",
+   "gaps": [
+    "Bars cannot be tapped or scrubbed to change period",
+    "Stock Swift Charts look"
+   ],
+   "signatureMoment": "Bars rise in order like counted coin stacks; drag along them to scrub periods with a detent haptic per bar.",
+   "effort": "S"
+  },
+  {
+   "name": "ReportStoryRows",
+   "file": "Features/Reports/ReportOverview.swift:138",
+   "kind": "component",
+   "purpose": "Up to five engine sentences summarising the period, each in a small card with a glyph.",
+   "motionNow": "None.",
+   "gaps": [
+    "Glyph chosen by matching words in the sentence",
+    "Reads as system messages"
+   ],
+   "signatureMoment": "Margin notes in the owner's handwriting beside the ledger page, each appearing as if written.",
+   "effort": "S"
+  },
+  {
+   "name": "ReportLineDetail",
+   "file": "Features/Reports/ReportOverview.swift:168",
+   "kind": "screen",
+   "purpose": "Pushed detail for one profit and loss line: figure, history bars, split by company.",
+   "motionNow": "Stock push; chart mask wipe 0.6 s.",
+   "gaps": [
+    "Unicode arrows instead of the drawn triangles",
+    "Drawn on a settings page shell"
+   ],
+   "signatureMoment": "The total bar breaks into one segment per company and each slides to its own row.",
+   "effort": "S"
+  },
+  {
+   "name": "Report detail tables (worth, cash, people, tax, companies)",
+   "file": "Features/Reports/ReportsView.swift:212",
+   "kind": "screen",
+   "purpose": "Pushed pages for net worth, cash, people, tax and company ranking.",
+   "motionNow": "Stock push only. Figures are static.",
+   "gaps": [
+    "Spreadsheet rows on a settings page",
+    "People page is slash-separated numbers"
+   ],
+   "signatureMoment": "Cash page as a waterfall: opening balance, each flow drops in as a green or red block, landing on the closing balance.",
+   "effort": "M"
+  },
+  {
+   "name": "ReportMovements",
+   "file": "Features/Reports/ReportLedger.swift:17",
+   "kind": "screen",
+   "purpose": "Transactions list for a period with kind filters and money in and out totals.",
+   "motionNow": "None. Filter buttons have no haptic; list swaps instantly.",
+   "gaps": [
+    "Movements rebuilt and sorted every body",
+    "Not lazy; Show 60 more button"
+   ],
+   "signatureMoment": "A bank statement printing: lines feed in with a running balance in the margin, outgoings in red.",
+   "effort": "M"
+  },
+  {
+   "name": "ReportBills",
+   "file": "Features/Reports/ReportLedger.swift:101",
+   "kind": "screen",
+   "purpose": "Bills and payroll: due in 30 days, shortfall, coming due and paid lists.",
+   "motionNow": "None.",
+   "gaps": [
+    "Shortfall is one red number",
+    "Finance overview recomputed every body"
+   ],
+   "signatureMoment": "A desk bill spike: invoices stacked in due order, overdue ones curling red, paid ones stamped PAID.",
+   "effort": "M"
+  },
+  {
+   "name": "TaxTable / YearTaxBlock",
+   "file": "Features/Reports/TaxViews.swift:42",
+   "kind": "component",
+   "purpose": "Personal tax breakdown with the rule behind each line; shown in the year report.",
+   "motionNow": "None.",
+   "gaps": [
+    "Plain label and amount rows",
+    "Only visible within eight weeks of an assessment"
+   ],
+   "signatureMoment": "A tax return form whose boxes fill in order, total stamped by the tax office.",
+   "effort": "S"
+  },
+  {
+   "name": "TaxEstimateCard",
+   "file": "Features/Reports/TaxViews.swift:88",
+   "kind": "component",
+   "purpose": "Year-to-date tax estimate card with a cover bar. No call site: dead.",
+   "motionNow": "Progress bar fill only; never on screen.",
+   "gaps": [
+    "Unused anywhere in the app",
+    "Grammar slip: Your cash of X are Y short"
+   ],
+   "signatureMoment": "If kept: a tax-office envelope that fattens through the year and is sealed at year end.",
+   "effort": "S"
+  },
+  {
+   "name": "StatsApp / StatsOverview",
+   "file": "Features/Stats/StatsApp.swift:19",
+   "kind": "screen",
+   "purpose": "Stats app: you, companies, money and records as rows, with links to Reports and Annual reports.",
+   "motionNow": "None beyond row tap haptics.",
+   "gaps": [
+    "A settings-style list of numbers, no art or charts",
+    "Copy promises a quarter report that does not exist",
+    "Weekly reports decoded every render"
+   ],
+   "signatureMoment": "The owner's office wall: best week as a plaque re-cut when beaten, days on a flip counter, companies as framed certificates.",
+   "effort": "M"
+  },
+  {
+   "name": "AnnualReportsScreen",
+   "file": "Features/Stats/AnnualReportView.swift:169",
+   "kind": "screen",
+   "purpose": "Quarterly review standing and history, year picker, the annual report page, share as image or PDF.",
+   "motionNow": "Tap haptic on share. Year chips have no press state, haptic or transition.",
+   "gaps": [
+    "Share renders PDF and 3x PNG on main thread, no progress",
+    "Hidden before week 52 with no teaser"
+   ],
+   "signatureMoment": "Reports stand on a shelf as bound volumes with the year on the spine; a tap pulls one out and opens it.",
+   "effort": "M"
+  },
+  {
+   "name": "AnnualReportPage",
+   "file": "Features/Stats/AnnualReportView.swift:15",
+   "kind": "component",
+   "purpose": "One-page annual report with figures, grades and a letter from the owner; also the exported page.",
+   "motionNow": "None.",
+   "gaps": [
+    "Best writing in the slice drawn as a dark box",
+    "Fixed font sizes ignore Dynamic Type"
+   ],
+   "signatureMoment": "Cream paper, letterpress masthead, and the owner's name signed at the end with a live pen stroke.",
+   "effort": "M"
+  },
+  {
+   "name": "GoalsApp / GoalsContent",
+   "file": "Features/Goals/GoalsApp.swift:59",
+   "kind": "screen",
+   "purpose": "Goals app shell: pass strip, four tabs with badges, scroll to and highlight a requested row.",
+   "motionNow": "Pager slide; scroll to focused row; 3 pt outline pulses five times then snaps off.",
+   "gaps": [
+    "All four pages built; engine reads per render for badges",
+    "Engine copied to probe missions on every day tick",
+    "Tabbed to-do list of identical cards"
+   ],
+   "signatureMoment": "The owner's clipboard: each tab a sheet, finished jobs struck through in pen, switching tabs flips the sheet over the clip.",
+   "effort": "M"
+  },
+  {
+   "name": "GoalsPassStrip",
+   "file": "Features/Goals/GoalsApp.swift:142",
+   "kind": "component",
+   "purpose": "Pinned battle pass summary: level, XP bar, next reward; opens the Season Pass.",
+   "motionNow": "XP bar animates 0.22 s on change; press dims.",
+   "gaps": [
+    "Called Battle pass here, Season Pass on the screen it opens",
+    "No reaction when a mission below is claimed"
+   ],
+   "signatureMoment": "Claimed XP motes fly up into the bar; on level-up the number flips and the next reward thumbnail swaps with a flash.",
+   "effort": "S"
+  },
+  {
+   "name": "MissionRowView / GoalRowView",
+   "file": "Features/Goals/GoalsApp.swift:311",
+   "kind": "component",
+   "purpose": "One mission or goal: progress ring, title, progress word, reward chips, Claim capsule when ready.",
+   "motionNow": "Ring arc animates 0.22 s. The gold pulse on completion is an empty modifier.",
+   "gaps": [
+    "goldPulse does nothing",
+    "Progress shown as words such as About halfway",
+    "Ready state is only a border colour"
+   ],
+   "signatureMoment": "The ring snaps shut with a click and the card is stamped PAID before sliding to the bottom.",
+   "effort": "M"
+  },
+  {
+   "name": "Mission and goal claim",
+   "file": "Core/GameStore+Missions.swift:43",
+   "kind": "flow-step",
+   "purpose": "Pays a mission or goal reward and tells the player.",
+   "motionNow": "Success haptic, then a blocking Mission done text popup with a Done button.",
+   "gaps": [
+    "Reward never moves; no flight to wallet or pass",
+    "Claim all stacks one modal per goal reward"
+   ],
+   "signatureMoment": "Coins and XP lift off the card and fly to the wallet and the pass bar; no dialog.",
+   "effort": "M"
+  },
+  {
+   "name": "GoalsDailyTab",
+   "file": "Features/Goals/GoalsApp.swift:378",
+   "kind": "tab",
+   "purpose": "Today's five missions and a Streaks card: mission, login and play streaks.",
+   "motionNow": "None of its own.",
+   "gaps": [
+    "Streaks are three text rows with tinted symbols",
+    "No warning when a streak is at risk"
+   ],
+   "signatureMoment": "One flame that grows with the streak and visibly gutters on the day it is at risk.",
+   "effort": "S"
+  },
+  {
+   "name": "GoalsWeeklyTab / GoalsSeasonTab",
+   "file": "Features/Goals/GoalsApp.swift:412",
+   "kind": "tab",
+   "purpose": "Weekly mission list; Season tab adds pass progress text and the monthly missions.",
+   "motionNow": "None of their own.",
+   "gaps": [
+    "Season tab's list is titled This month's missions",
+    "Pass progress repeated as plain text under the pinned strip"
+   ],
+   "signatureMoment": "A week planner strip on the Weekly sheet: each day played inks in, showing the sittings a mission took.",
+   "effort": "S"
+  },
+  {
+   "name": "GoalsLongTab",
+   "file": "Features/Goals/GoalsApp.swift:447",
+   "kind": "tab",
+   "purpose": "Player level card, tutorial ladder goals, career rank ring and open career goals.",
+   "motionNow": "Tap haptic on the level card; ring and bar fills 0.22 s.",
+   "gaps": [
+    "Finished career goals collapse to one caption",
+    "Career goals recomputed every body",
+    "Rank is a ring and a title"
+   ],
+   "signatureMoment": "Promotion: the brass nameplate with the old rank slides out of its holder and the new one slots in with a click.",
+   "effort": "M"
+  },
+  {
+   "name": "HomeGoalStrip",
+   "file": "Features/Goals/HomeGoalStrip.swift:6",
+   "kind": "component",
+   "purpose": "Home's single goal row: next goal, or rewards ready with a Claim all button.",
+   "motionNow": "Tap haptic; three states swap with no transition; the claimed check's pulse does nothing.",
+   "gaps": [
+    "Claimed state plays hidden under stacked modals",
+    "Unmemoised engine reads on every Home redraw"
+   ],
+   "signatureMoment": "Claim sends cash chips up into the net worth figure and XP into the pass card, then the strip flips to the next goal.",
+   "effort": "S"
+  },
+  {
+   "name": "SeasonView",
+   "file": "Features/Season/SeasonView.swift:5",
+   "kind": "screen",
+   "purpose": "Season Pass: summary, 50 tiers of free and premium rewards to claim, and a Collection tab to equip.",
+   "motionNow": "Auto-scroll to current tier; tab pill slides with matched geometry; content cross-fades; success haptic then reward popup on claim.",
+   "gaps": [
+    "A 50-row two-column table, no track or marker",
+    "100 thumbnails built eagerly in a plain VStack",
+    "Offline claim tap shows nothing here; Level and Tier mixed"
+   ],
+   "signatureMoment": "A rail with the player's marker travelling it; reaching a tier breaks its seal and the claimed reward flies onto the avatar or Collection.",
+   "effort": "L"
+  }
+ ],
+ "crossCutting": [
+  "One decision gates the loop: play the day on Home with figures animating in place, or keep a modal. The dock, briefing, reports and celebrations all follow from it.",
+  "CountedFigure shows final values on first appearance and steps at 33 ms otherwise, so every live figure in the popups is static. Fix once, used everywhere.",
+  "Every outcome is a blocking modal: day, week, goal, unlock, mission claim, targets set. No non-blocking feedback and no reward flight exists in the slice.",
+  "Day, week, month and year share one card, one curve and two system beeps; up to five haptics fire in a single frame at day close.",
+  "Dead or empty: GoldPulse, drawsItself duration, TaxEstimateCard, paymentNotice, lastDayChanges, homeEvents, homeCliffhanger, most of DayChip, all companyID report branches.",
+  "Stored reports are JSON re-encoded and decoded per call; pendingReportPrompt does this for all kinds on every Next day and Home appear, on the main thread.",
+  "Four segmented controls and six card treatments across sibling screens; Battle pass versus Season Pass, Level versus Tier, Missions used for two different things.",
+  "No shared material: Reports, Stats and Goals need one fiction (ledger paper, ink, stamps, ruled totals) instead of four differently styled lists."
+ ],
+ "reportPath": "/home/user/ledger/native/design/polish/map/day-loop-reports.md"
+}
