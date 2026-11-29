@@ -17,7 +17,7 @@ jobs:
     concurrency:
       group: ui-tours-${{ github.ref }}-${{ matrix.shard }}
       cancel-in-progress: true
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 100
     strategy:
       fail-fast: false
@@ -37,11 +37,13 @@ jobs:
             tests: testT24_OtherPopups testT26_NewCompany
     steps:
       - uses: actions/checkout@v4
-      - name: Use the newest installed Xcode
+      - name: Use the newest released Xcode 27
         run: |
-          X=$(ls -d /Applications/Xcode_16*.app | sort -V | tail -n 1)
-          sudo xcode-select -s "$X/Contents/Developer"
+          # App Store uploads need the iOS 27 SDK from April 2027; screenshots and builds use the same Xcode as the upload.
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; fi
           xcodebuild -version
+          xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate the Xcode project
