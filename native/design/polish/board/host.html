@@ -1,0 +1,172 @@
+<title>Ledger Polish Board</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: a decision board. One decision per section; options sit side by side as real phone screens in a
+   sideways strip, with a short "what it takes" note under each. The page is committed to one dark look
+   because every option it shows is a dark game screen. */
+:root {
+  color-scheme: dark;
+  --bg: #0b0b0d;
+  --panel: #131417;
+  --panel-2: #191a1e;
+  --ink: #f1ebdd;
+  --ink-soft: #a8a294;
+  --ink-faint: #7d786d;
+  --brass: #d6b889;
+  --brass-ink: #17130e;
+  --line: rgba(241, 235, 221, 0.11);
+  --gain: #7fc79b;
+  --display: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --text: system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --z: 1;
+}
+html { background: var(--bg); }
+body { background: var(--bg); color: var(--ink); font-family: var(--text); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1280px; margin: 0 auto; padding-block: 28px 80px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.board-head { display: flex; flex-direction: column; gap: 10px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.eyebrow { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); font-weight: 600; }
+h1 { font-family: var(--display); font-weight: 500; font-size: clamp(30px, 6vw, 46px); line-height: 1.05; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { color: var(--ink-soft); max-width: 62ch; margin: 0; }
+.stages { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.stages li { font-size: 12px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-faint); }
+.stages li.now { color: var(--brass-ink); background: var(--brass); border-color: var(--brass); font-weight: 600; }
+
+.decision { padding-top: 34px; display: flex; flex-direction: column; gap: 16px; }
+.decision > header { display: flex; flex-direction: column; gap: 6px; }
+h2 { font-family: var(--display); font-weight: 500; font-size: clamp(22px, 4.4vw, 30px); margin: 0; line-height: 1.15; text-wrap: balance; }
+.decision > header p { margin: 0; color: var(--ink-soft); max-width: 68ch; }
+.num { font-family: var(--text); font-size: 12px; letter-spacing: 0.12em; color: var(--brass); font-weight: 600; }
+
+.option { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: grid; gap: 16px; min-width: 0; }
+.option-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.letter { font-family: var(--display); font-size: 22px; color: var(--brass); line-height: 1; }
+h3 { font-family: var(--display); font-weight: 500; font-size: 21px; margin: 0; }
+.pitch { margin: 0; color: var(--ink-soft); max-width: 70ch; }
+.rec { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gain); border: 1px solid rgba(127, 199, 155, 0.4); border-radius: 999px; padding: 2px 8px; }
+
+/* Phones: fragments are drawn at 390 by 844 and zoomed to fit. */
+.strip { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; }
+.strip > figure { margin: 0; flex: none; scroll-snap-align: start; display: flex; flex-direction: column; gap: 8px; }
+.strip figcaption { font-size: 12px; color: var(--ink-faint); letter-spacing: 0.04em; }
+.phone { width: 390px; height: 844px; position: relative; overflow: hidden; border-radius: 46px; flex: none; zoom: var(--z); background: #000; }
+.strip > .phone { scroll-snap-align: start; }
+.today-shot { width: calc(390px * var(--z)); height: calc(844px * var(--z)); border-radius: calc(46px * var(--z)); object-fit: cover; display: block; }
+.missing { color: var(--ink-faint); font-style: italic; }
+
+.takes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; }
+.takes div { min-width: 0; }
+.takes dt { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 2px; }
+.takes dd { margin: 0; color: var(--ink); font-size: 14px; }
+details { border-top: 1px solid var(--line); padding-top: 10px; }
+summary { cursor: pointer; color: var(--ink-soft); font-size: 13px; }
+summary:focus-visible, a:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; border-radius: 4px; }
+details pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink-soft); margin: 10px 0 0; max-height: 340px; overflow: auto; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+.card .cost { color: var(--ink); font-size: 13px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: auto; }
+.note { color: var(--ink-faint); font-size: 13px; max-width: 72ch; margin: 0; }
+</style>
+
+<div class="wrap">
+  <header class="board-head">
+    <span class="eyebrow">Stage 1 of 11 · Identity</span>
+    <h1>Ledger polish board</h1>
+    <p class="lede">Four decisions fix how the whole game looks and sounds. Every later stage builds on them. Look at each row, then answer in the chat. The first picture in each row is the game as it is today.</p>
+    <ol class="stages" aria-label="All stages">
+      <li>0 Groundwork</li><li class="now">1 Identity</li><li>2 Motion and feel</li><li>3 Fluidity</li><li>4 The day loop</li><li>5 Events</li>
+      <li>6 First impression</li><li>7 Companies</li><li>8 Phone and apps</li><li>9 Rewards and store</li><li>10 Finish</li>
+    </ol>
+  </header>
+
+  <section class="decision" id="world">
+    <header>
+      <span class="num">1.1</span>
+      <h2>Which world does the game live in?</h2>
+      <p>The same two screens in four art directions: Home, and the moment a contract is signed. Typeface is chosen separately below, so all four use today's type here. Each one moves a little; the pictures are the frame a player would screenshot.</p>
+    </header>
+
+    <article class="option">
+      <div class="option-head"><h3>Today</h3></div>
+      <p class="pitch">For comparison: the real Home screen and the morning briefing card from the current build.</p>
+      <div class="strip">
+        <figure><img class="today-shot" src="assets/today-home.jpg" alt="Current Home screen: net worth, two companies, Next day button"><figcaption>Home</figcaption></figure>
+        <figure><img class="today-shot" src="assets/today-moment.jpg" alt="Current morning briefing card over a dimmed Home screen"><figcaption>An event today: a text card</figcaption></figure>
+      </div>
+    </article>
+
+    <article class="option" id="world-a">
+      <div class="option-head"><span class="letter">A</span><h3>The Counting House</h3></div>
+      <p class="pitch">Old-money private bank. The game is made of the physical objects of money: ledger paper, engraved brass, wax seals, ink stamps.</p>
+      <div class="strip"><!--@frag world-counting--></div>
+      <details><summary>How it would be built and what new art it needs</summary><pre><!--@notes world-counting--></pre></details>
+    </article>
+
+    <article class="option" id="world-b">
+      <div class="option-head"><span class="letter">B</span><h3>Golden Hour</h3></div>
+      <p class="pitch">A cinematic living city. A painted place at the current time of day sits behind every screen; the interface floats over it as light glass.</p>
+      <div class="strip"><!--@frag world-goldenhour--></div>
+      <details><summary>How it would be built and what new art it needs</summary><pre><!--@notes world-goldenhour--></pre></details>
+    </article>
+
+    <article class="option" id="world-c">
+      <div class="option-head"><span class="letter">C</span><h3>The Founder's Desk</h3></div>
+      <p class="pitch">The screen is your desk. Net worth is a bank statement, companies are dossiers, the phone lies on the wood, Next day is a tear-off calendar.</p>
+      <div class="strip"><!--@frag world-desk--></div>
+      <details><summary>How it would be built and what new art it needs</summary><pre><!--@notes world-desk--></pre></details>
+    </article>
+
+    <article class="option" id="world-d">
+      <div class="option-head"><span class="letter">D</span><h3>Skyline</h3></div>
+      <p class="pitch">Modern luxury with no fake materials. Depth comes from light, colour, scale and motion: glass, glow, very large numerals.</p>
+      <div class="strip"><!--@frag world-skyline--></div>
+      <details><summary>How it would be built and what new art it needs</summary><pre><!--@notes world-skyline--></pre></details>
+    </article>
+  </section>
+
+  <section class="decision" id="type">
+    <header>
+      <span class="num">1.2</span>
+      <h2>Which typeface carries the money?</h2>
+      <p>The same screen four times; only the lettering changes. Every face is free to bundle in the app. Check the big net worth figure and the small figures in the table.</p>
+    </header>
+    <div class="option">
+      <div class="strip"><!--@frag type--></div>
+      <details><summary>Font files, licences and risks</summary><pre><!--@notes type--></pre></details>
+    </div>
+  </section>
+
+  <section class="decision" id="art">
+    <header>
+      <span class="num">1.3</span>
+      <h2>How much new painted art?</h2>
+      <p>The game already owns about 1,400 painted images (backdrops, premises, avatars, plates, coins, boxes). This sets how many more are painted in the same style, and where they go.</p>
+    </header>
+    <div class="cards"><!--@frag art-options--></div>
+  </section>
+
+  <section class="decision" id="sound">
+    <header>
+      <span class="num">1.4</span>
+      <h2>What does the game sound like?</h2>
+      <p>Today there are seven stock system beeps, switched off by default, and the box-opening clip is muted.</p>
+    </header>
+    <div class="cards"><!--@frag sound-options--></div>
+  </section>
+</div>
+
+<script>
+(function () {
+  // Phones are drawn at 390 px wide. On a narrow screen they shrink so one fits with the next peeking in.
+  function fit() {
+    var w = document.documentElement.clientWidth;
+    var z = w < 520 ? Math.max(0.6, Math.min(1, (w - 32 - 44) / 390)) : (w < 900 ? 0.8 : 0.9);
+    document.documentElement.style.setProperty('--z', z.toFixed(3));
+  }
+  fit();
+  window.addEventListener('resize', fit);
+})();
+</script>
