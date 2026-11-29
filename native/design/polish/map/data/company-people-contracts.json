@@ -1,0 +1,360 @@
+{
+ "slice": "company-people-contracts",
+ "summary": "The Team tab, roster, worker profile, manager and executive posts, the hiring funnel, contract renegotiation, licence signing, volume contracts, tenders and project boards. It reads as an HR and admin web app: caps-label sections, hairline rows, label/value pairs, chips and stock Steppers, and every consequence is a text confirm dialog followed by a toast. Portraits are small circles, nobody reacts, and nothing animates except chevrons and expanders. A successful hire fires the weakest haptic. Three screens bid on tenders three different ways. The signature pad is the one tactile object.",
+ "surfaces": [
+  {
+   "name": "CompanyTeam",
+   "file": "Features/Companies/CompanyTeam.swift:7",
+   "kind": "tab",
+   "purpose": "Headcount and monthly cost hero, Hire button, perks row, staff roster.",
+   "motionNow": "Haptics.tap on Hire only; figures snap; system push to hiring.",
+   "gaps": [
+    "Empty state is copy only",
+    "No first-hire moment",
+    "Engine metrics recomputed every body"
+   ],
+   "signatureMoment": "Portrait strip that slides apart to seat each new hire as monthly cost ticks up.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyPerksPopup",
+   "file": "Features/Companies/CompanyPeopleActions.swift:52",
+   "kind": "popup",
+   "purpose": "Toggle company-wide staff perks with cost and retention lines.",
+   "motionNow": "Haptics.tap/warning plus toast; no row animation.",
+   "gaps": [
+    "Settings-page switches",
+    "Car recipients pop in as text"
+   ],
+   "signatureMoment": "Turning on company car drives a key icon onto each recipient line.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanyStaffRoster",
+   "file": "Features/Companies/CompanyStaffRoster.swift:23",
+   "kind": "component",
+   "purpose": "Staff list with to-check group, role groups, search and layoff menu.",
+   "motionNow": "quickAnimation expand, chevron rotate, choose/tap/warning haptics.",
+   "gaps": [
+    "Laid-off rows vanish without animation",
+    "Non-lazy list, needsAttention computed twice",
+    "layoffPreview x4 in body"
+   ],
+   "signatureMoment": "Laid-off rows grey and slide away one by one; the others' mood dots flicker.",
+   "effort": "M"
+  },
+  {
+   "name": "SlimWorkerRow",
+   "file": "Features/Companies/SlimWorkerRow.swift:4",
+   "kind": "component",
+   "purpose": "Roster row: portrait, name, role, status dot, wage.",
+   "motionNow": "None.",
+   "gaps": [
+    "Identical to every other list row"
+   ],
+   "signatureMoment": "Mood dot slowly breathes when the worker is about to leave.",
+   "effort": "S"
+  },
+  {
+   "name": "TeamHero",
+   "file": "Features/Companies/TeamThinRow.swift:98",
+   "kind": "component",
+   "purpose": "Display-size figure with unit and context; hero of six screens.",
+   "motionNow": "None; value changes snap.",
+   "gaps": [
+    "KPI tile, same on every screen"
+   ],
+   "signatureMoment": "Rolling-digit counter whenever the figure changes.",
+   "effort": "S"
+  },
+  {
+   "name": "PersonCard / TeamInitials",
+   "file": "Features/Companies/CompanyTeamRoster.swift:51",
+   "kind": "component",
+   "purpose": "Management post row; vacant shown as plus glyph.",
+   "motionNow": "None.",
+   "gaps": [
+    "Vacancy is a plus icon",
+    "TeamCardGroup is dead code"
+   ],
+   "signatureMoment": "Empty desk-chair silhouette that a portrait drops into when filled.",
+   "effort": "S"
+  },
+  {
+   "name": "TeamSlotSheet",
+   "file": "Features/Companies/CompanyTeamRoster.swift:199",
+   "kind": "sheet",
+   "purpose": "Management post detail: holder, budget, let go, or executive search and shortlist.",
+   "motionNow": "warning on release, tap on search; shortlist appears instantly.",
+   "gaps": [
+    "Admin form",
+    "Bare 'no longer exists' text"
+   ],
+   "signatureMoment": "Search deals candidate CV cards onto a desk as the fee leaves.",
+   "effort": "M"
+  },
+  {
+   "name": "SuccessorSection",
+   "file": "Features/Companies/CompanyPeopleActions.swift:134",
+   "kind": "component",
+   "purpose": "Find and hire a successor for a departing manager.",
+   "motionNow": "success/warning haptics.",
+   "gaps": [
+    "Hard-coded system 11.5pt fonts",
+    "Cost/benefit/risk bullet box"
+   ],
+   "signatureMoment": "Handover key passes from the leaving manager's portrait to the successor's.",
+   "effort": "S"
+  },
+  {
+   "name": "CandidateHireList / CandidateHireRow",
+   "file": "Features/Companies/HireFlowKit.swift:214",
+   "kind": "component",
+   "purpose": "Shortlist rows with Talk terms opening the hire talk sheet.",
+   "motionNow": "Haptics.tap; centerSheet stacked on a centerSheet.",
+   "gaps": [
+    "Sheet-on-sheet",
+    "Search-results look"
+   ],
+   "signatureMoment": "Fanned CV cards; Talk terms lifts the card into the talk header.",
+   "effort": "M"
+  },
+  {
+   "name": "HireWorkersView",
+   "file": "Features/Companies/HireWorkersView.swift:8",
+   "kind": "screen",
+   "purpose": "Pick role and method, post an ad or engage an agency, work the applicants.",
+   "motionNow": "choose/success/warning haptics, quickAnimation applicant expand; backdrop art.",
+   "gaps": [
+    "Posted ad has no visual presence",
+    "Sort comparator calls engine per compare",
+    "No waiting-for-replies state"
+   ],
+   "signatureMoment": "Job ad pinned to a noticeboard; replies slide in as envelopes into a tray.",
+   "effort": "L"
+  },
+  {
+   "name": "ApplicantRow / ApplicantTrial",
+   "file": "Features/Companies/HiringApplicantCard.swift:17",
+   "kind": "component",
+   "purpose": "Applicant row with expandable CV and paid trial week.",
+   "motionNow": "tap haptics, chevron rotation; trial resolves to toast.",
+   "gaps": [
+    "PatienceWords unused",
+    "CV is plain caption text"
+   ],
+   "signatureMoment": "CV unfolds as paper; trial stamps 'seen' with handwritten notes.",
+   "effort": "M"
+  },
+  {
+   "name": "HireOnePage",
+   "file": "Features/Companies/HireOnePage.swift:8",
+   "kind": "screen",
+   "purpose": "Salary negotiation: quick offer, then offer slider, chips and more terms.",
+   "motionNow": "Opacity crossfade between stages; Haptics.option on hire; ended screen swaps with no transition.",
+   "gaps": [
+    "Stage-1 counter never shown on page",
+    "hireSalaryTalk 3+ times per slider tick",
+    "Weakest haptic at the hire"
+   ],
+   "signatureMoment": "Offer and ask cards slide together; the portrait reacts; the deal snaps into a signed contract.",
+   "effort": "L"
+  },
+  {
+   "name": "SpeechBubble / HireChip / AskOfferCard",
+   "file": "Features/Companies/HireFlowKit.swift:120",
+   "kind": "component",
+   "purpose": "Dialogue bubble, choice chip, ask figure tile.",
+   "motionNow": "None.",
+   "gaps": [
+    "Bubbles have no entrance",
+    "Two chip shapes on one page"
+   ],
+   "signatureMoment": "Bubbles pop from the speaker's portrait after a typing beat.",
+   "effort": "S"
+  },
+  {
+   "name": "WorkerProfileSheet",
+   "file": "Features/Companies/WorkerProfileSheet.swift:12",
+   "kind": "sheet",
+   "purpose": "Worker record: mood, performance, promises, contract; discuss, warn, course, let go.",
+   "motionNow": "quickAnimation details disclosure; discuss swap without transition; haptic plus toast per action.",
+   "gaps": [
+    "Actions buried in system Menu",
+    "Profile computed twice per body",
+    "No new-hire state"
+   ],
+   "signatureMoment": "Warning slip slides into a personnel file; the performance bars draw in.",
+   "effort": "M"
+  },
+  {
+   "name": "ContractDiscussionView",
+   "file": "Features/Companies/ContractDiscussionView.swift:9",
+   "kind": "sheet",
+   "purpose": "Renegotiate pay, hours, terms; answer requests; promises; history.",
+   "motionNow": "choose/success/tap/warning haptics; nothing animates.",
+   "gaps": [
+    "Stock Stepper and segmented Picker",
+    "counterValue no-op, part-way chips never on",
+    "contractTalk 4x per body"
+   ],
+   "signatureMoment": "Contract paper redlines the changed term, slides to their portrait, comes back initialled.",
+   "effort": "L"
+  },
+  {
+   "name": "ManagerSheet",
+   "file": "Features/Companies/ManagerSheet.swift:9",
+   "kind": "sheet",
+   "purpose": "Manager orders, results, replace, pay talk, staffing plan, or hire one.",
+   "motionNow": "Subpage and tab switches have no transition; tap/warning haptics.",
+   "gaps": [
+    "System .caption/.subheadline fonts in results",
+    "Inbox scanned each render"
+   ],
+   "signatureMoment": "Weekly 'what I did' as a handwritten memo pinned by the manager.",
+   "effort": "M"
+  },
+  {
+   "name": "StaffingPlanView",
+   "file": "Features/Companies/StaffingPlanView.swift:6",
+   "kind": "flow-step",
+   "purpose": "Set the target headcount per role.",
+   "motionNow": "No haptic on success; aim number snaps.",
+   "gaps": [
+    "Title 'Headcount' vs button 'Staffing plan'",
+    "Quantity-editor look"
+   ],
+   "signatureMoment": "Seat pips per role; raising the aim adds an outlined empty seat.",
+   "effort": "S"
+  },
+  {
+   "name": "ExecutivePosts",
+   "file": "Features/Companies/ExecutivePosts.swift:8",
+   "kind": "component",
+   "purpose": "Group and chain executive posts: budget, reward, let go, search, add regional.",
+   "motionNow": "tap/warning only; no haptic on search failure.",
+   "gaps": [
+    "Search charges fee without confirm",
+    "Shared shortlist across posts",
+    "Hard-coded fonts and gold"
+   ],
+   "signatureMoment": "Org tree connector draws a gold line to a newly seated executive.",
+   "effort": "M"
+  },
+  {
+   "name": "OpenPostRow",
+   "file": "Features/Companies/OpenPostRow.swift:8",
+   "kind": "component",
+   "purpose": "Vacancy row with search and shortlist.",
+   "motionNow": "tap/success/warning haptics.",
+   "gaps": [
+    "Job-board row"
+   ],
+   "signatureMoment": "'Needed now' posts pulse a red edge until filled.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanyContracts",
+   "file": "Features/Companies/CompanyContracts.swift:8",
+   "kind": "tab",
+   "purpose": "Volume contracts summary, term Gantt chart, contract cards, tenders page.",
+   "motionNow": "quickAnimation expand; chart static; inline two-step end.",
+   "gaps": [
+    "Legacy ivory/gold palette",
+    "contractDetail computed twice per contract"
+   ],
+   "signatureMoment": "Each contract a delivery lane where weekly crates roll; misses drop red flags.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyProjects",
+   "file": "Features/Companies/CompanyProjects.swift:7",
+   "kind": "tab",
+   "purpose": "Jobs or bookings, tenders, developments with progress and pricing.",
+   "motionNow": "RateBar value animation; quickAnimation expanders.",
+   "gaps": [
+    "Bid sent without confirmation",
+    "Ignores store.act results",
+    "Dashboard look"
+   ],
+   "signatureMoment": "Development as a building rising floor by floor; windows light as units sell.",
+   "effort": "L"
+  },
+  {
+   "name": "GroupProjectsTab",
+   "file": "Features/Companies/ProjectsTabs.swift:374",
+   "kind": "tab",
+   "purpose": "Group Active / Bids / Done across project companies.",
+   "motionNow": "Bid panel quickAnimation; pill switch no transition; glass cards.",
+   "gaps": [
+    "ProjectBoardRows.active unmemoised",
+    "Third distinct bid UI"
+   ],
+   "signatureMoment": "Active cards show a moving token along each project's track.",
+   "effort": "M"
+  },
+  {
+   "name": "ProjectTimelineDetail",
+   "file": "Features/Companies/ProjectTimelineViews.swift:21",
+   "kind": "screen",
+   "purpose": "Project figures, blockers, milestones, late consequences.",
+   "motionNow": "None.",
+   "gaps": [
+    "Rebuilds all timelines to find one",
+    "Hard-coded system fonts"
+   ],
+   "signatureMoment": "Milestone track with a gold line drawing in to the current stage token.",
+   "effort": "M"
+  },
+  {
+   "name": "SignPopup / DocumentSignSheet",
+   "file": "Features/Companies/PaperSignSheet.swift:6",
+   "kind": "overlay",
+   "purpose": "Licence application: fee, consent checkbox, finger signature, send.",
+   "motionNow": "tap/choose haptics, live ink; success toast and plain dismiss.",
+   "gaps": [
+    "Signature discarded, nothing celebrates",
+    "Stroke start can join previous stroke",
+    "'Under review' contradicts instant approval"
+   ],
+   "signatureMoment": "Signed paper folds into an envelope; an APPROVED stamp thumps down with a rigid haptic.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyLicences",
+   "file": "Features/Companies/DocumentSignSheet.swift:63",
+   "kind": "component",
+   "purpose": "Licence list with held count and apply buttons.",
+   "motionNow": "tap haptic only.",
+   "gaps": [
+    "Status flips without animation"
+   ],
+   "signatureMoment": "Held licences shown as framed certificates with a stamp mark.",
+   "effort": "S"
+  },
+  {
+   "name": "OrgMotion",
+   "file": "Design/OrgMotion.swift:3",
+   "kind": "component",
+   "purpose": "Org transitions, arrival flash, edge flash, connector draw, pin.",
+   "motionNow": "Bespoke, but used only by ChainView and CompanyManagement.",
+   "gaps": [
+    "Unused by people screens",
+    "Uncancelled asyncAfter resets"
+   ],
+   "signatureMoment": "Seed for hire and seat animations across the slice.",
+   "effort": "S"
+  }
+ ],
+ "crossCutting": [
+  "Every consequence is a generic text PendingAction plus toast; hiring feels like buying a course.",
+  "Subpage and stage swaps (profile, manager, hire end) have no transition; no number animates anywhere.",
+  "Flat haptics; hire fires Haptics.option; no sound; some failure paths lack haptics.",
+  "People have no presence: small portraits, mood as a word, one bubble, no reactions.",
+  "Three different tender bid UIs; two spends (exec search, project bid) skip confirmation.",
+  "Legacy ivory/gold palette and raw system fonts mixed with the P palette; stock Stepper, Picker, Toggle, DisclosureGroup.",
+  "Heavy engine calls repeated in body (hireSalaryTalk per slider tick, contractTalk 4x, unmemoised timelines); all lists non-lazy.",
+  "OrgMotion is the only bespoke motion kit and goes unused here; centerSheet-on-centerSheet for hiring."
+ ],
+ "reportPath": "/home/user/ledger/native/design/polish/map/company-people-contracts.md"
+}

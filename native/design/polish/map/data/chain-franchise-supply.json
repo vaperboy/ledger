@@ -1,0 +1,312 @@
+{
+ "slice": "chain-franchise-supply",
+ "summary": "The empire layer covers starting and running a chain, franchising out and in, and suppliers, negotiation, stock orders and shipments. Almost every screen is a stack of MoreBlock, FlatRow and SegmentedPill cards, several inside SettingsPage. Big decisions end in a haptic and a toast. The only bespoke motion is the org-arrival flourish on new chain location rows. There is no sound. Chain and franchise screens are drawn in Theme colours, supply screens in the outsidePalette and Acct kit. Supplier logos and banners are the only real identity art. Brands, units, applicants and shipments are generic glyphs and text. Several bugs, dead code and per-render engine reads need fixing.",
+ "surfaces": [
+  {
+   "name": "ChainView",
+   "file": "Features/Companies/ChainView.swift:9",
+   "kind": "screen",
+   "purpose": "Chain home: three paged tabs (Locations, Managers and rules, Growth), plus rename.",
+   "motionNow": "SegmentPager page animation; rename haptics; nothing else.",
+   "gaps": [
+    "No chain identity or signboard; scale shown only in subtitle text",
+    "Reachable only from a store's StoreInChainCard",
+    "Bare text when the chain is gone"
+   ],
+   "signatureMoment": "Lit chain fascia over a row of storefronts; a rename flips letters split-flap style across every store.",
+   "effort": "L"
+  },
+  {
+   "name": "ChainStoreComparison",
+   "file": "Features/Companies/ChainView.swift:203",
+   "kind": "component",
+   "purpose": "Sortable, searchable list of chain locations with sell and close per branch.",
+   "motionNow": "orgArrivals: gold edge, connector, pin and orgRow transition on new stores; close and sell haptics.",
+   "gaps": [
+    "O(n\u00b2) structureTree lookup per row; Show all is non-lazy",
+    "Inline StoreRules pops in unanimated",
+    "Duplicate confirmAction host with the parent"
+   ],
+   "signatureMoment": "Rows re-rank with a matched slide on profit sort; a closed branch drops its shutters before collapsing.",
+   "effort": "M"
+  },
+  {
+   "name": "ChainFigures",
+   "file": "Features/Companies/ChainView.swift:121",
+   "kind": "component",
+   "purpose": "Chain profit hero, key figures and reach tier.",
+   "motionNow": "None; numbers and RateBar are static.",
+   "gaps": [
+    "Reach tiers are only a caption",
+    "No rolling profit on week tick"
+   ],
+   "signatureMoment": "Notched reach ladder; crossing an outlet tier stamps a new name level with a gold sweep.",
+   "effort": "S"
+  },
+  {
+   "name": "ChainLocationCard",
+   "file": "Features/Companies/ChainLocationViews.swift:81",
+   "kind": "component",
+   "purpose": "One store: place, health, runner, profit, action pill and more menu.",
+   "motionNow": "PressableStyle opacity only.",
+   "gaps": [
+    "A store being set up looks the same as an open one",
+    "Kebab menu reads as web UI"
+   ],
+   "signatureMoment": "A store being set up shows scaffolding and a progress ring that ends with a ribbon-cut on opening.",
+   "effort": "S"
+  },
+  {
+   "name": "ChainAddLocation",
+   "file": "Features/Companies/ChainLocationViews.swift:195",
+   "kind": "flow-step",
+   "purpose": "Pick a city, read the cost grid, open a new store.",
+   "motionNow": "Haptics and toast only.",
+   "gaps": [
+    "Biggest spend sits behind a QuietButton",
+    "Board veto appears only after confirming",
+    "Quote computed in body"
+   ],
+   "signatureMoment": "City board pin drop with a cost tag; confirming puts hoarding up on a blank shopfront.",
+   "effort": "M"
+  },
+  {
+   "name": "ChainSupplyOverview",
+   "file": "Features/Companies/ChainSuppliers.swift:8",
+   "kind": "component",
+   "purpose": "Usual provider per input, stores that differ, mandatory chain supplier rules, intercompany links.",
+   "motionNow": "Haptics on rule set; no transitions.",
+   "gaps": [
+    "Nested Menu used to set policy",
+    "Whole-game supplyLinks and per-store loops in body",
+    "Dead alias `active`"
+   ],
+   "signatureMoment": "Provider logo wired to store chips; setting a rule redraws the lines, and blocked stores keep red stubs.",
+   "effort": "L"
+  },
+  {
+   "name": "ChainRulesScreen",
+   "file": "Features/Companies/ChainView.swift:322",
+   "kind": "screen",
+   "purpose": "Chain-wide price, ordering, pay, marketing and knob standards; board proposals when co-owned.",
+   "motionNow": "None; pill taps act instantly with a toast and no haptic.",
+   "gaps": [
+    "Literal SettingsPage form",
+    "No preview across stores",
+    "Hard-coded 11.5pt font"
+   ],
+   "signatureMoment": "A rule change ripples across store chips, each flipping in turn; stores that cannot follow stay locked grey.",
+   "effort": "M"
+  },
+  {
+   "name": "GrowIntoChain",
+   "file": "Features/Companies/CompanyChain.swift:14",
+   "kind": "flow-step",
+   "purpose": "Name and start a chain from one company.",
+   "motionNow": "Haptic and toast only.",
+   "gaps": [
+    "Milestone treated as a toast",
+    "Does not lead into ChainView"
+   ],
+   "signatureMoment": "The store sign lifts into a brand crest and a Store No. 1 plaque, then hands off to the chain home.",
+   "effort": "M"
+  },
+  {
+   "name": "StoreInChainCard",
+   "file": "Features/Companies/CompanyChain.swift:45",
+   "kind": "component",
+   "purpose": "A store's place, rank and own rules within its chain.",
+   "motionNow": "None.",
+   "gaps": [
+    "StoreRules rows of an HStack with three TinyButtons will overflow at large type",
+    "Redundant count check"
+   ],
+   "signatureMoment": "Mini league table with this store's rank and an up or down arrow against last week.",
+   "effort": "S"
+  },
+  {
+   "name": "FranchiseeCard",
+   "file": "Features/Companies/CompanyFranchise.swift:9",
+   "kind": "component",
+   "purpose": "Terms of being a franchisee, quality vs standard, leave via buyout.",
+   "motionNow": "Haptics on leave.",
+   "gaps": [
+    "No franchisor brand presence",
+    "Destructive buyout as a tiny red button"
+   ],
+   "signatureMoment": "Franchisor brand plate frames the card; a warning-letter envelope slides in when below standard.",
+   "effort": "S"
+  },
+  {
+   "name": "FranchisingScreen",
+   "file": "Features/Companies/CompanyFranchise.swift:68",
+   "kind": "screen",
+   "purpose": "Franchise out: launch, applications toggle, terms, applicants, unit network, masters.",
+   "motionNow": "Haptics.tap on settings; chart and lists unanimated.",
+   "gaps": [
+    "Uncapped chart height (units\u00d726)",
+    "Per-applicant talkSums in body",
+    "Master section gives text directions instead of a link"
+   ],
+   "signatureMoment": "Franchise map: unit pins pop on at signing; royalty coins stream back to the home pin each week.",
+   "effort": "L"
+  },
+  {
+   "name": "FranchiseTalkView",
+   "file": "Features/Companies/CompanyFranchise.swift:371",
+   "kind": "screen",
+   "purpose": "Negotiate with an applicant: offer pills, sums, send offer, chat log.",
+   "motionNow": "Haptics on send, sign and walk-away; log appends instantly.",
+   "gaps": [
+    "No applicant face; chat is text with a 1.5pt rule",
+    "Reply lands above the form, no scroll-to",
+    "Patience is one caption"
+   ],
+   "signatureMoment": "Across-table meeting with three coffee cups emptying per rejection; signing stamps a contract onto the screen.",
+   "effort": "L"
+  },
+  {
+   "name": "FranchisesView",
+   "file": "Features/Companies/FranchiseBrandsView.swift:8",
+   "kind": "screen",
+   "purpose": "Apply to franchises: cheapest entry, player shelf, brands per trade.",
+   "motionNow": "None.",
+   "gaps": [
+    "Every brand uses the same group glyph",
+    "Per-row engine calls, non-lazy",
+    "Padding differs from sibling screens"
+   ],
+   "signatureMoment": "Trade-fair wall of brand stands; applying posts an envelope and the steps advance with a postmark.",
+   "effort": "M"
+  },
+  {
+   "name": "BrandMeetingView",
+   "file": "Features/Companies/FranchiseBrandsView.swift:165",
+   "kind": "screen",
+   "purpose": "Step through terms with a brand, propose, read reply, sign.",
+   "motionNow": "Haptic and dismiss on sign only.",
+   "gaps": [
+    "Steppers wrap modulo instead of clamping (bug)",
+    "Sign uses the same QuietButton as Propose",
+    "Reply is a NoteCard text swap"
+   ],
+   "signatureMoment": "Counter-offers arrive as paper term sheets with struck numbers; accepting draws a pen signature.",
+   "effort": "M"
+  },
+  {
+   "name": "StartFranchisedView",
+   "file": "Features/Companies/FranchiseBrandsView.swift:326",
+   "kind": "flow-step",
+   "purpose": "Choose city, name, premises; read costs and risks; start under the brand.",
+   "motionNow": "Haptics on outcome; opens company without ceremony.",
+   "gaps": [
+    "country.cities[0] crash risk",
+    "Checkout-page layout ending in disclaimers",
+    "Blank when the plan is nil"
+   ],
+   "signatureMoment": "The brand sign is hoisted over the chosen premises, then a ribbon-cut transition into the new company.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanySupply",
+   "file": "Features/Companies/CompanySupply.swift:8",
+   "kind": "screen",
+   "purpose": "Supplier lines per group, items, your listings, in-transit, order stock once.",
+   "motionNow": "Row tap haptic, AcctPressStyle; no week-tick animation.",
+   "gaps": [
+    "Heavy SupplierFacts.make per row in body",
+    "StockOrderPopup pushed inside a SettingsPage with popup typography"
+   ],
+   "signatureMoment": "Goods-in loading dock: each line a bay with a reliability light and its next truck parked or en route.",
+   "effort": "M"
+  },
+  {
+   "name": "SupplierProfileScreen",
+   "file": "Features/Companies/SupplierProfileScreen.swift:205",
+   "kind": "screen",
+   "purpose": "One supplier: company card, price, reliability, deliveries, terms; change, negotiate, end.",
+   "motionNow": "Haptics on end; static reliability capsule.",
+   "gaps": [
+    "Body is label-value rows",
+    "Fill-in owner profile rebuilt per render with Date()"
+   ],
+   "signatureMoment": "Delivery log strip of crates, on time in gold and late in red, filling left to right on appear.",
+   "effort": "M"
+  },
+  {
+   "name": "SupplierNegotiateSheet",
+   "file": "Features/Companies/SupplierProfileScreen.swift:357",
+   "kind": "popup",
+   "purpose": "Ask a supplier for an extra discount; counter, refuse or walk away.",
+   "motionNow": "Haptics on outcomes; counter swaps instantly.",
+   "gaps": [
+    "Stepper dialog with red text replies"
+   ],
+   "signatureMoment": "Haggle dial where your needle and their limit converge; a walk-away slams a closed sign with the reopening week.",
+   "effort": "M"
+  },
+  {
+   "name": "StockOrderPopup",
+   "file": "Features/Companies/SupplyLandedViews.swift:56",
+   "kind": "flow-step",
+   "purpose": "One-off stock order: compare up to six landed offers, pick, order.",
+   "motionNow": "Tap haptic; unanimated expand; outcome popup.",
+   "gaps": [
+    "Seven caption lines per card, no logo",
+    "Selected card has no visible state",
+    "FitMark floats unaligned"
+   ],
+   "signatureMoment": "Shelf gauge fills to target on pick; ordering loads a crate on a truck that drives into On the way.",
+   "effort": "M"
+  },
+  {
+   "name": "InTransitSection",
+   "file": "Features/Companies/SupplyLandedViews.swift:130",
+   "kind": "component",
+   "purpose": "Shipments on the way with arrival weeks, border holds, perishables.",
+   "motionNow": "None.",
+   "gaps": [
+    "Arrivals vanish silently",
+    "Progress shown only as text"
+   ],
+   "signatureMoment": "A route line with a moving vehicle at its progress; a border hold shows a barrier timer.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanySupplierRecordPage",
+   "file": "Features/Companies/CompanySupplierRecords.swift:59",
+   "kind": "screen",
+   "purpose": "Bank-style supplier record: agreement, terms, purchases linked to transactions.",
+   "motionNow": "Press style only.",
+   "gaps": [
+    "Hard-coded spacings, no ledgerBackground",
+    "List parent calls supplierRecords twice"
+   ],
+   "signatureMoment": "A paid stamp thumps onto settled bills, keeping the ledger look.",
+   "effort": "S"
+  },
+  {
+   "name": "SupplyCost / SupplyWords",
+   "file": "Features/Companies/SupplyLineViews.swift:8",
+   "kind": "component",
+   "purpose": "Cost-with-arrow and quality/reliability words.",
+   "motionNow": "None.",
+   "gaps": [
+    "No call sites: dead code"
+   ],
+   "signatureMoment": "Delete, or adopt as a numeric-roll cost delta.",
+   "effort": "S"
+  }
+ ],
+ "crossCutting": [
+  "Only bespoke motion is the org-arrival set on chain rows (ChainView.swift:253,314-317); everything else is an instant swap plus a haptic and a toast. No sound.",
+  "Two dialects: chain and franchise use Theme with MoreBlock/TinyButton; supply uses outsidePalette with PageGroup/LedgerRow; records use the Acct bank kit with hard-coded spacing.",
+  "Game moments are framed as SettingsPage: ChainRules, Franchising, Suppliers, Order stock.",
+  "Big commitments use QuietButton (Add location, Sign deal, Review and start); destructive ones are tiny red buttons.",
+  "No identity art for brands, units, applicants, stores or shipments; generic IconCircle glyphs, Unicode step marks and stray SF Symbols.",
+  "Heavy engine reads in body with non-lazy stacks; no LazyVStack anywhere in the slice.",
+  "Bugs: brand steppers wrap, cities[0] crash, wrong 'Franchise your concept' copy, duplicate confirm hosts, dead SupplyCost/SupplyWords.",
+  "Sibling screens differ in padding (page, margin, l) and maxWidth (1100, 760, 560)."
+ ],
+ "reportPath": "/home/user/ledger/native/design/polish/map/chain-franchise-supply.md"
+}

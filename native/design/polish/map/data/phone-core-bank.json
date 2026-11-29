@@ -1,0 +1,390 @@
+{
+ "slice": "phone-core-bank",
+ "summary": "Phone launcher, its app-opening transition, Bank (loans, statements, apply flow), News/Weather/Players, Desk, Rankings, Reviews, Activity, Expand-abroad, plus support components. Opening an app is a plain push under a 0.5 s splash; the zoom is coded but gated off by an unset flag, and painted icons are bypassed. Only News (newsprint) and Bank (forest band over cream) have a palette of their own; the rest share the dark appScreen card template. Motion is limited to opacity presses, numeric rolls, pager slides and one generic money chip. Sound is absent. Many money moments are forms, confirm alerts and toasts.",
+ "surfaces": [
+  {
+   "name": "PhoneHome",
+   "file": "Features/Phone/PhoneHome.swift:6",
+   "kind": "screen",
+   "purpose": "Launcher: open, reorder, see badges and locks of every app.",
+   "motionNow": "Tap/warning haptics; reorder withAnimation quick; system drag lift; no entry animation.",
+   "gaps": [
+    "Flat 4-col grid, no dock, wallpaper or sections",
+    "Real clock over game date",
+    "gateState recomputed up to 3x per icon"
+   ],
+   "signatureMoment": "Icons settle in a stagger from the clock; the tapped tile grows into the app's ground colour.",
+   "effort": "M"
+  },
+  {
+   "name": "AppIcon",
+   "file": "Features/Phone/PhoneAppScreen.swift:14",
+   "kind": "component",
+   "purpose": "Launcher tile with badge, quiet dot or lock line.",
+   "motionNow": "Opacity press; RedBubble bounce on count rise; lock change quick animation.",
+   "gaps": [
+    "Painted phoneicon art never drawn (NewLook.swift:273)",
+    "No press scale or depth",
+    "No unlock moment"
+   ],
+   "signatureMoment": "On unlock the tile un-greys with a glass sweep and the padlock drops away.",
+   "effort": "S"
+  },
+  {
+   "name": "PhoneAppScreen + AppLaunchSplash",
+   "file": "Features/Phone/PhoneAppScreen.swift:43",
+   "kind": "overlay",
+   "purpose": "Wraps every app open with a splash card, first-open help and seen marks.",
+   "motionNow": "Push slide; icon scales 0.86 to 1 over 0.22 s; fades after 0.5 s; zoom disabled by ZoomSwitch.",
+   "gaps": [
+    "Zoom gated by an unset UserDefaults key",
+    "Splash repeats on every open",
+    "Bank splash dark, page cream"
+   ],
+   "signatureMoment": "One continuous move: the icon tile grows into the app header band, and the balance or masthead lands inside it.",
+   "effort": "M"
+  },
+  {
+   "name": "AppFirstOpenHelp",
+   "file": "Features/Phone/PhoneAppHelp.swift:22",
+   "kind": "popup",
+   "purpose": "One-time 'What this app does' paragraph sheet.",
+   "motionNow": "Shared centerSheet only; polls 12 times at 0.7 s.",
+   "gaps": [
+    "Plain modal paragraph",
+    "No character or anchor"
+   ],
+   "signatureMoment": "The app's clerk or editor leans in with a speech bubble pinned to the header.",
+   "effort": "S"
+  },
+  {
+   "name": "BankApp",
+   "file": "Features/Phone/BankApp.swift:30",
+   "kind": "screen",
+   "purpose": "Bank shell: forest header band over cream page, takes deep links.",
+   "motionNow": "None of its own.",
+   "gaps": [
+    "No bank name, crest or art",
+    "ReturnLine likely never shows",
+    "Palette swap duplicated in AppScreen"
+   ],
+   "signatureMoment": "A bank crest in the band, with the balance stamped like a passbook entry.",
+   "effort": "M"
+  },
+  {
+   "name": "BankAccountScreen",
+   "file": "Features/Phone/BankAccountView.swift:7",
+   "kind": "screen",
+   "purpose": "Balance figure plus Loans and Statements paged tabs.",
+   "motionNow": "Balance numericText roll; SegmentPager slide; no tab haptic.",
+   "gaps": [
+    "Big number plus segmented control plus cards",
+    "Closed-account state is bare text"
+   ],
+   "signatureMoment": "When money moves, the balance rolls and a teller-printed slip slides up beneath it.",
+   "effort": "M"
+  },
+  {
+   "name": "BankLoansTab / BankAccountLoans",
+   "file": "Features/Phone/BankView.swift:7",
+   "kind": "tab",
+   "purpose": "Apply for a loan, see what you owe and credit, open a loan.",
+   "motionNow": "Apply tap haptic; row balance moneyFlash; no haptic on loan tap.",
+   "gaps": [
+    "Three caption lines per loan",
+    "No repaid bar on rows",
+    "Unused loans param and investments branch"
+   ],
+   "signatureMoment": "Loans as promissory notes with ink-filling repaid bars; a red MISSED stamp thumps on.",
+   "effort": "M"
+  },
+  {
+   "name": "LoanDetailSheet",
+   "file": "Features/Phone/BankLoanDetail.swift:8",
+   "kind": "sheet",
+   "purpose": "Loan terms, schedule, guarantee negotiation, pay or pay off.",
+   "motionNow": "Balance roll; bar fill animation; schedule toggle quick; success/warning haptics; confirm alerts.",
+   "gaps": [
+    "Stepper used for bank bargaining",
+    "loanRecords computed twice per body",
+    "Schedule table not lazy"
+   ],
+   "signatureMoment": "Paying off stamps the note PAID IN FULL and tears it along a perforation.",
+   "effort": "M"
+  },
+  {
+   "name": "RepayLoanSheet",
+   "file": "Features/Phone/BankView.swift:120",
+   "kind": "sheet",
+   "purpose": "Pay back part of a loan with presets and an amount field.",
+   "motionNow": "Success/warning haptic plus toast; figures do not animate.",
+   "gaps": [
+    "Plain payment form",
+    "Redundant nested Group"
+   ],
+   "signatureMoment": "Coins slide from Available into the loan as Left-after ticks down.",
+   "effort": "S"
+  },
+  {
+   "name": "BankLoanApplyFlow",
+   "file": "Features/Phone/BankLoanApply.swift:6",
+   "kind": "flow-step",
+   "purpose": "Three-step loan: offer, choose amount and term, confirm with papers.",
+   "motionNow": "Back step animated, forward cuts; choose haptics; approval Haptics.option, toast, one MoneyBurst chip.",
+   "gaps": [
+    "Checkout funnel: dots, sliders, checkbox, DisclosureGroup",
+    "Quote recomputed every slider tick",
+    "Weakest haptic on approval"
+   ],
+   "signatureMoment": "An APPROVED stamp thumps down after a beat; a banded bundle of notes drops into the balance.",
+   "effort": "L"
+  },
+  {
+   "name": "BankStatementsTab",
+   "file": "Features/Phone/BankStatementsTab.swift:8",
+   "kind": "tab",
+   "purpose": "Period statements with movements and a costs donut.",
+   "motionNow": "Choose haptic on Earlier/Later; numbers swap without transition; donut static.",
+   "gaps": [
+    "Banking-portal table plus chart",
+    "Three engine reports per body",
+    "60 non-lazy rows"
+   ],
+   "signatureMoment": "A statement slip prints out line by line per period; donut sectors sweep in.",
+   "effort": "M"
+  },
+  {
+   "name": "BankTransactionDetailScreen",
+   "file": "Features/Phone/BankTransactions.swift:27",
+   "kind": "screen",
+   "purpose": "One ledger transaction with fields, note and linked record.",
+   "motionNow": "Save success/warning haptic plus toast.",
+   "gaps": [
+    "Form-detail page",
+    "No unsaved cue"
+   ],
+   "signatureMoment": "Shown as a perforated receipt; a saved note appears as margin handwriting.",
+   "effort": "S"
+  },
+  {
+   "name": "PlanStatement",
+   "file": "Features/Phone/PlanStatement.swift:8",
+   "kind": "component",
+   "purpose": "New-company cost plan, remaining cash and cheaper alternatives.",
+   "motionNow": "None; numbers change instantly.",
+   "gaps": [
+    "Two spreadsheets",
+    "Uses Theme directly, not the palette"
+   ],
+   "signatureMoment": "An itemised receipt tallies as choices change; the reserve line glows red or green.",
+   "effort": "M"
+  },
+  {
+   "name": "ActivityView",
+   "file": "Features/Phone/ActivityView.swift:5",
+   "kind": "screen",
+   "purpose": "Searchable, filterable money movement feed across you and companies.",
+   "motionNow": "Chip choose haptic only; filters cut.",
+   "gaps": [
+    "Search plus chips plus list web pattern",
+    "Rebuilds and sorts every row per keystroke"
+   ],
+   "signatureMoment": "A ledger tape; filtering folds the non-matching lines away like paper.",
+   "effort": "M"
+  },
+  {
+   "name": "DeskApp",
+   "file": "Features/Phone/DeskApp.swift:33",
+   "kind": "screen",
+   "purpose": "Daily question, playing-out list, weekly plan, notebook chapters and covers.",
+   "motionNow": "Tap/success haptics plus toast; chapter expand has no animation.",
+   "gaps": [
+    "Notebook is a card with dots",
+    "Two definitions of real today",
+    "Engine mutation on appear"
+   ],
+   "signatureMoment": "A leather notebook whose earned cover embosses as a chapter closes.",
+   "effort": "M"
+  },
+  {
+   "name": "DeskChoicePopup",
+   "file": "Features/Phone/DeskApp.swift:202",
+   "kind": "popup",
+   "purpose": "Pick an option for today's desk question.",
+   "motionNow": "Shared GamePopup only.",
+   "gaps": [
+    "Generic decision buttons"
+   ],
+   "signatureMoment": "Options as index cards; the picked one slides into the notebook.",
+   "effort": "S"
+  },
+  {
+   "name": "WeeklyPlanCard",
+   "file": "Features/Phone/DeskApp.swift:217",
+   "kind": "component",
+   "purpose": "Weeks planned, perk, plan button, recent results.",
+   "motionNow": "Tap haptic only.",
+   "gaps": [
+    "Text rows only"
+   ],
+   "signatureMoment": "Planned weeks fill as calendar ticks; the next perk unlocks with a seal.",
+   "effort": "S"
+  },
+  {
+   "name": "HostingSection",
+   "file": "Features/Phone/MoneyPeopleActions.swift:8",
+   "kind": "component",
+   "purpose": "Host a guest on a luxury venue to sweeten deals.",
+   "motionNow": "Confirm alert; success/warning haptic plus toast.",
+   "gaps": [
+    "Dropdown Menu to throw a party"
+   ],
+   "signatureMoment": "An engraved invitation slides into an envelope addressed to the guest.",
+   "effort": "S"
+  },
+  {
+   "name": "LendPieceSection",
+   "file": "Features/Phone/MoneyPeopleActions.swift:78",
+   "kind": "component",
+   "purpose": "Lend a luxury piece to a manager or star worker.",
+   "motionNow": "Success haptic plus toast.",
+   "gaps": [
+    "Menu plus caption only"
+   ],
+   "signatureMoment": "Keys handed over; the piece greys behind an away tag.",
+   "effort": "S"
+  },
+  {
+   "name": "FundManagerCard",
+   "file": "Features/Phone/MoneyPeopleActions.swift:122",
+   "kind": "component",
+   "purpose": "Meet, hire, fund and dismiss a fund manager.",
+   "motionNow": "Haptics plus toasts; balance has no moneyFlash.",
+   "gaps": [
+    "Admin form for a person",
+    "No faces on candidates"
+   ],
+   "signatureMoment": "CVs fanned with portraits; the hired balance draws a live sparkline.",
+   "effort": "M"
+  },
+  {
+   "name": "NewsView",
+   "file": "Features/Phone/NewsView.swift:7",
+   "kind": "screen",
+   "purpose": "Newspaper: front page, players, government, weather sections.",
+   "motionNow": "Pager swipe; newMarker dots; chips have no haptic.",
+   "gaps": [
+    "Blog-like, no photos or fold",
+    "Hidden pages built and hitting the network",
+    "Forecast recomputed repeatedly"
+   ],
+   "signatureMoment": "A new edition drops in folded and unfolds; bad weeks get a red WARNING banner.",
+   "effort": "M"
+  },
+  {
+   "name": "Paper page",
+   "file": "Features/Phone/NewsView.swift:277",
+   "kind": "screen",
+   "purpose": "How the paper sees you plus the archive of front pages.",
+   "motionNow": "None.",
+   "gaps": [
+    "Generic cards lose the newsprint layout",
+    "All pages built eagerly"
+   ],
+   "signatureMoment": "An archive drawer of yellowing clippings with the reputation word stamped.",
+   "effort": "S"
+  },
+  {
+   "name": "PlayerNewsSection",
+   "file": "Features/Phone/PlayerNewsSection.swift:7",
+   "kind": "tab",
+   "purpose": "Other players' public events, friend activity, filters.",
+   "motionNow": "None; no filter haptics.",
+   "gaps": [
+    "Duplicated chip code",
+    "loaded set twice",
+    "Syncs world on each appear"
+   ],
+   "signatureMoment": "A wire ticker where new items clatter in with a typewriter tick.",
+   "effort": "S"
+  },
+  {
+   "name": "WeatherSection",
+   "file": "Features/Phone/NewsWeather.swift:7",
+   "kind": "tab",
+   "purpose": "Warnings, city now, weeks ahead, illustrative day, company effects.",
+   "motionNow": "None.",
+   "gaps": [
+    "Widget cards with no sky",
+    "Fake typical-day row",
+    "Forecast computed per card"
+   ],
+   "signatureMoment": "A living Canvas sky behind the now card: rain, drifting cloud, storm flash.",
+   "effort": "M"
+  },
+  {
+   "name": "RankingsBoards",
+   "file": "Features/Phone/RankingsApp.swift:20",
+   "kind": "screen",
+   "purpose": "Net worth and trading leaderboards with a pinned your-row.",
+   "motionNow": "Pager swipe only; no haptics; no rank-change animation.",
+   "gaps": [
+    "Plain leaderboard table",
+    "Linear avatar lookup per row",
+    "Re-publishes on each open"
+   ],
+   "signatureMoment": "Your row slides up past the players you overtook while the rank counts down.",
+   "effort": "M"
+  },
+  {
+   "name": "RankingRecords",
+   "file": "Features/Phone/RankingRecords.swift:7",
+   "kind": "component",
+   "purpose": "Hall of Fame status and retired staff list.",
+   "motionNow": "None.",
+   "gaps": [
+    "One text row for the Hall of Fame"
+   ],
+   "signatureMoment": "A brass plaque engraves your new rank title.",
+   "effort": "S"
+  },
+  {
+   "name": "CompetitionReviews",
+   "file": "Features/Phone/CompetitionReviews.swift:29",
+   "kind": "screen",
+   "purpose": "Per-business rating, histogram and customer reviews.",
+   "motionNow": "Choose haptic on business pick; newMarker dots.",
+   "gaps": [
+    "Two different star renderings",
+    "Some trades excluded silently",
+    "App-store page look"
+   ],
+   "signatureMoment": "Stars fill one by one to the rating; new reviews drop in as pinned cards.",
+   "effort": "M"
+  },
+  {
+   "name": "AbroadOptionsView",
+   "file": "Features/Phone/ExpandAbroadView.swift:8",
+   "kind": "screen",
+   "purpose": "Pick a country to register a company abroad.",
+   "motionNow": "No haptic on row select; detail pops in; success haptic plus jump.",
+   "gaps": [
+    "Pricing-table look",
+    "Wrong fallback copy for a missing company"
+   ],
+   "signatureMoment": "A route line from home to the chosen country, then a passport stamp on register.",
+   "effort": "M"
+  }
+ ],
+ "crossCutting": [
+  "Zoom open transition is coded but gated by an unset 'ledger.zoomOn' key; every app open is a default push.",
+  "AppIconTile always takes the flatTile branch for phoneicon.* names, so painted icon art is never shown.",
+  "Only News and Bank have their own palette; Desk, Rankings, Reviews and Activity share the dark appScreen card template.",
+  "Presses are opacity fades; shared motion is limited to moneyFlash, SegmentPager and one moneyTravel chip; no sound.",
+  "Haptics are inconsistent: loan approval uses a selection tick, and many chips and rows have none.",
+  "Four selector styles plus system Menus across sibling screens; News and PlayerNews chip code is duplicated.",
+  "Engine reads in body: loan quote per slider tick, Activity re-sort per keystroke, repeated forecasts.",
+  "Dead code: PhoneAlerts, BankPay.early, unused params, PhoneSection grouping, likely-hidden ReturnLine."
+ ],
+ "reportPath": "/home/user/ledger/native/design/polish/map/phone-core-bank.md"
+}

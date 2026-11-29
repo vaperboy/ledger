@@ -1,0 +1,383 @@
+{
+ "slice": "world-online",
+ "summary": "The World app has strong per-page palettes and props: ballot paper, hazard stripe, QUASHED stamp. Almost nothing moves. Page and step changes are hard cuts that flip the light or dark scheme in one frame, dials and bars sit static, and money never rolls. Every vote, donation, rate change or crime ends in the same success haptic and outcome popup. The Countries and People tabs drop the fiction and use generic Market rows and off-palette CardSections. Friends and Profile are grouped settings forms. The link-reward banner is the slice's only transition. Offline and online election and president screens duplicate about 400 lines, and the online versions have small bugs. Several bodies redo whole-state work.",
+ "surfaces": [
+  {
+   "name": "WorldApp",
+   "file": "Features/World/WorldApp.swift:24",
+   "kind": "screen",
+   "purpose": "World shell: three swipe tabs, and tiles open full-screen government pages.",
+   "motionNow": "SegmentPager slide between tabs; opening a page is a hard if-swap with no transition.",
+   "gaps": [
+    "Page open snaps palette and colour scheme in one frame",
+    "Comment claims a slide that does not exist",
+    "Double server refresh on open"
+   ],
+   "signatureMoment": "Tile zooms into its page while the navy dissolves into that room's paper or burgundy.",
+   "effort": "M"
+  },
+  {
+   "name": "WorldOverview",
+   "file": "Features/World/WorldApp.swift:110",
+   "kind": "tab",
+   "purpose": "Treasury, money supply, tax dials, president, inflation, prices, and tiles to government pages.",
+   "motionNow": "Tile tap haptic only; dials, sparkline and balance are static.",
+   "gaps": [
+    "Seven identical bordered cards, dashboard look",
+    "Crime entry is a faint caption row",
+    "Treasury ignores existing moneyFlash"
+   ],
+   "signatureMoment": "Vault counter: treasury digits roll up, rate dials swing, sparkline draws left to right.",
+   "effort": "M"
+  },
+  {
+   "name": "Civic kit (Dial, Tile, Stepper, AmountField, Header, Page)",
+   "file": "Features/World/WorldKit.swift:173",
+   "kind": "component",
+   "purpose": "Shared visuals for every government page.",
+   "motionNow": "Stepper choose haptic; dial and value text do not animate.",
+   "gaps": [
+    "Dial reads as a progress ring, no ticks",
+    "No numericText on stepper value"
+   ],
+   "signatureMoment": "Brass gauge with ticks that springs to a new rate; stepper clicks like a detent.",
+   "effort": "S"
+  },
+  {
+   "name": "CivicHoldButton",
+   "file": "Features/World/CivicHoldButton.swift:3",
+   "kind": "component",
+   "purpose": "Hold-to-confirm for standing for office and starting crimes.",
+   "motionNow": "Linear fill and ease-out drain; tap haptic on press, warning haptic on complete.",
+   "gaps": [
+    "Warning haptic for positive acts",
+    "No ramping haptic or completion pop"
+   ],
+   "signatureMoment": "Wax seal presses for candidacy; burning fuse with rising ticks for crimes.",
+   "effort": "S"
+  },
+  {
+   "name": "DonateScreen",
+   "file": "Features/World/DonateScreen.swift:8",
+   "kind": "screen",
+   "purpose": "Give cash to the treasury; public roll of donors.",
+   "motionNow": "Chip choose haptic; confirm swap has no transition; success haptic and popup.",
+   "gaps": [
+    "New donor row pops in",
+    "Reads as checkout form"
+   ],
+   "signatureMoment": "Coin drops into a slot and your name is inked onto the top of the roll.",
+   "effort": "S"
+  },
+  {
+   "name": "ElectionScreen",
+   "file": "Features/World/ElectionScreen.swift:8",
+   "kind": "screen",
+   "purpose": "Offline ballot: nominate, vote, see the result.",
+   "motionNow": "Choose haptic on box; vote bar and stand form swap instantly; success on cast.",
+   "gaps": [
+    "No empty-candidates line",
+    "Withdraw forfeits fee without confirm",
+    "GeometryReader per row, citizen recomputed"
+   ],
+   "signatureMoment": "Hand-drawn ink X; ballot folds into the box; ELECTED stamp at the count.",
+   "effort": "M"
+  },
+  {
+   "name": "StandForm",
+   "file": "Features/World/ElectionScreen.swift:305",
+   "kind": "flow-step",
+   "purpose": "Manifesto, promises and confirm page for candidacy.",
+   "motionNow": "None between steps; stepper haptics; success haptic on submit.",
+   "gaps": [
+    "System Toggles and Menu read as form",
+    "Card expansion unanimated"
+   ],
+   "signatureMoment": "Fee counts out of cash and a FILED stamp lands on the nomination paper.",
+   "effort": "S"
+  },
+  {
+   "name": "PresidentScreen",
+   "file": "Features/World/PresidentScreen.swift:8",
+   "kind": "screen",
+   "purpose": "Seat, set rates, start price support, decisions list.",
+   "motionNow": "Stepper haptics; success haptic and popup; no visible rate change.",
+   "gaps": [
+    "Admin control-panel look",
+    "Thin page for non-presidents"
+   ],
+   "signatureMoment": "Decree card slides up and the president's initials sign across it.",
+   "effort": "M"
+  },
+  {
+   "name": "RecordScreen",
+   "file": "Features/World/RecordScreen.swift:7",
+   "kind": "screen",
+   "purpose": "Own convictions and bans, and the public watchlist.",
+   "motionNow": "Tab choose haptic; tab and content swap instantly; static stamp.",
+   "gaps": [
+    "Hand-rolled segmented control",
+    "Mugshot is always a placeholder glyph"
+   ],
+   "signatureMoment": "Case file slides in stamped GUILTY; a quash slams the stamp and ban tags flip green.",
+   "effort": "S"
+  },
+  {
+   "name": "ShadowScreen",
+   "file": "Features/World/ShadowScreen.swift:8",
+   "kind": "screen",
+   "purpose": "Four-step crime flow: routes, dirty tricks, warning, consequences, hold.",
+   "motionNow": "Tap and choose haptics; step swaps unanimated; static hazard stripe.",
+   "gaps": [
+    "Browsing a route writes a warning token to the save",
+    "Free-text target accepts typos",
+    "World decode per row in body"
+   ],
+   "signatureMoment": "Hazard tape scrolls while a route runs; screen flashes red with siren haptic if traced.",
+   "effort": "M"
+  },
+  {
+   "name": "GovernmentNewsSection",
+   "file": "Features/World/GovernmentNewsSection.swift:5",
+   "kind": "component",
+   "purpose": "Government announcements on the News app.",
+   "motionNow": "None.",
+   "gaps": [
+    "No masthead or seal",
+    "Fallback decode on cache miss"
+   ],
+   "signatureMoment": "Seal watermark behind lead story; new items slide in like a press wire.",
+   "effort": "S"
+  },
+  {
+   "name": "WorldCountriesPage",
+   "file": "Features/World/WorldCountries.swift:7",
+   "kind": "tab",
+   "purpose": "Countries by region with your reach.",
+   "motionNow": "Row press and system push only.",
+   "gaps": [
+    "Borrowed Market rows, no map",
+    "Directory listing feel"
+   ],
+   "signatureMoment": "Stylised world map header with your countries lit gold and company pins.",
+   "effort": "L"
+  },
+  {
+   "name": "CountryPage",
+   "file": "Features/World/WorldCountries.swift:70",
+   "kind": "screen",
+   "purpose": "Country figures, your companies, cities, open a company here.",
+   "motionNow": "Menu tap haptic; system push.",
+   "gaps": [
+    "appScreen chrome differs from civic pages",
+    "cities and expanders unmemoised in body"
+   ],
+   "signatureMoment": "Passport stamp of flag and name on arrival; pin drops on the chosen city.",
+   "effort": "M"
+  },
+  {
+   "name": "WorldAroundView",
+   "file": "Features/World/WorldCountries.swift:172",
+   "kind": "tab",
+   "purpose": "Reputation, contacts, favours, ownership, presence, circles of influence.",
+   "motionNow": "Success or warning haptic and toast on favour actions.",
+   "gaps": [
+    "Theme colours off the civic palette",
+    "Six engine calls in body, var engine copy",
+    "Missing empty states"
+   ],
+   "signatureMoment": "Concentric influence rings with orbiting contact avatars; calling a favour pulls one inward.",
+   "effort": "L"
+  },
+  {
+   "name": "ServerWorldGate",
+   "file": "Features/World/OnlineWorldScreens.swift:50",
+   "kind": "component",
+   "purpose": "Online loading or error gate for shared-world screens.",
+   "motionNow": "None; content pops in.",
+   "gaps": [
+    "Plain spinner"
+   ],
+   "signatureMoment": "Civic dome glyph draws itself as the loader.",
+   "effort": "S"
+  },
+  {
+   "name": "OnlineElectionScreen",
+   "file": "Features/World/OnlineWorldScreens.swift:81",
+   "kind": "screen",
+   "purpose": "Server-backed country election, ballot copy of the offline screen.",
+   "motionNow": "Choose haptic; success or warning on cast; no transitions.",
+   "gaps": [
+    "Count step never lights",
+    "About 250 duplicated lines",
+    "No in-flight state on cast"
+   ],
+   "signatureMoment": "Same ink X and ballot box, plus live turnout ticking.",
+   "effort": "M"
+  },
+  {
+   "name": "OnlineStandForm",
+   "file": "Features/World/OnlineWorldScreens.swift:376",
+   "kind": "flow-step",
+   "purpose": "Online candidacy form with two rate promises.",
+   "motionNow": "Hold button; success or warning haptic.",
+   "gaps": [
+    "Says UP TO 3, offers 2",
+    "Shows Done while network runs"
+   ],
+   "signatureMoment": "FILED stamp after the server accepts.",
+   "effort": "S"
+  },
+  {
+   "name": "OnlinePresidentScreen",
+   "file": "Features/World/OnlineWorldScreens.swift:510",
+   "kind": "screen",
+   "purpose": "Online seat, set country rates, rates in force.",
+   "motionNow": "Success or warning haptic only.",
+   "gaps": [
+    "Cooldown learned only on refusal"
+   ],
+   "signatureMoment": "Signed decree; dials sweep on return.",
+   "effort": "S"
+  },
+  {
+   "name": "FriendsScreen",
+   "file": "Features/Online/FriendsScreen.swift:6",
+   "kind": "screen",
+   "purpose": "Search players, requests, friends list, gifts, race and goal.",
+   "motionNow": "Gift tap haptic; confirm popups; lists jump on reload.",
+   "gaps": [
+    "Settings-form look",
+    "Accepting a friend plays the payment-out sound",
+    "Errors shown far from action"
+   ],
+   "signatureMoment": "Two avatars slide together into a handshake card; the new friend springs into the list.",
+   "effort": "M"
+  },
+  {
+   "name": "FriendPlayGroups",
+   "file": "Features/Online/FriendPlayViews.swift:4",
+   "kind": "component",
+   "purpose": "Weekly net-worth race and shared sales goal with claims.",
+   "motionNow": "Success haptic and toast on claim; progress static.",
+   "gaps": [
+    "Leaderboard as table",
+    "No loading state"
+   ],
+   "signatureMoment": "Three-step podium with avatars; claimed gold bursts into the wallet.",
+   "effort": "M"
+  },
+  {
+   "name": "GiftChoices",
+   "file": "Features/Online/FriendPlayViews.swift:96",
+   "kind": "sheet",
+   "purpose": "Pick a cabinet piece to send a friend.",
+   "motionNow": "None; sends on tap, toast after.",
+   "gaps": [
+    "No piece art",
+    "Empty cabinet has no Store link"
+   ],
+   "signatureMoment": "Piece wraps in ribbon and flies off toward the friend's avatar.",
+   "effort": "S"
+  },
+  {
+   "name": "PlayerProfileView",
+   "file": "Features/Online/PlayerProfileView.swift:3",
+   "kind": "screen",
+   "purpose": "Player card, companies, friend and block and report actions.",
+   "motionNow": "Retry tap haptic; card and buttons swap without animation.",
+   "gaps": [
+    "Button-column layout",
+    "Report shows sent even on failure"
+   ],
+   "signatureMoment": "Card dealt face-down flips over when the full profile loads, backdrop sliding in.",
+   "effort": "M"
+  },
+  {
+   "name": "ReportSheet",
+   "file": "Features/Online/PlayerProfileView.swift:222",
+   "kind": "sheet",
+   "purpose": "Choose a report reason and note.",
+   "motionNow": "Tap haptic on reason.",
+   "gaps": [
+    "SF Symbol radios, unlike GlyphView elsewhere"
+   ],
+   "signatureMoment": "None needed; utility surface, match glyph style.",
+   "effort": "S"
+  },
+  {
+   "name": "FriendCompaniesView",
+   "file": "Features/Online/PlayerProfileView.swift:256",
+   "kind": "screen",
+   "purpose": "All companies of a player.",
+   "motionNow": "Tap haptics on Visit and Trade.",
+   "gaps": [
+    "Visit and Trade open your own Market, misleading"
+   ],
+   "signatureMoment": "Storefront cards with health shown as lit or dim windows.",
+   "effort": "S"
+  },
+  {
+   "name": "InviteAcceptCard",
+   "file": "Features/Online/OnlineKit.swift:180",
+   "kind": "component",
+   "purpose": "Accept a friend invite from a link, on Profile.",
+   "motionNow": "None.",
+   "gaps": [
+    "Lookup has no spinner",
+    "Disappears abruptly"
+   ],
+   "signatureMoment": "Envelope opens to reveal the inviter's card.",
+   "effort": "S"
+  },
+  {
+   "name": "LinkRewardBanner",
+   "file": "Features/Online/LinkRewardBanner.swift:3",
+   "kind": "overlay",
+   "purpose": "One-time gold reward toast for linking an account.",
+   "motionNow": "Move-from-top plus opacity, Motion.arrive, 7s auto dismiss; tap haptic on dismiss.",
+   "gaps": [
+    "No arrival haptic",
+    "Gold does not count up"
+   ],
+   "signatureMoment": "Coins tumble into the glyph and the gold figure rolls up.",
+   "effort": "S"
+  },
+  {
+   "name": "Online kit (PlayerRow, OnlineGroup, OnlineLine, OfflineNote, OnlineCompanyList)",
+   "file": "Features/Online/OnlineKit.swift:54",
+   "kind": "component",
+   "purpose": "Shared rows and grouped cards for online screens.",
+   "motionNow": "Press style only.",
+   "gaps": [
+    "OnlineGroup is a settings-table look",
+    "ProfileAvatar possibly unused here"
+   ],
+   "signatureMoment": "Online presence dot pulses on avatars of friends online now.",
+   "effort": "S"
+  },
+  {
+   "name": "Admin (AdminApp, AdminScreen, AdminAccessView)",
+   "file": "Features/Online/AdminApp.swift:6",
+   "kind": "screen",
+   "purpose": "Admin-only tools: prices, limits, gifts, grants, events, world rules, log.",
+   "motionNow": "Quick animation on section switch; rule editor expand transition; haptics on buttons.",
+   "gaps": [
+    "Not player-facing; leave utilitarian"
+   ],
+   "signatureMoment": "None needed.",
+   "effort": "S"
+  }
+ ],
+ "crossCutting": [
+  "World page and step changes are bare if-swaps; light and dark palettes flip in one frame on six screens.",
+  "Every civic event ends in the same success haptic plus outcome popup; no event-specific animation.",
+  "Haptic set is thin; hold completion fires warning; online confirms play the payment-out sound via runConfirmed.",
+  "Money never rolls: treasury, fees and gold ignore the existing moneyFlash and LiveFigure.",
+  "Offline and online election and president screens duplicate about 400 lines; online has Count-phase and promise-count bugs.",
+  "Four visual dialects: civic OutsidePalette, Market rows, Theme CardSection, and OnlineGroup settings cards.",
+  "Whole-state work in body: world decode in Shadow rows, unmemoised WorldAround and CountryPage, GeometryReader per ballot row.",
+  "No illustration anywhere in World: no map, seal or portraits; emoji flags and initials circles only."
+ ],
+ "reportPath": "/home/user/ledger/native/design/polish/map/world-online.md"
+}

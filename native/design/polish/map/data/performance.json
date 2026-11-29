@@ -1,0 +1,163 @@
+{
+ "slice": "performance",
+ "summary": "I mapped this from the code only. Nothing was built or run, and no timing exists for the day loop, so every cost is an estimate. The game is not fluid for five structural reasons. First, one ObservableObject (GameStore, 28 @Published) is observed at 375 sites, so a toast, a push or a seen-marker redraws every live screen and row; 132 views take the whole GameEngine and none are Equatable. Second, the day runs synchronously on the main thread after a fake 350 ms sleep, so nothing can animate while it runs. Third, there is no CADisableMinimumFrameDurationOnPhone key, which caps everything at 60 Hz. Fourth, tabs are destroyed and rebuilt on every switch, and onAppear handlers mutate the store. Fifth, art is decoded at full size on the main thread during body evaluation, with no downsampling. Earlier speed work (memo, TidyMoney cache, flat glass, one live tab, ChipFlight) treats symptoms. PerfLog only times tab switches, and only in DEBUG builds. The ranked fixes are at the end of the report.",
+ "items": [
+  {
+   "title": "No 120 Hz plist key",
+   "detail": "project.yml has no CADisableMinimumFrameDurationOnPhone. Every SwiftUI animation, scroll effect and TimelineView(.animation) is capped at 60 Hz on ProMotion iPhones. Adding one Info.plist key fixes it at very low risk.",
+   "where": "native/App/project.yml:48-107",
+   "importance": "high"
+  },
+  {
+   "title": "Single store, app-wide invalidation",
+   "detail": "There are 28 @Published properties in one ObservableObject and 375 @EnvironmentObject GameStore sites. A toast, tab change or marker flush re-evaluates about 20 to 25 bodies on Home, plus every screen still on the navigation stack.",
+   "where": "Core/GameStore.swift:103-879",
+   "importance": "high"
+  },
+  {
+   "title": "Day advance blocks main thread",
+   "detail": "nextDay sleeps 350 ms, then runs e.nextDay(), which covers about 40 subsystems on an 80k-line engine built on JSONValue dictionaries, plus digests and queues, all on the MainActor. My estimate is tens of ms on a weekday and 100 to 300+ ms on a week close. No animation can run during it.",
+   "where": "Core/GameStore.swift:448-529",
+   "importance": "high"
+  },
+  {
+   "title": "Engine copy could run off main",
+   "detail": "GameEngine is a value type and GameData, EventLibrary and FinanceContext are Sendable. The loop already mutates a copy and writes it back. A detached day needs a Sendable audit of NeedsMemo and must block act() while isAdvancing, or its writes get lost.",
+   "where": "Engine/Sources/Simulation/GameEngine.swift:10-19",
+   "importance": "high"
+  },
+  {
+   "title": "No Equatable children, engine passed down",
+   "detail": "132 views store engine: GameEngine, and 0 use .equatable(). SwiftUI cannot skip unchanged children such as CompanyRow and NetWorthCard, so a parent redraw re-runs every child body.",
+   "where": "Features/Companies/CompaniesView.swift:285-325",
+   "importance": "high"
+  },
+  {
+   "title": "SegmentPager builds every page",
+   "detail": "The paged TabView keeps all sub-tabs alive. The company page builds Overview, Team, Manage, Sales and Stats at once, each full of engine reads that are not memoized, so any publish re-runs all five.",
+   "where": "Design/SegmentPager.swift:23-37; Features/Companies/CompanyDetailView.swift:66-80",
+   "importance": "high"
+  },
+  {
+   "title": "Tab switch destroys the tab",
+   "detail": "TabPager applies .id(tab). Each switch rebuilds the whole NavigationStack and reruns onAppear work, with a hard cut and no transition. It was done so hidden tabs would not redraw, a workaround for the single store.",
+   "where": "Design/TabPager.swift:16-24",
+   "importance": "high"
+  },
+  {
+   "title": "Full-size image decode on main",
+   "detail": "ArtLibrary.image and droppedImage call UIImage(contentsOfFile:) and preparingForDisplay synchronously during body evaluation. The art is 512 to 768 px PNGs (144 MB across 1,370 files) drawn into 28 to 44 pt slots. The NSCache has no cost limit.",
+   "where": "Design/ArtLibrary.swift:40-49; Design/ItemArt.swift:40-54",
+   "importance": "high"
+  },
+  {
+   "title": "Avatar heads composite 6 full layers",
+   "detail": "AvatarHead renders HalfBodyAvatar at 1.6 times the slot, with up to 6 layers at 512x563 plus a gradient mask and colorMultiply, in every list row. Nothing is flattened or cached, so a staff roster composites more than 100 bitmaps per redraw.",
+   "where": "Features/Cosmetics/AvatarView.swift:61-160",
+   "importance": "high"
+  },
+  {
+   "title": "FaceSheet lazy whole-sheet decode",
+   "detail": "The sheet is created without ShouldCacheImmediately and the crops share the undecoded parent. The first face drawn decodes a 2576x1438 to 2048x2048 JPEG (about 15 MB) on the main thread, and ImageIO can purge it and decode again later.",
+   "where": "Design/FaceSheet.swift:40-60",
+   "importance": "medium"
+  },
+  {
+   "title": "Live blur in every app header",
+   "detail": "AppScreen fills the header with .ultraThinMaterial on the game palette, across 89 appScreen sites, so the backdrop is re-sampled on every scroll frame. This contradicts the shipped 'no live blur' release note and the comment in Glass.swift.",
+   "where": "Design/NewLook.swift:414",
+   "importance": "medium"
+  },
+  {
+   "title": "Window colour scheme flips mid-push",
+   "detail": "Light outside apps (News, Atlas, AirStay, TechPro, Marketplace and others) toggle StatusBarScheme in onAppear. LedgerApp then re-applies preferredColorScheme at the window root, so the whole app re-renders during the push and again on the pop.",
+   "where": "Features/Phone/OutsideChrome.swift:6-35; LedgerApp.swift:9,65",
+   "importance": "medium"
+  },
+  {
+   "title": "Popups register late and upsert on every update",
+   "detail": "PopupRegistration hops through DispatchQueue.main.async and upserts its AnyView on every updateUIView. While a popup is up, each store change republishes PopupHost.entries, so the popup renders twice and appears a frame late. Every popup uses the same 0.2 s fade.",
+   "where": "Design/PopupHost.swift:98-196",
+   "importance": "medium"
+  },
+  {
+   "title": "act() always publishes and saves",
+   "detail": "act reassigns engine, wipes memos and saves even when nothing changed. syncPlayerCompanies calls act on every launch and every foreground, and openApp and noteVisit write the engine just before the push animation.",
+   "where": "Core/GameStore.swift:601-610,857-873; Core/Online/OnlineWiring.swift:35-39",
+   "importance": "medium"
+  },
+  {
+   "title": "Home onAppear mutations each rebuild",
+   "detail": "Each time Home is rebuilt (every tab return) it runs refreshPending, endVisits and syncAdminLevels, plus HomeGoalStrip.syncMissions, which runs the mission sync on a probe copy and then again. HomeSummary.task also calls streak.openToday.",
+   "where": "Features/Companies/CompaniesView.swift:51; Features/Goals/HomeGoalStrip.swift:21",
+   "importance": "medium"
+  },
+  {
+   "title": "Phone app built during push under splash",
+   "detail": "PhoneAppScreen builds the full app content during the push while AppLaunchSplash covers it for 500 ms. The splash hides the layout cost but does not avoid it. markSeen in onAppear rebuilds visitFresh and publishes.",
+   "where": "Features/Phone/PhoneAppScreen.swift:43-61; Design/AppLaunchSplash.swift:34-38",
+   "importance": "medium"
+  },
+  {
+   "title": "Animated global publish for seen marks",
+   "detail": "flushSeenItems sets seenMarks inside Motion.animate. That is an app-wide animated transaction on a property every observer reads, and it fires every 1.2 s while 'new' markers are on screen.",
+   "where": "Core/ItemMarks.swift:269-277; Design/NewMarker.swift:89-101",
+   "importance": "medium"
+  },
+  {
+   "title": "Launch parses all content on main",
+   "detail": "After the detached save read, start(with:) runs on main: loadResources parses trades, countries, events and marketing JSON (about 450 KB+), then the init migrations. Nothing is cached, so newGame and switchCareer parse it all again. The handoff from a bare ProgressView to Home is a hard cut.",
+   "where": "Core/GameStore.swift:312-353; Features/Root/RootView.swift:20-23",
+   "importance": "medium"
+  },
+  {
+   "title": "Main-thread save flush",
+   "detail": "saveNow uses queue.sync to encode and write the whole state on main, at backgrounding and when switching career, restoring or quitting. Saves of 125 KB to 1.5 MB risk the background watchdog, and the flush is not wrapped in beginBackgroundTask. Loading decodes in three passes.",
+   "where": "Core/SaveWriter.swift:255-261; Engine/Sources/SaveSystem/SaveStore.swift:55-63",
+   "importance": "medium"
+  },
+  {
+   "title": "CountedFigure ticks at 30 fps",
+   "detail": "The count loop sleeps 33 ms per step, even though CountingText is already Animatable and could run at display rate through withAnimation.",
+   "where": "Design/CountedFigure.swift:58-74",
+   "importance": "low"
+  },
+  {
+   "title": "Cabinet cards blur every frame",
+   "detail": "CardMotion runs a 20 fps TimelineView for each card. The aurora case re-renders blur(22) with plusLighter every frame, and it pauses only on onDisappear.",
+   "where": "Features/Store/CabinetView.swift:325-380",
+   "importance": "low"
+  },
+  {
+   "title": "Non-lazy long lists",
+   "detail": "ScrollScreen and PhonePageScroll are ScrollView{VStack}. Pages with many ForEach have no lazy stack: WorldCountries (11), HireOnePage (10), CompanyClub (10), NewsView (7).",
+   "where": "Design/ScreenKit.swift:8-26",
+   "importance": "low"
+  },
+  {
+   "title": "PerfLog times only tab switches",
+   "detail": "TabSwitchTimer is a DEBUG-only signpost from selectTab to onAppear. Nothing instruments the day advance, pushes, popups, image decode or launch, so no fluidity claim can be verified today.",
+   "where": "Design/PerfLog.swift:1-34",
+   "importance": "medium"
+  },
+  {
+   "title": "Zoom transitions dead behind flag",
+   "detail": "matchedTransitionSource and the .zoom navigation transition apply only when UserDefaults 'ledger.zoomOn' is true, and nothing sets it. The returnInfo and ReturnLine path is also stubbed out.",
+   "where": "Features/Root/CompanyRouteDestinations.swift:72-112; Core/GameStore.swift:757-759",
+   "importance": "low"
+  },
+  {
+   "title": "App is iPhone only",
+   "detail": "TARGETED_DEVICE_FAMILY is '1' and orientation is portrait only. SidebarShell and every regular-size-class branch never show on a device, which contradicts the iPhone-and-iPad brief.",
+   "where": "native/App/project.yml:112,120; Features/Root/RootView.swift:98-130",
+   "importance": "low"
+  },
+  {
+   "title": "CloudBackup is dead code",
+   "detail": "CloudConfig.iCloudReady is a hard-coded false, so back(up:) and restoreText() always return early.",
+   "where": "Core/CloudBackup.swift:3",
+   "importance": "low"
+  }
+ ],
+ "reportPath": "/home/user/ledger/native/design/polish/map/performance.md"
+}

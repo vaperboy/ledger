@@ -1,0 +1,163 @@
+{
+ "slice": "design-foundation",
+ "summary": "The visual system is a small, consistent set of dark \"finance app\" tokens, and the screens use it a lot (1,919 textStyle calls). Ground is #0F1011, cards are #151617 at 65%, ink is ivory #F1EBDD and the single accent is champagne #D6B889. Type is system SF Pro with New York serif for figures, on a 34/24/20/15/14/12/11 scale. Thin hairlines and thin line icons finish the look. Depth was removed on purpose: elevation() is a no-op, the glass is a flat fill and shadows are gone. That leaves one row shape repeated through nine row components, with gold caps labels, chevrons and sparklines, so Home, Company and Reports read as a portfolio dashboard. Colour handling is split three ways: 22 OutsidePalettes (six of them defined in World), 6 cosmetic accent themes with no picker, and company backdrops. The bypasses are concentrated in World, News, Store and Inbox: 193 direct .system fonts, 105 hex colours and 101 raw radii. The Store runs a separate saturated, game-shop language that is fenced off from the rest of the app.",
+ "items": [
+  {
+   "title": "Typeface is stock system only",
+   "detail": "All UI is SF Pro; figures, titles and display use system New York serif. No font file is bundled. Nothing gives the game a typographic identity: it uses the same faces as Settings, Stocks and Wallet.",
+   "where": "native/App/Ledger/Design/Theme.swift:107-172",
+   "importance": "high"
+  },
+  {
+   "title": "Small, flat type scale",
+   "detail": "The scale is display 34, title 24, figure 20 (serif medium), headline 15, body 14, caption 12, label 11 (semibold, uppercase, gold). Body and headline are below iOS defaults, so screens are dense. Apart from the single 40-42pt hero figure there is little size contrast.",
+   "where": "native/App/Ledger/Design/Theme.swift:116-156",
+   "importance": "high"
+  },
+  {
+   "title": "Depth removed by decree",
+   "detail": "elevation() returns self but is still called in 4 places. LiquidGlass is a flat 88% fill with a 12% white edge, and the interactive flag is ignored. Theme.Shadow is used once. Cards are #151617 at 65% over #0F1011, so the only separation is a 0.8pt hairline at 9%.",
+   "where": "native/App/Ledger/Design/Theme.swift:261-263; Glass.swift:5-18; Components.swift:19-51",
+   "importance": "high"
+  },
+  {
+   "title": "One accent carries every meaning",
+   "detail": "Champagne #D6B889 is used for labels, every icon, selection, primary buttons, links, tab tints, progress fills and chart series 1. With no colour held back for reward, rarity or danger, gold signals nothing.",
+   "where": "native/App/Ledger/Design/Theme.swift:15-17; SystemKit.swift:315",
+   "importance": "high"
+  },
+  {
+   "title": "Uniform row anatomy everywhere",
+   "detail": "LedgerRow (icon, 15pt title, 12pt subtitle, value, chevron) is copied by hand as OverviewRow, SettingsTableRow, GroupLinkRow, ManagementRow, StructureRow, MarketBarRow, CompanyRow and TableRow. Companies, staff, reports and messages all look like settings rows.",
+   "where": "native/App/Ledger/Design/SystemKit.swift:13-113; OverviewKit.swift:71-122; SettingsTable.swift:41-76",
+   "importance": "high"
+  },
+  {
+   "title": "Same blurred photo behind every game screen",
+   "detail": "LedgerBackdrop is a 268x479 pre-blurred JPEG of a lake at dusk, darkened to about 80% at top and bottom. On device it is a black screen with a faint blue-grey band, shown on every game screen.",
+   "where": "native/App/Ledger/Design/Components.swift:185-221; Assets.xcassets/HomeBackdrop.imageset",
+   "importance": "high"
+  },
+  {
+   "title": "Shell ignores the game's art",
+   "detail": "About 1,300 art files exist (avatars, trades, premises, 143 backdrops), yet the shell shows trades as 28-40pt thumbnails and every concept as a thin gold outline glyph. Home and Company screens have no hero art or scene.",
+   "where": "native/App/Ledger/Resources/Content/art; Features/Companies/CompaniesView.swift:303",
+   "importance": "high"
+  },
+  {
+   "title": "Thin hand-coded line icons mixed with SF Symbols",
+   "detail": "There are about 70 SVG path strings stroked at 1.5pt with butt caps in one colour. They read as a utility icon font. Features call LedgerGlyph 134 times and Image(systemName:) 59 times, sometimes both in one view.",
+   "where": "native/App/Ledger/Design/NewLook.swift:20-67; PhoneKit.swift:3-28",
+   "importance": "medium"
+  },
+  {
+   "title": "22 palettes, scattered and partly dead",
+   "detail": "There are 22 OutsidePalette values; six (civic, pledge, ballot, oval, shadow, docket) live in WorldKit, outside Design. The .inbox palette only colours the 0.5s launch splash, because InboxView forces .game. accounting is used only by IvoryPanel (2 uses).",
+   "where": "native/App/Ledger/Design/OutsidePalettes.swift:41-136; Features/World/WorldKit.swift:18-58; Features/Inbox/InboxView.swift:10",
+   "importance": "medium"
+  },
+  {
+   "title": "Cosmetic colour themes have no picker",
+   "detail": "Six accent themes exist (Champagne plus five premium: Emerald, Sapphire, Rose, Violet, Ember). cosmetics.theme is read only by the Insights sheet charts and nothing in the app writes it, so the premium themes can't be chosen. Unfinished feature.",
+   "where": "native/App/Ledger/Features/Home/HomeInsights.swift:10-16; Engine/Sources/Simulation/MonetisationCosmetics.swift:28",
+   "importance": "medium"
+  },
+  {
+   "title": "Light outside apps are recoloured game screens",
+   "detail": "News, AirStay, TechPro, Atlas, Marketplace and Ballot change ground, card and accent, but keep the same AppHeader with its 24pt serif title, LedgerRow, 12pt-radius buttons and line icons. Only News, Election and World hand-build a distinct layer.",
+   "where": "native/App/Ledger/Features/Phone/OutsideChrome.swift:6-19; NewLook.swift:379-425",
+   "importance": "medium"
+  },
+  {
+   "title": "Store is a separate visual language",
+   "detail": "Store uses saturated purple, blue and orange tiles with radial lighting, 4pt corners, heavy or black italic caps, yellow price bars and drop shadows. It is explicitly fenced off from the rest of the palette, so it reads as another product glued in.",
+   "where": "native/App/Ledger/Features/Store/StoreLook.swift:4-23, 204-263",
+   "importance": "medium"
+  },
+  {
+   "title": "World area runs a private type scale",
+   "detail": "World screens set 11pt bold text with 2-2.4 tracking and 17-28pt semibold serif via .system(size:). Counts: OnlineWorldScreens 20, ElectionScreen 16, WorldKit 11, WorldApp 10, ShadowScreen 9. Corner radii there are 2-6.",
+   "where": "native/App/Ledger/Features/World/ElectionScreen.swift:52-74, 117-192",
+   "importance": "medium"
+  },
+  {
+   "title": "Typography bypasses: 193 direct system fonts",
+   "detail": "Features contain 193 .system(size:) calls across 24 sizes. 23 use half-point sizes (9.5 to 15.5). Sizes 9.5 and 10 sit below the system's 11pt floor. News, Inbox bubbles and Store also mix .subheadline, .caption2 and .heavy text styles.",
+   "where": "native/App/Ledger/Features (grep .system(size:)",
+   "importance": "medium"
+  },
+  {
+   "title": "Colour and radius bypasses",
+   "detail": "Features contain 105 Color(hex:) values, including 20 hand-picked phone-app tints that come from no token. There are 101 raw cornerRadius numbers against 102 token uses; the raw values include 12, 4, 8, 14, 10, 18 and 16.",
+   "where": "native/App/Ledger/Features/Phone/PhoneApps.swift:127-147; Features/World/WorldKit.swift",
+   "importance": "medium"
+  },
+  {
+   "title": "Spacing bypasses",
+   "detail": "There are 270 raw .padding numbers against 532 token paddings, and 886 raw spacing values against 1,237 token uses. The house card padding of 14 is not a token. Values 6, 7, 9, 10, 11 and 18 recur.",
+   "where": "native/App/Ledger/Features",
+   "importance": "low"
+  },
+  {
+   "title": "Radius token naming trap",
+   "detail": "Radius.m is 9 while Radius.medium is 13, and Radius.l is 13 while Radius.large is 17. liquidGlass() defaults to Radius.m (9). appIcon has 0 uses.",
+   "where": "native/App/Ledger/Design/Theme.swift:59-63",
+   "importance": "low"
+  },
+  {
+   "title": "Two token vocabularies in live use",
+   "detail": "Gold and ivory aliases sit alongside accent and ink: gold has 156 uses and the ivory family more than 220. Twelve aliases are unused, including walnut, leather, cream, goldGradient (a one-colour gradient), background and scrim.",
+   "where": "native/App/Ledger/Design/Theme.swift:27-52",
+   "importance": "low"
+  },
+  {
+   "title": "Theme colours leak onto light palettes",
+   "detail": "inPalette remaps only nine exact token values. StepperPill, BrandBar, the UnlockPopup ring, StructureSplitBar, the RedBubble ring (Theme.page) and the button success flash (goldDeep) all stay game colours on light screens.",
+   "where": "native/App/Ledger/Design/Theme.swift:85-97; StepperPill.swift:11-17; ButtonSystem.swift:56",
+   "importance": "low"
+  },
+  {
+   "title": "Double backdrop stacking",
+   "detail": "appScreen already applies ledgerBackground, yet 17 call sites add .ledgerBackground() directly before appScreen or outsideScreen, so the full backdrop and photo are drawn twice. 29 files contain both modifiers.",
+   "where": "native/App/Ledger/Features/Inbox/InboxView.swift:124-125; Phone/NewsView.swift:284-285",
+   "importance": "low"
+  },
+  {
+   "title": "Button system: 3 styles, 11 aliases, 2 shapes",
+   "detail": "Page buttons are r12 rects at 48pt: solid gold, outline or text. Popups use a capsule style (PopupPrimaryCapsuleStyle). Eleven alias styles and wrappers sit on top. Press feedback is a 0.97 scale; success flashes goldDeep for 0.6s.",
+   "where": "native/App/Ledger/Design/ButtonSystem.swift:27-215; Components.swift:96-107",
+   "importance": "medium"
+  },
+  {
+   "title": "Motion in the foundation is minimal",
+   "detail": "PressableStyle only drops opacity to 0.6. The tab bar's reselect flash is a 28% capsule, and RedBubble scales to 1.1. Across Features there are 13 .transition calls and 1 matchedGeometryEffect: no entrances or owned transitions.",
+   "where": "native/App/Ledger/Design/Motion.swift:44-52; NewLook.swift:709-779",
+   "importance": "medium"
+  },
+  {
+   "title": "Every phone app opens with a 0.5s splash",
+   "detail": "AppLaunchSplash shows a centred tile and a 30pt serif name on a gradient, then fades. This reads as a web-app loading gesture rather than an in-world transition.",
+   "where": "native/App/Ledger/Design/AppLaunchSplash.swift:15-63",
+   "importance": "medium"
+  },
+  {
+   "title": "Phone icons: flat tiles only, art path unreachable",
+   "detail": "For phone apps, AppIconTile always draws the flat tint tile because line 273 short-circuits on the phoneicon. prefix, so the painted-art branch is never reached. No phoneicon art exists in the bundle either.",
+   "where": "native/App/Ledger/Design/NewLook.swift:265-307",
+   "importance": "low"
+  },
+  {
+   "title": "Dead and no-op design code",
+   "detail": "Unused: ActionTile, LockedBlock, ThinProgress, GlassGroup (0 uses each), plus an empty extension View in ButtonSystem. elevation() is a no-op. IconCircle draws no circle. FixedScreen, LedgerSeal and OverviewFigureCard have 1 use each.",
+   "where": "native/App/Ledger/Design/NewLook.swift:247-263, 503-528; ButtonSystem.swift:24-25; UnlockKit.swift:167-194",
+   "importance": "low"
+  },
+  {
+   "title": "Islands that already feel like a game",
+   "detail": "RollingMoney with moneyFlash, the per-company ScreenBackdropFill, Store tiles, the unlock confetti, the News masthead and two-column front page, and the Election ballot paper. Each is hand-built with its own fonts and colours rather than drawn from the system.",
+   "where": "native/App/Ledger/Design/ScreenBackdrop.swift:38-75; Features/Phone/NewsView.swift:42-275",
+   "importance": "medium"
+  }
+ ],
+ "reportPath": "/home/user/ledger/native/design/polish/map/design-foundation.md"
+}

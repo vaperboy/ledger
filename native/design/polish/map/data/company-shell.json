@@ -1,0 +1,446 @@
+{
+ "slice": "company-shell",
+ "summary": "Home company list plus the company page: a text header, a five-tab pill over a swipe pager (Overview, Team, Manage, Sales, Stats), with sub-pills, pushed pages, sheets and confirm popups up to six layers deep. Every trade shares one template; only rows, the car-dealer sales sections and a cosmetic banner differ. A bakery, a bank and a car dealer look the same. It reads as a tidy finance dashboard: same hero on four tabs, default Swift Charts, toasts plus haptics, no sound, snapping pills. The zoom transition is dead behind a flag, and engine queries run in body across pager pages.",
+ "surfaces": [
+  {
+   "name": "CompaniesView",
+   "file": "Features/Companies/CompaniesView.swift:8",
+   "kind": "screen",
+   "purpose": "Home tab root: summary plus a company list; start a company, sort, open one.",
+   "motionNow": "Tap haptics; opacity transition and quick animation on row reorder; zoomSource is dead behind the flag.",
+   "gaps": [
+    "Companies shown as inbox rows, not places",
+    "Worth sort runs a valuation inside the comparator",
+    "GeometryReader inset hack writes state"
+   ],
+   "signatureMoment": "After Next Day, weekly profits count up down the list; struggling shops flicker a red sign lamp.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyRow",
+   "file": "Features/Companies/CompaniesView.swift:285",
+   "kind": "component",
+   "purpose": "One company: thumbnail, name, health dot, signed weekly profit.",
+   "motionNow": "None; the profit figure snaps.",
+   "gaps": [
+    "Table-cell look",
+    "No numeric transition",
+    "companyLogoID called twice"
+   ],
+   "signatureMoment": "Tiny trade shopfront chip with lights on or off; the profit rolls on day change.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanyTable",
+   "file": "Features/Companies/CompaniesView.swift:208",
+   "kind": "component",
+   "purpose": "iPad 10-column grid of all companies.",
+   "motionNow": "Tap haptic only; rows never animate.",
+   "gaps": [
+    "Literal spreadsheet",
+    "Non-lazy Grid with valuation and decision chain per row"
+   ],
+   "signatureMoment": "Boardroom ledger: the sorted header underlines in gold and rows physically shuffle.",
+   "effort": "M"
+  },
+  {
+   "name": "AllCompaniesList",
+   "file": "Features/Companies/CompaniesView.swift:186",
+   "kind": "sheet",
+   "purpose": "Phone list of every company in a tall center sheet.",
+   "motionNow": "Tap haptic; default center-sheet presentation.",
+   "gaps": [
+    "No sort or search on phone"
+   ],
+   "signatureMoment": "Sheet opens as a fanned deck of company cards.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanyDetailView",
+   "file": "Features/Companies/CompanyDetailView.swift:40",
+   "kind": "screen",
+   "purpose": "Company shell: header, switcher bar, tab pill, swipe pager.",
+   "motionNow": "Paged TabView quick animation; pill Haptics.choose; selected segment snaps; system push, zoom disabled.",
+   "gaps": [
+    "Identical header for every trade, no art",
+    "Unmemoised companyHealth; neighbour tabs rebuild on every publish",
+    "Closed or bust company not visualised"
+   ],
+   "signatureMoment": "Per-trade header diorama that reacts to state: lights off when closed, queue outside at capacity.",
+   "effort": "L"
+  },
+  {
+   "name": "CompanyOverview",
+   "file": "Features/Companies/CompanyOverview.swift:199",
+   "kind": "tab",
+   "purpose": "Worth hero, main chart, six figures, top issue to fix.",
+   "motionNow": "RollingMoney numeric roll plus colour flash on Worth; choose haptics on navigation.",
+   "gaps": [
+    "Stripe-like hero/chart/grid",
+    "Full inbox and loans scans in body",
+    "Bare pre-first-month state"
+   ],
+   "signatureMoment": "Worth as a hanging price tag on the door that swings and re-inks when valuation moves.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyHero",
+   "file": "Features/Companies/CompanyOverview.swift:10",
+   "kind": "component",
+   "purpose": "Shared big serif figure with label, sparkline, context.",
+   "motionNow": "RollingMoney or moneyFlash numeric text.",
+   "gaps": [
+    "Same hero on four tabs makes them look alike",
+    "No slot for a fiction prop"
+   ],
+   "signatureMoment": "Accept a per-tab prop slot: tag, till receipt, gauge, stars.",
+   "effort": "S"
+  },
+  {
+   "name": "FixFirstCard",
+   "file": "Features/Companies/CompanyOverview.swift:119",
+   "kind": "component",
+   "purpose": "Top issue with primary action and expandable rest.",
+   "motionNow": "Tap/choose haptics; animated expand with default fade; no exit on resolve.",
+   "gaps": [
+    "Alert-banner look",
+    "Resolved issue just re-renders"
+   ],
+   "signatureMoment": "Red memo pinned to a board: fixed stamps DONE, peels off, the next slides up.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyMainChart",
+   "file": "Features/Companies/CompanyMainChart.swift:6",
+   "kind": "component",
+   "purpose": "Revenue, profit or cash by month with a span switch.",
+   "motionNow": "None; metric and span switches jump.",
+   "gaps": [
+    "Default Swift Charts, pills above and below",
+    "Caption says 'over 1 year' with fewer months"
+   ],
+   "signatureMoment": "Line draws left to right, last-month dot lands with a coin tink; negative cash floods red.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanyOperations",
+   "file": "Features/Companies/CompanyOperations.swift:33",
+   "kind": "tab",
+   "purpose": "Manage tab: how busy, run-the-place rows, complaints, close.",
+   "motionNow": "None beyond LedgerRow internals and the sheet.",
+   "gaps": [
+    "Settings-list look, generic gear for Equipment",
+    "Several equipment queries in body"
+   ],
+   "signatureMoment": "Back-office floor plan: shelf, supplier van, licence frame, machines, each with a status light.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyPerformance",
+   "file": "Features/Companies/CompanyPerformance.swift:7",
+   "kind": "component",
+   "purpose": "Capacity use hero and demand-vs-capacity chart.",
+   "motionNow": "None.",
+   "gaps": [
+    "Chart needs a prose legend",
+    "operationsFigures computed three times per page"
+   ],
+   "signatureMoment": "Customer silhouettes fill slots; overflow turns grey and walks off-screen.",
+   "effort": "M"
+  },
+  {
+   "name": "OpsSettingSheet",
+   "file": "Features/Companies/CompanyOperationsSheets.swift:42",
+   "kind": "sheet",
+   "purpose": "Stock policy: Lean, Balanced or Generous.",
+   "motionNow": "Pill choose haptic and saved toast.",
+   "gaps": [
+    "Single dropdown in a modal",
+    "Title repeated as caps label",
+    "One-case enum scaffolding"
+   ],
+   "signatureMoment": "A shelf fills sparse, neat or overflowing while tied-up cash rolls.",
+   "effort": "S"
+  },
+  {
+   "name": "OpsPageDestination",
+   "file": "Features/Companies/CompanyOperationsSheets.swift:7",
+   "kind": "screen",
+   "purpose": "Route wrapper for Suppliers, Licences, Properties, Equipment, AirStay empty state.",
+   "motionNow": "System push only.",
+   "gaps": [
+    "Game systems framed as SettingsPage",
+    ".setup case renders blank EmptyView"
+   ],
+   "signatureMoment": "Belongs to the child screens.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanyOtherSections",
+   "file": "Features/Companies/CompanyOtherSections.swift:7",
+   "kind": "component",
+   "purpose": "Complaint cards answered with Refund, Apologise or Ignore.",
+   "motionNow": "Tap haptic; outcome only a toast; card vanishes with no transition.",
+   "gaps": [
+    "Support-ticket UI",
+    "No outcome haptic"
+   ],
+   "signatureMoment": "Handwritten note: refund coins slide and stamp SETTLED; ignore crumples it and drops a one-star review.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyCloseButton",
+   "file": "Features/Companies/CompanyCloseButton.swift:63",
+   "kind": "flow-step",
+   "purpose": "Hold three seconds, then confirm closing for good or bankruptcy.",
+   "motionNow": "Linear fill, tap then warning haptics, easeOut cancel.",
+   "gaps": [
+    "Drag gesture fights scroll",
+    "No haptic ramp",
+    "Final act gets only a toast"
+   ],
+   "signatureMoment": "Holding pulls a roller shutter down with ratchet haptics; a CLOSED sign swings on.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanySales",
+   "file": "Features/Companies/CompanySales.swift:7",
+   "kind": "tab",
+   "purpose": "Sales hero, products or car yard, add-ons, marketing.",
+   "motionNow": "Hero moneyFlash; sheets; 0.35 s asyncAfter before the price sheet.",
+   "gaps": [
+    "Card titled 'and more' holds one row",
+    "Timer hack feels laggy"
+   ],
+   "signatureMoment": "Last week's sales print as a till receipt curling from the hero, best seller highlighted.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyMoneySummary",
+   "file": "Features/Companies/CompanyMoney.swift:53",
+   "kind": "tab",
+   "purpose": "Stats Finances: stress, costs, owed, records, settings, labour.",
+   "motionNow": "None in file.",
+   "gaps": [
+    "Seven different containers, no headline",
+    "Two loan scans; overview stats computed twice"
+   ],
+   "signatureMoment": "Ledger book opens to this month; red-ink debts dry on the page.",
+   "effort": "L"
+  },
+  {
+   "name": "CompanyStatsFigures",
+   "file": "Features/Companies/CompanyStatsFigures.swift:9",
+   "kind": "component",
+   "purpose": "Costs donut and list, result cells, company record.",
+   "motionNow": "ArrowAmount live values; the period switch does not animate.",
+   "gaps": [
+    "Legend duplicates full list",
+    "Legal block keeps its own period state"
+   ],
+   "signatureMoment": "Donut slices deal out on period change, each with a small cost icon.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanySettings",
+   "file": "Features/Companies/CompanySettings.swift:9",
+   "kind": "screen",
+   "purpose": "Close for a while, reopen, branch exit, documents.",
+   "motionNow": "Result haptics and toasts only.",
+   "gaps": [
+    "iOS Settings form for a business decision",
+    "closing() called twice",
+    "Plain Text fallback"
+   ],
+   "signatureMoment": "Wall calendar flips through the chosen weeks; a 'Back in N weeks' card hangs on the door.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyCustomers",
+   "file": "Features/Companies/CompanyCustomers.swift:8",
+   "kind": "tab",
+   "purpose": "Rating, review split, who buys, key accounts, contracts.",
+   "motionNow": "Success/warning haptics on dinner and end contract; no bar or star animation.",
+   "gaps": [
+    "Analytics panel, CRM button soup",
+    "Discount buttons silent",
+    "Hardcoded 11pt font"
+   ],
+   "signatureMoment": "Stars fill one by one; dinner clinks two glasses and the relationship word warms.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyFinanceBook",
+   "file": "Features/Companies/CompanyFinanceBook.swift:7",
+   "kind": "screen",
+   "purpose": "Insurer, bank or fund book of business.",
+   "motionNow": "Result haptics only.",
+   "gaps": [
+    "SF Symbol and hard-coded fonts",
+    "Copy cites old tab names Finances and Operations"
+   ],
+   "signatureMoment": "Insurer storm front, bank vault capital fill, fund ticker tape.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanySectionScreen",
+   "file": "Features/Companies/CompanySectionScreen.swift:8",
+   "kind": "screen",
+   "purpose": "Leaf wrapper for Book, Plant, Fish, Club, Chain, Setup.",
+   "motionNow": "None.",
+   "gaps": [
+    "Market section falls to blank EmptyView",
+    "margin vs page padding mismatch"
+   ],
+   "signatureMoment": "Leaf header carries its own illustrated mark.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanyMorePages",
+   "file": "Features/Companies/CompanySectionScreen.swift:46",
+   "kind": "component",
+   "purpose": "Rows linking to leaf pages.",
+   "motionNow": "LedgerRow internals only.",
+   "gaps": [
+    "Same opsBox glyph for every leaf"
+   ],
+   "signatureMoment": "Turbine, salmon, stadium, ledger marks per row.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanyProjectsPage",
+   "file": "Features/Companies/CompanySectionScreen.swift:76",
+   "kind": "tab",
+   "purpose": "Running projects with progress, then the project board.",
+   "motionNow": "None; progress bars static.",
+   "gaps": [
+    "Whole-game projectTimelines filtered per render"
+   ],
+   "signatureMoment": "Scaffolding rises with progress; a topping-out flag when a stage completes.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyCoverageScreen",
+   "file": "Features/Companies/CompanyCoverage.swift:7",
+   "kind": "screen",
+   "purpose": "Insurance policies, insurer and law firm.",
+   "motionNow": "Result haptics; drop action silent.",
+   "gaps": [
+    "Appears unreachable: nothing routes to it",
+    "Raw fonts, old palette, 760 width"
+   ],
+   "signatureMoment": "A shield assembles one segment per policy switched on.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanyCustomiseView",
+   "file": "Features/Companies/CompanyCustomise.swift:31",
+   "kind": "screen",
+   "purpose": "Name, logo, banner with live card preview and share.",
+   "motionNow": "Tap, success and warning haptics; preview swaps instantly.",
+   "gaps": [
+    "3x ImageRenderer PNG on main thread per change",
+    "Plain Text fallback"
+   ],
+   "signatureMoment": "Banner unfurls across the preview; the logo is stamped onto the card with a press haptic.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyRenameHost",
+   "file": "Features/Companies/CompanyRename.swift:7",
+   "kind": "popup",
+   "purpose": "Rename with cost, cooldown or gold skip.",
+   "motionNow": "Result haptics and toast; the title just swaps.",
+   "gaps": [
+    "No rename ceremony"
+   ],
+   "signatureMoment": "Shop sign repainted: old letters peel, new name brushed on letter by letter.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanyManagement",
+   "file": "Features/Companies/CompanyManagement.swift:9",
+   "kind": "component",
+   "purpose": "Org rows and assistant sheet; used only from group entity screens.",
+   "motionNow": "Animated vacancy reveal; many tap/success/warning haptics.",
+   "gaps": [
+    "AnyView per row",
+    "Interviews are text buttons with toasts"
+   ],
+   "signatureMoment": "A name card slides into the empty post slot with a seat-taken thud.",
+   "effort": "M"
+  },
+  {
+   "name": "ChainStaffShortages",
+   "file": "Features/Companies/CompanyOtherSections.swift:92",
+   "kind": "component",
+   "purpose": "Chain stores short of staff; move a spare worker.",
+   "motionNow": "Result haptics only.",
+   "gaps": [
+    "Static arrow text"
+   ],
+   "signatureMoment": "A worker token walks along the arrow between stores.",
+   "effort": "S"
+  },
+  {
+   "name": "CompanySwitcherBar",
+   "file": "Features/Root/CompanyRouteDestinations.swift:180",
+   "kind": "component",
+   "purpose": "Group context menu to jump between companies.",
+   "motionNow": "System menu; replaceTop with no transition.",
+   "gaps": [
+    "Breadcrumb dropdown",
+    "GroupPeers rebuilt per body"
+   ],
+   "signatureMoment": "Switching slides to the next shop on a street, the header diorama gliding across.",
+   "effort": "M"
+  },
+  {
+   "name": "CompanyRouteDestination",
+   "file": "Features/Root/CompanyRouteDestinations.swift:5",
+   "kind": "overlay",
+   "purpose": "Route switch, backdrop, zoom transition plumbing.",
+   "motionNow": "Zoom transition coded but dead: the ledger.zoomOn flag is never set.",
+   "gaps": [
+    ".id(route) forces full rebuilds"
+   ],
+   "signatureMoment": "Home row logo and name morph into the company header.",
+   "effort": "S"
+  },
+  {
+   "name": "OverviewTable",
+   "file": "Design/OverviewKit.swift:124",
+   "kind": "component",
+   "purpose": "Card tables and figure cards; used by Reports, not the company page.",
+   "motionNow": "Tap/choose haptics; CountedFigure and moneyFlash.",
+   "gaps": [
+    "Third row idiom, old ivory palette"
+   ],
+   "signatureMoment": "Ledger lines ink in row by row.",
+   "effort": "S"
+  },
+  {
+   "name": "StructureRow",
+   "file": "Design/StructureKit.swift:83",
+   "kind": "component",
+   "purpose": "Group tree rows, split bar, crumbs; used by Group screens.",
+   "motionNow": "Tap/choose haptics; expand not animated here.",
+   "gaps": [
+    "Bordered card rows like a file tree"
+   ],
+   "signatureMoment": "Branches grow from the parent card on expand.",
+   "effort": "S"
+  }
+ ],
+ "crossCutting": [
+  "One template for all trades: no trade colour, header art or props; only rows differ.",
+  "CompanyHero opens four tabs with the same serif number; tabs feel like copies.",
+  "Container soup: PageGroup, CardSection, LedgerSection, SharpTable, Card, EntityCard mixed on sibling tabs.",
+  "Two palettes: outsidePalette P on some tabs, raw Theme.ivory and system fonts on others.",
+  "Feedback is toast plus haptic; no sound, no matchedGeometry, charts never animate, pill selection snaps.",
+  "Engine queries in body; paged TabView keeps neighbour tabs evaluating on every store publish.",
+  "Dead plumbing: zoom flag never set, Coverage screen unreachable, EmptyView fallbacks, duplicate closing call.",
+  "Bare states: pre-first-month overview, closed or bust pages unchanged, no first-profit moments."
+ ],
+ "reportPath": "/home/user/ledger/native/design/polish/map/company-shell.md"
+}
