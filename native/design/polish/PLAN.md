@@ -1,0 +1,240 @@
+# Ledger polish plan
+
+Goal: the game stops reading as a tidy finance app and feels like a premium studio title. Every screen is part of one world, every game event has its own moment, and everything runs at the display's full frame rate.
+
+This file is the plan of record. Each stage has fixed work (found in the code, no choice needed) and decisions (four options each, chosen by the owner). A decision line reads `Chosen: —` until it is made. Build nothing in a stage before its decisions are filled in.
+
+## Where things are
+
+- Code map: `map/<area>.md` (20 reports, 434 screens, popups and components, each with file:line, current motion, gaps and a signature moment). Same data as JSON in `map/data/`.
+- Mock-ups and demos for the look and motion decisions: `board/` (assembled by `board/build.py` into `board/index.html`).
+- Screenshots of the current build: branch `screens` (128 screens, 16 Nov).
+
+## Rules for whoever builds this
+
+- Work on `claude/sleepy-albattani-bibb6n` or a `polish/<area>` branch. Never push `testflight-build` or `ipa-build`: both ship to players. A push to `native-swiftui` compiles only (the AltStore release is off behind the `ALTSTORE_RELEASE` repository variable).
+- There is no Mac. To compile a branch: run the `native-ios.yml` workflow by hand with `which=launch` (build plus launch check, about 9 minutes on the Xcode 27 runner). To see screens: `which=screens`, then fetch the artifact by run id (the `screens` branch is one shared slot and is overwritten by every run).
+- Before every push run `swiftc -parse` on changed app files where a toolchain is installed; it catches syntax errors without a Mac.
+- One stage at a time, one area of files per agent, the lead integrates.
+- A stage is done when its proof (stage 0.3) exists, not when the code is written.
+
+## What the map found (short)
+
+1. Nothing arrives. No splash or title screen; tabs and every top-level change are hard cuts; pushes are the stock slide. A zoom transition is coded but its switch (`ledger.zoomOn`) is never set.
+2. The day does not pass on screen. Next day is a 0.35 s ring, a main-thread freeze, then a blocking text card, six times a week plus a report card.
+3. One popup shape serves about 200 places, so a bank notice, a hire, a deal and a trophy look the same. There are no toasts, and non-warning messages outside a confirmed action are silently dropped (`GameStore.swift:666`), so dozens of success messages never show.
+4. Money never moves. `CountedFigure` shows the final value at once; the flying money chip fires from two places only.
+5. Five haptic feels across 923 calls, several with the wrong weight (a successful hire and a loan approval get a selection tick), up to six in one frame at day close. Sound is seven stock system sounds, off by default.
+6. Depth was removed on purpose (elevation, glass and shadows are no-ops), one brass accent carries every meaning, and one row shape is copied through nine components.
+7. About 1,300 painted images are shown as small thumbnails. Home and company pages have no scene. The art has at least six clashing styles and some defects (captions burned into 141 item cells, grey shadows baked into cut-outs, seams in avatar layers).
+8. Every trade shares one company template: a bakery, a bank and a car dealer look the same.
+9. Founding a company, hiring, signing, selling a company, a board vote, a dividend, a level-up and game over have no ceremony.
+10. Fluidity is limited by structure: one store observed at 375 sites, the day computed on the main thread, no 120 Hz key, tabs destroyed on every switch, full-size images decoded on the main thread.
+
+## Stages
+
+Order is by dependency first, then by how much each stage changes the feel.
+
+| # | Stage | Decisions |
+|---|---|---|
+| 0 | Groundwork | 3 |
+| 1 | Identity: look and sound | 4 |
+| 2 | Motion and feel | 5 |
+| 3 | Fluidity | 4 |
+| 4 | The day loop | 5 |
+| 5 | Events | 5 |
+| 6 | First impression | 5 |
+| 7 | Companies | 5 |
+| 8 | Phone and apps | 5 |
+| 9 | Rewards and store | 4 |
+| 10 | Finish | 4 |
+
+---
+
+## Stage 0. Groundwork
+
+Nothing the player sees; everything else stands on it.
+
+Fixed work
+- Build with Xcode 27 and the iOS 27 SDK (Apple warning ITMS-90725; required from April 2027). Done on the work branch: every job that compiles the app uses the `xcode-27` runner (commit `95f04e75`). Verified: build and launch check on Xcode 27.2 (run 1402). Not yet run on Xcode 27: screenshots, tours, IPA, TestFlight upload.
+- Add `CADisableMinimumFrameDurationOnPhone: YES` to `native/App/project.yml` so ProMotion iPhones run at 120 Hz.
+- Test hooks as launch arguments: open any screen, fire any game event, slow all animation by a factor, force Reduce Motion. Without these, events and animations cannot be captured on CI.
+- Screenshot runs: fix the roughly 300 s wait for Home in Debug builds (the suite relaunches eight times, about 40 of its 75 minutes) and the reward popup that hid Bank, Stats, Insurance, Market and Luxury in the last run.
+- Add shots for screens with no coverage: game over, World (election, president, donate, record), friends, chains, franchises, car dealer, joint ventures, contracts, paywall, auctions.
+- Run the 15 `LedgerTests` unit tests in CI (no workflow runs them today).
+- Install a Swift toolchain in the cloud environment (the path in `CLAUDE.md` does not exist) and correct `CLAUDE.md` and `native/README.md`, which still describe the old CI behaviour.
+
+Decisions
+- 0.1 Oldest iOS the game supports. Chosen: —
+- 0.2 How polish reaches players. Chosen: —
+- 0.3 How each stage is proven without a Mac. Chosen: —
+
+## Stage 1. Identity: look and sound
+
+One world, decided once, applied everywhere. Mock-ups: `board/world-*.html`, `board/type.html`.
+
+Fixed work
+- Give colour meaning: hold back colours for reward, rarity and danger so brass stops carrying everything. One rarity palette (three exist today) and one picture of gold (three exist).
+- Bring the Store into the same world (today it has its own palette, corners and type).
+- One icon language (today: 28 custom line glyphs, SF Symbols and painted icons are mixed).
+- Replace the 268 by 479 blurred lake photo behind every screen.
+- Repair art defects: captions on 141 item cells, baked grey shadows, 8-bit banding on 533 PNGs, avatar layer seams, rival logos on cream squares, the mixed-style trade icon set.
+- Remove or wire the six cosmetic colour themes (nothing can select them today).
+
+Decisions
+- 1.1 The world the game lives in. Chosen: —
+- 1.2 The typeface that carries the money. Chosen: —
+- 1.3 How much new painted art. Chosen: —
+- 1.4 What the game sounds like. Chosen: —
+
+## Stage 2. Motion and feel
+
+One motion kit that every screen uses. Demos: `board/motion-*.html`.
+
+Fixed work
+- A single named set of springs and durations; delete the dead helpers (`GoldPulse`, `StoreFloat`, `StoreSheen`, `PulseOnce`, `CountingNumber`, unused `OrgMotion` pieces).
+- Fix `CountedFigure` so figures count on first appearance at display rate.
+- Tabs: stop rebuilding the tab on every switch (`TabPager` `.id(tab)`), animate the change, glide the selected pill.
+- Popup exits mirror their entrances; keep the bouncy entrance for real rewards only.
+- Reduce Motion replaces movement with cross-fades instead of removing all animation; Low Power Mode keeps feedback motion and drops only decoration.
+- Haptics: a vocabulary of about twelve feels on Core Haptics, one per kind of action and event; correct the wrong weights; never more than one per frame.
+- Popups waiting in the queue must not play their entrance, haptic or confetti while hidden.
+
+Decisions
+- 2.1 Motion character. Chosen: —
+- 2.2 Moving between screens. Chosen: —
+- 2.3 Touch: how controls answer a finger. Chosen: —
+- 2.4 Money in motion. Chosen: —
+- 2.5 Ambient life: what moves when nothing is happening. Chosen: —
+
+## Stage 3. Fluidity
+
+Motion only reads as quality if frames are never dropped. Detail: `map/performance.md`.
+
+Fixed work
+- Images: decode off the main thread, downsample to display size, bound the caches; flatten and cache avatar heads (each small head composites six full layers today); stop keeping whole face sheets decoded.
+- Stop app-wide redraws for small changes: publish only when something changed (`act()` always publishes and saves), no animated global publish for seen marks, no store writes in `onAppear` just before a push.
+- `SegmentPager` builds every page at once; build the visible page and its neighbours lazily.
+- Remove the live blur from the 89 app headers and the window colour-scheme flip during pushes into light apps.
+- Popups register a frame late and render twice; fix the registration.
+- Launch: parse content once and cache it; replace the bare spinner hand-off; move the save flush off the main thread and inside a background task.
+- Instrument day advance, pushes, popups, image decode and launch with signposts so a regression is visible.
+
+Decisions
+- 3.1 How deep to rebuild the way screens observe the game. Chosen: —
+- 3.2 How the day is computed. Chosen: —
+- 3.3 How art reaches the screen. Chosen: —
+- 3.4 How fluidity is measured. Chosen: —
+
+## Stage 4. The day loop
+
+The heartbeat: Next day, the night, the morning, the week. Detail: `map/day-loop-reports.md`, `map/shell-start-home.md`.
+
+Fixed work
+- Remove the fake 350 ms sleep and the forced waits (a normal day costs two taps and about 2.2 s of waiting today).
+- Outcomes that need no answer become non-blocking (toast or in-place change) instead of a Done card.
+- Draw the pieces that are computed and never shown (`paymentNotice`, `homeEvents`, `lastDayChanges`, `homeCliffhanger`).
+- Fix the dead Inbox pinning, the silent Settings confirmations and the unreachable message layouts.
+
+Decisions
+- 4.1 What happens when the day turns. Chosen: —
+- 4.2 How the day's result is told. Chosen: —
+- 4.3 Week, month and year. Chosen: —
+- 4.4 Home as a living headquarters. Chosen: —
+- 4.5 Decisions and the Inbox. Chosen: —
+
+## Stage 5. Events
+
+Every family of event gets its own moment. Catalogue: `map/game-events.md` (62 events and families).
+
+Fixed work
+- Route each event to a family (money in, money out, a person joins, a person leaves, deal signed, deal lost, something breaks, law and authorities, a rival moves, weather, economy, rank and reward, debt and the end) and give each family one presentation.
+- An answered decision reports its real result; a bad result is not a green Done card.
+- Give a moment to what has none today: rich list, top ten, business awards, first year, company sold, startup exit, lost court case, scandal, storm damage, rival opening next door, fire, ransomware, strike, level-up reward.
+- `RedAlertPopup` uses its real title; game over is a transition, not a hard cut, and counts the final worth.
+
+Decisions
+- 5.1 How loud each kind of event is. Chosen: —
+- 5.2 Money events. Chosen: —
+- 5.3 People events. Chosen: —
+- 5.4 Deals and milestones. Chosen: —
+- 5.5 Crises and the end of a career. Chosen: —
+
+## Stage 6. First impression
+
+The first five minutes. Detail: `map/shell-start-home.md`, `map/new-company-startups.md`.
+
+Fixed work
+- One founding flow (three copies exist with duplicated commit logic) that ends in a real moment; today the success message is dropped and the player lands on a checklist.
+- No main-thread stalls without feedback at New game, Continue, career switch.
+- Online startup actions play their success cue after the server answers, not before.
+
+Decisions
+- 6.1 Launch and title screen. Chosen: —
+- 6.2 Creating your character and choosing a trade. Chosen: —
+- 6.3 The founding moment. Chosen: —
+- 6.4 The tutorial. Chosen: —
+- 6.5 Menus: settings, saves, paywall. Chosen: —
+
+## Stage 7. Companies
+
+Where the player spends most time. Detail: `map/company-*.md`, `map/group-ownership.md`, `map/chain-franchise-supply.md`.
+
+Fixed work
+- One container, row, selector and button set (six containers and six button styles are mixed across sibling tabs; two palettes).
+- Engine work out of `body`: item and car price forecasts per drag tick, salary talk per slider tick, contract talk four times per redraw.
+- One tender bid screen (three exist); confirm the two spends that skip confirmation.
+- Bugs listed in the reports: discarded car price result, wrapping brand steppers, `cities[0]` crash, wrong copy, a failed sale shown as returned, duplicate confirm hosts.
+
+Decisions
+- 7.1 What makes each trade look like itself. Chosen: —
+- 7.2 People: team, hiring, negotiation, signing. Chosen: —
+- 7.3 Things: equipment, premises, stock, pricing. Chosen: —
+- 7.4 Power: group, boardroom, dividends, selling. Chosen: —
+- 7.5 Empire: chains, franchises, supply. Chosen: —
+
+## Stage 8. Phone and apps
+
+Detail: `map/phone-core-bank.md`, `map/phone-outside-apps.md`, `map/market.md`, `map/world-online.md`.
+
+Fixed work
+- Opening an app is one move from the tapped icon, not a push under a 0.5 s splash.
+- Purchases end the same way everywhere (today: success page, toast, or nothing; Luxury skips its confirmation; TechPro takes ten steps and ends with typing an account number).
+- Prices that change show that they changed (Market uses the static sparkline; the 15 s live poll updates silently).
+- One money formatter (six are in use); merge the duplicated offline and online election and president screens (about 400 lines) and fix their count bugs.
+
+Decisions
+- 8.1 The phone and opening an app. Chosen: —
+- 8.2 Bank and money apps. Chosen: —
+- 8.3 The brand apps. Chosen: —
+- 8.4 Market and live prices. Chosen: —
+- 8.5 World, news, rankings, friends. Chosen: —
+
+## Stage 9. Rewards and store
+
+Detail: `map/profile-cosmetics-store.md`, `map/day-loop-reports.md`.
+
+Fixed work
+- The box opening is the best motion in the game and plays silent inside a generic dialog, shows the rarity early and replays in full every time; fix all three.
+- Gold and cash count and travel when earned or spent.
+- Replace stock iOS controls that show through (Menu, Toggle, PasteButton, ProgressView).
+- Legendary item loops look for clips that do not exist; add them or remove the feature.
+
+Decisions
+- 9.1 The Store's look. Chosen: —
+- 9.2 Box opening and reveals. Chosen: —
+- 9.3 Profile, avatar, wardrobe, cabinet. Chosen: —
+- 9.4 Goals, missions, season pass. Chosen: —
+
+## Stage 10. Finish
+
+Fixed work
+- Every screen has designed empty, loading, error, locked and first-time states.
+- Delete dead code named in the reports.
+- Sweep the bypasses: 193 direct fonts, 105 hex colours, 101 raw corner radii.
+
+Decisions
+- 10.1 Empty, loading and locked states. Chosen: —
+- 10.2 Accessibility: Reduce Motion, text size, VoiceOver. Chosen: —
+- 10.3 Consistency sweep. Chosen: —
+- 10.4 Final proof and release. Chosen: —
