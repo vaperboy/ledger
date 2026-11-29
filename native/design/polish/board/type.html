@@ -1,6 +1,6 @@
 <style>
-/* Apple's own faces for phone A. On an iPhone or Mac the system supplies them; the two local files only
-   make a Linux render match, and are never shipped. */
+/* Apple's own faces for phone A. On an iPhone or Mac the system supplies them and these two files are never
+   requested; they only make a Linux render match, and are never shipped. */
 @font-face { font-family: "t-ny"; src: url("assets/fonts/apple/NewYork.ttf") format("truetype"); font-weight: 400 1000; font-display: block; }
 @font-face { font-family: "t-sf"; src: url("assets/fonts/apple/SF-Pro.ttf") format("truetype"); font-weight: 1 1000; font-stretch: 30% 150%; font-display: block; }
 
@@ -8,7 +8,7 @@
 .t-a, .t-b, .t-c, .t-d {
   --t-ink: #F1EBDD; --t-soft: #A19B8F; --t-acc: #D6B889; --t-gain: #7FC79B; --t-loss: #E58B78;
   --t-line: rgba(241, 235, 221, .12);
-  --t-sys: "t-sf", -apple-system, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --t-sys: -apple-system, BlinkMacSystemFont, "SF Pro Text", "t-sf", "Inter", system-ui, sans-serif;
   background: #0F1011; color: var(--t-ink);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   font-kerning: normal; font-optical-sizing: auto; font-synthesis: small-caps;
@@ -63,8 +63,8 @@
 .t-r2 { top: 405px; }
 .t-thumb { position: absolute; left: 0; top: 9px; width: 36px; height: 36px; border-radius: 50%;
   background: #24211C center / 118% no-repeat; box-shadow: inset 0 0 0 1px rgba(241, 235, 221, .16); }
-.t-cafe { background-image: url("../../../App/Ledger/Resources/Content/art/trade.cafe.png"); background-color: #E9DFC9; }
-.t-gym { background-image: url("../../../App/Ledger/Resources/Content/art/trade.gym.png"); background-color: #D9D5CC; }
+.t-cafe { background-image: url("assets/type-cafe.png"); background-color: #E9DFC9; }
+.t-gym { background-image: url("assets/type-gym.png"); background-color: #D9D5CC; }
 .t-name { position: absolute; left: 48px; top: 7px; line-height: 22px; white-space: nowrap; }
 .t-state { position: absolute; left: 48px; top: 30px; line-height: 16px; white-space: nowrap; color: var(--t-gain); }
 .t-state::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1.5px; }
@@ -127,45 +127,45 @@
 /* ---- B · Engraved: Cinzel titles, EB Garamond figures, Source Sans 3 text ---- */
 .t-b .t-title { font-size: 23px; line-height: 34px; font-weight: 600; letter-spacing: .03em; }
 .t-b .t-sub { font-size: 15px; line-height: 20px; letter-spacing: .004em; }
-.t-b .t-label { font-family: var(--t-disp); text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: .19em; }
-.t-b .t-hero { font-size: 53px; font-weight: 600; letter-spacing: -.004em; }
+.t-b .t-label { font-family: var(--t-disp); text-transform: uppercase; font-size: 11.5px; font-weight: 700; letter-spacing: .18em; }
+.t-b .t-hero { font-size: 53px; font-weight: 700; letter-spacing: -.006em; }
 .t-b .t-delta { font-size: 15px; }
-.t-b .t-delta b { font-family: var(--t-fig); font-size: 17.5px; font-weight: 600; }
+.t-b .t-delta b { font-family: var(--t-fig); font-size: 17.5px; font-weight: 700; }
 .t-b .t-k { font-size: 13.5px; }
-.t-b .t-v { font-size: 24px; font-weight: 600; }
+.t-b .t-v { font-size: 24px; font-weight: 700; }
 .t-b .t-name { font-size: 17.5px; font-weight: 600; }
 .t-b .t-state { font-size: 13.5px; }
-.t-b .t-amt { font-size: 20px; font-weight: 600; }
+.t-b .t-amt { font-size: 20px; font-weight: 700; }
 .t-b .t-worth { font-size: 13.5px; }
-.t-b .t-worth b { font-weight: 600; }
+.t-b .t-worth b { font-weight: 700; }
 .t-b .t-body { font-size: 15.5px; line-height: 21px; }
 .t-b .t-card-title { font-size: 17px; font-weight: 700; letter-spacing: .05em; }
 .t-b .t-card-line { font-size: 14.5px; }
 .t-b .t-card-fig { font-size: 14.5px; }
-.t-b .t-card-fig b { font-size: 29px; font-weight: 600; margin-right: 3px; }
+.t-b .t-card-fig b { font-size: 29px; font-weight: 700; margin-right: 3px; }
 .t-b .t-btn { font-family: var(--t-disp); text-transform: uppercase; font-size: 14px; font-weight: 700; letter-spacing: .13em; }
 .t-b .t-tab { font-size: 11px; line-height: 13px; font-weight: 600; letter-spacing: .02em; }
 
 /* ---- C · Blockbuster: Barlow Condensed caps for titles, labels and figures, Barlow text ---- */
-.t-c .t-title { font-size: 34px; line-height: 34px; font-weight: 700; text-transform: uppercase; letter-spacing: .012em; }
+.t-c .t-title { font-size: 33px; line-height: 34px; font-weight: 800; text-transform: uppercase; letter-spacing: .012em; }
 .t-c .t-sub { font-family: var(--t-disp); text-transform: uppercase; font-size: 13.5px; line-height: 20px; font-weight: 600; letter-spacing: .17em; }
 .t-c .t-label { font-family: var(--t-disp); text-transform: uppercase; font-size: 13px; font-weight: 600; letter-spacing: .19em; }
-.t-c .t-hero { top: 149px; font-size: 60px; font-weight: 700; letter-spacing: .004em; }
+.t-c .t-hero { top: 149px; font-size: 60px; font-weight: 800; letter-spacing: .004em; }
 .t-c .t-delta { font-size: 14.5px; font-weight: 500; }
-.t-c .t-delta b { font-family: var(--t-fig); font-size: 19px; font-weight: 700; letter-spacing: .01em; }
+.t-c .t-delta b { font-family: var(--t-fig); font-size: 19px; font-weight: 800; letter-spacing: .01em; }
 .t-c .t-k { font-family: var(--t-disp); text-transform: uppercase; font-size: 12.5px; font-weight: 600; letter-spacing: .08em; }
-.t-c .t-v { font-size: 29px; font-weight: 700; }
-.t-c .t-name { font-family: var(--t-disp); text-transform: uppercase; font-size: 21px; font-weight: 700; letter-spacing: .022em; }
+.t-c .t-v { font-size: 29px; font-weight: 800; }
+.t-c .t-name { font-family: var(--t-disp); text-transform: uppercase; font-size: 21px; font-weight: 800; letter-spacing: .022em; }
 .t-c .t-state { font-size: 13px; font-weight: 500; }
-.t-c .t-amt { font-size: 23px; font-weight: 700; }
+.t-c .t-amt { font-size: 23px; font-weight: 800; }
 .t-c .t-worth { font-size: 13px; font-weight: 500; }
 .t-c .t-worth b { font-weight: 600; letter-spacing: .02em; }
 .t-c .t-body { font-size: 15px; line-height: 21px; }
-.t-c .t-card-title { font-size: 23px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.t-c .t-card-title { font-size: 23px; font-weight: 800; text-transform: uppercase; letter-spacing: .03em; }
 .t-c .t-card-line { font-size: 14px; }
 .t-c .t-card-fig { font-family: var(--t-disp); text-transform: uppercase; font-size: 14px; font-weight: 600; letter-spacing: .15em; }
-.t-c .t-card-fig b { font-size: 31px; font-weight: 700; letter-spacing: .004em; margin-right: 6px; }
-.t-c .t-btn { font-family: var(--t-disp); text-transform: uppercase; font-size: 19px; font-weight: 700; letter-spacing: .1em; }
+.t-c .t-card-fig b { font-size: 31px; font-weight: 800; letter-spacing: .004em; margin-right: 6px; }
+.t-c .t-btn { font-family: var(--t-disp); text-transform: uppercase; font-size: 19px; font-weight: 800; letter-spacing: .1em; }
 .t-c .t-tab { font-family: var(--t-disp); text-transform: uppercase; font-size: 12px; line-height: 13px; font-weight: 600; letter-spacing: .1em; }
 
 /* ---- D · Couture: Bodoni Moda for titles and figures, Manrope text ---- */
@@ -174,24 +174,24 @@
 .t-d .t-label { text-transform: uppercase; font-size: 10.5px; font-weight: 700; letter-spacing: .26em; }
 .t-d .t-hero { font-size: 49px; font-weight: 600; letter-spacing: -.022em; font-variation-settings: "opsz" 18; }
 .t-d .t-delta { font-size: 13.5px; font-weight: 500; }
-.t-d .t-delta b { font-family: var(--t-fig); font-size: 16.5px; font-weight: 700; font-variation-settings: "opsz" 9; }
+.t-d .t-delta b { font-family: var(--t-fig); font-size: 16.5px; font-weight: 600; font-variation-settings: "opsz" 9; }
 .t-d .t-k { font-size: 12px; font-weight: 500; }
-.t-d .t-v { font-size: 23px; font-weight: 700; font-variation-settings: "opsz" 9; }
+.t-d .t-v { font-size: 23px; font-weight: 600; font-variation-settings: "opsz" 9; }
 .t-d .t-name { font-size: 15.5px; font-weight: 600; letter-spacing: -.008em; }
 .t-d .t-state { font-size: 12.5px; font-weight: 500; }
-.t-d .t-amt { font-size: 18.5px; font-weight: 700; font-variation-settings: "opsz" 9; }
+.t-d .t-amt { font-size: 18.5px; font-weight: 600; font-variation-settings: "opsz" 9; }
 .t-d .t-worth { font-size: 12.5px; font-weight: 500; }
-.t-d .t-worth b { font-weight: 700; font-variation-settings: "opsz" 9; }
+.t-d .t-worth b { font-weight: 600; font-variation-settings: "opsz" 9; }
 .t-d .t-body { font-size: 14.5px; line-height: 21px; font-weight: 500; }
 .t-d .t-card-title { font-size: 22px; font-weight: 500; letter-spacing: -.01em; font-variation-settings: "opsz" 18; }
 .t-d .t-card-line { font-size: 13.5px; font-weight: 500; }
 .t-d .t-card-fig { text-transform: uppercase; font-size: 10.5px; font-weight: 700; letter-spacing: .22em; }
-.t-d .t-card-fig b { font-size: 28px; font-weight: 600; letter-spacing: -.015em; margin-right: 6px; font-variation-settings: "opsz" 18; }
+.t-d .t-card-fig b { font-size: 27px; font-weight: 600; letter-spacing: -.015em; margin-right: 6px; font-variation-settings: "opsz" 18; }
 .t-d .t-sg { font-family: var(--t-text); font-weight: 500; font-size: .9em; font-variation-settings: normal; margin-right: .06em; position: relative; top: -.04em; }
 .t-d .t-btn { text-transform: uppercase; font-size: 12px; font-weight: 700; letter-spacing: .2em; }
 .t-d .t-tab { text-transform: uppercase; font-size: 9.5px; line-height: 13px; font-weight: 700; letter-spacing: .12em; }
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Condensed:wght@600;700&family=Bodoni+Moda:opsz,wght@6..96,400..900&family=Cinzel:wght@400..900&family=EB+Garamond:wght@400..800&family=Inter:wght@400;500;600&family=Manrope:wght@200..800&family=Source+Sans+3:wght@200..900&family=Source+Serif+4:opsz,wght@8..60,200..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Condensed:wght@600;800&family=Bodoni+Moda:opsz,wght@6..96,400..900&family=Cinzel:wght@400..900&family=EB+Garamond:wght@400..800&family=Inter:wght@400;500;600&family=Manrope:wght@200..800&family=Source+Sans+3:wght@200..900&family=Source+Serif+4:opsz,wght@8..60,200..900&display=swap">
 <div class="phone t-a">
   <div class="t-bg"></div>
   <div class="t-status"><span class="t-time">9:41</span><svg class="t-sysicons" viewBox="0 0 68 14" fill="currentColor"><rect x="0" y="9" width="3" height="4" rx=".8"/><rect x="5" y="6.5" width="3" height="6.5" rx=".8"/><rect x="10" y="3.5" width="3" height="9.5" rx=".8"/><rect x="15" y="1" width="3" height="12" rx=".8"/><path d="M31 3.2c2.6 0 4.9 1 6.6 2.7l-1.3 1.3A7.4 7.4 0 0 0 31 5a7.4 7.4 0 0 0-5.3 2.2l-1.3-1.3A9.3 9.3 0 0 1 31 3.2zm0 3.6c1.6 0 3 .6 4.1 1.7l-1.3 1.3a3.9 3.9 0 0 0-5.6 0l-1.3-1.3A5.8 5.8 0 0 1 31 6.8zm0 3.5c.6 0 1.2.3 1.6.7L31 12.6 29.4 11a2.3 2.3 0 0 1 1.6-.7z"/><rect x="43.5" y="1.5" width="21" height="11" rx="3.3" fill="none" stroke="currentColor" opacity=".45"/><rect x="45.5" y="3.5" width="17" height="7" rx="1.7"/><rect x="66" y="5" width="1.5" height="4" rx=".7" opacity=".5"/></svg></div>

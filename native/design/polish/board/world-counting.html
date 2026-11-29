@@ -460,5 +460,52 @@
   <div class="hi"></div>
 </div>
 <!-- build-notes
-TODO
+THE COUNTING HOUSE: how it would be built natively (SwiftUI, iOS 17+)
+
+Materials
+Leather and baize: two small tileable painted textures drawn with Image(...).resizable(resizingMode: .tile), under a RadialGradient vignette and a warm lamp pool composited with .blendMode(.softLight). A colorEffect noise shader can add live grain, but the tiles alone carry the look.
+Ledger paper: tileable paper-grain image, a second fibre tile, and four or five foxing blots placed from a seeded generator so each sheet differs; ruled lines drawn in Canvas. Sheets are plain views with a 1 to 3 degree rotationEffect and three stacked shadows (contact, near, far).
+Brass plaques: the existing namePlate art as a nine-slice, Image.resizable(capInsets:), with the screws in the caps. Polished keys and the tab rail: LinearGradient plus a tiled brushed-metal image; pressed state is a 2pt offset with the lower shadow collapsing.
+Engraved lettering on brass: Text with foregroundStyle(color.shadow(.inner(...))) plus a single light lower-edge shadow, so it reads as cut into the metal at every Dynamic Type size.
+
+Engraving and print
+Guilloche rosettes, wave borders and corner roundels: generated once in code (hypotrochoid paths) and drawn in Canvas, flattened with drawingGroup(); the same generator seeds a different rosette per document type. No painted art needed.
+Net worth denomination: Text in the display face drawn three times in a Canvas: a hatched drop copy, the solid ink copy with a paper-coloured outline, then a colorEffect shader that cuts horizontal engraving lines into the lower half of the glyphs. Value changes use contentTransition(.numericText()).
+Trend line: Swift Charts LineMark and AreaMark, the area filled with a diagonal-hatch ImagePaint, axis ticks as a ruler drawn in Canvas.
+Ink stamps (gains green, losses oxblood, SIGNED): a bordered Text group with .blendMode(.multiply), passed through one Metal shader used as distortionEffect (edge wobble) and colorEffect (noise threshold that knocks ink out where the die did not touch). A per-stamp seed keeps each impression unique.
+Coupon perforation: Canvas circles with .blendMode(.destinationOut) inside a compositingGroup.
+Signatures: Path with trim(from:to:) so the pen stroke can be drawn on.
+
+Controls
+Day register: three wheel windows, each a Text on a cylinder LinearGradient, clipped; advancing the day rolls the wheel with a vertical offset transition and sensoryFeedback(.impact(weight: .heavy)). The Next day key is a custom ButtonStyle.
+Tab rail: a custom bar (HStack of buttons over the brass rail) replacing the system tab bar; the selected well is green enamel with inner shadows and moves between tabs with matchedGeometryEffect. Glyphs are stroked Shapes with the engraved treatment; the badge is a wax-red enamel stud.
+Gold balance, avatar frame, level coin: existing gold and avatar art masked into brass bezels built from AngularGradient rings.
+
+Light and motion
+Glint: a narrow LinearGradient band masked to each brass shape, moved across by phaseAnimator every 7 to 9 seconds with .blendMode(.plusLighter); optionally tied to CoreMotion tilt through a layerEffect shader for a specular that follows the hand.
+Lamp breath: the soft-light overlay eases between two opacities.
+Dust motes on event screens: TimelineView plus Canvas particles, about a dozen.
+With Reduce Motion on: no glint, motes or lamp breath; stamps and seals cross-fade in place.
+
+New art to paint for the whole game
+Tileable materials: about 6 (navy leather, green baize, two ledger papers, brushed brass, polished brass).
+Nine-slice frames: about 8 (certificate, coupon, pinned slip, index tab, ticket, telegram, brass label holder, enamel well). The 22 name plates and 7 trade plates already owned are reused as they are.
+Desk objects on transparent ground for event moments: about 35 (date stamp, rubber stamps, ink pad, inkwell, blotter, wax sticks and seals in four colours, ribbons, banknote bundles, coin stacks, strongbox, keys, bell, letter opener, magnifier, telegram, cheque book). The embosser, quill, seal, scroll, scales and abacus already exist.
+Trade medallions: the 75 trade pictures recropped into round brass bezels (scripted, no repaint) plus about 10 repaints where the crop fails.
+Engraved glyph set for tabs, toolbars and rows: about 45 line icons drawn as vectors.
+Stamp dies as vectors: about 20 words (SIGNED, PAID, SOLD, HIRED, APPROVED, DECLINED, OVERDUE, VOID and the rest).
+Document layouts for events, built in code over the paper frame: about 10 (contract, share certificate, deed, loan note, invoice, payslip, telegram, newspaper cutting, letter, receipt).
+Section backdrops: about 6 painted desk or vault scenes for Store, Group, Startups, Phone, the company page and the morning briefing.
+Avatars (364), premises, logos, crests and coins are used unchanged inside brass or paper mounts.
+
+The animated moment, beat by beat (about 3.6 s, tap skips to the final frame)
+0.0 s  The desk dims to the lamp pool; the contract slides up from the leather edge and settles at its tilt with a paper rustle; the under-sheet lags a few frames behind.
+0.4 s  The title is laid in gold leaf left to right; the gilt halo of line work fades in behind the page and begins a very slow turn.
+0.7 s  The party names darken in as wet ink; the three terms fill along their dotted leaders, the worth row last and heaviest.
+1.2 s  The quill sweeps in and both signatures are drawn along their paths, a soft nib scratch on each stroke and a light haptic tick at each lift.
+2.0 s  The quill lifts and comes to rest across the top right corner.
+2.2 s  Red wax pools at the lower right; the brass embosser drops on it with a heavy haptic and a 2 pt page dip, holds for four frames, then lifts to show the seal; the ribbon tails unfurl and a warm glow fades off the wax.
+2.9 s  SIGNED slams down: the stamp scales from 1.6 to 1 while turning from 14 to 8 degrees, lands with a thud, a 3 pt shake and a spray of ink flecks, then the ink settles from wet to dry (noise threshold eases).
+3.3 s  The embosser is set down at the lower left, overlapping the leather; one glint crosses its rim.
+3.6 s  The caption is tooled in gilt on the leather and the Continue key rises on its shadow. Idle loop: a glint over the key every 7 s, motes drifting in the lamp light, the lamp breathing.
 -->
