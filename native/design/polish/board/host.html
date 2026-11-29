@@ -1,4 +1,5 @@
 <title>Ledger Polish Board</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: a decision board. One decision per section; options sit side by side as real phone screens in a
@@ -18,6 +19,7 @@
   --gain: #7fc79b;
   --display: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
   --text: system-ui, -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --board-sans: "Manrope", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --z: 1;
 }
 html { background: var(--bg); }
@@ -54,6 +56,11 @@ h3 { font-family: var(--display); font-weight: 500; font-size: 21px; margin: 0; 
 .strip > .phone { scroll-snap-align: start; }
 .today-shot { width: calc(390px * var(--z)); height: calc(844px * var(--z)); border-radius: calc(46px * var(--z)); object-fit: cover; display: block; }
 .missing { color: var(--ink-faint); font-style: italic; }
+/* The aurora mock was drawn with the serif; show it in the reference sans like the other three. */
+.strip.sans { --board-display: var(--board-sans); --board-text: var(--board-sans); }
+details.option.aside > summary { font-size: 14px; color: var(--ink-soft); }
+details.option.aside[open] > summary { margin-bottom: 4px; }
+details.option.aside { border-top: 1px solid var(--line); }
 
 .takes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; }
 .takes div { min-width: 0; }
@@ -75,7 +82,7 @@ details pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, SFMono-Regul
   <header class="board-head">
     <span class="eyebrow">Stage 1 of 11 · Identity</span>
     <h1>Ledger polish board</h1>
-    <p class="lede">Four decisions fix how the whole game looks and sounds. Every later stage builds on them. Look at each row, then answer in the chat. The first picture in each row is the game as it is today.</p>
+    <p class="lede">Four decisions fix how the whole game looks and sounds. Every later stage builds on them. Look at each row, then answer in the chat.</p>
     <ol class="stages" aria-label="All stages">
       <li>0 Groundwork</li><li class="now">1 Identity</li><li>2 Motion and feel</li><li>3 Fluidity</li><li>4 The day loop</li><li>5 Events</li>
       <li>6 First impression</li><li>7 Companies</li><li>8 Phone and apps</li><li>9 Rewards and store</li><li>10 Finish</li>
@@ -85,8 +92,8 @@ details pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, SFMono-Regul
   <section class="decision" id="world">
     <header>
       <span class="num">1.1</span>
-      <h2>Which world does the game live in?</h2>
-      <p>The same two screens in four art directions: Home, and the moment a contract is signed. Typeface is chosen separately below, so all four use today's type here. Each one moves a little; the pictures are the frame a player would screenshot.</p>
+      <h2>Which version of your look?</h2>
+      <p>You sent four references: dark glass cards in a grid, one vivid accent, charts that glow, large light numerals. A, B and C are three versions of that look on the same two screens: Home, and the moment a contract is signed. D is a different road entirely, kept so you can see the contrast.</p>
     </header>
 
     <article class="option">
@@ -99,31 +106,31 @@ details pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, SFMono-Regul
     </article>
 
     <article class="option" id="world-a">
-      <div class="option-head"><span class="letter">A</span><h3>The Counting House</h3></div>
-      <p class="pitch">Old-money private bank. The game is made of the physical objects of money: ledger paper, engraved brass, wax seals, ink stamps.</p>
-      <div class="strip"><!--@frag world-counting--></div>
-      <details><summary>How it would be built and what new art it needs</summary><pre><!--@notes world-counting--></pre></details>
+      <div class="option-head"><span class="letter">A</span><h3>Violet Pro</h3></div>
+      <p class="pitch">Closest to your references: near-black with star specks, hairline cards in a grid, a violet accent, one solid violet feature card and acid-lime badges.</p>
+      <div class="strip"><!--@frag world-violet--></div>
+      <details><summary>How it would be built and what it needs</summary><pre><!--@notes world-violet--></pre></details>
     </article>
 
     <article class="option" id="world-b">
-      <div class="option-head"><span class="letter">B</span><h3>Golden Hour</h3></div>
-      <p class="pitch">A cinematic living city. A painted place at the current time of day sits behind every screen; the interface floats over it as light glass.</p>
-      <div class="strip"><!--@frag world-goldenhour--></div>
-      <details><summary>How it would be built and what new art it needs</summary><pre><!--@notes world-goldenhour--></pre></details>
+      <div class="option-head"><span class="letter">B</span><h3>Midnight Brass</h3></div>
+      <p class="pitch">The same cards and glow in the game's own colours: black glass and warm gold that glows like lit metal, so the icon, the Store and the gold art still belong.</p>
+      <div class="strip"><!--@frag world-brass--></div>
+      <details><summary>How it would be built and what it needs</summary><pre><!--@notes world-brass--></pre></details>
     </article>
 
     <article class="option" id="world-c">
-      <div class="option-head"><span class="letter">C</span><h3>The Founder's Desk</h3></div>
-      <p class="pitch">The screen is your desk. Net worth is a bank statement, companies are dossiers, the phone lies on the wood, Next day is a tear-off calendar.</p>
-      <div class="strip"><!--@frag world-desk--></div>
-      <details><summary>How it would be built and what new art it needs</summary><pre><!--@notes world-desk--></pre></details>
+      <div class="option-head"><span class="letter">C</span><h3>Aurora</h3></div>
+      <p class="pitch">The most colourful version of the glass look, nearest your "Tripzy" reference: an aurora behind purple glass, a teal action colour, events that burst with light.</p>
+      <div class="strip sans"><!--@frag world-skyline--></div>
+      <details><summary>How it would be built and what it needs</summary><pre><!--@notes world-skyline--></pre></details>
     </article>
 
     <article class="option" id="world-d">
-      <div class="option-head"><span class="letter">D</span><h3>Skyline</h3></div>
-      <p class="pitch">Modern luxury with no fake materials. Depth comes from light, colour, scale and motion: glass, glow, very large numerals.</p>
-      <div class="strip"><!--@frag world-skyline--></div>
-      <details><summary>How it would be built and what new art it needs</summary><pre><!--@notes world-skyline--></pre></details>
+      <div class="option-head"><span class="letter">D</span><h3>The Counting House</h3></div>
+      <p class="pitch">A completely different road, drawn before your references arrived: an old-money private bank. Net worth as an engraved certificate, companies as brass nameplates, a contract with a wax seal.</p>
+      <div class="strip"><!--@frag world-counting--></div>
+      <details><summary>How it would be built and what it needs</summary><pre><!--@notes world-counting--></pre></details>
     </article>
   </section>
 
@@ -131,7 +138,7 @@ details pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, SFMono-Regul
     <header>
       <span class="num">1.2</span>
       <h2>Which typeface carries the money?</h2>
-      <p>The same screen four times; only the lettering changes. Every face is free to bundle in the app. Check the big net worth figure and the small figures in the table.</p>
+      <p>The same screen four times; only the lettering changes. A is the lettering of your references. Every face is free to bundle in the app. Check the big net worth figure and the small figures in the table.</p>
     </header>
     <div class="option">
       <div class="strip"><!--@frag type--></div>

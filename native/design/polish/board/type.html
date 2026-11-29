@@ -1,24 +1,19 @@
 <style>
-/* Apple's own faces for phone A. On an iPhone or Mac the system supplies them; the two local files only
-   make a Linux render match, and are never shipped. */
-@font-face { font-family: "t-ny"; src: url("assets/fonts/apple/NewYork.ttf") format("truetype"); font-weight: 400 1000; font-display: block; }
-@font-face { font-family: "t-sf"; src: url("assets/fonts/apple/SF-Pro.ttf") format("truetype"); font-weight: 1 1000; font-stretch: 30% 150%; font-display: block; }
-
+/* Phone A uses Apple's own faces, which Safari on an iPhone or Mac supplies by itself (ui-serif is New York,
+   -apple-system is SF). No Apple font file is referenced here; other browsers fall back to Source Serif 4 and Inter. */
 /* ---- shared canvas: today's colours and layout, identical on all four phones ---- */
 .t-a, .t-b, .t-c, .t-d {
   --t-ink: #F1EBDD; --t-soft: #A19B8F; --t-acc: #D6B889; --t-gain: #7FC79B; --t-loss: #E58B78;
   --t-line: rgba(241, 235, 221, .12);
-  --t-sys: "t-sf", -apple-system, "SF Pro Text", "Inter", system-ui, sans-serif;
+  --t-sys: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
   background: #0F1011; color: var(--t-ink);
   -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
   font-kerning: normal; font-optical-sizing: auto; font-synthesis: small-caps;
   font-family: var(--t-text); font-weight: 400; font-style: normal; line-height: 1.3; letter-spacing: 0;
   text-align: left; text-transform: none;
 }
-/* Safari on an iPhone or Mac: take the system face directly and never ask for the local file. */
-@supports (font: -apple-system-body) { .t-a, .t-b, .t-c, .t-d { --t-sys: -apple-system, system-ui, sans-serif; } }
 .t-a *, .t-b *, .t-c *, .t-d * { box-sizing: border-box; }
-.t-a { --t-disp: ui-serif, "New York", "t-ny", "Source Serif 4", Georgia, serif; --t-fig: var(--t-disp); --t-text: var(--t-sys); }
+.t-a { --t-disp: ui-serif, "New York", "Source Serif 4", Georgia, serif; --t-fig: var(--t-disp); --t-text: var(--t-sys); }
 .t-b { --t-disp: "Cinzel", "Trajan Pro", Georgia, serif; --t-fig: "EB Garamond", Garamond, Georgia, serif; --t-text: "Source Sans 3", system-ui, sans-serif; }
 .t-c { --t-disp: "Barlow Condensed", "Arial Narrow", sans-serif; --t-fig: var(--t-disp); --t-text: "Barlow", system-ui, sans-serif; }
 .t-d { --t-disp: "Bodoni Moda", Didot, "Bodoni 72", serif; --t-fig: var(--t-disp); --t-text: "Hanken Grotesk", system-ui, sans-serif; }
@@ -188,8 +183,10 @@
 .t-d .t-card-title { font-size: 22px; font-weight: 500; letter-spacing: -.01em; font-variation-settings: "opsz" 18; }
 .t-d .t-card-line { font-size: 14px; font-weight: 400; }
 .t-d .t-card-fig { text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: .22em; }
-.t-d .t-card-fig b { font-size: 27px; font-weight: 600; letter-spacing: -.015em; margin-right: 6px; font-variation-settings: "opsz" 18; }
-.t-d .t-v .t-sg, .t-d .t-amt .t-sg { font-family: var(--t-text); font-weight: 500; font-size: .9em; font-variation-settings: normal; margin-right: .06em; position: relative; top: -.04em; }
+.t-d .t-card-fig b { font-size: 26px; font-weight: 600; letter-spacing: -.015em; margin-right: 6px; font-variation-settings: "opsz" 18; }
+/* Bodoni Moda kerns its tabular figures (4 against 7 and 1); switched off so columns and counting figures hold still. */
+.t-d .t-hero, .t-d .t-v, .t-d .t-amt, .t-d .t-card-fig b { font-kerning: none; }
+.t-d .t-v .t-sg, .t-d .t-amt .t-sg { font-family: var(--t-text); font-weight: 600; font-size: .9em; font-variation-settings: normal; margin-right: .06em; position: relative; top: -.04em; }
 .t-d .t-btn { text-transform: uppercase; font-size: 12.5px; font-weight: 700; letter-spacing: .2em; }
 .t-d .t-tab { text-transform: uppercase; font-size: 10px; line-height: 13px; font-weight: 700; letter-spacing: .12em; }
 </style>
@@ -343,7 +340,7 @@
     <span class="t-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 2.5 4.2 6 4.2 9.2L14.5 16h-5l-1.7-3.8C7.8 9 9 5.5 12 3z"/><circle cx="12" cy="10" r="1.6"/><path d="m9.5 16-1.5 4M14.5 16l1.5 4"/></svg>Startups</span>
     <span class="t-tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>Phone</span>
   </div>
-  <div class="t-cap"><b>D · COUTURE</b>Bodoni Moda (titles, large figures) · Hanken Grotesk</div>
+  <div class="t-cap"><b>D · COUTURE</b>Bodoni Moda (titles, figures) · Hanken Grotesk</div>
   <div class="t-home"></div>
 </div>
 <!-- build-notes
