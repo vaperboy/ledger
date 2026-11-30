@@ -44,6 +44,8 @@ enum AppRequest: Equatable {
     case auctionListing(String)
     /// Goals on one tab, optionally scrolled to and pulsing one row.
     case goals(tab: GoalsTab, focus: String?)
+    /// World on one of its government pages.
+    case world(WorldSection)
 }
 
 struct Toast: Identifiable, Equatable {
@@ -244,18 +246,44 @@ final class GameStore: ObservableObject {
         guard let i = a.firstIndex(of: "-showcase-level"), i + 1 < a.count else { return nil }
         return Int(a[i + 1])
     }
+    private static func has(_ flag: String) -> Bool { ProcessInfo.processInfo.arguments.contains(flag) }
+    private static var buildStamp: Int {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: Bundle.main.executablePath ?? ""), let date = attrs[.modificationDate] as? Date else { return 0 }
+        return Int(date.timeIntervalSince1970)
+    }
+    private static var showcaseKey: String {
+        "sc-r\(has("-showcase-rich") ? 1 : 0)-b\(has("-showcase-board") ? 1 : 0)-e\(has("-showcase-empire") ? 1 : 0)-t\(showcaseTrades.joined(separator: "_"))-\(buildStamp)"
+    }
+    private static var showcaseCache: SaveStore? {
+        try? SaveStore(directory: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Ledger/ShowcaseCache", isDirectory: true))
+    }
+
+    /// The showcase game takes minutes to simulate in a debug build, so it is kept on disk per build and set of flags and read back on the next launch.
+    private static func makeShowcase() -> GameEngine? {
+        if !has("-showcase-fresh"), let cache = showcaseCache, cache.hasSave(slot: showcaseKey), let state = try? cache.load(slot: showcaseKey),
+           let (data, events, marketing) = try? GameEngine.loadResources() {
+            var e = GameEngine(state: state, data: data, events: events, marketing: marketing)
+            if e.state.rest["dayHist"] == nil { e.recordDay() }
+            if let level = showcaseLevel { e.setShowcaseLevel(level) }
+            return e
+        }
+        guard var e = try? GameEngine.showcase(wealthy: has("-showcase-rich"), board: has("-showcase-board"), extraTrades: showcaseTrades) else { return nil }
+        if has("-showcase-empire") {
+            e.setShowcaseLevel(max(showcaseLevel ?? 25, 20))
+            let missing: [String] = e.addShowcaseEmpire()
+            if !missing.isEmpty { print("showcase empire missing: " + missing.joined(separator: ", ")) }
+        }
+        if let cache = showcaseCache { try? cache.save(e.state, slot: showcaseKey, summary: cache.summary(of: e.state, trades: e.data.catalog)) }
+        if let level = showcaseLevel { e.setShowcaseLevel(level) }
+        return e
+    }
 
     init() {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Ledger/Saves", isDirectory: true)
         let store: SaveStore? = try? SaveStore(directory: base)
         saves = store
         writer = store.map { SaveWriter(store: $0) }
-        if isShowcase, let e = try? GameEngine.showcase(wealthy: ProcessInfo.processInfo.arguments.contains("-showcase-rich"), board: ProcessInfo.processInfo.arguments.contains("-showcase-board"),
-                                                        extraTrades: Self.showcaseTrades) {
-            var raised: GameEngine = e
-            if let level = Self.showcaseLevel { raised.setShowcaseLevel(level) }
-            engine = raised
-        }
+        if isShowcase, let e = Self.makeShowcase() { engine = e }
         else if let saves, saves.hasSave() { isLoadingSave = true }
         writer?.onFailure = { [weak self] (message: String) -> Void in self?.errorText = message }
         ConfirmThreshold.delegated = { [weak self] () -> (limit: Double, rate: Double) in self?.engine?.delegatedSpendLimit() ?? (limit: 0, rate: 0) }
@@ -294,6 +322,26 @@ final class GameStore: ObservableObject {
     }
 
     var hasGame: Bool { engine != nil }
+    var isShowcaseGame: Bool { isShowcase }
+
+    // Test hooks: used by the launch arguments, test URLs and the hidden gallery.
+    /// Clears every queued reward, popup and notice so a test run opens on a clear Home. Nothing is saved.
+    func calmDown() {
+        if var e = engine {
+            _ = e.takeCelebrations()
+            if let r = e.pendingReportPrompt() { e.dismissReportPrompt(r) }
+            engine = e
+        }
+        celebrationQueue = []; unlockQueue = []; rewardReveal = nil; rewardQueue = []; reportSheet = nil; dailySheet = nil; redAlerts = []; notices = []; outcomes = []; dayChip = nil
+    }
+
+    func debugCelebrate(_ c: Celebration) { celebrationQueue.append(c) }
+
+    func debugAlert() -> Bool {
+        guard let m = engine?.state.inbox.last(where: { $0.isAlert }) else { return false }
+        redAlerts.append(m)
+        return true
+    }
     var hasSavedGame: Bool { saves?.hasSave() ?? false }
 
     func money(_ v: Double) -> String { (engine?.homeCurrency.display(v) ?? String(Int(saturating: v))).tidyMoney }

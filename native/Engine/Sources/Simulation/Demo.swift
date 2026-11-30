@@ -55,4 +55,44 @@ public extension GameEngine {
             s.companies[i].monthlyHistory = (0..<3).map { MonthRecord(monthIndex: $0, revenue: 3_400, profit: -180, cash: cash) }
         }
     }
+
+    /// Adds a chain, a franchise, a joint venture, a volume contract and a car dealer to the showcase game; returns the parts that could not be made.
+    @discardableResult
+    mutating func addShowcaseEmpire() -> [String] {
+        guard GameEngine.debugToolsEnabled else { return ["debug tools off"] }
+        var missing: [String] = []
+        let city = state.player.cityID
+        if let cafe = state.companies.first(where: { $0.type == "cafe" })?.id {
+            if startChain(companyID: cafe, name: "Alex Coffee") == nil { missing.append("chain") }
+            let terms = VolumeContracts.Terms(name: "Office coffee", customer: "Northgate Offices", units: 3, discount: 0.1, weeks: 13, paymentWeeks: 4, reliability: 0.95)
+            if signContract(companyID: cafe, terms: terms) == nil { missing.append("contract") }
+        } else {
+            missing.append("cafe")
+        }
+        if let gym = state.companies.first(where: { $0.type == "gym" })?.id {
+            if startFranchise(companyID: gym) == nil { missing.append("franchise") }
+        } else {
+            missing.append("franchise")
+        }
+        for trade in ["cardealer", "bakery"] {
+            if case .success(let id) = startCompany(tradeID: trade, cityID: city) {
+                update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
+            } else {
+                missing.append(trade)
+            }
+        }
+        if let bakery = state.companies.first(where: { $0.type == "bakery" })?.id {
+            let price = jvFairPrice(companyID: bakery, pct: 30)
+            if case .sent(let inv) = jvInvite(companyID: bakery, playerID: "pl-a", name: "Ingrid Solheim", linkKey: "pl-a", pct: 30, price: price, myLinkKeys: ["me-1"]) {
+                if jvRespond(companyID: bakery, inviteID: inv, accept: true) != nil { missing.append("joint venture answer") }
+            } else {
+                missing.append("joint venture")
+            }
+        }
+        for _ in 0..<14 {
+            nextDay()
+            for m in openDecisions where m.actionID.hasPrefix("pay29") { answer(messageID: m.id, option: 0) }
+        }
+        return missing
+    }
 }
