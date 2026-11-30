@@ -190,10 +190,10 @@ Fixed work
 
 Decisions
 - 7.1 What makes each trade look like itself. Chosen: **A header that belongs to the trade**. Every company page opens with a hero card: the trade's picture from existing art (graded warm), the company crest, a status light (open, closed, at capacity) and one signature gauge per family of trade (covers served for food, vehicles out for haulage, build progress for software, cars on the lot for dealers, and so on for about ten families). The five tabs keep their structure.
-- 7.2 People: team, hiring, negotiation, signing. Chosen: —
-- 7.3 Things: equipment, premises, stock, pricing. Chosen: —
-- 7.4 Power: group, boardroom, dividends, selling. Chosen: —
-- 7.5 Empire: chains, franchises, supply. Chosen: —
+- 7.2 People: team, hiring, negotiation, signing. Chosen: **A team you can see**. The Team tab is a wall of portraits (managers large, staff smaller, big teams grouped by role with counts), each with a mood ring and cost. Hiring is a short stack of candidate cards with skill gauges and asking pay. Pay talks are two figures sliding toward each other while the candidate's portrait reacts. Hold to sign; the portrait joins the wall as the wage cost rolls. One hiring flow, one contract talk, no sheet on top of a sheet.
+- 7.3 Things: equipment, premises, stock, pricing. Chosen: **Objects with gauges**. Each machine, vehicle and property is a card with its real picture, a wear or occupancy gauge that settles to its value and a status light. Servicing sweeps the gauge back up. Pricing is a slider over a live demand curve with customers and profit rolling as it is dragged (forecast computed off the drag path, not per tick in `body`), and a haptic tick when crossing cost and market price.
+- 7.4 Power: group, boardroom, dividends, selling. Chosen: **The boardroom table**. A board meeting shows members' portraits around a table seen from above, seats sized by share; votes light seats gold or grey one by one while a tally sweeps to the 50% line. A dividend splits the profit figure into shares that roll to each owner's portrait. Selling a company runs as a climbing bid ladder, then the gold card moment with a Sold seal and a painting.
+- 7.5 Empire: chains, franchises, supply. Chosen: **A map of your reach**. Chains and franchises open on a glowing network drawn in code (Canvas): each location a gold node sized by profit, lines running to suppliers. A new location drops in and lights up, a rule change ripples across the nodes, shipments travel along the lines as moving dots. No paintings.
 
 ## Stage 8. Phone and apps
 
@@ -206,10 +206,10 @@ Fixed work
 - One money formatter (six are in use); merge the duplicated offline and online election and president screens (about 400 lines) and fix their count bugs.
 
 Decisions
-- 8.1 The phone and opening an app. Chosen: —
-- 8.2 Bank and money apps. Chosen: —
-- 8.3 The brand apps. Chosen: —
-- 8.4 Market and live prices. Chosen: —
+- 8.1 The phone and opening an app. Chosen: **A phone home screen in gold**. It stays a phone home screen: one family of icons on tinted glass with live badges, the game clock and date, and small widgets at the top (bank balance, next bill, market mover). An icon grows into its app with its colour flooding the header (2.2); Back shrinks it home. Remove `AppLaunchSplash`.
+- 8.2 Bank and money apps. Chosen: **A private bank in black and gold**. Balance as the hero with its chart, accounts as cards, loans as cards with a repaid ring that fills, statements as a clean ledger with a running balance. A loan ends in a gold card moment (Approved) with the amount rolling into the balance. Transfers show both figures rolling in opposite directions. The forest-and-cream palette goes.
+- 8.3 The brand apps. Chosen: **One language, each brand its own accent and signature**. All use the dark glass cards; each has its own accent colour, logo, opening layout and one signature interaction (AirStay: a photo opens into its listing; TechPro: a basket that fills and a three-step checkout; Luxury: a slow showroom with sheen; Marketplace: haggling; Auctions: a live bid ladder; Atlas: shield segments that lock). Every purchase ends the same way: hold to pay, the amount rolls out of cash, a receipt card. The light palettes and the window colour-scheme flip go.
+- 8.4 Market and live prices. Chosen: **A trading floor that moves**. Each price change rolls its digits and flashes gain or loss, charts extend live, a ticker band runs under the header, and the day's close plays as a closing bell with prices settling row by row. Placing an order: a slider with the cost rolling, hold to place, a Filled seal. One order ticket replaces the four existing ones.
 - 8.5 World, news, rankings, friends. Chosen: —
 
 ## Stage 9. Rewards and store
