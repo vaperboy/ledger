@@ -1,0 +1,685 @@
+<style>
+.m-nav { --m-page:#0F1011; --m-card:#17181B; --m-ink:#F1EBDD; --m-soft:#A19B8F; --m-brass:#D6B889; --m-brass-ink:#17130E; --m-gain:#7FC79B; --m-loss:#E58B78; --m-hair:rgba(241,235,221,.1);
+  --m-serif: var(--display, ui-serif, "New York", Georgia, serif); --m-sans: var(--text, system-ui, -apple-system, "Helvetica Neue", sans-serif);
+  display:flex; flex-direction:column; align-items:center; gap:18px; width:100%; max-width:1200px; margin:0 auto; font-family:var(--m-sans); color:var(--m-ink); -webkit-tap-highlight-color:transparent; }
+.m-nav *, .m-nav *::before, .m-nav *::after { box-sizing:border-box; }
+.m-nav button { font:inherit; color:inherit; cursor:pointer; -webkit-appearance:none; appearance:none; }
+.m-nav button:focus { outline:none; }
+.m-nav button:focus-visible { outline:2px solid var(--m-brass); outline-offset:2px; }
+
+/* Controls */
+.m-nav .m-nav-ctl { width:100%; max-width:360px; display:flex; flex-direction:column; gap:10px; }
+.m-nav .m-nav-seg { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; padding:4px; background:var(--m-card); border:1px solid var(--m-hair); border-radius:16px; }
+.m-nav .m-nav-seg button { min-height:44px; border:0; border-radius:12px; background:transparent; color:var(--m-soft); font-family:var(--m-serif); font-size:18px; font-weight:600; }
+.m-nav .m-nav-seg button[aria-pressed="true"] { background:var(--m-brass); color:var(--m-brass-ink); }
+.m-nav .m-nav-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.m-nav .m-nav-name { font-family:var(--m-serif); font-size:21px; line-height:1.15; margin:0; font-weight:600; }
+.m-nav .m-nav-replay { flex:none; min-height:44px; padding:0 18px; border:1px solid rgba(214,184,137,.45); border-radius:22px; background:transparent; color:var(--m-brass); font-size:15px; font-weight:600; display:inline-flex; align-items:center; gap:8px; }
+.m-nav .m-nav-desc { margin:0; color:var(--m-soft); font-size:13.5px; line-height:1.4; }
+.m-nav .m-nav-recipe { margin:0; color:rgba(241,235,221,.62); font-family:ui-monospace, "SF Mono", Menlo, monospace; font-size:10.5px; line-height:1.45; padding-top:8px; border-top:1px solid var(--m-hair); }
+.m-nav [data-out] { display:grid; }
+.m-nav .m-nav-alt { grid-area:1 / 1; display:block; }
+.m-nav .m-nav-name .m-nav-alt { align-self:center; }
+.m-nav .m-nav-alt.is-off { visibility:hidden; }
+.m-nav .m-nav-note { margin:0; color:var(--m-brass); font-size:12px; }
+.m-nav .m-nav-note[hidden] { display:none; }
+
+/* Mini phone */
+.m-nav .m-nav-phone { position:relative; flex:none; width:300px; height:560px; border-radius:34px; overflow:hidden; background:#060607; isolation:isolate; transform:translateZ(0);
+  box-shadow:0 0 0 1px var(--m-hair), 0 0 0 6px #1B1C1F, 0 0 0 7px rgba(241,235,221,.08), 0 30px 60px rgba(0,0,0,.55); }
+.m-nav .m-nav-stage { position:absolute; inset:0; overflow:hidden; }
+.m-nav .m-nav-scr { position:absolute; inset:0; overflow:hidden; padding:42px 16px 84px; background:var(--m-page); will-change:transform; }
+.m-nav .m-nav-scr[hidden] { display:none; }
+.m-nav .m-nav-shade { position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; z-index:8; }
+.m-nav .m-nav-home { background:radial-gradient(120% 50% at 50% 0%, #2A2D33 0%, rgba(15,16,17,0) 70%), radial-gradient(90% 30% at 10% 62%, rgba(120,80,40,.18), rgba(15,16,17,0) 70%), var(--m-page); }
+.m-nav .m-nav-status { position:absolute; left:0; right:0; top:0; height:34px; padding:0 26px; display:flex; align-items:center; justify-content:space-between; font-size:13px; font-weight:600; z-index:20; pointer-events:none; }
+.m-nav .m-nav-status svg { display:block; }
+
+/* Shared type */
+.m-nav .m-nav-label { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--m-soft); margin:0 0 4px; display:flex; justify-content:space-between; align-items:baseline; }
+.m-nav .m-nav-link { letter-spacing:0; text-transform:none; font-size:12px; color:var(--m-brass); }
+.m-nav .m-nav-gain { color:var(--m-gain); }
+.m-nav .m-nav-lossc { color:var(--m-loss); }
+.m-nav .m-nav-st { font-size:11.5px; display:inline-flex; align-items:center; gap:5px; }
+.m-nav .m-nav-st::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor; }
+.m-nav .m-nav-st--tight { color:#E2B565; }
+.m-nav .m-nav-st--ok { color:var(--m-gain); }
+
+/* Home */
+.m-nav .m-nav-hd { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+.m-nav .m-nav-av { width:34px; height:34px; border-radius:50%; background:radial-gradient(circle at 50% 38%, #6B5A48 0 30%, #2B2E33 31%); border:1px solid var(--m-hair); flex:none; }
+.m-nav .m-nav-eyebrow { font-size:9.5px; letter-spacing:.14em; color:var(--m-soft); }
+.m-nav .m-nav-who { font-family:var(--m-serif); font-size:21px; line-height:1.05; }
+.m-nav .m-nav-gold { margin-left:auto; height:28px; padding:0 10px; border-radius:14px; border:1px solid var(--m-hair); background:rgba(0,0,0,.25); display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; }
+.m-nav .m-nav-gold::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--m-brass); }
+.m-nav .m-nav-nw { font-family:var(--m-serif); font-size:31px; line-height:1.1; letter-spacing:-.01em; }
+.m-nav .m-nav-sub { font-size:12px; margin-top:2px; }
+.m-nav .m-nav-spark { display:block; width:100%; height:42px; margin:8px 0 14px; }
+.m-nav .m-nav-row { position:relative; display:flex; align-items:center; gap:10px; width:100%; min-height:56px; padding:8px 4px; border:0; border-bottom:1px solid var(--m-hair); background:transparent; text-align:left; border-radius:12px; transition:transform .14s ease, background-color .14s ease; }
+.m-nav .m-nav-row:last-of-type { border-bottom:0; }
+.m-nav .m-nav-row.is-pressed, .m-nav .m-nav-row:active { transform:scale(.97); background:rgba(241,235,221,.05); }
+.m-nav .m-nav-logo { width:30px; height:30px; border-radius:50%; flex:none; border:1px solid var(--m-hair); }
+.m-nav .m-nav-logo--a { background:radial-gradient(circle at 40% 40%, #E9D8B8 0 22%, #8B6A45 23% 40%, #E8E1D2 41%); }
+.m-nav .m-nav-logo--b { background:radial-gradient(circle at 50% 50%, #5B5F66 0 25%, #23252A 26%); }
+.m-nav .m-nav-rowtx { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
+.m-nav .m-nav-rowname { font-size:14.5px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--m-ink); }
+.m-nav .m-nav-rowfig { display:flex; flex-direction:column; align-items:flex-end; gap:2px; flex:none; }
+.m-nav .m-nav-rowworth { font-family:var(--m-serif); font-size:15px; line-height:1.2; color:var(--m-ink); white-space:nowrap; }
+.m-nav .m-nav-rowdelta { font-size:11px; color:var(--m-loss); }
+.m-nav .m-nav-chev { color:var(--m-soft); flex:none; }
+.m-nav .m-nav-next { position:absolute; right:16px; bottom:80px; height:36px; padding:0 16px; border-radius:18px; background:var(--m-brass); color:var(--m-brass-ink); display:flex; align-items:center; gap:7px; font-size:13px; font-weight:600; }
+
+/* Company */
+.m-nav .m-nav-back { display:inline-flex; align-items:center; gap:2px; min-height:44px; min-width:44px; padding:0 10px 0 2px; margin:-4px 0 2px -6px; border:0; border-radius:22px; background:transparent; color:var(--m-brass); font-size:14px; }
+.m-nav .m-nav-cotitle { font-family:var(--m-serif); font-size:24px; line-height:1.15; color:var(--m-ink); white-space:nowrap; }
+.m-nav .m-nav-cometa { display:flex; gap:8px; align-items:center; color:var(--m-soft); font-size:11.5px; margin:4px 0 18px; }
+.m-nav .m-nav-coworth { font-family:var(--m-serif); font-size:40px; line-height:1.1; color:var(--m-ink); white-space:nowrap; display:inline-block; }
+.m-nav .m-nav-figs { display:grid; grid-template-columns:repeat(3,1fr); margin-top:18px; border-top:1px solid var(--m-hair); border-bottom:1px solid var(--m-hair); }
+.m-nav .m-nav-fig { padding:10px 0 10px 10px; border-left:1px solid var(--m-hair); }
+.m-nav .m-nav-fig:first-child { border-left:0; padding-left:0; }
+.m-nav .m-nav-fig span { display:block; font-size:10.5px; color:var(--m-soft); }
+.m-nav .m-nav-fig b { display:block; font-family:var(--m-serif); font-weight:400; font-size:17px; margin-top:2px; }
+.m-nav .m-nav-bars { display:block; width:100%; height:70px; margin-top:16px; }
+
+/* Phone home */
+.m-nav .m-nav-clock { font-family:var(--m-serif); font-size:42px; line-height:1; text-align:center; margin-top:14px; }
+.m-nav .m-nav-date { text-align:center; color:var(--m-soft); font-size:12px; margin:8px 0 22px; }
+.m-nav .m-nav-grid { display:grid; grid-template-columns:repeat(4,1fr); row-gap:16px; }
+.m-nav .m-nav-tile { display:flex; flex-direction:column; align-items:center; gap:6px; border:0; background:transparent; padding:0; min-height:44px; border-radius:14px; transition:transform .14s ease; }
+.m-nav .m-nav-tile.is-pressed, .m-nav button.m-nav-tile:active { transform:scale(.94); }
+.m-nav .m-nav-ico { width:52px; height:52px; border-radius:14px; display:grid; place-items:center; color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
+.m-nav .m-nav-tlabel { font-size:11px; color:var(--m-ink); line-height:1.2; white-space:nowrap; }
+
+/* Bank */
+.m-nav .m-nav-bank { padding:0 0 84px; }
+.m-nav .m-nav-band { padding:40px 16px 18px; background:linear-gradient(180deg, #8DB89B 0%, #6E9C80 100%); color:#0E1A12; }
+.m-nav .m-nav-band .m-nav-back { color:#0E1A12; }
+.m-nav .m-nav-btitle { font-family:var(--m-serif); font-size:24px; line-height:1.15; color:#0E1A12; white-space:nowrap; }
+.m-nav .m-nav-bal { font-family:var(--m-serif); font-size:36px; line-height:1.1; margin-top:10px; }
+.m-nav .m-nav-bsub { font-size:11.5px; opacity:.75; }
+.m-nav .m-nav-tx { display:flex; justify-content:space-between; padding:12px 16px; border-bottom:1px solid var(--m-hair); font-size:13px; }
+.m-nav .m-nav-tx small { display:block; color:var(--m-soft); font-size:11px; margin-top:2px; }
+
+/* Other tabs */
+.m-nav .m-nav-ptitle { font-family:var(--m-serif); font-size:26px; margin:6px 0 14px; }
+.m-nav .m-nav-card { height:76px; border-radius:16px; background:var(--m-card); border:1px solid var(--m-hair); margin-bottom:10px; padding:14px; }
+.m-nav .m-nav-card i { display:block; height:8px; border-radius:4px; background:rgba(241,235,221,.12); width:60%; }
+.m-nav .m-nav-card i + i { margin-top:10px; width:36%; background:rgba(214,184,137,.35); }
+
+/* Tab bar */
+.m-nav .m-nav-tabs { position:absolute; left:10px; right:10px; bottom:10px; height:58px; padding:4px; border-radius:29px; background:rgba(23,24,27,.94); border:1px solid var(--m-hair); z-index:20; }
+.m-nav .m-nav-tabin { position:relative; height:100%; display:grid; grid-template-columns:repeat(5,1fr); }
+.m-nav .m-nav-pill { position:absolute; left:0; top:0; bottom:0; width:20%; border-radius:24px; background:rgba(214,184,137,.14); border:1px solid rgba(214,184,137,.32); }
+.m-nav .m-nav-tab { position:relative; border:0; background:transparent; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:10px; color:var(--m-soft); border-radius:24px; min-height:44px; }
+.m-nav .m-nav-tab[aria-current="page"] { color:var(--m-brass); }
+.m-nav .m-nav-map { position:absolute; left:50%; bottom:76px; transform:translateX(-50%); padding:6px 10px; border-radius:12px; background:rgba(15,16,17,.88); border:1px solid var(--m-hair); z-index:21; opacity:0; transition:opacity .16s ease; pointer-events:none; }
+.m-nav .m-nav-map.is-on { opacity:1; }
+.m-nav .m-nav-map svg { display:block; }
+.m-nav .m-nav-touch { position:absolute; width:38px; height:38px; margin:-19px 0 0 -19px; border-radius:50%; background:rgba(241,235,221,.35); border:1.5px solid rgba(241,235,221,.7); z-index:30; pointer-events:none; opacity:0; }
+.m-nav .m-nav-touch.is-on { animation:m-nav-tap .5s ease-out both; }
+@keyframes m-nav-tap { 0% { opacity:.9; transform:scale(.55); } 100% { opacity:0; transform:scale(1.25); } }
+.m-nav .m-nav-ghost { position:absolute; margin:0; pointer-events:none; z-index:15; transform-origin:0 0; white-space:nowrap; }
+</style>
+<div class="m-nav" data-opt="A">
+  <div class="m-nav-ctl">
+    <div class="m-nav-seg" role="group" aria-label="Transition option">
+      <button type="button" data-pick="A" aria-pressed="true">A</button>
+      <button type="button" data-pick="B" aria-pressed="false">B</button>
+      <button type="button" data-pick="C" aria-pressed="false">C</button>
+      <button type="button" data-pick="D" aria-pressed="false">D</button>
+    </div>
+    <div class="m-nav-head">
+      <p class="m-nav-name" data-out="name"></p>
+      <button type="button" class="m-nav-replay" data-replay><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M1 1.5v11l10-5.5z" fill="currentColor"/></svg>Replay</button>
+    </div>
+    <p class="m-nav-desc" data-out="desc"></p>
+    <p class="m-nav-recipe" data-out="recipe"></p>
+    <p class="m-nav-note" data-out="note" hidden>Reduced motion is on: every move here is a 150 ms cross-fade instead.</p>
+  </div>
+
+  <div class="m-nav-phone" role="group" aria-label="Mini Ledger phone. Tap a company, the tabs, or the Bank app.">
+    <div class="m-nav-status" aria-hidden="true"><span>2:09</span>
+      <svg width="44" height="11" viewBox="0 0 44 11"><path d="M6 9.5a1.2 1.2 0 1 0 .01 0M2.6 6.2a5 5 0 0 1 6.8 0M.4 3.8a8.2 8.2 0 0 1 11.2 0" stroke="#F1EBDD" stroke-width="1.5" fill="none" stroke-linecap="round"/><rect x="18" y="1" width="21" height="9" rx="2.6" stroke="#F1EBDD" stroke-opacity=".5" fill="none"/><rect x="19.6" y="2.6" width="17.8" height="5.8" rx="1.4" fill="#F1EBDD"/><rect x="40.4" y="3.8" width="1.6" height="3.4" rx=".8" fill="#F1EBDD" fill-opacity=".5"/></svg>
+    </div>
+    <div class="m-nav-stage">
+      <section class="m-nav-scr m-nav-home" data-screen="home" aria-label="Home">
+        <div class="m-nav-hd"><div class="m-nav-av"></div><div><div class="m-nav-eyebrow">2 FEB 2027</div><div class="m-nav-who">Alex</div></div><div class="m-nav-gold">2,043</div></div>
+        <div class="m-nav-label">Net worth</div>
+        <div class="m-nav-nw">£16,307,103</div>
+        <div class="m-nav-sub"><span class="m-nav-gain">&#9650; £28k in 30 days</span></div>
+        <svg class="m-nav-spark" viewBox="0 0 268 42" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 L30 35 L70 33 L120 32 L170 33 L190 33 L210 14 L240 14 L268 11 L268 42 L0 42Z" fill="rgba(127,199,155,.12)"/><path d="M0 34 L30 35 L70 33 L120 32 L170 33 L190 33 L210 14 L240 14 L268 11" stroke="#7FC79B" stroke-width="1.6" fill="none"/></svg>
+        <div class="m-nav-label"><span>Companies</span><span class="m-nav-link">Start a company</span></div>
+        <button type="button" class="m-nav-row" data-open="company" data-name="Albionstone Partners" data-status="Tight" data-worth="£2.41M" data-delta="−£717 this week" data-figs="£18.2k|£18.9k|£64.0k">
+          <span class="m-nav-logo m-nav-logo--a"></span>
+          <span class="m-nav-rowtx"><span class="m-nav-rowname" data-fly="name">Albionstone Partners</span><span class="m-nav-st m-nav-st--tight">Tight</span></span>
+          <span class="m-nav-rowfig"><span class="m-nav-rowworth" data-fly="worth">£2.41M</span><span class="m-nav-rowdelta">−£717 wk</span></span>
+          <svg class="m-nav-chev" width="7" height="12" viewBox="0 0 7 12" aria-hidden="true"><path d="M1 1l5 5-5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" class="m-nav-row" data-open="company" data-name="Hughes Ltd" data-status="Healthy" data-worth="£1.08M" data-delta="−£113 this week" data-figs="£9.4k|£9.5k|£212k">
+          <span class="m-nav-logo m-nav-logo--b"></span>
+          <span class="m-nav-rowtx"><span class="m-nav-rowname" data-fly="name">Hughes Ltd</span><span class="m-nav-st m-nav-st--ok">Healthy</span></span>
+          <span class="m-nav-rowfig"><span class="m-nav-rowworth" data-fly="worth">£1.08M</span><span class="m-nav-rowdelta">−£113 wk</span></span>
+          <svg class="m-nav-chev" width="7" height="12" viewBox="0 0 7 12" aria-hidden="true"><path d="M1 1l5 5-5 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+        </button>
+        <div class="m-nav-next" aria-hidden="true"><svg width="10" height="12" viewBox="0 0 10 12"><path d="M1 1v10l8-5z" fill="currentColor"/></svg>Next day</div>
+        <i class="m-nav-shade"></i>
+      </section>
+
+      <section class="m-nav-scr" data-screen="company" aria-label="Company" hidden>
+        <button type="button" class="m-nav-back" data-back><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3L5 9l6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Home</button>
+        <div class="m-nav-cotitle" data-fly="name" data-co="name">Albionstone Partners</div>
+        <div class="m-nav-cometa"><span class="m-nav-st m-nav-st--tight" data-co="status">Tight</span><span>Café · London</span></div>
+        <div class="m-nav-label">Worth</div>
+        <div class="m-nav-coworth" data-fly="worth" data-co="worth">£2.41M</div>
+        <div class="m-nav-sub m-nav-lossc" data-co="delta">−£717 this week</div>
+        <div class="m-nav-figs">
+          <div class="m-nav-fig"><span>Revenue</span><b data-co="f0">£18.2k</b></div>
+          <div class="m-nav-fig"><span>Costs</span><b data-co="f1">£18.9k</b></div>
+          <div class="m-nav-fig"><span>Cash</span><b data-co="f2">£64.0k</b></div>
+        </div>
+        <svg class="m-nav-bars" viewBox="0 0 268 70" preserveAspectRatio="none" aria-hidden="true"><g fill="rgba(214,184,137,.55)"><rect x="0" y="30" width="26" height="40" rx="3"/><rect x="34" y="22" width="26" height="48" rx="3"/><rect x="68" y="34" width="26" height="36" rx="3"/><rect x="102" y="18" width="26" height="52" rx="3"/><rect x="136" y="26" width="26" height="44" rx="3"/><rect x="170" y="12" width="26" height="58" rx="3"/><rect x="204" y="20" width="26" height="50" rx="3"/></g><rect x="238" y="8" width="26" height="62" rx="3" fill="#D6B889"/></svg>
+        <i class="m-nav-shade"></i>
+      </section>
+
+      <section class="m-nav-scr" data-screen="phone" aria-label="Phone" hidden>
+        <div class="m-nav-clock">2:09 PM</div>
+        <div class="m-nav-date">Tuesday 2 February 2027</div>
+        <div class="m-nav-grid">
+          <button type="button" class="m-nav-tile" data-open="bank"><span class="m-nav-ico" style="background:linear-gradient(#8DB89B,#6E9C80)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M3 9l9-5 9 5M5 10v8M9.6 10v8M14.4 10v8M19 10v8M3 20h18"/></svg></span><span class="m-nav-tlabel" data-fly="name">Bank</span></button>
+          <div class="m-nav-tile"><span class="m-nav-ico" style="background:linear-gradient(#8098C2,#6680AE)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M6 18v-5M10 18V8M14 18v-7M18 18V5"/></svg></span><span class="m-nav-tlabel">Stats</span></div>
+          <div class="m-nav-tile"><span class="m-nav-ico" style="background:linear-gradient(#88A3CF,#6C88BA)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l7 3v5c0 5-3.4 8-7 10-3.6-2-7-5-7-10V6z"/><path d="M9 12h6"/></svg></span><span class="m-nav-tlabel">Insurance</span></div>
+          <div class="m-nav-tile"><span class="m-nav-ico" style="background:linear-gradient(#8DBA8E,#6C9E72)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l5-5 4 3 7-7"/></svg></span><span class="m-nav-tlabel">Market</span></div>
+          <div class="m-nav-tile"><span class="m-nav-ico" style="background:linear-gradient(#C796C4,#A375A6)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M5 9l3-4h8l3 4-7 10z"/><path d="M5 9h14"/></svg></span><span class="m-nav-tlabel">Luxury</span></div>
+          <div class="m-nav-tile"><span class="m-nav-ico" style="background:linear-gradient(#5FA79C,#45887F)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M12 4h7v7l-8 8-7-7z"/><circle cx="15.5" cy="7.5" r="1.2" fill="#fff"/></svg></span><span class="m-nav-tlabel">Market&#173;place</span></div>
+          <div class="m-nav-tile"><span class="m-nav-ico" style="background:linear-gradient(#D2AE72,#B38E55)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l6 6M9 3l6 6M5 19l6-6M13 19h7"/></svg></span><span class="m-nav-tlabel">Auctions</span></div>
+          <div class="m-nav-tile"><span class="m-nav-ico" style="background:linear-gradient(#D47372,#B45858)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg></span><span class="m-nav-tlabel">AirStay</span></div>
+        </div>
+        <i class="m-nav-shade"></i>
+      </section>
+
+      <section class="m-nav-scr m-nav-bank" data-screen="bank" aria-label="Bank" hidden>
+        <div class="m-nav-band">
+          <button type="button" class="m-nav-back" data-back><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M11 3L5 9l6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Phone</button>
+          <div class="m-nav-btitle" data-fly="name">Bank</div>
+          <div class="m-nav-bal">£16,102,717</div>
+          <div class="m-nav-bsub">Available balance · +£27 arriving</div>
+        </div>
+        <div class="m-nav-tx"><span>Albionstone Partners<small>Sales, Monday</small></span><span class="m-nav-gain">+£816</span></div>
+        <div class="m-nav-tx"><span>Payroll<small>Hughes Ltd</small></span><span class="m-nav-lossc">−£929</span></div>
+        <div class="m-nav-tx"><span>Rent<small>Café · London</small></span><span class="m-nav-lossc">−£604</span></div>
+        <i class="m-nav-shade"></i>
+      </section>
+
+      <section class="m-nav-scr" data-screen="store" aria-label="Store" hidden><div class="m-nav-ptitle">Store</div><div class="m-nav-card"><i></i><i></i></div><div class="m-nav-card"><i></i><i></i></div><div class="m-nav-card"><i></i><i></i></div><i class="m-nav-shade"></i></section>
+      <section class="m-nav-scr" data-screen="group" aria-label="Group" hidden><div class="m-nav-ptitle">Group</div><div class="m-nav-card"><i></i><i></i></div><div class="m-nav-card"><i></i><i></i></div><div class="m-nav-card"><i></i><i></i></div><i class="m-nav-shade"></i></section>
+      <section class="m-nav-scr" data-screen="startups" aria-label="Startups" hidden><div class="m-nav-ptitle">Startups</div><div class="m-nav-card"><i></i><i></i></div><div class="m-nav-card"><i></i><i></i></div><div class="m-nav-card"><i></i><i></i></div><i class="m-nav-shade"></i></section>
+    </div>
+
+    <div class="m-nav-map" aria-hidden="true">
+      <svg width="104" height="34" viewBox="0 0 104 34"><path d="M12 10H92M52 10V26" stroke="rgba(241,235,221,.18)" stroke-width="1.2"/>
+        <circle data-map="store" cx="12" cy="10" r="3.5"/><circle data-map="group" cx="32" cy="10" r="3.5"/><circle data-map="home" cx="52" cy="10" r="3.5"/><circle data-map="startups" cx="72" cy="10" r="3.5"/><circle data-map="phone" cx="52" cy="27" r="3.5"/></svg>
+    </div>
+
+    <nav class="m-nav-tabs" aria-label="Tabs">
+      <div class="m-nav-tabin">
+        <span class="m-nav-pill" aria-hidden="true"></span>
+        <button type="button" class="m-nav-tab" data-tab="store"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Store</button>
+        <button type="button" class="m-nav-tab" data-tab="group"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12l9 5 9-5M3 16l9 5 9-5"/></svg>Group</button>
+        <button type="button" class="m-nav-tab" data-tab="home" aria-current="page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Home</button>
+        <button type="button" class="m-nav-tab" data-tab="startups"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 3 4 7 2 12h-4C8 10 9 6 12 3z"/><path d="M10 15l-2 5M14 15l2 5"/></svg>Startups</button>
+        <button type="button" class="m-nav-tab" data-tab="phone"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>Phone</button>
+      </div>
+    </nav>
+    <span class="m-nav-touch" aria-hidden="true"></span>
+  </div>
+</div>
+<script>
+(function () {
+  var script = document.currentScript, root = script && script.previousElementSibling;
+  while (root && !(root.classList && root.classList.contains('m-nav'))) root = root.previousElementSibling;
+  if (!root) return;
+
+  function q(sel, el) { return (el || root).querySelector(sel); }
+  function qa(sel, el) { return Array.prototype.slice.call((el || root).querySelectorAll(sel)); }
+  function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
+  function c01(x) { return clamp(x, 0, 1); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  var stage = q('.m-nav-stage'), phoneEl = q('.m-nav-phone'), pill = q('.m-nav-pill'), map = q('.m-nav-map'), touch = q('.m-nav-touch');
+  var screens = {};
+  qa('[data-screen]').forEach(function (s) { screens[s.getAttribute('data-screen')] = s; });
+  var TABS = ['store', 'group', 'home', 'startups', 'phone'];
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function reduced() { return !!(mq && mq.matches); }
+
+  // SwiftUI .spring(response:dampingFraction:) for unit mass, integrated in small fixed substeps per frame.
+  function animate(spec, from, to, done) {
+    var k = Math.pow(2 * Math.PI / spec.response, 2), c = 4 * Math.PI * spec.damping / spec.response;
+    var x = from, v = 0, last = null, t0 = null, over = false, raf = 0;
+    function end(fin) {
+      if (over) return; over = true; cancelAnimationFrame(raf);
+      if (fin) spec.render(to);
+      if (spec.cleanup) spec.cleanup();
+      if (done) done(fin);
+    }
+    function frame(t) {
+      if (over) return;
+      if (last === null) { last = t; t0 = t; }
+      var dt = Math.min(0.05, (t - last) / 1000); last = t;
+      if (spec.duration) {
+        var u = c01((t - t0) / spec.duration);
+        x = from + (to - from) * u;
+        spec.render(x);
+        if (u >= 1) return end(true);
+      } else {
+        var n = Math.max(1, Math.ceil(dt * 600)), h = dt / n;
+        for (var i = 0; i < n; i++) { var a = -k * (x - to) - c * v; v += a * h; x += v * h; }
+        spec.render(x);
+        if (Math.abs(x - to) < 0.0008 && Math.abs(v) < 0.01) return end(true);
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    spec.render(from);
+    raf = requestAnimationFrame(frame);
+    return { finish: function () { end(true); }, cancel: function () { end(false); }, value: function () { return x; } };
+  }
+
+  function shade(el) { return el.querySelector('.m-nav-shade'); }
+  function setShade(el, o, bg) { var s = shade(el); if (!s) return; s.style.opacity = o; if (bg !== undefined) s.style.background = bg; }
+  function rel(el) {
+    var r = el.getBoundingClientRect(), s = stage.getBoundingClientRect();
+    return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height, r: r.right - s.left, b: r.bottom - s.top };
+  }
+  function clearScreen(el) {
+    ['transform', 'opacity', 'clipPath', 'zIndex', 'borderRadius', 'boxShadow', 'transformOrigin', 'visibility', 'backfaceVisibility'].forEach(function (p) { el.style[p] = ''; });
+    var s = shade(el); if (s) { s.style.opacity = ''; s.style.background = ''; }
+  }
+
+  // Each option: stack(ctx) for push/pop (s = 0 under only, 1 top fully shown), tab(ctx) for tab moves (p 0 to 1).
+  var OPTS = {
+    A: {
+      name: 'Slide, tuned',
+      desc: 'Pushed screens slide in from the right over a dimmed, parallax-shifted page; tabs cross-fade with a 12 px shift.',
+      recipe: 'push/pop spring 0.38 / 0.92, under-page parallax -30% + dim 0.25, top shadow 24 px; tabs cross-fade + 12 px shift, spring 0.38 / 0.92; pill spring 0.38 / 0.92; press scale 0.97',
+      pill: [0.38, 0.92],
+      stack: function (c) {
+        return { response: 0.38, damping: 0.92, render: function (s) {
+          var cs = c01(s);
+          c.under.style.zIndex = 1; c.top.style.zIndex = 2;
+          c.under.style.transform = 'translateX(' + (-30 * s) + '%)';
+          setShade(c.under, 0.25 * cs);
+          c.top.style.transform = 'translateX(' + ((1 - s) * 100) + '%)';
+          c.top.style.boxShadow = '-12px 0 24px rgba(0,0,0,' + (0.45 * (1 - Math.abs(1 - cs))) + ')';
+        } };
+      },
+      tab: function (c) {
+        return { response: 0.38, damping: 0.92, render: function (p) {
+          c.from.style.opacity = c01(1 - p); c.to.style.opacity = c01(p);
+          c.from.style.transform = 'translateX(' + (-12 * c.dir * p) + 'px)';
+          c.to.style.transform = 'translateX(' + (12 * c.dir * (1 - p)) + 'px)';
+          c.to.style.zIndex = 2;
+        } };
+      }
+    },
+    B: {
+      name: 'Grow from what you touched',
+      desc: 'The row or tile you tap becomes the screen: its name and figure fly into place. Back shrinks it home.',
+      recipe: 'zoom spring 0.42 / 0.86, corner 14 to 0 px, source colour flood holds to 40% then fades by 85%, name + figure fly to title + hero, under scale 1.04 + dim 0.3; tabs cross-zoom 0.96 / 1.04, spring 0.40 / 0.90; pill spring 0.38 / 0.92',
+      pill: [0.38, 0.92],
+      stack: function (c) {
+        var ico = c.src.querySelector('.m-nav-ico');
+        var sr = rel(ico || c.src), W = stage.clientWidth, H = stage.clientHeight;
+        var flood = ico ? '#7FA88E' : '#17181B', R0 = ico ? 14 : 12;
+        var ghosts = [];
+        qa('[data-fly]', c.src).forEach(function (a) {
+          var b = c.top.querySelector('[data-fly="' + a.getAttribute('data-fly') + '"]');
+          if (!b) return;
+          var ra = rel(a), rb = rel(b), g = b.cloneNode(true);
+          g.classList.add('m-nav-ghost'); g.removeAttribute('data-fly');
+          g.style.left = rb.x + 'px'; g.style.top = rb.y + 'px'; g.style.width = rb.w + 'px';
+          if (ico) g.style.color = '#F1EBDD';
+          stage.appendChild(g);
+          a.style.visibility = 'hidden'; b.style.visibility = 'hidden';
+          ghosts.push({ g: g, a: a, b: b, ra: ra, rb: rb, ink: !!ico });
+        });
+        return { response: 0.42, damping: 0.86, render: function (s) {
+          var qq = 1 - s, cs = c01(s);
+          c.under.style.zIndex = 1; c.top.style.zIndex = 2;
+          var k = lerp(sr.w / W, 1, s), hv = lerp(sr.h, H, s);
+          c.top.style.transformOrigin = '0 0';
+          c.top.style.transform = 'translate(' + (sr.x * qq) + 'px,' + (sr.y * qq) + 'px) scale(' + k + ')';
+          c.top.style.clipPath = 'inset(0 0 ' + Math.max(0, H - hv / k) + 'px 0 round ' + Math.max(0, R0 * qq / k) + 'px)';
+          setShade(c.top, c01(1 - (s - 0.4) / 0.45), flood);
+          c.under.style.transform = 'scale(' + (1 + 0.04 * cs) + ')';
+          setShade(c.under, 0.3 * cs);
+          ghosts.forEach(function (o) {
+            var sc = lerp(o.ra.h / o.rb.h, 1, s);
+            var tx = lerp(o.ra.x, sr.x * qq + o.rb.x * k, s) - o.rb.x, ty = lerp(o.ra.y, sr.y * qq + o.rb.y * k, s) - o.rb.y;
+            o.g.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + sc + ')';
+            if (o.ink) o.g.style.color = cs > 0.5 ? '#0E1A12' : '#F1EBDD';
+          });
+        }, cleanup: function () {
+          ghosts.forEach(function (o) { o.g.remove(); o.a.style.visibility = ''; o.b.style.visibility = ''; });
+        } };
+      },
+      tab: function (c) {
+        return { response: 0.40, damping: 0.90, render: function (p) {
+          c.from.style.opacity = c01(1 - p * 1.3); c.to.style.opacity = c01(p);
+          c.from.style.transform = 'scale(' + (1 - 0.04 * p) + ')';
+          c.to.style.transform = 'scale(' + (1.04 - 0.04 * p) + ')';
+          c.to.style.zIndex = 2;
+        } };
+      }
+    },
+    C: {
+      name: 'Places',
+      desc: 'Home is the centre: tabs pan the camera across a map, the Phone rises from below, a company is a room you step into.',
+      recipe: 'pan spring 0.50 / 0.90, one screen width per tab, camera pull-back 0.94 mid-pan; phone rise spring 0.44 / 0.88, scene scale 0.94 + dim 0.5; room step spring 0.46 / 0.90, under scale 0.92 + dim 0.6 + corner 22 px, new from scale 0.86 + 24 px, opaque by 30%; map shown during travel',
+      pill: [0.50, 0.90],
+      stack: function (c) {
+        return { response: 0.46, damping: 0.90, render: function (s) {
+          var cs = c01(s);
+          c.under.style.zIndex = 1; c.top.style.zIndex = 2;
+          c.under.style.transform = 'scale(' + (1 - 0.08 * cs) + ')';
+          c.under.style.borderRadius = (22 * cs) + 'px';
+          setShade(c.under, 0.6 * cs);
+          c.top.style.transform = 'translateY(' + (24 * (1 - s)) + 'px) scale(' + (0.86 + 0.14 * s) + ')';
+          c.top.style.opacity = c01(s * 3.5);
+          c.top.style.borderRadius = (22 * (1 - cs)) + 'px';
+        } };
+      },
+      tab: function (c) {
+        if (c.fromTab === 'phone' || c.toTab === 'phone') {
+          var up = c.toTab === 'phone', dev = up ? c.to : c.from, scene = up ? c.from : c.to;
+          return { response: 0.44, damping: 0.88, render: function (p) {
+            var s = up ? p : 1 - p, cs = c01(s);
+            scene.style.zIndex = 1; dev.style.zIndex = 2;
+            scene.style.transform = 'scale(' + (1 - 0.06 * cs) + ')';
+            setShade(scene, 0.5 * cs);
+            dev.style.transform = 'translateY(' + ((1 - s) * 100) + '%)';
+            dev.style.borderRadius = (30 * (1 - cs)) + 'px ' + (30 * (1 - cs)) + 'px 0 0';
+            dev.style.boxShadow = '0 -18px 40px rgba(0,0,0,' + (0.6 * (1 - cs) + 0.001) + '), inset 0 1px 0 rgba(241,235,221,' + (0.25 * (1 - cs)) + ')';
+          } };
+        }
+        var d = c.dir;
+        return { response: 0.50, damping: 0.90, render: function (p) {
+          var dip = 1 - 0.06 * Math.sin(Math.PI * c01(p));
+          c.from.style.transform = 'translateX(' + (-d * p * 100) + '%) scale(' + dip + ')';
+          c.to.style.transform = 'translateX(' + (d * (1 - p) * 100) + '%) scale(' + dip + ')';
+        } };
+      }
+    },
+    D: {
+      name: 'Turn the page',
+      desc: 'The game is a ledger book: a company turns a hinged page, tabs flip like index tabs, an app lifts a card off the page.',
+      recipe: 'page turn spring 0.60 / 1.00, rotateY 0 to -110 deg on the spine (left edge), perspective 1100 px, page shade 0.6, cast shadow sweeps the page below; tabs turn spring 0.45 / 1.00; app card lift spring 0.40 / 0.82 from tilt 16 deg, y 40 px, scale 0.90',
+      pill: [0.45, 1.0],
+      stack: function (c) {
+        if (c.what === 'bank') {
+          return { response: 0.40, damping: 0.82, render: function (s) {
+            var cs = c01(s);
+            c.under.style.zIndex = 1; c.top.style.zIndex = 2;
+            setShade(c.under, 0.4 * cs);
+            c.under.style.transform = 'scale(' + (1 - 0.03 * cs) + ')';
+            c.top.style.transformOrigin = '50% 100%';
+            c.top.style.transform = 'perspective(900px) translateY(' + (40 * (1 - s)) + 'px) rotateX(' + (16 * (1 - s)) + 'deg) scale(' + (0.9 + 0.1 * s) + ')';
+            c.top.style.opacity = c01(s * 2.2);
+            c.top.style.borderRadius = (24 * (1 - cs)) + 'px';
+            c.top.style.boxShadow = '0 ' + (6 + 26 * (1 - cs)) + 'px 50px rgba(0,0,0,' + (0.65 * (1 - cs * 0.6)) + ')';
+          } };
+        }
+        return turn(c.under, c.top, 0.60, 1.0);
+      },
+      tab: function (c) {
+        if (c.dir > 0) return turn(c.from, c.to, 0.45, 1.0, false);
+        return turn(c.to, c.from, 0.45, 1.0, true);
+      }
+    }
+  };
+
+  // A page hinged on its left edge turns away (s 0 to 1), casting a moving shadow on the page below.
+  function turn(leaf, below, response, damping, reverse) {
+    return { response: response, damping: damping, render: function (x) {
+      var s = reverse ? 1 - x : x, cs = c01(s), ang = 110 * cs;
+      leaf.style.zIndex = 3; below.style.zIndex = 2;
+      leaf.style.transformOrigin = '0 50%';
+      leaf.style.backfaceVisibility = 'hidden';
+      leaf.style.transform = 'perspective(1100px) rotateY(' + (-ang) + 'deg)';
+      leaf.style.boxShadow = '18px 0 40px rgba(0,0,0,' + (0.55 * Math.sin(Math.PI * cs)) + ')';
+      leaf.style.visibility = ang >= 90 ? 'hidden' : '';
+      setShade(leaf, 0.6 * Math.sin(Math.min(ang, 90) * Math.PI / 180), 'linear-gradient(90deg, rgba(0,0,0,.2), #000)');
+      var edge = Math.max(0, Math.cos(ang * Math.PI / 180)) * 100;
+      setShade(below, c01(1 - cs) * 0.9, 'linear-gradient(90deg, rgba(0,0,0,.75) ' + edge + '%, rgba(0,0,0,0) ' + Math.min(100, edge + 35) + '%)');
+    } };
+  }
+
+  // Reduced motion: every transition is a 150 ms cross-fade.
+  function fadeStack(c) { return { duration: 150, render: function (s) { c.top.style.zIndex = 2; c.top.style.opacity = c01(s); } }; }
+  function fadeTab(c) { return { duration: 150, render: function (p) { c.from.style.opacity = c01(1 - p); c.to.style.zIndex = 2; c.to.style.opacity = c01(p); } }; }
+
+  var cur = 'A', nav, active = null, pillAnim = null, pillX = 2, mapTimer = 0, tourId = 0, srcFor = {};
+  function freshNav() { return { tab: 'home', stacks: { store: [], group: [], home: [], startups: [], phone: [] } }; }
+  nav = freshNav();
+  function topOf(tab) { var s = nav.stacks[tab]; return s.length ? s[s.length - 1] : tab; }
+
+  function applyRest() {
+    var vis = topOf(nav.tab);
+    Object.keys(screens).forEach(function (k) {
+      var el = screens[k]; clearScreen(el);
+      el.hidden = k !== vis; el.inert = k !== vis;
+    });
+    qa('[data-tab]').forEach(function (b) {
+      if (b.getAttribute('data-tab') === nav.tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  }
+  function show(k) { screens[k].hidden = false; clearScreen(screens[k]); }
+  function setPill(x) { pillX = x; pill.style.transform = 'translateX(' + (x * 100) + '%)'; }
+  function movePill(idx) {
+    if (pillAnim) pillAnim.cancel();
+    if (reduced()) { setPill(idx); return; }
+    var o = OPTS[cur].pill, from = pillX;
+    pillAnim = animate({ response: o[0], damping: o[1], render: setPill }, from, idx, function () { pillAnim = null; });
+  }
+  function settle() { if (active) active.finish(); }
+
+  function run(spec, done) {
+    active = animate(spec, spec.from, spec.to, function (fin) {
+      active = null;
+      if (fin) { applyRest(); if (done) done(); }
+    });
+  }
+
+  function fillCompany(row) {
+    var co = screens.company;
+    ['name', 'worth', 'delta'].forEach(function (k) { q('[data-co="' + k + '"]', co).textContent = row.getAttribute('data-' + k); });
+    var st = q('[data-co="status"]', co), status = row.getAttribute('data-status');
+    st.textContent = status; st.className = 'm-nav-st ' + (status === 'Healthy' ? 'm-nav-st--ok' : 'm-nav-st--tight');
+    row.getAttribute('data-figs').split('|').forEach(function (f, i) { q('[data-co="f' + i + '"]', co).textContent = f; });
+  }
+
+  function open(what, src, done) {
+    settle();
+    var fromKey = topOf(nav.tab);
+    if (what === 'company') fillCompany(src);
+    nav.stacks[nav.tab].push(what); srcFor[what] = src;
+    show(fromKey); show(what);
+    var c = { under: screens[fromKey], top: screens[what], what: what, src: src };
+    var spec = reduced() ? fadeStack(c) : OPTS[cur].stack(c);
+    spec.from = 0; spec.to = 1;
+    run(spec, done);
+  }
+  function back(done) {
+    settle();
+    var st = nav.stacks[nav.tab]; if (!st.length) { if (done) done(); return; }
+    var what = st.pop(), toKey = topOf(nav.tab);
+    show(toKey); show(what);
+    var c = { under: screens[toKey], top: screens[what], what: what, src: srcFor[what] };
+    var spec = reduced() ? fadeStack(c) : OPTS[cur].stack(c);
+    spec.from = 1; spec.to = 0;
+    run(spec, done);
+  }
+  function switchTab(t, done) {
+    settle();
+    if (t === nav.tab) { if (done) done(); return; }
+    var old = nav.tab, fromKey = topOf(old), toKey = topOf(t);
+    var dir = TABS.indexOf(t) > TABS.indexOf(old) ? 1 : -1;
+    nav.tab = t;
+    qa('[data-tab]').forEach(function (b) {
+      if (b.getAttribute('data-tab') === t) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    movePill(TABS.indexOf(t));
+    show(fromKey); show(toKey);
+    var c = { from: screens[fromKey], to: screens[toKey], dir: dir, fromTab: old, toTab: t };
+    var spec = reduced() ? fadeTab(c) : OPTS[cur].tab(c);
+    spec.from = 0; spec.to = 1;
+    if (cur === 'C' && !reduced()) showMap(old, t);
+    run(spec, done);
+  }
+
+  function showMap(from, to) {
+    clearTimeout(mapTimer);
+    qa('[data-map]', map).forEach(function (d) {
+      var k = d.getAttribute('data-map');
+      d.setAttribute('fill', k === to ? '#D6B889' : k === from ? 'rgba(214,184,137,.4)' : 'rgba(241,235,221,.28)');
+    });
+    map.classList.add('is-on');
+    mapTimer = setTimeout(function () { map.classList.remove('is-on'); }, 900);
+  }
+
+  // Visible finger for the automatic tour.
+  function tapAt(el) {
+    var r = el.getBoundingClientRect(), p = phoneEl.getBoundingClientRect();
+    touch.style.left = (r.left + r.width / 2 - p.left) + 'px';
+    touch.style.top = (r.top + r.height / 2 - p.top) + 'px';
+    touch.classList.remove('is-on'); void touch.offsetWidth; touch.classList.add('is-on');
+    el.classList.add('is-pressed');
+    setTimeout(function () { el.classList.remove('is-pressed'); }, 140);
+  }
+
+  function resetAll() {
+    tourId++;
+    if (active) active.cancel(); active = null;
+    if (pillAnim) pillAnim.cancel(); pillAnim = null;
+    clearTimeout(mapTimer); map.classList.remove('is-on');
+    touch.classList.remove('is-on');
+    qa('.m-nav-ghost', stage).forEach(function (g) { g.remove(); });
+    qa('[data-fly]').forEach(function (e) { e.style.visibility = ''; });
+    nav = freshNav(); setPill(2); applyRest();
+  }
+
+  function tour() {
+    var id = tourId;
+    var row = q('[data-open="company"]'), tile = q('[data-open="bank"]');
+    var steps = [
+      function (cb) { tapAt(row); open('company', row, cb); },
+      function (cb) { var b = q('[data-back]', screens.company); tapAt(b); back(cb); },
+      function (cb) { var b = q('[data-tab="phone"]'); tapAt(b); switchTab('phone', cb); },
+      function (cb) { tapAt(tile); open('bank', tile, cb); },
+      function (cb) { var b = q('[data-back]', screens.bank); tapAt(b); back(cb); },
+      function (cb) { var b = q('[data-tab="home"]'); tapAt(b); switchTab('home', cb); }
+    ];
+    var i = 0;
+    function next() {
+      if (id !== tourId || i >= steps.length) return;
+      steps[i++](function () { if (id === tourId) setTimeout(next, 520); });
+    }
+    next();
+  }
+
+  function pick(k) {
+    cur = k; root.setAttribute('data-opt', k);
+    qa('[data-pick]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-pick') === k ? 'true' : 'false'); });
+    ['name', 'desc', 'recipe'].forEach(function (f) {
+      var box = q('[data-out="' + f + '"]');
+      if (!box.children.length) {
+        Object.keys(OPTS).forEach(function (o) {
+          var sp = document.createElement('span'); sp.className = 'm-nav-alt'; sp.setAttribute('data-for', o);
+          sp.textContent = f === 'name' ? o + '  ' + OPTS[o].name : OPTS[o][f];
+          box.appendChild(sp);
+        });
+      }
+      qa('.m-nav-alt', box).forEach(function (sp) {
+        var o = sp.getAttribute('data-for');
+        sp.classList.toggle('is-off', o !== k);
+        sp.setAttribute('aria-hidden', o !== k ? 'true' : 'false');
+        if (f === 'recipe') sp.textContent = reduced() ? 'reduced motion: cross-fade 150 ms linear, pill jumps' : OPTS[o].recipe;
+      });
+    });
+    q('[data-out="note"]').hidden = !reduced();
+  }
+
+  qa('[data-pick]').forEach(function (b) {
+    b.addEventListener('click', function () { pick(b.getAttribute('data-pick')); resetAll(); tour(); });
+  });
+  q('[data-replay]').addEventListener('click', function () { resetAll(); tour(); });
+  root.addEventListener('click', function (e) {
+    var t = e.target.closest ? e.target.closest('[data-open],[data-back],[data-tab]') : null;
+    if (!t || !phoneEl.contains(t)) return;
+    tourId++;
+    if (t.hasAttribute('data-open')) open(t.getAttribute('data-open'), t);
+    else if (t.hasAttribute('data-back')) back();
+    else switchTab(t.getAttribute('data-tab'));
+  });
+  if (mq && mq.addEventListener) mq.addEventListener('change', function () { pick(cur); });
+
+  pick('A');
+  resetAll();
+})();
+</script>
+<!-- build-notes
+Motion: "Moving between screens". All springs below are SwiftUI .spring(response:dampingFraction:) with the same numbers as the demo.
+Haptics shared by every option: row/tile touch-down = no haptic, press scale 0.97 via a ButtonStyle (.spring(response: 0.25, dampingFraction: 0.8));
+push lands = UIImpactFeedbackGenerator(.soft) intensity 0.5 at the moment the spring passes 90%; Back = none (silent is the iOS norm);
+tab change = .selectionChanged() (UISelectionFeedbackGenerator) fired on tap, not on settle. Reduced motion (@Environment(\.accessibilityReduceMotion)):
+every option swaps to .opacity with .linear(duration: 0.15) and the pill jumps.
+
+A  Slide, tuned
+  SwiftUI: keep NavigationStack push/pop (the system slide already has parallax + dim; it is interruptible and back-swipe ready). Tune nothing
+  inside the system transition; instead make the destination's content settle with .transaction { $0.animation = .spring(response: 0.38,
+  dampingFraction: 0.92) }. Tabs: replace the TabView page swap with a custom root switch: ZStack { current tab view.id(tab) }
+  .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 12 * dir)), removal: .opacity.combined(with: .offset(x: -12 * dir))))
+  inside withAnimation(.spring(response: 0.38, dampingFraction: 0.92)). Pill: matchedGeometryEffect(id: "pill", in: ns) on the selected tab's
+  background Capsule. iOS 17 fine throughout.
+  120 Hz cost: low. System push is Core Animation; cross-fade is two layers' opacity + offset. Keep the dimmed under-layer free of blur.
+  Haptics: push land .soft 0.5; tab .selectionChanged.
+
+B  Grow from what you touched
+  SwiftUI iOS 18+: .navigationTransition(.zoom(sourceID: company.id, in: ns)) on the destination and .matchedTransitionSource(id: company.id,
+  in: ns) { $0.clipShape(.rect(cornerRadius: 12)) } on the row / app tile; the system handles interactive back-swipe shrink. Name and worth
+  "fly": iOS 18 zoom does not carry inner views, so overlay matchedGeometryEffect(id: "name-\(id)", in: ns, isSource:) Text pairs, driven by the
+  same .spring(response: 0.42, dampingFraction: 0.86). iOS 17 fallback: no zoom API; present company/app in a ZStack overlay above the stack
+  (not a NavigationStack push), matchedGeometryEffect on the row's background RoundedRectangle (cornerRadius 12/14 -> 0) plus the name/figure
+  Texts, the source colour as a Rectangle held to 40 % then faded by 85 % progress, under-content .scaleEffect(1.04) + black overlay opacity 0.3;
+  Back reverses withAnimation and swaps state. Tabs: .transition(.opacity.combined(with: .scale(0.96))) out, .scale(1.04) in, spring 0.40 / 0.90; pill matchedGeometryEffect.
+  120 Hz cost: medium. Rounded-rect clip of a full screen re-rasterises the mask each frame; keep the destination opaque, avoid shadows on the
+  growing view, and use .drawingGroup() never (it breaks text crispness). Text matchedGeometry with font-size change scales a bitmap: fine at
+  this size. iOS 17 overlay path has no system back-swipe: add a DragGesture to dismiss.
+  Haptics: .soft 0.5 when the card reaches full screen; .rigid 0.3 when the shrink lands back in the row/tile; tab .selectionChanged.
+
+C  Places
+  SwiftUI: one custom container instead of TabView: a ZStack where each tab view is offset by (index - current) * width (Store -2, Group -1,
+  Home 0, Startups +1) and the whole camera scales by 1 - 0.06 * sin(pi * progress), driven by a single animatable progress
+  (an Animatable ViewModifier / .keyframeAnimator is not needed: withAnimation(.spring(response: 0.50, dampingFraction: 0.90)) on an
+  @State offset). Phone: .transition(.move(edge: .bottom)) on the phone layer with UnevenRoundedRectangle top corners 30 -> 0, scene
+  .scaleEffect(0.94) + black overlay 0.5, spring 0.44 / 0.88. Company / app "rooms": custom overlay push (as B's iOS 17 path) with
+  .transition(.asymmetric(insertion: .scale(0.86).combined(with: .offset(y: 24)).combined(with: .opacity), removal: same)) and the
+  under-layer .scaleEffect(0.92) + clipShape(RoundedRectangle(22)) + overlay 0.6, spring 0.46 / 0.90. Map: a small overlay of 5 dots
+  above the tab bar shown during travel (opacity .easeOut(0.16), hidden 0.9 s after). iOS 17 fine. Keep the native back-swipe by adding
+  a DragGesture that scrubs the same progress.
+  120 Hz cost: medium-high on pans (two full tab trees on screen and scaled). Keep off-screen tabs out of the hierarchy except during travel
+  (render only from + to), no blur, no shadows on the moving tab trees.
+  Haptics: pan settle .soft 0.4; phone rise .medium 0.6 when it docks (a "device" lands); room step-in .soft 0.5; tab tap .selectionChanged.
+
+D  Turn the page
+  SwiftUI: rotation3DEffect(.degrees(-110 * p), axis: (0, 1, 0), anchor: .leading, perspective: 0.5) on the outgoing page, with
+  a LinearGradient overlay shading the turning page (opacity 0.6 * sin angle) and a LinearGradient shadow on the page below whose stop
+  tracks cos(angle); drive p with withAnimation(.spring(response: 0.60, dampingFraction: 1.0)) in a custom overlay stack (NavigationStack
+  pushes cannot host a 3D turn without a custom transition: use a custom Transition conforming type (iOS 17 Transition protocol)
+  .transition(PageTurn()) where body applies rotation3DEffect by phase). Tabs: same turn at spring 0.45 / 1.0, forward = turn away,
+  backward = turn back over. App: .transition(CardLift()) = rotation3DEffect(16 deg, axis x, anchor .bottom) + offset(y: 40) +
+  scaleEffect(0.9) + shadow radius 25 -> 3, spring 0.40 / 0.82. iOS 17 fine; no iOS 18 APIs needed.
+  120 Hz cost: highest. rotation3DEffect on a full screen of text plus a moving gradient shadow is heavy; render the turning page with
+  .compositingGroup() so it is one layer, keep the shadow a plain gradient (no .shadow on the rotating view during the turn), and cap the
+  angle at 110 deg (it is invisible beyond 90). Test on a 120 Hz device for dropped frames on the company page with charts.
+  Haptics: .light 0.4 as the page lifts (start), .soft 0.6 as it lies flat (land); tab flip .selectionChanged; card lift .soft 0.5 on land.
+-->

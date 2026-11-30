@@ -26,7 +26,10 @@
   font-family: var(--mc-disp); font-size: 19px; color: var(--mc-soft);
 }
 .m-char .m-char-seg button[aria-checked="true"] { background: var(--mc-acc); color: var(--mc-acc-ink); }
-.m-char .m-char-info { min-height: 96px; }
+/* All four descriptions share one grid cell so the phone never shifts when the option changes. */
+.m-char .m-char-info { display: grid; }
+.m-char .m-char-info > div { grid-area: 1 / 1; visibility: hidden; }
+.m-char .m-char-info > div.m-char-cur { visibility: visible; }
 .m-char .m-char-name { margin: 2px 0 2px; font-family: var(--mc-disp); font-size: 24px; line-height: 1.15; }
 .m-char .m-char-desc { margin: 0; font-size: 14px; line-height: 1.35; color: var(--mc-soft); }
 .m-char .m-char-recipe {
@@ -40,7 +43,7 @@
   display: inline-flex; align-items: center; gap: 8px;
 }
 .m-char .m-char-replay svg { width: 14px; height: 14px; }
-.m-char .m-char-haptic { margin: 0; font-size: 12px; line-height: 1.35; color: var(--mc-soft); min-width: 0; }
+.m-char .m-char-haptic { margin: 0; min-height: 34px; font-size: 12px; line-height: 1.35; color: var(--mc-soft); min-width: 0; }
 .m-char .m-char-haptic b { color: var(--mc-ink); font-weight: 500; }
 .m-char .m-char-rm { margin: 0; font-size: 12px; color: var(--mc-acc); }
 .m-char .m-char-rm[hidden] { display: none; }
@@ -56,7 +59,7 @@
 .m-char .m-char-scene {
   position: absolute; inset: 0; padding: 0 16px;
   background: radial-gradient(120% 60% at 50% 0%, #2b2e34 0%, #1b1c20 45%, var(--mc-page) 80%);
-  transform-origin: 50% 45%;
+  transform-origin: 50% 45%; z-index: 0;
 }
 .m-char .m-char-status { display: flex; justify-content: space-between; align-items: center; height: 34px; padding: 6px 10px 0; font-size: 12px; font-weight: 600; }
 .m-char .m-char-status i { display: inline-block; width: 18px; height: 9px; border: 1px solid var(--mc-ink); border-radius: 3px; position: relative; }
@@ -123,6 +126,7 @@
 .m-char .m-char-next svg { width: 13px; height: 14px; }
 .m-char .m-char-next b { display: block; font-weight: 500; font-size: 15px; line-height: 1.1; }
 .m-char .m-char-next small { display: block; font-size: 11px; color: var(--mc-soft); }
+.m-char .m-char-popflash { position: absolute; inset: 0; border-radius: inherit; opacity: 0; pointer-events: none; box-shadow: inset 0 0 0 2px rgba(214, 184, 137, .95); background: rgba(241, 235, 221, .1); }
 .m-char .m-char-flash { position: absolute; inset: 0; border-radius: inherit; background: rgba(241, 235, 221, .32); opacity: 0; pointer-events: none; }
 .m-char .m-char-tabs {
   position: absolute; left: 10px; right: 10px; bottom: 10px; height: 52px; border-radius: 26px; display: grid; grid-template-columns: repeat(5, 1fr);
@@ -181,9 +185,7 @@
       <button type="button" role="radio" data-opt="d" aria-checked="false" tabindex="-1">D</button>
     </div>
     <div class="m-char-info" aria-live="polite">
-      <p class="m-char-name">Weighted</p>
-      <p class="m-char-desc">Things have mass and settle without overshoot. Calm, expensive, precise.</p>
-      <p class="m-char-recipe"></p>
+
     </div>
     <div class="m-char-row-ctl">
       <button type="button" class="m-char-replay"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg>Replay</button>
@@ -262,7 +264,7 @@
       </div>
 
       <div class="m-char-pop" role="dialog" aria-label="Contract signed">
-        <span class="m-char-sweep"></span>
+        <span class="m-char-sweep"></span><span class="m-char-popflash"></span>
         <div data-part><div class="m-char-label">New client</div><div class="m-char-poptitle">Contract signed</div></div>
         <div class="m-char-popfig" data-part><strong>£48,000</strong><span>a year</span><p>Albionstone Partners, paid monthly from 1 March.</p></div>
         <button type="button" class="m-char-cont" data-part><span class="m-char-flash"></span>Continue</button>
@@ -296,6 +298,8 @@
       haptics: ['.impact(flexibility: .rigid)', '.impact(flexibility: .rigid, intensity: 1.0)', '.selection', '.impact(flexibility: .rigid, intensity: 0.6)'] }
   };
   var BEATS = ['Popup', 'Press', 'Row', 'Figure'];
+  // How long a card stays up before the demo dismisses it, and the pause between beats.
+  var HOLD = { a: 1100, b: 1100, c: 1400, d: 380 }, GAP = { a: 350, b: 350, c: 500, d: 160 };
   var current = 'a';
 
   /* ---- motion primitives: one run token cancels everything in flight ---- */
@@ -317,7 +321,7 @@
         var dt = Math.min((t - last) / 1000, 0.05); last = t;
         var n = Math.max(1, Math.ceil(dt * 480)), h = dt / n;
         for (var i = 0; i < n; i++) { var a = -k * (x - to) - c * v; v += a * h; x += v * h; }
-        if (dt > 0 && Math.abs(x - to) < span * 4e-4 && Math.abs(v) < span * 4e-3) { set(to); return resolve(); }
+        if (dt > 0 && Math.abs(x - to) < span * 1e-3 && Math.abs(v) < span * 1e-2) { set(to); return resolve(); }
         set(x); requestAnimationFrame(step);
       }
       set(from); requestAnimationFrame(step);
@@ -351,14 +355,14 @@
   var clamp01 = function (v) { return Math.max(0, Math.min(1, v)); };
 
   /* ---- elements ---- */
-  var scene = q('.m-char-scene'), dim = q('.m-char-dim'), pop = q('.m-char-pop'), sweep = q('.m-char-sweep');
+  var scene = q('.m-char-scene'), dim = q('.m-char-dim'), pop = q('.m-char-pop'), sweep = q('.m-char-sweep'), popflash = q('.m-char-popflash');
   var parts = qa('[data-part]'), cont = q('.m-char-cont'), next = q('.m-char-next');
   var detail = q('.m-char-detail'), dparts = qa('[data-dpart]'), dclose = q('.m-char-dclose'), row = q('.m-char-co');
   var nw = q('.m-char-nw'), nwhl = q('.m-char-nwhl'), nwsweep = q('.m-char-nwsweep'), gain = q('.m-char-gain');
   var hapticLine = q('.m-char-haptic'), phone = q('.m-char-phone');
   var REST_FIG = 16307103, OLD_FIG = 16302620;
   var fmt = function (n) { return '£' + Math.round(n).toLocaleString('en-GB'); };
-  var animated = [scene, dim, pop, sweep, cont, next, detail, row, nw, nwhl, nwsweep, gain].concat(parts, dparts, qa('.m-char-flash'));
+  var animated = [scene, dim, pop, sweep, popflash, cont, next, detail, row, nw, nwhl, nwsweep, gain].concat(parts, dparts, qa('.m-char-flash'));
 
   function resetAll() {
     animated.forEach(function (el) { el.removeAttribute('style'); });
@@ -432,7 +436,7 @@
       list.push(tween(r, 120, ease.outCubic, function (v) { op(pop, v); }));
       list.push(spring(r, 0, 1, .45, .65, function (p) { tf(pop, 'translateY(' + (30 * (1 - p)).toFixed(2) + 'px) scale(' + (.8 + .2 * p) + ')'); }));
       parts.forEach(function (el, i) {
-        list.push(wait(r, 90 + 50 * i).then(function (ok) {
+        list.push(wait(r, 40 + 50 * i).then(function (ok) {
           return ok && all([tween(r, 120, ease.outCubic, function (v) { op(el, v); }),
             spring(r, 0, 1, .45, .6, function (p) { tf(el, 'scale(' + (.7 + .3 * p) + ')'); })]);
         }));
@@ -455,6 +459,7 @@
       list.push(tween(r, 100, ease.outCubic, function (v) { op(dim, v * dimTo); }));
       list.push(tween(r, 60, ease.lin, function (v) { op(pop, v); }));
       list.push(tween(r, 180, ease.outQuart, function (p) { tf(pop, 'scale(' + (1.06 - .06 * p) + ')'); }));
+      list.push(tween(r, 220, ease.outCubic, function (v) { op(popflash, v); }, 1, 0));
     }
     return all(list);
   }
@@ -480,7 +485,7 @@
   function beatPopup(r, k) {
     haptic(0);
     return popupIn(r, k)
-      .then(function () { return r.alive && waitOrTap(r, 1300, cont); })
+      .then(function () { return r.alive && waitOrTap(r, reduced() ? 1100 : HOLD[k], cont); })
       .then(function () { return r.alive && press(r, k, cont); })
       .then(function () { return r.alive && popupOut(r, k); })
       .then(function () { if (r.alive) { pop.removeAttribute('style'); parts.forEach(function (e) { e.removeAttribute('style'); }); } });
@@ -501,7 +506,7 @@
       detail.style.left = L(a.l, b.l) + 'px'; detail.style.top = L(a.t, b.t) + 'px';
       detail.style.width = Math.max(40, L(a.w, b.w)) + 'px'; detail.style.height = Math.max(30, L(a.h, b.h)) + 'px';
       detail.style.borderRadius = L(a.rad, b.rad) + 'px';
-      var g = clamp01(bgp == null ? p : bgp);
+      var g = clamp01((bgp == null ? p : bgp) * 2.5);
       detail.style.backgroundColor = 'rgba(23,24,27,' + g + ')';
       detail.style.borderColor = 'rgba(241,235,221,' + (.12 * g) + ')';
       detail.style.boxShadow = '0 18px 44px rgba(0,0,0,' + (.5 * g) + ')';
@@ -550,7 +555,7 @@
       open.push(wait(r, 70).then(function (ok) { return ok && tween(r, 90, ease.lin, function (v) { rest.forEach(function (el) { op(el, v); }); }); }));
     }
     return all(open)
-      .then(function () { return r.alive && waitOrTap(r, 1400, dclose); })
+      .then(function () { return r.alive && waitOrTap(r, HOLD[k] + 200, dclose); })
       .then(function () {
         if (!r.alive) return;
         var close = [], fade = k === 'c' ? 300 : k === 'd' ? 60 : 120;
@@ -620,7 +625,7 @@
     root.setAttribute('data-state', 'playing');
     var chain = Promise.resolve(true);
     list.forEach(function (b, i) {
-      chain = chain.then(function () { return r.alive && (i ? wait(r, 350) : true); })
+      chain = chain.then(function () { return r.alive && (i ? wait(r, GAP[k]) : true); })
         .then(function (ok) { return ok && r.alive && beatFns[b](r, k); });
     });
     chain.then(function () { if (r === run && r.alive) { r.alive = false; resetAll(); } });
@@ -628,6 +633,14 @@
 
   /* ---- controls ---- */
   var segBtns = qa('.m-char-seg button');
+  var info = q('.m-char-info');
+  Object.keys(OPTS).forEach(function (k) {
+    var d = document.createElement('div'); d.setAttribute('data-info', k);
+    [['m-char-name', OPTS[k].name], ['m-char-desc', OPTS[k].desc], ['m-char-recipe', OPTS[k].recipe]].forEach(function (x) {
+      var p = document.createElement('p'); p.className = x[0]; p.textContent = x[1]; d.appendChild(p);
+    });
+    info.appendChild(d);
+  });
   function select(k, focus) {
     current = k;
     segBtns.forEach(function (b) {
@@ -635,9 +648,7 @@
       b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
       if (on && focus) b.focus();
     });
-    q('.m-char-name').textContent = OPTS[k].name;
-    q('.m-char-desc').textContent = OPTS[k].desc;
-    q('.m-char-recipe').textContent = reduced() ? OPTS[k].recipe + ' (now: 150 ms cross-fade)' : OPTS[k].recipe;
+    qa('.m-char-info > div').forEach(function (d) { d.classList.toggle('m-char-cur', d.getAttribute('data-info') === k); });
   }
   segBtns.forEach(function (b) {
     b.addEventListener('click', function () { select(b.getAttribute('data-opt')); play([0, 1, 2, 3]); });

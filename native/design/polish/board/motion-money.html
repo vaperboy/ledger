@@ -6,15 +6,15 @@
 .m-money button:focus-visible{outline:2px solid var(--mm-brass);outline-offset:3px}
 
 /* Controls above the phone */
-.m-money .m-money-controls{display:grid;gap:12px;margin:0 auto 18px;max-width:420px}
+.m-money .m-money-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 auto 18px;max-width:420px}
 .m-money .m-money-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:14px;background:#17181B;border:1px solid var(--mm-hair)}
 .m-money .m-money-seg button{min-height:44px;border-radius:10px;font-family:var(--mm-display);font-size:19px;color:var(--mm-soft);transition:background-color .2s,color .2s}
 .m-money .m-money-seg button[aria-checked="true"]{background:var(--mm-brass);color:var(--mm-brass-ink)}
 .m-money .m-money-head{display:flex;align-items:flex-start;gap:12px}
 .m-money .m-money-copy{flex:1;min-width:0}
 .m-money .m-money-name{margin:0;font-family:var(--mm-display);font-size:21px;font-weight:500;line-height:1.2}
-.m-money .m-money-desc{margin:3px 0 0;font-size:14px;line-height:1.4;color:var(--mm-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.m-money .m-money-recipe{min-height:80px;margin:0;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.45;color:var(--mm-brass);opacity:.9}
+.m-money .m-money-desc{margin:3px 0 0;font-size:14px;line-height:1.4;color:var(--mm-soft);min-height:2.8em}
+.m-money .m-money-recipe{min-height:64px;margin:0;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.45;color:var(--mm-brass);opacity:.9}
 .m-money .m-money-replay{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(214,184,137,.5)!important;color:var(--mm-brass)!important;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
 .m-money .m-money-replay svg{width:14px;height:14px}
 .m-money .m-money-note{margin:0;font-size:12px;color:var(--mm-soft);display:none}
@@ -73,8 +73,8 @@
 .m-money .m-money-col>i{visibility:hidden;font-style:normal}
 .m-money .m-money-strip{position:absolute;left:0;top:0;display:flex;flex-direction:column;will-change:transform}
 .m-money .m-money-strip>span{height:1.15em;display:block}
-.m-money .m-money-coin{position:absolute;left:0;top:0;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3d6 0 12%,#ecd3a3 22%,#d6b889 48%,#a3824f 78%,#7d6038 100%);box-shadow:inset 0 0 0 1.5px rgba(125,96,56,.55),0 2px 4px rgba(0,0,0,.4);will-change:transform}
-.m-money .m-money-coin::after{content:"";position:absolute;left:4px;top:3px;width:4px;height:2px;border-radius:2px;background:rgba(255,255,255,.85);transform:rotate(-30deg)}
+.m-money .m-money-coin{position:absolute;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3d6 0 12%,#ecd3a3 22%,#d6b889 48%,#a3824f 78%,#7d6038 100%);box-shadow:inset 0 0 0 1.5px rgba(125,96,56,.55),0 2px 4px rgba(0,0,0,.4);will-change:transform}
+.m-money .m-money-coin::after{content:"";position:absolute;left:4px;top:4px;width:5px;height:2px;border-radius:2px;background:rgba(255,255,255,.85);transform:rotate(-30deg)}
 .m-money .m-money-receipt{position:absolute;width:196px;height:0;will-change:transform;transform-origin:0 0;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
 .m-money .m-money-paper{position:absolute;left:0;right:0;bottom:7px;padding:8px 12px 4px;background:#EEE5D1;color:#2b261d;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;line-height:17px}
 .m-money .m-money-paper div{white-space:pre;height:17px}
@@ -168,7 +168,7 @@
   var INK = [241, 235, 221], GAIN = [127, 199, 155], LOSS = [229, 139, 120];
   var OPTIONS = {
     A: { name: 'Rolling digits', desc: 'Changed digits roll like an odometer. Quiet and exact.',
-         recipe: 'digit roll spring 0.50 / 0.82, stagger 30 ms from the right, flash 120 ms in + 480 ms out, delta rise 18 pt over 900 ms easeOut, row press scale 0.97 spring 0.30 / 0.70' },
+         recipe: 'digit roll spring 0.50 / 0.82, stagger 30 ms from the right, flash 120 ms in + 480 ms out, delta rise 12 pt over 900 ms easeOut, row press scale 0.97 spring 0.30 / 0.70' },
     B: { name: 'Coins that fly', desc: 'Brass coins arc into the balance. Playful, clearly a game.',
          recipe: '6-10 coins, stagger 45 ms, arc 560 ms easeInOutCubic, scatter ±14 pt, land pulse spring 0.30 / 0.55 from 1.05, final pulse spring 0.40 / 0.60 from 1.12, money out falls 700 ms gravity' },
     C: { name: 'The till receipt', desc: 'A till slip prints, totals, thuds and tears away.',
@@ -316,12 +316,13 @@
   }
   function riseLabel(key, amount) {
     var f = figs[key], line = f.parentNode;
+    Array.prototype.slice.call(line.querySelectorAll('.m-money-delta')).forEach(function (d) { d.remove(); });
     var lab = el('span', 'm-money-delta ' + (amount > 0 ? 'm-money-up' : 'm-money-down'), signed(amount));
     lab.style.left = (f.offsetWidth + 10) + 'px';
     lab.style.opacity = '0';
     line.appendChild(lab);
     return tween(900, ease.out, function (e, t) {
-      lab.style.transform = 'translateY(' + (-50 - e * 120) + '%)';
+      lab.style.transform = 'translateY(' + (-50 - e * 70) + '%)';
       lab.style.opacity = String(t < .15 ? t / .15 : 1 - Math.max(0, (t - .55) / .45));
     }).then(function () { lab.remove(); });
   }
@@ -329,7 +330,6 @@
     var cash = START.cash;
     for (var i = 0; i < RESULTS.length; i++) {
       press(i);
-      await wait(60); if (mine !== token) return;
       var next = cash + RESULTS[i];
       odometer('cash', cash, next); flash(figs.cash, RESULTS[i] > 0); riseLabel('cash', RESULTS[i]);
       cash = next;
@@ -392,7 +392,6 @@
     var cash = START.cash;
     for (var i = 0; i < RESULTS.length; i++) {
       press(i);
-      await wait(50); if (mine !== token) return;
       var amt = RESULTS[i];
       var done = burst(i, cash, mine);
       if (amt < 0) flash(figs.cash, false);
@@ -518,7 +517,6 @@
     var cash = START.cash;
     for (var i = 0; i < RESULTS.length; i++) {
       press(i);
-      await wait(50); if (mine !== token) return;
       await ink('cash', cash, cash + RESULTS[i], true, mine); if (mine !== token) return;
       cash += RESULTS[i];
       rows[i].classList.add('m-money-paid');
