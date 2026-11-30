@@ -7,23 +7,25 @@ struct RootView: View {
     @EnvironmentObject var store: GameStore
     @Environment(OnlineSession.self) private var online
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @StateObject private var popups = PopupHost()
     @AppStorage(Terms.key) private var termsAccepted = false
     private static let showcase: Bool = ProcessInfo.processInfo.arguments.contains("-showcase")
-    private static let showsGameOver: Bool = ProcessInfo.processInfo.arguments.contains("-showcase-gameover")
 
     var body: some View {
+        let slow: Double = TestHooks.shared.slow
         Group {
             if !termsAccepted && !Self.showcase {
                 TermsView { termsAccepted = true }
             } else if store.isLoadingSave {
                 ProgressView().tint(Theme.gold).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let e = store.engine {
-                if e.state.isGameOver || Self.showsGameOver { GameOverView(engine: e) } else { GameShell() }
+                if e.state.isGameOver || TestHooks.shared.showGameOver { GameOverView(engine: e) } else { GameShell() }
             } else { StartView() }
         }
         .background(Theme.page.ignoresSafeArea())
+        // The slow-motion switch stretches every SwiftUI animation; window layers are slowed for UIKit pushes and sheets.
+        .transaction { t in if slow > 1, let a = t.animation { t.animation = a.speed(1 / slow) } }
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
         .overlay { MotionOverlay() }
@@ -51,19 +53,21 @@ struct GameShell: View {
     @EnvironmentObject var store: GameStore
     @Environment(OnlineSession.self) private var online
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(Entitlements.self) private var ent
 
     var body: some View {
         Group {
             if sizeClass == .regular { SidebarShell() } else { PhoneShell() }
         }
         .modifier(CoachTourHost())
+        .task { await TestHookRunner.runLaunchHooks(store: store, ent: ent) }
         .task(id: store.engine?.state.week ?? 0) { await online.shareProgress(from: store.engine) }
     }
 }
 
 struct PhoneShell: View {
     @EnvironmentObject var store: GameStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     private var items: [PillTabItem] {
         let waiting: Int = store.waitingCount

@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AdminScreen: View {
     @Environment(OnlineSession.self) private var online
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     private enum Tab: String, CaseIterable { case rules = "Rules", queue = "Queue" }
 

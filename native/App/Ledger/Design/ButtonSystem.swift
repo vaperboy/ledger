@@ -34,7 +34,7 @@ private struct LedgerButtonBody: View {
     var passive: Bool = false
     @Environment(\.isEnabled) private var enabled
     @Environment(\.outsidePalette) private var P
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.ledgerButtonLoading) private var loading
     @Environment(\.ledgerButtonSuccess) private var successCount
     @State private var hovering = false

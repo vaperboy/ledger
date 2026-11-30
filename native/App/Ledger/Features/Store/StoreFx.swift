@@ -3,7 +3,7 @@ import Simulation
 
 struct StoreAppear: ViewModifier {
     var index: Int
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var shown = false
 
     func body(content: Content) -> some View {

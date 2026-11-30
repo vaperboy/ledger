@@ -6,7 +6,7 @@ import Simulation
 struct WeekReportShell<More: View>: View {
     @EnvironmentObject var store: GameStore
     @Environment(AdCoordinator.self) private var ads
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var digest: ReportDigest
     @ViewBuilder var more: () -> More
     @State private var recap: WeekRecap?

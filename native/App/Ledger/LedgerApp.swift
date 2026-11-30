@@ -42,10 +42,8 @@ struct LedgerApp: App {
 
     var body: some Scene {
         WindowGroup {
-            if ProcessInfo.processInfo.arguments.contains("-popupGallery") {
-                PopupGallery().popupHost().preferredColorScheme(.dark)
-            } else {
             RootView()
+                .modifier(ReduceMotionSource())
                 .environmentObject(store)
                 .environment(entitlements)
                 .environment(purchases)
@@ -61,7 +59,7 @@ struct LedgerApp: App {
                 .onReceive(NotificationCenter.default.publisher(for: PushAlerts.tokenArrived)) { (_: Notification) in
                     Task { await PushAlerts.sync(service: online.service, signedIn: online.isSignedIn) }
                 }
-                .onOpenURL { url in if online.receive(url: url) { store.openApp(.profile) } }
+                .onOpenURL { url in if TestHookRunner.handle(url, store: store, ent: entitlements) { return }; if online.receive(url: url) { store.openApp(.profile) } }
                 .preferredColorScheme(statusBar.light ? .light : .dark)
                 .tint(Theme.gold)
                 .toggleStyle(LedgerToggleStyle())
@@ -69,7 +67,6 @@ struct LedgerApp: App {
                     if phase == .background { store.scheduleReminders(); store.noteLeaving(); store.saveNow(); Task { await online.shareProgress(from: store.engine) } }
                     if phase == .active { store.syncPlayerCompanies(); Reminders.cancelAll(); store.showReturnRecap(); Task { await purchases.refreshEntitlements() } }
                 }
-            }
         }
     }
 }

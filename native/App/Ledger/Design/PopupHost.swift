@@ -97,7 +97,7 @@ extension EnvironmentValues {
 
 struct PopupHostLayer: View {
     @ObservedObject var host: PopupHost
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
         let drawn: [PopupEntry] = host.drawnEntries()

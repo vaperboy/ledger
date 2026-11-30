@@ -1,0 +1,173 @@
+import Foundation
+import SwiftUI
+import GameCore
+import Simulation
+
+/// Every moment a test or the gallery can fire. Each stage that adds a moment adds its case here.
+enum TestEvent: String, CaseIterable {
+    case day = "day"
+    case week = "week"
+    case trophy = "celebration.trophy"
+    case milestone = "celebration.milestone"
+    case goal = "celebration.goal"
+    case toastGood = "toast.good"
+    case toastWarn = "toast.warn"
+    case unlock = "unlock"
+    case reward = "reward"
+    case alert = "alert"
+    case gameOver = "gameOver"
+
+    /// True for events that play the real game forward or change saved state.
+    var changesGame: Bool {
+        switch self {
+        case .day, .week, .alert, .reward: return true
+        default: return false
+        }
+    }
+}
+
+/// Runs the launch arguments and test URLs: opens a named screen, fires a game moment, calms the game.
+@MainActor
+enum TestHookRunner {
+    static func fire(_ event: TestEvent, store: GameStore) -> Bool {
+        let week: Int = store.engine?.state.week ?? 0
+        switch event {
+        case .day:
+            store.nextDay()
+        case .week:
+            _ = store.act { (e: inout GameEngine) -> Void in while e.state.day < 6 { _ = e.nextDay() } }
+            store.nextDay()
+        case .trophy:
+            store.debugCelebrate(Celebration(id: -9001, kind: "trophy", title: "First million", detail: "Your net worth passed one million.", reward: "+250 gold", week: week))
+        case .milestone:
+            store.debugCelebrate(Celebration(id: -9002, kind: "milestone", title: "Net worth 10 million", detail: "Ten million to your name.", reward: "+500 gold", week: week, art: "milestone.networth"))
+        case .goal:
+            store.debugCelebrate(Celebration(id: -9003, kind: "goal", title: "Hire a manager", detail: "Your first manager runs a company for you.", reward: "+40 XP", week: week))
+        case .toastGood:
+            store.tell("Payment received", "£12,400 from Northgate Offices.", tone: "good")
+        case .toastWarn:
+            store.tell("Cash is low", "Your cash covers four days of costs.", tone: "warn")
+        case .unlock:
+            store.unlockQueue.append(UnlockPrompt(id: "test.unlock", companyID: 0, featureID: "auctions", title: "Auctions", line: "Sell your artifacts.", target: ""))
+        case .reward:
+            guard let item = Unlockable(itemID: "outfit.blazer") else { return false }
+            store.showRewards("Sent to you", [item])
+        case .alert:
+            return store.debugAlert()
+        case .gameOver:
+            TestHooks.shared.showGameOver = true
+        }
+        return true
+    }
+
+    /// Opens the screen a route names. Grammar: words split on ":" (`app:bank`, `company:cafe:customers`, `gallery:popups`).
+    static func open(_ route: String, store: GameStore, ent: Entitlements) -> Bool {
+        let parts: [String] = route.split(separator: ":", omittingEmptySubsequences: false).map { String($0) }
+        guard let head = parts.first else { return false }
+        let arg: String? = parts.count > 1 ? parts[1] : nil
+        let extra: String? = parts.count > 2 ? parts[2] : nil
+        switch head {
+        case "home": store.selectTab(.company)
+        case "store": store.selectTab(.custom)
+        case "group": store.selectTab(.group)
+        case "startups": store.selectTab(.projects)
+        case "phone": store.selectTab(.phone)
+        case "app":
+            guard let arg, let app = PhoneApp(rawValue: arg) else { return false }
+            store.selectTab(.phone)
+            store.openApp(app)
+        case "world":
+            let section: WorldSection
+            switch arg {
+            case "donate": section = .donate
+            case "election": section = .election
+            case "president": section = .president
+            case "record": section = .record
+            case "shadow": section = .shadow
+            default: return false
+            }
+            store.selectTab(.phone)
+            store.openApp(.world, request: .world(section))
+        case "company":
+            guard let arg, let id = liveCompanyID(arg, store: store) else { return false }
+            store.selectTab(.company)
+            store.openCompany(id, section: extra.flatMap { CompanySection(key: $0) })
+        case "hire":
+            guard let arg, let id = liveCompanyID(arg, store: store) else { return false }
+            store.selectTab(.company)
+            store.openHire(companyID: id)
+        case "entity":
+            guard let e = store.engine, let arg, let index = Int(arg) else { return false }
+            let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
+            guard list.indices.contains(index) else { return false }
+            store.selectTab(.group)
+            store.push(.entity(list[index].id, GroupSection.from(key: extra ?? "overview")))
+        case "newCompany": store.push(.newCompany)
+        case "market": store.push(.market)
+        case "suppliers": store.push(.suppliers)
+        case "cabinet": store.push(.cabinet)
+        case "customise": store.push(.customise)
+        case "seasonPass": store.push(.seasonPass)
+        case "paywall": ent.paywall = PaywallRequest(title: "Ledger Pro", feature: nil)
+        case "gallery":
+            // The gallery route exists once its screen is built.
+            return false
+        case "gameOver": TestHooks.shared.showGameOver = true
+        default: return false
+        }
+        return true
+    }
+
+    private static func liveCompanyID(_ trade: String, store: GameStore) -> Int? {
+        store.engine?.state.companies.first(where: { $0.type == trade && $0.status.isLive })?.id
+    }
+
+    /// Applies the launch arguments once the game is on screen. Does nothing outside the showcase.
+    static func runLaunchHooks(store: GameStore, ent: Entitlements) async {
+        let hooks: TestHooks = TestHooks.shared
+        guard hooks.urlsAllowed else { return }
+        hooks.applyWindowSpeed()
+        if hooks.calm {
+            store.calmDown()
+            await Motion.sleep(3 / hooks.slow)
+            // The second pass catches what Companies queues when it appears.
+            store.calmDown()
+        }
+        if let route = hooks.openRoute { _ = open(route, store: store, ent: ent) }
+        if let name = hooks.launchEvent, let event = TestEvent(rawValue: name) {
+            // Real seconds: tests wait for the event by wall clock.
+            try? await Task.sleep(nanoseconds: UInt64(hooks.eventDelay * 1_000_000_000))
+            _ = fire(event, store: store)
+        }
+    }
+
+    /// Handles `ledger://test/...` URLs. Returns true for every such URL so none reaches the sign-in link handler.
+    static func handle(_ url: URL, store: GameStore, ent: Entitlements) -> Bool {
+        let hooks: TestHooks = TestHooks.shared
+        guard hooks.urlsAllowed, url.scheme == "ledger", url.host == "test" else { return false }
+        let items: [URLQueryItem] = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        func query(_ name: String) -> String? { items.first(where: { $0.name == name })?.value }
+        switch url.path {
+        case "/open":
+            if let route = query("route") { _ = open(route, store: store, ent: ent) }
+        case "/event":
+            if let name = query("name"), let event = TestEvent(rawValue: name) { _ = fire(event, store: store) }
+        case "/slow":
+            if let f = query("factor").flatMap({ Double($0) }) {
+                hooks.slow = min(20, max(1, f))
+                hooks.applyWindowSpeed()
+            }
+        case "/reduce":
+            switch query("motion") {
+            case "on": hooks.reduceMotion = true
+            case "off": hooks.reduceMotion = false
+            case "system": hooks.reduceMotion = nil
+            default: break
+            }
+        case "/calm":
+            store.calmDown()
+        default: break
+        }
+        return true
+    }
+}

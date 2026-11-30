@@ -53,7 +53,7 @@ struct GuideMarkView: View {
 
 /// A pulsing ring with a pointing hand, drawn over a control. Plain shapes and one repeating animation; still with Reduce Motion or Low Power Mode.
 struct GuidePointer: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var handAbove: Bool = false
     @State private var on: Bool = false
 

@@ -58,7 +58,7 @@ struct ConfettiBurst: View {
         Group {
             if !finished && !PowerMode.isLow {
                 TimelineView(.animation) { timeline in
-                    canvas(elapsed: timeline.date.timeIntervalSince(start))
+                    canvas(elapsed: Motion.elapsed(timeline.date, since: start))
                 }
             }
         }
@@ -66,7 +66,7 @@ struct ConfettiBurst: View {
         .accessibilityHidden(true)
         .task {
             start = Date()
-            try? await Task.sleep(nanoseconds: UInt64((ConfettiPiece.duration + 0.1) * 1_000_000_000))
+            await Motion.sleep(ConfettiPiece.duration + 0.1)
             finished = true
         }
     }
@@ -101,7 +101,7 @@ extension View {
 }
 
 private struct ConfettiBurstModifier: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content.overlay {
@@ -167,10 +167,10 @@ struct FullScreenCelebration<Badge: View>: View {
         .accessibilityAddTraits(.isModal)
         .task {
             Motion.animate(Motion.moveAnimation) { ringShown = true }
-            try? await Task.sleep(nanoseconds: 450_000_000)
+            await Motion.sleep(0.45)
             Haptics.play(.success)
             Motion.animate(Motion.revealAnimation) { textShown = true }
-            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            await Motion.sleep(1.5)
             Motion.animate(Motion.quickAnimation) { claimShown = true }
         }
     }

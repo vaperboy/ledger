@@ -30,7 +30,7 @@ struct HeldValue<Content: View>: View {
 }
 
 struct RollingMoney: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var value: Double
     var format: (Double) -> String
     var betterWhenHigher: Bool = true
@@ -71,7 +71,7 @@ extension View {
 }
 
 private struct RevealOnChange<T: Equatable>: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var trigger: T
     @State private var progress: CGFloat = 1
 

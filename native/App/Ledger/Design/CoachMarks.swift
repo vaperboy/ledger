@@ -58,7 +58,7 @@ struct CoachMark: Equatable {
 }
 
 struct CoachMarks: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var marks: [CoachMark]
     var anchors: [CoachStop: Anchor<CGRect>]
     var step: Int

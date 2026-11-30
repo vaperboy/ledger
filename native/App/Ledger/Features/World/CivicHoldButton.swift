@@ -9,7 +9,7 @@ struct CivicHoldButton: View {
     var action: () -> Void
     @State private var progress: CGFloat = 0
     @State private var done = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {

@@ -4,7 +4,7 @@ struct DrawInOnce: ViewModifier {
     var duration: Double = Motion.revealSeconds
     @State private var progress: CGFloat = 0
     @State private var started: Bool = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -32,7 +32,7 @@ struct GoldPulse: ViewModifier {
 struct StaggerReveal: ViewModifier {
     var index: Int
     @State private var shown: Bool = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -78,7 +78,7 @@ struct MotionOverlay: View {
 
 struct TransferChipView: View {
     @EnvironmentObject var store: GameStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var chip: TransferChip
     var top: CGRect = .zero
     @State private var step: Int = 0
@@ -132,7 +132,7 @@ struct MoneyBurst: Equatable {
 
 struct MoneyTravel: ViewModifier {
     @EnvironmentObject var store: GameStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Binding var burst: MoneyBurst?
     var source: Int
 
@@ -156,7 +156,7 @@ extension View {
 }
 
 struct GoldReveal<Content: View>: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var shown: Bool = false
     var content: Content
 
@@ -179,7 +179,7 @@ struct GoldReveal<Content: View>: View {
 struct GoldRingMark: View {
     var glyph: String
     var size: CGFloat = 64
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var draw: CGFloat = 0
 
     var body: some View {

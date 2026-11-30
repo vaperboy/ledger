@@ -159,7 +159,7 @@ struct PopupPrimaryCapsuleStyle: ButtonStyle {
     var tone: PopupTone
     var light = false
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let shape: RoundedRectangle = RoundedRectangle(cornerRadius: LedgerButtonMetrics.radius, style: .continuous)
@@ -181,7 +181,7 @@ struct PopupPrimaryCapsuleStyle: ButtonStyle {
 
 struct PopupTextActionStyle: ButtonStyle {
     var tint: Color
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -204,7 +204,7 @@ struct HoldToConfirmButton: View {
     @State private var progress: CGFloat = 0
     @State private var holding = false
     @State private var done = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {

@@ -21,7 +21,7 @@ private struct OrgArrivals<ID: Hashable>: ViewModifier {
     var ids: [ID]
     @Binding var fresh: Set<ID>
     var changed: (Set<ID>, Set<ID>) -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -54,7 +54,7 @@ private struct OrgEdge: ViewModifier {
     var radius: CGFloat
     @State private var shown = false
     @State private var color: Color = Theme.gold
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -90,7 +90,7 @@ private struct OrgConnector: ViewModifier {
     var active: Bool
     @State private var progress: CGFloat = 0
     @State private var visible = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -116,7 +116,7 @@ private struct OrgConnector: ViewModifier {
 
 private struct OrgPin: ViewModifier {
     var active: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content

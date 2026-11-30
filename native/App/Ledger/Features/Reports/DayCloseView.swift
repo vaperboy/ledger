@@ -10,7 +10,7 @@ struct DayCloseView: View {
     var briefing: String? = nil
     /// Off where the lines below already say what happened, so the first of them is not shown twice.
     var showsPriority: Bool = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var filled: Int = 0
 
     var body: some View {

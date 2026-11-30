@@ -78,7 +78,7 @@ enum ZoomSwitch {
 
 private struct ZoomSource: ViewModifier {
     @Environment(\.zoomNamespace) private var ns
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var route: NavRoute
 
     @ViewBuilder func body(content: Content) -> some View {
@@ -92,7 +92,7 @@ private struct ZoomSource: ViewModifier {
 
 private struct ZoomDestination: ViewModifier {
     @Environment(\.zoomNamespace) private var ns
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var route: NavRoute
 
     private var zooms: Bool {

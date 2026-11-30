@@ -20,7 +20,7 @@ private struct BriefingInsight {
 
 struct DailyReportPopup: View {
     @EnvironmentObject var store: GameStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var digest: DailyDigest
     @State private var revealed: Int = 0
     @State private var showContinue: Bool = false
