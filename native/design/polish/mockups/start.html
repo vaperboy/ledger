@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ledger start mock-ups</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B0A09;--ink:#F3F0E9;--ink-2:rgba(243,240,233,.62);--ink-3:rgba(243,240,233,.5);--hair:rgba(246,234,212,.10);--brass:#D6B889;--brass-hi:#F0D49A;--brass-lo:#9B7B49;--brass-ink:#1A1308;--red:#F28D7C}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#08080a;padding:40px;display:flex;gap:40px;justify-content:center;font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.ph{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;background:var(--bg);flex:none}
+.ph.a{background:radial-gradient(300px 190px at 50% -30px,rgba(214,184,137,.16),transparent 70%),radial-gradient(260px 160px at 50% 760px,rgba(214,184,137,.10),transparent 70%),var(--bg)}
+.ph.b{background:#000}
+.sb{position:absolute;inset:0 0 auto 0;height:54px;z-index:20}
+.sb-time{position:absolute;left:38px;top:17px;font-size:16px;font-weight:700;color:#F8F5EE}
+.sb-island{position:absolute;left:133px;top:11px;width:124px;height:36px;border-radius:20px;background:#000;box-shadow:inset 0 0 0 1px rgba(255,255,255,.035)}
+.sb-right{position:absolute;right:30px;top:18px;height:14px;display:flex;gap:6px;align-items:center}.sb-right svg{fill:#F8F5EE}
+.hi{position:absolute;left:128px;bottom:8px;width:134px;height:5px;border-radius:3px;background:rgba(243,240,233,.86);z-index:20}
+.glass{border:1px solid transparent;background:radial-gradient(130% 90% at 0 0,rgba(214,184,137,.1),transparent 56%) padding-box,linear-gradient(180deg,#1A1714,#110F0D) padding-box,linear-gradient(155deg,rgba(246,234,212,.26),rgba(246,234,212,.05) 40%,rgba(246,234,212,.04) 62%,rgba(246,234,212,.13)) border-box;box-shadow:inset 0 1px 0 rgba(255,246,228,.045),0 16px 36px rgba(0,0,0,.5)}
+/* screen 1 */
+.top{position:absolute;left:16px;right:16px;top:62px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:var(--ink-2)}
+.top b{color:var(--brass);letter-spacing:.14em;font-size:11px;font-weight:800}
+.prog{position:absolute;left:16px;right:16px;top:90px;height:4px;border-radius:2px;background:rgba(246,234,212,.1)}
+.prog i{position:absolute;left:0;top:0;bottom:0;width:60%;border-radius:2px;background:linear-gradient(90deg,#9B7B49,#F6E2B2);box-shadow:0 0 12px rgba(240,212,154,.7)}
+.fc{position:absolute;left:16px;right:16px;top:108px;height:206px;border-radius:24px;padding:16px;overflow:hidden}
+.fc::before{content:"";position:absolute;inset:0;background:repeating-radial-gradient(ellipse at 85% 110%,rgba(214,184,137,.07) 0 1px,transparent 1px 9px);pointer-events:none}
+.fc .lbl{font-size:10px;font-weight:800;letter-spacing:.16em;color:var(--brass);position:relative}
+.por{position:absolute;left:16px;top:42px;width:92px;height:92px}
+.por svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.por img{position:absolute;left:8px;top:8px;width:76px;height:76px;border-radius:50%;object-fit:cover;object-position:50% 10%;background:#241E17;filter:brightness(1.2)}
+.info{position:absolute;left:124px;top:40px;right:16px}
+.info h2{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:30px}
+.info p{font-size:12.5px;color:var(--ink-2);margin-top:3px;font-weight:500}
+.slot{margin-top:14px;height:40px;border-radius:12px;border:1.5px dashed var(--brass-hi);display:flex;align-items:center;gap:8px;padding:0 12px;font-size:12px;font-weight:700;color:var(--brass-hi);background:rgba(240,212,154,.07);box-shadow:0 0 18px rgba(240,212,154,.4),inset 0 0 14px rgba(240,212,154,.16)}
+.slot i{width:6px;height:6px;border-radius:50%;background:var(--brass-hi);box-shadow:0 0 8px var(--brass-hi)}
+.strip{position:absolute;left:16px;right:16px;bottom:14px;display:flex;justify-content:space-between;align-items:flex-end;font-size:10px;color:var(--ink-3);font-weight:600;letter-spacing:.04em}
+.strip b{display:block;font-size:15px;color:var(--ink-2);letter-spacing:0}
+.strip .mk{width:28px;height:28px;opacity:.4}
+h1.q{position:absolute;left:20px;top:334px;font-size:22px;font-weight:700;letter-spacing:-.02em}
+.sub{position:absolute;left:20px;top:364px;font-size:12.5px;color:var(--ink-2)}
+.grid{position:absolute;left:16px;right:16px;top:392px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tc{position:relative;height:164px;border-radius:22px;overflow:hidden}
+.tc img{position:absolute;left:0;right:0;top:0;width:100%;height:96px;object-fit:cover}
+.tc .sh{position:absolute;left:0;right:0;top:50px;height:48px;background:linear-gradient(transparent,#14110e)}
+.tc h3{position:absolute;left:12px;top:100px;font-size:15px;font-weight:700;letter-spacing:-.01em}
+.tc .c{position:absolute;left:12px;top:122px;font-size:17px;font-weight:800;color:var(--brass-hi);letter-spacing:-.01em}
+.tc .p{position:absolute;left:12px;top:142px;font-size:11px;color:var(--ink-2);font-weight:500}
+.tc .p em{font-style:normal;color:var(--ink)}
+.tc.sel{border:1.5px solid transparent;background:linear-gradient(180deg,#221b12,#130f0a) padding-box,conic-gradient(from 200deg,#FFF0C8,#9B7B49 22%,#F0D49A 46%,#7A5E36 70%,#FFF0C8) border-box;box-shadow:0 0 0 3px rgba(11,10,9,.8),0 0 26px 2px rgba(240,212,154,.42),0 16px 30px rgba(0,0,0,.5)}
+.tc .ck{position:absolute;right:10px;top:10px;width:24px;height:24px;border-radius:50%;background:linear-gradient(180deg,#F6E2B2,#CFAE7A);display:grid;place-items:center;box-shadow:0 0 14px rgba(240,212,154,.7)}
+.tc .ck svg{width:12px;height:12px;stroke:#1A1308;stroke-width:2.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.cta{position:absolute;left:16px;right:16px;bottom:34px;height:60px;border-radius:30px;display:flex;align-items:center;padding:0 8px 0 26px;font-size:18px;font-weight:700;color:var(--brass-ink);background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.45) 52%,transparent 64%),linear-gradient(180deg,#FBEBC2,#E2C48F 45%,#BE9A62);box-shadow:inset 0 0 0 1px rgba(255,246,222,.7),inset 0 -2px 3px rgba(120,88,40,.5),0 0 28px rgba(240,212,154,.4),0 10px 20px rgba(0,0,0,.5)}
+.cta span{margin-left:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(26,19,8,.1);box-shadow:inset 0 0 0 1.5px rgba(26,19,8,.3)}
+.cta span svg{width:18px;height:18px;stroke:#1A1308;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+/* screen 2 */
+.pic{position:absolute;inset:0 0 auto 0;height:520px;background:url(assets/premises.jpg) center/cover;filter:saturate(.75) brightness(.6) contrast(1.05)}
+.pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,.2) 35%,#000 92%)}
+.glow{position:absolute;left:-60px;right:-60px;top:130px;height:520px;background:radial-gradient(closest-side,rgba(240,212,154,.2),transparent)}
+.kick{position:absolute;left:0;right:0;top:64px;text-align:center;font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--brass)}
+.card{position:absolute;left:24px;right:24px;top:150px;height:420px;border-radius:28px;padding:0 20px;text-align:center;border:1.5px solid transparent;background:radial-gradient(120% 70% at 50% 0,rgba(214,184,137,.14),transparent 60%) padding-box,linear-gradient(180deg,#1c1812,#0d0b09) padding-box,conic-gradient(from 200deg,#FFF0C8,#9B7B49 22%,#F0D49A 46%,#7A5E36 70%,#FFF0C8) border-box;box-shadow:0 0 0 1px #000,0 0 60px rgba(240,212,154,.28),0 30px 50px rgba(0,0,0,.7)}
+.crest{position:absolute;left:50%;top:-44px;margin-left:-44px;width:88px;height:88px;border-radius:50%;border:2px solid transparent;background:radial-gradient(circle at 50% 22%,#3A3022,#1A1611 55%,#0B0A08) padding-box,conic-gradient(from 200deg,#FFF0C8,#9B7B49 22%,#F0D49A 46%,#7A5E36 70%,#FFF0C8) border-box;box-shadow:0 0 0 3px #000,0 0 30px 6px rgba(240,212,154,.4),0 10px 20px rgba(0,0,0,.55)}
+.crest img{position:absolute;left:11px;top:10px;width:64px;height:64px;object-fit:contain}
+.card .t{margin-top:62px;font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--ink-3)}
+.card h1{margin-top:14px;font-size:38px;line-height:40px;font-weight:800;letter-spacing:-.03em;background:linear-gradient(180deg,#FFF0C8,#E2C48F 55%,#B58F55);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(240,212,154,.35))}
+.card .rule{margin:18px auto 0;width:150px;height:1px;background:linear-gradient(90deg,transparent,var(--brass-hi),transparent)}
+.card .meta{margin-top:14px;font-size:13px;color:var(--ink-2);font-weight:500}
+.cost{margin-top:22px;font-size:10.5px;letter-spacing:.2em;font-weight:800;color:var(--brass)}
+.fig{margin-top:6px;font-size:50px;font-weight:300;letter-spacing:-.03em;color:#FBF3E0;line-height:56px}
+.fig sup{font-size:26px;vertical-align:top;position:relative;top:4px;margin-right:2px;color:var(--brass-hi)}
+.cash{margin:12px auto 0;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 6px;border-radius:15px;font-size:12px;color:var(--ink-2);font-weight:600}
+.cash img{width:20px;height:20px}.cash b{color:var(--red);font-weight:700}
+.seal{position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);height:34px;padding:0 16px 0 6px;border-radius:17px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--brass-ink);background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.5) 52%,transparent 64%),linear-gradient(180deg,#FBEBC2,#E2C48F 45%,#BE9A62);box-shadow:inset 0 0 0 1px rgba(255,246,222,.7),inset 0 -2px 3px rgba(120,88,40,.5),0 0 0 3px #000,0 0 24px rgba(240,212,154,.65),0 6px 12px rgba(0,0,0,.5)}
+.seal i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#1A1308}
+.seal svg{width:12px;height:12px;stroke:#F6E2B2;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.note{position:absolute;left:0;right:0;top:612px;text-align:center;font-size:14px;color:var(--ink-2);line-height:20px}
+.note b{color:var(--ink);font-weight:600}
+.hold{position:absolute;left:24px;right:24px;bottom:36px;height:60px;border-radius:30px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:700;color:var(--brass-hi);overflow:hidden;border:1.5px solid transparent;background:linear-gradient(180deg,#1c1812,#100d0a) padding-box,linear-gradient(160deg,rgba(240,212,154,.6),rgba(240,212,154,.12) 50%,rgba(240,212,154,.3)) border-box}
+.hold::before{content:"";position:absolute;left:0;top:0;bottom:0;width:100%;background:linear-gradient(180deg,rgba(240,212,154,.28),rgba(190,154,98,.18))}
+.hold span{position:relative;display:flex;align-items:center;gap:8px}
+.hold svg{width:18px;height:18px;stroke:var(--brass-hi);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.hold small{position:absolute;bottom:7px;font-size:10px;color:var(--ink-3);font-weight:600;letter-spacing:.08em}
+</style></head><body>
+
+<div class="ph a">
+ <div class="sb"><span class="sb-time">9:41</span><span class="sb-island"></span><span class="sb-right">
+  <svg width="18" height="12" viewBox="0 0 18 12"><rect y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" width="3" height="12" rx="1"/></svg>
+  <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.3c2.5 0 4.8 1 6.5 2.6l1.1-1.2A11.2 11.2 0 0 0 8.5.6C5.6.6 2.9 1.8.9 3.7L2 4.9a9.4 9.4 0 0 1 6.5-2.6zm0 3.5c1.5 0 2.900.6 4 1.6l1.1-1.2a7.6 7.6 0 0 0-10.2 0l1.1 1.2c1.100-1 2.500-1.600 4-1.600zm0 3.400c-.8 0-1.500.3-2 .8l2 2.100 2-2.100c-.5-.5-1.200-.8-2-.8z"/></svg>
+  <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#F8F5EE" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5"/></svg></span></div>
+ <div class="top"><span>Create your founder</span><b>STEP 3 OF 5</b></div>
+ <div class="prog"><i></i></div>
+ <div class="fc glass">
+  <div class="lbl">FOUNDER CARD</div>
+  <div class="por"><svg width="92" height="92" viewBox="0 0 92 92"><circle cx="46" cy="46" r="44" fill="none" stroke="rgba(246,234,212,.12)" stroke-width="3"/><circle cx="46" cy="46" r="44" fill="none" stroke="#F0D49A" stroke-width="3" stroke-linecap="round" stroke-dasharray="276" stroke-dashoffset="190"/></svg><img src="assets/brass-avatar.png" alt=""></div>
+  <div class="info"><h2>Alex</h2><p>United Kingdom</p><div class="slot"><i></i>Choose your trade</div></div>
+  <div class="strip"><div>FOUNDER SINCE<b>Jan 2027</b></div><img class="mk" src="assets/logo-seal.png" alt=""></div>
+ </div>
+ <h1 class="q">What will you build first?</h1>
+ <div class="sub">Your trade sets the start-up cost and how fast it pays back.</div>
+ <div class="grid">
+  <div class="tc sel glass"><img src="assets/trade-cafe.jpg" alt=""><span class="sh"></span><span class="ck"><svg viewBox="0 0 12 12"><path d="M2 6.5 5 9.5 10 3"/></svg></span><h3>Café</h3><div class="c">£18,000</div><div class="p">Payback <em>~14 months</em></div></div>
+  <div class="tc glass"><img src="assets/trade-handy.jpg" alt=""><span class="sh"></span><h3>Handyman</h3><div class="c">£20,000</div><div class="p">Payback <em>~11 months</em></div></div>
+  <div class="tc glass"><img src="assets/trade-photo.jpg" alt=""><span class="sh"></span><h3>Photography</h3><div class="c">£25,000</div><div class="p">Payback <em>~16 months</em></div></div>
+  <div class="tc glass"><img src="assets/trade-truck.jpg" alt=""><span class="sh"></span><h3>Food truck</h3><div class="c">£40,000</div><div class="p">Payback <em>~20 months</em></div></div>
+ </div>
+ <div class="cta">Choose Café<span><svg viewBox="0 0 18 18"><path d="M3.500 9h11M10 4.500 14.500 9 10 13.500"/></svg></span></div>
+ <div class="hi"></div>
+</div>
+
+<div class="ph b">
+ <div class="pic"></div><div class="glow"></div>
+ <div class="sb"><span class="sb-time">9:41</span><span class="sb-island"></span><span class="sb-right">
+  <svg width="18" height="12" viewBox="0 0 18 12"><rect y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" width="3" height="12" rx="1"/></svg>
+  <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#F8F5EE" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5"/></svg></span></div>
+ <div class="kick">YOUR FIRST COMPANY</div>
+ <div class="card">
+  <div class="crest"><img src="assets/logo-seal.png" alt=""></div>
+  <div class="t">CAFÉ · LONDON</div>
+  <h1>Albionstone<br>Partners</h1>
+  <div class="rule"></div>
+  <div class="meta">Founded by Alex · 2 Jan 2027</div>
+  <div class="cost">START-UP COST</div>
+  <div class="fig"><sup>£</sup>18,000</div>
+  <div class="cash glass"><img src="assets/brass-coin.png" alt="">Cash <b>−£18,000</b></div>
+  <div class="seal"><i><svg viewBox="0 0 12 12"><path d="M2 6.500 5 9.500 10 3"/></svg></i>Founded</div>
+ </div>
+ <div class="note">Albionstone Partners is <b>open for business</b>.<br>Its card is on your Home.</div>
+ <div class="hold"><span><svg viewBox="0 0 18 18"><path d="M3 13c2-5 4-7 5-4s2 3 4-2c.6-1.200 1.500-1.500 3-1"/></svg>Signed</span><small>HOLD TO SIGN · RELEASED</small></div>
+ <div class="hi"></div>
+</div>
+</body></html>
