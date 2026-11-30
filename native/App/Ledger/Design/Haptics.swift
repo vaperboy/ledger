@@ -1,47 +1,32 @@
-import UIKit
+import Foundation
 
 enum PopupCue { case tap, success, warning }
 
+/// Old haptic calls, each forwarded to the nearest Core Haptics feel until its call site moves to MBHaptics.
 @MainActor
 enum Haptics {
     static var enabled: Bool {
-        get { UserDefaults.standard.object(forKey: "hapticsEnabled") as? Bool ?? true }
-        set { UserDefaults.standard.set(newValue, forKey: "hapticsEnabled") }
+        get { MBHaptics.enabled }
+        set { MBHaptics.enabled = newValue }
     }
-    private static let light = UIImpactFeedbackGenerator(style: .light)
-    private static let medium = UIImpactFeedbackGenerator(style: .medium)
-    private static let soft = UIImpactFeedbackGenerator(style: .soft)
-    private static let notify = UINotificationFeedbackGenerator()
-    private static let select = UISelectionFeedbackGenerator()
 
-    static func nextDay() { guard enabled else { return }; light.impactOccurred() }
-    static func countDone() { guard enabled else { return }; medium.impactOccurred() }
-    static func goalDone() { guard enabled else { return }; notify.notificationOccurred(.success) }
-    static func option() { guard enabled else { return }; select.selectionChanged() }
-    static func cashWarning() { guard enabled else { return }; notify.notificationOccurred(.warning) }
+    static func nextDay() { MBHaptics.play(.dayTurn) }
+    static func countDone() { MBHaptics.play(.figureLand) }
+    static func goalDone() { MBHaptics.play(.outcomeGood) }
+    static func option() { MBHaptics.play(.select) }
+    static func cashWarning() { MBHaptics.play(.cashLow) }
 
     static func play(_ cue: PopupCue) {
-        guard enabled else { return }
         switch cue {
-        case .tap: soft.impactOccurred(intensity: 0.6)
-        case .success: notify.notificationOccurred(.success)
-        case .warning: notify.notificationOccurred(.warning)
+        case .tap: MBHaptics.play(.tick)
+        case .success: MBHaptics.play(.outcomeGood)
+        case .warning: MBHaptics.play(.refuse)
         }
     }
 
-    static func tap() { fire { soft.impactOccurred(intensity: 0.6) } }
-    static func choose() { fire { select.selectionChanged() } }
-    static func success() { fire { notify.notificationOccurred(.success) } }
-    static func warning() { fire { notify.notificationOccurred(.warning) } }
-    static func failure() { fire { notify.notificationOccurred(.error) } }
-
-    private static var prepared = false
-    private static func fire(_ play: () -> Void) {
-        guard enabled else { return }
-        if !prepared {
-            prepared = true
-            soft.prepare(); light.prepare(); notify.prepare(); select.prepare()
-        }
-        play()
-    }
+    static func tap() { MBHaptics.play(.tick) }
+    static func choose() { MBHaptics.play(.select) }
+    static func success() { MBHaptics.play(.outcomeGood) }
+    static func warning() { MBHaptics.play(.refuse) }
+    static func failure() { MBHaptics.play(.refuse) }
 }
