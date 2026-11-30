@@ -17,7 +17,18 @@ final class ScreenShotsTests: FeatureTourCase {
             out.append("YES")
         }
         // Level 25 opens every level feature, so late apps (Luxury, World, Desk, Startups) are reached too.
-        return out + ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-gold", "-showcase-level", "25"]
+        return out + ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-gold", "-showcase-level", "25", "-ui-calm"]
+    }
+
+    // Sets that need more of the app than the common showcase game: a signed-in stand-in service, the empire parts, the game over screen, the gallery.
+    static func extraArguments(for letter: String) -> [String] {
+        switch letter {
+        case "I": return ["-ui-signed-in", "-mock-admin"]
+        case "J": return ["-showcase-empire"]
+        case "K": return ["-showcase-gameover"]
+        case "L": return ["-ui-open", "gallery"]
+        default: return []
+        }
     }
 
     // Outside the showcase the app signs up on the game server once the terms are accepted, so the first-run walk is opt-in.
@@ -40,7 +51,7 @@ final class ScreenShotsTests: FeatureTourCase {
         let test: String = name.components(separatedBy: " test").last.map { (t: String) -> String in String(t.prefix(1)) } ?? "X"
         testDeadline = Date().addingTimeInterval(13 * 60)
         if fresh && !Self.firstRunAllowed { return }
-        app.launchArguments = fresh ? [] : Self.showcaseArguments
+        app.launchArguments = fresh ? [] : Self.showcaseArguments + Self.extraArguments(for: test)
         let began: Date = Date()
         app.launch()
         let launched: Int = Int(Date().timeIntervalSince(began))
@@ -60,7 +71,8 @@ final class ScreenShotsTests: FeatureTourCase {
         testDeadline = Date().addingTimeInterval(13 * 60)
     }
 
-    static let launchWait: TimeInterval = 300
+    // The first launch of a run simulates the showcase game (about 300 s in a debug build); later launches read it back in seconds.
+    static let launchWait: TimeInterval = 420
 
     func remark(_ label: String, _ text: String) {
         let a: XCTAttachment = XCTAttachment(string: text)
