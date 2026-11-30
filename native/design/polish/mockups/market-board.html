@@ -71,7 +71,7 @@ body{padding:48px;display:flex;gap:48px;width:max-content}
 .pill svg{width:7px;height:6px}
 .pill.up{background:var(--green);color:#06281A;box-shadow:0 0 14px rgba(90,215,155,.28)} .pill.up svg{fill:#06281A}
 .pill.dn{background:var(--red);color:#2B0B06} .pill.dn svg{fill:#2B0B06}
-.seal{display:inline-flex;align-items:center;gap:5px;height:18px;padding:0 8px 0 3px;border-radius:9px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--brass-ink);
+.seal{display:inline-flex;align-items:center;gap:5px;height:15px;padding:0 8px 0 3px;border-radius:9px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--brass-ink);
   background:linear-gradient(105deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.5) 52%,rgba(255,255,255,0) 64%),linear-gradient(180deg,#FBEBC2,#E2C48F 45%,#BE9A62);
   box-shadow:inset 0 0 0 1px rgba(255,246,222,.7),inset 0 -1px 2px rgba(120,88,40,.5),0 0 12px rgba(240,212,154,.5)}
 .seal i{width:12px;height:12px;border-radius:50%;display:grid;place-items:center;background:#1A1308}
@@ -113,7 +113,7 @@ body{padding:48px;display:flex;gap:48px;width:max-content}
 .row.sel::before,.row.sel+.row::before{display:none}
 .nm b{display:block;font-size:13.5px;line-height:16px;font-weight:700;letter-spacing:-.015em;white-space:nowrap}
 .nm small{display:block;font-size:11px;line-height:14px;font-weight:600;color:var(--ink-3);letter-spacing:.02em}
-.nm .seal{margin-top:1px}
+.nm .seal{margin-top:0}
 .sp{width:48px;height:20px;overflow:visible}
 .sp path{fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .sp circle{stroke:none}
@@ -134,12 +134,12 @@ body{padding:48px;display:flex;gap:48px;width:max-content}
 .sl .fl{position:absolute;left:0;top:9px;width:42%;height:8px;border-radius:4px;background:linear-gradient(180deg,#A6DCEC,#5FA8C0);box-shadow:0 0 12px rgba(122,200,224,.5)}
 .sl .th{position:absolute;left:calc(42% - 13px);top:0;width:26px;height:26px;border-radius:50%;background:linear-gradient(180deg,#E4F6FB,#8DCDE2);box-shadow:inset 0 1px 0 #fff,0 0 0 3px rgba(122,200,224,.25),0 4px 8px rgba(0,0,0,.5)}
 .sl .qty{position:absolute;right:0;top:-1px}
-.cost{position:absolute;left:16px;right:16px;top:80px;height:24px;display:flex;align-items:baseline;justify-content:space-between}
+.cost{position:absolute;left:16px;right:16px;top:74px;height:24px;display:flex;align-items:baseline;justify-content:space-between}
 .cost b{font-size:22px;line-height:24px;font-weight:400;letter-spacing:-.03em;color:#F8F5EE}
 .cost b i{font-size:13px;color:var(--ac);margin-right:2px;vertical-align:5px}
 .cost span{font-size:12px;font-weight:500;color:var(--ink-2)}
 .cost span b{font-size:12px;font-weight:700;color:var(--ink);letter-spacing:0}
-.place{position:absolute;left:12px;right:12px;bottom:10px;height:46px;border-radius:23px;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:800;letter-spacing:-.01em;color:var(--ac-ink);
+.place{position:absolute;left:12px;right:12px;bottom:8px;height:42px;border-radius:21px;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;font-size:15px;font-weight:800;letter-spacing:-.01em;color:var(--ac-ink);
   background:linear-gradient(180deg,#9AD6E9,#5FAAC2);box-shadow:inset 0 0 0 1px rgba(220,245,252,.6),inset 0 2px 0 rgba(255,255,255,.6),inset 0 -5px 8px rgba(30,90,110,.38),0 8px 22px rgba(122,200,224,.28)}
 .place::before{content:"";position:absolute;left:0;top:0;bottom:0;width:58%;background:linear-gradient(90deg,rgba(255,255,255,.34),rgba(255,255,255,.12));border-right:2px solid rgba(255,255,255,.7)}
 .place svg{position:relative;width:20px;height:20px;stroke:var(--ac-ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
@@ -182,7 +182,7 @@ body{padding:48px;display:flex;gap:48px;width:max-content}
 .tbar .ln{position:absolute;left:66%;top:-5px;width:2px;height:20px;border-radius:1px;background:#F8F5EE;box-shadow:0 0 6px rgba(255,255,255,.5)}
 .tbar .ln span{position:absolute;left:50%;transform:translateX(-50%);top:-17px;font-size:11px;font-weight:700;color:var(--ink-2);white-space:nowrap}
 
-.agenda{left:16px;top:476px;width:358px;height:116px}
+.agenda{left:16px;top:476px;width:358px;height:128px}
 .tag{position:absolute;left:16px;top:13px;height:22px;padding:0 10px 0 8px;border-radius:11px;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--brass);background:rgba(214,184,137,.07);box-shadow:inset 0 0 0 1px rgba(214,184,137,.30)}
 .tag i{width:6px;height:6px;border-radius:50%;background:var(--brass-hi);box-shadow:0 0 8px var(--brass-hi)}
 .agenda h3{position:absolute;left:16px;right:16px;top:42px;font-size:20px;line-height:24px;font-weight:600;letter-spacing:-.02em}
@@ -194,11 +194,11 @@ body{padding:48px;display:flex;gap:48px;width:max-content}
   box-shadow:inset 0 0 0 1px rgba(255,246,222,.6),inset 0 2px 0 rgba(255,255,255,.7),inset 0 -5px 8px rgba(120,88,40,.42),0 8px 24px rgba(240,212,154,.28)} .yn .y svg{stroke:var(--brass-ink)}
 .yn .n{flex:1;color:#F6E2B2;border:1px solid transparent;background:linear-gradient(180deg,rgba(40,34,26,.92),rgba(20,17,14,.92)) padding-box,linear-gradient(160deg,rgba(240,212,154,.55),rgba(240,212,154,.10) 50%,rgba(240,212,154,.28)) border-box} .yn .n svg{stroke:#F6E2B2}
 
-.split{left:16px;top:600px;width:358px;height:136px}
+.split{left:16px;top:612px;width:358px;height:126px}
 .split .ttl{position:absolute;left:16px;top:13px;color:var(--ink);font-size:15px;font-weight:500}
 .split .tot{position:absolute;right:16px;top:13px;font-size:12px;font-weight:600;color:var(--ink-2)}
 .split .tot b{color:var(--brass-hi);font-weight:800}
-.own{position:absolute;left:10px;right:10px;top:42px;height:86px;display:flex}
+.own{position:absolute;left:10px;right:10px;top:38px;height:84px;display:flex}
 .own div{flex:1;display:flex;flex-direction:column;align-items:center}
 .own .p{width:34px;height:34px;border-radius:50%;padding:2px;background:conic-gradient(from 200deg,#FFF0C8,#9B7B49 22%,#F0D49A 46%,#7A5E36 70%,#FFF0C8);box-shadow:0 0 10px rgba(240,212,154,.35)}
 .own .p img{width:100%;height:100%;border-radius:50%;object-fit:cover;filter:brightness(1.18)}
@@ -346,7 +346,7 @@ body{padding:48px;display:flex;gap:48px;width:max-content}
 
   <section class="tile tally">
     <span class="l">Yes<b>52%</b></span>
-    <span class="r">No<b>24%</b>, 24% to vote</span>
+    <span class="r">No<b>24%</b></span>
     <div class="tbar"><div class="f"></div><div class="ln"><span>50% to pass</span></div></div>
   </section>
 
