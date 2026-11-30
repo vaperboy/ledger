@@ -39,10 +39,10 @@ struct OutsidePalette: Equatable {
     func change(_ v: Double) -> Color { v > 0.0000001 ? gain : v < -0.0000001 ? loss : inkSoft }
 
     static let game = OutsidePalette(
-        ground: Theme.page, ground2: Color(hex: 0x0B0C0D), card: Theme.surface, cardDeep: Theme.surface,
+        ground: Theme.page, ground2: MB.groundDeep, card: MB.cardTop, cardDeep: MB.cardBottom,
         line: Theme.line, lineStrong: Theme.lineStrong, divider: Theme.line, hairline: Theme.line,
         ink: Theme.ink, inkSoft: Theme.inkSoft, inkFaint: Theme.inkFaint, inkDim: Theme.inkFaint,
-        accent: Theme.accent, accent2: Theme.accent, onAccent: Theme.accentInk, gain: Theme.gain, loss: Theme.loss, caution: Theme.warn,
+        accent: Theme.accent, accent2: MB.brassHi, onAccent: Theme.accentInk, gain: Theme.gain, loss: Theme.loss, caution: Theme.warn,
         raised: Theme.surfaceRaised)
 
     static let news = OutsidePalette(

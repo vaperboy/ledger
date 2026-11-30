@@ -7,13 +7,12 @@ struct InsightsView: View {
     @Environment(Entitlements.self) private var ent
     @Environment(\.popupClose) private var popupClose
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @AppStorage(CosmeticKeys.theme) private var themeID: String = Cosmetics.defaultThemeID
     var engine: GameEngine
     @State private var drawn: Double = 0
 
     var body: some View {
         let pro: Bool = ent.isPro
-        let accent: Color = Cosmetics.resolvedTheme(themeID, pro: pro).accent
+        let accent: Color = MB.brassHi
         return VStack(spacing: 0) {
             ZStack {
                 VStack(alignment: .leading, spacing: Theme.Space.l) {

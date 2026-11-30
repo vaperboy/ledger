@@ -9,11 +9,10 @@ struct LiquidGlass<S: InsettableShape>: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
-        let base: Color = tint ?? Theme.walnutRaised
         let fill: Double = reduceTransparency ? 1 : 0.88
         return content
-            .background(shape.fill(base.opacity(fill)))
-            .overlay(shape.strokeBorder(Color.white.opacity(reduceTransparency ? 0.3 : 0.12), lineWidth: 1))
+            .background(shape.fill(tint.map { AnyShapeStyle($0.opacity(fill)) } ?? AnyShapeStyle(LinearGradient(colors: [MB.chromeTop, MB.chromeBottom], startPoint: .top, endPoint: .bottom))))
+            .overlay(shape.strokeBorder(reduceTransparency ? AnyShapeStyle(MB.hairStrong) : AnyShapeStyle(MB.cardEdge), lineWidth: MB.Stroke.hair))
     }
 }
 
