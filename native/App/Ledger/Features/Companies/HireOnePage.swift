@@ -10,7 +10,7 @@ struct HireOnePage: View {
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.outsidePalette) private var P
     var request: HireRequest
     var embedded = false

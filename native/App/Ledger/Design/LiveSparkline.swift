@@ -82,7 +82,7 @@ struct LiveSparkline: View {
     var tint: Color = Theme.gold
     var filled = true
     var range: (([Double]) -> (Double, Double))? = nil
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var drawn: [Double]? = nil
     @State private var before: [Double] = []
     @State private var step: SeriesStep = .still

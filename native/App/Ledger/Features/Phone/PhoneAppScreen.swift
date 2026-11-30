@@ -17,7 +17,7 @@ struct AppIcon: View {
     var lock: String? = nil
     var quietDot = false
     var action: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {

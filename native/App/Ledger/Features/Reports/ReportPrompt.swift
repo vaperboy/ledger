@@ -108,7 +108,7 @@ struct ReportDigestSheet: View {
 
 struct CelebrationPopup: View {
     @EnvironmentObject var store: GameStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var item: Celebration
     @State private var shown = false
     @State private var goalShown = false

@@ -144,7 +144,7 @@ struct LedgerSwitch: View {
     @Binding var isOn: Bool
     @Environment(\.outsidePalette) private var P
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     private var rowHeight: CGFloat = 44
 
     init(isOn: Binding<Bool>) { self._isOn = isOn }

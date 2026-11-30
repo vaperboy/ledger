@@ -50,7 +50,7 @@ struct AnimatedClip: View {
     /// Fill the frame (backdrops) instead of fitting inside it.
     var fill: Bool = false
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var lowPower: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     var body: some View {

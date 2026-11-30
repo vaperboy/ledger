@@ -3,7 +3,7 @@ import Simulation
 
 struct NextDayDock: View {
     @EnvironmentObject var store: GameStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var engine: GameEngine
     @State private var dayRing: Double = 0
 

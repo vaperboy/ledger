@@ -6,7 +6,7 @@ struct SegmentPager<T: Hashable, Content: View>: View {
     var items: [T]
     @Binding var selection: T
     var content: (T) -> Content
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.markerPageActive) private var outerActive
     private var swipes = true
 

@@ -34,7 +34,7 @@ extension EnvironmentValues {
 private struct GoalFocusMark: ViewModifier {
     var id: String
     @Environment(\.goalsFocus) private var focus
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var lit = false
 
     func body(content: Content) -> some View {

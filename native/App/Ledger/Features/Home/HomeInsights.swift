@@ -6,7 +6,7 @@ struct InsightsView: View {
     @EnvironmentObject var store: GameStore
     @Environment(Entitlements.self) private var ent
     @Environment(\.popupClose) private var popupClose
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @AppStorage(CosmeticKeys.theme) private var themeID: String = Cosmetics.defaultThemeID
     var engine: GameEngine
     @State private var drawn: Double = 0

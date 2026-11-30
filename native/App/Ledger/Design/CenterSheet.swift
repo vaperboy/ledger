@@ -78,7 +78,7 @@ struct PopupCloseButton: View {
 
 struct CenterSheetFrame<Content: View>: View {
     @Environment(\.outsidePalette) private var P
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.popupPriority) private var priority
     var onClose: () -> Void

@@ -9,7 +9,7 @@ struct AdminApp: View {
         var id: String { rawValue }
     }
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var model = AdminModel()
     @State private var section: Section = .prices
     @State private var pending: PendingAction?

@@ -9,7 +9,7 @@ import Businesses
 struct InboxView: View {
     private var P: OutsidePalette { .game }
     @EnvironmentObject var store: GameStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var query = ""
     @State private var companyFilter: Int? = nil
     @State private var limit = InboxView.page

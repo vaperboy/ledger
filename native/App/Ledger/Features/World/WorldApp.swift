@@ -42,6 +42,8 @@ struct WorldApp: View {
             // Online the president, votes and rates are the server's; the local rules version stays for offline play.
             if world.isLive(online) { await world.refresh(store: store) } else { world.reset() }
         }
+        .task { if case .world(let p)? = store.appRequest { page = p } }
+        .onChange(of: store.appRequest) { _, r in if case .world(let p)? = r { page = p } }
         .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r).environment(\.outsidePalette, OutsidePalette.game) }
         .accessibilityIdentifier("world-app")
     }

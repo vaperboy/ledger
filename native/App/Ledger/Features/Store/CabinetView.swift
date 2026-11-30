@@ -384,7 +384,7 @@ struct CardFace: View {
     var radius: CGFloat = Theme.Radius.card
     /// False in thumbnails, grids and lists, which show a still frame; only a large focused card animates.
     var live: Bool = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var lowPower: Bool = PowerMode.isLow
 
     private var rim: Double {

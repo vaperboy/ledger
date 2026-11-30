@@ -39,7 +39,7 @@ struct CountedFigure: View {
         self.instant = instant
         _shown = State(initialValue: value)
     }
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
         let current: Double = (reduceMotion || instant) ? value : shown

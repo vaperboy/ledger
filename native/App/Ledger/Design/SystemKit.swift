@@ -207,7 +207,7 @@ struct ProgressLine: View {
     var value: String = ""
     var height: CGFloat = 4
     @Environment(\.outsidePalette) private var P
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xs) {

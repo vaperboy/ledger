@@ -105,7 +105,7 @@ struct GoalRing: View {
     var done: Bool
     var size: CGFloat = 38
     var label: String = ""
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
         let width: CGFloat = max(2.5, size * 0.09)

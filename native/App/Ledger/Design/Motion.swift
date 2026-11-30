@@ -17,6 +17,16 @@ enum Motion {
     static let revealSeconds: Double = 0.6
     static let pulseSeconds: Double = 1.2
 
+    /// A choreography pause that the slow-motion switch stretches.
+    @MainActor static func sleep(_ seconds: Double) async {
+        try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * TestHooks.shared.slow * 1_000_000_000))
+    }
+
+    /// Seconds of animation time, which the slow-motion switch stretches.
+    @MainActor static func elapsed(_ now: Date, since start: Date) -> Double {
+        now.timeIntervalSince(start) / TestHooks.shared.slow
+    }
+
     static func animate<R>(_ animation: Animation?, _ body: () throws -> R) rethrows -> R {
         try SwiftUI.withAnimation(animation, body)
     }
@@ -42,7 +52,7 @@ enum PowerMode {
 }
 
 struct PressableStyle: ButtonStyle {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -159,7 +169,7 @@ extension View {
 /// Rolls the digits when a money value changes. No colour flash: it needed an offscreen pass on every figure.
 struct MoneyFlash: ViewModifier {
     var value: Double
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
@@ -185,7 +195,7 @@ struct PulseOnce: ViewModifier {
     var trigger: Int
     @State private var dim = false
     @State private var marked = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content

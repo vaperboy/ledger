@@ -6,7 +6,7 @@ import Simulation
 
 struct GameOverView: View {
     @EnvironmentObject var store: GameStore
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var engine: GameEngine
     @State private var ruleGrown: CGFloat = 0
     @State private var barGrown: CGFloat = 0

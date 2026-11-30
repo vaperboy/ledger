@@ -388,7 +388,7 @@ struct SectionTabs<T: Hashable>: View {
     var itemIdentifier: ((T) -> String)? = nil
     var scrolls: Bool = false
     @Environment(\.outsidePalette) private var palette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     private func fixed(condensed: Bool) -> [T] {
         if let primary {

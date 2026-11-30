@@ -248,7 +248,7 @@ struct BoxResultCard: View {
     var onNext: (() -> Void)? = nil
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.popupBodyRoom) private var bodyRoom
     private let session = StoreSession.shared
     @State private var working = false
@@ -646,7 +646,7 @@ struct BoxBatchCard: View {
     var onRevealed: (UUID) -> Void
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     private let session = StoreSession.shared
     @State private var revealed = false
     @State private var working = false

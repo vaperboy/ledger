@@ -134,7 +134,7 @@ struct BoxShake: View {
     var kind: BoxKind
     var rarity: BoxRarity
     var start: Date
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var lowPower: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     var body: some View {
@@ -285,7 +285,7 @@ struct LootGas: View {
 struct LootMist: View {
     var color: Color
     var amount: Double
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var start: Date = Date()
     @State private var lowPower: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
 
@@ -421,7 +421,7 @@ struct LootFlipCard: View {
     var entry: HaulEntry
     var faceUp: Bool
     var width: CGFloat = 124
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
         let tint: Color = entry.rarity.tint

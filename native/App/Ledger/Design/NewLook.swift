@@ -713,7 +713,7 @@ struct PillTabBar: View {
     var onLongPress: (String) -> Void = { _ in }
     @State private var longPressed: String?
     @State private var flashing: String?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     static let height: CGFloat = 66 + 8
 

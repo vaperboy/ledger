@@ -21,7 +21,7 @@ struct ShakeEffect: GeometryEffect {
 
 struct ShakeOnChange: ViewModifier {
     var count: Int
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     @ViewBuilder func body(content: Content) -> some View {
         if reduceMotion {

@@ -8,7 +8,7 @@ struct AppLaunchSplash<Content: View>: View {
     var picture: String? = nil
     @ViewBuilder var content: () -> Content
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var showing: Bool = !ProcessInfo.processInfo.arguments.contains("-showcase")
     @State private var settled = false
 

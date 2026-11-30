@@ -2,7 +2,7 @@ import SwiftUI
 
 struct LinkRewardBanner: View {
     @Environment(OnlineSession.self) private var online
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     private let P: OutsidePalette = .passport
 
     var body: some View {

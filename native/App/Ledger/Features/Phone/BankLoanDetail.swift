@@ -211,7 +211,7 @@ struct LoanDetailSheet: View {
 
 private struct LoanSummaryPanel: View {
     @Environment(\.outsidePalette) private var P
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var rec: LoanRecord
     var cur: Currency
 
