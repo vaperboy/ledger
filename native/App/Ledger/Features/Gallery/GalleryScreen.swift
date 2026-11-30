@@ -40,9 +40,13 @@ struct GalleryScreen: View {
                 if store.engine == nil {
                     EmptyState(glyph: Glyph.info, title: "Start or load a game to use the gallery")
                 } else if let chosen = sections.first(where: { $0.id == section }) {
-                    ForEach(chosen.entries) { (entry: GalleryEntry) in row(entry) }
-                    if section == "motion", let id = GalleryMotionRequest.shared.id {
-                        GalleryMotionView(id: id).id(GalleryMotionRequest.shared.token).frame(maxWidth: .infinity, alignment: .leading)
+                    if let page = chosen.page {
+                        MBGalleryPage(page)
+                    } else {
+                        ForEach(chosen.entries) { (entry: GalleryEntry) in row(entry) }
+                        if section == "motion", let id = GalleryMotionRequest.shared.id {
+                            GalleryMotionView(id: id).id(GalleryMotionRequest.shared.token).frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
             }

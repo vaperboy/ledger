@@ -27,6 +27,9 @@ final class ScreenShotsTests: FeatureTourCase {
         case "J": return ["-showcase-empire"]
         case "K": return ["-showcase-gameover"]
         case "L": return ["-ui-open", "gallery"]
+        case "M": return ["-ui-open", "gallery:colour"]
+        case "N": return ["-ui-open", "gallery:type", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        case "O": return ["-ui-open", "gallery:surfaces", "-ui-flat-glass"]
         default: return []
         }
     }
