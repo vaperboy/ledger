@@ -712,7 +712,7 @@ Rules for every package:
   6. `companySold` (note "Sold X for P to B."): moment `.sale`, seal "Sold", painting `moment.sold`; crests: the sold company's crest (look it up by name among `state.companies` with status `.sold`) and `rivalCrest(B)`; headline "Company sold"; figureLabel "Sale price"; figure P; wellLeft "Yours after debt and tax", wellRight P formatted (the note already carries the proceeds); copy = the note.
   7. `stakeBought`: moment `.contract`, seal "Acquired", painting `moment.acquire`; headline "Stake bought"; figure: the percentage as `.count(pct, unit: "%")` from regex `([0-9]+)%` (the note carries no money); rightName the target from the text.
   8. `startupFounded`: moment `.contract`, one crest (left nil → glyph), seal "Founded" (note ends " is founded as a company of yours.") or "Launched"; painting `moment.launch`; headline "Startup founded" / "Startup launched"; figure `.count(1, unit: "")` is not shown: use layout `.rank` with `centerText` = the first letter of the name; copy = the note.
-  9. Factories for stages 6 and 8: `static func founded(companyID: Int, firstCompany: Bool, startupCost: Double, ctx:) -> MBEvent` (rows `.firstCompanyFounded` / `.laterCompanyFounded`: layout `.contract`, one crest, seal "Founded", figureLabel "Start-up cost", figure `.money(startupCost, code)`, painting `moment.founding` only when `firstCompany`, feel `.holdLand`, landFeel `.sealThud`, sound `.signature`, landSounds `[.stamp]`); `static func loanApproved(amount: Double, bankName: String, termMonths: Int, ctx:) -> MBEvent` (layout `.contract`, seal "Approved", left crest nil (glyph `.bank` in the well), right crest nil, figureLabel "Loan", painting `moment.loan`, term `Term(done: 0, total: min(12, termMonths))`).
+  9. Factories for stages 6 and 8: `static func founded(companyID: Int, firstCompany: Bool, startupCost: Double, ctx:) -> MBEvent` (rows `.firstCompanyFounded` / `.laterCompanyFounded`: layout `.contract`, one crest, seal "Founded", figureLabel "Start-up cost", figure `.money(startupCost, code)`, painting `moment.founding` only when `firstCompany`, feel `.holdLand`, landFeel `.sealThud`, sound `.signature`, landSounds `[.stamp]`); `static func loanApproved(amount: Double, bankName: String, termMonths: Int, ctx:) -> MBEvent` (layout `.contract`, seal "Approved", both crests nil (the wells show the family glyph), figureLabel "Loan", painting `moment.loan`, term `Term(done: 0, total: min(12, termMonths))`).
   10. `samples`: contractSigned (Hughes Ltd and Thomas Services, 48,000 a year, 12 months, Feb 2027 to Jan 2028: the mock-up), tenderWon, listed, companySold 2,400,000, stakeBought 40%, startupFounded, firstCompanyFounded, loanApproved 250,000, contractRenewed.
 - Beats: 5-E's `momentRise` table; the row's `landFeel` and `landSounds` at 1,100 ms (contract: `sealThud` with `signature` then `stamp` 120 ms later; listing: `bell` with `closingBell`). Renewed card: 5-D's table with `stamp` / `stamp` at 0 and the seal at 350 ms.
 - Reduce Motion: 5-E's.
@@ -745,3 +745,242 @@ Rules for every package:
 - Bugs to fix in passing: `Events/CompanySale.swift:98, 231`, `Events/GroupDeals.swift:66-67`, `Businesses/ProjectTenders.swift:237` were report lines only.
 - Proof: `S5-deal-lost` screenshot (`ev.contractLost` on Home).
 - Size: S
+
+---
+
+### 5-7. Something breaks
+
+- Goal: a breakdown shows the broken thing itself; a fire, ransomware or a data leak stops the game as an alarm with its own glyph and painting.
+- Files:
+  - Create: `Design/Events/Families/MBBreakEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `breakdown`, `premisesDamage`, `stockLoss`, `ransomware`, `fire`, `dataLeak`.
+  1. `breakdown`, `premisesDamage`: questions; `build` returns component `.decisionCard` with `lead = .picture(art)` where `art` is the equipment picture for a breakdown (`MBArtKey.file` of `ArtAsset` for the message's machine name when `ArtAsset` resolves it, `Design/ItemArt.swift`; else nil) and `MBEventKit.picture(ctx, companyID:)` (the premises) for premises damage; feel `.crack`, sound `.crack`. 5-15 draws the lead and adds, for a breakdown, an `MBRingGauge(size: 28)` at the picture's corner set to the machine's wear when the engine names it (else omitted).
+  2. `stockLoss`: card; title = message title; text = body; amount negative from body; `lead = .glyph(.flame)` for a fire, `.storm` for water, `.lockedScreen` is not used here: `.magnifier` for theft; painting `moment.fire` as band; `withSize` not applied (cue `crack`/`crack` from the catalog).
+  3. Alarms, each with `choices = MBEventKit.choices(of: message, ctx)` when the message is an open question, else one "Understood" plus "Open the company" (`.open(.company(id, nil))`):
+     - `ransomware`: title = message title; `alarm.glyph = .lockedScreen`; cost = the ransom: the amount in the body; paragraph = body; painting `moment.cyber`.
+     - `fire`: title = message title ("A fire at Albion Ltd" after token resolution); `alarm.glyph = .flame`; `alarm.picture = MBEventKit.picture(ctx, companyID:)`; cost = the largest option `loss` in `m.options[i]["fx"]["loss"]` (already resolved to money by `EventPack`), else nil; painting `moment.fire`.
+     - `dataLeak`: title = message title; glyph `.lockedScreen`; one button "Understood" (`.primary`, `.dismiss`) and "Open the company" (`.secondary`) even when the message has options? No: when it has options, the options are the choices (the decision must be answerable); when it has none (the "hid a data leak" news), the two buttons; cost = amount in body; painting `moment.cyber`.
+  4. `samples`: breakdown ("A delivery van at Albion Ltd breaks down"), premisesDamage, stockLoss (fire in the stock room, −8,400), ransomware (ransom 25,000, two options), fire, dataLeak (no options).
+- Beats: card and D-card arrive with `crack` / `crack` at 0 (a sharp snap then a fading rattle); the picture lead shakes once (`shake`, 0.3 s) at 100 ms. Alarms: 5-F's table.
+- Reduce Motion: no shake (`shake` RM is an opacity blink 1, 0.5, 1); alarms per 5-F.
+- Do not: show a manager-handled fire as an alarm (5-A2 rule 0 makes it `managerHandled`); invent a ransom when the body has none (cost nil hides the cost row).
+- Bugs to fix in passing: map D.17: ransomware, fire and health scare, the most severe pack events, were shown in the same amber decision card as "Regulars ask for a loyalty card"; `Businesses/Cyber.swift:269` a hidden data leak was a News mail only.
+- Proof: `S5-alarm-fire` (`ev.fire`, premises band and flame glyph); `S5-breakdown` (`ev.breakdown` D-card with the van picture).
+- Size: M
+
+---
+
+### 5-8. Law and authorities
+
+- Goal: the law knocks twice: fines and audits land as cards with a gavel, rulings against you and investigations stop the game as alarms.
+- Files:
+  - Create: `Design/Events/Families/MBLawEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `taxAudit`, `inspectionFine`, `lawsuit`, `courtWon`, `courtLost`, `suedByParty`, `investigation`, `scandal`, `rulesFavour`, `competitionAuthority`, `antitrust`, `licenceReview`, `dirtyTrick`, `tradeAssociation`.
+  1. Cards (`taxAudit`, `inspectionFine`, `tradeAssociation`, `courtWon`, `rulesFavour`): title = message title; text = body; amount from body (negative for fines; `taxAudit` with "No issues." has no amount, `tone = .good`, feel `.outcomeGood`, sound `.outcomeGood`, no band); `lead = .glyph(.gavel)`; `taxAudit` and `inspectionFine` with a penalty get painting `moment.levy` as band; `courtWon` and `rulesFavour` have `tone = .good`, feel and sound `outcomeGood`; `link = .company(companyID, nil)`.
+  2. `lawsuit`: question; `build` returns `.decisionCard` with `lead = .glyph(.gavel)`, feel `.gavel`, sound `.gavel`.
+  3. Alarms: title = message title; paragraph = body; painting `moment.law`; glyph: `courtLost` `.gavel` with cost = the claim (amount in body) and one "Understood"; `suedByParty` `.gavel` with the message's options as choices and cost = 3 × the claim parameter shown in the body ("They claim about X"); `investigation` `.magnifier`; `scandal` `.newspaper`, cost = the penalty in the body, one "Understood"; `competitionAuthority` `.scales`, cost from body; `antitrust` `.scales` with options; `licenceReview` `.licence` with options; `dirtyTrick` `.magnifier`, cost = the fine in the body. Alarms without options get "Understood" plus "Open the company" when `companyID != 0`.
+  4. `samples`: one per row (`courtLost` "You lost against a former supplier", claim 42,000; `scandal` penalty 60,000).
+- Beats: cards: `gavel` / `gavel` at 0 (two knocks 180 ms apart); the glyph well dips 2 pt on each knock (offset y keyframes 0, 2, 0 at 0 and 180 ms). Alarms: 5-F.
+- Reduce Motion: no dip.
+- Do not: route a lost case through a card (decision 5.5 makes it an alarm); reuse the amber triangle look.
+- Bugs to fix in passing: map D.11 and D.12: a lost court case was a mail from "District court" (not an alert sender, `Notices.swift:44-45`), a political scandal a mail from "News"; `Core/GameStore+Popups.swift:72` the investigation alert's amber/red triangle card.
+- Proof: `S5-alarm-court` (`ev.courtLost`); `S5-law-card` (`ev.inspectionFine` with the levy band).
+- Size: M
+
+---
+
+### 5-9. A rival moves
+
+- Goal: a rival's mark appears beside yours: a rival opening next door, cutting prices or going bust shows both crests on one card.
+- Files:
+  - Create: `Design/Events/Families/MBRivalEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `rivalOpens`, `rivalPriceCut`, `rivalBust`, `rivalGroupMove`, `marketEvent`.
+  1. `rivalOpens` ("<Rival> opens next to <Company>"): card; title = message title; text = body; `lead = .crestPair(rivalCrest(<Rival>), companyCrest(companyID))`; painting `moment.rival` as band; `companyID` = the company named after " opens next to " (find by name in `state.companies`; the report line has no company id); `link = .company(companyID, .customers)`. "A cheap rival enters your market": same with the rival crest nil.
+  2. `rivalPriceCut` ("<Rival> cut prices N%"): card; `lead = .crest(rivalCrest(<Rival>), greyed: false)`; `pill = MBEventPill(text: "−N%", up: false)`; a question form (`A rival is cutting its prices`, the price-war pack events) returns `.decisionCard` with the same lead.
+  3. `rivalBust`: card; `lead = .crest(rivalCrest(<Rival>), greyed: true)`; `tone = .good` (a rival's fall helps you), no amount.
+  4. `rivalGroupMove`: a bid or offer with options returns `.decisionCard` with `lead = .crest(rivalCrest(<group>), greyed: false)` where `<group>` is the text after ", " in the sender; information returns a card with the same lead.
+  5. `marketEvent`: toast, tone info; title ""; text = message title; when the player is inside the Market app (`store.path(for: store.tab).last == .app(.market)`, read through `ctx`'s phase `.action` only) the router does not post it (the ticker band shows it, stage 8).
+  6. `samples`: one per row.
+- Beats: card `cardLand` / `toast` at 0; for `rivalOpens` the rival crest slides in from the right (offset x 24 to 0, `enter`) at 150 ms and stops overlapping yours by 12 pt.
+- Reduce Motion: both crests in place from the first frame.
+- Do not: use the alarm for an ordinary rival move (only `outvotedSold`, owned by 5-12, is an alarm).
+- Bugs to fix in passing: `Notices.swift:53` sender "Market" is a report sender, so "Rival opens next to your company" was a weekly report line and a Market list row only (map D.18).
+- Proof: `S5-rival-opens` (`ev.rivalOpens`): two crests and the rival band.
+- Size: S
+
+---
+
+### 5-10. Weather
+
+- Goal: weather comes as weather: a storm warning asks you to prepare, and a storm that hits stops the game with the storm painting.
+- Files:
+  - Create: `Design/Events/Families/MBWeatherEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `stormComing`, `stormDamage`, `weatherForecast`, `bigWeatherWarning`.
+  1. `stormComing`: question; `.decisionCard` with `lead = .glyph(.storm)`, painting `moment.storm` as band, feel `.rumble`, sound `.thunder`.
+  2. `stormDamage` (note "<Storm> damaged <Company>: about <amount>..."): alarm; title = the note up to the colon; glyph `.storm`; cost = amount in the note; paragraph = the note; painting `moment.storm`; one "Understood" plus "Open the company"; `companyID` from the note's entry; `persists = true`.
+  3. `weatherForecast`: toast, tone info; text = message title.
+  4. `bigWeatherWarning` (source `.weather(w)`, posted by 5-W when a warning is new): card; title `w.title`; text "Can hit: " + the names of `w.companyIDs` joined by ", "; `lead = .glyph(.storm)`; painting `moment.storm` as band; feel `.rumble`, sound `.thunder`; `link = .app(.news)`.
+  5. `samples`: one per row.
+- Beats: weather cards and the D-card arrive with `rumble` (a 0.5 s swell) / `thunder`; the band picture brightens from 0.8 to 1.0 over 0.5 s at 0 (a flash of lightning, `easeOut`). Storm alarm: 5-F.
+- Reduce Motion: no brightening.
+- Do not: post `bigWeatherWarning` again for the same `countryCode`, `week` and `kind`.
+- Bugs to fix in passing: `Businesses/WeatherEvents.swift:90` storm damage was a report line only (map D.10); `Core/PhoneAlerts.swift:17-35` built a weather phone alert that nothing showed (5-W deletes it; this card replaces it).
+- Proof: `S5-alarm-storm` (`ev.stormDamage`).
+- Size: S
+
+---
+
+### 5-11. Economy
+
+- Goal: the world economy moves the ground under every company: a crash warning or a recession is an alarm, inflation and country news are quiet.
+- Files:
+  - Create: `Design/Events/Families/MBEconomyEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `countryEvent`, `inflation`, `macroShock`, `marketCrashWarning`, `healthScare`.
+  1. `countryEvent`: card (question form → `.decisionCard` with `lead = .glyph(.globe)`); title = message title; text = body; feel `.rumble`, sound `.thunder`.
+  2. `inflation`: toast, tone info; text = message title.
+  3. `macroShock`: alarm; title = message title; glyph `.chartDown`; choices = the message's options when it is a question, else "Understood"; cost = the largest `loss` among the options' `fx` when present; painting `moment.economy`.
+  4. `marketCrashWarning`: alarm; title = message title; glyph `.chartDown`; choices "Open the Market" (`.primary`, `.open(.app(.market))`) and "Hold" (`.secondary`, `.dismiss`); painting `moment.economy`.
+  5. `healthScare`: alarm; title = message title; glyph `.cross`; cost = the lost sales: the largest option `loss`; choices = options; painting `moment.economy`.
+  6. `samples`: one per row.
+- Beats: country card `rumble` / `thunder` at 0; alarms per 5-F.
+- Reduce Motion: per 5-D and 5-F.
+- Do not: show a tone-good macro event (boom, cheap credit) as an alarm: only the five ids of 5-A2 rule 37 are alarms; the other `m_*` events are country events.
+- Bugs to fix in passing: `Core/GameStore+Popups.swift:72` "Your broker" warnings arrived as an amber warning card.
+- Proof: `S5-alarm-crash` (`ev.marketCrashWarning` with its two buttons).
+- Size: S
+
+---
+
+### 5-12. Board and vote
+
+- Goal: board business reads as a ballot: items and results are quiet, a dividend vote is a question, an emergency meeting or being outvoted is an alarm with the tally.
+- Files:
+  - Create: `Design/Events/Families/MBBoardEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `emergencyBoard`, `meetingItem`, `meetingResult`, `shareholderQuestion`, `outvotedSold`.
+  1. `emergencyBoard`: alarm; title = message title; glyph `.boardTable`; `ring = Ring(fraction: 1.0, label: "24 hours to vote")` (the meeting gives 24 hours, `Events/JointVenture.swift:389-395`); choices "Vote now" (`.primary`, `.open(.groupEntity(companyID: id, section: "boardroom"))`) and "Later" (`.secondary`, `.dismiss`), or the message's options when it is a question (`Businesses/ManagerMeetings.swift:147`); painting `moment.board`.
+  2. `meetingItem`, `meetingResult`: toast, tone info (result: tone from the message); text = message title; `link = .groupEntity(companyID:, section: "boardroom")`. When the Boardroom is open (`store.path(for: store.tab).last` is an `.entity` route with section boardroom) the router does not post a `meetingResult` (the vote plays on `MBBoardTable`, stage 7).
+  3. `shareholderQuestion`: question → `.decisionCard` with `lead = .glyph(.boardTable)`; information or note → card with the same lead.
+  4. `outvotedSold`: alarm; title = message title; glyph `.boardTable`; `tally = Tally(yes: <your share>, no: 100 - <your share>)` with your share = `company.ownership` of the sold company (look it up by id; when missing use 49); `seal = "Sold"`; cost nil; one "Understood"; painting `moment.board`.
+  5. `samples`: one per row.
+- Beats: alarms per 5-F; the tally sweeps from 0 to its widths on `MBMotion.gauge` at 1,100 ms and the "Sold" seal lands at 1,800 ms.
+- Reduce Motion: the tally shows its final widths.
+- Do not: draw seats or portraits here (`MBBoardTable` is stage 7).
+- Bugs to fix in passing: `Events/RivalBids.swift:30` being outvoted into a sale was a mail (map D.15); `Events/JointVenture.swift:394` the emergency meeting used the generic alert card.
+- Proof: `S5-alarm-outvoted` (`ev.outvotedSold`: tally bar and red "Sold" seal).
+- Size: S
+
+---
+
+### 5-13. Rank and reward
+
+- Goal: every milestone joins one ladder of intensity: goals stamp quietly, unlocks are cards, trophies, thresholds, the rich list, the awards and a company's first year rise as moments with their paintings.
+- Files:
+  - Create: `Design/Events/Families/MBRewardEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `trophy`, `netWorthThreshold`, `profitStreak`, `levelUp`, `featureUnlocked`, `companyFeatureUnlocked`, `newRank`, `careerGoal`, `ladderGoal`, `ambition`, `richList`, `richListTopTen`, `businessAwards`, `top50`, `firstYear`, `weeklyRecord`, `annualReport`, `prizeClaimed`, `luxuryAcquired`, `seasonClaimed`, `boxOpened`.
+  1. `trophy` (celebration): moment `.trophy`, seal "Won", painting `moment.trophy`; `centerArt = .cell(sheet: "trophies", cell: ArtLibrary.trophyKey(id: entry.id, group: entry.group))` where `entry = Trophies.entries(ctx.engine.state).first { $0.name == c.title }` (as `ReportPrompt.swift:182-185` finds it today); headline "Trophy earned"; figureLabel "Reward"; figure: `FullScreenCelebration.rollParts(c.reward)` logic moved here as `static func rollParts(_:)` (copy the function from `Design/Celebration.swift`, it is deleted with that file) giving `.count(value, unit: prefix/suffix)` or, when the reward is empty, `.count(reached, unit: "of \(total) trophies")`; copy `c.detail`; landFeel `.rewardRise`, landSounds `[.reward]`.
+  2. `netWorthThreshold`: moment `.threshold`, painting `moment.million`; `centerArt = .avatarHead(lookHash:)` of the player when stage 3's `AvatarFlat` gives a hash (else nil: the well shows the glyph); headline `c.title` ("Net worth passed £1m"); figureLabel "Net worth"; figure `.money(ctx.engine.netWorth.total, home code)`; wellLeft "Next", wellRight the next threshold (`Milestones` thresholds: the engine's `threshold` steps; when not public, wellRight "Keep going"); landFeel `.figureLand`, landSounds `[.figureLand]`.
+  3. `profitStreak`: card with `edge = .gold`, painting `moment.record` as band; title `c.title`; text `c.detail`; `pill = MBEventPill(text: "\(n) weeks", up: true)`.
+  4. `levelUp`: moment `.rank`; `centerText` = the level number; headline `c.title`; figureLabel "Reward"; figure: the level reward card name from `CardCatalog.levelRewards` for that level shown as `perLine`, figure `.level(n)`; wellLeft "Unlocks", wellRight the titles of `LevelGates.unlocks(atLevel: n)` joined by ", " (at most 2 lines); no painting; landFeel `.rewardRise`, landSounds `[.reward]`.
+  5. `newRank`: moment `.rank`; `centerText` nil, `centerArt` nil (the well shows `.trophy`); headline `c.title`; figure `.level(level)` is not used: figure `.count(0, unit: "")` hidden, `perLine = c.reward`; painting `moment.rank`.
+  6. `featureUnlocked`, `companyFeatureUnlocked` (source `.unlock(p)`): card "\(p.title) unlocked", text `p.line` plus `GatePurposes.purpose(p.featureID)` when present, `lead = .glyph(.unlock)` (or the company crest for a company feature), choices one `MBChip` "Take me there" (`.open(.unlock(p))`) when `p.target` is not empty; feel `.rewardRise`, sound `.reward`. On first open of the target, the tab or app icon's `MB.brassHi` rim (stage 8, 6.13) clears; this package only sets `UserDefaults` key `"ledger.unlockRim." + p.featureID` to true when posting.
+  7. `careerGoal`, `ladderGoal`: toast, tone good; text `c.title + " · " + c.detail`; feel `.stamp`, sound `.outcomeGood`; the goal card is stamped in place where shown (stage 9).
+  8. `ambition`: card `edge = .gold`; title `c.title`; text `c.detail + (c.reward.isEmpty ? "" : " · " + c.reward)`.
+  9. `richList`: moment `.threshold`, tag "Rich list", painting `moment.richlist`; figure `.rank(r)` with `r = ctx.engine.state.rest["rich57"]?["r"].int` (the rank the engine stored, `Events/RichList.swift:81`); headline "On the rich list"; copy = body.
+  10. `richListTopTen`: same with seal "Top ten", landFeel `.sealThud`, landSounds `[.stamp]`, headline "Top ten".
+  11. `businessAwards`: moment `.trophy`, painting `moment.awards`; `let won = RichList.years(ctx.engine.state).last?.results.filter { $0.won } ?? []`; page 1 from `won[0]`, `pages` from `won[1...2]`, `closingList` the names of `won[3...]` (`RichList.name($0.kind) + " · " + $0.company`); each page: headline `RichList.name(kind)`, centerArt nil, figureLabel "Award", figure `.count(index + 1, unit: "of \(won.count)")`, copy `result.why`.
+  12. `top50`: card, `lead = .glyph(.trophy)`; title = message title.
+  13. `firstYear`: moment `.threshold`, painting `moment.firstyear`; crest the company's; headline "First year"; figureLabel "First-year profit"; figure `.money(profit, code)` with `profit` = the company's total profit over its first 52 weeks when the engine exposes it (`grep -rn "func profitSince\|firstYearProfit" native/Engine/Sources`; when nothing exists use `co.lastWeekRevenue * 52` labelled "Revenue this year" instead); copy = the message title.
+  14. `annualReport`: card; title = message title; `lead = .glyph(.trophy)`; painting `moment.yearend` as band; `link = .inboxMessage(id)` (stage 4's year recap replaces the link when it exists).
+  15. `prizeClaimed` (source `.notice` with the claimed cash): toast; amount; feel `.rewardRise`, sound `.reward`; the gold or cash pill rolls (stage 9).
+  16. `luxuryAcquired` (source `.luxury(name, price)`): moment `.trophy`, seal "Acquired"; `centerArt` = the item's picture (`.file("luxury." + id)` when the store passes the id; the source carries `name` only today, so `centerArt` nil and 5-W passes the id where `tellLuxury` is called); headline `name`; figureLabel "Price"; figure from `price` via `MBEventKit.amount`; no painting.
+  17. `weeklyRecord`, `seasonClaimed`, `boxOpened`: `build` returns nil (stage 4's recap, stage 9's track and box stage draw them); samples only.
+  18. `samples`: one per row; `businessAwards` with 4 wins so pages and list show.
+- Beats: moments per 5-E with the row's land cue at 1,100 ms; for `.threshold` and `.rank` (no seal) the land cue plays at 1,100 ms with the centred well's `crestPop` ring; cards per 5-D with `rewardRise` / `reward`; goal toasts per 5-C with `stamp` / `outcomeGood`.
+- Reduce Motion: per 5-C, 5-D, 5-E.
+- Do not: keep the 46-piece confetti or the 110-piece full-screen confetti (decision 5.4: gold dust and rays only); show more than 3 award pages; give a level a painting (DESIGN.md 10.4).
+- Bugs to fix in passing: `Simulation/PlayerLevel.swift:56` a level has no reward line (now the level reward card name and the unlocks); map D.1 to D.3, D.7, D.9: rich list, top ten, business awards, first year and new rank had no moment; `Features/Reports/ReportPrompt.swift:118` only trophies and the net-worth milestone went full screen.
+- Proof: `S5-moment-richlist` (`ev.richList`, "No. 87"); strip `testF63_LevelUp` (`ev.levelUp`, `-ui-slow 4`): the level number counts up in the centred well and the unlocks line shows.
+- Size: L
+
+---
+
+### 5-14. Debt and the end
+
+- Goal: debt trouble escalates in one red-and-gold language, each step with its own title, glyph and cost, and relief comes back as a quiet good toast.
+- Files:
+  - Create: `Design/Events/Families/MBDebtEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `loanTrouble`, `loanOnTrack`, `lendersWantCash`, `overdraftExceeded`, `aboutToBeSold`, `companyBankrupt`, `creditRatingCut`, `yearEndTax`, `accountFrozen`, `payrollShort`.
+  1. Every alarm here: title = the message's own title (through `displayText`); paragraph = body; painting `moment.debt` (bankrupt: `moment.bankrupt`; year-end tax: `moment.levy`); cost = the amount in the body when present; `companyID` and `crest = companyCrest(...)`.
+  2. Glyphs and choices:
+     - `loanTrouble`, `lendersWantCash`: `.bank`; choices "Open the bank" (`.primary`, `.open(.bank(.personal, .loans))`), "Open the company" (`.secondary`) when `companyID != 0`.
+     - `overdraftExceeded`: `.hourglass`; `ring = Ring(fraction: weeksLeft / 3, label: "\(weeksLeft) weeks left")` with `weeksLeft = 3` for "Final warning: forced sale in 3 weeks" and 3 for the first warning; choices "Open the bank".
+     - `aboutToBeSold`: `.forSale`; `picture = MBEventKit.picture(ctx, companyID:)`; choices "Open the company" (`.primary`), "Understood" (`.secondary`).
+     - `companyBankrupt`: `.forSale`; `seal = "Bankrupt"` (titles ending " has gone bankrupt") or "Seized" (" was sold by creditors"); one "Understood".
+     - `yearEndTax`: `.gavel`; choices "Open the bank" (`.primary`, `.open(.bank(.personal, .loans))`) and "Set money aside" (`.secondary`, `.open(.bank(.personal, .statements))`); the "Tax bill of ..." question keeps its options as choices instead.
+     - `accountFrozen`: `.bank`; choices = the message's options (it is a question from Your bank).
+     - `payrollShort`: `.coinOut`; choices "Open the bank" (`.primary`), "Open the company" (`.secondary`, `.open(.company(id, .finances))`); when the message is a question (`kind == "ask"`, `Simulation/Payday.swift:141`), its options instead.
+  3. `loanOnTrack`: toast, tone good; text = message title; feel `.outcomeGood`, sound `.outcomeGood`.
+  4. `creditRatingCut`: card, tone bad; title = message title; text = body; `lead = .glyph(.bank)`; `pill = MBEventPill(text: "Rating \(Int(ctx.engine.state.credit))", up: false)` (`state.credit` is the rating the event lowers, `Events/StrategicDecisions.swift:380`); feel `.outcomeBad`, sound `.outcomeBad`.
+  5. `samples`: one per row; `aboutToBeSold` titled "Albion Ltd is about to be sold".
+- Beats: alarms per 5-F (the thinning ring settles from full to its fraction on `MBMotion.gauge` at 1,100 ms; the Bankrupt seal lands at 1,800 ms); `loanOnTrack` toast per 5-C; rating card per 5-D with `outcomeBad`.
+- Reduce Motion: per 5-C, 5-D, 5-F.
+- Do not: use one title for two alarms; let a bankruptcy look like a missed payment (it has its own seal and painting).
+- Bugs to fix in passing: `Features/Root/GamePopups.swift:257` hard-coded "About to be sold"; map D.21 a bankruptcy shown in the same compact red card as a missed payment; map D.16 credit rating cut sent from "News" with no popup; map D.19 payroll short was a mail and an Inbox strip; `Businesses/FirstYear.swift:74` an account freeze was a plain decision popup.
+- Proof: `S5-alarm-bankrupt` (`ev.companyBankrupt` with the red "Bankrupt" seal and the bankrupt painting or the plain stage); `S5-alarm-overdraft` (ring "3 weeks left").
+- Size: M
+
+---
+
+### 5-15. Decisions, outcomes and plain notices
+
+- Goal: every question carries its sender's face or its object, every answer folds into its real result, good or bad, and every plain result line becomes a toast instead of a blocking "Done" card.
+- Files:
+  - Create: `Design/Events/Families/MBDecisionEvents.swift`
+  - Change: `Features/Root/DecisionAnswerKit.swift`, `Design/Components/MBDecisionCard.swift`, and the file that builds stage 4's `HomeSummary.decisions` (`grep -rln "struct HomeSummary" native/App/Ledger`)
+  - Delete: none
+- Build: rows owned: `decisionCompany`, `decisionPack`, `decisionFiller`, `decisionStrategic`, `decisionMisconduct`, `decisionFollowUp`, `decisionAnswered`, `decisionExpired`, `managerHandled`, `actionRefused`, `saveError`, `playerNotice`, `returnRecap`, `otherNews`, `moreUpdates`, `alsoToday`.
+  1. `struct MBDecisionLook: Equatable` (NEW, in this file): `lead: MBEventLead`, `edge: MBEventEdge`, `caption: String?`, `quiet: Bool`, `choices: [MBEventChoice]`, `intro: String`, `feel: MBFeel?`, `sound: MBSoundCue?`. `static func decisionLook(_ m: Message, _ ctx: MBEventContext) -> MBDecisionLook?` returns nil when the message's row (`EventRows.row(EventFacts(message: m), state:)`) is drawn as an alarm (`MBEventCatalog.spec(row).level == .alarm`); else:
+     - lead: from the row's own family builder when it set one (5-4 poach, 5-7 breakdown and premises, 5-8 lawsuit, 5-9 rival rows, 5-10 storm, 5-11 country, 5-12 shareholders, 5-5 offers: call `MBEventRouter.event(for: .message(m), ctx)` and take its `lead`); otherwise `.portrait(MBEventKit.face(of: m, ctx), size: .m, leaving: false)` when a face is found, else `.glyph(.question)`.
+     - `edge = .gold` for `decisionStrategic` and `bigMeetingOffer`; else `.plain`.
+     - `caption = "Follow-up"` for `decisionFollowUp`; nil else.
+     - `quiet = true` for `decisionFiller` (no expiry ring; never above a company card with attention score 30 or more: stage 4's ordering reads `quiet`).
+     - `intro` and `choices`: for `decisionMisconduct`, split the body: the text before the first `"1) "` is the intro; each `"<n>) ...` part up to the next `"<n+1>) "` is that option's line, shown under its chip (`Events/Misconduct.swift:257-262` writes them in one paragraph); else `intro` = the body and each choice from `MBEventKit.choices(of:ctx)`.
+     - feel and sound: `cardLand` / `toast` except the rows whose family builder set others (`crack`, `gavel`, `rumble`); `decisionFiller` none.
+  2. `MBDecisionCard.swift` (stage 4's file): `DecisionCardSummary` gains `look: MBDecisionLook`, filled in its `make` by `MBDecisionEvents.decisionLook(message, ctx)`; the card draws `look.lead` in row 1 in place of the plain sender portrait when the lead is not `.portrait` (`.picture` 56 pt with the wear ring, `.glyph` in a 56 pt well, `.crest` 56 pt well, `.portraitWithCrest` as 5-D step 2 at `.m` size with the 5-4 pull), `look.caption` above the question, `look.edge`, each chip's split line in `caption` under it, and no expiry ring when `look.quiet`. It reads `center.outcome(for: messageID)`: when present the card runs its `fold` (stage 4's) with that event's tone (`.good` → `MB.gain` dot and `outcomeGood`; `.bad` → `MB.loss` dot and `outcomeBad`; `.info` → `MB.brassHi` dot and `outcomeGood`) and the event's `text` as the outcome line.
+  3. `HomeSummary` (stage 4): its list of decisions excludes every message for which `decisionLook` returns nil (those are alarms, asked by 5-F).
+  4. `DecisionAnswerKit.swift`: `announceDecision(label:answer:)` becomes `announceDecision(label: String, answer: DecisionAnswer?, message: Message, place: MBAnswerPlace = .elsewhere, contractsBefore: Set<Int> = [])`:
+     - not applied: post an `.actionRefused` toast "That answer could not be applied: the message is no longer open." (tone warn); return.
+     - build `e = MBDecisionEvents.build(.decisionAnswered, .answer(message, label: label, answer: a, place: place, newContractIDs: ...), ctx)`: title `label`, text `a.lines.joined(separator: " ")`, `tone = MBEventTone(engineTone: a.tone)` with "n" mapped to `.info`, `link = a.link.map { .decision($0) }`, `messageID = message.id`, feel `.outcomeGood` for good and info, `.outcomeBad` for bad (same for sound).
+     - `place == .home`: `MBEventCenter.shared.setOutcome(e, messageID: message.id)` (the D-card folds; its fold plays the cue).
+     - `place == .elsewhere` (Inbox, Desk, a link): post `e` as a toast (level `.toast`, the outcome cue).
+     - When the answer created contracts (`newContractIDs` = the company's `volumeContracts(companyID:)` ids after, minus `contractsBefore`): also post `MBDealSignedEvents.build(.contractSigned, ...)` for each.
+     - Delete `Haptics.success()` (line 82, 30 Nov; or its stage 2 replacement): the cue comes from the event. `DecisionAnswering.send` (in `Features/Root/GamePopups.swift:245-249` on 30 Nov; `grep -rn "enum DecisionAnswering"` for its current home) captures `contractsBefore` from `e.volumeContracts(companyID: m.companyID).map(\.id)` before `act`, and passes `message: m`. `MBDecisionCard` passes `place: .home`.
+  5. `decisionExpired` (note): when `EventRows.expiredTitle(note)` names a message still in `state.inbox` with that title and the note's company id, `setOutcome` for that message with tone bad and text "No answer in time. " + the rest of the note after the closing quote; else a card with tone bad, `lead = .glyph(.question)`, title "No answer in time", text = the note.
+  6. `managerHandled`: toast tone info, text = the message body ("<manager> chose: <answer>."), `face` = the manager's face; in the day it becomes a morning line.
+  7. `actionRefused`, `playerNotice`, `otherNews` (source `.notice` or a message): toast; title and text as given; tone from the source; `link` from the source.
+  8. `saveError` (source `.error(title, text)`): level toast, component `.sheet`; the center puts it in `errorSheet`; 5-W draws an `.fit` `mbSheet` titled `title` ("Not saved" or "Could not open") with `text`, a primary "Try again" (`store.saveNow()` for "Not saved"; dismiss for the other) and quiet "Close"; cue `refuse` / `refuse` on appear.
+  9. `returnRecap` (source `.recap(title, lines)`): card; title `title`; text the lines joined by " · "; `lead = .glyph(.calendar)`.
+  10. `moreUpdates`, `alsoToday`: built by the center (5-B); `build` returns nil for them.
+  11. `samples`: one per owned row, plus `decisionAnswered` good and bad.
+- Beats: the D-card fold is stage 4's `fold` (height to 56 on `enter`, question out 0.15 s, line in 0.15 s after 0.12 s), with `outcomeGood` (two rising ticks) or `outcomeBad` (two falling) at the fold's start; toasts per 5-C; the error sheet per `sheetIn`.
+- Reduce Motion: fold is a cross-fade (stage 4); toasts fade.
+- Do not: show "Done" or a green check for a bad result; play `success` for every answer; show a question as a toast or an E-card; open a sheet to report a result (only the error sheet is a sheet).
+- Bugs to fix in passing: `Features/Root/GamePopups.swift:161` "Done" green check for every result; `Features/Root/DecisionAnswerKit.swift:82` and `Core/GameStore.swift:644, 719, 727` (30 Nov) `Haptics.success()` whatever happened; `Features/Home/HomeDecisionButtons.swift:16` and `Features/Root/GamePopups.swift:196` picked different tones for one message; `Events/DailyBeat.swift:73` filler indistinguishable from a real question; `Events/Misconduct.swift:257-262` numbered options in one paragraph; `Events/EventEngine.swift:290-321` expiry only a report line (map D.22).
+- Proof: strip `testF64_AnswerBad` (`-ui-event ev.decisionAnswered.bad` folds a sample D-card on Home): the fold ends with a red dot; screenshot `S5-misconduct` (`ev.decisionMisconduct`): three chips each with its own line.
+- Size: L
