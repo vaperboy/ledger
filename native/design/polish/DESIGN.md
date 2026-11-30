@@ -2030,6 +2030,17 @@ Also deleted outside `Design/` because this system replaces them: `Features/Phon
 
 ## 16. Resolutions: additions and corrections the stage specifications depend on
 
+### 16.0 Surface rule chosen by the owner: Liquid Glass principles (wins over every earlier sentence in this document)
+
+The owner picked the "Liquid" Home (`mockups/home-liquid.html`, screenshot `mockups/home-liquid.png`) over the glass-cards and native-HIG versions. It replaces the card treatment described in 1.3, 5 and 6 wherever they say a card is glass:
+
+1. **Glass is only the floating layer above content:** the tab bar (a floating capsule with a glass selected pill), the Next day control (the one gold-tinted primary), the top-bar buttons, the gold balance chip, small status chips (Tight, Healthy, rarity) and sheets, toasts, the morning card and the moment and alarm stages' control bar. It is drawn through `mbGlass` only, and real glass (iOS 26 `glassEffect`, grouped in one `GlassEffectContainer`) is used where available, with the flat translucent fill below iOS 26.
+2. **Content is not glass:** net worth, the chart, rows, company cards, decision cards, reward cards, tiles and every list sit directly on the ground as plain type or as flat dark surfaces (white at 6 to 9 percent, no blur, no edge highlight). `mbCard`, `mbWell` and the card grid use the flat surface, never `mbGlass`.
+3. **Glass needs something behind it:** every screen's ground carries a darkened image or colour field (a trade, premises or city picture, heavily darkened, or the day-phase field) so the floating layer has something to bend. Content fades out under the floating bars (scroll edge fade) instead of a hard divider.
+4. **Concentric shapes:** an inner radius is its outer radius minus the padding between them. Capsules for chips and bars; 24 to 28 pt outer card radius.
+5. **Tint is for the primary action only** (flat gold `MB.brass`). Gold stays a flat colour; glow stays on one thing per screen.
+Where a component recipe in section 5 or 6 draws a glass card, read it as a flat surface under this rule; where a stage spec says `mbGlass` on a card, use `mbCard` instead.
+
 This section is part of the system. Where it contradicts an earlier sentence of this file, this section wins. It is the answer to every request the stage specifications made of DESIGN.md. Rules for reading it:
 
 - The extension rule. A later stage may add a defaulted parameter, a case or a modifier to a component that an earlier stage created, but only in the package named here as the extension owner, and never by re-creating the file or changing an existing signature. A component is created by exactly one package (the register in 16.12).

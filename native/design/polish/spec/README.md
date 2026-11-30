@@ -21,7 +21,7 @@ This is the hand-over for the model that builds the polish. Read this file first
 5. Shared pieces are built once, by the stage that owns them: the toast and event center (4-C), the sheet and confirm (2-F), the moment card (5-E), the alarm (5-F), the image loader (3-E1, with `MBArt` from 1-E), the haptic and sound players (1-F, 1-G), the router (5-R), the order ticket (7c-K), the receipt (8b-A), the gold pill (9-A), the glass wrapper `mbGlass` (1-E). Every other package only uses them.
 6. Before every commit: `native/tools/parse-check.sh` (Swift 6.0.3 on Linux, syntax only). The compiler of record is the macOS CI job; engine tests run on Linux (`cd native/Engine && swift test --filter <Suite>`).
 7. Code comments say what and why in one or two lines and never name a stage, package, plan or decision. No request, brief or process word in code.
-8. The look is `DESIGN.md` 1.3: translucent glass through `mbGlass` only, gold is the flat colour `MB.brass`, glow on one thing per screen. Never write `glassEffect`, `Material`, a gold gradient, an inner glow or a bevel by hand; never a flying coin, receipt or ink; never a stock iOS control.
+8. The look is `DESIGN.md` 1.3 as corrected by 16.0 (Liquid: glass only on the floating layer, content flat; `mbGlass` never on a card): translucent glass through `mbGlass` only, gold is the flat colour `MB.brass`, glow on one thing per screen. Never write `glassEffect`, `Material`, a gold gradient, an inner glow or a bevel by hand; never a flying coin, receipt or ink; never a stock iOS control.
 
 ## 3. Order of stages and packages
 
