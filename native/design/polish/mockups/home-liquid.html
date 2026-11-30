@@ -1,0 +1,159 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ledger Home Liquid</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap">
+<style>:root{--ink:#F1EBDD;--soft:#A8A294;--gold:#D6B889;--gain:#7FC79B;--loss:#E58B78;--ground:#050506}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#08080a}
+body{margin:24px;display:flex;gap:24px;align-items:flex-start;font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+img{display:block}i,b,em{font-style:normal}b{font-weight:600}
+.phone{width:390px;height:844px;position:relative;overflow:hidden;border-radius:46px;flex:none;background:var(--ground);isolation:isolate}
+.bg{position:absolute;left:0;right:0;top:0;height:470px;background:url(assets/premises.jpg) center/cover;filter:brightness(.42) saturate(1.5) blur(2px);transform:scale(1.15);
+ -webkit-mask:linear-gradient(#000 25%,transparent);mask:linear-gradient(#000 25%,transparent)}
+.bg2{position:absolute;inset:0;background:radial-gradient(300px 260px at 8% 100%,rgba(214,184,137,.30),transparent 70%),radial-gradient(260px 240px at 100% 78%,rgba(150,108,52,.26),transparent 70%),radial-gradient(360px 220px at 90% 0,rgba(214,184,137,.16),transparent 70%)}
+.glass{position:absolute;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.06),0 10px 30px rgba(0,0,0,.42),0 2px 6px rgba(0,0,0,.3)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+ background:linear-gradient(150deg,rgba(255,255,255,.45),rgba(255,255,255,.06) 40%,rgba(255,255,255,.04) 65%,rgba(255,255,255,.22));
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* status */
+.sb{position:absolute;left:0;right:0;top:0;height:54px;z-index:60}
+.sb .t{position:absolute;left:38px;top:17px;font-size:16px;font-weight:600}
+.sb .isl{position:absolute;left:133px;top:11px;width:124px;height:36px;border-radius:20px;background:#000}
+.sb .r{position:absolute;right:28px;top:19px;display:flex;gap:6px;align-items:center}.sb svg{fill:var(--ink);display:block}
+.hi{position:absolute;left:128px;bottom:8px;width:134px;height:5px;border-radius:3px;background:rgba(241,235,221,.9);z-index:70}
+/* top bar */
+.top{position:absolute;left:16px;right:16px;top:58px;height:46px}
+.av{position:absolute;left:0;top:1px;width:44px;height:44px;border-radius:50%;object-fit:cover;background:#222}
+.who{position:absolute;left:54px;top:4px;display:flex;flex-direction:column;gap:1px}
+.who b{font-size:17px;line-height:22px}.who span{font-size:12.5px;color:var(--soft)}
+.chipbtn{right:108px;top:1px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.chipbtn svg{width:20px;height:20px}.chipbtn .dot{position:absolute;right:11px;top:10px;width:8px;height:8px;border-radius:50%;background:var(--loss);box-shadow:0 0 0 2px rgba(20,18,16,.8)}
+.coinchip{right:0;top:1px;height:44px;border-radius:22px;padding:0 16px 0 10px;display:flex;align-items:center;gap:8px;font-size:16px;
+ background:linear-gradient(180deg,rgba(214,184,137,.30),rgba(214,184,137,.14));box-shadow:inset 0 1px 0 rgba(255,236,200,.5),0 10px 30px rgba(0,0,0,.42),0 0 24px rgba(214,184,137,.12)}
+.coinchip img{width:24px;height:24px;object-fit:contain}
+/* net worth: type on the ground */
+.nw{position:absolute;left:20px;right:20px;top:122px}
+.lab{font-size:13px;font-weight:500;color:var(--soft)}
+.big{font-size:44px;font-weight:300;letter-spacing:-.035em;line-height:52px;margin-top:2px;text-shadow:0 2px 20px rgba(0,0,0,.5)}
+.big sup{font-size:24px;vertical-align:top;position:relative;top:6px;margin-right:3px;color:var(--soft);font-weight:400}
+.dl{font-size:13.5px;color:var(--soft);display:flex;gap:5px;margin-top:2px}.dl .sp{width:14px}
+.gain{color:var(--gain)}.loss{color:var(--loss)}.gold{color:var(--gold)}
+.chart{display:block;width:350px;height:60px;margin:8px -4px 0 -6px;overflow:visible}
+/* flat content surfaces */
+.flat{position:absolute;left:16px;right:16px;background:rgba(255,255,255,.055);border-radius:22px}
+.rew{top:294px;height:54px;padding:0 10px 0 18px;display:flex;align-items:center;justify-content:space-between}
+.rew div:first-child{display:flex;flex-direction:column}.rew b{font-size:15px}.rew span{font-size:12.5px;color:var(--soft)}
+.claim{height:34px;padding:0 16px;border-radius:17px;border:1px solid rgba(214,184,137,.55);color:var(--gold);font-size:14px;font-weight:600;display:flex;align-items:center}
+.dec{top:358px;height:122px;padding:14px 18px;border:1px solid rgba(214,184,137,.14)}
+.dh{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--soft)}.dh img{width:22px;height:22px;border-radius:50%;object-fit:cover}
+.dec p{font-size:16px;font-weight:500;line-height:21px;margin-top:6px;letter-spacing:-.01em}
+.acts{display:flex;gap:8px;margin-top:11px}.acts span{height:30px;padding:0 16px;border-radius:15px;font-size:13.5px;font-weight:600;display:flex;align-items:center}
+.a1{background:rgba(214,184,137,.16);color:var(--gold)}.a2{background:rgba(255,255,255,.08);color:var(--ink)}
+.sec{position:absolute;left:20px;top:494px;font-size:13px;font-weight:600;color:var(--soft);letter-spacing:.02em}
+.co{top:516px;height:60px;padding:9px 14px 9px 9px;display:flex;align-items:center;gap:12px}.c2{top:584px}
+.co>img{width:44px;height:44px;border-radius:14px;object-fit:cover}
+.cn{display:flex;flex-direction:column;flex:1}.cn b{font-size:15px}.cn span{font-size:12.5px;color:var(--soft)}
+.cr{display:flex;flex-direction:column;align-items:flex-end;gap:3px}.cr>b{font-size:15px}
+.st{position:relative!important;height:20px;padding:0 9px 0 7px;border-radius:10px;font-size:11.5px;font-weight:600;display:flex;align-items:center;gap:5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 8px rgba(0,0,0,.3)}
+.st i{width:6px;height:6px;border-radius:50%}.tight{color:var(--gold)}.tight i{background:var(--gold)}.ok{color:var(--gain)}.ok i{background:var(--gain)}
+/* scroll edge */
+.fade{position:absolute;left:0;right:0;bottom:0;height:260px;background:linear-gradient(transparent,rgba(5,5,6,.82) 55%,rgba(5,5,6,.95))}
+.next{left:16px;right:16px;top:664px;height:56px;border-radius:29px;display:flex;align-items:center;padding:0 7px 0 24px;
+ background:linear-gradient(180deg,rgba(228,200,152,.78),rgba(205,170,118,.66));color:#1A1308;
+ box-shadow:inset 0 1px 0 rgba(255,246,222,.75),inset 0 -1px 0 rgba(120,80,20,.25),0 12px 30px rgba(214,184,137,.22),0 10px 24px rgba(0,0,0,.45)}
+.next b{font-size:17px;font-weight:700}.next span{margin-left:auto;margin-right:14px;font-size:13.5px;font-weight:500;opacity:.7}
+.next em{width:44px;height:44px;border-radius:50%;background:rgba(26,19,8,.12);display:grid;place-items:center}
+.tabbar{left:16px;right:16px;top:734px;height:70px;border-radius:35px;padding:5px;display:flex;gap:2px;overflow:visible}
+.tab{flex:1;border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--soft);position:relative}
+.tab svg{width:24px;height:24px}.tab span{font-size:10.5px;font-weight:600}
+.tab.sel{color:var(--gold);background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.08));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.08)}
+.bdg{position:absolute!important;top:3px;right:8px;background:var(--loss);color:#2a0d07;font-size:10.5px!important;font-weight:700;min-width:22px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 5px;box-shadow:0 0 0 2px rgba(20,18,16,.85)}
+/* sheet */
+.dim{position:absolute;inset:0;background:rgba(3,3,4,.55);z-index:20}
+.sheet{z-index:30;left:8px;right:8px;top:296px;bottom:8px;border-radius:38px;padding:10px 22px 0;
+ background:linear-gradient(180deg,rgba(60,54,46,.50),rgba(28,26,24,.62));-webkit-backdrop-filter:blur(34px) saturate(1.8);backdrop-filter:blur(34px) saturate(1.8);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 -20px 60px rgba(0,0,0,.5)}
+.grab{width:38px;height:5px;border-radius:3px;background:rgba(241,235,221,.4);margin:0 auto 18px}
+.sheet h1{font-size:28px;font-weight:600;letter-spacing:-.03em;line-height:34px}.sub{font-size:14px;color:#B9B2A3;margin-top:3px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+.tile{background:rgba(255,255,255,.075);border-radius:26px;padding:16px;height:134px;display:flex;flex-direction:column;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.tile .lab{color:#B9B2A3}.tile .s{margin-top:auto;font-size:12.5px;color:#B9B2A3;line-height:16px}
+.big2{font-size:30px;font-weight:500;letter-spacing:-.03em;margin-top:8px;line-height:36px}.big3{font-size:21px;font-weight:600;letter-spacing:-.02em;margin-top:12px;line-height:26px}
+.go{position:absolute!important;left:14px;right:14px;bottom:30px;height:56px;border-radius:28px;display:grid;place-items:center;font-size:17px;color:#1A1308;
+ background:linear-gradient(180deg,rgba(228,200,152,.9),rgba(205,170,118,.8));box-shadow:inset 0 1px 0 rgba(255,246,222,.8),0 10px 26px rgba(0,0,0,.4)}
+.go b{font-weight:700}
+</style></head><body>
+<div class="phone">
+<div class="bg"></div><div class="bg2"></div>
+<div class="top">
+ <img class="av" src="assets/brass-avatar.png">
+ <div class="who"><b>Alex</b><span>Level 25 · 2 Feb 2027</span></div>
+ <div class="glass chipbtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2H4.5l1.5-2z"/><path d="M10 21h4"/></svg><i class="dot"></i></div>
+ <div class="glass coinchip"><img src="assets/brass-coin.png"><b>2,043</b></div>
+</div>
+<div class="nw">
+ <div class="lab">Net worth</div>
+ <div class="big"><sup>£</sup>16,307,103</div>
+ <div class="dl"><b class="gain">+£28k</b> in 30 days<span class="sp"></span><b class="gain">+£4,483</b> this week</div>
+ <svg class="chart" viewBox="0 0 342 64" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6B889" stop-opacity=".30"/><stop offset="1" stop-color="#D6B889" stop-opacity="0"/></linearGradient></defs>
+ <path d="M0 52 C40 51 70 50 100 49 S140 44 170 36 S230 24 262 21 S310 17 330 12 L330 64 L0 64Z" fill="url(#g)"/>
+ <path d="M0 52 C40 51 70 50 100 49 S140 44 170 36 S230 24 262 21 S310 17 330 12" fill="none" stroke="#D6B889" stroke-width="2.2" stroke-linecap="round"/>
+ <circle cx="330" cy="12" r="9" fill="#D6B889" opacity=".18"/><circle cx="330" cy="12" r="4.2" fill="#D6B889"/></svg>
+</div>
+<div class="flat rew"><div><b>Rewards ready</b><span>15 waiting</span></div><div class="claim">Claim</div></div>
+<div class="flat dec">
+ <div class="dh"><img src="assets/brass-crest-thomas.png"><span>Thomas Services · 2 days left</span></div>
+ <p>Thomas Services asks Hughes Ltd for a bulk deal. Agree?</p>
+ <div class="acts"><span class="a1">Agree</span><span class="a2">Decline</span></div>
+</div>
+<div class="sec">Companies</div>
+<div class="flat co"><img src="assets/brass-cafe.jpg"><div class="cn"><b>Albionstone Partners</b><span>Café · London</span></div><div class="cr"><b class="loss">−£717</b><span class="glass st tight"><i></i>Tight</span></div></div>
+<div class="flat co c2"><img src="assets/brass-depot.jpg"><div class="cn"><b>Hughes Ltd</b><span>Logistics</span></div><div class="cr"><b class="loss">−£113</b><span class="glass st ok"><i></i>Healthy</span></div></div>
+<div class="fade"></div>
+<div class="next glass"><b>Next day</b><span>Day 2 of 7</span><em><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1308" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></em></div>
+<div class="tabbar glass"><div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-1 11H5L4 8z"/><path d="M8.5 8V6.5a3.5 3.5 0 017 0V8"/></svg><span>Store</span></div><div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Group</span></div><div class="tab sel"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8.5a.5.5 0 01-.5.5H15v-6H9v6H4.5a.5.5 0 01-.5-.5V11z"/></svg><span>Home</span></div><div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 2.5 4.5 6 4 10l-4 3-4-3c-.5-4 1-7.5 4-10z"/><circle cx="12" cy="9.5" r="1.6"/><path d="M8 14l-3 3 3-.5M16 14l3 3-3-.5"/></svg><span>Startups</span></div><div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.5 18h3"/></svg><span>Phone</span><span class="bdg">9+</span></div></div>
+<div class="sb"><span class="t">9:41</span><span class="isl"></span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.4c2.3 0 4.4.9 6 2.4l1-1.1A10.4 10.4 0 008.5.9 10.4 10.4 0 001.5 3.7l1 1.1a8.9 8.9 0 016-2.4zm0 3.6c1.4 0 2.6.5 3.600 1.4l1-1.1a7.2 7.2 0 00-9.200 0l1 1.100c1-.9 2.200-1.400 3.600-1.400zm0 3.400c-.7 0-1.300.3-1.800.7l1.800 2 1.800-2c-.5-.4-1.100-.7-1.800-.7z"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.800" fill="none" stroke="#F1EBDD" opacity=".5"/><rect x="2" y="2" width="20" height="9" rx="2.500"/><rect x="25" y="4.500" width="1.800" height="4" rx=".9" opacity=".5"/></svg></span></div><div class="hi"></div></div>
+<div class="phone">
+<div class="bg"></div><div class="bg2"></div>
+<div class="top">
+ <img class="av" src="assets/brass-avatar.png">
+ <div class="who"><b>Alex</b><span>Level 25 · 2 Feb 2027</span></div>
+ <div class="glass chipbtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0112 0v5.5l1.5 2H4.5l1.5-2z"/><path d="M10 21h4"/></svg><i class="dot"></i></div>
+ <div class="glass coinchip"><img src="assets/brass-coin.png"><b>2,043</b></div>
+</div>
+<div class="nw">
+ <div class="lab">Net worth</div>
+ <div class="big"><sup>£</sup>16,307,103</div>
+ <div class="dl"><b class="gain">+£28k</b> in 30 days<span class="sp"></span><b class="gain">+£4,483</b> this week</div>
+ <svg class="chart" viewBox="0 0 342 64" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6B889" stop-opacity=".30"/><stop offset="1" stop-color="#D6B889" stop-opacity="0"/></linearGradient></defs>
+ <path d="M0 52 C40 51 70 50 100 49 S140 44 170 36 S230 24 262 21 S310 17 330 12 L330 64 L0 64Z" fill="url(#g)"/>
+ <path d="M0 52 C40 51 70 50 100 49 S140 44 170 36 S230 24 262 21 S310 17 330 12" fill="none" stroke="#D6B889" stroke-width="2.2" stroke-linecap="round"/>
+ <circle cx="330" cy="12" r="9" fill="#D6B889" opacity=".18"/><circle cx="330" cy="12" r="4.2" fill="#D6B889"/></svg>
+</div>
+<div class="flat rew"><div><b>Rewards ready</b><span>15 waiting</span></div><div class="claim">Claim</div></div>
+<div class="flat dec">
+ <div class="dh"><img src="assets/brass-crest-thomas.png"><span>Thomas Services · 2 days left</span></div>
+ <p>Thomas Services asks Hughes Ltd for a bulk deal. Agree?</p>
+ <div class="acts"><span class="a1">Agree</span><span class="a2">Decline</span></div>
+</div>
+<div class="sec">Companies</div>
+<div class="flat co"><img src="assets/brass-cafe.jpg"><div class="cn"><b>Albionstone Partners</b><span>Café · London</span></div><div class="cr"><b class="loss">−£717</b><span class="glass st tight"><i></i>Tight</span></div></div>
+<div class="flat co c2"><img src="assets/brass-depot.jpg"><div class="cn"><b>Hughes Ltd</b><span>Logistics</span></div><div class="cr"><b class="loss">−£113</b><span class="glass st ok"><i></i>Healthy</span></div></div>
+<div class="fade"></div>
+<div class="next glass"><b>Next day</b><span>Day 2 of 7</span><em><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1A1308" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></em></div>
+<div class="tabbar glass"><div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-1 11H5L4 8z"/><path d="M8.5 8V6.5a3.5 3.5 0 017 0V8"/></svg><span>Store</span></div><div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Group</span></div><div class="tab sel"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8.5a.5.5 0 01-.5.5H15v-6H9v6H4.5a.5.5 0 01-.5-.5V11z"/></svg><span>Home</span></div><div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 2.5 4.5 6 4 10l-4 3-4-3c-.5-4 1-7.5 4-10z"/><circle cx="12" cy="9.5" r="1.6"/><path d="M8 14l-3 3 3-.5M16 14l3 3-3-.5"/></svg><span>Startups</span></div><div class="tab"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.8" width="10" height="18.4" rx="2.6"/><path d="M10.5 18h3"/></svg><span>Phone</span><span class="bdg">9+</span></div></div>
+
+<div class="dim"></div>
+<div class="sheet glass">
+ <div class="grab"></div>
+ <h1>Good morning, Alex</h1><p class="sub">Tuesday 2 Feb 2027 · Day 2 of 7</p>
+ <div class="tiles">
+  <div class="tile"><span class="lab">Profit today</span><b class="gain big2">+£1,206</b><span class="s"><b class="gain">+£212</b> on yesterday</span></div>
+  <div class="tile"><span class="lab">Best company</span><b class="big3">Hughes Ltd</b><span class="s"><b class="gain">+£86</b> today</span></div>
+  <div class="tile"><span class="lab">Coming up</span><b class="big3">£3,200</b><span class="s"><b class="gold">Rent due Fri 5 Feb</b></span></div>
+  <div class="tile"><span class="lab">Needs you</span><b class="big3">2 items</b><span class="s">Thomas deal · Albionstone</span></div>
+ </div>
+ <div class="go glass"><b>Start the day</b></div>
+</div><div class="sb"><span class="t">9:41</span><span class="isl"></span><span class="r"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2.5" width="3" height="9.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.4c2.3 0 4.4.9 6 2.4l1-1.1A10.4 10.4 0 008.5.9 10.4 10.4 0 001.5 3.7l1 1.1a8.9 8.9 0 016-2.4zm0 3.6c1.4 0 2.6.5 3.600 1.4l1-1.1a7.2 7.2 0 00-9.200 0l1 1.100c1-.9 2.200-1.400 3.600-1.400zm0 3.400c-.7 0-1.300.3-1.800.7l1.800 2 1.800-2c-.5-.4-1.100-.7-1.800-.7z"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.800" fill="none" stroke="#F1EBDD" opacity=".5"/><rect x="2" y="2" width="20" height="9" rx="2.500"/><rect x="25" y="4.500" width="1.800" height="4" rx=".9" opacity=".5"/></svg></span></div><div class="hi"></div></div>
+</body></html>
