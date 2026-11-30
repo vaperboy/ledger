@@ -1,0 +1,124 @@
+import SwiftUI
+
+/// A person in a circle: a face or an avatar head inside a mood ring.
+struct MBPortrait: View {
+    enum Size: CGFloat {
+        case xs = 28, s = 36, m = 56, l = 96, hero = 160
+    }
+
+    enum State { case rest, leaving, new }
+
+    private enum Source {
+        case face(MBArtKey?)
+        case look(AvatarLook)
+    }
+
+    private let source: Source
+    let name: String
+    let mood: Double?
+    let size: Size
+    let label: String
+    var state: State = .rest
+    var count: Int? = nil
+
+    @SwiftUI.State private var flashes = 0
+
+    init(face: MBArtKey?, name: String = "", mood: Double?, size: Size, label: String, state: State = .rest, count: Int? = nil) {
+        self.source = .face(face)
+        self.name = name
+        self.mood = mood
+        self.size = size
+        self.label = label
+        self.state = state
+        self.count = count
+    }
+
+    init(look: AvatarLook, mood: Double?, size: Size, label: String, state: State = .rest, count: Int? = nil) {
+        self.source = .look(look)
+        self.name = ""
+        self.mood = mood
+        self.size = size
+        self.label = label
+        self.state = state
+        self.count = count
+    }
+
+    private var diameter: CGFloat { size.rawValue }
+    private var faceDiameter: CGFloat { diameter - 2 * (MB.Stroke.rim + 3) }
+
+    private var moodColor: Color {
+        guard let mood else { return MB.hairStrong }
+        if mood < 0.34 { return MB.loss }
+        if mood < 0.67 { return MB.caution }
+        return MB.gain
+    }
+
+    private var moodWord: String? {
+        guard let mood else { return nil }
+        if mood < 0.34 { return "low" }
+        if mood < 0.67 { return "fair" }
+        return "good"
+    }
+
+    var body: some View {
+        ZStack {
+            face
+                .frame(width: faceDiameter, height: faceDiameter)
+                .background(MB.portraitWell)
+                .clipShape(Circle())
+                .saturation(state == .leaving ? 0 : 1)
+            ring
+            Circle()
+                .strokeBorder(MB.brassHi, lineWidth: MB.Stroke.rim)
+                .keyframeAnimator(initialValue: 0.0, trigger: flashes) { view, value in
+                    view.opacity(value)
+                } keyframes: { _ in
+                    LinearKeyframe(1.0, duration: 0.2)
+                    LinearKeyframe(0.0, duration: 0.4)
+                }
+        }
+        .frame(width: diameter, height: diameter)
+        .overlay(alignment: .bottomTrailing) {
+            if let count {
+                Text("+\(count)")
+                    .mbText(.smallFigure, color: MB.ink)
+                    .padding(4)
+                    .background(Circle().fill(MB.chromeTop))
+            }
+        }
+        .opacity(state == .leaving ? 0.5 : 1)
+        .onAppear { if state == .new { flashes += 1 } }
+        .onChange(of: state) { _, new in if new == .new { flashes += 1 } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(moodWord.map { "\(label), mood \($0)" } ?? label)
+    }
+
+    @ViewBuilder
+    private var face: some View {
+        switch source {
+        case .face(let key?):
+            MBArt(key).brightness(0.12)
+        case .face(nil):
+            MBIconView(.person, size: faceDiameter * 0.43, color: MB.inkSoft)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(MB.well)
+        case .look(let look):
+            AvatarHead(look: look, size: faceDiameter)
+        }
+    }
+
+    private var ring: some View {
+        ZStack {
+            Circle().inset(by: MB.Stroke.rim / 2).stroke(MB.hair, lineWidth: MB.Stroke.rim)
+            if let mood {
+                Circle()
+                    .inset(by: MB.Stroke.rim / 2)
+                    .trim(from: 0, to: max(0, min(1, mood)))
+                    .stroke(moodColor, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            } else {
+                Circle().inset(by: MB.Stroke.rim / 2).stroke(MB.hairStrong, lineWidth: MB.Stroke.rim)
+            }
+        }
+    }
+}
