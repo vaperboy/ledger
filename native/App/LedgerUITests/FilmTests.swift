@@ -90,4 +90,32 @@ final class FilmTests: XCTestCase {
         url("open?route=world:election")
         hold(4)
     }
+
+    func testF10_Segmented() {
+        launch(["-ui-open", "gallery:components", "-ui-slow", "4"])
+        hold(2.5)
+        app.buttons["gallery-seg-1"].tap()
+        hold(4)
+    }
+
+    func testF11_PrimaryPress() {
+        launch(["-ui-open", "gallery:components", "-ui-slow", "4"])
+        hold(2.5)
+        app.buttons["gallery-primary-large"].tap()
+        hold(4)
+    }
+
+    func testF12_ChartDraw() {
+        launch(["-ui-open", "gallery:components", "-ui-slow", "4"])
+        hold(2.5)
+        app.buttons["gallery-replay-chart"].tap()
+        hold(4)
+    }
+
+    func testF13_Hold() {
+        launch(["-ui-open", "gallery:components", "-ui-slow", "1"])
+        hold(2.5)
+        app.buttons["gallery-hold-gold"].press(forDuration: 1.3)
+        hold(6)
+    }
 }

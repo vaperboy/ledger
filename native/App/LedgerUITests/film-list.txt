@@ -6,3 +6,7 @@ testF04_TabSwitch 6 4
 testF05_TrophyReduced 6 4
 testF06_GallerySlowConfetti 12 1
 testF07_OpenWorldElection 4 4
+testF10_Segmented 4 4
+testF11_PrimaryPress 4 4
+testF12_ChartDraw 4 4
+testF13_Hold 6 1

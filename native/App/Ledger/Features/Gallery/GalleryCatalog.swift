@@ -13,6 +13,7 @@ struct GallerySection: Identifiable {
     let id: String
     let title: String
     let entries: [GalleryEntry]
+    var page: GalleryPage? = nil
 }
 
 /// The motion sample the gallery last played; `token` changes on every play so the same sample restarts.
@@ -82,14 +83,6 @@ enum GalleryCatalog {
         GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { _, _ in GalleryPopupRequest.shared.id = id })
     }
 
-    private static func haptic(_ name: String, _ title: String, _ play: @escaping @MainActor () -> Void) -> GalleryEntry {
-        GalleryEntry(id: "gallery-haptic-\(name)", title: title, note: "Haptics.\(name)()", changesGame: false, run: { _, _ in play() })
-    }
-
-    private static func sound(_ name: String, _ cue: SoundCue) -> GalleryEntry {
-        GalleryEntry(id: "gallery-sound-\(name)", title: name, note: "Plays even with sounds off.", changesGame: false, run: { _, _ in SoundCues.preview(cue) })
-    }
-
     private static func motion(_ name: String, _ title: String, _ note: String) -> GalleryEntry {
         let id: String = "gallery-motion-\(name)"
         return GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { _, _ in GalleryMotionRequest.shared.play(id) })
@@ -118,22 +111,8 @@ enum GalleryCatalog {
                 GalleryEntry(id: "gallery-event-\(event.rawValue)", title: eventTitle(event.rawValue), note: event.rawValue, changesGame: event.changesGame,
                              run: { s, _ in _ = TestHookRunner.fire(event, store: s) })
             }),
-            GallerySection(id: "haptics", title: "Haptics", entries: [
-                haptic("nextDay", "Next day") { Haptics.nextDay() },
-                haptic("countDone", "Count done") { Haptics.countDone() },
-                haptic("goalDone", "Goal done") { Haptics.goalDone() },
-                haptic("option", "Option") { Haptics.option() },
-                haptic("cashWarning", "Cash warning") { Haptics.cashWarning() },
-                haptic("tap", "Tap") { Haptics.tap() },
-                haptic("choose", "Choose") { Haptics.choose() },
-                haptic("success", "Success") { Haptics.success() },
-                haptic("warning", "Warning") { Haptics.warning() },
-                haptic("failure", "Failure") { Haptics.failure() },
-            ]),
-            GallerySection(id: "sounds", title: "Sounds", entries: [
-                sound("dayClose", .dayClose), sound("weekReport", .weekReport), sound("goal", .goal), sound("paymentOut", .paymentOut),
-                sound("record", .record), sound("unlock", .unlock), sound("warning", .warning),
-            ]),
+            GallerySection(id: "haptics", title: "Haptics", entries: [], page: .haptics),
+            GallerySection(id: "sounds", title: "Sounds", entries: [], page: .sounds),
             GallerySection(id: "motion", title: "Motion", entries: [
                 motion("confetti", "Confetti burst", "The burst trophies and rewards use."),
                 motion("move", "Move spring", "Motion.moveAnimation"),
@@ -146,6 +125,11 @@ enum GalleryCatalog {
                 "home", "phone", "app:bank", "app:market", "app:auctions", "world:election", "world:president", "world:donate", "world:record",
                 "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "entity:0:boardroom", "paywall", "gameOver",
             ].map { (route: String) -> GalleryEntry in screen(route) }),
+            GallerySection(id: "colour", title: "Colour", entries: [], page: .colour),
+            GallerySection(id: "type", title: "Type", entries: [], page: .type),
+            GallerySection(id: "surfaces", title: "Surfaces", entries: [], page: .surfaces),
+            GallerySection(id: "components", title: "Components", entries: [], page: .components),
+            GallerySection(id: "paintings", title: "Paintings", entries: [], page: .paintings),
         ]
     }
 }
