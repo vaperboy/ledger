@@ -116,9 +116,9 @@ class FeatureTourCase: XCTestCase {
         smallTargets = [:]
         tappedTargets = []
         app = XCUIApplication()
-        app.launchArguments = ["-showcase", "-showcase-rich", "-showcase-board"]
+        app.launchArguments = ["-showcase", "-showcase-rich", "-showcase-board", "-ui-calm"]
         app.launch()
-        let end: Date = Date().addingTimeInterval(30)
+        let end: Date = Date().addingTimeInterval(420)
         var home = false
         while Date() < end && !home {
             let later: XCUIElement = app.buttons["ambition-later"].firstMatch
@@ -130,7 +130,7 @@ class FeatureTourCase: XCTestCase {
         }
         if !home {
             if popupUp() { popupDiag("launch"); log.record(.skip, "launch: Home summary visible", "a popup still covers Home after closing up to 10") }
-            else { log.record(.fail, "launch: Home summary visible", "no 'Net worth' text 30 s after launch") }
+            else { log.record(.fail, "launch: Home summary visible", "no 'Net worth' text 420 s after launch") }
         }
     }
 

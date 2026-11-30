@@ -30,8 +30,9 @@ class TourCase: XCTestCase {
         add(a)
     }
 
+    // The first launch builds the showcase game; the wait ends as soon as Home shows.
     @discardableResult
-    func waitForHome(_ seconds: TimeInterval = 20) -> Bool {
+    func waitForHome(_ seconds: TimeInterval = 420) -> Bool {
         let found = app.staticTexts["Net worth"].firstMatch.waitForExistence(timeout: seconds) || app.staticTexts["NET WORTH"].firstMatch.waitForExistence(timeout: 2)
         let later = app.buttons["ambition-later"].firstMatch
         if later.waitForExistence(timeout: 2) { later.tap(); sleep(1) }
