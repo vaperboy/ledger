@@ -159,8 +159,8 @@ Decisions
 - 5.1 How loud each kind of event is. Chosen: **Four levels**. Toast (gold-edged pill at the top, about 2 s, never blocks, at most two stacked) for routine results; Card (in the Home grid, in its family style) for notable events; Moment (full screen with one of the 30 paintings, choreography, sound, haptic) for milestones; Alarm (full-screen red and gold, must be answered) for crises. Assign every event in `map/game-events.md` one level; build the toast (none exists today) and make `store.show` route to it instead of dropping messages.
 - 5.2 Money events. Chosen: **The figure is the event**. The amount appears large, then the figure it changes (cash, net worth, a company's profit) flashes and rolls wherever it is on screen, with tick haptics and a tone that deepens with the size of the sum. Large payments get a gold-edged card. Cash running low turns the cash figure amber, then red (today the warning is invisible).
 - 5.3 People events. Chosen: **Faces first**. Every people event leads with the person's portrait, large. A hire: the portrait slides into the team strip while headcount and wage cost roll. A leaver: the portrait fades to grey and slides out. A poaching offer: the rival's crest pulls at the portrait. Uses existing portraits; none of the 30 paintings go to people events.
-- 5.4 Deals and milestones. Chosen: —
-- 5.5 Crises and the end of a career. Chosen: —
+- 5.4 Deals and milestones. Chosen: **The gold card moment** (`board/world-brass.html`, moment screen). A black glass card edged in glowing gold rises over the dimmed grid; the figure is huge and rolls; the two parties' crests are joined by a gold thread that draws in; a seal pill (Signed, Sold, Listed, Won) lands with a thud; gold dust and faint rays. One template, about eight layouts (contract, tender, sale, listing, exit, trophy, net-worth threshold, level or rank). The biggest milestones (company sold, listed, first million, rich list, awards, first year) add one of the 30 paintings behind the card.
+- 5.5 Crises and the end of a career. Chosen: **Red and gold alarm**. The grid loses its colour, the affected card pulses red and moves to the top, then a full-screen alarm shows what happened, what it costs (figure rolling down) and the choices, with a heavy double-thud haptic and a low tone. Each crisis has its own title and glyph (no shared hard-coded title). Game over: the dashboard powers down card by card, the final net worth rolls to rest, a scrollable career summary follows, then New career. Bankruptcy and game over each take one painting.
 
 ## Stage 6. First impression
 
@@ -172,11 +172,11 @@ Fixed work
 - Online startup actions play their success cue after the server answers, not before.
 
 Decisions
-- 6.1 Launch and title screen. Chosen: —
-- 6.2 Creating your character and choosing a trade. Chosen: —
-- 6.3 The founding moment. Chosen: —
-- 6.4 The tutorial. Chosen: —
-- 6.5 Menus: settings, saves, paywall. Chosen: —
+- 6.1 Launch and title screen. Chosen: **The gold line**. Cold start: a single gold line draws the Ledger mark on black, blooms, and the Home grid assembles card by card out of it, about 1.2 s, while content loads. The very first launch adds a title screen (mark, one line, Start) over drifting gold dust. Returning players go straight to their game. Replace the placeholder app icon to match.
+- 6.2 Creating your character and choosing a trade. Chosen: **Your founder card is issued**. One founder card sits at the top and fills in as the player chooses (face, name, country, trade); choices are large picture cards below it with costs that roll. At the end the card is signed and stamped and becomes the profile card (`OwnPlayerCard`).
+- 6.3 The founding moment. Chosen: **The company card is struck**. Hold to sign; on release the company's card is made on screen: the name sets in gold letter by letter, the crest lands, the start-up cost rolls out of cash, and the card travels into its place in the Home grid. The first company adds one painting behind it. One founding flow replaces the three existing ones.
+- 6.4 The tutorial. Chosen: **Light the way**. The screen dims except the one card to use next, which glows gold with a single line of advice; acting moves the light on. No arrows or blocking overlays, skippable, and a first-week goal card on Home tracks progress. Replaces `CoachMarks` and `GuideMarks`.
+- 6.5 Menus: settings, saves, paywall. Chosen: **Part of the game**. Settings are cards that demonstrate themselves (Sounds plays one, Haptics fires one); saved careers are cards with net worth, day and a small chart that grow open; the paywall is a gold membership card. No stock iOS rows, toggles, menus or pickers. Settings confirmations use the toast.
 
 ## Stage 7. Companies
 
@@ -189,7 +189,7 @@ Fixed work
 - Bugs listed in the reports: discarded car price result, wrapping brand steppers, `cities[0]` crash, wrong copy, a failed sale shown as returned, duplicate confirm hosts.
 
 Decisions
-- 7.1 What makes each trade look like itself. Chosen: —
+- 7.1 What makes each trade look like itself. Chosen: **A header that belongs to the trade**. Every company page opens with a hero card: the trade's picture from existing art (graded warm), the company crest, a status light (open, closed, at capacity) and one signature gauge per family of trade (covers served for food, vehicles out for haulage, build progress for software, cars on the lot for dealers, and so on for about ten families). The five tabs keep their structure.
 - 7.2 People: team, hiring, negotiation, signing. Chosen: —
 - 7.3 Things: equipment, premises, stock, pricing. Chosen: —
 - 7.4 Power: group, boardroom, dividends, selling. Chosen: —
