@@ -2,7 +2,7 @@
 
 ## What the player gets (five lines at most)
 Every screen sits on the Midnight Brass ground: near-black with two warm glows and gold specks, with no blurred lake photo behind it.
-All text is set in Plus Jakarta Sans with fixed-width figures. Cards are lit charcoal with hairline edges, buttons are lit brass capsules, and the tab bar, header, badges and icons belong to one family.
+All text is set in Plus Jakarta Sans with fixed-width figures. Cards, bars, pills and sheets are translucent glass on black (real `glassEffect` on iOS 26 and later, a flat translucent fill below), gold is one flat colour for accents, selection, the main action and the chart line, and the tab bar, header, badges and icons belong to one family.
 Gold now means only three things: the main action, the selected item and the player's own money. Gain is green, loss is soft red, rarity has one set of colours everywhere, and the Store has the same corners and type as the rest of the game.
 Haptics run on Core Haptics with one feel per frame, and sound is on by default with 34 owned sounds that the owner has approved by ear.
 Item pictures lose their burned-in captions, rival logos turn into gold marks on dark wells, avatar seams are softened, and the 30 event paintings exist and are approved, ready for the stage 5 moments.
@@ -49,7 +49,7 @@ Rules for every package:
   - Delete: none
 - Build:
   1. `MBColor.swift`: `enum MB` (NEW) with one `static let` per token in DESIGN.md 2.1, 2.2, 2.3, 2.4, 2.5 and 2.8, with the names and values written there. Write each value as `Color(hex: 0x0B0A09)` or `Color(hex: 0xF6EAD4, opacity: 0.10)`. Where DESIGN writes a list (`MB.lit1` `lit2` `lit3` `lit4`), make one `static let` per name. Also add these:
-     - Gradients: `MB.cardEdge`, `MB.brassEdge`, `MB.litBrass`, `MB.featureGold`, `MB.thumb`, `MB.alarmEdge`, all as `static let` of type `LinearGradient`, with the stops and directions written in DESIGN.md 2.2, 2.4 and 2.8.
+     - Gradients: `MB.cardEdge`, `MB.brassEdge` and `MB.alarmEdge`, as `static let` of type `LinearGradient`, with the stops and directions written in DESIGN.md 2.2 and 2.8 (hairlines only). `MB.litBrass`, `MB.featureGold` and `MB.thumb` are `static let` of type `Color` (flat; DESIGN.md 1.3 and 2.4). Also `MB.portraitWell` (#241E17), `MB.glassFill`, `MB.glassFillStrong` and `MB.cover(_:)` (DESIGN.md 16.2). The retired tokens of 2.4 (`lit1` to `lit4`, `feat1` to `feat4`, `thumbTop`, `thumbBottom`, `glowChip`, `glowSelected`, `glowFeature`, `glowWide`, `glowGain`, `glowLoss`, `cardGlow`) are declared with the values written there so old steps resolve.
      - `MB.gainInk`, `MB.lossInk`, `MB.cautionInk`, `MB.infoInk` (2.5), and `MB.series4` (#C97B5A) and `MB.series5` (#9B86C4).
      - `static func tone(_ name: String) -> Color` and `static func change(_ v: Double) -> Color`, with the rules in 2.10 ("good", "bad", "warn"; the thresholds of `Theme.change`: above 0.0000001, below -0.0000001).
      - Move `extension Color { init(hex: UInt32, opacity: Double = 1) }` here unchanged from `Theme.swift:99-104`, and delete those six lines from `Theme.swift`. Keep `inPalette` in `Theme.swift`.
@@ -250,25 +250,26 @@ Rules for every package:
 
 ### 1-E. Surfaces, ground and the art seam
 
-- Goal: screens stand on a warm black ground with two soft glows and gold specks, and cards look lit (charcoal gradient, inner glow, hairline edge, one soft shadow) instead of flat.
+- Goal: screens stand on a warm black ground with a soft glow and gold specks, and cards are translucent glass (a hairline edge and one soft shadow) instead of flat.
 - Files:
-  - Create: `native/App/Ledger/Design/Surfaces/MBGround.swift`, `native/App/Ledger/Design/Surfaces/MBGoldDust.swift`, `native/App/Ledger/Design/Surfaces/MBRays.swift`, `native/App/Ledger/Design/Surfaces/MBCardSurface.swift`, `native/App/Ledger/Design/Surfaces/MBFeatureCard.swift`, `native/App/Ledger/Design/Surfaces/MBGlassCard.swift`, `native/App/Ledger/Design/Surfaces/MBLift.swift`, `native/App/Ledger/Design/Surfaces/MBHairline.swift`, `native/App/Ledger/Design/Art/MBArt.swift`
+  - Create: `native/App/Ledger/Design/Surfaces/MBGround.swift`, `native/App/Ledger/Design/Surfaces/MBGoldDust.swift`, `native/App/Ledger/Design/Surfaces/MBRays.swift`, `native/App/Ledger/Design/Surfaces/MBCardSurface.swift`, `native/App/Ledger/Design/Surfaces/MBFeatureCard.swift`, `native/App/Ledger/Design/Surfaces/MBGlassCard.swift`, `native/App/Ledger/Design/Surfaces/MBGlass.swift`, `native/App/Ledger/Design/Surfaces/MBLift.swift`, `native/App/Ledger/Design/Surfaces/MBHairline.swift`, `native/App/Ledger/Design/Art/MBArt.swift`
   - Change: none
   - Delete: none
 - Build:
-  1. `MBLift.swift`: `enum MBLift { case flat, card, chrome, action, stage }` (NEW) and `extension View { func mbLift(_ lift: MBLift) -> some View }`. The shadows come from DESIGN.md 4.4. For `.action`, the ring is a `Capsule().stroke(Color(hex: 0xD6B889, opacity: 0.08), lineWidth: 4)` drawn 4 pt outside the shape. `mbLift` is applied by the surface recipes to their background shape only.
+  0. `MBGlass.swift` (NEW, the only file with `if #available(iOS 26, *)`): `extension View { func mbGlass<S: Shape>(_ shape: S, tint: Color? = nil, strong: Bool = false) -> some View }`, exactly DESIGN.md 1.3 rule 1: iOS 26 and later `glassEffect(.regular.tint(tint), in: shape)` (no tint call when `tint` is nil); below iOS 26 `shape.fill(strong ? MB.glassFillStrong : MB.glassFill)` as the background. With `\.accessibilityReduceTransparency` the background is the opaque `MB.cardBottom` on every version. The launch argument `-ui-flat-glass` forces the below-iOS-26 branch on any system (the CI simulator runs iOS 27, so this is the only way the fallback is ever seen on CI). Also `struct MBGlassGroup<Content: View>: View` wrapping its content in `GlassEffectContainer(spacing: MB.Space.gutter)` on iOS 26 and later and in a plain `Group` below. Neighbouring glass views (the grid, the tab bar, two footer buttons) sit inside one `MBGlassGroup`.
+  1. `MBLift.swift`: `enum MBLift { case flat, card, chrome, action, stage }` (NEW) and `extension View { func mbLift(_ lift: MBLift) -> some View }`. The shadows come from DESIGN.md 4.4 (`.action` is a plain black shadow: no gold ring, no glow). `mbLift` is applied by the surface recipes to their background shape only.
   2. `MBHairline.swift`: `struct MBHairline: View` (NEW): `Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)`, `.accessibilityHidden(true)`.
   3. `MBCardSurface.swift`:
-     - `func mbCard(radius: CGFloat = MB.Radius.card, lift: MBLift = .card) -> some View`: recipe DESIGN.md 5.3, layers 1 to 5. The content padding is `MB.Space.l`. Read `\.colorSchemeContrast`: when `.increased`, layer 4 is a flat `MB.edgeHi` stroke (DESIGN.md 13.4 rule 4).
+     - `func mbCard(radius: CGFloat = MB.Radius.card, lift: MBLift = .card) -> some View`: recipe DESIGN.md 5.3, layers 1 to 3 (glass through `mbGlass`, edge, content). The content padding is `MB.Space.l`. Read `\.colorSchemeContrast`: when `.increased`, layer 2 is a flat `MB.edgeHi` stroke (DESIGN.md 13.4 rule 4).
      - `func mbWell(radius: CGFloat = MB.Radius.well) -> some View`: recipe 5.6.
-     - NEW `func mbCardTint(_ tone: Color?) -> some View`: the 220 x 130 corner glow of 5.3. Pass nil for none.
-     - Layer 2's radial glow is drawn with a fixed `endRadius` taken from `onGeometryChange(for: CGFloat.self) { $0.size.width }`. No `GeometryReader`.
-  4. `MBFeatureCard.swift`: `func mbFeatureCard(sheenPhase: CGFloat = -0.4) -> some View`: recipe 5.5, layers 1 to 5.
+     - NEW `func mbCardTint(_ tone: Color?) -> some View`: the glass tint of 5.3 (`mbGlass(shape, tint: tone)` with `MB.gain` or `MB.loss` @8%). Pass nil for none.
+     - No `GeometryReader` and no radial glow in `mbCard`.
+  4. `MBFeatureCard.swift`: `func mbFeatureCard(sheenPhase: CGFloat = -0.4) -> some View`: recipe 5.5, layers 1 to 4 (gold-tinted glass, edge, sheen, content).
      - `sheenPhase` is the sheen band's centre as a fraction of the width. It is −0.4 at rest, which puts the band off the card. Stage 2's `sheen` loop animates it.
-     - The brushed-line `ImagePaint` tile is a 3 x 1 pt `Image` drawn once into a `static let` with `ImageRenderer`.
-  5. `MBGlassCard.swift`: `enum MBGlassEdge { case gold, alarm }` (NEW) and `func mbGlassCard(edge: MBGlassEdge = .gold) -> some View`: recipe 5.4, layers 1 to 7.
+     - There are no brushed lines, no inner shade and no inner highlight.
+  5. `MBGlassCard.swift`: `enum MBGlassEdge { case gold, alarm }` (NEW) and `func mbGlassCard(edge: MBGlassEdge = .gold) -> some View`: recipe 5.4, layers 1 to 3.
      - `@MainActor final class MBGlassCache` (NEW) holds `[String: Image]`, keyed by `"\(Int(w))x\(Int(h))|\(edge)"`.
-     - On the first `onGeometryChange` with a new size, it renders layers 4, 6 and 7 at that size with `ImageRenderer` (scale `UIScreen.main.scale`) and stores the image. Until then those layers are not drawn.
+     - On the first `onGeometryChange` with a new size, it renders the blurred edge copy of layer 2 (the card's one glow) at that size with `ImageRenderer` (scale `UIScreen.main.scale`) and stores the image. Until then it is not drawn. A card with `edge: .gold` or `.alarm` draws it; the morning card and the receipt use `mbGlassCard(edge: .gold)` with the edge `MB.cardEdge` through the parameter `glow: Bool = true` set to false.
      - With `\.accessibilityReduceTransparency`, layer 1 is `MB.cardBottom` at full opacity (DESIGN.md 13.4 rule 5).
   6. `MBGround.swift`: `struct MBGround: View` (NEW), `init(phase: MBDayPhase = .day, accent: MBAccent? = nil, backdropID: String = "")`. Recipe DESIGN.md 5.1, layers 1 to 5:
      - Glow colours come from `phase.topGlow` and `phase.bottomGlow`. When `accent` is set, the top glow is `accent.light` at the phase's top-glow opacity (2.9, last line). Read the opacity from a NEW `MBDayPhase.topGlowOpacity: Double` (0.18, 0.16, 0.14, 0.10, 0.24).
@@ -310,8 +311,8 @@ Rules for every package:
 
 - Reduce Motion: dust and rays draw one still frame. The ground has no motion in this stage.
 - Do not:
-  - Use `.blur` on anything larger than 64 x 64 that redraws per frame (the glass bloom is rendered once).
-  - Use a material, `glassEffect` or `drawingGroup` on a view with text.
+  - Use `.blur` on anything larger than 64 x 64 that redraws per frame (the gold edge glow is rendered once).
+  - Use a material, `glassEffect` outside `MBGlass.swift`, or `drawingGroup` on a view with text.
   - Animate a shadow.
   - Put a `GeometryReader` in `mbCard`.
   - Draw the lake photo (`HomeBackdrop`) anywhere.
@@ -319,7 +320,7 @@ Rules for every package:
 - Bugs to fix in passing:
   - `Design/Theme.swift:261-263` (`elevation` is a no-op) and `Design/Glass.swift:5-18` (flat glass): real lifts and lit surfaces now exist. The four `elevation(.raised)` call sites are replaced when their screens are rebuilt (stages 4, 7 and 8).
   - Map item "No screen backdrops in most areas": `MBGround` gives every screen the same warm ground.
-- Proof: shot `M03-surfaces` (1-O) shows `mbCard`, `mbFeatureCard`, `mbGlassCard(.gold)`, `mbGlassCard(.alarm)`, `mbWell`, each `MBLift` case, `MBGoldDust` and `MBRays` over `MBGround`. Each phase of `MBDayPhase` is applied with a tap on the colour page (shot `M01-colour`).
+- Proof: shots `M03-surfaces` and `M03-surfaces-flat` (1-O; the second with `-ui-flat-glass`) show `mbCard`, `mbFeatureCard`, `mbGlassCard(.gold)`, `mbGlassCard(.alarm)`, `mbWell`, each `MBLift` case, `MBGoldDust` and `MBRays` over `MBGround`. Each phase of `MBDayPhase` is applied with a tap on the colour page (shot `M01-colour`).
 - Size: L
 
 ---
@@ -424,13 +425,14 @@ Rules for every package:
 - Proof:
   - `MBSoundTests` passes in CI.
   - Owner checklist on TestFlight: with the ring switch off, no sound plays. With music playing, the music continues and is not ducked.
+  - Owner checklist on TestFlight (look, decision 1.1b): on an iOS 26 or later phone the cards, tab bar, chips and sheets are real glass over the dark ground; on an iOS 18 to 25 phone (or with the launch argument -ui-flat-glass) the same surfaces are flat translucent fills; gold text on glass is readable; each screen has at most one glowing thing. The owner marks each Approved or Redo.
 - Size: M
 
 ---
 
 ### 1-H. Buttons, chips and money
 
-- Goal: actions look like lit brass or dark pills and answer the finger; small facts sit in pills and seals; money shows its small raised sign and is read as one phrase.
+- Goal: actions look like flat gold or glass pills and answer the finger; small facts sit in pills and seals; money shows its small raised sign and is read as one phrase.
 - Files:
   - Create: `native/App/Ledger/Design/Components/MBButtons.swift`, `native/App/Ledger/Design/Components/MBChips.swift`, `native/App/Ledger/Design/Components/MBMoney.swift`
   - Change: none
@@ -440,7 +442,7 @@ Rules for every package:
      - `enum MBButtonSize { case large, regular, small }` (NEW).
      - `MBPrimaryButtonStyle(size:)`, `MBSecondaryButtonStyle(size:onGold:)`, `MBQuietButtonStyle(role:)` (`role: ButtonRole? = nil`), `MBRoundButton(icon:label:size:lit:action:)` (`size` 30 or 44, `lit: Bool = false`) and `MBPressStyle`.
      - Press scale uses `MBMotion.pressDown` while pressed and `MBMotion.release` after.
-     - The light under the finger of the primary style: read the touch point with `.simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { touch = $0.location })` on the label, stored in `@State var touch: CGPoint`. Draw the `RadialGradient` centred at `touch`, fading in over 90 ms while pressed.
+     - The primary style while pressed: the fill goes from `MB.brass` to `MB.brassHi` over 90 ms (no radial light, no touch point).
      - On release: the sheen offset animates from 0.25 to 1.2 of the width over 0.45 s `easeOut`, then jumps back.
      - Feedback is fired from `onChange(of: configuration.isPressed)` going from true to false while enabled: `MBHaptics.play(.pressMain)` with `MBSound.play(.tapMain)` (primary), `.press` with `.tap` (secondary), `.tick` with `.tap` (quiet and round), `.tick` and no sound (`MBPressStyle`).
      - Loading: NEW environment value `\.mbButtonLoading: Bool`. When true, the label is replaced by three 6 pt dots pulsing opacity 0.3 to 1.0 over 0.9 s, 150 ms apart, with `phaseAnimator`.
@@ -451,7 +453,7 @@ Rules for every package:
      - `MBPill(text:direction:spoken:)` with `enum Direction { case up, down, flat }`. Up and down draw the 7 x 6 triangle as a `Path`.
      - `MBStatusPill(text:state:overPicture:)` with `enum State { case ok, tight, bad, closed, live }`. The `.live` dot does not pulse in this stage.
      - `MBTag(text:)`
-     - `MBSeal(text:tone:)` with `enum Tone { case gold, alarm }`. It has no entrance in this stage; stage 2 adds `sealLand`.
+     - `MBSeal(text:tone:feel:cue:)` with `enum Tone { case gold, alarm }`, `feel: MBFeel? = .sealThud` and `cue: MBSoundCue? = .stamp` (nil plays nothing; DESIGN.md 16.3.7; no later package adds these parameters). It has no entrance in this stage; stage 2 adds `sealLand`.
      - `MBBadge(count:)`: when the count rises, it scales 1.0 to 1.18 to 1.0 with `keyframeAnimator` on `MBMotion.reward`.
      - `MBNewDot`
      - Every fixed height in these components is a `minHeight`, so the pills grow with text (DESIGN.md 13.2 rule 4).
@@ -460,16 +462,16 @@ Rules for every package:
      - `MBHeroFigure(label:amount:currency:unit:delta:deltaCaption:)`: anatomy DESIGN.md 6.4. In this stage the figure is a static `MBMoney(role: .heroFigure)`; stage 2 replaces that one line with `MBRollingFigure`. `delta` is shown as an `MBPill`.
      - NEW `MBCoin(size:)`: the one picture of gold. The layers:
        - A `Circle` filled with `MB.litBrass`.
-       - A 2 pt rim: an `AngularGradient` from 200° with the stops of `MBCrestWell`'s rim (DESIGN.md 6.7).
+       - A `MB.Stroke.rim` ring in `MB.brassLo` (flat).
        - An inner circle stroke of `MB.brassLo` @60%, 1 pt, at 78% of the diameter.
        - `MBIconView(.ledgerMark, size: size * 0.5, color: MB.brassInk.opacity(0.55))`.
-       - A shadow of `MB.brassHi` @35% with radius `size * 0.15`.
+       - No shadow.
        - `.accessibilityHidden(true)`.
 - Beats:
 
   | ms | what happens | haptic | sound |
   |---|---|---|---|
-  | 0 | Finger down on a primary button: scale to 0.97 (`pressDown`, 90 ms); light under the finger fades in over 90 ms | none | none |
+  | 0 | Finger down on a primary button: scale to 0.97 (`pressDown`, 90 ms); the fill brightens to `MB.brassHi` over 90 ms | none | none |
   | release | Scale back (`release` spring 0.30 / 1.0); sheen crosses the button in 450 ms | `pressMain` | `tapMain` |
   | release | Secondary button: scale back, overlay #FFFFFF @6% fades out | `press` | `tap` |
   | count rise | `MBBadge` scales 1.0, 1.18, 1.0 on `reward` | none | none |
@@ -493,25 +495,25 @@ Rules for every package:
 
 ### 1-I. Charts and gauges
 
-- Goal: the net worth line glows like lit metal, sparklines and rings draw on, and every chart is read aloud as one sentence.
+- Goal: the net worth line is flat gold with one glowing end dot, sparklines and rings draw on, and every chart is read aloud as one sentence.
 - Files:
   - Create: `native/App/Ledger/Design/Charts/MBGlowChart.swift`, `native/App/Ledger/Design/Charts/MBSparkline.swift`, `native/App/Ledger/Design/Charts/MBRingGauge.swift`, `native/App/Ledger/Design/Charts/MBBarSlots.swift`
   - Change: none
   - Delete: none
 - Build:
-  1. `MBGlowChart(points:range:labels:spoken:)`: anatomy, states, motion and accessibility from DESIGN.md 6.5.
-     - `points: [Double]`, `range: String` (shown nowhere; it is the identity of the cross-fade), `labels: [String]` (x-axis), `spoken: String` (the value text of the accessibility element).
-     - One `Canvas` draws the grid, area, line, glow strokes and rings. The glow is drawn with `context.drawLayer { $0.addFilter(.blur(radius: 8)) ... }`, so it is redrawn only when `points` changes.
+  1. `MBGlowChart(points:range:labels:valueLabels:emptyText:negativeFill:reference:referenceLabel:accessibilityValue:)`: anatomy, states, motion and accessibility from DESIGN.md 6.5; parameters exactly DESIGN.md 16.4.6.
+     - `enum Range: String, CaseIterable { case week = "7D", month = "30D", year = "1Y" }` nested; `range` is the identity of the cross-fade and is shown nowhere. Package 4-A adds the unit tests, the gallery entries and the data-change motion checks; it does not create the file.
+     - One `Canvas` draws the grid, area, line, glow strokes and rings. There is no glow stroke: the line is flat `MB.litBrass` and the end dot's halo is the one glow (DESIGN.md 1.3 and 6.5).
      - The monotone cubic: write NEW `static func monotonePath(_ pts: [CGPoint]) -> Path` (Fritsch–Carlson tangents) inside the file. `MBSparkline` uses it too.
      - The end dot and halo are a separate small `ZStack` positioned with `.position`. The halo pulse is stage 2's `endDotPulse`.
      - Draw-on: a `@State var drawn: CGFloat = 0` mask over the plot, from 0 to 1 width with `MBMotion.draw` on the first `onAppear`.
      - Fewer than 2 points: the empty state of 6.5.
      - Conformance `AXChartDescriptorRepresentable` with one `AXDataSeriesDescriptor` named "Net worth".
-  2. `MBSparkline(points:tone:)` with `enum Tone { case brass, gain, loss }`: anatomy 6.5.
+  2. `MBSparkline(points:tone:spoken:)` with `enum Tone { case neutral, gain, loss }`: anatomy 6.5 (flat line, no blurred copy).
      - Move `SeriesStep` and `SeriesShape` from `Design/LiveSparkline.swift` into this file by copying them under the NEW names `MBSeriesStep` and `MBSeriesShape`. The originals stay until stage 10 deletes `LiveSparkline.swift`.
      - Draw-on 0.6 s on first appearance with `MBMotion.draw`.
   3. `MBRingGauge(value:label:tone:size:style:)`: anatomy 6.5.
-     - `enum Style { case plain, segments(Int), thinning }`.
+     - `enum Style { case fill, segments(Int), thinning }`, plus `centre: String? = nil` and `showsValue: Bool = true` (DESIGN.md 16.4.5).
      - `tone: MBRingGauge.Tone` with the cases `brass, gain, caution, loss`.
      - `size` is one of 28, 44, 64 or 96.
      - `label` is required.
@@ -584,7 +586,7 @@ Rules for every package:
      - `MBEmptyState(drawing:text:actionTitle:action:kind:)`. `drawing` is an `MBIcon` drawn case, shown 80 x 80 centred in a 120 x 80 frame. `kind` has the cases `normal` and `error`; `.error` draws in `MB.loss` @70% and the action title is "Try again".
      - The three shared drawings are NEW static constructors: `MBEmptyState.nothingYet(text:actionTitle:action:)` (`MBIcon.emptyTray`), `.nothingFound(text:actionTitle:action:)` (`MBIcon.emptySearch`) and `.error(retry:)` (`MBIcon.brokenLink`, text "Something went wrong.").
      - The drawing draws on over 0.6 s with `trim` on `MBMotion.draw` on first appearance.
-     - `MBSkeletonCard(kind:)` takes NEW `enum MBSkeletonKind { case hero, half, wide, strip, row }` with heights 238, 140, 168, 64 and 52. `MBGridItem.Kind` arrives in stage 4, which maps it onto this enum. The shimmer is a `LinearGradient` band (clear, #FFFFFF @6%, clear, 40% of the width) moved left to right with a 1.4 s linear `repeatForever`. When `\.mbMotion` reports Reduce Motion or Low Power, the blocks pulse opacity 0.6 to 1.0 over 1.4 s instead.
+     - `MBSkeletonCard(kind:)` takes NEW `enum MBSkeletonKind { case hero, half, wide, strip, row }` with heights 238, 140, 168, 64 and 52. `MBGridItem.Kind` arrives in stage 4, whose `Kind.skeleton` property maps it onto this enum (DESIGN.md 16.3.15). The shimmer is a `LinearGradient` band (clear, #FFFFFF @6%, clear, 40% of the width) moved left to right with a 1.4 s linear `repeatForever`. When `\.mbMotion` reports Reduce Motion or Low Power, the blocks pulse opacity 0.6 to 1.0 over 1.4 s instead.
      - `MBLockedCard(title:requirement:progress:progressText:content:)`: DESIGN.md 6.12, with `MBRingGauge(size: 28)` from 1-I for progress. A tap plays `MBHaptics.play(.refuse)` and `MBSound.play(.refuse)` and runs the `shake` keyframes.
      - Accessibility of all three: DESIGN.md 6.12.
 - Beats:
@@ -819,10 +821,10 @@ Rules for every package:
   - `Design/NewLook.swift:224`: badge fonts below 11 pt.
 - Proof:
   - The stage's `which=screens` run (after wave 6, sets A to L).
-  - Each game screen shows `MBGround`: warm black, two glows, specks, no blue-grey band.
+  - Each game screen shows `MBGround`: warm black, one glow, specks, no blue-grey band.
   - Headers are opaque, not frosted. In shot `D` of the Bank or any long page, rows scrolled under the title are hidden.
   - The tab bar matches the bar in `board/shots/world-brass.png`: brass selected capsule and light icons.
-  - Primary buttons are lit brass capsules.
+  - Primary buttons are flat gold capsules.
   - Copy six representative shots (Home, a company overview, Phone, Store, Inbox, Reports) to `native/design/polish/proof/stage-1/shots/`.
 - Size: L
 
@@ -924,6 +926,7 @@ Rules for every package:
   5. `ScreenShotsTests.swift`, `extraArguments(for:)`:
      - `"M"` gives `["-ui-open", "gallery:colour"]`.
      - `"N"` gives `["-ui-open", "gallery:type", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]`.
+     - `"O"` gives `["-ui-open", "gallery:surfaces", "-ui-flat-glass"]` (the same surfaces page with the flat translucent fallback; shot `M03-surfaces-flat`).
   6. `ScreenShotsIdentity.swift` (NEW), `extension ScreenShotsTests`:
      - `testM_Identity`, using `screen`, `tapID` and `seekID`, in this order:
        - `colour`: wait for `gallery-screen`
@@ -1163,7 +1166,7 @@ Rules for every package:
      - Cap highlights at #FFF1CC per channel.
      - Reduce saturation by 30% for pixels whose hue is outside 30° to 55° or whose saturation is below 0.25 (gold is kept).
      - Blend the rows below y = 1540 toward #090807 with a smoothstep reaching full at y = 1900.
-     - Save as JPEG quality 88, subsampling 0, to `native/App/Ledger/Resources/Content/art/moment.<id-suffix>.jpg` (for example `moment.founding.jpg`). JPEG rather than HEIC: no HEIC encoder exists on Linux; see "Needed from DESIGN.md".
+     - Save as JPEG quality 88, subsampling 0, to `native/App/Ledger/Resources/Content/art/moment.<id-suffix>.jpg` (for example `moment.founding.jpg`). JPEG rather than HEIC: no HEIC encoder exists on Linux; see DESIGN.md section 16.
   5. Check the band crop. For each file, open the 1440 x 720 crop centred at (720, 970) with the Read tool. The subject must read in it, because cards use it as their picture band.
   6. `paintings.txt`: one line per id with the tool, model, seed or job id, the chosen candidate and the prompt.
   7. Owner approval: on the next TestFlight build, the owner opens the gallery's Paintings page, marks each painting Approved or Redo with a note, and sends the report.
@@ -1297,7 +1300,7 @@ Checked mechanically on 30 Nov 2026: all 26 items of `map/data/design-foundation
 
 - Repainting the 75 trade icons, the 206 equipment photos, the 141 item cells, the car cells and the AppPhotos into one style. Decision 1.3 chose "Moments only": no new paintings outside the 30. The crest well, warm grade and photo-trade crop (1-K) unify them on screen instead.
 - Fixing the AI lettering on `techpro-van.jpg`, the blank sign on `airstay-shop-3.jpg` and the real-brand badges on the item vans. These would need repainting (decision 1.3). Stage 8 decides whether the brand apps still show those photos.
-- A single-coin painted sprite (`gold.coin.png`, DESIGN.md 11.4). Decision 1.3 allows no new painting outside the 30, so `MBCoin` (1-H) is drawn in code; see "Needed from DESIGN.md".
+- A single-coin painted sprite (`gold.coin.png`, DESIGN.md 11.4). Decision 1.3 allows no new painting outside the 30, so `MBCoin` (1-H) is drawn in code; see DESIGN.md section 16.
 - Removing painted floor shadows from coin and reward cut-outs (DESIGN.md 11.4). It is the same operation as the baked-shadow removal that stage 3 (3-G, decision 3.3) runs over the `gold`, `reward`, `goldpack` and `moneypack` prefixes, so it is done there once.
 - 8-bit banding and baked grey shadows (PLAN stage 1 fixed work). Decision 3.3 put the re-encode in stage 3 (3-G), which runs on the files 1-P leaves.
 - Background loops and music. Decision 1.4 chose option B, a crafted sound set with no ambience and no music.
@@ -1307,30 +1310,3 @@ Checked mechanically on 30 Nov 2026: all 26 items of `map/data/design-foundation
 - Device-tilt sheen or parallax on gold cards. Decision 2.5 rules out tilt effects.
 - The new app icon. Decision 6.1 owns it (stage 6).
 
-## Needed from DESIGN.md
-
-1. **Paintings as JPEG.** DESIGN.md 11.1 and 15.1 say `moment.<name>.heic`. No HEIC encoder exists on the Linux build machine (checked: no `pillow_heif`, and ffmpeg has no HEIF muxer), and 3-G also avoids HEIC. Proposal: ship `Resources/Content/art/moment.<name>.jpg`, JPEG quality 88, subsampling 0. `MBArtKey.painting("moment.<name>")` is unchanged, and `ArtLibrary.droppedImage` already finds `.jpg`.
-2. **`MBCoin(size:)` instead of `gold.coin.png`.** DESIGN.md 11.4 asks for a single-coin sprite, but decision 1.3 allows no new painting outside the 30. Proposal: add `MBCoin` to 6.4. It is drawn in code: `MB.litBrass` disc, the crest-well rim, an inner `MB.brassLo` ring, and the `.ledgerMark` glyph in `MB.brassInk` @55%. It is the one picture of gold, used by the balance pill, `StoreCoin`, `GoldAmount` and the Home gold chip.
-3. **Motion speed.** DESIGN.md 7.1 has `MBMotion.speed` and `-motionSpeed`. Stage 0 already stretches every animation at the root with `TestHooks.shared.slow` (`-ui-slow`, gallery slow control). Proposal: delete `MBMotion.speed` and `-motionSpeed` from 7.1. `MBMotionContext.reduceMotion` is `TestHooks.shared.reduceMotion ?? UIAccessibility.isReduceMotionEnabled`.
-4. **The gallery's home.** DESIGN.md 6.14 puts `MBGallery` in `Design/Gallery/MBGallery.swift` as its own screen with nine pages. Stage 0 built `Features/Gallery/GalleryScreen.swift`. Proposal: `GalleryScreen` stays the screen. `Design/Gallery/MBGallery.swift` holds `GalleryPage` and `MBGalleryPage` (colour, type, surfaces, components, haptics, sounds, paintings), and `GallerySection.page` selects one. Also add a tenth page, **Paintings**: three-way approval per painting, stored under `gallery.painting.<id>` and `gallery.paintingNote.<id>`, with "Copy report" (the same process as 9.4).
-5. **The art seam file.** DESIGN.md 15.1 puts `MBArtKey` and `MBArt` in `Design/Art/MBArtLoader.swift`. Stage 1 needs `MBArt` before the loader exists. Proposal: `MBArtKey` and `MBArt` live in `Design/Art/MBArt.swift`. 3-E1 adds the loader and changes only `MBArt`'s body.
-6. **Player heads in `MBPortrait`.** `MBArtKey.avatarHead(lookHash:)` cannot be drawn until 3-F caches heads. Proposal: add `MBPortrait.init(look: AvatarLook, mood:size:label:)`, which draws `AvatarHead` until 3-F, then switches to `.avatarHead`.
-7. **`MBMoneyFormat` additions.**
-   - Add `MBMoneyParts.symbolTrails: Bool` for currencies printed after the digits (kr, zł, three-letter symbols).
-   - Add the currency word table of 1-B, step 6, for `spoken` ("pounds", "euros", "dollars" and the rest).
-   - The suffix keeps the engine's `k`, `M`, `bn` (DESIGN.md 3.4 says "k" or "m").
-8. **`MBFont.custom(size:weight:figure:relativeTo:type:)`** and **`MBFont.uiFont(_:_:)`**. The shims need a raw-size font for `Font.hero(_:)`, `Font.figure(_:weight:)` and `TextStep` with a weight override, and the type test needs the `UIFont`. Proposal: add both to 3.3. `custom` clamps the weight to at least 400 below 24 pt.
-9. **Haptic and sound calls.** Add to 8 `MBHaptics.startHold(duration:)`, `MBHaptics.stopHold(landed:)` and `MBHaptics.preview(_:)`. Add to 9 `MBSound.stop(_:)`, `MBSound.preview(_:)`, `MBSound.enabled` and `MBSound.volume`. `MBHoldButton` and the gallery need them, and 8.1 already implies them ("stopped when released").
-10. **`.emptySearch` glyph.** 6.12 names a magnifier drawing for `.nothingFound`, but 12.3 lists only `.emptyTray` and `.brokenLink`. Proposal: add `.emptySearch` to 12.3 with the path in 1-D.
-11. **Photo trade icons are cropped, not keyed.** 11.4 says the square white-background trade photos are "keyed to alpha first". Measured on 30 Nov: no trade icon has a white background. The 19 square ones (listed in 1-K) already have transparent corners and photographic backgrounds (sky, gradients, rooms) that cannot be keyed. Proposal: replace that sentence with `MBCrestWell.photoTrades` drawn `scaledToFill`, clipped to the inner circle at 6% inset.
-12. **Item cell crop.** 11.4 says crop 24 px to 400 x 345. Measured: the caption strip starts at row 343, 344 or 347, so 24 px leaves up to 2 dark rows. Proposal: crop 28 px to 400 x 341 for all 140 cells.
-13. **Avatar neck mask.** 11.4 says "extend each face's neck mask to row 390". Proposal, written as numbers: `AvatarArt.faceFade = (350/563, 390/563)`. The fade starts where it does today and ends 16 rows lower, which gives a softer, longer melt.
-14. **New small types the components need.**
-   - `MBTabBar.Item` and `MBIcon.init?(legacyGlyph:)`, so `PillTabBar` can forward.
-   - `MBSkeletonKind`, until `MBGridItem.Kind` exists (stage 4).
-   - `MBGlassEdge`, `MBButtonSize`, `MBHomeHeaderInfo`, `MBScrolledKey`, `MBRowStack`, `MBLoadingDots`, `\.mbButtonLoading`, `mbBlockedReason(_:)` and `mbCardTint(_:)`.
-   - `MBDayPhase.topGlowOpacity` and `MBDayPhase.fade(from:)`.
-   - `MBRarity.title`, `MBRarity.edgeWidth`, `MBRarity.glowOpacity` and `MBRarity.glowRadius`.
-   - `extension PhoneApp { var mbIcon: MBIcon }` and `extension MBAccent { var glyph: Color }`.
-   - Proposal: add each to the section of its component, with the meaning given in this specification.
-15. **Sound files count.** PLAN says "about 30" and DESIGN.md 9.1 lists 34 distinct files. This specification produces the 34 of 9.1. Nothing changes, but the heading of 9.1 and 15.1 ("the 34 `.caf` files") should stay the single source.

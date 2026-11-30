@@ -49,7 +49,7 @@ Rules for every package:
 - Paths are under `native/App/Ledger/` unless they start with `native/`. Engine paths start with `native/Engine/`.
 - Code comments say what and why in one or two lines. Never name a stage, a package, a plan, a decision or a request in code.
 - The app compiles only on macOS CI. Before every push run `swiftc -parse` on each changed app file. Engine packages (5-A1, 5-A2) run their tests on Linux: `cd native/Engine && swift test --filter <Suite>`.
-- Local commits only; the lead integrates and pushes to the polish branch. One `native-ios.yml` run with `which=launch` per package; proof clips are batched per wave (5-Q).
+- Local commits only; the lead integrates and pushes to the polish branch. One `native-ios.yml` run with `which=build` per wave (spec/README.md, Mac-minute budget); proof clips are batched per wave (5-Q).
 - Line numbers marked "(30 Nov)" are from the code as it stood when this was written; stages 2 to 4 move them. Find the place by the function or type name given beside the number.
 - "Cue" means one `MBFeel` played with `MBHaptics.play` and one `MBSoundCue` played with `MBSound.play` in the same run-loop turn. One cue per event (DESIGN.md 10.2, last line). A container plays the event's cue; it never adds one of its own.
 - Shared append-only files: `Features/Gallery/GalleryCatalog.swift`, `Core/TestHookRunner.swift`, `native/App/LedgerUITests/FilmTests.swift`, `native/App/LedgerUITests/film-list.txt`. Only 5-Q edits them; other packages list their gallery rows as `samples` in their own file.
@@ -158,6 +158,7 @@ Rules for every package:
   - Create: `native/Engine/Sources/Simulation/EventRows.swift`, `native/Engine/Tests/LedgerTests/EventRowsTests.swift`
   - Change: none
   - Delete: none
+- Split (this package is too long for one agent: two agents, one after the other on the same branch, the second starts when the first has committed; each runs `native/tools/parse-check.sh` on its files): `5-A2.1` = Build steps 1 to 6; files: `native/Engine/Sources/Simulation/EventRows.swift`; `5-A2.2` = Build steps 7 to 8 and every line after Build (Beats, Reduce Motion, Do not, Bugs, Proof); files: `native/Engine/Tests/LedgerTests/EventRowsTests.swift`.
 - Build:
   1. Requires 5-A1 (`JournalEntry`).
   2. `EventRows.swift`: `public enum EventRow: String, CaseIterable, Sendable` with exactly these cases in this order (raw value = case name). The group label names the DESIGN.md 10.4 section.
@@ -174,7 +175,7 @@ Rules for every package:
      - Reward (B11): `trophy`, `netWorthThreshold`, `profitStreak`, `levelUp`, `featureUnlocked`, `companyFeatureUnlocked`, `newRank`, `careerGoal`, `ladderGoal`, `ambition`, `richList`, `richListTopTen`, `businessAwards`, `top50`, `firstYear`, `weeklyRecord`, `annualReport`, `startupFounded`.
      - Board (B12): `emergencyBoard`, `meetingItem`, `meetingResult`, `shareholderQuestion`.
      - Added by the plan (10.4, last table): `cashLow`, `firstCompanyFounded`, `laterCompanyFounded`, `hireSigned`, `loanApproved`, `luxuryAcquired`, `purchasePaid`, `orderFilled`, `seasonClaimed`, `boxOpened`, `actionRefused`, `saveError`.
-     - App plumbing (see "Needed from DESIGN.md", item 3): `playerNotice` (a line from `store.show` or `store.tell`), `returnRecap` (back after 15 minutes away), `lockedNotice` (an app or tab is locked), `otherNews` (a message no rule names), `silent` (shown elsewhere already), `alsoToday` (the folded moments page), `moreUpdates` (the "N more updates" toast).
+     - App plumbing (see DESIGN.md section 16): `playerNotice` (a line from `store.show` or `store.tell`), `returnRecap` (back after 15 minutes away), `lockedNotice` (an app or tab is locked), `otherNews` (a message no rule names), `silent` (shown elsewhere already), `alsoToday` (the folded moments page), `moreUpdates` (the "N more updates" toast).
   3. `public var isAppSourced: Bool` on `EventRow`: true for `daySales`, `bigPayment`, `decisionAnswered`, `prizeClaimed`, `gameOver`, `contractSigned`, `featureUnlocked`, `companyFeatureUnlocked`, `weeklyRecord`, `bigWeatherWarning`, every case of the "Added by the plan" group, and every app plumbing case except `otherNews` and `silent`. `row(_:state:)` never returns these.
   4. `public struct EventFacts: Equatable, Sendable` with `source: Source` (`public enum Source: Sendable { case message, report, note }`), `from: String`, `title: String`, `body: String`, `kind: String`, `tone: String`, `status: String`, `hasOptions: Bool`, `ev: String` (`m.str("ev")`), `did: String` (`m.value("data")["id"].string`), `sev: Int` (`m.int("sev")`), `companyID: Int`, `filler: Bool` (`m.flag("filler")`), `pack: Bool` (`m.int("pk") == 1`). Initialisers: `public init(message m: Message)` (source `.message`); `public init(journal j: JournalEntry)` (source `.note` for a note, `.report` for a message entry with route `.report`; `kind` "info", `status` "done", `hasOptions` false, `ev` and `did` empty, `sev` 0, `filler` and `pack` false); a memberwise `public init(...)` with every field, for tests.
   5. `public enum EventRows`:
@@ -315,6 +316,7 @@ Rules for every package:
   - Create: `Design/Events/MBEventCatalog.swift`, `Design/Events/MBEventKit.swift`
   - Change: `Design/Events/MBEvent.swift`, `Design/Events/MBEventCenter.swift` (both from 4-C), `native/App/LedgerTests/EventCenterTests.swift` (4-C; append tests), `Design/Icons/MBIcon.swift` (stage 1; two cases)
   - Delete: none
+- Split (this package is too long for one agent: two agents, one after the other on the same branch, the second starts when the first has committed; each runs `native/tools/parse-check.sh` on its files): `5-B.1` = Build steps 1 to 3; files: `Design/Events/MBEventCatalog.swift`, `Design/Events/MBEvent.swift`, `Design/Icons/MBIcon.swift`; `5-B.2` = Build steps 4 to 6 and every line after Build (Beats, Reduce Motion, Do not, Bugs, Proof); files: `Design/Events/MBEventKit.swift`, `Design/Events/MBEventCenter.swift`, `native/App/LedgerTests/EventCenterTests.swift`.
 - Build:
   1. Requires 5-A2. `MBEvent.swift` (4-C) keeps every field and initialiser 4-C made. Change and add, all `Equatable, Sendable`:
      - Every stored property of `MBEvent` after `text` gets a default value when 4-C left none (`amount: Double? = nil`, `currencyCode: String? = nil`, `companyID: Int? = nil`, `face: MBArtKey? = nil`, `crest: MBArtKey? = nil`, `layout: MBMomentLayout? = nil`, `seal: String? = nil`, `painting: String? = nil`, `feel: MBFeel? = nil`, `sound: MBSoundCue? = nil`, `link: NavRoute? = nil`, `choices: [MBEventChoice] = []`, `messageID: Int? = nil`, `tone: Tone = .neutral`, `isLarge: Bool = false`), so every `MBEvent(id:level:family:title:text:...)` call in stages 4, 6, 7 and 8 compiles.
@@ -1209,7 +1211,7 @@ Waves; a wave starts when every package it depends on is merged:
 7. Wave 7, in parallel: 5-K (`GameOverView.swift`, `RootView.swift`, `HomeCards.swift`, `GameStore+Events.swift`, two properties in `GameStore.swift`) and 5-X (`GameStore.swift` deletions, `GameStore+Popups.swift`, `GamePopups.swift`, `ReportPrompt.swift`, `Celebration.swift`, `UnlockKit.swift`, `MotionFinance.swift`, `PhoneAlerts.swift`, UI tests). Collision: `GameStore.swift` (5-K adds two stored properties next to `postedWeather`; 5-X deletes other lines): merge 5-X first, then 5-K rebases.
 8. Wave 8: 5-Q (append-only files), then the stage's proof run.
 
-CI batching (Mac minutes are billed tenfold): one `which=launch` run per package; one `which=proof` run for waves 4 to 7 together, filming every clip of 5-Q; one `which=screens` run after 5-X.
+CI batching (Mac minutes are billed tenfold): one `which=build` run per wave (waves 1 and 2 are engine only: Linux tests, no Mac run); one `which=proof` run for waves 4 to 7 together, filming every clip of 5-Q; one `which=screens` run after 5-X.
 
 ## Surface coverage
 
@@ -1319,19 +1321,6 @@ Every surface of `map/data/game-events.json` (62 events, 21 presentation systems
 5. A duplicate moment for one sale (the engine note and stage 7c's own post). Contained: both use the id `"sold-<companyID>-<week>"` and 5-B drops a repeated id for 10 s; `EventRouterTests.testSoldNoteUsesTheSaleID`.
 6. An alarm that can be lost: a quit before the answer. Contained: message alarms are rebuilt from the inbox's `alertShown` flag, note alarms are stored per save in `UserDefaults` (5-B, 5-W), and `testS5_W_AlarmSurvivesRelaunch` films it.
 7. The 30 paintings may not exist when this stage ships to the owner. Contained: `MBEventCatalog.paintingExists` hides every painting that is missing; every layout is complete without one.
-
-## Needed from DESIGN.md
-
-1. 10.1 `MBEvent`: record the fields as built: `face: MBArtKey?` (`.face(key)` for a person, not `FaceKey`, which does not exist in the code), `crest: MBArtKey?`, `layout: MBMomentLayout?`, `tone: MBEvent.Tone`, `isLarge`, and this stage's additions `row`, `action: MBEventAction?`, `lead: MBEventLead?`, `goldEdge`, `caption`, `moment: MBMomentContent?`, `alarm: MBAlarmContent?`, `team: MBTeamStrip?`, `pill: MBEventPill?`, `size`, `arrivedDay`, `persists`, `cueTwice`; every field after `text` has a default. Add the sentence: "A painting is drawn as the 2 : 1 band on a card and behind the card on a moment or an alarm."
-2. 10.1 `MBEventCenter` API: add `stage`, `resolve(_:)` (one argument: the chosen action runs in `GameStore.perform`), `beginTask(_:)`/`endTask(_:)` (10.2 line 3: sheets, the founding flow, the box stage), `alarmPending`, `gridEffect`, `cashStage`/`setCashStage(_:)`, `homeBadge`/`onHome`, `heroFrame`, `beginGameOver()`, `resetAll()`, the 10-second repeated-id rule, and per-save stored alarms. Replace "buffered in `MBEventCenter.pending`" in 10.2 with 4-C's `hold()`/`releaseCards()`/`endHold()`.
-3. 10.4: add rows for events the app produces that the table lacks: `managerHandled` (toast, decision, no haptic, `toast`), `playerNotice` (toast, as "Action refused" but tone from the line), `lockedNotice` (toast, no haptic, no sound: the locked control already played `refuse`), `returnRecap` (card, `.calendar`, `cardLand`, `toast`), `otherNews` (toast, info), `moreUpdates` (toast, opens the Inbox), `alsoToday` (moment page of folded moments). Change the "Hire signed", "First company founded", "Loan approved" rows to say who posts them (stages 7b, 6, 8a).
-4. 6.9: add `MBMomentContent` (the fields of 5-B step 1) as the data of `MBMomentCard`, `MBMomentContent.plain(_:)` for events posted without it, and the `.none` figure; add `MBAlarmContent` as the data of `MBAlarmCard`, with the tally bar drawn inside the alarm until stage 7's `MBBoardTallyBar` exists.
-5. 6.9 game over: the `powerDown` row of 7.2 names no view; add `MBGameOverStage` (the travelling figure over the dimmed Home, 5-K step 5) and the career summary's anatomy (tag, title, figure, four `mbCard`s, trophy strip, pinned New career).
-6. 6.8 `MBEventCard`: add the six leads of `MBEventLead`, the band, the seal, the pill, the team strip and the arrival motions of 5-D step 9; add the identifier `event-card`. `MBToast`: the 56 pt money form with a `cardFigure` amount, the identifier `event-toast`.
-7. 6.8 `MBDecisionCard`: add `MBDecisionLook` (lead, caption, gold edge, band, per-option lines) so the decision rows of 10.4 that name a lead other than the sender (breakdown picture, gavel, storm, crests, poach) have a place in the component.
-8. 6.10: an error sheet component `MBErrorSheet` (title "Not saved" or "Could not open", Try again, Close; `refuse` on appear) for the 10.4 row "Save or load error".
-9. 12.2: add `.exchange` (`building.columns`) and `.unlock` (`lock.open`); 6.9 and 10.4 use an "exchange glyph" and an "Unlocked" card without naming a case (5-B step 2 adds them).
-10. 10.2 "Every card is also written to the Inbox history": note-based cards (worker quit, deal fell through, decision expired outside Home) have no Inbox message; they stay in the weekly report lines instead. State that exception.
 
 ## Deliberately not done
 

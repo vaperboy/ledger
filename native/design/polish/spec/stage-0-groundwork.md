@@ -45,7 +45,7 @@ Budget per stage (wall minutes, owner-requested TestFlight builds come on top at
 | Stage | Allowed runs | Wall min cap |
 |---|---|---|
 | 0 | 3 build, 2 launch, 3 proof, 2 screens, 1 popup, 1 one-tour | 300 |
-| 1 to 9 (each) | 3 build, 1 launch, 2 proof, 1 screens | 150 |
+| 1 to 9 | the table "Mac-minute budget" in `native/design/polish/spec/README.md` (builds are one per wave, not one per package) | per that table |
 | 10 | 2 build, 1 launch, 3 proof, 2 screens, 1 popup, all tours once | 800 |
 
 When a stage reaches its cap, the lead stops starting runs and asks the owner before the next one.

@@ -970,7 +970,7 @@ Rules for every package:
 
 - Goal: every regression in day advance, pushes, popups, pictures and launch shows up as a number on CI, and the owner can see frame rate and dropped frames on the phone.
 - Files:
-  - Change: `native/App/Ledger/Core/GameStore.swift` (`push`), `native/App/Ledger/Features/Root/CompanyRouteDestinations.swift`, `native/App/Ledger/Features/Root/RootView.swift`, `native/App/Ledger/Design/PopupGallery.swift` (or the view stage 0 shows for `-popupGallery`), `.github/workflows/native-ios.yml`
+  - Change: `native/App/Ledger/Core/GameStore.swift` (`push`), `native/App/Ledger/Features/Root/CompanyRouteDestinations.swift`, `native/App/Ledger/Features/Root/RootView.swift`, `native/App/Ledger/Features/Gallery/GalleryPopups.swift` (stage 0 moved the popup gallery there), `.github/workflows/native-ios.yml`
   - Create: `native/App/Ledger/Design/FrameMeter.swift`, `native/App/LedgerUITests/PerfMetricsTests.swift`, `native/tools/perf_compare.py`, `native/design/polish/perf/baseline.json`
   - Delete: none
 - Build:
@@ -1040,7 +1040,7 @@ Rules for every package:
 5. After 3-E2, 3-F and 3-I: 3-E3.
 6. After 3-D and 3-I: 3-J (`GameStore.swift` and `LedgerApp.swift` again; `RootView.swift`).
 7. After 3-J: 3-L2 (`GameStore.swift` `push`, `RootView.swift` overlay).
-Collisions to watch: `GameStore.swift` is edited by 3-B, 3-C, 3-D, 3-J, 3-L2 in that order, never two at once. `LedgerApp.swift` by 3-B, 3-C, 3-I, 3-J in that order. `RootView.swift` by 3-B, 3-J, 3-L2. `NewLook.swift` only by 3-I. One CI app-build per merged package; one `which=perf` run at the end of the stage; one `which=screens` run after 3-E2, 3-F and 3-G together.
+Collisions to watch: `GameStore.swift` is edited by 3-B, 3-C, 3-D, 3-J, 3-L2 in that order, never two at once. `LedgerApp.swift` by 3-B, 3-C, 3-I, 3-J in that order. `RootView.swift` by 3-B, 3-J, 3-L2. `NewLook.swift` only by 3-I. One CI `which=build` per wave (spec/README.md, Mac-minute budget); one `which=perf` run at the end of the stage; one `which=screens` run after 3-E2, 3-F and 3-G together.
 
 ## Surface coverage
 
