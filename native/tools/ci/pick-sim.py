@@ -1,0 +1,66 @@
+# Prints "<name>\t<udid>" of an available iPhone simulator for a CI job; creates a small iPhone when the runner has none.
+# Usage: pick-sim.py small|large|pro
+import json
+import re
+import subprocess
+import sys
+
+PATTERNS = {
+    "large": r"^iPhone (\d+) Pro Max$",
+    "pro": r"^iPhone (\d+) Pro$",
+    "small": r"^iPhone (SE \(3rd generation\)|\d+e|\d+ mini)$",
+}
+
+
+def simctl(*args):
+    out = subprocess.run(["xcrun", "simctl", *args], check=True, capture_output=True, text=True)
+    return out.stdout
+
+
+def runtime_version(key):
+    # "...SimRuntime.iOS-27-2" -> (27, 2)
+    return tuple(int(p) for p in re.findall(r"\d+", key.split("SimRuntime.iOS-", 1)[1]))
+
+
+def rank(name):
+    # Higher is newer; the SE sorts after every numbered model.
+    m = re.match(r"^iPhone (\d+)", name)
+    return int(m.group(1)) if m else -1
+
+
+def best(devices, pattern):
+    found = [d for d in devices if re.match(pattern, d["name"])]
+    return max(found, key=lambda d: rank(d["name"])) if found else None
+
+
+def main():
+    kind = sys.argv[1] if len(sys.argv) > 1 else ""
+    if kind not in PATTERNS:
+        sys.exit("usage: pick-sim.py small|large|pro")
+    listing = json.loads(simctl("list", "devices", "available", "-j"))["devices"]
+    runtimes = [k for k in listing if "SimRuntime.iOS-" in k]
+    if not runtimes:
+        sys.exit("no iOS simulator runtime on this runner")
+    runtime = max(runtimes, key=runtime_version)
+    devices = [d for d in listing[runtime] if d["name"].startswith("iPhone")]
+    if not devices:
+        sys.exit("no iPhone simulator in " + runtime)
+
+    pick = best(devices, PATTERNS[kind])
+    if pick is None and kind == "small":
+        types = json.loads(simctl("list", "devicetypes", "-j"))["devicetypes"]
+        made = next((t for t in types if re.match(PATTERNS["small"], t["name"])), None)
+        if made:
+            udid = simctl("create", "Ledger Small", made["identifier"], runtime).strip()
+            print("Ledger Small\t" + udid)
+            return
+        print("no small iPhone on this runner, using large", file=sys.stderr)
+        kind = "large"
+        pick = best(devices, PATTERNS[kind])
+    if pick is None:
+        pick = devices[0]
+        print("%s not available, using %s" % (kind, pick["name"]), file=sys.stderr)
+    print("%s\t%s" % (pick["name"], pick["udid"]))
+
+
+main()

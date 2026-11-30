@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       which:
-        description: 'Manual job: popup (screenshots), screens (a screenshot of every main screen), launch (simulator launch check) tours (feature tours, log-only report)'
+        description: 'Manual job: build (compile only), launch (build and launch check), proof (unit tests and filmstrips), popup (popup screenshots), screens (screenshot of every main screen)'
         default: 'popup'
       only:
-        description: 'tours only: one test method to run, e.g. testT12_ManageAndSuppliers (empty runs every tour)'
+        description: 'proof only: FilmTests methods to film, separated by spaces (empty films every line of LedgerUITests/film-list.txt)'
         default: ''
   push:
     branches: [ native-swiftui ]
@@ -97,7 +97,7 @@ jobs:
             -- "$X" -XCTest LedgerTests.BalanceGuardTests/testCapitalHeavyTradesEarnModestReturns "$B" 2>&1 | grep -vE "^PROGRESS" | tail -n 90
 
   app-build:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.event_name != 'workflow_dispatch' || inputs.which == 'build'
     concurrency:
       group: native-app-build-${{ github.ref }}
       cancel-in-progress: true
@@ -116,7 +116,7 @@ jobs:
       - name: Generate the Xcode project
         working-directory: native/App
         run: xcodegen generate
-      - name: Build for the iOS simulator (iPhone and iPad)
+      - name: Build for the iOS simulator (iPhone)
         working-directory: native/App
         run: |
           if ! xcodebuild build -project Ledger.xcodeproj -scheme Ledger \
@@ -159,11 +159,14 @@ jobs:
       - name: Launch on a simulator and print the crash
         run: |
           APP=$(find $RUNNER_TEMP/dd/Build/Products -name "Ledger.app" -maxdepth 3 | head -n 1)
-          DEV=$(xcrun simctl list devices available | grep -m1 "iPhone" | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          DEV=$(python3 native/tools/ci/pick-sim.py pro | cut -f2)
           xcrun simctl boot "$DEV" || true
           xcrun simctl bootstatus "$DEV" -b || true
           xcrun simctl install "$DEV" "$APP"
           BID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          echo "CADisableMinimumFrameDurationOnPhone = $(/usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$APP/Info.plist")"
+          echo "MinimumOSVersion = $(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist")"
+          /usr/libexec/PlistBuddy -c 'Print :CADisableMinimumFrameDurationOnPhone' "$APP/Info.plist" | grep -q true || { echo "120 Hz key missing"; exit 1; }
           xcrun simctl launch --terminate-running-process "$DEV" "$BID" || echo "LAUNCH CALL FAILED"
           sleep 20
           if xcrun simctl spawn "$DEV" launchctl list | grep -i "$BID"; then echo "RUNNING"; else echo "NOT RUNNING"; touch notrunning; fi
@@ -196,23 +199,19 @@ jobs:
       - name: Run PopupShotsTests on each device
         working-directory: native/App
         run: |
-          xcrun simctl list devices available | grep -E "iPhone" || true
           mkdir -p "$GITHUB_WORKSPACE/shots"
-          for WANT in "iPhone SE (3rd generation)" "iPhone 16 Pro Max"; do
-            DEV="$WANT"
-            if ! xcrun simctl list devices available | grep -qF "    $WANT ("; then
-              case "$WANT" in
-                *SE*) DEV=$(xcrun simctl list devices available | grep -oE "iPhone SE[^(]*\([0-9a-z ]*\)" | head -n 1 | sed -E 's/ +$//') ;;
-                *) DEV=$(xcrun simctl list devices available | grep -oE "iPhone [0-9]+ Pro Max" | sort -V | tail -n 1) ;;
-              esac
-              [ -n "$DEV" ] || DEV=$(xcrun simctl list devices available | grep -oE "iPhone [0-9A-Za-z ]+" | head -n 1 | sed -E 's/ +$//')
-              echo "$WANT not available, using $DEV"
-            fi
+          DONE=""
+          for KIND in small large; do
+            LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" $KIND)
+            DEV=$(echo "$LINE" | cut -f1)
+            UDID=$(echo "$LINE" | cut -f2)
+            case " $DONE " in *" $UDID "*) echo "$KIND is the same simulator as an earlier one ($DEV), skipped"; continue;; esac
+            DONE="$DONE $UDID"
             SAFE=$(echo "$DEV" | tr -c 'A-Za-z0-9' '_')
             echo "== $DEV"
             xcodebuild test -project Ledger.xcodeproj -scheme Ledger \
               -only-testing:LedgerUITests/PopupShotsTests \
-              -destination "platform=iOS Simulator,name=$DEV" \
+              -destination "platform=iOS Simulator,id=$UDID" \
               -resultBundlePath "$RUNNER_TEMP/$SAFE.xcresult" \
               CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/$SAFE.log" 2>&1 || { echo "tests failed on $DEV"; grep -E "error:" "$RUNNER_TEMP/$SAFE.log" | sort -u | head -20; }
             mkdir -p "$GITHUB_WORKSPACE/shots/$SAFE"
@@ -236,7 +235,7 @@ jobs:
       group: screen-shots-${{ github.ref }}
       cancel-in-progress: true
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest released Xcode 27
@@ -276,20 +275,14 @@ jobs:
         env:
           TEST_RUNNER_SCREENS_FIRST_RUN: ${{ steps.server.outputs.first }}
         run: |
-          xcrun simctl list devices available | grep -E "iPhone" || true
-          WANT="iPhone 16 Pro Max"
-          DEV="$WANT"
-          if ! xcrun simctl list devices available | grep -qF "    $WANT ("; then
-            DEV=$(xcrun simctl list devices available | grep -oE "iPhone [0-9]+ Pro Max" | sort -V | tail -n 1)
-            [ -n "$DEV" ] || DEV=$(xcrun simctl list devices available | grep -oE "iPhone [0-9A-Za-z ]+" | head -n 1 | sed -E 's/ +$//')
-            echo "$WANT not available, using $DEV"
-          fi
+          LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" large)
+          DEV=$(echo "$LINE" | cut -f1)
           echo "== $DEV"
           OUT="$GITHUB_WORKSPACE/screens"
           mkdir -p "$OUT"
           xcodebuild test -project Ledger.xcodeproj -scheme Ledger \
             -only-testing:LedgerUITests/ScreenShotsTests \
-            -destination "platform=iOS Simulator,name=$DEV" \
+            -destination "platform=iOS Simulator,id=$(echo "$LINE" | cut -f2)" \
             -resultBundlePath "$RUNNER_TEMP/screens.xcresult" \
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/screens.log" 2>&1 || { echo "tests failed on $DEV"; grep -E "error:" "$RUNNER_TEMP/screens.log" | sort -u | head -20; }
           if ! xcrun xcresulttool export attachments --path "$RUNNER_TEMP/screens.xcresult" --output-path "$OUT"; then
@@ -340,6 +333,90 @@ jobs:
           git add -A
           git commit -q -m "Screens from ${GITHUB_SHA}" || exit 0
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens
+
+  proof:
+    if: github.event_name == 'workflow_dispatch' && inputs.which == 'proof'
+    concurrency:
+      group: proof-${{ github.ref }}
+      cancel-in-progress: true
+    runs-on: xcode-27
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest released Xcode 27
+        run: |
+          # App Store uploads need the iOS 27 SDK from April 2027; screenshots and builds use the same Xcode as the upload.
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
+          if [ -n "$X" ]; then sudo xcode-select -s "$X/Contents/Developer"; fi
+          xcodebuild -version
+          xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the Xcode project
+        working-directory: native/App
+        run: xcodegen generate
+      - name: Pick and boot the simulator
+        run: |
+          LINE=$(python3 native/tools/ci/pick-sim.py pro)
+          UDID=$(echo "$LINE" | cut -f2)
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          echo "DEV=$(echo "$LINE" | cut -f1)" >> "$GITHUB_ENV"
+          echo "== $(echo "$LINE" | cut -f1)"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+      - name: Build for testing
+        working-directory: native/App
+        run: |
+          xcodebuild build-for-testing -project Ledger.xcodeproj -scheme Ledger \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/build.log" | sort -u | head -80; exit 1; }
+      - name: Unit tests
+        working-directory: native/App
+        run: |
+          xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -only-testing:LedgerTests -parallel-testing-enabled NO \
+            -resultBundlePath "$RUNNER_TEMP/unit.xcresult" > "$RUNNER_TEMP/unit.log" 2>&1 || echo "UNIT_FAILED=1" >> "$GITHUB_ENV"
+          grep -E "Executed [0-9]+ tests|error: -\[" "$RUNNER_TEMP/unit.log" | head -60
+      - name: Warm the showcase game
+        working-directory: native/App
+        run: |
+          # Builds the showcase cache once so each filmed clip launches in seconds.
+          xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -only-testing:LedgerUITests/FilmTests/testF00_Warm -parallel-testing-enabled NO \
+            > "$RUNNER_TEMP/warm.log" 2>&1 || true
+      - name: Film the clips
+        working-directory: native/App
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          FILM="$GITHUB_WORKSPACE/film"
+          mkdir -p "$FILM"
+          cp LedgerUITests/film-list.txt "$FILM/"
+          if [ -n "$ONLY" ]; then CLIPS="$ONLY"; else CLIPS=$(grep -vE '^[[:space:]]*(#|$)' LedgerUITests/film-list.txt | tr ',' ' ' | awk '{print $1}'); fi
+          for M in $CLIPS; do
+            echo "== $M"
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$FILM/$M.mp4" & REC=$!
+            sleep 2
+            xcodebuild test-without-building -project Ledger.xcodeproj -scheme Ledger \
+              -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
+              -only-testing:LedgerUITests/FilmTests/$M -parallel-testing-enabled NO \
+              -resultBundlePath "$RUNNER_TEMP/$M.xcresult" > "$FILM/$M.log" 2>&1 || echo "film $M: test failed"
+            kill -INT $REC; wait $REC || true
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$M.xcresult" --output-path "$FILM/$M-att" || true
+            tail -n 30 "$FILM/$M.log" > "$FILM/$M.tail.txt"; rm "$FILM/$M.log"
+          done
+      - name: Upload the clips
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: filmstrips
+          path: film/
+          retention-days: 30
+      - name: Fail when unit tests failed
+        if: env.UNIT_FAILED == '1'
+        run: exit 1
 
   release:
     # AltStore needs a public repo; turn on with repository variable ALTSTORE_RELEASE=on.
@@ -452,7 +529,7 @@ jobs:
           if not notes:
               notes = "Build %s from %s" % (tag, os.environ["SHA"][:7])
           entry = {"version": version, "buildVersion": run, "date": now, "downloadURL": url, "size": size,
-                   "minOSVersion": "17.0", "localizedDescription": notes[:1200]}
+                   "minOSVersion": "18.0", "localizedDescription": notes[:1200]}
           versions = [v for v in app.get("versions", []) if v.get("version") != version]
           app["versions"] = ([entry] + versions)[:20]
 

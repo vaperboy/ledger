@@ -22,6 +22,8 @@ env:
 
 jobs:
   ipa:
+    # Ships to AltStore players; held off with the same switch as the AltStore release in native-ios.yml.
+    if: vars.ALTSTORE_RELEASE == 'on'
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
@@ -125,7 +127,7 @@ jobs:
           if not notes:
               notes = "Build %s from %s" % (tag, os.environ["SHA"][:7])
           entry = {"version": version, "buildVersion": run, "date": now, "downloadURL": url, "size": size,
-                   "minOSVersion": "17.0", "localizedDescription": notes[:1200]}
+                   "minOSVersion": "18.0", "localizedDescription": notes[:1200]}
           versions = [v for v in app.get("versions", []) if v.get("version") != version]
           app["versions"] = ([entry] + versions)[:20]
 
