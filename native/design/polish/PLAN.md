@@ -84,10 +84,10 @@ Fixed work
 - Remove or wire the six cosmetic colour themes (nothing can select them today).
 
 Decisions
-- 1.1 The world the game lives in. Chosen: —
-- 1.2 The typeface that carries the money. Chosen: —
-- 1.3 How much new painted art. Chosen: —
-- 1.4 What the game sounds like. Chosen: —
+- 1.1 The world the game lives in. Chosen: **Midnight Brass** (`board/world-brass.html`, build notes at the end of that file). The card grid, glow and large light numerals of the owner's references in black and gold: near-black ground with a trace of warm brown (#0B0A09), charcoal cards with hairline borders, brass-gold (#D6B889 glowing toward #F0D49A) as the single vivid accent, gains green, losses soft red, ivory text. Gold glows like lit metal: chart line with bloom, gold-gradient feature cards, fine gold hairlines. Not chosen: Violet Pro, Aurora, The Counting House.
+- 1.2 The typeface that carries the money. Chosen: **Pro sans**: Plus Jakarta Sans for everything (one variable file, `PlusJakartaSans[wght].ttf`, 176 KB, OFL). Hero figures Light (300 to 400) with the currency sign at about 54% size and raised; labels 500 to 600, sentence case in pills; `.monospacedDigit()` on every figure (the default figures are proportional); Light only at 24 pt and above; each amount needs one accessibility label because the small sign is a separate run. Details: build notes in `board/type.html`. The mock-ups were drawn in Manrope; build in Plus Jakarta Sans.
+- 1.3 How much new painted art. Chosen: **Moments only**: about 30 new paintings, one key image per family of game event (stage 5 lists the families). Screens keep code-drawn glow, charts and cards plus the best existing art inside cards. New paintings must match one style (the painted gold-trim props) and are generated only after the owner confirms the cost.
+- 1.4 What the game sounds like. Chosen: **A crafted sound set**: a haptic language of about 20 Core Haptics patterns plus about 30 short sounds matched to the look (taps, coins, signature, stamp, till, alert). On by default, silent when the phone is on silent, one Sounds switch plus a volume. The owner approves every sound by ear; nothing is judged from here.
 
 ## Stage 2. Motion and feel
 
