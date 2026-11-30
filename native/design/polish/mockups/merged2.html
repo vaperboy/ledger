@@ -1,0 +1,244 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ledger Merged Look 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+:root{--ink:#F1EBDD;--soft:#9A9EA9;--gold:#D6B889;--gain:#7FC79B;--loss:#E58B78;--info:#8DB7F0;--ground:#0D0F14;--tone:#171A21;--tone2:#1E222A;--hair:rgba(255,255,255,.07)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#08080a}
+body{margin:24px;display:flex;gap:24px;align-items:flex-start;width:max-content;font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;color:var(--ink);font-size:13px;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+i,b,em{font-style:normal}img{display:block}
+.phone{width:390px;height:844px;position:relative;overflow:hidden;border-radius:46px;flex:none;background:var(--ground);isolation:isolate}
+.sb{position:absolute;top:0;left:0;right:0;height:50px;z-index:20;display:flex;justify-content:space-between;align-items:center;padding:6px 34px 0 40px;font-weight:700;font-size:16px}
+.sb .isl{position:absolute;left:50%;top:11px;width:122px;height:35px;margin-left:-61px;border-radius:20px;background:#000}
+.sb svg{width:66px;height:14px}
+.hi{position:absolute;bottom:8px;left:50%;width:138px;height:5px;margin-left:-69px;border-radius:3px;background:rgba(241,235,221,.85);z-index:30}
+svg.ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:18px;height:18px;flex:none}
+.rb{border-radius:50%;overflow:hidden;flex:none;background:#2A2518;border:1px solid rgba(214,184,137,.3)}.rb img{width:100%;height:100%;object-fit:cover}
+.card{background:var(--tone);border:1px solid var(--hair);border-radius:16px}
+/* buttons */
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:20px;font-weight:700;font-size:13px;border:1px solid;white-space:nowrap}
+.g1{color:var(--gold);border-color:rgba(214,184,137,.8);background:rgba(214,184,137,.06)}
+.main{color:#E6CB96;border:1.5px solid var(--gold);background:rgba(214,184,137,.10);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.main:after{content:"";position:absolute;top:-10%;bottom:-10%;left:30%;width:22%;transform:skewX(-24deg);background:linear-gradient(90deg,transparent,rgba(255,240,200,.38),transparent);pointer-events:none}
+.red{color:#EE9A8A;border-color:rgba(229,139,120,.8);background:rgba(229,139,120,.07)}
+.blue{color:var(--info);border-color:rgba(141,183,240,.8);background:rgba(141,183,240,.07)}
+.grey{color:#B5B8C1;border-color:rgba(255,255,255,.25);background:transparent}
+.sm{height:34px;padding:0 16px;font-size:13px}
+/* home */
+.col{position:absolute;inset:0;padding:54px 20px 0}
+.top{display:flex;align-items:center;gap:10px;height:36px}
+.top .nm{flex:1;line-height:1.25}.top .nm b{font-size:13px;font-weight:700;display:block}.top .nm span{font-size:12px;color:var(--soft)}
+.circ{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--tone2);border:1px solid var(--hair)}
+.chip{height:36px;padding:0 12px 0 8px;border-radius:18px;display:flex;align-items:center;gap:7px;font-weight:700;font-size:13px;background:var(--tone2);border:1px solid var(--hair)}
+.coin{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F4DFAA,#B8913F 70%)}
+.bank{position:relative;width:350px;height:221px;margin-top:10px;border-radius:16px;overflow:hidden;color:#FFF8E6;
+ background:radial-gradient(120% 90% at 8% 0%,rgba(255,238,190,.38),transparent 55%),linear-gradient(135deg,#CDAA62 0%,#A78544 38%,#7A5E2B 68%,#3B2B12 100%);
+ border:1px solid rgba(255,232,170,.3);box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.bank:before{content:"";position:absolute;top:-20%;bottom:-20%;left:46%;width:16%;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,rgba(255,244,210,.22),transparent)}
+.bank:after{content:"";position:absolute;top:-20%;bottom:-20%;left:66%;width:3%;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,rgba(255,244,210,.16),transparent)}
+.bank>*{position:absolute}
+.bank .chipsvg{left:16px;top:16px;width:40px;height:30px}
+.bank .nfc{left:64px;top:19px;width:20px;height:24px;color:rgba(255,248,230,.85)}
+.bank .mark{right:16px;top:16px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;letter-spacing:.3px}
+.bank .mark i{width:22px;height:22px;border-radius:50%;border:1.5px solid rgba(255,248,230,.85);display:grid;place-items:center;font-size:12px;font-weight:800}
+.bank .l{left:16px;top:62px;font-size:12px;font-weight:600;color:rgba(255,248,230,.78)}
+.bank .nw{left:16px;top:78px;font-size:30px;font-weight:800;letter-spacing:-.3px;line-height:1.15;text-shadow:0 1px 2px rgba(40,25,5,.35)}
+.bank .d{left:16px;top:118px;display:flex;gap:14px;font-size:12px;font-weight:600;color:rgba(255,248,230,.82)}.bank .d b{color:#D6F3DD;font-weight:800}
+.bank .num{left:16px;top:152px;font-size:13px;font-weight:700;letter-spacing:1.6px;color:rgba(255,248,230,.92)}
+.bank .hl{left:16px;bottom:14px;font-size:12px;font-weight:800;letter-spacing:.6px;line-height:1.25}.bank .hl span,.bank .ex span{display:block;font-size:12px;font-weight:600;letter-spacing:.4px;color:rgba(255,248,230,.65)}
+.bank .ex{right:16px;bottom:14px;font-size:12px;font-weight:800;letter-spacing:.6px;line-height:1.25;text-align:right}
+.rew{margin-top:12px;height:48px;padding:0 8px 0 16px;display:flex;align-items:center;justify-content:space-between}
+.rew b,.dc .t{font-size:13px;font-weight:700;display:block}.rew span{font-size:12px;color:var(--soft)}
+.dc{margin-top:12px;padding:14px 16px}
+.dc .h{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--soft);font-weight:600}
+.dc .h .rb{width:24px;height:24px}
+.dc .t{line-height:1.4;margin:6px 0 10px;font-weight:600}
+.dc .b{display:flex;gap:8px}
+.lab{font-size:12px;font-weight:700;color:var(--soft);margin:24px 2px 8px}
+.co{height:52px;margin-top:12px;margin-bottom:0;display:flex;align-items:center;gap:12px;padding:0 14px 0 8px}
+.co .rb{width:40px;height:40px}
+.co .n{flex:1;line-height:1.3}.co .n b{font-size:13px;font-weight:700;display:block}.co .n span{font-size:12px;color:var(--soft)}
+.co .r{text-align:right;line-height:1.3}.co .r b{font-size:13px;font-weight:700;color:var(--loss);display:block}
+.st{font-size:12px;font-weight:600}.st:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px}
+.st.a{color:#F0C27A}.st.g{color:var(--gain)}
+.next{position:absolute;left:20px;right:20px;bottom:92px;height:40px;font-size:14px}
+.tabs{position:absolute;left:20px;right:20px;bottom:20px;height:58px;border-radius:29px;display:flex;align-items:center;padding:0 5px;z-index:10;background:linear-gradient(180deg,rgba(70,74,88,.55),rgba(34,37,46,.6));backdrop-filter:blur(24px) saturate(1.5);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 24px rgba(0,0,0,.45)}
+.tabs div{flex:1;font-size:11px;font-weight:600;color:var(--soft);position:relative;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:24px}
+.tabs div.on{color:var(--ink);background:rgba(255,255,255,.12)}
+.tabs em{position:absolute;top:0;right:6px;min-width:22px;height:16px;border-radius:8px;background:#E8705C;color:#fff;font-size:11px;font-weight:800;line-height:16px;text-align:center;padding:0 4px}
+/* chat */
+.chat{background:#0D0F14}
+.hd{position:absolute;left:0;right:0;top:0;height:132px;background:#1A1D25;border-bottom:1px solid rgba(255,255,255,.08);z-index:4;padding:54px 20px 0}
+.hrow{display:flex;align-items:center;gap:10px}
+.back{width:36px;height:36px;border-radius:50%;background:#2A2D36;border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;flex:none}
+.hrow .rb{width:40px;height:40px;position:relative;overflow:visible}
+.hrow .rb img{border-radius:50%}
+.on-dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--gain);border:2px solid #1A1D25}
+.hrow .nn{flex:1;line-height:1.3}.hrow .nn b{font-size:17px;font-weight:700;display:block}.hrow .nn span{font-size:12px;color:var(--gold);font-weight:600}
+.pill{height:26px;padding:0 12px;border-radius:13px;background:rgba(214,184,137,.14);color:#E6CB96;font-size:12px;font-weight:700;display:flex;align-items:center}
+.pill.b{background:rgba(141,183,240,.14);color:var(--info)}
+.ttl{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;font-weight:700;color:#D8D9DF}.ttl svg{color:var(--gold)}
+.mid{position:absolute;top:132px;left:0;right:0;padding:16px 20px 0}
+.sys{display:block;width:max-content;margin:0 auto 16px;height:24px;line-height:24px;padding:0 12px;border-radius:12px;background:#1E212A;border:1px solid rgba(255,255,255,.08);font-size:12px;font-weight:700;letter-spacing:1.6px;color:#A9ACB6}
+.msg{position:relative;margin:0 0 12px 38px;max-width:268px}
+.msg label{display:block;font-size:12px;font-weight:700;color:var(--gold);margin:0 0 4px 6px}
+.msg p{font-size:13px;line-height:1.45;font-weight:500;padding:10px 14px;border-radius:18px;border-bottom-left-radius:6px;background:#1B1E27;border:1px solid rgba(255,255,255,.08)}
+.msg .av{position:absolute;left:-38px;bottom:0;width:28px;height:28px;border-radius:50%;background:#2A2518;border:1px solid rgba(214,184,137,.4);display:grid;place-items:center;font-size:12px;font-weight:800;color:var(--gold)}
+.me{margin:0 0 12px auto;width:max-content;max-width:230px;padding:10px 14px;border-radius:18px;border-bottom-right-radius:6px;font-size:13px;line-height:1.45;font-weight:600;color:var(--gold);border:1.5px solid rgba(214,184,137,.8);background:transparent}
+.offer{margin:0 0 12px 38px;padding:14px 16px;background:#1B1E27;border:1px solid rgba(214,184,137,.28);border-radius:16px;width:268px}
+.offer .oh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--gold);margin-bottom:10px}
+.offer .fg{display:flex;gap:10px}.offer .fg div{flex:1;border-radius:12px;background:#232731;padding:8px 12px}
+.offer .fg span{display:block;font-size:12px;color:var(--soft)}.offer .fg b{display:block;font-size:18px;font-weight:800;margin-top:2px}
+.item{margin:0 auto 12px;padding:8px 14px 8px 8px;display:flex;align-items:center;gap:12px;background:#1B1E27;border:1px solid rgba(255,255,255,.08);border-radius:16px;width:310px}
+.item .rb{width:40px;height:40px}.item .tx{flex:1;line-height:1.35}.item b{font-size:13px;font-weight:700;display:block}.item span{font-size:12px;color:var(--soft)}.item .pr{font-size:18px;font-weight:800;color:var(--ink)}
+.counter{margin:0 0 12px 38px;width:268px;padding:12px 16px;border-radius:16px;background:#1B1E27;border:1px solid rgba(255,255,255,.08)}
+.counter span{font-size:12px;color:var(--soft)}.counter b{display:block;font-size:18px;font-weight:800;margin:2px 0 10px}
+.counter .row{display:flex;gap:8px}
+.resp{position:absolute;left:0;right:0;bottom:0;height:200px;background:#1A1D25;border-top:1px solid rgba(255,255,255,.08);padding:16px 20px 0;z-index:4}
+.resp h4{font-size:13px;font-weight:700;color:#D3D5DC}.resp p{font-size:12px;color:var(--soft);margin:2px 0 12px}
+.opt{height:56px;margin-bottom:8px;display:flex;align-items:center;gap:12px;padding:0 14px 0 8px;border-radius:16px;background:#232630;border:1px solid rgba(255,255,255,.08)}
+.opt .ib{width:40px;height:40px;border-radius:50%;background:#332E1F;display:grid;place-items:center;color:var(--gold)}
+.opt .tx{flex:1;line-height:1.3}.opt .tx b{font-size:13px;font-weight:700;display:block}.opt .tx span{font-size:12px;color:var(--soft)}
+.opt>svg{color:#B9BCC6}
+.comp{position:absolute;left:0;right:0;bottom:0;height:92px;background:#1A1D25;border-top:1px solid rgba(255,255,255,.08);padding:14px 20px 0;display:flex;gap:10px;align-items:flex-start;z-index:4}
+.fld{flex:1;height:40px;border-radius:20px;background:#0D0F14;border:1px solid rgba(255,255,255,.14);padding:0 16px;display:flex;align-items:center;font-size:13px;color:var(--ink)}
+.fld i{display:inline-block;width:1.5px;height:16px;background:var(--gold);margin-left:1px}
+.send{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;color:var(--gold);border:1.5px solid var(--gold);background:rgba(214,184,137,.10)}
+/* menu */
+.mh{display:flex;align-items:center;gap:10px;height:40px}
+.mh h2{font-size:17px;font-weight:700;flex:1}
+.sub{font-size:12px;color:var(--soft);margin:8px 2px 16px}
+.big{overflow:hidden;background:var(--tone);border:1px solid rgba(214,184,137,.25);border-radius:16px}
+.big .pic{height:96px;position:relative;background:#1B1710 url(assets/brass-cafe.jpg) center/cover}
+.big .pic:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,15,20,.55),rgba(23,26,33,.96))}
+.big .pic .rb{position:absolute;left:16px;bottom:-4px;width:64px;height:64px;z-index:2;border-width:1.5px}
+.big .pic .tn{position:absolute;left:92px;bottom:10px;z-index:2}
+.tn b{font-size:17px;font-weight:700;display:block}.tn span{font-size:12px;color:var(--soft)}
+.big .pic .tag{position:absolute;right:14px;top:14px;z-index:2;font-size:12px;font-weight:600;color:var(--gain)}
+.kf{display:flex;gap:8px;padding:16px 16px 0}
+.kf div{flex:1;border-radius:12px;background:var(--tone2);padding:8px 12px}
+.kf span{font-size:12px;color:var(--soft);display:block}.kf b{font-size:18px;font-weight:800;display:block;margin-top:2px}
+.go{margin:16px;display:flex;width:calc(100% - 32px)}
+.tr{height:56px;margin-bottom:8px;display:flex;align-items:center;gap:12px;padding:0 12px 0 8px}
+.tr .rb{width:40px;height:40px}
+.tr .n{flex:1;line-height:1.3}.tr .n b{font-size:13px;font-weight:700;display:block}.tr .n span{font-size:12px;color:var(--soft)}
+.tr .f{text-align:right;line-height:1.3}.tr .f b{font-size:13px;font-weight:700;display:block}.tr .f span{font-size:12px;color:var(--soft)}
+.tr svg.c{color:var(--gold)}
+.tr.lk{opacity:.7}.tr.lk .rb img{filter:grayscale(.9)}.tr.lk .n b{color:#9A9DA6}.tr.lk .n span{color:#C0645A}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="sig" viewBox="0 0 66 14"><g fill="#F1EBDD"><rect x="0" y="9" width="3.5" height="5" rx="1"/><rect x="6" y="6" width="3.5" height="8" rx="1"/><rect x="12" y="3" width="3.5" height="11" rx="1"/><rect x="18" y="0" width="3.5" height="14" rx="1"/></g><path d="M31 5a9 9 0 0 1 12 0M33.5 8a5.5 5.5 0 0 1 7 0" stroke="#F1EBDD" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="37" cy="11.5" r="1.6" fill="#F1EBDD"/><rect x="48" y="1" width="17" height="12" rx="3.6" fill="none" stroke="#F1EBDD" stroke-opacity=".5"/><rect x="49.6" y="2.6" width="13.8" height="8.8" rx="2.2" fill="#F1EBDD"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></symbol>
+<symbol id="store" viewBox="0 0 24 24"><path d="M4 8h16l-1 12H5zM8 8V6a4 4 0 0 1 8 0v2"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></symbol>
+<symbol id="rocket" viewBox="0 0 24 24"><path d="M12 3c3 2 4.5 5 4.5 9l-2 4h-5l-2-4c0-4 1.5-7 4.5-9zM9 16l-3 4 4-1M15 16l3 4-4-1"/><circle cx="12" cy="10" r="1.5"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="ne" viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+<symbol id="tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/></symbol>
+<symbol id="eq" viewBox="0 0 24 24"><path d="M4 9h16M4 15h16"/></symbol>
+<symbol id="hand" viewBox="0 0 24 24"><path d="M3 12l5 5 3-1 5 4 5-4-6-8-4 2zM8 10l4-4"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+<symbol id="gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-3 0-4-4-1-4 2 0 1 4 1 4zM12 8c3 0 4-4 1-4-2 0-1 4-1 4z"/></symbol>
+<symbol id="nfcs" viewBox="0 0 20 24"><path d="M3 6c3 4 3 8 0 12M8 4c4.5 5 4.5 11 0 16M13 2c6 6.500 6 13.500 0 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<!-- 1 HOME -->
+<div class="phone">
+ <div class="sb"><span>9:41</span><i class="isl"></i><svg><use href="#sig"/></svg></div>
+ <div class="col">
+  <div class="top">
+   <div class="rb" style="width:36px;height:36px"><img src="assets/portrait-c.png" alt=""></div>
+   <div class="nm"><b>Alex</b><span>Level 25 · 2 Feb 2027</span></div>
+   <div class="circ"><svg class="ic"><use href="#bell"/></svg></div>
+   <div class="chip"><i class="coin"></i>2,043</div>
+  </div>
+  <div class="bank">
+   <svg class="chipsvg" viewBox="0 0 40 30"><defs><linearGradient id="cg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3E2B0"/><stop offset=".5" stop-color="#C9A55A"/><stop offset="1" stop-color="#E8D193"/></linearGradient></defs><rect x=".75" y=".75" width="38.5" height="28.5" rx="5.5" fill="url(#cg)" stroke="rgba(70,45,10,.55)" stroke-width="1.2"/><g fill="none" stroke="rgba(70,45,10,.6)" stroke-width="1.1"><path d="M0 10h12v10H0M28 10h12M28 20h12M12 10c0-5 4-9 8-9s8 4 8 9M12 20c0 5 4 9 8 9s8-4 8-9M12 15h16M20 1v6M20 23v6"/><rect x="12" y="10" width="16" height="10" rx="2.5"/></g></svg>
+   <svg class="nfc"><use href="#nfcs"/></svg>
+   <div class="mark"><i>L</i>Ledger</div>
+   <div class="l">Net worth</div>
+   <div class="nw">£16,307,103</div>
+   <div class="d"><span><b>+£28k</b> in 30 days</span><span><b>+£4,483</b> this week</span></div>
+   <div class="num">2 COMPANIES &nbsp;••••&nbsp; LEVEL 25</div>
+   <div class="hl"><span>HOLDER</span>ALEX</div>
+   <div class="ex"><span>EXP</span>08/27</div>
+  </div>
+  <div class="card rew"><div><b>Rewards ready</b><span>15 waiting</span></div><span class="btn g1 sm">Claim</span></div>
+  <div class="card dc">
+   <div class="h"><div class="rb"><img src="assets/brass-crest-thomas.png" alt=""></div>Decision · 2 days left</div>
+   <div class="t">Thomas Services asks Hughes Ltd for a bulk deal. Agree?</div>
+   <div class="b"><span class="btn g1 sm">Agree</span><span class="btn red sm">Decline</span><span class="btn blue sm">Later</span></div>
+  </div>
+  <div class="card co"><div class="rb"><img src="assets/mg-cafe.png" alt=""></div><div class="n"><b>Albionstone Partners</b><span>Café · London</span></div><div class="r"><b>-£717</b><span class="st a">Tight</span></div></div>
+  <div class="card co"><div class="rb"><img src="assets/mg-factory.png" alt=""></div><div class="n"><b>Hughes Ltd</b><span>Logistics</span></div><div class="r"><b>-£113</b><span class="st g">Healthy</span></div></div>
+ </div>
+ <span class="btn main next">Next day &nbsp;<span style="opacity:.65;font-weight:600">· Day 2 of 7</span></span>
+ <div class="tabs"><div><svg class="ic"><use href="#store"/></svg>Store</div><div><svg class="ic"><use href="#layers"/></svg>Group</div><div class="on"><svg class="ic"><use href="#home"/></svg>Home</div><div><svg class="ic"><use href="#rocket"/></svg>Startups</div><div><svg class="ic"><use href="#phone"/></svg>Phone<em>9+</em></div></div>
+ <div class="hi"></div>
+</div>
+
+<!-- 2 HIRING CHAT -->
+<div class="phone chat">
+ <div class="sb"><span>9:41</span><i class="isl"></i><svg><use href="#sig"/></svg></div>
+ <div class="hd">
+  <div class="hrow"><div class="back"><svg class="ic"><use href="#back"/></svg></div><div class="rb"><img src="assets/portrait-c.png" alt=""></div><div class="nn"><b>Priya Shah</b><span>Barista candidate</span></div><div class="pill">Negotiating</div></div>
+  <div class="ttl"><svg class="ic"><use href="#shield"/></svg>Hiring for Albionstone Partners</div>
+ </div>
+ <div class="mid">
+  <span class="sys">CEO SECURE CHAT</span>
+  <div class="msg"><label>Priya Shah</label><p>Thanks for the offer. I love the café, but I was hoping for £2,600 a month.</p><i class="av">P</i></div>
+  <div class="me">I can do £2,400 with a review in six months.</div>
+  <div class="msg"><label>Priya Shah</label><p>That is close. Can we find a number in between?</p><i class="av">P</i></div>
+  <div class="offer"><div class="oh"><svg class="ic"><use href="#tag"/></svg>Offer on the table · per month</div><div class="fg"><div><span>She asks</span><b>£2,600</b></div><div><span>You offer</span><b>£2,400</b></div></div></div>
+ </div>
+ <div class="resp">
+  <h4>Choose your response</h4><p>She will start Monday if you agree.</p>
+  <div class="opt"><div class="ib"><svg class="ic"><use href="#eq"/></svg></div><div class="tx"><b>Meet in the middle</b><span>£2,500 a month, likely accepts</span></div><svg class="ic"><use href="#chev"/></svg></div>
+  <div class="opt"><div class="ib"><svg class="ic"><use href="#hand"/></svg></div><div class="tx"><b>Hold at £2,400</b><span>Saves £100, she may walk away</span></div><svg class="ic"><use href="#chev"/></svg></div>
+ </div>
+ <div class="hi"></div>
+</div>
+
+<!-- 3 HAGGLE CHAT -->
+<div class="phone chat">
+ <div class="sb"><span>9:41</span><i class="isl"></i><svg><use href="#sig"/></svg></div>
+ <div class="hd">
+  <div class="hrow"><div class="back"><svg class="ic"><use href="#back"/></svg></div><div class="rb"><span class="on-dot"></span><div style="width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:17px;color:var(--gold)">M</div></div><div class="nn"><b>Marcus_77</b><span>Marketplace · online</span></div><div class="pill b">Haggling</div></div>
+  <div class="ttl"><svg class="ic"><use href="#store"/></svg>Player to player · live</div>
+ </div>
+ <div class="mid">
+  <div class="item"><div class="rb"><img src="assets/brass-depot.jpg" alt=""></div><div class="tx"><b>Used delivery van</b><span>Listed by Marcus_77</span></div><div class="pr">£14,000</div></div>
+  <div class="me">Would you take £12,000 for the van?</div>
+  <div class="msg"><label>Marcus_77</label><p>It runs perfectly and has new tyres. I can come down a little.</p><i class="av">M</i></div>
+  <div class="counter"><span>Counter-offer from Marcus_77</span><b>£13,200</b><div class="row"><span class="btn g1 sm">Accept</span><span class="btn grey sm">Counter</span></div></div>
+ </div>
+ <div class="comp"><div class="fld">Meet me at £12,800<i></i></div><div class="send"><svg class="ic"><use href="#send"/></svg></div></div>
+ <div class="hi"></div>
+</div>
+
+<!-- 4 START A BUSINESS -->
+<div class="phone">
+ <div class="sb"><span>9:41</span><i class="isl"></i><svg><use href="#sig"/></svg></div>
+ <div class="col">
+  <div class="mh"><div class="back"><svg class="ic"><use href="#back"/></svg></div><h2>Start a business</h2><div class="chip"><i class="coin"></i>£42,300</div></div>
+  <div class="sub">Pick a trade. Payback is months to earn it back.</div>
+  <div class="big">
+   <div class="pic"><div class="rb"><img src="assets/mg-cafe.png" alt=""></div><div class="tn"><b>Café</b><span>From £18,000 · London</span></div><div class="tag">Available</div></div>
+   <div class="kf"><div><span>Payback</span><b>14 mo</b></div><div><span>Profit/mo</span><b style="color:var(--gain)">+£1,290</b></div><div><span>Staff</span><b>2</b></div></div>
+   <span class="btn main go">Start for £18,000</span>
+  </div>
+  <div class="lab" style="margin-top:24px">More trades</div>
+  <div class="card tr"><div class="rb"><img src="assets/mg-handy.png" alt=""></div><div class="n"><b>Handyman</b><span>From £20,000</span></div><div class="f"><b>9 mo</b><span>payback</span></div><svg class="ic c"><use href="#chev"/></svg></div>
+  <div class="card tr"><div class="rb"><img src="assets/mg-photo.png" alt=""></div><div class="n"><b>Photography</b><span>From £25,000</span></div><div class="f"><b>11 mo</b><span>payback</span></div><svg class="ic c"><use href="#chev"/></svg></div>
+  <div class="card tr"><div class="rb"><img src="assets/mg-foodtruck.png" alt=""></div><div class="n"><b>Food truck</b><span>From £40,000</span></div><div class="f"><b>15 mo</b><span>payback</span></div><svg class="ic c"><use href="#chev"/></svg></div>
+  <div class="card tr lk"><div class="rb"><img src="assets/mg-factory.png" alt=""></div><div class="n"><b>Factory</b><span>Unlocks at £300,000 total earned</span></div><svg class="ic" style="color:#8A8D96"><use href="#lock"/></svg></div>
+ </div>
+ <div class="hi"></div>
+</div>
+</body></html>
