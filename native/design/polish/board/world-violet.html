@@ -24,9 +24,9 @@
 /* Header: avatar with a level ring, name, gold balance, inbox. */
 .w-violet .wv-head{position:absolute;left:16px;top:58px;width:358px;height:50px}
 .w-violet .wv-ava{position:absolute;left:0;top:0;width:50px;height:50px}
-.w-violet .wv-ava img{position:absolute;left:5px;top:5px;width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:linear-gradient(180deg,#3A3470,#191730)}
+.w-violet .wv-ava img{position:absolute;left:5px;top:5px;width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:linear-gradient(180deg,#6A5EC8,#2A2560)}
 .w-violet .wv-ava svg{position:absolute;left:0;top:0}
-.w-violet .wv-lvl{position:absolute;right:-5px;bottom:-3px;min-width:24px;height:17px;padding:0 5px;border-radius:9px;background:linear-gradient(180deg,#8C7EFA,#6959EA);border:2px solid #07070A;box-sizing:content-box;font-size:10px;font-weight:800;line-height:17px;text-align:center;color:#fff}
+.w-violet .wv-lvl{position:absolute;right:-4px;bottom:-2px;min-width:20px;height:15px;padding:0 4px;border-radius:8px;background:linear-gradient(180deg,#8C7EFA,#6959EA);border:2px solid #07070A;box-sizing:content-box;font-size:9.5px;font-weight:800;line-height:15px;text-align:center;color:#fff}
 .w-violet .wv-who{position:absolute;left:64px;top:5px}
 .w-violet .wv-who strong{display:block;font-size:19px;font-weight:700;letter-spacing:-.02em;line-height:22px;color:#fff}
 .w-violet .wv-who span{display:block;margin-top:3px;font-size:11.5px;font-weight:500;color:var(--wv-mute);white-space:nowrap}
@@ -74,34 +74,34 @@
 .w-violet .wv-sec u{text-decoration:none;min-width:20px;height:18px;padding:0 6px;border-radius:9px;background:rgba(255,255,255,.07);font-size:10.5px;font-weight:700;line-height:18px;text-align:center;color:var(--wv-mute)}
 .w-violet .wv-sec a{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--wv-v2)}
 
-/* Company cards. */
+/* Company cards: picture and the week's result on top, a glowing trend line across the foot. */
 .w-violet .wv-co{top:420px;width:174px;height:154px;border-radius:26px}
 .w-violet .wv-co.wv-a{left:16px}
 .w-violet .wv-co.wv-b{left:200px}
-.w-violet .wv-co.wv-a::before{background:radial-gradient(150px 110px at 96% 104%,rgba(255,168,105,.2),transparent 70%)}
-.w-violet .wv-co.wv-b::before{background:radial-gradient(150px 110px at 96% 104%,rgba(123,108,246,.28),transparent 70%)}
+.w-violet .wv-co.wv-a::before{background:radial-gradient(170px 90px at 78% 108%,rgba(255,168,105,.22),transparent 72%)}
+.w-violet .wv-co.wv-b::before{background:radial-gradient(170px 90px at 78% 108%,rgba(123,108,246,.32),transparent 72%)}
 .w-violet .wv-thumb{position:absolute;left:14px;top:14px;width:40px;height:40px;border-radius:13px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 8px 16px -8px #000}
 .w-violet .wv-thumb img{width:40px;height:40px}
-.w-violet .wv-state{position:absolute;right:13px;top:22px;height:24px;padding:0 9px 0 8px;border-radius:12px;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700}
-.w-violet .wv-state i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.w-violet .wv-wk{position:absolute;right:14px;top:14px;text-align:right;white-space:nowrap}
+.w-violet .wv-wk strong{display:flex;align-items:center;justify-content:flex-end;gap:5px;font-size:21px;font-weight:400;letter-spacing:-.035em;line-height:24px;color:#fff}
+.w-violet .wv-wk strong i{width:0;height:0;border:4px solid transparent;border-top:6px solid var(--wv-warm);border-bottom:0;margin-top:1px}
+.w-violet .wv-wk span{display:block;margin-top:1px;font-size:10.5px;font-weight:500;color:var(--wv-mute)}
+.w-violet .wv-co h3{position:absolute;left:14px;top:63px;font-size:14px;font-weight:700;letter-spacing:-.02em;line-height:18px;white-space:nowrap;color:#fff}
+.w-violet .wv-meta{position:absolute;left:14px;right:12px;top:84px;height:20px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:500;color:var(--wv-mute);white-space:nowrap}
+.w-violet .wv-state{height:20px;padding:0 8px 0 7px;border-radius:10px;display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700}
+.w-violet .wv-state i{width:5px;height:5px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
 .w-violet .wv-state.wv-tight{color:var(--wv-warm);background:rgba(255,168,105,.12);box-shadow:inset 0 0 0 1px rgba(255,168,105,.26)}
 .w-violet .wv-state.wv-ok{color:var(--wv-lime);background:rgba(216,244,90,.1);box-shadow:inset 0 0 0 1px rgba(216,244,90,.26)}
-.w-violet .wv-co h3{position:absolute;left:14px;top:64px;font-size:14px;font-weight:700;letter-spacing:-.02em;line-height:18px;white-space:nowrap;color:#fff}
-.w-violet .wv-co p{position:absolute;left:14px;top:84px;font-size:11.5px;font-weight:500;color:var(--wv-mute);white-space:nowrap}
-.w-violet .wv-wk{position:absolute;left:14px;top:108px;white-space:nowrap}
-.w-violet .wv-wk strong{display:flex;align-items:center;gap:5px;font-size:23px;font-weight:300;letter-spacing:-.03em;line-height:24px;color:#fff}
-.w-violet .wv-wk strong i{width:0;height:0;border:4px solid transparent;border-top:6px solid var(--wv-warm);border-bottom:0;margin-top:2px}
-.w-violet .wv-wk span{display:block;margin-top:2px;font-size:10.5px;font-weight:500;color:var(--wv-faint)}
-.w-violet .wv-spark{position:absolute;right:0;bottom:0}
+.w-violet .wv-spark{position:absolute;left:0;bottom:0}
 
 /* Rewards. */
 .w-violet .wv-rew{left:16px;top:584px;width:140px;height:154px;border-radius:26px}
 .w-violet .wv-rew::before{background:radial-gradient(110px 90px at 22% 14%,rgba(167,156,255,.3),transparent 72%)}
 .w-violet .wv-star{position:absolute;left:10px;top:8px;width:52px;height:52px;filter:drop-shadow(0 8px 14px rgba(123,108,246,.55))}
-.w-violet .wv-count{position:absolute;right:12px;top:14px;height:22px;min-width:30px;padding:0 8px;border-radius:11px;background:linear-gradient(180deg,#E5FA7C,#CFEC47);font-size:12px;font-weight:800;line-height:22px;text-align:center;color:#1A2003;box-shadow:0 0 16px -2px rgba(216,244,90,.5),inset 0 1px 0 rgba(255,255,255,.6)}
+.w-violet .wv-count{position:absolute;right:12px;top:14px;height:22px;min-width:30px;padding:0 8px;border-radius:11px;background:rgba(123,108,246,.2);font-size:12px;font-weight:800;line-height:22px;text-align:center;color:#C9C2FF;box-shadow:inset 0 0 0 1px rgba(167,156,255,.34)}
 .w-violet .wv-rew h3{position:absolute;left:14px;top:68px;font-size:14.5px;font-weight:700;letter-spacing:-.02em;line-height:18px;color:#fff;white-space:nowrap}
 .w-violet .wv-rew p{position:absolute;left:14px;top:88px;font-size:11.5px;color:var(--wv-mute);white-space:nowrap}
-.w-violet .wv-claim{position:absolute;left:12px;right:12px;bottom:12px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;gap:6px;background:rgba(216,244,90,.1);box-shadow:inset 0 0 0 1px rgba(216,244,90,.45);font-size:13px;font-weight:800;color:var(--wv-lime)}
+.w-violet .wv-claim{position:absolute;left:12px;right:12px;bottom:12px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;gap:6px;background:linear-gradient(180deg,#E5FA7C,#CFEC47);box-shadow:0 0 20px -4px rgba(216,244,90,.55),inset 0 1px 0 rgba(255,255,255,.6);font-size:13px;font-weight:800;color:#1A2003}
 
 /* Next day: the one solid violet card. */
 .w-violet .wv-next{position:absolute;left:166px;top:584px;width:208px;height:154px;border-radius:28px;overflow:hidden;color:#fff;
@@ -125,52 +125,51 @@
 
 /* ---------- The moment ---------- */
 .w-violet .wv-ghost{position:absolute;inset:0;opacity:.5;filter:blur(1.4px) saturate(.8)}
-.w-violet .wv-scrim{position:absolute;inset:0;background:radial-gradient(360px 200px at 50% 168px,rgba(123,108,246,.3),transparent 70%),linear-gradient(180deg,rgba(7,7,10,.5),rgba(7,7,10,.72))}
+.w-violet .wv-scrim{position:absolute;inset:0;background:radial-gradient(360px 200px at 50% 156px,rgba(123,108,246,.32),transparent 70%),linear-gradient(180deg,rgba(7,7,10,.5),rgba(7,7,10,.72))}
 .w-violet .wv-under{position:absolute;border-radius:30px 30px 0 0;height:60px}
-.w-violet .wv-under.wv-u2{left:48px;top:146px;width:294px;background:linear-gradient(180deg,#5546C8,#3C2FA0);opacity:.5}
-.w-violet .wv-under.wv-u1{left:32px;top:157px;width:326px;background:linear-gradient(180deg,#7465EC,#5747D4);opacity:.8;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
-.w-violet .wv-deal{position:absolute;left:16px;top:168px;width:358px;height:646px;border-radius:34px;overflow:hidden;color:#fff;text-align:center;
+.w-violet .wv-under.wv-u2{left:48px;top:134px;width:294px;background:linear-gradient(180deg,#5546C8,#3C2FA0);opacity:.5}
+.w-violet .wv-under.wv-u1{left:32px;top:145px;width:326px;background:linear-gradient(180deg,#7465EC,#5747D4);opacity:.8;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+.w-violet .wv-deal{position:absolute;left:16px;top:156px;width:358px;height:658px;border-radius:34px;overflow:hidden;color:#fff;text-align:center;
   background:radial-gradient(300px 200px at 50% -40px,rgba(255,255,255,.4),transparent 72%),linear-gradient(180deg,#9385FF 0%,#7B6CF6 24%,#6253E6 48%,#4636C2 74%,#2C2190 100%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1.5px 0 rgba(255,255,255,.6),0 0 90px -10px rgba(123,108,246,.75),0 30px 60px -30px #000}
 .w-violet .wv-grid{position:absolute;inset:0;background:radial-gradient(rgba(255,255,255,.2) 1px,transparent 1.4px) 0 0/14px 14px;-webkit-mask:radial-gradient(260px 300px at 50% 60%,transparent 30%,#000 100%);mask:radial-gradient(260px 300px at 50% 60%,transparent 30%,#000 100%);opacity:.38}
-.w-violet .wv-bloom{position:absolute;left:19px;top:214px;width:320px;height:200px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.34),rgba(190,180,255,.16) 55%,transparent);filter:blur(6px)}
+.w-violet .wv-bloom{position:absolute;left:19px;top:204px;width:320px;height:200px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.36),rgba(190,180,255,.16) 55%,transparent);filter:blur(6px)}
+.w-violet .wv-bloom.wv-b2{left:79px;top:104px;width:200px;height:120px;background:radial-gradient(closest-side,rgba(255,255,255,.5),rgba(255,255,255,.12) 60%,transparent)}
 .w-violet .wv-fx{position:absolute;left:0;top:0}
 .w-violet .wv-dust{position:absolute;left:0;top:0;width:1px;height:1px;border-radius:50%;
-  box-shadow:324px 262px 0 .8px rgba(255,255,255,.5),339px 448px 0 0 rgba(255,255,255,.7),246px 250px 0 .4px rgba(255,255,255,.55),8px 232px 0 0 rgba(255,255,255,.7),90px 120px 0 0 rgba(255,255,255,.5),270px 116px 0 .4px rgba(255,255,255,.6),322px 530px 0 0 rgba(255,255,255,.4),30px 452px 0 .6px rgba(255,255,255,.5),314px 620px 0 0 rgba(255,255,255,.55),36px 612px 0 .4px rgba(255,255,255,.4),28px 366px 0 .4px rgba(255,255,255,.6),334px 372px 0 0 rgba(255,255,255,.6),40px 76px 0 .4px rgba(255,255,255,.6),318px 70px 0 0 rgba(255,255,255,.7)}
+  box-shadow:324px 262px 0 .8px rgba(255,255,255,.5),339px 478px 0 0 rgba(255,255,255,.7),246px 250px 0 .4px rgba(255,255,255,.55),8px 232px 0 0 rgba(255,255,255,.7),90px 116px 0 0 rgba(255,255,255,.5),270px 112px 0 .4px rgba(255,255,255,.6),322px 560px 0 0 rgba(255,255,255,.4),30px 482px 0 .6px rgba(255,255,255,.5),314px 640px 0 0 rgba(255,255,255,.55),36px 632px 0 .4px rgba(255,255,255,.4),18px 372px 0 .4px rgba(255,255,255,.6),342px 374px 0 0 rgba(255,255,255,.6),40px 76px 0 .4px rgba(255,255,255,.6),318px 70px 0 0 rgba(255,255,255,.7)}
 .w-violet .wv-eyebrow{position:absolute;left:50%;top:22px;transform:translateX(-50%);height:26px;padding:0 12px 0 10px;border-radius:13px;display:flex;align-items:center;gap:7px;white-space:nowrap;
   background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);font-size:11.5px;font-weight:700;letter-spacing:.01em}
 .w-violet .wv-eyebrow i{width:6px;height:6px;border-radius:50%;background:var(--wv-lime);box-shadow:0 0 8px var(--wv-lime)}
 .w-violet .wv-eyebrow s{text-decoration:none;opacity:.55}
-.w-violet .wv-deal h2{position:absolute;left:0;right:0;top:60px;font-size:32px;font-weight:800;letter-spacing:-.035em;line-height:40px;text-shadow:0 6px 24px rgba(40,24,130,.5)}
-.w-violet .wv-mark{position:absolute;top:134px;width:68px;height:68px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#fff,#E7E3FF);
+.w-violet .wv-deal h2{position:absolute;left:0;right:0;top:57px;font-size:31px;font-weight:800;letter-spacing:-.035em;line-height:40px;text-shadow:0 6px 24px rgba(40,24,130,.5)}
+.w-violet .wv-mark{position:absolute;top:133px;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(180deg,#fff,#E7E3FF);
   box-shadow:0 0 0 5px rgba(255,255,255,.2),0 0 0 6px rgba(255,255,255,.36),0 18px 30px -10px rgba(20,8,90,.8),0 0 40px rgba(255,255,255,.3)}
-.w-violet .wv-mark.wv-l{left:34px}
-.w-violet .wv-mark.wv-r{left:256px}
-.w-violet .wv-mark.wv-l img{width:46px;height:auto}
-.w-violet .wv-mark.wv-r img{width:54px;height:54px}
-.w-violet .wv-wire{position:absolute;left:110px;top:167px;width:138px;height:2px;border-radius:1px;background:linear-gradient(90deg,rgba(255,255,255,.5),#fff 30%,#fff 70%,rgba(255,255,255,.5));box-shadow:0 0 10px 1px rgba(255,255,255,.75),0 0 26px 4px rgba(216,244,90,.4)}
+.w-violet .wv-mark.wv-l{left:36px}
+.w-violet .wv-mark.wv-r{left:260px}
+.w-violet .wv-mark.wv-l img{width:42px;height:auto}
+.w-violet .wv-mark.wv-r img{width:50px;height:50px}
+.w-violet .wv-wire{position:absolute;left:104px;top:163px;width:150px;height:2px;border-radius:1px;background:linear-gradient(90deg,rgba(255,255,255,.55),#fff 30%,#fff 70%,rgba(255,255,255,.55));box-shadow:0 0 8px 1px rgba(255,255,255,.9),0 0 22px 4px rgba(255,255,255,.45)}
 .w-violet .wv-wire i{position:absolute;top:-2px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 10px 2px #fff}
-.w-violet .wv-wire i:nth-child(1){left:10px}
-.w-violet .wv-wire i:nth-child(2){right:10px}
-.w-violet .wv-signed{position:absolute;left:131px;top:151px;width:96px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;gap:6px;
-  background:linear-gradient(180deg,#E9FC86,#CDEA44);color:#161C02;font-size:14px;font-weight:800;letter-spacing:-.01em;
-  box-shadow:0 0 0 5px rgba(216,244,90,.24),0 0 36px 6px rgba(216,244,90,.6),0 10px 20px -6px rgba(20,8,90,.7),inset 0 1px 0 rgba(255,255,255,.75)}
+.w-violet .wv-wire i:nth-child(1){left:13px}
+.w-violet .wv-wire i:nth-child(2){right:13px}
+.w-violet .wv-signed{position:absolute;left:134px;top:147px;width:90px;height:34px;border-radius:17px;display:flex;align-items:center;justify-content:center;gap:6px;
+  background:linear-gradient(180deg,#EBFD8C,#CDEA44);color:#161C02;font-size:13.5px;font-weight:800;letter-spacing:-.01em;
+  box-shadow:0 0 0 4px rgba(255,255,255,.26),0 0 30px 6px rgba(255,255,255,.55),0 10px 20px -6px rgba(20,8,90,.7),inset 0 1px 0 rgba(255,255,255,.8)}
 .w-violet .wv-signed b{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#161C02;color:var(--wv-lime)}
-.w-violet .wv-party{position:absolute;top:214px;width:136px}
+.w-violet .wv-party{position:absolute;top:208px;width:134px}
 .w-violet .wv-party.wv-l{left:0}
-.w-violet .wv-party.wv-r{left:222px}
+.w-violet .wv-party.wv-r{left:224px}
 .w-violet .wv-party strong{display:block;font-size:14px;font-weight:700;letter-spacing:-.015em;line-height:18px}
-.w-violet .wv-party span{display:block;margin-top:2px;font-size:10px;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.6)}
-.w-violet .wv-fig{position:absolute;left:0;right:0;top:266px;display:flex;justify-content:center;align-items:flex-start;white-space:nowrap;text-shadow:0 0 38px rgba(255,255,255,.5),0 10px 30px rgba(34,18,120,.55)}
+.w-violet .wv-party span{display:block;margin-top:2px;font-size:10px;font-weight:700;letter-spacing:.14em;color:rgba(255,255,255,.62)}
+.w-violet .wv-fig{position:absolute;left:0;right:0;top:256px;display:flex;justify-content:center;align-items:flex-start;white-space:nowrap;text-shadow:0 0 38px rgba(255,255,255,.5),0 10px 30px rgba(34,18,120,.55)}
 .w-violet .wv-fig sup{margin:14px 4px 0 0;font-size:36px;font-weight:400;line-height:1;color:rgba(255,255,255,.82)}
 .w-violet .wv-fig strong{font-size:88px;font-weight:300;letter-spacing:-.05em;line-height:92px}
-.w-violet .wv-per{position:absolute;left:0;right:0;top:360px;font-size:15px;font-weight:600;color:rgba(255,255,255,.86)}
-.w-violet .wv-term{position:absolute;left:24px;top:400px;width:310px}
-.w-violet .wv-term ol{display:flex;gap:4px;list-style:none}
-.w-violet .wv-term li{flex:1;height:8px;border-radius:4px;background:linear-gradient(180deg,#fff,#DAD5FF);box-shadow:0 0 10px rgba(255,255,255,.55)}
-.w-violet .wv-term div{display:flex;justify-content:space-between;margin-top:9px;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.72)}
-.w-violet .wv-term div b{color:#fff}
-.w-violet .wv-say{position:absolute;left:30px;right:30px;top:462px;font-size:14px;font-weight:500;line-height:21px;color:rgba(255,255,255,.76)}
+.w-violet .wv-per{position:absolute;left:0;right:0;top:348px;font-size:15px;font-weight:600;color:rgba(255,255,255,.86)}
+.w-violet .wv-stairs{position:absolute;left:24px;top:386px}
+.w-violet .wv-term{position:absolute;left:24px;top:457px;width:310px;display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.72)}
+.w-violet .wv-term b{color:#fff}
+.w-violet .wv-say{position:absolute;left:30px;right:30px;top:490px;font-size:14px;font-weight:500;line-height:21px;color:rgba(255,255,255,.76)}
 .w-violet .wv-say b{color:#fff;font-weight:700}
 .w-violet .wv-go{position:absolute;left:20px;right:20px;bottom:24px;height:58px;border-radius:29px;display:flex;align-items:center;justify-content:center;
   background:linear-gradient(180deg,#fff,#ECE9FF);color:#1D1560;font-size:17px;font-weight:800;letter-spacing:-.015em;box-shadow:0 20px 34px -14px rgba(8,4,50,.9),inset 0 -2px 0 rgba(123,108,246,.25)}
@@ -182,13 +181,13 @@
   .w-violet .wv-dot-now{animation:w-violet-pulse 2.6s ease-out infinite;transform-origin:266px 18.6px}
   .w-violet .wv-next{animation:w-violet-breathe 4s ease-in-out infinite}
   .w-violet .wv-signed{animation:w-violet-lime 2.8s ease-in-out infinite}
-  .w-violet .wv-ripple{animation:w-violet-ripple 3.6s ease-out infinite;transform-origin:179px 168px}
+  .w-violet .wv-ripple{animation:w-violet-ripple 3.6s ease-out infinite;transform-origin:179px 164px}
   .w-violet .wv-dust{animation:w-violet-twinkle 4s ease-in-out infinite}
 }
 @keyframes w-violet-twinkle{0%,100%{opacity:1}50%{opacity:.45}}
 @keyframes w-violet-pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.2);opacity:0}}
 @keyframes w-violet-breathe{0%,100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 1px 0 rgba(255,255,255,.45),0 22px 40px -18px rgba(123,108,246,.75)}50%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 1px 0 rgba(255,255,255,.45),0 22px 54px -14px rgba(123,108,246,1)}}
-@keyframes w-violet-lime{0%,100%{box-shadow:0 0 0 5px rgba(216,244,90,.24),0 0 36px 6px rgba(216,244,90,.6),0 10px 20px -6px rgba(20,8,90,.7),inset 0 1px 0 rgba(255,255,255,.75)}50%{box-shadow:0 0 0 8px rgba(216,244,90,.16),0 0 48px 10px rgba(216,244,90,.75),0 10px 20px -6px rgba(20,8,90,.7),inset 0 1px 0 rgba(255,255,255,.75)}}
+@keyframes w-violet-lime{0%,100%{box-shadow:0 0 0 4px rgba(255,255,255,.26),0 0 30px 6px rgba(255,255,255,.55),0 10px 20px -6px rgba(20,8,90,.7),inset 0 1px 0 rgba(255,255,255,.8)}50%{box-shadow:0 0 0 7px rgba(255,255,255,.16),0 0 44px 10px rgba(255,255,255,.7),0 10px 20px -6px rgba(20,8,90,.7),inset 0 1px 0 rgba(255,255,255,.8)}}
 @keyframes w-violet-ripple{0%{transform:scale(.96);opacity:1}100%{transform:scale(1.06);opacity:.55}}
 </style>
 
@@ -240,7 +239,7 @@
       <rect x="253" y="2" width="26" height="98" rx="13" fill="url(#wv-bar)"/>
       <rect x="253.500" y="2.500" width="25" height="97" rx="12.500" stroke="rgba(190,180,255,.22)"/>
       <path d="M6.0 82.600C11.800 81.800 17.600 80.900 23.300 80.100C33.400 78.700 43.600 77.300 53.700 76.200C63.800 75.200 73.900 75.000 84.000 73.900C94.100 72.900 104.200 71.200 114.300 70.100C124.400 68.900 134.600 68.000 144.700 66.900C151.000 66.200 157.400 66.800 163.700 63.200C167.800 60.900 171.800 51.900 175.900 47.200C179.900 42.500 184.000 37.600 188.000 34.900C193.800 30.900 199.600 30.400 205.300 28.900C215.400 26.300 225.600 25.600 235.700 23.900C245.800 22.200 255.900 20.400 266.000 18.600L266 100L6 100Z" fill="url(#wv-area)"/>
-      <path d="M6.0 82.600C11.800 81.800 17.600 80.900 23.300 80.100C33.400 78.700 43.600 77.300 53.700 76.200C63.800 75.200 73.900 75.000 84.000 73.900C94.100 72.900 104.200 71.200 114.300 70.100C124.400 68.900 134.600 68.000 144.700 66.900C151.000 66.200 157.400 66.800 163.700 63.200C167.800 60.900 171.800 51.900 175.900 47.200C179.900 42.500 184.000 37.600 188.000 34.900C193.800 30.900 199.600 30.400 205.300 28.900C215.400 26.300 225.600 25.600 235.700 23.900C245.800 22.200 255.900 20.400 266.000 18.600" stroke="#8676FF" stroke-width="5" stroke-linecap="round" filter="url(#wv-glow)" opacity=".85"/>
+      <path d="M6.0 82.600C11.800 81.800 17.600 80.900 23.300 80.100C33.400 78.700 43.600 77.300 53.700 76.200C63.800 75.200 73.900 75.000 84.000 73.900C94.100 72.900 104.200 71.200 114.300 70.100C124.400 68.900 134.600 68.000 144.700 66.900C151.000 66.200 157.400 66.800 163.700 63.200C167.800 60.900 171.800 51.900 175.900 47.200C179.900 42.500 184.000 37.600 188.000 34.900C193.800 30.900 199.600 30.400 205.300 28.900C215.400 26.300 225.600 25.600 235.700 23.900C245.800 22.200 255.900 20.400 266.000 18.600" stroke="#8676FF" stroke-width="6" stroke-linecap="round" filter="url(#wv-glow)" opacity=".95"/>
       <path d="M6.0 82.600C11.800 81.800 17.600 80.900 23.300 80.100C33.400 78.700 43.600 77.300 53.700 76.200C63.800 75.200 73.900 75.000 84.000 73.900C94.100 72.900 104.200 71.200 114.300 70.100C124.400 68.900 134.600 68.000 144.700 66.900C151.000 66.200 157.400 66.800 163.700 63.200C167.800 60.900 171.800 51.900 175.900 47.200C179.900 42.500 184.000 37.600 188.000 34.900C193.800 30.900 199.600 30.400 205.300 28.900C215.400 26.300 225.600 25.600 235.700 23.900C245.800 22.200 255.900 20.400 266.000 18.600" stroke="url(#wv-line)" stroke-width="2.200" stroke-linecap="round"/>
       <g fill="#111117" stroke="#fff" stroke-width="1.500"><circle cx="23.300" cy="80.100" r="3.200"/><circle cx="84" cy="73.900" r="3.200"/><circle cx="144.700" cy="66.900" r="3.200"/><circle cx="205.300" cy="28.900" r="3.200"/></g>
       <circle class="wv-dot-now" cx="266" cy="18.600" r="6" fill="#A79CFF" opacity=".0"/>
@@ -254,42 +253,38 @@
 
   <article class="wv-card wv-co wv-a">
     <div class="wv-thumb"><img src="assets/violet-cafe.jpg" alt=""></div>
-    <div class="wv-state wv-tight"><i></i>Tight</div>
-    <h3>Albionstone Partners</h3>
-    <p>Café · London</p>
     <div class="wv-wk"><strong><i></i>−£717</strong><span>this week</span></div>
-    <svg class="wv-spark" width="98" height="60" viewBox="0 0 98 60" fill="none">
+    <h3>Albionstone Partners</h3>
+    <div class="wv-meta">Café · London<div class="wv-state wv-tight"><i></i>Tight</div></div>
+    <svg class="wv-spark" width="174" height="50" viewBox="0 0 174 50" fill="none">
       <defs>
-        <linearGradient id="wv-sa" x1="0" y1="6" x2="0" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFA869" stop-opacity=".3"/><stop offset="1" stop-color="#FFA869" stop-opacity="0"/></linearGradient>
-        <linearGradient id="wv-sal" x1="0" y1="0" x2="86" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFA869" stop-opacity="0"/><stop offset=".3" stop-color="#FFA869"/><stop offset="1" stop-color="#FFD0A8"/></linearGradient>
-        <filter id="wv-sg" x="-10%" y="-80%" width="120%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
+        <linearGradient id="wv-sa" x1="0" y1="8" x2="0" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFA869" stop-opacity=".3"/><stop offset="1" stop-color="#FFA869" stop-opacity="0"/></linearGradient>
+        <linearGradient id="wv-sal" x1="0" y1="0" x2="156" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFA869" stop-opacity="0"/><stop offset=".25" stop-color="#FFA869"/><stop offset="1" stop-color="#FFD9B8"/></linearGradient>
+        <linearGradient id="wv-sfade" x1="0" y1="0" x2="174" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".9" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient>
+        <mask id="wv-smask" maskUnits="userSpaceOnUse" x="0" y="0" width="174" height="50"><rect width="174" height="50" fill="url(#wv-sfade)"/></mask>
+        <filter id="wv-sg" x="-10%" y="-100%" width="120%" height="300%"><feGaussianBlur stdDeviation="3"/></filter>
       </defs>
-      <g transform="translate(2 6)">
-        <path d="M0.0 9.800C3.100 9.000 6.200 7.600 9.300 7.600C12.400 7.600 15.600 14.100 18.700 14.100C21.800 14.100 24.900 11.900 28.000 11.900C31.100 11.900 34.200 19.800 37.300 19.800C40.400 19.800 43.600 17.700 46.700 17.700C49.800 17.700 52.900 25.600 56.000 25.600C59.100 25.600 62.200 24.200 65.300 24.200C68.400 24.200 71.600 30.000 74.700 31.400C77.800 32.700 80.900 32.300 84.000 32.800L84 54L0 54Z" fill="url(#wv-sa)"/>
-        <path d="M0.0 9.800C3.100 9.000 6.200 7.600 9.300 7.600C12.400 7.600 15.600 14.100 18.700 14.100C21.800 14.100 24.900 11.900 28.000 11.900C31.100 11.900 34.200 19.800 37.300 19.800C40.400 19.800 43.600 17.700 46.700 17.700C49.800 17.700 52.900 25.600 56.000 25.600C59.100 25.600 62.200 24.200 65.300 24.200C68.400 24.200 71.600 30.000 74.700 31.400C77.800 32.700 80.900 32.300 84.000 32.800" stroke="#FFA869" stroke-width="4" filter="url(#wv-sg)" opacity=".7"/>
-        <path d="M0.0 9.800C3.100 9.000 6.200 7.600 9.300 7.600C12.400 7.600 15.600 14.100 18.700 14.100C21.800 14.100 24.900 11.900 28.000 11.900C31.100 11.900 34.200 19.800 37.300 19.800C40.400 19.800 43.600 17.700 46.700 17.700C49.800 17.700 52.900 25.600 56.000 25.600C59.100 25.600 62.200 24.200 65.300 24.200C68.400 24.200 71.600 30.000 74.700 31.400C77.800 32.700 80.900 32.300 84.000 32.800" stroke="url(#wv-sal)" stroke-width="1.800" stroke-linecap="round"/>
-        <circle cx="84" cy="32.800" r="7" fill="#FFA869" opacity=".22"/><circle cx="84" cy="32.800" r="3.200" fill="#15151B" stroke="#FFD0A8" stroke-width="1.600"/>
-      </g>
+      <path d="M0.0 12.800C4.000 12.200 8.000 11.000 12.000 11.000C16.000 11.000 20.000 14.600 24.000 14.600C28.000 14.600 32.000 12.200 36.000 12.200C40.000 12.200 44.000 16.400 48.000 16.400C52.000 16.400 56.000 14.000 60.000 14.000C64.000 14.000 68.000 18.800 72.000 18.800C76.000 18.800 80.000 17.000 84.000 17.000C88.000 17.000 92.000 21.800 96.000 21.800C100.000 21.800 104.000 19.400 108.000 19.400C112.000 19.400 116.000 23.100 120.000 24.200C124.000 25.300 128.000 25.300 132.000 26.000C136.000 26.700 140.000 27.800 144.000 28.400C148.000 29.000 152.000 29.200 156.000 29.600L174 30L174 50L0 50Z" fill="url(#wv-sa)" mask="url(#wv-smask)"/>
+      <path d="M0.0 12.800C4.000 12.200 8.000 11.000 12.000 11.000C16.000 11.000 20.000 14.600 24.000 14.600C28.000 14.600 32.000 12.200 36.000 12.200C40.000 12.200 44.000 16.400 48.000 16.400C52.000 16.400 56.000 14.000 60.000 14.000C64.000 14.000 68.000 18.800 72.000 18.800C76.000 18.800 80.000 17.000 84.000 17.000C88.000 17.000 92.000 21.800 96.000 21.800C100.000 21.800 104.000 19.400 108.000 19.400C112.000 19.400 116.000 23.100 120.000 24.200C124.000 25.300 128.000 25.300 132.000 26.000C136.000 26.700 140.000 27.800 144.000 28.400C148.000 29.000 152.000 29.200 156.000 29.600" stroke="#FFA869" stroke-width="4" filter="url(#wv-sg)" opacity=".75" mask="url(#wv-smask)"/>
+      <path d="M0.0 12.800C4.000 12.200 8.000 11.000 12.000 11.000C16.000 11.000 20.000 14.600 24.000 14.600C28.000 14.600 32.000 12.200 36.000 12.200C40.000 12.200 44.000 16.400 48.000 16.400C52.000 16.400 56.000 14.000 60.000 14.000C64.000 14.000 68.000 18.800 72.000 18.800C76.000 18.800 80.000 17.000 84.000 17.000C88.000 17.000 92.000 21.800 96.000 21.800C100.000 21.800 104.000 19.400 108.000 19.400C112.000 19.400 116.000 23.100 120.000 24.200C124.000 25.300 128.000 25.300 132.000 26.000C136.000 26.700 140.000 27.800 144.000 28.400C148.000 29.000 152.000 29.200 156.000 29.600" stroke="url(#wv-sal)" stroke-width="1.800" stroke-linecap="round"/>
+      <circle cx="156" cy="29.600" r="7.500" fill="#FFA869" opacity=".24"/><circle cx="156" cy="29.600" r="3.300" fill="#15151B" stroke="#FFD9B8" stroke-width="1.600"/>
     </svg>
   </article>
 
   <article class="wv-card wv-co wv-b">
     <div class="wv-thumb"><img src="assets/violet-truck.jpg" alt=""></div>
-    <div class="wv-state wv-ok"><i></i>Healthy</div>
-    <h3>Hughes Ltd</h3>
-    <p>Logistics</p>
     <div class="wv-wk"><strong><i></i>−£113</strong><span>this week</span></div>
-    <svg class="wv-spark" width="98" height="60" viewBox="0 0 98 60" fill="none">
+    <h3>Hughes Ltd</h3>
+    <div class="wv-meta">Logistics<div class="wv-state wv-ok"><i></i>Healthy</div></div>
+    <svg class="wv-spark" width="174" height="50" viewBox="0 0 174 50" fill="none">
       <defs>
-        <linearGradient id="wv-sb" x1="0" y1="6" x2="0" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8676FF" stop-opacity=".36"/><stop offset="1" stop-color="#8676FF" stop-opacity="0"/></linearGradient>
-        <linearGradient id="wv-sbl" x1="0" y1="0" x2="86" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8676FF" stop-opacity="0"/><stop offset=".3" stop-color="#8676FF"/><stop offset="1" stop-color="#CFC8FF"/></linearGradient>
+        <linearGradient id="wv-sb" x1="0" y1="8" x2="0" y2="50" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8676FF" stop-opacity=".4"/><stop offset="1" stop-color="#8676FF" stop-opacity="0"/></linearGradient>
+        <linearGradient id="wv-sbl" x1="0" y1="0" x2="156" y2="0" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8676FF" stop-opacity="0"/><stop offset=".25" stop-color="#8676FF"/><stop offset="1" stop-color="#CFC8FF"/></linearGradient>
       </defs>
-      <g transform="translate(2 8)">
-        <path d="M0.0 22.000C3.100 20.600 6.200 17.700 9.300 17.700C12.400 17.700 15.600 23.400 18.700 23.400C21.800 23.400 24.900 20.300 28.000 19.100C31.100 17.900 34.200 16.200 37.300 16.200C40.400 16.200 43.600 22.700 46.700 22.700C49.800 22.700 52.900 19.800 56.000 19.800C59.100 19.800 62.200 24.900 65.300 24.900C68.400 24.900 71.600 22.000 74.700 22.000C77.800 22.000 80.900 23.000 84.000 23.400L84 52L0 52Z" fill="url(#wv-sb)"/>
-        <path d="M0.0 22.000C3.100 20.600 6.200 17.700 9.300 17.700C12.400 17.700 15.600 23.400 18.700 23.400C21.800 23.400 24.900 20.300 28.000 19.100C31.100 17.900 34.200 16.200 37.300 16.200C40.400 16.200 43.600 22.700 46.700 22.700C49.800 22.700 52.900 19.800 56.000 19.800C59.100 19.800 62.200 24.900 65.300 24.900C68.400 24.900 71.600 22.000 74.700 22.000C77.800 22.000 80.900 23.000 84.000 23.400" stroke="#8676FF" stroke-width="4" filter="url(#wv-sg)" opacity=".8"/>
-        <path d="M0.0 22.000C3.100 20.600 6.200 17.700 9.300 17.700C12.400 17.700 15.600 23.400 18.700 23.400C21.800 23.400 24.900 20.300 28.000 19.100C31.100 17.900 34.200 16.200 37.300 16.200C40.400 16.200 43.600 22.700 46.700 22.700C49.800 22.700 52.900 19.800 56.000 19.800C59.100 19.800 62.200 24.900 65.300 24.900C68.400 24.900 71.600 22.000 74.700 22.000C77.800 22.000 80.900 23.000 84.000 23.400" stroke="url(#wv-sbl)" stroke-width="1.800" stroke-linecap="round"/>
-        <circle cx="84" cy="23.400" r="7" fill="#8676FF" opacity=".3"/><circle cx="84" cy="23.400" r="3.200" fill="#15151B" stroke="#CFC8FF" stroke-width="1.600"/>
-      </g>
+      <path d="M0.0 21.200C4.000 20.200 8.000 18.200 12.000 18.200C16.000 18.200 20.000 22.400 24.000 22.400C28.000 22.400 32.000 20.500 36.000 19.400C40.000 18.300 44.000 15.800 48.000 15.800C52.000 15.800 56.000 20.000 60.000 20.000C64.000 20.000 68.000 17.000 72.000 17.000C76.000 17.000 80.000 21.200 84.000 21.200C88.000 21.200 92.000 18.200 96.000 18.200C100.000 18.200 104.000 19.700 108.000 20.600C112.000 21.500 116.000 23.600 120.000 23.600C124.000 23.600 128.000 21.200 132.000 21.200C136.000 21.200 140.000 23.000 144.000 23.000C148.000 23.000 152.000 22.400 156.000 22.100L174 22L174 50L0 50Z" fill="url(#wv-sb)" mask="url(#wv-smask)"/>
+      <path d="M0.0 21.200C4.000 20.200 8.000 18.200 12.000 18.200C16.000 18.200 20.000 22.400 24.000 22.400C28.000 22.400 32.000 20.500 36.000 19.400C40.000 18.300 44.000 15.800 48.000 15.800C52.000 15.800 56.000 20.000 60.000 20.000C64.000 20.000 68.000 17.000 72.000 17.000C76.000 17.000 80.000 21.200 84.000 21.200C88.000 21.200 92.000 18.200 96.000 18.200C100.000 18.200 104.000 19.700 108.000 20.600C112.000 21.500 116.000 23.600 120.000 23.600C124.000 23.600 128.000 21.200 132.000 21.200C136.000 21.200 140.000 23.000 144.000 23.000C148.000 23.000 152.000 22.400 156.000 22.100" stroke="#8676FF" stroke-width="4" filter="url(#wv-sg)" opacity=".85" mask="url(#wv-smask)"/>
+      <path d="M0.0 21.200C4.000 20.200 8.000 18.200 12.000 18.200C16.000 18.200 20.000 22.400 24.000 22.400C28.000 22.400 32.000 20.500 36.000 19.400C40.000 18.300 44.000 15.800 48.000 15.800C52.000 15.800 56.000 20.000 60.000 20.000C64.000 20.000 68.000 17.000 72.000 17.000C76.000 17.000 80.000 21.200 84.000 21.200C88.000 21.200 92.000 18.200 96.000 18.200C100.000 18.200 104.000 19.700 108.000 20.600C112.000 21.500 116.000 23.600 120.000 23.600C124.000 23.600 128.000 21.200 132.000 21.200C136.000 21.200 140.000 23.000 144.000 23.000C148.000 23.000 152.000 22.400 156.000 22.100" stroke="url(#wv-sbl)" stroke-width="1.800" stroke-linecap="round"/>
+      <circle cx="156" cy="22.100" r="7.500" fill="#8676FF" opacity=".32"/><circle cx="156" cy="22.100" r="3.300" fill="#15151B" stroke="#CFC8FF" stroke-width="1.600"/>
     </svg>
   </article>
 
@@ -366,34 +361,42 @@
   <section class="wv-deal">
     <div class="wv-grid"></div>
     <div class="wv-bloom"></div>
-    <svg class="wv-fx" width="358" height="646" viewBox="0 0 358 646" fill="none">
+    <div class="wv-bloom wv-b2"></div>
+    <svg class="wv-fx" width="358" height="658" viewBox="0 0 358 658" fill="none">
+      <defs>
+        <linearGradient id="wv-band" x1="0" y1="100" x2="0" y2="252" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".14" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <mask id="wv-bandm" maskUnits="userSpaceOnUse" x="0" y="0" width="358" height="658"><rect y="100" width="358" height="152" fill="url(#wv-band)"/></mask>
+      </defs>
       <g class="wv-ripple">
-        <circle cx="179" cy="168" r="66" stroke="rgba(255,255,255,.5)" stroke-width="5" stroke-dasharray="1.300 7.340"/>
-        <circle cx="179" cy="168" r="78" stroke="rgba(255,255,255,.34)"/>
-        <circle cx="179" cy="168" r="116" stroke="rgba(255,255,255,.22)"/>
-        <circle cx="179" cy="168" r="160" stroke="rgba(255,255,255,.14)" stroke-dasharray="2 6"/>
-        <circle cx="179" cy="168" r="210" stroke="rgba(255,255,255,.09)"/>
-        <circle cx="179" cy="168" r="266" stroke="rgba(255,255,255,.05)"/>
+        <circle cx="179" cy="164" r="61" stroke="rgba(255,255,255,.55)" stroke-width="5" stroke-dasharray="1.300 6.685"/>
+        <circle cx="179" cy="164" r="61" stroke="#fff" stroke-width="7" stroke-dasharray="1.600 30.340" transform="rotate(-.4 179 164)"/>
+        <g mask="url(#wv-bandm)">
+          <circle cx="179" cy="164" r="71" stroke="rgba(255,255,255,.3)"/>
+          <circle cx="179" cy="164" r="124" stroke="rgba(255,255,255,.26)"/>
+          <circle cx="179" cy="164" r="166" stroke="rgba(255,255,255,.2)" stroke-dasharray="2 6"/>
+          <circle cx="179" cy="164" r="214" stroke="rgba(255,255,255,.14)"/>
+        </g>
       </g>
-      <g fill="#2E2296" stroke="#fff" stroke-width="1.600"><circle cx="97" cy="86" r="3.600"/><circle cx="300.500" cy="251" r="3.600"/></g>
-      <circle cx="274" cy="102" r="3.400" fill="#D8F45A"/><circle cx="46" cy="262" r="3" fill="#D8F45A"/>
       <g fill="#fff">
-        <path transform="translate(40 116)" d="M0-9Q1.200-1.200 9 0Q1.200 1.200 0 9Q-1.200 1.200-9 0Q-1.200-1.200 0-9Z"/>
-        <path transform="translate(322 136) scale(.7)" d="M0-9Q1.200-1.200 9 0Q1.200 1.200 0 9Q-1.200 1.200-9 0Q-1.200-1.200 0-9Z"/>
-        <path transform="translate(306 34) scale(.55)" d="M0-9Q1.200-1.200 9 0Q1.200 1.200 0 9Q-1.200 1.200-9 0Q-1.200-1.200 0-9Z" opacity=".8"/>
-        <path transform="translate(22 300) scale(.6)" d="M0-9Q1.200-1.200 9 0Q1.200 1.200 0 9Q-1.200 1.200-9 0Q-1.200-1.200 0-9Z" opacity=".8"/>
-        <path transform="translate(338 318) scale(.85)" d="M0-9Q1.200-1.200 9 0Q1.200 1.200 0 9Q-1.200 1.200-9 0Q-1.200-1.200 0-9Z"/>
+        <path transform="translate(28 120)" d="M0-9Q1.200-1.200 9 0Q1.200 1.200 0 9Q-1.200 1.200-9 0Q-1.200-1.200 0-9Z"/>
+        <path transform="translate(334 126) scale(.7)" d="M0-9Q1.200-1.200 9 0Q1.200 1.200 0 9Q-1.200 1.200-9 0Q-1.200-1.200 0-9Z"/>
+        <path transform="translate(308 34) scale(.6)" d="M0-9Q1.200-1.200 9 0Q1.200 1.200 0 9Q-1.200 1.200-9 0Q-1.200-1.200 0-9Z" opacity=".85"/>
+        <path transform="translate(46 40) scale(.5)" d="M0-9Q1.200-1.200 9 0Q1.200 1.200 0 9Q-1.200 1.200-9 0Q-1.200-1.200 0-9Z" opacity=".7"/>
+        <path transform="translate(20 296) scale(.6)" d="M0-9Q1.200-1.200 9 0Q1.200 1.200 0 9Q-1.200 1.200-9 0Q-1.200-1.200 0-9Z" opacity=".85"/>
+        <path transform="translate(340 312) scale(.9)" d="M0-9Q1.200-1.200 9 0Q1.200 1.200 0 9Q-1.200 1.200-9 0Q-1.200-1.200 0-9Z"/>
       </g>
       <g>
-        <rect x="-4" y="-1.500" width="8" height="3" rx="1.500" fill="#D8F45A" transform="translate(138 118) rotate(-28)"/>
-        <rect x="-4" y="-1.500" width="8" height="3" rx="1.500" fill="#fff" transform="translate(226 114) rotate(34)"/>
-        <rect x="-3.500" y="-1.500" width="7" height="3" rx="1.500" fill="#D8F45A" transform="translate(206 222) rotate(-52)"/>
-        <rect x="-3.500" y="-1.500" width="7" height="3" rx="1.500" fill="#fff" transform="translate(150 224) rotate(40)" opacity=".9"/>
-        <rect x="-4" y="-1.500" width="8" height="3" rx="1.500" fill="#fff" transform="translate(58 46) rotate(-40)" opacity=".7"/>
-        <rect x="-4" y="-1.500" width="8" height="3" rx="1.500" fill="#D8F45A" transform="translate(330 86) rotate(62)" opacity=".9"/>
-        <rect x="-3.500" y="-1.500" width="7" height="3" rx="1.500" fill="#D8F45A" transform="translate(24 176) rotate(18)"/>
-        <rect x="-3.500" y="-1.500" width="7" height="3" rx="1.500" fill="#fff" transform="translate(338 196) rotate(-20)" opacity=".8"/>
-        <circle cx="179" cy="232" r="2" fill="#fff"/><circle cx="112" cy="120" r="1.800" fill="#fff" opacity=".8"/><circle cx="252" cy="222" r="1.800" fill="#D8F45A"/>
+        <rect x="-4" y="-1.500" width="8" height="3" rx="1.500" fill="#D8F45A" transform="translate(136 112) rotate(-28)"/>
+        <rect x="-4" y="-1.500" width="8" height="3" rx="1.500" fill="#fff" transform="translate(228 110) rotate(34)"/>
+        <rect x="-3.500" y="-1.500" width="7" height="3" rx="1.500" fill="#D8F45A" transform="translate(212 222) rotate(-52)"/>
+        <rect x="-3.500" y="-1.500" width="7" height="3" rx="1.500" fill="#fff" transform="translate(146 220) rotate(40)" opacity=".9"/>
+        <rect x="-4" y="-1.500" width="8" height="3" rx="1.500" fill="#fff" transform="translate(66 106) rotate(-40)" opacity=".75"/>
+        <rect x="-4" y="-1.500" width="8" height="3" rx="1.500" fill="#D8F45A" transform="translate(296 104) rotate(62)"/>
+        <rect x="-3.500" y="-1.500" width="7" height="3" rx="1.500" fill="#D8F45A" transform="translate(16 182) rotate(18)"/>
+        <rect x="-3.500" y="-1.500" width="7" height="3" rx="1.500" fill="#fff" transform="translate(344 190) rotate(-20)" opacity=".85"/>
+        <rect x="-3.500" y="-1.500" width="7" height="3" rx="1.500" fill="#D8F45A" transform="translate(336 262) rotate(40)"/>
+        <rect x="-3.500" y="-1.500" width="7" height="3" rx="1.500" fill="#fff" transform="translate(30 258) rotate(-30)" opacity=".8"/>
+        <circle cx="179" cy="236" r="2" fill="#fff"/><circle cx="108" cy="116" r="1.800" fill="#fff" opacity=".8"/><circle cx="254" cy="218" r="1.800" fill="#D8F45A"/><circle cx="262" cy="118" r="2.200" fill="#D8F45A"/><circle cx="100" cy="214" r="1.600" fill="#fff" opacity=".8"/>
       </g>
     </svg>
     <div class="wv-dust"></div>
@@ -410,10 +413,27 @@
 
     <div class="wv-fig"><sup>£</sup><strong>48,000</strong></div>
     <div class="wv-per">a year</div>
-    <div class="wv-term">
-      <ol><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li><li></li></ol>
-      <div><span><b>12 months</b> of haulage</span><span><b>£4,000</b> a month</span></div>
-    </div>
+    <svg class="wv-stairs" width="310" height="62" viewBox="0 0 310 62" fill="none">
+      <defs>
+        <linearGradient id="wv-st" x1="0" y1="0" x2="0" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/></linearGradient>
+        <linearGradient id="wv-st2" x1="0" y1="0" x2="0" y2="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#D6D0FF"/></linearGradient>
+        <filter id="wv-stg" x="-150%" y="-30%" width="400%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+      </defs>
+      <rect x="0" y="50" width="19" height="12" rx="6" fill="url(#wv-st)" opacity=".34"/>
+      <rect x="26.500" y="45.800" width="19" height="16.200" rx="6" fill="url(#wv-st)" opacity=".39"/>
+      <rect x="52.900" y="41.600" width="19" height="20.400" rx="6" fill="url(#wv-st)" opacity=".43"/>
+      <rect x="79.400" y="37.500" width="19" height="24.500" rx="6" fill="url(#wv-st)" opacity=".48"/>
+      <rect x="105.800" y="33.300" width="19" height="28.700" rx="6" fill="url(#wv-st)" opacity=".52"/>
+      <rect x="132.300" y="29.100" width="19" height="32.900" rx="6" fill="url(#wv-st)" opacity=".57"/>
+      <rect x="158.700" y="24.900" width="19" height="37.100" rx="6" fill="url(#wv-st)" opacity=".61"/>
+      <rect x="185.200" y="20.700" width="19" height="41.300" rx="6" fill="url(#wv-st)" opacity=".66"/>
+      <rect x="211.600" y="16.500" width="19" height="45.500" rx="6" fill="url(#wv-st)" opacity=".7"/>
+      <rect x="238.100" y="12.400" width="19" height="49.600" rx="6" fill="url(#wv-st)" opacity=".75"/>
+      <rect x="264.500" y="8.200" width="19" height="53.800" rx="6" fill="url(#wv-st)" opacity=".79"/>
+      <rect x="291" y="4" width="19" height="58" rx="6" fill="#fff" filter="url(#wv-stg)" opacity=".8"/>
+      <rect x="291" y="4" width="19" height="58" rx="6" fill="url(#wv-st2)"/>
+    </svg>
+    <div class="wv-term"><span><b>12 months</b> of haulage</span><span><b>£4,000</b> a month</span></div>
     <p class="wv-say"><b>Hughes Ltd</b> signed a 12-month haulage contract with <b>Thomas Services</b> worth <b>£48,000 a year</b>.</p>
     <a class="wv-go">Continue<i><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.500 9h11M10 4.500 14.500 9 10 13.500"/></svg></i></a>
   </section>

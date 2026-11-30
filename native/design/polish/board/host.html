@@ -76,6 +76,9 @@ details pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, SFMono-Regul
 .card p { margin: 0; color: var(--ink-soft); font-size: 14px; }
 .card .cost { color: var(--ink); font-size: 13px; border-top: 1px solid var(--line); padding-top: 8px; margin-top: auto; }
 .note { color: var(--ink-faint); font-size: 13px; max-width: 72ch; margin: 0; }
+.stage-break { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line); }
+.stage-title { font-size: clamp(26px, 5vw, 38px); }
+.option.demo { display: block; overflow: hidden; }
 </style>
 
 <div class="wrap">
@@ -162,6 +165,39 @@ details pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, SFMono-Regul
       <p>Today there are seven stock system beeps, switched off by default, and the box-opening clip is muted.</p>
     </header>
     <div class="cards"><!--@frag sound-options--></div>
+  </section>
+
+  <header class="board-head stage-break" id="stage-2">
+    <span class="eyebrow">Stage 2 of 11 · Motion and feel</span>
+    <h2 class="stage-title">How the game moves</h2>
+    <p class="lede">Three of the five motion decisions can be tried with a finger. Pick A to D in each demo and press Replay; the small line under each option is the exact recipe that goes into the build plan.</p>
+  </header>
+
+  <section class="decision" id="motion-character">
+    <header>
+      <span class="num">2.1</span>
+      <h2>What is the character of the motion?</h2>
+      <p>The same four beats in each option: a popup arrives, Next day is pressed, a company row opens, a figure changes.</p>
+    </header>
+    <div class="option demo"><!--@frag motion-character--></div>
+  </section>
+
+  <section class="decision" id="motion-transitions">
+    <header>
+      <span class="num">2.2</span>
+      <h2>How do you move between screens?</h2>
+      <p>A tiny working model of the game. Tap a company row, the Phone tab, the Bank tile and Back, or press Replay for the tour.</p>
+    </header>
+    <div class="option demo"><!--@frag motion-transitions--></div>
+  </section>
+
+  <section class="decision" id="motion-money">
+    <header>
+      <span class="num">2.4</span>
+      <h2>How does money move?</h2>
+      <p>Three of today's results are paid into and out of the balance. Tap a result line or press Replay.</p>
+    </header>
+    <div class="option demo"><!--@frag motion-money--></div>
   </section>
 </div>
 
