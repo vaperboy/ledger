@@ -264,7 +264,7 @@ struct MBBadge: View {
             } keyframes: { _ in
                 KeyframeTrack(\.scale) {
                     SpringKeyframe(reduce ? 1.0 : 1.18, duration: 0.18, spring: .init(response: 0.45, dampingRatio: 0.65))
-                    SpringKeyframe(1.0, duration: 0.4, spring: .init(response: 0.45, dampingFraction: 0.65))
+                    SpringKeyframe(1.0, duration: 0.4, spring: .init(response: 0.45, dampingRatio: 0.65))
                 }
                 KeyframeTrack(\.opacity) {
                     LinearKeyframe(reduce ? 0.6 : 1.0, duration: 0.075)
