@@ -28,6 +28,11 @@ enum SoundCues {
 
     static func play(_ cue: SoundCue) {
         guard enabled else { return }
+        preview(cue)
+    }
+
+    /// Plays a cue even with sounds off, for the gallery.
+    static func preview(_ cue: SoundCue) {
         if !sessionReady {
             sessionReady = true
             try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])

@@ -43,6 +43,7 @@ struct CompanyRouteDestination: View {
             case .cabinet: CabinetView()
             case .customise: CustomiseView()
             case .seasonPass: SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")
+            case .gallery: GalleryScreen()
             }
         }
         .screenBackdrop(backdrop)
@@ -82,7 +83,7 @@ private struct ZoomSource: ViewModifier {
     var route: NavRoute
 
     @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 18.0, *), ZoomSwitch.on, let ns, !reduceMotion {
+        if ZoomSwitch.on, let ns, !reduceMotion {
             content.matchedTransitionSource(id: route.key, in: ns)
         } else {
             content
@@ -103,7 +104,7 @@ private struct ZoomDestination: ViewModifier {
     }
 
     @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 18.0, *), ZoomSwitch.on, zooms, let ns, !reduceMotion {
+        if ZoomSwitch.on, zooms, let ns, !reduceMotion {
             content.navigationTransition(.zoom(sourceID: route.key, in: ns))
         } else {
             content

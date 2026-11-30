@@ -110,8 +110,9 @@ enum TestHookRunner {
         case "seasonPass": store.push(.seasonPass)
         case "paywall": ent.paywall = PaywallRequest(title: "Ledger Pro", feature: nil)
         case "gallery":
-            // The gallery route exists once its screen is built.
-            return false
+            TestHooks.shared.gallerySection = arg
+            store.selectTab(.phone)
+            store.push(.gallery)
         case "gameOver": TestHooks.shared.showGameOver = true
         default: return false
         }
