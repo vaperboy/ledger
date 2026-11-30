@@ -150,6 +150,8 @@ struct SettingsView: View {
                 rule
             }
             plainRow(Glyph.info, "Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+                // Five taps on the version open the hidden gallery in debug and TestFlight builds.
+                .onTapGesture(count: 5) { if TestHooks.galleryAllowed && !embedded { Haptics.tap(); store.push(.gallery) } }
                 #if DEBUG
                 .onLongPressGesture(minimumDuration: 1.5) { if !embedded { Haptics.tap(); showAdmin = true } }
                 #endif

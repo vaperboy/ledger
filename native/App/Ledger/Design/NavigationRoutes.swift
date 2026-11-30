@@ -19,6 +19,8 @@ enum NavRoute: Hashable {
     case cabinet, customise
     /// The Battle Pass levels.
     case seasonPass
+    /// The hidden gallery of every moment, haptic and sound.
+    case gallery
 
     var key: String {
         switch self {
@@ -36,6 +38,7 @@ enum NavRoute: Hashable {
         case .cabinet: return "cabinet"
         case .customise: return "customise"
         case .seasonPass: return "seasonPass"
+        case .gallery: return "gallery"
         }
     }
 
