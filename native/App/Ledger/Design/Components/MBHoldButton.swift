@@ -64,12 +64,12 @@ struct MBHoldButton: View {
                 .frame(maxWidth: .infinity)
             ring
         }
-        .padding(.leading, 24)
+        .padding(.leading, 20)
         .padding(.trailing, 8)
         .frame(maxWidth: .infinity, minHeight: MBButtonSize.large.height)
         .background {
             ZStack(alignment: .leading) {
-                shape.fill(colour.opacity(0.08))
+                shape.fill(tone == .gold ? MB.buttonTint : MB.loss.opacity(0.06))
                 GeometryReader { geo in
                     Rectangle()
                         .fill(colour.opacity(0.24))
@@ -91,7 +91,7 @@ struct MBHoldButton: View {
                 .stroke(ringColour, style: StrokeStyle(lineWidth: MB.Stroke.gauge, lineCap: .round))
                 .rotationEffect(.degrees(-90))
         }
-        .frame(width: 44, height: 44)
+        .frame(width: 36, height: 36)
         .accessibilityHidden(true)
     }
 

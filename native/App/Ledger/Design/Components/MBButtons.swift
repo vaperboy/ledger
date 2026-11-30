@@ -6,9 +6,9 @@ enum MBButtonSize {
 
     var height: CGFloat {
         switch self {
-        case .large: return 60
-        case .regular: return 48
-        case .small: return 36
+        case .large: return 44
+        case .regular: return 40
+        case .small: return 32
         }
     }
 
@@ -24,7 +24,7 @@ enum MBButtonSize {
         switch self {
         case .large: return 24
         case .regular: return 20
-        case .small: return 14
+        case .small: return 16
         }
     }
 }
@@ -76,12 +76,12 @@ struct MBLoadingDots: View {
 /// Which feedback a released button plays.
 @MainActor
 private enum MBButtonFeedback {
-    case primary, secondary, quiet
+    case primary, secondary, negative, postpone, quiet
 
     func play() {
         switch self {
         case .primary: MBHaptics.play(.pressMain); MBSound.play(.tapMain)
-        case .secondary: MBHaptics.play(.press); MBSound.play(.tap)
+        case .secondary, .negative, .postpone: MBHaptics.play(.press); MBSound.play(.tap)
         case .quiet: MBHaptics.play(.tick); MBSound.play(.tap)
         }
     }
@@ -118,19 +118,67 @@ private struct MBButtonFeel: ViewModifier {
                         .accessibilityHidden(true)
                 }
             }
-            .opacity(isEnabled ? 1 : 0.45)
+            .opacity(isEnabled ? 1 : 0.3)
     }
 }
 
-private struct MBLabelBody: View {
-    let label: ButtonStyleConfiguration.Label
+private enum MBButtonKind {
+    case main, secondary, negative, postpone, neutral
+
+    var outline: Color {
+        switch self {
+        case .main, .secondary: return MB.brass
+        case .negative: return MB.loss
+        case .postpone: return MB.info
+        case .neutral: return MB.ink.opacity(0.55)
+        }
+    }
+
+    var outlineWidth: CGFloat { self == .main ? 1.5 : 1 }
+
+    var tint: Color {
+        switch self {
+        case .main: return MB.buttonTint
+        case .secondary: return MB.buttonTintSoft
+        case .negative: return MB.loss.opacity(0.06)
+        case .postpone: return MB.info.opacity(0.06)
+        case .neutral: return MB.ink.opacity(0.04)
+        }
+    }
+
+    var pressedTint: Color {
+        switch self {
+        case .main: return MB.brass.opacity(0.18)
+        case .secondary: return MB.brass.opacity(0.12)
+        case .negative: return MB.loss.opacity(0.12)
+        case .postpone: return MB.info.opacity(0.12)
+        case .neutral: return MB.ink.opacity(0.12)
+        }
+    }
+
+    var text: Color {
+        switch self {
+        case .main, .secondary: return MB.brass
+        case .negative: return MB.loss
+        case .postpone: return MB.info
+        case .neutral: return MB.ink
+        }
+    }
+}
+
+private struct OutlineBody: View {
+    let configuration: ButtonStyleConfiguration
     let size: MBButtonSize
-    let color: Color
+    let kind: MBButtonKind
+    var textColor: Color? = nil
+    var outlined = true
     @Environment(\.mbButtonLoading) private var loading
 
     var body: some View {
+        let pressed = configuration.isPressed
+        let color = textColor ?? kind.text
         ZStack {
-            label
+            configuration.label
                 .mbText(size.role, color: color)
                 .lineLimit(1)
                 .opacity(loading ? 0 : 1)
@@ -138,99 +186,76 @@ private struct MBLabelBody: View {
         }
         .padding(.horizontal, size.sidePadding)
         .frame(maxWidth: size == .large ? .infinity : nil, minHeight: size.height)
+        .background {
+            Capsule()
+                .fill(Color.clear)
+                .mbGlass(Capsule(), tint: pressed ? kind.pressedTint : kind.tint)
+                .animation(.easeOut(duration: 0.09), value: pressed)
+        }
+        .overlay {
+            if outlined {
+                Capsule()
+                    .strokeBorder(kind.outline, lineWidth: kind.outlineWidth)
+                    .allowsHitTesting(false)
+            }
+        }
         .accessibilityValue(loading ? "Working" : "")
     }
 }
 
-/// The main action: a flat gold capsule that brightens under the finger and shines once on release.
 struct MBPrimaryButtonStyle: ButtonStyle {
-    var size: MBButtonSize = .regular
+    var size: MBButtonSize = .large
 
     func makeBody(configuration: Configuration) -> some View {
-        MBPrimaryButtonBody(configuration: configuration, size: size)
+        OutlineBody(configuration: configuration, size: size, kind: .main)
+            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .primary, scales: true))
     }
 }
 
-private struct MBPrimaryButtonBody: View {
-    let configuration: ButtonStyleConfiguration
-    let size: MBButtonSize
-    @State private var sheen: CGFloat = 0.25
-    @State private var sheenOn = false
-    @Environment(\.mbMotion) private var motion
-
-    var body: some View {
-        let pressed = configuration.isPressed
-        MBLabelBody(label: configuration.label, size: size, color: MB.brassInk)
-            .background {
-                Capsule()
-                    .fill(pressed ? MB.brassHi : MB.brass)
-                    .animation(.easeOut(duration: 0.09), value: pressed)
-                    .mbLift(size == .large ? .action : .card)
-            }
-            .overlay {
-                GeometryReader { geo in
-                    if sheenOn {
-                        LinearGradient(colors: [.clear, MB.sheen, .clear], startPoint: .leading, endPoint: .trailing)
-                            .frame(width: geo.size.width * 0.4)
-                            .offset(x: geo.size.width * sheen - geo.size.width * 0.2)
-                    }
-                }
-                .clipShape(Capsule())
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-            .modifier(MBButtonFeel(pressed: pressed, feedback: .primary, scales: true, onRelease: sweep))
-    }
-
-    private func sweep() {
-        guard !motion.reduceMotion else { return }
-        sheen = 0.25
-        sheenOn = true
-        withAnimation(.easeOut(duration: 0.45)) { sheen = 1.2 }
-        Task {
-            try? await Task.sleep(for: .milliseconds(480))
-            sheenOn = false
-            sheen = 0.25
-        }
-    }
-}
-
-/// Any other action: a glass capsule that lightens under the finger.
 struct MBSecondaryButtonStyle: ButtonStyle {
     var size: MBButtonSize = .regular
     var onGold = false
 
     func makeBody(configuration: Configuration) -> some View {
-        let pressed = configuration.isPressed
-        MBLabelBody(label: configuration.label, size: size, color: onGold ? MB.brassPale : MB.ink)
-            .background {
-                if onGold {
-                    Capsule().fill(MB.onGoldTop)
-                } else {
-                    Capsule().fill(Color.clear).mbGlass(Capsule())
-                }
-            }
-            .overlay {
-                Capsule().fill(Color(hex: 0xFFFFFF, opacity: pressed ? 0.06 : 0))
-                    .animation(.easeOut(duration: 0.09), value: pressed)
-                    .allowsHitTesting(false)
-            }
-            .overlay {
-                if !onGold { Capsule().strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair).allowsHitTesting(false) }
-            }
-            .modifier(MBButtonFeel(pressed: pressed, feedback: .secondary, scales: true))
+        OutlineBody(configuration: configuration, size: size, kind: .secondary, textColor: onGold ? MB.brassPale : nil)
+            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .secondary, scales: true))
+    }
+}
+
+struct MBNegativeButtonStyle: ButtonStyle {
+    var size: MBButtonSize = .regular
+
+    func makeBody(configuration: Configuration) -> some View {
+        OutlineBody(configuration: configuration, size: size, kind: .negative)
+            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .negative, scales: true))
+    }
+}
+
+struct MBPostponeButtonStyle: ButtonStyle {
+    var size: MBButtonSize = .regular
+
+    func makeBody(configuration: Configuration) -> some View {
+        OutlineBody(configuration: configuration, size: size, kind: .postpone)
+            .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .postpone, scales: true))
     }
 }
 
 /// A text-only action such as Cancel or Later.
 struct MBQuietButtonStyle: ButtonStyle {
     var role: ButtonRole? = nil
+    var textOnly = false
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
-        QuietLabel(label: configuration.label, color: role == .cancel ? MB.inkSoft : MB.brass)
-            .opacity(pressed ? 0.6 : 1)
-            .modifier(MBButtonFeel(pressed: pressed, feedback: .quiet, scales: false))
+        Group {
+            if textOnly {
+                QuietLabel(label: configuration.label, color: role == .cancel ? MB.inkSoft : MB.brass)
+                    .opacity(pressed ? 0.6 : 1)
+            } else {
+                OutlineBody(configuration: configuration, size: .regular, kind: .neutral)
+            }
+        }
+        .modifier(MBButtonFeel(pressed: pressed, feedback: .quiet, scales: !textOnly))
     }
 }
 
@@ -272,11 +297,11 @@ private struct MBPressOnly: ViewModifier {
     }
 }
 
-/// A round icon button, 30 or 44 across inside a 44 hit area; `lit` makes it flat gold.
+/// A round icon button, 32 or 40 across inside a 44 hit area; `lit` outlines it in gold.
 struct MBRoundButton: View {
     let icon: MBIcon
     let label: String
-    var size: CGFloat = 44
+    var size: CGFloat = 40
     var lit = false
     let action: () -> Void
 
@@ -284,12 +309,13 @@ struct MBRoundButton: View {
         Button(action: action) {
             ZStack {
                 if lit {
-                    Circle().fill(MB.litBrass)
+                    Circle().fill(MB.buttonTint)
+                    Circle().strokeBorder(MB.brass, lineWidth: 1.5)
                 } else {
                     Circle().fill(Color.clear).mbGlass(Circle())
                     Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair)
                 }
-                MBIconView(icon, size: size >= 44 ? 18 : 13, color: lit ? MB.brassInk : MB.ink)
+                MBIconView(icon, size: size >= 40 ? MB.Icon.m : MB.Icon.s, color: lit ? MB.brass : MB.ink)
             }
             .frame(width: size, height: size)
         }
@@ -316,7 +342,7 @@ private struct MBRoundFeedback: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .opacity(isEnabled ? 1 : 0.45)
+            .opacity(isEnabled ? 1 : 0.3)
             .onChange(of: pressed) { old, new in
                 guard old, !new, isEnabled else { return }
                 MBHaptics.play(.tick)

@@ -292,7 +292,7 @@ struct RoundBackButton: View {
     var action: () -> Void
 
     var body: some View {
-        MBRoundButton(icon: .back, label: label, size: 30) { action() }
+        MBRoundButton(icon: .back, label: label, size: 32) { action() }
             .accessibilityIdentifier("back-button")
     }
 }

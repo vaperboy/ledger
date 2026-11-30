@@ -11,7 +11,8 @@ private struct MBCardModifier: ViewModifier {
         content
             .padding(MB.Space.l)
             .clipShape(shape)
-            .background { shape.fill(reduceTransparency ? MB.cardBottom : MB.glassFill).mbLift(lift) }
+            .background { shape.fill(reduceTransparency ? MB.cardBottom : MB.cardFill).mbLift(lift) }
+            .overlay(shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair))
             .overlay {
                 if contrast == .increased { shape.strokeBorder(MB.edgeHi, lineWidth: MB.Stroke.hair) }
             }

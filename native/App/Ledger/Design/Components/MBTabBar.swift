@@ -13,7 +13,7 @@ struct MBTabBar: View {
         var locked: Bool = false
     }
 
-    static let height: CGFloat = 62
+    static let height: CGFloat = 56
 
     let items: [Item]
     @Binding var selection: String

@@ -48,7 +48,7 @@ struct MBHeader: View {
 
     var body: some View {
         row
-            .frame(height: 46)
+            .frame(height: 44)
             .padding(.horizontal, MB.Space.page)
             .padding(.top, 6)
             .background(alignment: .top) { backdrop }
@@ -87,7 +87,7 @@ struct MBHeader: View {
         case let .plain(title, subtitle, showsBack, trailing):
             HStack(spacing: MB.Space.m) {
                 if showsBack {
-                    MBRoundButton(icon: .back, label: "Back", size: 30) { dismiss() }
+                    MBRoundButton(icon: .back, label: "Back", size: 32) { dismiss() }
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title)
@@ -129,7 +129,7 @@ struct MBHeader: View {
 
     private func avatar(_ info: MBHomeHeaderInfo) -> some View {
         let progress = min(max(info.levelProgress.isFinite ? info.levelProgress : 0, 0), 1)
-        return AvatarHead(look: info.look, size: 46)
+        return AvatarHead(look: info.look, size: 40)
             .overlay {
                 Circle().inset(by: -MB.Stroke.rim).stroke(MB.brass.opacity(0.16), lineWidth: MB.Stroke.rim)
                 Circle().inset(by: -MB.Stroke.rim)
@@ -160,7 +160,7 @@ struct MBHeader: View {
                 .mbText(.button, color: MB.brassPale)
                 .contentTransition(.numericText())
                 .lineLimit(1)
-            MBRoundButton(icon: .plus, label: "Get gold", size: 30, lit: true, action: onGold)
+            MBRoundButton(icon: .plus, label: "Get gold", size: 32, lit: true, action: onGold)
         }
         .padding(.leading, 8)
         .padding(.trailing, 2)

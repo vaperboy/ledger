@@ -230,6 +230,13 @@ private struct GalleryComponentsPage: View {
                 Button("Primary loading") {}.buttonStyle(MBPrimaryButtonStyle(size: .regular)).environment(\.mbButtonLoading, true)
                 Button("Secondary") {}.buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 Button("Secondary disabled") {}.buttonStyle(MBSecondaryButtonStyle(size: .regular)).disabled(true)
+                Button("Negative") {}.buttonStyle(MBNegativeButtonStyle(size: .regular))
+                Button("Negative disabled") {}.buttonStyle(MBNegativeButtonStyle(size: .regular)).disabled(true)
+                Button("Postpone") {}.buttonStyle(MBPostponeButtonStyle(size: .regular))
+                Button("Postpone disabled") {}.buttonStyle(MBPostponeButtonStyle(size: .regular)).disabled(true)
+                Button("Neutral") {}.buttonStyle(MBQuietButtonStyle())
+                Button("Neutral disabled") {}.buttonStyle(MBQuietButtonStyle()).disabled(true)
+                Button("Neutral loading") {}.buttonStyle(MBQuietButtonStyle()).environment(\.mbButtonLoading, true)
                 MBHoldButton(title: "Hold to buy", doneTitle: "Bought") {}.accessibilityIdentifier("gallery-hold-gold")
             }
             section("gallery-comp-chips", "Chips and pills") {
@@ -256,6 +263,9 @@ private struct GalleryComponentsPage: View {
                 MBField(text: $fieldText, prefix: "£", isAmount: true)
             }
             section("gallery-comp-people", "People and pictures") {
+                MBBankCard(summary: MBSample.bankCard(amount: 16_307_103), style: .net, size: .home)
+                MBBankCard(summary: MBSample.bankCard(amount: 5_284_300), style: .group, size: .group)
+                MBBankCard(summary: MBSample.bankCard(amount: 1_284_300_550), style: .bank, size: .bank)
                 MBRow(title: "Team member", subtitle: "Hired", leading: {
                     MBArt(.avatarHead(lookHash: MBSample.look.hashValue)).frame(width: 44, height: 44).clipShape(Circle())
                 }, trailing: { EmptyView() })

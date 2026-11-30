@@ -99,6 +99,7 @@ enum MBIcon: String, CaseIterable {
     case emptyTray
     case brokenLink
     case emptySearch
+    case contactless
 
     /// The SF Symbol name, or nil for a drawn case.
     var symbol: String? {
@@ -206,6 +207,7 @@ enum MBIcon: String, CaseIterable {
         case .emptyTray: return MBGlyph.emptyTray
         case .brokenLink: return MBGlyph.brokenLink
         case .emptySearch: return MBGlyph.emptySearch
+        case .contactless: return MBGlyph.contactless
         default: return nil
         }
     }
