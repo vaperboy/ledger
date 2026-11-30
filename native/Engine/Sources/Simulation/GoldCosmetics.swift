@@ -4,7 +4,7 @@ import GameCore
 public struct GoldCosmetic: Equatable, Sendable, Identifiable {
     /// box and store drop from boxes (store ones are also sold for gold); collection, plan, level, rank and goal are earned; free is owned from the start;
     /// mission drops now and then with a mission reward; event comes only from its event box.
-    public enum Source: String, Sendable { case box, store, collection, plan, free, level, rank, goal, mission, event }
+    public enum Source: String, Sendable { case box, store, collection, plan, free, level, rank, goal, mission, event, season }
     public var item: SeasonReward
     public var rarity: BoxRarity
     public var source: Source

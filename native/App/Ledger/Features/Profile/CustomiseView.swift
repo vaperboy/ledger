@@ -324,6 +324,7 @@ struct CustomiseView: View {
         case .rank: return "Reach rank " + g.value
         case .goal: return "Career goal"
         case .mission: return "Sometimes found with a mission reward"
+        case .season: return "Battle Pass reward"
         case .event: return EventBoxes.home(of: g.id).map { (s: EventSet) -> String in "Event box: " + s.title } ?? "Event boxes"
         }
     }

@@ -29,18 +29,32 @@ extension MBDayPhase {
     }
 }
 
+private struct MBScreenBackgroundKey: EnvironmentKey {
+    static let defaultValue: MBSkinItem? = nil
+}
+
+extension EnvironmentValues {
+    var mbScreenBackground: MBSkinItem? {
+        get { self[MBScreenBackgroundKey.self] }
+        set { self[MBScreenBackgroundKey.self] = newValue }
+    }
+}
+
 /// The warm black ground of every screen: two soft glows, gold specks and an optional company picture.
 struct MBGround: View {
     var phase: MBDayPhase = .day
     var accent: MBAccent? = nil
     var backdropID: String = ""
+    var background: MBSkinItem? = nil
 
     @Environment(\.screenBackdropID) private var inheritedBackdrop
+    @Environment(\.mbScreenBackground) private var equippedBackground
 
-    init(phase: MBDayPhase = .day, accent: MBAccent? = nil, backdropID: String = "") {
+    init(phase: MBDayPhase = .day, accent: MBAccent? = nil, backdropID: String = "", background: MBSkinItem? = nil) {
         self.phase = phase
         self.accent = accent
         self.backdropID = backdropID
+        self.background = background
     }
 
     /// 40 specks drawn once into a picture; the ground only scales it.
@@ -66,12 +80,25 @@ struct MBGround: View {
     private var topColor: Color { accent.map { $0.light.opacity(phase.topGlowOpacity) } ?? phase.topGlow }
     private var pictureID: String { backdropID.isEmpty ? inheritedBackdrop : backdropID }
 
+    private var equippedArt: MBArtKey? {
+        let item = background ?? equippedBackground
+        guard let item, item.id != MBSkinCatalog.defaultBackground.id else { return nil }
+        return item.art
+    }
+
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
             let h = geo.size.height
             ZStack(alignment: .top) {
                 MB.ground
+                if let art = equippedArt {
+                    MBArt(art)
+                        .frame(width: w, height: h)
+                        .clipped()
+                        .saturation(0.9)
+                        .colorMultiply(Color(white: 0.55))
+                }
                 glow(topColor, width: 300, height: 190, x: w / 2, y: -30)
                 if let bottom = phase.bottomGlow {
                     glow(bottom, width: 260, height: 160, x: w / 2, y: h * 0.83)

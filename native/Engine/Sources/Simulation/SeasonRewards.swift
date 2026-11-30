@@ -8,7 +8,8 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
         case outfit, face, hair, skin
         case profileCard, companyCard
         case artifact, xp
-        public var isEquippable: Bool { self == .theme || self == .namePlate || self == .backdrop || self == .richListFlair || self == .tradePlate }
+        case bankCard, screenBackground
+        public var isEquippable: Bool { self == .theme || self == .namePlate || self == .backdrop || self == .richListFlair || self == .tradePlate || self == .bankCard || self == .screenBackground }
         public var label: String {
             switch self {
             case .badge: return "Badge"
@@ -29,6 +30,8 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
             case .companyCard: return "Company card"
             case .artifact: return "Artifact"
             case .xp: return "XP boost"
+            case .bankCard: return "Bank card"
+            case .screenBackground: return "Screen background"
             }
         }
     }

@@ -70,6 +70,7 @@
   {"id": "outfit.s2.meadowknit", "tier": 40, "premium": false, "kind": "outfit", "title": "Meadow knit", "detail": "A knit jumper in meadow colours.", "colors": ["B8D08A", "F3E7C8"], "rarity": "rare", "art": "avatar.body.s2.meadowknit"},
   {"id": "gold.s2.f43", "tier": 43, "premium": false, "kind": "gold", "amount": 40},
   {"id": "backdrop.s2.meadow", "tier": 46, "premium": false, "kind": "backdrop", "use": "profile", "title": "Meadow", "detail": "A green meadow and a white fence.", "colors": ["A6C98A", "DCEBF5"], "rarity": "common", "art": "backdrop.s2.meadow"},
-  {"id": "outfit.s2.springfinish", "tier": 50, "premium": false, "kind": "outfit", "title": "Spring finisher coat", "detail": "A pastel coat for the end of the season.", "colors": ["E8B7C9", "FFF3DC"], "rarity": "epic", "art": "avatar.body.s2.springfinish"}
+  {"id": "outfit.s2.springfinish", "tier": 50, "premium": false, "kind": "outfit", "title": "Spring finisher coat", "detail": "A pastel coat for the end of the season.", "colors": ["E8B7C9", "FFF3DC"], "rarity": "epic", "art": "avatar.body.s2.springfinish"},
+  {"id": "card.aurora", "kind": "bankCard", "tier": 12, "premium": false, "title": "Aurora", "detail": "A card lit by the northern sky.", "rarity": "epic", "art": "artifact.card.p.aurora"}
  ]
 }

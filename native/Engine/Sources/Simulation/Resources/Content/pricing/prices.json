@@ -12,7 +12,7 @@
   ],
   "artifactValue": {"common": 2, "rare": 6, "epic": 20, "legendary": 75},
   "cosmetics": {"common": 20, "rare": 60, "epic": 260, "legendary": 600},
-  "items": {"gold.slot.1": 75, "gold.slot.2": 120, "gold.slot.3": 175},
+  "items": {"gold.slot.1": 75, "gold.slot.2": 120, "gold.slot.3": 175, "card.forest": 15, "card.burgundy": 15, "card.copper": 35, "screen.fog": 15, "screen.citynight": 35},
   "services": {"usernameChange": 20, "companyNameSkip": 15},
   "battlePassPremium": 100,
   "moneyPacks": [

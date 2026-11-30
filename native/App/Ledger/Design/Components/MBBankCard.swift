@@ -96,14 +96,16 @@ struct MBBankCard: View {
 
     let summary: MBBankCardSummary
     let style: Style
+    var skin: MBBankCardSkin = .standard
     var size: Size = .home
     var onTap: (() -> Void)? = nil
     @Environment(\.dynamicTypeSize) private var type
     @State private var pressed = false
 
-    init(summary: MBBankCardSummary, style: Style, size: Size = .home, onTap: (() -> Void)? = nil) {
+    init(summary: MBBankCardSummary, style: Style, skin: MBBankCardSkin = .standard, size: Size = .home, onTap: (() -> Void)? = nil) {
         self.summary = summary
         self.style = style
+        self.skin = skin
         self.size = size
         self.onTap = onTap
     }
@@ -133,6 +135,9 @@ struct MBBankCard: View {
     }
 
     private var gradient: LinearGradient {
+        if let tint = skin.tint {
+            return LinearGradient(colors: [shade(tint, 0.15), shade(tint, 0.55)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
         switch style {
         case .company(let accent) where accent != .brass:
             let stops = [0.62, 0.46, 0.26].map { shade(accent.color, $0) }
@@ -195,7 +200,7 @@ struct MBBankCard: View {
                 .padding(.bottom, 17 * k)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
-        .mbBankSurface(radius: radius, gradient: gradient)
+        .mbBankSurface(radius: radius, gradient: gradient, picture: skin.art)
     }
 
     private func caption(_ title: String, value: String) -> some View {
