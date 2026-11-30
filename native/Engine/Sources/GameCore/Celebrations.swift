@@ -9,6 +9,9 @@ public struct Celebration: Equatable, Sendable, Identifiable {
     public var week: Int
     public var art: String = ""
     public var tier: Int = 1
+    public init(id: Int, kind: String, title: String, detail: String, reward: String, week: Int, art: String = "", tier: Int = 1) {
+        self.id = id; self.kind = kind; self.title = title; self.detail = detail; self.reward = reward; self.week = week; self.art = art; self.tier = tier
+    }
 }
 
 public struct AwardInfo: Equatable, Sendable, Identifiable {

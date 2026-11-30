@@ -116,6 +116,8 @@ final class OnlineSession {
     var linkRewardGold: Int { status?.linkRewardGold ?? 0 }
 
     func start() async {
+        // Test runs: the stand-in service signs in so friends and online screens can be shown.
+        if ProcessInfo.processInfo.arguments.contains("-ui-signed-in"), let mock = service as? MockOnlineService { _ = try? await mock.signIn(with: .apple) }
         guard service.createsAccountsItself else { await connect(); return }
         scheduleReconnect(after: 0)
     }
