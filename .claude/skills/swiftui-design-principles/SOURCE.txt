@@ -1,0 +1,3 @@
+Source: https://github.com/arjitj2/swiftui-design-principles
+License: MIT (Copyright (c) 2026 arjitj2)
+Installed: 2026-12-01

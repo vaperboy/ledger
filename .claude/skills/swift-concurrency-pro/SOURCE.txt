@@ -1,0 +1,3 @@
+Source: https://github.com/twostraws/Swift-Concurrency-Agent-Skill
+License: MIT
+Date: 2026-12-01

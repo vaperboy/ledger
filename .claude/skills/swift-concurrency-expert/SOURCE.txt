@@ -1,0 +1,3 @@
+Source: https://github.com/Dimillian/Skills (folder swift-concurrency-expert)
+License: MIT (Copyright (c) 2026 Thomas Ricouard)
+Installed: 2026-12-01
