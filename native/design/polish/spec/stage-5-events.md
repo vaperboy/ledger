@@ -552,3 +552,196 @@ Rules for every package:
 - Bugs to fix in passing: none recorded for this file.
 - Proof: covered by `testF54_Alarm` (grey grid with one red-edged card in the frames before the stage) and `testF56_GameOver` (cards dim bottom to top).
 - Size: S
+
+---
+
+### Rules for the family packages 5-1 to 5-15
+
+- Each family package creates one file `Design/Events/Families/MB<Name>Events.swift` holding `@MainActor enum MB<Name>Events` with exactly two members: `static func build(_ row: EventRow, _ src: MBEventSource, _ ctx: MBEventContext) -> MBEvent?` (returns nil for a row it does not own) and `static let samples: [MBEventSample]` (one sample per owned row, fixed names and numbers, no engine). Some also add a factory (`enum MBEventFactory` extension in the same file) or change one more file, named in their Files line.
+- `build` starts from `var e = MBEventKit.base(row, id: <id>, ctx)` and fills only the fields listed. Event ids: `"msg-\(messageID)"` for messages, `"note-\(abs(text.hashValue))-\(ctx.absoluteDay)"` for notes and report lines without an id, `"cele-\(c.id)"`, `"unlock-\(p.id)"`, `"pay-\(ctx.absoluteDay)"`, `"wx-\(w.countryCode)-\(w.week)-\(w.kind)"`, `"ans-\(m.id)"`, `"ui-\(UUID().uuidString)"` for notices and factories.
+- Texts shown to the player come from the engine through `ctx.engine.displayText(_:companyID:)` and `.tidyMoney`; never write new English sentences except the titles and labels given here.
+- An amount comes from `MBEventKit.amount(in: body or note text, currency: MBEventKit.currency(ctx, companyID:))` unless the package says otherwise; then `MBEventKit.withSize(&e, change: amount, netWorth: ctx.netWorthBefore)`.
+- A row's decision-card look (the D-card lead, edge and caption) is not built here: 5-15 builds every D-card look.
+- Every sample's `make` returns a complete event with sample names "Albion Ltd" (the player's company, crest `.file("trade.cafe")`), "Thomas Services" (the other party, crest `MBEventKit.rivalCrest("Thomas Services")`), "Maria Lopez" (a person, face `FaceKey("c12")`), currency "GBP", amounts as written in each package.
+- Proof for every family package: the gallery row `ev.<row>` for each owned row fires through `MBEventCenter` at the row's real level (5-Q); the package lists the screenshots or strips that must show.
+
+---
+
+### 5-1. Money in
+
+- Goal: money arriving is the event: the amount shows large, the figure it lands in rolls with a gain flash, the ticks and the coin tone grow with the sum, and a large payment gets a gold-edged card.
+- Files:
+  - Create: `Design/Events/Families/MBMoneyInEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `daySales`, `bigPayment`, `goodAutoEvent`, `dividendIn`, `quarterlyResults`, `startupExit`, `fundClosed`, `deferredSaleMoney`.
+  1. `daySales`: return nil (the day turning and the morning card's "Profit today" tile carry it; DESIGN.md 10.4).
+  2. `bigPayment` (source `.payment(amount, from, companyID)`): title "Payment from " + `from`; text: the company's name + " was paid in full."; `amount`, `currencyCode` of the company's currency; `companyID`; `lead = .glyph(.coinIn)`; `edge = .gold`; painting `moment.windfall` as `.band`; `link = .company(companyID, nil)`; `withSize`. Cue from the catalog (`bigPayment` / `till`), not the sized money cue.
+  3. `goodAutoEvent` (message or journal): title = the message title; text = the first sentence of the body; amount from the body; `companyID`; `lead = .glyph(.coinIn)`; `link = .company(companyID, nil)`; `withSize`. When `e.size == .xl`: `level = .card`, `component = .eventCard`, `edge = .gold`, feel `.bigPayment`, sound `.till` (DESIGN.md 8.3: XL money in also posts a gold-edged card).
+  4. `dividendIn` (note): title "Dividend"; text = the note; amount from the note; `companyID`; toast; `withSize`; `link = .groupEntity(companyID: companyID, section: "boardroom")` when `companyID != 0`.
+  5. `quarterlyResults` (message): card; title = message title; text = first sentence of the body; `lead = .glyph(.exchange)`; `pill = MBEventPill(text: message.tone == "bad" ? "Below plan" : "On plan", up: message.tone == "bad" ? false : true)`; `link = .company(companyID, nil)`.
+  6. `fundClosed` (message): card; title "Fund closed"; text = body; amount = the number after "got back " (regex `got back ([0-9]+)`, the fund writes raw whole numbers), as home currency; `tone` from the message; `lead = .glyph(.coinIn)`; `withSize`.
+  7. `deferredSaleMoney` (note): toast; title ""; text = note; no amount; feel `.moneyIn(.m)`, sound `.coinIn(.m)`.
+  8. `startupExit` (note `"Exit: <name> was acquired. Your stake pays <n> (<x>x)."`): moment, layout `.exit`, seal "Exit", painting `moment.exit` behind. `name` = text between "Exit: " and " was acquired"; `n` = regex `pays ([0-9]+)`; `x` = regex `\(([0-9.]+)x\)`. `moment`: tag `MBEventKit.tag("Exit", ctx)`, headline "Startup acquired", leftName `name`, leftRole "Your startup", rightName "Buyer", rightRole "Acquirer", figureLabel "Your stake pays", figure `.money(n, home code)`, perLine nil, wellLeft "Multiple on money in", wellRight `x + "x"`, copy `name + " was acquired. Your stake pays " + formatted n + "."`, bold `[name, formatted n]`. Crests: both nil (wells show the family glyph).
+  9. `samples`: bigPayment 12,400 from Northgate Offices; goodAutoEvent "A client paid early" +3,200; goodAutoEvent XL +2,400,000 (gold card); dividendIn 18,000; quarterlyResults good; fundClosed got back 1,450,000; deferredSaleMoney; startupExit pays 640,000 (2.3x).
+- Beats (a money toast during play; the moment rows use 5-E's table):
+
+  | ms | What happens | Haptic | Sound |
+  |---|---|---|---|
+  | 0 | toast enters with the amount in `cardFigure`; the engine value has already changed, so every visible `MBRollingFigure` of cash, net worth or the company's profit starts rolling with a `MB.gain` flash (in 120 ms, out 480 ms) and its `MBDeltaLabel` rises 12 pt over 900 ms | `moneyIn(size)`: S one tick, M two, L three, XL three plus a heavy one at 240 ms | `coinIn(size)` (`coin_in_s`, `_m`, `_l`; XL plays `_l`) |
+  | 500 | figures settle (spring 0.50 / 0.82) | none | none |
+  | 2,000 to 4,000 | toast leaves | none | none |
+
+  Big payment card (posted at dawn, or at once during play): `cardIn` at 0 with `bigPayment` / `till`; `edgeFlash` in `MB.brassHi` at 120 ms.
+- Reduce Motion: toast fades; figures cross-fade to their new value with the colour flash kept and the delta label fading in place; cues unchanged.
+- Do not: fly coins, chips or receipts (decision 2.4); play the money cue a second time from a rolling figure (`MBRollingFigure` callers pass `feedback: false` for changes an event already announced; DESIGN.md 8.4 rule 1 also keeps one per frame); show a toast for a day's sales.
+- Bugs to fix in passing: `GameStore.swift:194, 510-515` (30 Nov) `paymentNotice` computed and never drawn; `GameStore.swift:205-209, 516-521` `homeEvents` never drawn. Both are deleted by 5-W; this package's `bigPayment` row is what the player sees instead.
+- Proof: `S5-money` screenshot after firing `ev.goodAutoEvent` from the Bank app (5-Q): the pill shows "+£3,200" in `cardFigure` and the balance is green mid-roll in the frame strip `testF60_MoneyIn` (`-ui-slow 4`).
+- Size: M
+
+---
+
+### 5-2. Money out, and cash running low
+
+- Goal: money leaving reads as clearly as money arriving, and the player sees the cash figure turn amber, then red, before the bank calls.
+- Files:
+  - Create: `Design/Events/Families/MBMoneyOutEvents.swift`, `Design/Events/MBCashTint.swift`
+  - Change: `Features/Phone/BankAccountView.swift`
+  - Delete: none
+- Build: rows owned: `badAutoEvent`, `deliveryTrouble`, `supplierChange`, `contractPenalty`, `cashLow`, `purchasePaid`, `orderFilled`.
+  1. `badAutoEvent`: as `goodAutoEvent` of 5-1 with `lead = .glyph(.coinOut)`; amount negative (the body's amount, sign forced to minus); XL becomes a card with `edge = .plain` (a gold edge is for money in only) and feel `.moneyOut(.xl)`, sound `.coinOut(.xl)`.
+  2. `deliveryTrouble`, `supplierChange`: toast; title = message title; text = first sentence of body; `supplierChange` has `crest = MBEventKit.rivalCrest(message.from)` and no feel (catalog); `deliveryTrouble` sized by the body's amount when present, else feel `.moneyOut(.s)`.
+  3. `contractPenalty`: toast; title = message title; text = body; amount from body, negative; `withSize`; `crest = rivalCrest(message.from)`.
+  4. `cashLow` (source `.cash(stage)`, posted by 5-W when the stage rises): toast, tone `.warn`; `.low`: text "Cash is low. A bill waits until tomorrow."; `.critical`: text "Your account is below zero."; `link = .bank(.personal, .statements)`; feel `.cashLow`, sound `.cashLow`; for `.critical` set `e.caption = "twice"` and the toast host plays `.cashLow` twice 0.5 s apart when `caption == "twice"` (DESIGN.md 8.2: played twice when it turns red). Do not show `caption` text on a toast.
+  5. `purchasePaid`, `orderFilled`: samples only (stage 8 draws `MBReceipt` and the Filled seal in place); `build` returns nil.
+  6. `MBCashTint.swift` (NEW): `struct MBCashTint: ViewModifier` with `@Environment(MBEventCenter.self) private var center`, `let rest: Color`; body `content.foregroundStyle(color).animation(MBMotion.resolved(.flashIn, ...), value: center.cashStage)` where `color` is `rest` for `.ok`, `MB.caution` for `.low`, `MB.loss` for `.critical`; and `extension View { func mbCashTint(rest: Color) -> some View }`. Comment: `/// The player's cash figure: amber when a bill had to wait, red below zero.`
+  7. `BankAccountView.swift:19` (30 Nov): the "Balance" `Figure` takes `tint: d.balance < 0 ? P.loss : P.ink`; replace that tint with `.mbCashTint(rest: P.ink)` applied to the figure view and drop the tint argument (keep `P.ink` as the argument if the initialiser requires one). Stage 8 rebuilds this screen and keeps `mbCashTint` on the balance hero.
+  8. Home: `grep -n "cashTightLine" Features/Home/HomeView.swift`; when found, delete the line `if e.cashIsTight { cashTightLine }` and the `cashTightLine` property (the toast and the tinted figure replace the invisible warning).
+  9. `samples`: badAutoEvent −2,800 "Fuel prices jumped"; deliveryTrouble "Delivery held at the border"; supplierChange "Northgate Foods raised its prices"; contractPenalty −4,000; cashLow low; cashLow critical.
+- Beats: money-out toast as 5-1's table with `moneyOut(size)` (S one tick, M two falling, L three falling, XL plus a 0.15 s rumble) and `coinOut(size)`, the figures flashing `MB.loss`. Cash low:
+
+  | ms | What happens | Haptic | Sound |
+  |---|---|---|---|
+  | 0 | warn toast enters; the cash figure's colour moves to `MB.caution` on `flashIn` | `cashLow` | `cashLow` |
+  | 500 | (critical only) the figure moves on to `MB.loss` | `cashLow` again | none |
+
+- Reduce Motion: toast fades; the tint change is a colour change and stays.
+- Do not: tint any figure other than the player's cash (net worth and company figures keep their colours); post `cashLow` again while the stage stays the same.
+- Bugs to fix in passing: `GameStore.swift:478` (30 Nov) cash turning tight plays a warning haptic and sound and shows nothing; `Features/Home/HomeView.swift:25, 58-63` the only visible trace is one caption line on Home.
+- Proof: launch `-showcase -ui-calm -ui-event ev.cashLow.critical` (5-Q adds the two sample ids `ev.cashLow.low` and `ev.cashLow.critical`, which also set `center.setCashStage`) then `-ui-open app:bank`: screenshot `S5-cash-red` shows the balance in `MB.loss` and the toast.
+- Size: M
+
+---
+
+### 5-3. A person joins
+
+- Goal: a person joining is a face: the portrait leads the card, then slides into the team strip while the headcount and the wage bill roll.
+- Files:
+  - Create: `Design/Events/Families/MBPeopleJoinEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `appointed`, `serviceStory`, `partnerJoins`, `hireSigned`.
+  1. Team strip helper (private): for `companyID`, `faces` = up to 5 `FaceKey`s of the company's manager and staff from `ctx.engine.state.people[id]?.faceKey` (manager first, then staff in array order, skipping the newcomer); `countAfter = co.staff.count + (co.managerID == nil ? 0 : 1)`; `countBefore = countAfter - 1`; `wageAfter = co.staff.reduce(0) { $0 + $1.monthlyWage } + co.managerMonthlyWage`; `wageBefore = wageAfter - newcomerWage` where `newcomerWage` is the newcomer's `monthlyWage` (staff) or `co.managerMonthlyWage` (manager); currency code of the company's currency.
+  2. `appointed`: card; title = message title; text = first sentence of body; the newcomer is the person in the message data (`sid`, `npc` or `pid`, as `inboxFace` reads them) or, for "X takes over Y", the company's manager; `face` and `lead = .portrait(face, size: .l, leaving: false)`; `team` from step 1; `link = .company(companyID, .staff)` (`grep -n "case staff" Features/Companies` for the `CompanySection` case name; use the one found).
+  3. `serviceStory`: toast; title ""; text = message title; `face` from the message (`MBEventKit.face(of:ctx)`); no feel; sound `.toast`.
+  4. `partnerJoins` (message "X joined Y"): card; `face = MBEventKit.face(named: X, companyID: 0, ctx)` (nil draws the glyph); lead `.portrait(face, size: .l, leaving: false)`; `team` nil; `link = .groupEntity(companyID: companyID, section: "boardroom")`.
+  5. Factory for stage 7: `extension MBEventFactory { static func hireSigned(companyID: Int, personID: Int, ctx: MBEventContext) -> MBEvent }` (create `enum MBEventFactory {}` in this file; other packages add extensions): card, row `.hireSigned`, title the person's name + " joins " + company name; text the role; face, `.l` lead, `team` from step 1; `link = .company(companyID, .staff)`. Stage 7's Team screen does not post it (the portrait slides into the wall there); it posts only when the hire is signed from another screen.
+  6. `samples`: appointed (Maria Lopez appointed as manager of Albion Ltd, team 6 → 7, wages 14,200 → 16,900), serviceStory, partnerJoins, hireSigned.
+- Beats (card with a team strip):
+
+  | ms | What happens | Haptic | Sound |
+  |---|---|---|---|
+  | 0 | `cardIn`; the portrait (96 pt) is in the lead | none | none |
+  | 350 | the portrait's ring flashes `MB.brassHi` once (0.6 s, `MBPortrait` new state) | none | none |
+  | 450 | a 28 pt copy of the face leaves the lead and travels to the end of the team strip (0.42 s, `MBMotion.zoom`); the strip's last face makes room (offset 8 pt, `enter`) | none | none |
+  | 870 | the copy lands in the strip; the team count rolls n − 1 to n and the wage bill rolls to its new value | `personJoin` | `personJoin` |
+
+  The card's arrival cue is replaced by the landing cue (the catalog's `personJoin` plays at 870, not at 0).
+- Reduce Motion: the card fades in with the face already in the strip; count and wage cross-fade; cue at 0.
+- Do not: use any of the 30 paintings (decision 5.3); invent a face when none is found (draw the `.personPlus` glyph well).
+- Bugs to fix in passing: `Businesses/HierarchyHiring.swift:197` an appointment was a plain Inbox mail with no welcome moment (map B5); now a card with the face.
+- Proof: strip `testF61_PersonJoins` (`ev.appointed`, `-ui-slow 4`): the 28 pt face travels from the lead to the strip between about 450 and 870 ms real time and the count reads 7 at the end.
+- Size: M
+
+---
+
+### 5-4. A person leaves
+
+- Goal: a person leaving greys out and slides away; a rival trying to take your best person pulls at their portrait.
+- Files:
+  - Create: `Design/Events/Families/MBPeopleLeaveEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `workerQuit`, `poachAttempt`, `managerResigns`, `retirement`, `strike`, `partnerLeaves`.
+  1. `workerQuit` (note "X left Y."): card; title X + " left"; text = the note; `face = MBEventKit.face(named: X, companyID: companyID, ctx)`; `lead = .portrait(face, size: .m, leaving: true)`; `team` with counts reversed (`countBefore = countAfter + 1`, `wageBefore = wageAfter + the leaver's last wage`, or `wageBefore = wageAfter` when the wage is unknown); `link = .company(companyID, .staff)`.
+  2. `managerResigns`, `retirement` (information form), `partnerLeaves`: card; title = message title; text = first sentence; face from the message or by name; `lead = .portrait(face, size: .l, leaving: true)`; `link` to the company's staff section (`partnerLeaves`: `.groupEntity(companyID:, section: "boardroom")`).
+  3. `poachAttempt`: always a question; 5-15 draws the D-card with `lead = .portraitWithCrest(face, crest: MBEventKit.rivalCrest(<rival name>))` where the rival name is the message sender for "X wants to hire your manager" and the text after "A rival wants to hire " is the person. This package's `build` returns the event with that lead for 5-15 to read (`MBPeopleLeaveEvents.build` returns component `.decisionCard`).
+  4. `strike` (note "Staff at Y went on strike for two weeks."): alarm; title "Strike at " + Y; `alarm = MBAlarmContent(glyph: .personMinus, costLabel: "What it costs", cost: lost daily revenue, costSuffix: " a day", paragraph: the note, ring: nil, portraits: up to 12 staff faces of Y, tally: nil, seal: nil, picture: nil)`; cost = `co.lastWeekRevenue / 7 * 0.6` (the strike caps output at 40%, `Events/StrategicDecisions.swift:357` `cap(&s, x, 0.4, 2)`); `choices = [Open the company (.secondary, .open(.company(id, .staff))), Understood (.primary, .dismiss)]`; `persists = true`.
+  5. `samples`: workerQuit, poachAttempt (with the rival crest), managerResigns, retirement, strike (8 faces, 1,240 a day), partnerLeaves.
+- Beats (leaving card):
+
+  | ms | What happens | Haptic | Sound |
+  |---|---|---|---|
+  | 0 | `cardIn`; portrait shown in colour | none | none |
+  | 300 | the portrait desaturates to 0 and fades to 0.5 over 0.6 s (`MBMotion.fade` stretched by `.easeInOut(0.6)`) | `personLeave` (a fading 0.3 s rumble) | `personLeave` |
+  | 600 | the portrait slides 12 pt to the left and the team count rolls down | none | none |
+
+  Poach D-card (drawn by stage 4's card with 5-15's lead): at 400 ms after the card lands the crest moves 6 pt toward the portrait and back twice (keyframes 0, 6, 0, 6, 0 over 0.8 s), the portrait leans 3 degrees toward it and back: "the rival's crest pulls at the portrait". Cue `cardLand` / `toast` at 0.
+  Strike alarm: 5-F's table.
+- Reduce Motion: the portrait is grey from the first frame; no slide; no pull (the crest overlaps still).
+- Do not: use a painting; show the poach as an alarm.
+- Bugs to fix in passing: `Events/StrategicDecisions.swift:357` a strike was one red report line after a green "Done" (map D.14); now an alarm. `Events/EventEffects.swift:85` a quit was a report line only.
+- Proof: `S5-strike` screenshot of `ev.strike`; strip `testF62_PersonLeaves` (`ev.managerResigns`): the portrait greys between 300 and 900 ms real time.
+- Size: M
+
+---
+
+### 5-5. Deal signed
+
+- Goal: signing, selling, listing and winning rise as the gold card moment with both crests, the gold thread and the seal; the biggest carry their painting.
+- Files:
+  - Create: `Design/Events/Families/MBDealSignedEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `offerReceived`, `bigMeetingOffer`, `stakeBought`, `contractOffer`, `contractSigned`, `contractRenewed`, `tenderWon`, `listed`, `companySold`, `startupFounded`, `firstCompanyFounded`, `laterCompanyFounded`, `loanApproved`.
+  1. `offerReceived`, `bigMeetingOffer`, `contractOffer`: questions (D-cards, 5-15 builds the look). `bigMeetingOffer` is a mail today (`Events/BigMeeting.swift:95`, no options): return a card with `edge = .gold`, crest `rivalCrest(seller)`, painting `moment.contract` as band, text "An offer is on the table for 3 weeks.", `alarm`-free, `link = .inboxMessage(id)`; its "3-week expiry ring" is drawn by 5-15's look when the message is a question, and is omitted for this mail.
+  2. `contractSigned` (source `.answer(..., newContractIDs:)` or factory): for each new contract id: `d = ctx.engine.contractDetail(companyID:contractID:)`; moment `.contract`, seal "Signed"; crests: company crest and `rivalCrest(d.contract.customer)`; `moment`: tag `tag("New contract", ctx)`, headline "Contract signed", leftName company name, leftRole "Your company", rightName `d.contract.customer`, rightRole "Client", figureLabel "Contract value", figure `.money(d.worthAYear, code)`, perLine "a year · " + `d.contract.name.lowercased()`, wellLeft "\(weeks / 4)-month term" with `weeks = d.contract.endWeek - d.contract.startWeek`, wellRight start month – end month from `GameCalendar.dateString(week:)` of start and end, term `Term(done: 0, total: max(1, weeks / 4))` capped at 12 capsules, copy "<company> signed a <n>-month <name> contract with <customer> worth <figure> a year.", bold `[company, customer, figure + " a year"]`, landSounds `[.signature, .stamp]`. Painting `moment.contract` behind only when this is the first contract of the career (`ctx.engine.state.companies.allSatisfy { VolumeContracts.contracts($0).count <= 1 }` and the player has no contract other than this one) or `d.worthAYear >= 0.05 * ctx.netWorthBefore` (size XL); else no painting.
+  3. `contractRenewed`: card; title = message title; text = body; crest `rivalCrest(message.from)`; `seal = "Renewed"`; feel `.stamp`, sound `.stamp`.
+  4. `tenderWon` (report "Award: <title>"): moment `.tender`, seal "Won", painting `moment.tender`; crests company and `rivalCrest(from)` (the buyer); headline "Tender won"; figureLabel "Award value"; figure = amount in the body when present, else `.count(points, unit: "points")` from regex `with ([0-9]+) points`; wellLeft "Start", wellRight "Now"; copy = the body.
+  5. `listed`: moment `.listing`, seal "Listed", painting `moment.listed`, `landFeel = .bell`, `landSounds = [.closingBell]`; headline "Listed on the exchange"; figureLabel "Value at listing"; figure: shares × price from the body (`Its N shares trade from today at about P each`: regex `Its ([0-9,]+) shares` and the amount after "about "), `.money(N × P, code)`; wellLeft "You keep", wellRight the percentage from regex `You keep ([0-9]+)%`.
+  6. `companySold` (note "Sold X for P to B."): moment `.sale`, seal "Sold", painting `moment.sold`; crests: the sold company's crest (look it up by name among `state.companies` with status `.sold`) and `rivalCrest(B)`; headline "Company sold"; figureLabel "Sale price"; figure P; wellLeft "Yours after debt and tax", wellRight P formatted (the note already carries the proceeds); copy = the note.
+  7. `stakeBought`: moment `.contract`, seal "Acquired", painting `moment.acquire`; headline "Stake bought"; figure: the percentage as `.count(pct, unit: "%")` from regex `([0-9]+)%` (the note carries no money); rightName the target from the text.
+  8. `startupFounded`: moment `.contract`, one crest (left nil → glyph), seal "Founded" (note ends " is founded as a company of yours.") or "Launched"; painting `moment.launch`; headline "Startup founded" / "Startup launched"; figure `.count(1, unit: "")` is not shown: use layout `.rank` with `centerText` = the first letter of the name; copy = the note.
+  9. Factories for stages 6 and 8: `static func founded(companyID: Int, firstCompany: Bool, startupCost: Double, ctx:) -> MBEvent` (rows `.firstCompanyFounded` / `.laterCompanyFounded`: layout `.contract`, one crest, seal "Founded", figureLabel "Start-up cost", figure `.money(startupCost, code)`, painting `moment.founding` only when `firstCompany`, feel `.holdLand`, landFeel `.sealThud`, sound `.signature`, landSounds `[.stamp]`); `static func loanApproved(amount: Double, bankName: String, termMonths: Int, ctx:) -> MBEvent` (layout `.contract`, seal "Approved", crests nil / `.file("icon.bank")` when that file exists else nil, figureLabel "Loan", painting `moment.loan`, term `Term(done: 0, total: min(12, termMonths))`).
+  10. `samples`: contractSigned (Hughes Ltd and Thomas Services, 48,000 a year, 12 months, Feb 2027 to Jan 2028: the mock-up), tenderWon, listed, companySold 2,400,000, stakeBought 40%, startupFounded, firstCompanyFounded, loanApproved 250,000, contractRenewed.
+- Beats: 5-E's `momentRise` table; the row's `landFeel` and `landSounds` at 1,100 ms (contract: `sealThud` with `signature` then `stamp` 120 ms later; listing: `bell` with `closingBell`). Renewed card: 5-D's table with `stamp` / `stamp` at 0 and the seal at 350 ms.
+- Reduce Motion: 5-E's.
+- Do not: put a painting behind a later company's founding or a contract that is neither the first nor XL; draw coins, wax or paper.
+- Bugs to fix in passing: `Events/CompanySale.swift:157` company sold was a report line only; `Events/Startups.swift:159, 170` founding and launch report lines only; `Notices.swift:47` ("Award: " is a report prefix, so a tender won never surfaced); `Events/PublicCompany.swift:80` listing showed a mail plus a trophy only if the trophy check ran that week.
+- Proof: `testF52_MomentContract` (5-E) is this family's strip; screenshots `S5-moment-sold`, `S5-moment-listed` (painting behind when present, else the stage without it).
+- Size: L
+
+---
+
+### 5-6. Deal lost
+
+- Goal: a lost deal shows the same parties, greyed and torn away, without a moment.
+- Files:
+  - Create: `Design/Events/Families/MBDealLostEvents.swift`
+  - Change: none
+  - Delete: none
+- Build: rows owned: `buyerWalked`, `contractLost`, `tenderLost`, `supplierEnded`.
+  1. All four are cards with `lead = .crest(art, greyed: true)` where `art` is `rivalCrest` of the other party (the buyer named before " walked away", the message sender, the tender buyer, the supplier), painting `moment.deallost` as band for `buyerWalked`, `contractLost` and `supplierEnded` (not `tenderLost`, DESIGN.md 10.4); title = message title or, for notes, "Deal fell through"; text = first sentence; `link`: the company when `companyID != 0`.
+  2. `samples`: one per row.
+- Beats:
+
+  | ms | What happens | Haptic | Sound |
+  |---|---|---|---|
+  | 0 | `cardIn`; the crest is in colour | `dealLost` | `dealLost` |
+  | 200 | the crest desaturates and drops to 0.6 opacity over 0.4 s while it slides 6 pt down | none | none |
+
+- Reduce Motion: the crest is greyed from the first frame.
+- Do not: post a moment for a lost deal; tear paper (decision 2.4 and 1.3: no paper).
+- Bugs to fix in passing: `Events/CompanySale.swift:98, 231`, `Events/GroupDeals.swift:66-67`, `Businesses/ProjectTenders.swift:237` were report lines only.
+- Proof: `S5-deal-lost` screenshot (`ev.contractLost` on Home).
+- Size: S
