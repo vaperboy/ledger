@@ -3,7 +3,7 @@
 Run: python3 native/design/polish/spec/checks/ownership_check.py"""
 import collections, glob, os, re, sys
 P = os.path.abspath(os.path.join(os.path.dirname(__file__), '..')) + '/'
-order = ['0', '1', '2', '3', '4', '5', '6', '7a', '7b', '7c', '8a', '8b', '8c', '9', '10']
+order = ['0', '1', '2', '3', '4', '5', '6', '7a', '7b', '7c', '8a', '8b', '8c', '9', '10', '11']
 cr = collections.defaultdict(set); dl = collections.defaultdict(set); ch = collections.defaultdict(set)
 for f in sorted(glob.glob(P + 'stage-*.md')):
     t = open(f).read().split('\n'); cur = None; kind = None
