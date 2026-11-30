@@ -25,5 +25,6 @@ enum MBGlyph {
     static let factory = "M3 20 V11 L8 14 V11 L13 14 V11 L18 14 V4 H21 V20 Z M7 17 H9 M12 17 H14 M16 17 H18"
     static let emptyTray = "M3 13 L6 6 H18 L21 13 V19 H3 Z M3 13 H8.5 L10 15.5 H14 L15.5 13 H21"
     static let brokenLink = "M10 14 L7.5 16.5 A3.2 3.2 0 0 1 3 12 L5.5 9.5 M14 10 L16.5 7.5 A3.2 3.2 0 0 1 21 12 L18.5 14.5 M8 6 L9 3.5 M5 7.5 L3 6 M16 18 L15 20.5 M19 16.5 L21 18"
+    static let contactless = "M6.83 9.17 A4 4 0 0 1 6.83 14.83 M8.95 7.05 A7 7 0 0 1 8.95 16.95 M11.07 4.93 A10 10 0 0 1 11.07 19.07 M13.19 2.81 A13 13 0 0 1 13.19 21.19"
     static let emptySearch = "M10.5 4 A6.5 6.5 0 1 0 10.5 17 A6.5 6.5 0 1 0 10.5 4 M15.3 15.3 L20.5 20.5"
 }

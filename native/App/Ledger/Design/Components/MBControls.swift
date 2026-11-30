@@ -163,7 +163,7 @@ struct MBStepper: View {
             button(.plus, delta: 1)
         }
         .padding(.horizontal, 3)
-        .frame(height: 36)
+        .frame(height: 40)
         .background(Capsule().fill(MB.well))
         .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .ignore)
@@ -182,9 +182,9 @@ struct MBStepper: View {
         ZStack {
             Circle().fill(Color.clear).mbGlass(Circle())
             Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair)
-            MBIconView(icon, size: 13, color: MB.ink)
+            MBIconView(icon, size: 14, color: MB.ink)
         }
-        .frame(width: 30, height: 30)
+        .frame(width: 32, height: 32)
         .frame(width: MB.Space.touch, height: MB.Space.touch)
         .contentShape(Rectangle())
         .opacity(canChange(delta) ? 1 : 0.4)
@@ -254,7 +254,7 @@ struct MBField: View {
                 if !suffix.isEmpty { Text(suffix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
             }
             .padding(.horizontal, 14)
-            .frame(height: 48)
+            .frame(height: 44)
             .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
             .overlay {
                 RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)

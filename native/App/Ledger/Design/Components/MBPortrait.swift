@@ -3,7 +3,7 @@ import SwiftUI
 /// A person in a circle: a face or an avatar head inside a mood ring.
 struct MBPortrait: View {
     enum Size: CGFloat {
-        case xs = 28, s = 36, m = 56, l = 96, hero = 160
+        case xs = 28, s = 40, m = 56, l = 96, hero = 160
     }
 
     enum State { case rest, leaving, new }

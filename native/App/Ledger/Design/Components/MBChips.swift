@@ -55,14 +55,16 @@ struct MBChip: View {
     var isSelected = false
     let action: () -> Void
 
+    private static let iconSize: CGFloat = 16
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                if let icon { MBIconView(icon, size: 14, color: isSelected ? MB.brass : MB.ink) }
+                if let icon { MBIconView(icon, size: Self.iconSize, color: isSelected ? MB.brass : MB.ink) }
                 Text(title).mbText(.buttonS, color: isSelected ? MB.brass : MB.ink).lineLimit(1)
             }
             .padding(.horizontal, 14)
-            .frame(minHeight: 36)
+            .frame(minHeight: 40)
             .background {
                 if isSelected {
                     Capsule().fill(MB.selectedTop)

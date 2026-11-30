@@ -272,9 +272,9 @@ extension View {
     }
     static func hero(_ size: CGFloat) -> Font { MBFont.custom(size: size, weight: 300, figure: true, relativeTo: .largeTitle, type: .large) }
     static func serifTitle(_ size: CGFloat) -> Font { MBFont.custom(size: size, weight: 600, figure: false, relativeTo: .title3, type: .large) }
-    static var heading: Font { MBFont.custom(size: 14, weight: 700, figure: false, relativeTo: .subheadline, type: .large) }
+    static var heading: Font { MBFont.custom(size: 13, weight: 700, figure: false, relativeTo: .subheadline, type: .large) }
     static var label: Font { MBFont.custom(size: 12, weight: 500, figure: false, relativeTo: .caption1, type: .large) }
-    static var bodyText: Font { MBFont.custom(size: 15, weight: 400, figure: false, relativeTo: .body, type: .large) }
+    static var bodyText: Font { MBFont.custom(size: 13, weight: 400, figure: false, relativeTo: .body, type: .large) }
     static var caps: Font { MBFont.custom(size: 11, weight: 600, figure: false, relativeTo: .caption2, type: .large) }
 }
 

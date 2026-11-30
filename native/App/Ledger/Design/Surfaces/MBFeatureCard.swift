@@ -12,7 +12,7 @@ private struct MBFeatureCardModifier: ViewModifier {
             .clipShape(shape)
             .background {
                 ZStack {
-                    shape.fill(reduceTransparency ? MB.cardBottom : MB.glassFill)
+                    shape.fill(reduceTransparency ? MB.cardBottom : MB.cardFill)
                     shape.fill(MB.featureGold)
                 }
                 .mbLift(.card)

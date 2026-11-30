@@ -43,7 +43,7 @@ struct MBRow<Leading: View, Trailing: View>: View {
             if chevron { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
         }
         .padding(.vertical, MB.Space.m)
-        .frame(minHeight: 52)
+        .frame(minHeight: MB.Space.row)
         .contentShape(Rectangle())
         .opacity(isEnabled ? 1 : 0.45)
         .accessibilityElement(children: .combine)
@@ -71,7 +71,7 @@ extension MBRow where Leading == EmptyView, Trailing == EmptyView {
 
 enum MBRowMetrics {
     /// Width of the leading slot, used to inset the separators to the title.
-    static let slot: CGFloat = 36
+    static let slot: CGFloat = 40
     static let separatorInset: CGFloat = slot + MB.Space.m
 }
 
