@@ -6,7 +6,7 @@ struct MBAccent: Equatable {
     let ink: Color
     let light: Color
 
-    private init(_ color: UInt32, _ ink: UInt32, _ light: UInt32) {
+    fileprivate init(_ color: UInt32, _ ink: UInt32, _ light: UInt32) {
         self.color = Color(hex: color)
         self.ink = Color(hex: ink)
         self.light = Color(hex: light)
