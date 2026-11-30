@@ -2,7 +2,7 @@
 
 Goal: the game stops reading as a tidy finance app and feels like a premium studio title. Every screen is part of one world, every game event has its own moment, and everything runs at the display's full frame rate.
 
-This file is the plan of record. Each stage has fixed work (found in the code, no choice needed) and decisions (four options each, chosen by the owner). A decision line reads `Chosen: —` until it is made. Build nothing in a stage before its decisions are filled in.
+This file is the plan of record. Each stage has fixed work (found in the code, no choice needed) and decisions (four options each, chosen by the owner on 30 Nov). All 49 decisions are made. The shared design system is in `DESIGN.md`; the build instructions for each stage are in `spec/`.
 
 ## Where things are
 
@@ -183,6 +183,7 @@ Decisions
 Where the player spends most time. Detail: `map/company-*.md`, `map/group-ownership.md`, `map/chain-franchise-supply.md`.
 
 Fixed work
+- The Startups tab (found, build, launch, back, buy and sell shares) had no decision of its own: it follows the same languages (objects with gauges, a ring per escrow stage, the gold card moment for a launch or an exit, one order ticket shared with the Market).
 - One container, row, selector and button set (six containers and six button styles are mixed across sibling tabs; two palettes).
 - Engine work out of `body`: item and car price forecasts per drag tick, salary talk per slider tick, contract talk four times per redraw.
 - One tender bid screen (three exist); confirm the two spends that skip confirmation.
@@ -210,7 +211,7 @@ Decisions
 - 8.2 Bank and money apps. Chosen: **A private bank in black and gold**. Balance as the hero with its chart, accounts as cards, loans as cards with a repaid ring that fills, statements as a clean ledger with a running balance. A loan ends in a gold card moment (Approved) with the amount rolling into the balance. Transfers show both figures rolling in opposite directions. The forest-and-cream palette goes.
 - 8.3 The brand apps. Chosen: **One language, each brand its own accent and signature**. All use the dark glass cards; each has its own accent colour, logo, opening layout and one signature interaction (AirStay: a photo opens into its listing; TechPro: a basket that fills and a three-step checkout; Luxury: a slow showroom with sheen; Marketplace: haggling; Auctions: a live bid ladder; Atlas: shield segments that lock). Every purchase ends the same way: hold to pay, the amount rolls out of cash, a receipt card. The light palettes and the window colour-scheme flip go.
 - 8.4 Market and live prices. Chosen: **A trading floor that moves**. Each price change rolls its digits and flashes gain or loss, charts extend live, a ticker band runs under the header, and the day's close plays as a closing bell with prices settling row by row. Placing an order: a slider with the cost rolling, hold to place, a Filled seal. One order ticket replaces the four existing ones.
-- 8.5 World, news, rankings, friends. Chosen: —
+- 8.5 World, news, rankings, friends. Chosen: **Rooms with their own light**. Each World room keeps its own accent on the same dark glass and grows open from its tile. Votes and decrees get small drawn moments (a ballot folding into the box, a seal on a decree). News is a front page with real hierarchy and stories sliding in. In Rankings the player's row slides past those overtaken while the rank rolls. Gifts travel to the friend's avatar. No world map.
 
 ## Stage 9. Rewards and store
 
@@ -223,10 +224,10 @@ Fixed work
 - Legendary item loops look for clips that do not exist; add them or remove the feature.
 
 Decisions
-- 9.1 The Store's look. Chosen: —
-- 9.2 Box opening and reveals. Chosen: —
-- 9.3 Profile, avatar, wardrobe, cabinet. Chosen: —
-- 9.4 Goals, missions, season pass. Chosen: —
+- 9.1 The Store's look. Chosen: **Louder on purpose**. The same card shapes, lettering and motion as the rest of the game, with gold as the base, but more colour and energy: vivid rarity colours (one set), bolder offer cards, livelier sheen. It must still read as the same game: no separate palette file, no 4 pt corners, no italic capitals.
+- 9.2 Box opening and reveals. Chosen: **Today's opening, finished**. Keep the existing opening (video clips, gas, sparks, flip) and complete it: full screen on a black stage instead of inside a dialog; hold to open while the haptic climbs; sound added; the rarity colour held back until the last beat; the reward figure rolls into the balance; a short version from the second box on; ten boxes revealed as a fan of cards in order of rarity.
+- 9.3 Profile, avatar, wardrobe, cabinet. Chosen: **Your founder card, alive**. The profile opens on the founder card (6.2), large, with a level ring and trophies as a gold strip. The wardrobe shows the avatar tall with outfits changing as the player swipes. The cabinet is a wall of lit niches, each collectible in its own spotlight, new ones glowing.
+- 9.4 Goals, missions, season pass. Chosen: **A track you travel**. The season pass is a gold track of tiers with a marker that moves as XP rolls. Claiming lifts the reward off the track; its figure rolls into the balance or it lands in the cabinet. Goals are cards with a ring that fills; finishing one stamps it and it folds into a tally. Claim all plays as a quick cascade. No Done dialog.
 
 ## Stage 10. Finish
 
@@ -236,7 +237,14 @@ Fixed work
 - Sweep the bypasses: 193 direct fonts, 105 hex colours, 101 raw corner radii.
 
 Decisions
-- 10.1 Empty, loading and locked states. Chosen: —
-- 10.2 Accessibility: Reduce Motion, text size, VoiceOver. Chosen: —
-- 10.3 Consistency sweep. Chosen: —
-- 10.4 Final proof and release. Chosen: —
+- 10.1 Empty, loading and locked states. Chosen: **Designed for the main screens, shared elsewhere**. About 40 main screens each get their own empty state (a gold line drawing, one line of text, one action), card outlines that shimmer while loading, and locked features as frosted cards saying what unlocks them and how close the player is. Smaller screens use one shared set of three components.
+- 10.2 Accessibility: Reduce Motion, text size, VoiceOver. Chosen: **Full parity**. Reduce Motion gets a designed cross-fade version of every moment. Layouts hold at the largest text sizes (cards reflow to one column). Every figure and control has a spoken label. Gold-on-black text meets contrast. No extra in-game accessibility settings.
+- 10.3 Consistency sweep. Chosen: **Sweep, then a guard in CI**. Replace every one-off font, colour, corner and spacing value with tokens, delete the dead code named in the reports, then add a CI check (a script over `native/App/Ledger`) that fails the build when a new one-off appears.
+- 10.4 Final proof and release. Chosen: **Full check, then the owner's sign-off**. Every screen screenshotted on Xcode 27 and compared with the mock-ups; feature tours and engine tests passing; a scripted 30-day play recorded as filmstrips; then the owner plays a TestFlight build against a short checklist per stage. Only after sign-off are release notes written and the build submitted.
+
+## Open points for the owner
+
+- The build Apple is reviewing (1.0.0, build 3) is the unpolished game. When the polish is signed off, decide whether it goes out as an update or replaces the build in review.
+- The 30 paintings are generated only after the owner confirms the tool and the cost.
+- Every sound is approved by ear by the owner; none can be judged from the build machine.
+- Mac minutes are billed tenfold on this private repository; proof runs are batched per stage.
