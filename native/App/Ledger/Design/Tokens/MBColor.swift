@@ -183,3 +183,8 @@ enum MB {
         }
     }
 }
+
+extension MB {
+    static let buttonTint = brass.opacity(0.14)
+    static let buttonTintSoft = brass.opacity(0.07)
+}

@@ -21,9 +21,6 @@ extension EnvironmentValues {
     }
 }
 
-extension View {
-}
-
 private struct LedgerButtonBody: View {
     enum Tier { case primary, secondary, tertiary }
     let configuration: ButtonStyleConfiguration
@@ -34,68 +31,70 @@ private struct LedgerButtonBody: View {
     var passive: Bool = false
     @Environment(\.isEnabled) private var enabled
     @Environment(\.outsidePalette) private var P
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.ledgerButtonLoading) private var loading
     @Environment(\.ledgerButtonSuccess) private var successCount
-    @State private var hovering = false
     @State private var flash = false
 
     private var compact: Bool { size == .compact }
     private var destructive: Bool { tint != nil && tint == P.loss }
+    private var isGame: Bool { P == .game }
+
+    private var accent: Color {
+        if destructive { return MB.loss }
+        if let tint { return tint }
+        return isGame ? MB.brass : P.accent
+    }
+
+    private var lineColor: Color {
+        if flash { return isGame ? MB.brass : P.accent }
+        if passive { return MB.ink.opacity(0.55) }
+        return accent
+    }
 
     private var textColor: Color {
-        guard enabled else { return tier == .primary ? P.inkSoft : P.inkFaint }
-        switch tier {
-        case .primary: return destructive ? Color.white : P.accentInk
-        case .secondary: return passive ? P.inkSoft : (tint ?? P.ink)
-        case .tertiary: return tint ?? P.accent
-        }
+        if tier == .tertiary { return enabled ? (tint ?? (isGame ? MB.brass : P.accent)) : P.inkFaint }
+        return enabled ? lineColor : lineColor.opacity(0.3)
     }
 
-    private var fillColor: Color {
-        if flash { return Theme.goldDeep }
-        guard tier == .primary else { return Color.clear }
-        return enabled ? (tint ?? P.accent) : P.inset
+    private var height: CGFloat {
+        if compact { return 32 }
+        return tier == .primary ? 44 : 40
     }
 
-    private var edgeColor: Color {
-        guard tier == .secondary else { return Color.clear }
-        if flash { return Theme.goldDeep }
-        if !enabled || passive { return P.line }
-        if destructive { return P.loss.opacity(0.6) }
-        return P.lineStrong
+    private var tintFill: Color {
+        let base: Color = tint ?? (isGame ? MB.buttonTint : P.accent.opacity(0.14))
+        let soft: Color = tint ?? (isGame ? MB.buttonTintSoft : P.accent.opacity(0.08))
+        return tier == .primary ? base : soft
     }
 
-    private var lift: Double {
-        guard enabled, !loading else { return 0 }
-        if configuration.isPressed { return tier == .primary ? 0.18 : 0.10 }
-        return hovering ? 0.08 : 0
-    }
+    private var pressTint: Double { tier == .primary ? 0.18 : 0.12 }
 
     var body: some View {
-        let shape: RoundedRectangle = RoundedRectangle(cornerRadius: LedgerButtonMetrics.radius, style: .continuous)
         let pressed: Bool = configuration.isPressed && enabled && !loading
-        let step: TextStep = compact ? .body : .headline
-        let weight: Font.Weight = tier == .primary ? .semibold : .medium
-        let fillInk: Color? = tier == .primary ? textColor : nil
+        let capsule = Capsule()
         configuration.label
-            .textStyle(step, tint: textColor, weight: weight)
-            .transformEnvironment(\.containerInk) { (ink: inout Color?) in if let fillInk { ink = fillInk } }
+            .mbText(compact ? .buttonS : .button, color: textColor)
+            .transformEnvironment(\.containerInk) { (ink: inout Color?) in if tier != .tertiary { ink = textColor } }
             .lineLimit(1).minimumScaleFactor(0.85)
             .opacity(loading ? 0 : 1)
-            .overlay { if loading { ProgressView().tint(textColor) } }
+            .overlay { if loading { MBLoadingDots(color: textColor) } }
             .padding(.horizontal, tier == .tertiary ? Theme.Space.s : (compact ? Theme.Space.m : Theme.Space.l))
-            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: compact ? LedgerButtonMetrics.compactHeight : LedgerButtonMetrics.regularHeight)
-            .background(shape.fill(fillColor))
-            .overlay(shape.fill(Color.white.opacity(lift)))
-            .overlay(shape.strokeBorder(edgeColor, lineWidth: 1))
+            .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: height)
+            .background {
+                if tier != .tertiary {
+                    capsule.fill(Color.clear).mbGlass(capsule, tint: tintFill)
+                }
+            }
+            .overlay {
+                if tier != .tertiary {
+                    capsule.fill(lineColor.opacity(pressed ? pressTint : 0))
+                    capsule.strokeBorder(enabled ? lineColor : lineColor.opacity(0.3), lineWidth: tier == .primary ? 1.5 : 1)
+                }
+            }
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
-            .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
-            .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.6), value: pressed)
-            .animation(Motion.tap(reduceMotion), value: lift)
-            .animation(Motion.quick(reduceMotion), value: flash)
-            .onHover { (h: Bool) in hovering = h }
+            .scaleEffect(pressed ? 0.97 : 1)
+            .animation(pressed ? MBMotion.pressDown : MBMotion.release, value: pressed)
             .onChange(of: successCount) { _, _ in
                 flash = true
                 Task { @MainActor in
