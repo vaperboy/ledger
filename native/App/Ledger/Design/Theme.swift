@@ -2,27 +2,28 @@ import SwiftUI
 import UIKit
 
 enum Theme {
-    static let page = Color(hex: 0x0F1011)
-    static let pageLift = Color(hex: 0x1A1813)
-    static let surface = Color(hex: 0x151617)
-    static let surfaceRaised = Color(hex: 0x1A1B1D)
-    static let inset = Color(hex: 0xF1EBDD, opacity: 0.05)
-    static let line = Color(red: 0.937, green: 0.914, blue: 0.875).opacity(0.09)
-    static let lineStrong = Color(hex: 0x3A3B3D)
-    static let ink = Color(hex: 0xF1EBDD)
-    static let inkSoft = Color(hex: 0xA19B8F)
-    static let inkFaint = Color(hex: 0x8A857C)
-    static let accent = Color(hex: 0xD6B889)
-    static let accentInk = Color(red: 0.09, green: 0.075, blue: 0.055)
-    static let accentWash = Color(hex: 0xD6B889, opacity: 0.14)
-    static let gain = Color(hex: 0x7FC79B)
-    static let loss = Color(hex: 0xE58B78)
-    static let warn = Color(hex: 0xE0B064)
-    static let alert = Color(hex: 0xE5584B)
-    static let focus = Color(hex: 0xD6B889)
-    static let scrim = Color.black.opacity(0.55)
-    static let slateBlue = Color(red: 0.322, green: 0.451, blue: 0.682)
-    static let roseGold = Color(red: 0.851, green: 0.682, blue: 0.384)
+    /// Old colour names, each forwarded to its Midnight Brass token until its call sites move to MB.
+    static let page = MB.ground
+    static let pageLift = MB.ground
+    static let surface = MB.cardTop
+    static let surfaceRaised = MB.chromeTop
+    static let inset = MB.well
+    static let line = MB.hair
+    static let lineStrong = MB.hairStrong
+    static let ink = MB.ink
+    static let inkSoft = MB.inkSoft
+    static let inkFaint = MB.inkFaint
+    static let accent = MB.brass
+    static let accentInk = MB.brassInk
+    static let accentWash = MB.selectedTop
+    static let gain = MB.gain
+    static let loss = MB.loss
+    static let warn = MB.caution
+    static let alert = MB.loss
+    static let focus = MB.brassHi
+    static let scrim = MB.scrim
+    static let slateBlue = MB.info
+    static let roseGold = MB.brass
 
     static let walnut = page
     static let leather = page
@@ -42,28 +43,30 @@ enum Theme {
     static let ivoryFaint = inkFaint
     static let ivoryDim = inkFaint
     static let gold = accent
-    static let goldDeep = Color(red: 0.722, green: 0.600, blue: 0.427)
-    static let goldLight = Color(red: 0.863, green: 0.753, blue: 0.592)
+    static let goldDeep = MB.lit4
+    static let goldLight = MB.brassPale
     static let onGold = accentInk
     static let caution = warn
     static let goldWash = accentWash
     static let goldSelected = accentWash
-    static let goldGradient = LinearGradient(colors: [accent, accent], startPoint: .top, endPoint: .bottom)
-    static let background = LinearGradient(colors: [page, page], startPoint: .top, endPoint: .bottom)
+    static let goldGradient = MB.litBrass
+    static let background = LinearGradient(colors: [MB.ground, MB.ground], startPoint: .top, endPoint: .bottom)
 
     enum Space {
-        static let xxs: CGFloat = 2, xs: CGFloat = 4, s: CGFloat = 8, m: CGFloat = 12, l: CGFloat = 16, xl: CGFloat = 24, xxl: CGFloat = 32
-        static let page: CGFloat = 20
-        static let margin: CGFloat = 20
+        static let xxs: CGFloat = MB.Space.xxs, xs: CGFloat = MB.Space.xs, s: CGFloat = MB.Space.s, m: CGFloat = MB.Space.m
+        static let l: CGFloat = MB.Space.l, xl: CGFloat = MB.Space.xl, xxl: CGFloat = MB.Space.xxl
+        static let page: CGFloat = MB.Space.page
+        static let margin: CGFloat = MB.Space.page
     }
     enum Radius {
-        static let small: CGFloat = 9, medium: CGFloat = 13, large: CGFloat = 17
-        static let s: CGFloat = 9, m: CGFloat = 9, l: CGFloat = 13
-        static let hero: CGFloat = 17, card: CGFloat = 14, row: CGFloat = 13, table: CGFloat = 9, appIcon: CGFloat = 15
+        static let small: CGFloat = MB.Radius.thumb, s: CGFloat = MB.Radius.thumb, m: CGFloat = MB.Radius.thumb, table: CGFloat = MB.Radius.thumb
+        static let medium: CGFloat = MB.Radius.control, l: CGFloat = MB.Radius.control, row: CGFloat = MB.Radius.control, appIcon: CGFloat = MB.Radius.control
+        static let large: CGFloat = MB.Radius.well, hero: CGFloat = MB.Radius.well
+        static let card: CGFloat = MB.Radius.card
     }
     enum Icon {
-        static let small: CGFloat = 16, medium: CGFloat = 20, large: CGFloat = 28
-        static let stroke: CGFloat = 1.5
+        static let small: CGFloat = MB.Icon.s, medium: CGFloat = MB.Icon.m, large: CGFloat = MB.Icon.l
+        static let stroke: CGFloat = MB.Stroke.icon
     }
 
     enum Elevation { case flat, raised }
@@ -74,11 +77,7 @@ enum Theme {
     }
     static func change(_ v: Double) -> Color { v > 0.0000001 ? gain : v < -0.0000001 ? loss : inkSoft }
 
-    static var windowInsets: UIEdgeInsets {
-        let scenes: [UIWindowScene] = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene: UIWindowScene? = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
-        return scene?.windows.first(where: { $0.isKeyWindow })?.safeAreaInsets ?? .zero
-    }
+    static var windowInsets: UIEdgeInsets { MB.windowInsets }
 }
 
 extension Color {
@@ -106,17 +105,18 @@ enum TextStep {
     case caption
     case label
 
-    var size: CGFloat {
+    var role: MBTextRole {
         switch self {
-        case .display: return 34
-        case .title: return 24
-        case .figure: return 20
-        case .headline: return 15
-        case .body: return 14
-        case .caption: return 12
-        case .label: return 11
+        case .display: return .heroFigure
+        case .title: return .screenTitle
+        case .figure: return .cardFigure
+        case .headline: return .name
+        case .body: return .body
+        case .caption, .label: return .caption
         }
     }
+
+    var size: CGFloat { role.size }
 
     var relativeTo: Font.TextStyle {
         switch self {
@@ -131,36 +131,46 @@ enum TextStep {
     }
 
     var weight: Font.Weight {
-        switch self {
-        case .display, .title, .figure, .headline: return .medium
-        case .body, .caption: return .regular
-        case .label: return .semibold
+        switch role.weight {
+        case ..<350: return .light
+        case ..<450: return .regular
+        case ..<550: return .medium
+        case ..<650: return .semibold
+        case ..<750: return .bold
+        default: return .heavy
         }
     }
 
-    var design: Font.Design {
-        switch self {
-        case .display, .title, .figure: return .serif
-        default: return .default
-        }
-    }
+    var design: Font.Design { .default }
 
     var isNumeric: Bool { self == .display || self == .figure }
-    var tracking: CGFloat { self == .label ? 1.2 : 0 }
+    var tracking: CGFloat { role.tracking * role.size }
 
     func ink(_ p: OutsidePalette) -> Color {
         switch self {
         case .caption: return p.inkSoft
-        case .label: return p.accent
+        case .label: return p.inkSoft
         default: return p.ink
         }
     }
 
-    var fixedFont: Font { font(size: size, numeric: isNumeric, weight: nil) }
+    @MainActor var fixedFont: Font { font(size: size, numeric: isNumeric, weight: nil) }
 
-    func font(size s: CGFloat, numeric: Bool, weight w: Font.Weight?) -> Font {
-        let base: Font = Font.system(size: max(11, s), weight: w ?? weight, design: design)
-        return (numeric || isNumeric) ? base.monospacedDigit() : base
+    /// The variable-font weight axis value for a SwiftUI weight.
+    static func weightNumber(_ w: Font.Weight) -> CGFloat {
+        switch w {
+        case .ultraLight, .thin, .light: return 300
+        case .regular: return 400
+        case .medium: return 500
+        case .semibold: return 600
+        case .bold: return 700
+        default: return 800
+        }
+    }
+
+    @MainActor func font(size s: CGFloat, numeric: Bool, weight w: Font.Weight?, type: DynamicTypeSize = .large) -> Font {
+        let number: CGFloat = Self.weightNumber(w ?? weight)
+        return MBFont.custom(size: max(11, s), weight: number, figure: numeric || isNumeric, relativeTo: uiTextStyle, type: type)
     }
 }
 
@@ -184,13 +194,13 @@ extension TextStep {
         return metrics.scaledValue(for: size, compatibleWith: traits)
     }
 
-    func scaledFont(_ dynamicType: DynamicTypeSize? = nil, numeric: Bool = false, weight: Font.Weight? = nil) -> Font {
+    @MainActor func scaledFont(_ dynamicType: DynamicTypeSize? = nil, numeric: Bool = false, weight: Font.Weight? = nil) -> Font {
         font(size: scaledSize(dynamicType), numeric: numeric, weight: weight)
     }
 }
 
 extension Font {
-    static func step(_ step: TextStep, dynamicType: DynamicTypeSize? = nil, numeric: Bool = false, weight: Font.Weight? = nil) -> Font {
+    @MainActor static func step(_ step: TextStep, dynamicType: DynamicTypeSize? = nil, numeric: Bool = false, weight: Font.Weight? = nil) -> Font {
         step.scaledFont(dynamicType, numeric: numeric, weight: weight)
     }
 }
@@ -214,9 +224,9 @@ struct TextStepStyle: ViewModifier {
     func body(content: Content) -> some View {
         let color: Color = containerInk ?? tint.map { (c: Color) -> Color in c.inPalette(P) } ?? step.ink(P)
         return content
-            .font(step.font(size: TextStepSizes.size(step, typeSize), numeric: numeric, weight: weight))
+            .font(step.font(size: TextStepSizes.size(step, typeSize), numeric: numeric, weight: weight, type: typeSize))
             .tracking(step.tracking)
-            .textCase(step == .label ? Text.Case.uppercase : nil)
+            .textCase(nil)
             .foregroundStyle(color)
     }
 }
@@ -256,14 +266,16 @@ extension View {
     func elevation(_ level: Theme.Elevation) -> some View { self }
 }
 
-extension Font {
-    static func figure(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font { .system(size: size, weight: weight, design: .default).monospacedDigit() }
-    static func hero(_ size: CGFloat) -> Font { .system(size: size, weight: .medium, design: .serif).monospacedDigit() }
-    static func serifTitle(_ size: CGFloat) -> Font { .system(size: size, weight: .medium, design: .serif) }
-    static let heading = TextStep.headline.fixedFont
-    static let label = Font.system(size: 12, weight: .medium)
-    static let bodyText = Font.system(.subheadline, design: .default)
-    static let caps = Font.system(size: 11, weight: .semibold)
+@MainActor extension Font {
+    static func figure(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
+        MBFont.custom(size: size, weight: TextStep.weightNumber(weight), figure: true, relativeTo: .body, type: .large)
+    }
+    static func hero(_ size: CGFloat) -> Font { MBFont.custom(size: size, weight: 300, figure: true, relativeTo: .largeTitle, type: .large) }
+    static func serifTitle(_ size: CGFloat) -> Font { MBFont.custom(size: size, weight: 600, figure: false, relativeTo: .title3, type: .large) }
+    static var heading: Font { MBFont.custom(size: 14, weight: 700, figure: false, relativeTo: .subheadline, type: .large) }
+    static var label: Font { MBFont.custom(size: 12, weight: 500, figure: false, relativeTo: .caption1, type: .large) }
+    static var bodyText: Font { MBFont.custom(size: 15, weight: 400, figure: false, relativeTo: .body, type: .large) }
+    static var caps: Font { MBFont.custom(size: 11, weight: 600, figure: false, relativeTo: .caption2, type: .large) }
 }
 
 extension View {
@@ -281,5 +293,5 @@ struct CapsLabelStyle: ViewModifier {
 
 struct Hairline: View {
     @Environment(\.outsidePalette) private var palette
-    var body: some View { Rectangle().fill(palette.hairline).frame(height: 0.5) }
+    var body: some View { Rectangle().fill(palette.hairline).frame(height: MB.Stroke.hair) }
 }

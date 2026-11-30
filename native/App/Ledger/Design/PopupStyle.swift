@@ -31,7 +31,7 @@ enum PopupVariant {
     }
 
     var figureFont: Font { Font.system(size: figureSize, weight: .medium, design: .serif).monospacedDigit() }
-    var valueFont: Font { TextStep.body.font(size: TextStep.body.size, numeric: true, weight: .medium) }
+    @MainActor var valueFont: Font { TextStep.body.font(size: TextStep.body.size, numeric: true, weight: .medium) }
 
     var risksAreRed: Bool { self == .destructive }
     var footerTone: PopupFooter.Tone {
