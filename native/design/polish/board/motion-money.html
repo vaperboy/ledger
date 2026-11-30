@@ -1,0 +1,612 @@
+<style>
+.m-money{--mm-page:#0F1011;--mm-card:#17181B;--mm-ink:#F1EBDD;--mm-soft:#A19B8F;--mm-brass:#D6B889;--mm-brass-ink:#17130E;--mm-gain:#7FC79B;--mm-loss:#E58B78;--mm-hair:rgba(241,235,221,.1);--mm-display:var(--display, ui-serif, "New York", Georgia, serif);--mm-text:var(--text, system-ui, -apple-system, "Helvetica Neue", sans-serif);
+  font-family:var(--mm-text);color:var(--mm-ink);max-width:640px;margin:0 auto;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+.m-money *,.m-money *::before,.m-money *::after{box-sizing:border-box}
+.m-money button{font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.m-money button:focus-visible{outline:2px solid var(--mm-brass);outline-offset:3px}
+
+/* Controls above the phone */
+.m-money .m-money-controls{display:grid;gap:12px;margin:0 auto 18px;max-width:420px}
+.m-money .m-money-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:14px;background:#17181B;border:1px solid var(--mm-hair)}
+.m-money .m-money-seg button{min-height:44px;border-radius:10px;font-family:var(--mm-display);font-size:19px;color:var(--mm-soft);transition:background-color .2s,color .2s}
+.m-money .m-money-seg button[aria-checked="true"]{background:var(--mm-brass);color:var(--mm-brass-ink)}
+.m-money .m-money-head{display:flex;align-items:flex-start;gap:12px}
+.m-money .m-money-copy{flex:1;min-width:0}
+.m-money .m-money-name{margin:0;font-family:var(--mm-display);font-size:21px;font-weight:500;line-height:1.2}
+.m-money .m-money-desc{margin:3px 0 0;font-size:14px;line-height:1.4;color:var(--mm-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-money .m-money-recipe{min-height:80px;margin:0;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:11px;line-height:1.45;color:var(--mm-brass);opacity:.9}
+.m-money .m-money-replay{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(214,184,137,.5)!important;color:var(--mm-brass)!important;font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.m-money .m-money-replay svg{width:14px;height:14px}
+.m-money .m-money-note{margin:0;font-size:12px;color:var(--mm-soft);display:none}
+.m-money.m-money-reduced .m-money-note{display:block}
+
+/* The mini phone */
+.m-money .m-money-phone{position:relative;width:300px;max-width:100%;height:560px;margin:0 auto;border-radius:34px;overflow:hidden;background:radial-gradient(120% 60% at 20% 0%,#2a2a2e 0%,rgba(23,24,27,0) 60%),linear-gradient(180deg,#1d1e22 0%,#121315 46%,#0F1011 100%);box-shadow:0 0 0 1px rgba(241,235,221,.08),0 30px 60px rgba(0,0,0,.45)}
+.m-money .m-money-screen{position:absolute;inset:0;padding:0 16px}
+.m-money .m-money-status{display:flex;justify-content:space-between;align-items:center;height:36px;padding:4px 8px 0;font-size:13px;font-weight:600}
+.m-money .m-money-status svg{height:11px;width:auto;display:block}
+.m-money .m-money-top{display:flex;align-items:center;gap:10px;height:46px}
+.m-money .m-money-avatar{position:relative;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 50% 38%,#6d5a48 0 34%,#2c2620 35%);border:1px solid rgba(214,184,137,.35);flex:none}
+.m-money .m-money-avatar span{position:absolute;right:-6px;bottom:-4px;font-size:9px;font-weight:700;background:var(--mm-brass);color:var(--mm-brass-ink);border-radius:8px;padding:1px 4px}
+.m-money .m-money-who{flex:1;min-width:0}
+.m-money .m-money-date{font-size:9.5px;letter-spacing:.14em;color:var(--mm-soft)}
+.m-money .m-money-alex{font-family:var(--mm-display);font-size:20px;line-height:1.1}
+.m-money .m-money-inbox{width:34px;height:34px;border-radius:50%;background:#17181B;border:1px solid var(--mm-hair);display:grid;place-items:center}
+.m-money .m-money-inbox svg{width:15px;height:15px}
+.m-money .m-money-cash{position:relative;margin-top:6px;padding:9px 14px 8px;border-radius:16px;background:rgba(23,24,27,.85);border:1px solid var(--mm-hair)}
+.m-money .m-money-label{font-size:9.5px;letter-spacing:.16em;color:var(--mm-soft);text-transform:uppercase}
+.m-money .m-money-line{position:relative;display:flex;align-items:center;height:32px}
+.m-money .m-money-fig{position:relative;display:inline-block;font-family:var(--mm-display);font-variant-numeric:tabular-nums lining-nums;line-height:1.15;white-space:nowrap;transform-origin:0 60%}
+.m-money .m-money-cash .m-money-fig{font-size:25px}
+.m-money .m-money-nw{position:relative;margin-top:14px}
+.m-money .m-money-nw .m-money-line{height:42px}
+.m-money .m-money-nw .m-money-fig{font-size:33px;letter-spacing:-.005em}
+.m-money .m-money-gain{font-size:12px;color:var(--mm-gain);height:18px;display:flex;align-items:center;gap:4px}
+.m-money .m-money-gain i{font-style:normal;color:var(--mm-soft)}
+.m-money .m-money-section{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;padding-top:12px;border-top:1px solid var(--mm-hair);font-size:9.5px;letter-spacing:.16em;color:var(--mm-soft)}
+.m-money .m-money-section b{font-weight:400;letter-spacing:0;font-size:12px}
+.m-money .m-money-rows{margin-top:4px}
+.m-money .m-money-row{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;text-align:left;border-bottom:1px solid var(--mm-hair)!important;transform-origin:50% 50%}
+.m-money .m-money-row:last-child{border-bottom:0!important}
+.m-money .m-money-ico{width:30px;height:30px;border-radius:50%;background:#1f2024;border:1px solid var(--mm-hair);display:grid;place-items:center;flex:none}
+.m-money .m-money-ico svg{width:14px;height:14px}
+.m-money .m-money-rt{flex:1;min-width:0}
+.m-money .m-money-rt b{display:block;font-weight:500;font-size:14px;line-height:1.2}
+.m-money .m-money-rt small{display:block;font-size:11.5px;color:var(--mm-soft);margin-top:1px}
+.m-money .m-money-amt{font-family:var(--mm-display);font-variant-numeric:tabular-nums;font-size:16px}
+.m-money .m-money-up{color:var(--mm-gain)}
+.m-money .m-money-down{color:var(--mm-loss)}
+.m-money .m-money-row.m-money-paid .m-money-rt,.m-money .m-money-row.m-money-paid .m-money-amt{opacity:.5}
+.m-money .m-money-next{position:absolute;left:16px;right:16px;bottom:78px;display:flex;justify-content:flex-end}
+.m-money .m-money-nextbtn{display:flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border-radius:22px;border:1px solid rgba(214,184,137,.45);font-size:13px}
+.m-money .m-money-nextbtn svg{width:12px;height:12px}
+.m-money .m-money-nextbtn small{display:block;font-size:10px;color:var(--mm-soft)}
+.m-money .m-money-tabs{position:absolute;left:12px;right:12px;bottom:12px;height:54px;border-radius:27px;background:rgba(23,24,27,.92);border:1px solid var(--mm-hair);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;font-size:9px;color:var(--mm-soft);text-align:center}
+.m-money .m-money-tabs span{display:grid;justify-items:center;gap:3px}
+.m-money .m-money-tabs svg{width:15px;height:15px}
+.m-money .m-money-tabs .m-money-on{color:var(--mm-brass);background:rgba(214,184,137,.12);border-radius:20px;margin:0 2px;padding:6px 0}
+
+/* Motion layer: coins, receipt, labels, stamps */
+.m-money .m-money-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.m-money .m-money-delta{position:absolute;left:0;top:50%;font-family:var(--mm-display);font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap;pointer-events:none}
+.m-money .m-money-col{position:relative;display:inline-block;overflow:hidden;vertical-align:top;height:1.15em}
+.m-money .m-money-col>i{visibility:hidden;font-style:normal}
+.m-money .m-money-strip{position:absolute;left:0;top:0;display:flex;flex-direction:column;will-change:transform}
+.m-money .m-money-strip>span{height:1.15em;display:block}
+.m-money .m-money-coin{position:absolute;left:0;top:0;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3d6 0 12%,#ecd3a3 22%,#d6b889 48%,#a3824f 78%,#7d6038 100%);box-shadow:inset 0 0 0 1.5px rgba(125,96,56,.55),0 2px 4px rgba(0,0,0,.4);will-change:transform}
+.m-money .m-money-coin::after{content:"";position:absolute;left:4px;top:3px;width:4px;height:2px;border-radius:2px;background:rgba(255,255,255,.85);transform:rotate(-30deg)}
+.m-money .m-money-receipt{position:absolute;width:196px;height:0;will-change:transform;transform-origin:0 0;filter:drop-shadow(0 8px 14px rgba(0,0,0,.45))}
+.m-money .m-money-paper{position:absolute;left:0;right:0;bottom:7px;padding:8px 12px 4px;background:#EEE5D1;color:#2b261d;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:10.5px;line-height:17px}
+.m-money .m-money-paper div{white-space:pre;height:17px}
+.m-money .m-money-paper .m-money-rule{border-top:1px dashed rgba(43,38,29,.55);margin-top:3px;height:20px;padding-top:2px;font-weight:700}
+.m-money .m-money-teeth{position:absolute;left:0;right:0;bottom:0;height:7px;background:linear-gradient(135deg,#EEE5D1 33%,transparent 34%) 0 0/8px 8px,linear-gradient(-135deg,#EEE5D1 33%,transparent 34%) 0 0/8px 8px}
+.m-money .m-money-receipt-clip{position:absolute;inset:0;overflow:hidden}
+.m-money .m-money-slot{position:absolute;left:0;top:-4px;height:6px;width:100%;border-radius:3px;background:#0b0b0c;box-shadow:inset 0 1px 2px rgba(0,0,0,.8)}
+.m-money .m-money-strike{position:absolute;left:-3px;top:0;overflow:visible;pointer-events:none}
+.m-money .m-money-strike path{fill:none;stroke:#E8DCC2;stroke-width:1.8;stroke-linecap:round}
+.m-money .m-money-nib{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--mm-brass);box-shadow:0 0 6px rgba(214,184,137,.8)}
+.m-money .m-money-stamp{position:absolute;right:12px;top:6px;padding:1px 6px;border:1.5px solid currentColor;border-radius:4px;font-family:var(--mm-display);font-variant-numeric:tabular-nums;font-size:13px;line-height:1.3;white-space:nowrap;transform-origin:50% 50%}
+.m-money .m-money-stamp.m-money-ok{color:#86C99E}
+.m-money .m-money-stamp.m-money-ox{color:#C8604F}
+.m-money .m-money-nw .m-money-stamp{right:0;top:-2px}
+@media (max-width:360px){.m-money .m-money-name{font-size:19px}.m-money .m-money-replay{padding:0 12px}}
+</style>
+<div class="m-money" data-option="A">
+  <div class="m-money-controls">
+    <div class="m-money-seg" role="radiogroup" aria-label="Money motion option">
+      <button type="button" role="radio" aria-checked="true" data-opt="A" aria-label="A, Rolling digits">A</button>
+      <button type="button" role="radio" aria-checked="false" data-opt="B" aria-label="B, Coins that fly" tabindex="-1">B</button>
+      <button type="button" role="radio" aria-checked="false" data-opt="C" aria-label="C, The till receipt" tabindex="-1">C</button>
+      <button type="button" role="radio" aria-checked="false" data-opt="D" aria-label="D, Ink in the ledger" tabindex="-1">D</button>
+    </div>
+    <div class="m-money-head">
+      <div class="m-money-copy" aria-live="polite">
+        <p class="m-money-name">Rolling digits</p>
+        <p class="m-money-desc">Quiet and exact.</p>
+      </div>
+      <button type="button" class="m-money-replay"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12.6 1.6v3.2H9.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Replay</button>
+    </div>
+    <p class="m-money-recipe">recipe</p>
+    <p class="m-money-note">Reduced motion is on: every option plays as a 150 ms cross-fade.</p>
+  </div>
+
+  <div class="m-money-phone">
+    <div class="m-money-screen">
+      <div class="m-money-status" aria-hidden="true"><span>9:41</span><svg viewBox="0 0 50 12"><g fill="#F1EBDD"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><rect x="25" y="1" width="21" height="10" rx="3" fill="none" stroke="#F1EBDD" stroke-width="1.2" opacity=".6"/><rect x="27" y="3" width="17" height="6" rx="1.5"/><rect x="47.5" y="4" width="1.5" height="4" rx=".7" opacity=".6"/></g></svg></div>
+      <div class="m-money-top">
+        <div class="m-money-avatar" aria-hidden="true"><span>25</span></div>
+        <div class="m-money-who"><div class="m-money-date">2 FEB 2027</div><div class="m-money-alex">Alex</div></div>
+        <div class="m-money-inbox" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2 9.5 3.6 3.5h8.8L14 9.5V13H2z M2 9.5h3.5l1 1.5h3l1-1.5H14" fill="none" stroke="#F1EBDD" stroke-width="1.3" stroke-linejoin="round"/></svg></div>
+      </div>
+      <div class="m-money-cash" data-box="cash">
+        <div class="m-money-label">Cash in hand</div>
+        <div class="m-money-line"><span class="m-money-fig" data-fig="cash">£12,480</span></div>
+      </div>
+      <div class="m-money-nw" data-box="nw">
+        <div class="m-money-label">Net worth</div>
+        <div class="m-money-line"><span class="m-money-fig" data-fig="nw">£16,307,103</span></div>
+        <div class="m-money-gain">&#9650; £28k <i>in 30 days</i></div>
+      </div>
+      <div class="m-money-section"><span>TODAY</span><b>Day 2 of 7</b></div>
+      <div class="m-money-rows">
+        <button type="button" class="m-money-row" data-row="0" aria-label="Sales, plus £1,240. Replay payments">
+          <span class="m-money-ico"><svg viewBox="0 0 16 16"><path d="M2 12l4-4 3 3 5-6" fill="none" stroke="#7FC79B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="m-money-rt"><b>Sales</b><small>Albionstone Partners</small></span>
+          <span class="m-money-amt m-money-up">+£1,240</span>
+        </button>
+        <button type="button" class="m-money-row" data-row="1" aria-label="Wages, minus £860. Replay payments">
+          <span class="m-money-ico"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.6" fill="none" stroke="#E58B78" stroke-width="1.4"/><path d="M3 14c.6-3 2.6-4.4 5-4.4s4.4 1.4 5 4.4" fill="none" stroke="#E58B78" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+          <span class="m-money-rt"><b>Wages</b><small>Hughes Ltd · 6 staff</small></span>
+          <span class="m-money-amt m-money-down">&minus;£860</span>
+        </button>
+        <button type="button" class="m-money-row" data-row="2" aria-label="Contract payment, plus £4,000. Replay payments">
+          <span class="m-money-ico"><svg viewBox="0 0 16 16"><path d="M4 2h6l3 3v9H4z M10 2v3h3 M6 9h5 M6 11.5h3.5" fill="none" stroke="#D6B889" stroke-width="1.3" stroke-linejoin="round"/></svg></span>
+          <span class="m-money-rt"><b>Contract payment</b><small>Thomas Services</small></span>
+          <span class="m-money-amt m-money-up">+£4,000</span>
+        </button>
+      </div>
+      <div class="m-money-next" aria-hidden="true"><span class="m-money-nextbtn"><svg viewBox="0 0 12 12"><path d="M2 1l9 5-9 5z" fill="#D6B889"/></svg><span>Next day<small>Day 2 of 7</small></span></span></div>
+      <div class="m-money-tabs" aria-hidden="true">
+        <span><svg viewBox="0 0 16 16"><path d="M3 5h10l-1 9H4z M6 5a2 2 0 0 1 4 0" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Store</span>
+        <span><svg viewBox="0 0 16 16"><path d="M8 2l6 3-6 3-6-3z M2 8l6 3 6-3 M2 11l6 3 6-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>Group</span>
+        <span class="m-money-on"><svg viewBox="0 0 16 16"><path d="M2 7.5 8 2.5l6 5V14H2z M6.5 14v-4h3v4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>Home</span>
+        <span><svg viewBox="0 0 16 16"><path d="M8 1.5c2.5 2 3 5 2 8H6c-1-3-.5-6 2-8z M6 9.5 4.5 13 M10 9.5l1.5 3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>Startups</span>
+        <span><svg viewBox="0 0 16 16"><rect x="4.5" y="1.5" width="7" height="13" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>Phone</span>
+      </div>
+    </div>
+    <div class="m-money-fx" aria-hidden="true"></div>
+  </div>
+</div>
+<script>
+(function () {
+  var script = document.currentScript;
+  var root = script && script.previousElementSibling;
+  if (!root || !root.classList || !root.classList.contains('m-money')) return;
+
+  var START = { cash: 12480, nw: 16307103 };
+  var RESULTS = [1240, -860, 4000];
+  var INK = [241, 235, 221], GAIN = [127, 199, 155], LOSS = [229, 139, 120];
+  var OPTIONS = {
+    A: { name: 'Rolling digits', desc: 'Changed digits roll like an odometer. Quiet and exact.',
+         recipe: 'digit roll spring 0.50 / 0.82, stagger 30 ms from the right, flash 120 ms in + 480 ms out, delta rise 18 pt over 900 ms easeOut, row press scale 0.97 spring 0.30 / 0.70' },
+    B: { name: 'Coins that fly', desc: 'Brass coins arc into the balance. Playful, clearly a game.',
+         recipe: '6-10 coins, stagger 45 ms, arc 560 ms easeInOutCubic, scatter ±14 pt, land pulse spring 0.30 / 0.55 from 1.05, final pulse spring 0.40 / 0.60 from 1.12, money out falls 700 ms gravity' },
+    C: { name: 'The till receipt', desc: 'A till slip prints, totals, thuds and tears away.',
+         recipe: 'line feed 90 ms in 2 judder steps, type 16 ms per character, thud scale 1.08 to 1.0 spring 0.28 / 0.62, tear 640 ms easeIn + 5 deg tilt' },
+    D: { name: 'Ink in the ledger', desc: 'Strike the old figure, pen the new, stamp the change.',
+         recipe: 'strike 220 ms easeInOut, write 460 ms easeInOut clip reveal + nib, stamp spring 0.32 / 0.58 from scale 1.5 at -7 deg, old fade 200 ms, slide spring 0.42 / 0.86' }
+  };
+
+  var seg = root.querySelector('.m-money-seg');
+  var segBtns = Array.prototype.slice.call(seg.querySelectorAll('button'));
+  var nameEl = root.querySelector('.m-money-name');
+  var descEl = root.querySelector('.m-money-desc');
+  var recipeEl = root.querySelector('.m-money-recipe');
+  var phone = root.querySelector('.m-money-phone');
+  var fx = root.querySelector('.m-money-fx');
+  var rows = Array.prototype.slice.call(root.querySelectorAll('.m-money-row'));
+  var figs = { cash: root.querySelector('[data-fig="cash"]'), nw: root.querySelector('[data-fig="nw"]') };
+  var boxes = { cash: root.querySelector('[data-box="cash"]'), nw: root.querySelector('[data-box="nw"]') };
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var option = 'A';
+  var token = 0;
+
+  function reduced() { return !!(mq && mq.matches); }
+  function fmt(n) {
+    var s = String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (n < 0 ? '−' : '') + '£' + s;
+  }
+  function signed(n) { return (n < 0 ? '−' : '+') + fmt(Math.abs(n)); }
+  function mix(a, b, t) { return 'rgb(' + a.map(function (v, i) { return Math.round(v + (b[i] - v) * t); }).join(',') + ')'; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function rel(node) {
+    var p = phone.getBoundingClientRect(), r = node.getBoundingClientRect();
+    return { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height };
+  }
+  // Seeded so every replay and every screenshot shows the same scatter.
+  var seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+  var ease = {
+    out: function (t) { return 1 - Math.pow(1 - t, 3); },
+    inn: function (t) { return t * t * t; },
+    inOut: function (t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; },
+    lin: function (t) { return t; }
+  };
+
+  // Timed ease on requestAnimationFrame; resolves false when a newer play cancelled it.
+  function tween(ms, fn, onUpdate) {
+    var mine = token;
+    return new Promise(function (resolve) {
+      var t0 = null;
+      function frame(now) {
+        if (mine !== token) return resolve(false);
+        if (t0 === null) t0 = now;
+        var t = Math.min(1, (now - t0) / ms);
+        onUpdate(fn(t), t);
+        if (t < 1) requestAnimationFrame(frame); else resolve(true);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+  function wait(ms) {
+    var mine = token;
+    return new Promise(function (resolve) { setTimeout(function () { resolve(mine === token); }, ms); });
+  }
+  // SwiftUI .spring(response:dampingFraction:) for unit mass: k = (2pi/response)^2, c = 4pi*zeta/response.
+  function spring(from, to, response, damping, onUpdate) {
+    var mine = token;
+    var k = Math.pow(2 * Math.PI / response, 2), c = 4 * Math.PI * damping / response;
+    var x = from, v = 0, range = Math.max(Math.abs(to - from), 1e-6);
+    return new Promise(function (resolve) {
+      var last = null;
+      function frame(now) {
+        if (mine !== token) return resolve(false);
+        var dt = last === null ? 1 / 120 : Math.min((now - last) / 1000, 1 / 30);
+        last = now;
+        var steps = Math.max(1, Math.ceil(dt / (1 / 480))), h = dt / steps;
+        for (var i = 0; i < steps; i++) { var a = -k * (x - to) - c * v; v += a * h; x += v * h; }
+        if (Math.abs(x - to) < range * 0.0015 && Math.abs(v) < range * 0.02) { onUpdate(to); return resolve(true); }
+        onUpdate(x);
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+  }
+
+  function setFig(key, value) {
+    var f = figs[key];
+    f.textContent = fmt(value);
+    f.style.transform = ''; f.style.color = ''; f.style.opacity = ''; f.style.clipPath = '';
+  }
+  function restore(values) {
+    fx.textContent = '';
+    ['cash', 'nw'].forEach(function (k) {
+      setFig(k, values[k]);
+      var line = figs[k].parentNode;
+      Array.prototype.slice.call(line.children).forEach(function (c) { if (c !== figs[k]) line.removeChild(c); });
+      Array.prototype.slice.call(boxes[k].querySelectorAll('.m-money-stamp')).forEach(function (s) { s.remove(); });
+    });
+    root.querySelector('.m-money-gain').style.opacity = '';
+    rows.forEach(function (r) { r.style.transform = ''; r.classList.remove('m-money-paid'); });
+  }
+  function finish(mine) {
+    if (mine !== token) return;
+    restore({ cash: START.cash + RESULTS.reduce(function (a, b) { return a + b; }, 0), nw: START.nw + RESULTS.reduce(function (a, b) { return a + b; }, 0) });
+    rows.forEach(function (r) { r.classList.add('m-money-paid'); });
+  }
+  function press(i) {
+    var r = rows[i];
+    return spring(1, 0.97, 0.18, 1, function (s) { r.style.transform = 'scale(' + s + ')'; }).then(function () {
+      return spring(0.97, 1, 0.30, 0.70, function (s) { r.style.transform = 'scale(' + s + ')'; });
+    });
+  }
+  function flash(f, up) {
+    var to = up ? GAIN : LOSS;
+    return tween(120, ease.out, function (e) { f.style.color = mix(INK, to, e); }).then(function (ok) {
+      return ok && tween(480, ease.inOut, function (e) { f.style.color = mix(to, INK, e); });
+    });
+  }
+
+  /* A: odometer columns, only changed digits roll, staggered from the right. */
+  function odometer(key, from, to) {
+    var f = figs[key], a = fmt(from), b = fmt(to), up = to > from;
+    if (a.length !== b.length) { f.textContent = b; return Promise.resolve(true); }
+    f.textContent = '';
+    var jobs = [], order = 0;
+    for (var i = b.length - 1; i >= 0; i--) {
+      // Built right to left; inserted at the front to keep reading order.
+      var ch = b[i];
+      if (!/\d/.test(ch) || a[i] === ch) { f.insertBefore(document.createTextNode(ch), f.firstChild); continue; }
+      var col = el('span', 'm-money-col'), strip = el('span', 'm-money-strip');
+      col.appendChild(el('i', null, ch));
+      for (var n = 0; n < 20; n++) strip.appendChild(el('span', null, String(n % 10)));
+      col.appendChild(strip);
+      f.insertBefore(col, f.firstChild);
+      var d0 = +a[i], d1 = +ch, p0, p1;
+      if (up) { p0 = d0; p1 = d1 > d0 ? d1 : d1 + 10; } else { p0 = d0 + 10; p1 = d1 < d0 ? d1 + 10 : d1; }
+      strip.style.transform = 'translateY(' + (-p0 * 1.15) + 'em)';
+      jobs.push({ strip: strip, p0: p0, p1: p1, delay: order++ * 30 });
+    }
+    return Promise.all(jobs.map(function (j) {
+      return wait(j.delay).then(function (ok) {
+        return ok && spring(j.p0, j.p1, 0.50, 0.82, function (p) { j.strip.style.transform = 'translateY(' + (-p * 1.15) + 'em)'; });
+      });
+    }));
+  }
+  function riseLabel(key, amount) {
+    var f = figs[key], line = f.parentNode;
+    var lab = el('span', 'm-money-delta ' + (amount > 0 ? 'm-money-up' : 'm-money-down'), signed(amount));
+    lab.style.left = (f.offsetWidth + 10) + 'px';
+    lab.style.opacity = '0';
+    line.appendChild(lab);
+    return tween(900, ease.out, function (e, t) {
+      lab.style.transform = 'translateY(' + (-50 - e * 120) + '%)';
+      lab.style.opacity = String(t < .15 ? t / .15 : 1 - Math.max(0, (t - .55) / .45));
+    }).then(function () { lab.remove(); });
+  }
+  async function playA(mine) {
+    var cash = START.cash;
+    for (var i = 0; i < RESULTS.length; i++) {
+      press(i);
+      await wait(60); if (mine !== token) return;
+      var next = cash + RESULTS[i];
+      odometer('cash', cash, next); flash(figs.cash, RESULTS[i] > 0); riseLabel('cash', RESULTS[i]);
+      cash = next;
+      await wait(560); if (mine !== token) return;
+      rows[i].classList.add('m-money-paid');
+      setFig('cash', cash);
+    }
+    var total = cash - START.cash;
+    odometer('nw', START.nw, START.nw + total); flash(figs.nw, total > 0); riseLabel('nw', total);
+    await wait(1000);
+    finish(mine);
+  }
+
+  /* B: coins arc from the result into the balance; money out leaves the balance and falls away. */
+  function coin(x, y) { var c = el('span', 'm-money-coin'); c.style.transform = 'translate(' + x + 'px,' + y + 'px)'; fx.appendChild(c); return c; }
+  function pulse(f, from, response, damping) {
+    return spring(from, 1, response, damping, function (s) { f.style.transform = 'scale(' + s + ')'; });
+  }
+  async function burst(i, cash, mine) {
+    var amt = RESULTS[i], n = Math.max(6, Math.min(10, Math.round(Math.log10(Math.abs(amt)) * 2.5))), share = amt / n;
+    var amtEl = rows[i].querySelector('.m-money-amt'), A = rel(amtEl), F = rel(figs.cash);
+    var shown = cash, jobs = [];
+    for (var k = 0; k < n; k++) {
+      (function (k) {
+        var sx = (rnd() - .5) * 28, sy = (rnd() - .5) * 28, delay = k * 45;
+        jobs.push(wait(delay).then(function (ok) {
+          if (!ok) return;
+          if (amt > 0) {
+            var x0 = A.x + A.w / 2 + sx * .5, y0 = A.y + A.h / 2 + sy * .3;
+            var x2 = F.x + F.w * (.55 + rnd() * .35), y2 = F.y + F.h * .55;
+            var cx = (x0 + x2) / 2 - 70 + sx * 2, cy = Math.min(y0, y2) - 30 + sy * 2;
+            var c = coin(x0, y0);
+            return tween(560, ease.inOut, function (e) {
+              var u = 1 - e, x = u * u * x0 + 2 * u * e * cx + e * e * x2, y = u * u * y0 + 2 * u * e * cy + e * e * y2;
+              c.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + (0.7 + Math.sin(e * Math.PI) * 0.45) + ')';
+            }).then(function (ok2) {
+              c.remove(); if (!ok2) return;
+              shown += share; figs.cash.textContent = fmt(shown);
+              pulse(figs.cash, 1.05, 0.30, 0.55);
+            });
+          }
+          var bx = F.x + F.w * (.3 + rnd() * .6), by = F.y + F.h * .5;
+          var vx = sx * 3.2, vy = -140 - rnd() * 90, g = 1500, d = rel(phone).h;
+          var c2 = coin(bx, by);
+          shown += share; figs.cash.textContent = fmt(shown);
+          pulse(figs.cash, 0.96, 0.30, 0.55);
+          return tween(700, ease.lin, function (e) {
+            var t = e * 0.7, x = bx + vx * t, y = by + vy * t + .5 * g * t * t;
+            c2.style.transform = 'translate(' + x + 'px,' + y + 'px) rotate(' + (e * 260) + 'deg)';
+            c2.style.opacity = String(y > d - 20 ? 0 : 1 - e * .3);
+          }).then(function () { c2.remove(); });
+        }));
+      })(k);
+    }
+    await Promise.all(jobs);
+    return cash + amt;
+  }
+  async function playB(mine) {
+    seed = 7;
+    var cash = START.cash;
+    for (var i = 0; i < RESULTS.length; i++) {
+      press(i);
+      await wait(50); if (mine !== token) return;
+      var amt = RESULTS[i];
+      var done = burst(i, cash, mine);
+      if (amt < 0) flash(figs.cash, false);
+      cash = await done; if (mine !== token) return;
+      setFig('cash', cash);
+      rows[i].classList.add('m-money-paid');
+      pulse(figs.cash, amt > 0 ? 1.12 : 0.94, 0.40, 0.60);
+      await wait(220); if (mine !== token) return;
+    }
+    var total = cash - START.cash, from = START.nw;
+    pulse(figs.nw, 1.06, 0.40, 0.60);
+    await tween(700, ease.out, function (e) { figs.nw.textContent = fmt(from + total * e); figs.nw.style.color = mix(INK, GAIN, Math.sin(e * Math.PI) * .8); });
+    await pulse(figs.nw, 1.08, 0.40, 0.60);
+    await wait(200);
+    finish(mine);
+  }
+
+  /* C: a till receipt prints under the balance, the total is ruled off, the balance thuds, the slip tears away. */
+  function pad(label, value) { var w = 26 - value.length; var s = label; while (s.length < w) s += s.length === label.length ? ' ' : '.'; return s + value; }
+  async function typeLine(paper, rc, text, cls, mine) {
+    var line = el('div', cls || null, '');
+    paper.appendChild(line);
+    var h0 = rc.offsetHeight, h1 = paper.offsetHeight + 7;
+    // Feed the paper in two judder steps, like a thermal head.
+    await tween(45, ease.out, function (e) { rc.style.height = (h0 + (h1 - h0) * .6 * e) + 'px'; rc.style.transform = 'translateX(' + (e < .5 ? 1 : -1) * .8 + 'px)'; });
+    await tween(45, ease.out, function (e) { rc.style.height = (h0 + (h1 - h0) * (.6 + .4 * e)) + 'px'; rc.style.transform = 'translateX(0)'; });
+    for (var i = 1; i <= text.length; i++) {
+      if (mine !== token) return;
+      line.textContent = text.slice(0, i);
+      if (text[i - 1] !== ' ' && text[i - 1] !== '.') await wait(16); else if (i % 3 === 0) await wait(16);
+    }
+  }
+  async function playC(mine) {
+    var F = rel(boxes.cash);
+    var rc = el('div', 'm-money-receipt'), clip = el('div', 'm-money-receipt-clip'), paper = el('div', 'm-money-paper'), teeth = el('div', 'm-money-teeth');
+    clip.appendChild(paper); clip.appendChild(teeth); rc.appendChild(clip);
+    var slot = el('div', 'm-money-slot');
+    rc.style.left = (F.x + 14) + 'px'; rc.style.top = (F.y + F.h - 2) + 'px';
+    slot.style.left = (F.x + 10) + 'px'; slot.style.width = '204px'; slot.style.top = (F.y + F.h - 5) + 'px';
+    fx.appendChild(slot); fx.appendChild(rc);
+    rows[0].style.transform = '';
+    press(0);
+    await typeLine(paper, rc, '  TILL  ·  2 FEB 2027', null, mine); if (mine !== token) return;
+    var labels = ['SALES', 'WAGES', 'CONTRACT'], cash = START.cash;
+    for (var i = 0; i < RESULTS.length; i++) {
+      if (i > 0) press(i);
+      await typeLine(paper, rc, pad(labels[i], (RESULTS[i] < 0 ? '-' : '+') + fmt(Math.abs(RESULTS[i])).replace('£', '')), null, mine);
+      if (mine !== token) return;
+      rows[i].classList.add('m-money-paid');
+      cash += RESULTS[i];
+      await wait(60); if (mine !== token) return;
+    }
+    var total = cash - START.cash;
+    await typeLine(paper, rc, pad('TOTAL', '+' + fmt(total).replace('£', '')), 'm-money-rule', mine); if (mine !== token) return;
+    await wait(140); if (mine !== token) return;
+    setFig('cash', cash);
+    figs.cash.style.color = mix(INK, GAIN, .9);
+    spring(1.08, 1, 0.28, 0.62, function (s) { figs.cash.style.transform = 'scale(' + s + ')'; });
+    tween(500, ease.inOut, function (e) { figs.cash.style.color = mix(GAIN, INK, e); });
+    await wait(380); if (mine !== token) return;
+    // Tear: a small tug, then the slip tilts and drops off the bottom of the screen.
+    var top0 = parseFloat(rc.style.top);
+    await tween(90, ease.out, function (e) { rc.style.transform = 'translateY(' + (-3 * e) + 'px)'; });
+    slot.remove();
+    var drop = rel(phone).h - top0 + 20;
+    tween(640, ease.inn, function (e) { rc.style.transform = 'translate(' + (8 * e) + 'px,' + (-3 + drop * e) + 'px) rotate(' + (5 * e) + 'deg)'; rc.style.opacity = String(1 - e * .2); });
+    await wait(180); if (mine !== token) return;
+    setFig('nw', START.nw + total);
+    figs.nw.style.color = mix(INK, GAIN, .9);
+    spring(1.08, 1, 0.28, 0.62, function (s) { figs.nw.style.transform = 'scale(' + s + ')'; });
+    await tween(500, ease.inOut, function (e) { figs.nw.style.color = mix(GAIN, INK, e); });
+    await wait(300);
+    finish(mine);
+  }
+
+  /* D: strike, write the new figure with a nib, stamp the change, fade the struck figure. */
+  async function ink(key, from, to, beside, mine) {
+    var f = figs[key], line = f.parentNode, amount = to - from;
+    var w = f.offsetWidth, h = f.offsetHeight;
+    var NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+    svg.setAttribute('class', 'm-money-strike'); svg.setAttribute('width', w + 6); svg.setAttribute('height', h);
+    var y = h * .56;
+    path.setAttribute('d', 'M2,' + (y + 1.5) + ' C' + (w * .3) + ',' + (y - 1) + ' ' + (w * .7) + ',' + (y + 2.5) + ' ' + (w + 4) + ',' + (y - 1.5));
+    svg.appendChild(path);
+    svg.style.left = (f.offsetLeft - 3) + 'px'; svg.style.top = f.offsetTop + 'px';
+    line.appendChild(svg);
+    var len = path.getTotalLength();
+    path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+    await tween(220, ease.inOut, function (e) { path.style.strokeDashoffset = len * (1 - e); }); if (mine !== token) return;
+    // The new figure is written beside (cash) or under (net worth) the struck one.
+    var nf = el('span', 'm-money-fig', fmt(to));
+    nf.style.position = 'absolute';
+    var nx = beside ? f.offsetLeft + w + 10 : f.offsetLeft, ny = beside ? f.offsetTop : f.offsetTop + h * .92;
+    nf.style.left = nx + 'px'; nf.style.top = ny + 'px';
+    nf.style.clipPath = 'inset(-20% 100% -20% 0)';
+    line.appendChild(nf);
+    if (!beside) root.querySelector('.m-money-gain').style.opacity = '0';
+    var nib = el('span', 'm-money-nib'); line.appendChild(nib);
+    var nw = nf.offsetWidth, nh = nf.offsetHeight;
+    await tween(460, ease.inOut, function (e, t) {
+      nf.style.clipPath = 'inset(-20% ' + ((1 - e) * 100) + '% -20% 0)';
+      nib.style.left = (nx + nw * e) + 'px';
+      nib.style.top = (ny + nh * (.55 + .22 * Math.sin(t * 38))) + 'px';
+    });
+    nib.remove(); if (mine !== token) return;
+    var stamp = el('span', 'm-money-stamp ' + (amount > 0 ? 'm-money-ok' : 'm-money-ox'), signed(amount));
+    stamp.style.opacity = '0';
+    boxes[key].appendChild(stamp);
+    tween(80, ease.out, function (e) { stamp.style.opacity = String(e * .95); });
+    spring(1.5, 1, 0.32, 0.58, function (s) { stamp.style.transform = 'rotate(-7deg) scale(' + s + ')'; });
+    await wait(240); if (mine !== token) return;
+    await tween(200, ease.inOut, function (e) { f.style.opacity = String(1 - e); svg.style.opacity = String(1 - e); }); if (mine !== token) return;
+    // Hand over to the real figure, offset to where the written one sits, and spring it home.
+    svg.remove(); nf.remove();
+    f.textContent = fmt(to); f.style.opacity = '';
+    var dx = nx - f.offsetLeft, dy = ny - f.offsetTop;
+    spring(1, 0, 0.42, 0.86, function (p) { f.style.transform = 'translate(' + dx * p + 'px,' + dy * p + 'px)'; });
+    if (!beside) { var g = root.querySelector('.m-money-gain'); tween(260, ease.out, function (e) { g.style.opacity = String(e); }); }
+    await wait(260);
+    tween(260, ease.out, function (e) { stamp.style.opacity = String(.95 * (1 - e)); }).then(function () { stamp.remove(); });
+  }
+  async function playD(mine) {
+    var cash = START.cash;
+    for (var i = 0; i < RESULTS.length; i++) {
+      press(i);
+      await wait(50); if (mine !== token) return;
+      await ink('cash', cash, cash + RESULTS[i], true, mine); if (mine !== token) return;
+      cash += RESULTS[i];
+      rows[i].classList.add('m-money-paid');
+      await wait(120); if (mine !== token) return;
+    }
+    await ink('nw', START.nw, START.nw + (cash - START.cash), false, mine);
+    await wait(500);
+    finish(mine);
+  }
+
+  /* Reduced motion: each change is a 150 ms cross-fade, no movement. */
+  async function playReduced(mine) {
+    var cash = START.cash;
+    for (var i = 0; i < RESULTS.length; i++) {
+      cash += RESULTS[i];
+      await tween(75, ease.lin, function (e) { figs.cash.style.opacity = String(1 - e); }); if (mine !== token) return;
+      setFig('cash', cash); figs.cash.style.opacity = '0';
+      rows[i].classList.add('m-money-paid');
+      await tween(75, ease.lin, function (e) { figs.cash.style.opacity = String(e); }); if (mine !== token) return;
+      await wait(350); if (mine !== token) return;
+    }
+    await tween(75, ease.lin, function (e) { figs.nw.style.opacity = String(1 - e); }); if (mine !== token) return;
+    setFig('nw', START.nw + cash - START.cash); figs.nw.style.opacity = '0';
+    await tween(75, ease.lin, function (e) { figs.nw.style.opacity = String(e); });
+    finish(mine);
+  }
+
+  function play() {
+    token++;
+    var mine = token;
+    restore(START);
+    if (reduced()) return playReduced(mine);
+    return ({ A: playA, B: playB, C: playC, D: playD })[option](mine);
+  }
+  function select(opt, focus) {
+    option = opt;
+    root.setAttribute('data-option', opt);
+    segBtns.forEach(function (b) {
+      var on = b.getAttribute('data-opt') === opt;
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    });
+    nameEl.textContent = OPTIONS[opt].name;
+    descEl.textContent = OPTIONS[opt].desc;
+    recipeEl.textContent = OPTIONS[opt].recipe;
+  }
+
+  segBtns.forEach(function (b) {
+    b.addEventListener('click', function () { select(b.getAttribute('data-opt')); play(); });
+  });
+  seg.addEventListener('keydown', function (e) {
+    var keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    if (!(e.key in keys)) return;
+    e.preventDefault();
+    var ids = ['A', 'B', 'C', 'D'], i = (ids.indexOf(option) + keys[e.key] + 4) % 4;
+    select(ids[i], true); play();
+  });
+  root.querySelector('.m-money-replay').addEventListener('click', play);
+  rows.forEach(function (r) { r.addEventListener('click', play); });
+  function syncReduced() { root.classList.toggle('m-money-reduced', reduced()); }
+  if (mq) { if (mq.addEventListener) mq.addEventListener('change', syncReduced); else if (mq.addListener) mq.addListener(syncReduced); }
+  syncReduced();
+  select('A');
+})();
+</script>
+<!-- build-notes
+Money in motion: how a figure changes when money moves. All four share one engine event per payment (cash before, cash after, amount) and a final net-worth event; the view picks one treatment. Row press: .scaleEffect on a ButtonStyle, .spring(response: 0.30, dampingFraction: 0.70), selection haptic on touch-down is not needed (the payment beat carries the haptic).
+
+A  Rolling digits
+ SwiftUI: Text(cash, format: .currency(code: "GBP").precision(.fractionLength(0))) with .contentTransition(.numericText(value: Double(cash))) and .monospacedDigit(), changed inside withAnimation(.spring(response: 0.50, dampingFraction: 0.82)). numericText already rolls only the changed digits and staggers them; available iOS 17. Flash: .foregroundStyle bound to a state colour animated .easeOut(duration: 0.12) then .easeInOut(duration: 0.48). Delta label: an overlay Text with .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .top).combined(with: .opacity))) and an .offset(y:) animated .easeOut(duration: 0.9); or a KeyframeAnimator (iOS 17) for rise + fade in one track.
+ Cost at 120 Hz: lowest of the four; numericText is a text-run transition, a few glyph layers. Safe for every list row too.
+ Haptics: .sensoryFeedback(.increase, trigger:) for money in, .decrease for money out (iOS 17), one per payment; net worth beat .impact(weight: .light).
+
+B  Coins that fly
+ SwiftUI: a coin overlay on the screen root (ZStack or .overlay) in a shared coordinate space; source and target frames from .onGeometryChange (iOS 18; on iOS 17 use GeometryReader + PreferenceKey, or anchorPreference with Anchor<CGRect>). Each coin is a small Circle with a brass LinearGradient + shine, driven by KeyframeAnimator (iOS 17) over a progress value, position evaluated on a quadratic Bezier in a custom Animatable modifier (animatableData = t), 560 ms .easeInOut, 45 ms stagger via delay. Balance steps: increment a state value on each coin's completion (withAnimation completion: criteria, iOS 17) and use .contentTransition(.numericText()); pulse with .scaleEffect + .spring(response: 0.30, dampingFraction: 0.55), end pulse .spring(response: 0.40, dampingFraction: 0.60). Money out: coins spawn at the balance and fall with a KeyframeAnimator (LinearKeyframe x, CubicKeyframe y with gravity curve, rotation). For a heavier burst use TimelineView(.animation) + Canvas with resolved coin symbols, which draws all coins in one layer.
+ Cost at 120 Hz: highest. 10 animated views + shadows is fine on A15+, but avoid per-coin .shadow (bake the shadow into the gradient) and keep coins in a .drawingGroup() or Canvas; never let coins trigger layout of the list below.
+ Haptics: .sensoryFeedback(.impact(weight: .light, intensity: 0.5)) on each coin landing (throttle to every second coin above 8), .success on the final pulse; money out one .impact(flexibility: .soft) as coins leave.
+
+C  The till receipt
+ SwiftUI: an overlay VStack of monospaced Text lines under the cash card, clipped with .clipShape and grown by appending lines inside withAnimation(.easeOut(duration: 0.045)) twice per line for the judder; typing via a Task loop that appends one character every 16 ms (or TextRenderer per-glyph reveal on iOS 18; iOS 17 fallback is the string loop). Torn edge: a custom Shape with a zigzag bottom. Total rule: Divider with a dashed StrokeStyle. Thud: .scaleEffect(1.08) to 1 with .spring(response: 0.28, dampingFraction: 0.62) via PhaseAnimator or KeyframeAnimator (iOS 17). Tear: .transition(.asymmetric(insertion: .identity, removal: .offset(y: 600).combined(with: .rotation... ))) is not built in; use .modifier(.active/.identity) custom transition with rotationEffect(.degrees(5), anchor: .topLeading) and .easeIn(duration: 0.64).
+ Cost at 120 Hz: low; text layout per character is the only work, keep the receipt a fixed-width view so the cash card does not relayout.
+ Haptics: .sensoryFeedback(.selection) per printed line (a tick like a print head), .impact(weight: .heavy) on the thud, a soft .impact(flexibility: .soft) on the tear.
+
+D  Ink in the ledger
+ SwiftUI: strike-through drawn as a Path stroked with .trim(from: 0, to: progress) animated .easeInOut(duration: 0.22). New figure: Text masked by a Rectangle whose width animates (.mask with .frame(width:) or a custom Animatable clip) over .easeInOut(duration: 0.46), the nib a small Circle positioned from the same progress. Stamp: Text with a strokeBorder RoundedRectangle, .rotationEffect(.degrees(-7)), inserted with scale 1.5 and opacity 0, .spring(response: 0.32, dampingFraction: 0.58). Old figure fades .easeInOut(duration: 0.2), then the new figure takes its slot with matchedGeometryEffect (iOS 17) or an offset sprung home with .spring(response: 0.42, dampingFraction: 0.86). Sequence the beats with PhaseAnimator(trigger:) (iOS 17) or withAnimation completion closures.
+ Cost at 120 Hz: low to medium; the moving mask redraws one text layer per frame. Keep the stamp outside any .shadow.
+ Haptics: .sensoryFeedback(.selection) as the pen strikes, .impact(weight: .medium, intensity: 0.8) as the stamp lands, nothing on the fade.
+
+Reduced motion (@Environment(\.accessibilityReduceMotion)): replace every option with .transition(.opacity) and .animation(.easeInOut(duration: 0.15)) on the figure; keep the haptics.
+-->
