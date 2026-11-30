@@ -123,10 +123,10 @@ Fixed work
 - Instrument day advance, pushes, popups, image decode and launch with signposts so a regression is visible.
 
 Decisions
-- 3.1 How deep to rebuild the way screens observe the game. Chosen: —
-- 3.2 How the day is computed. Chosen: —
-- 3.3 How art reaches the screen. Chosen: —
-- 3.4 How fluidity is measured. Chosen: —
+- 3.1 How deep to rebuild the way screens observe the game. Chosen: **Per-field watching**. Move `GameStore` from `ObservableObject` with 28 `@Published` to the Observation framework (`@Observable`, read with `@Environment(GameStore.self)`, `@Bindable` where bound) so a view redraws only for values it reads. Do it once, before screens are restyled (about 375 sites). Each screen rebuilt in stages 4 to 9 gets a precomputed, `Equatable` summary struct so `body` never calls the engine. Keep one store; do not split it.
+- 3.2 How the day is computed. Chosen: **In the background while the night plays**. `nextDay` runs detached on a copy of the engine (a value type) and the result is swapped in on the main actor; `act()` is blocked while `isAdvancing` so no write is lost; remove the fake 350 ms sleep. Requires a `Sendable` audit (`NeedsMemo` and friends) and the engine tests green on Linux before and after. No change inside the engine's rules.
+- 3.3 How art reaches the screen. Chosen: **Right-size while running, and shrink the files**. One image loader: ImageIO thumbnail at the exact pixel size shown, decoded off the main thread, `NSCache` with a cost limit, a brass placeholder while loading; avatar heads flattened once and cached per look. Re-encode the shipped art: remove banding (533 palette PNGs) and baked grey shadows, opaque premises as JPEG or HEIC, target about half of today's 160 MB. Rewrite the deleted art scripts under `native/tools/` first.
+- 3.4 How fluidity is measured. Chosen: **Timers in code, CI checks and a live overlay**. `OSSignposter` intervals on day advance, screen open, popup show, image decode and launch (Release builds too); `XCTOSSignpostMetric` and hitch metrics in one CI test to compare run to run; a frame-time and dropped-frame meter in the hidden gallery for the owner's phone.
 
 ## Stage 4. The day loop
 
@@ -139,11 +139,11 @@ Fixed work
 - Fix the dead Inbox pinning, the silent Settings confirmations and the unreachable message layouts.
 
 Decisions
-- 4.1 What happens when the day turns. Chosen: —
-- 4.2 How the day's result is told. Chosen: —
-- 4.3 Week, month and year. Chosen: —
-- 4.4 Home as a living headquarters. Chosen: —
-- 4.5 Decisions and the Inbox. Chosen: —
+- 4.1 What happens when the day turns. Chosen: **The day plays on Home**. No popup. On Next day: the grid dims to a night tint, the day ring advances one segment, each company card posts its result in place (figure rolls, card edge glows gain or loss), net worth rolls, the chart grows one point, the dawn tint returns. About 1.4 s, skippable with a tap, one distinct haptic and sound for the turn of the day. The background compute (3.2) must finish inside it; if it runs long the night holds on a breathing glow.
+- 4.2 How the day's result is told. Chosen: **A morning card you swipe away**. After the day has played, a briefing card rises over Home with three or four tiles (profit today, best company, what is coming, what needs you), figures rolling. One swipe down or a tap outside dismisses it; no Continue button. Quiet days show a shorter card.
+- 4.3 Week, month and year. Chosen: **A recap you scroll**. At week end Home hands over to a full-screen recap in the card language: headline figure rolls, then four to six cards reveal in a 35 ms stagger (best seller, biggest cost, team, cash runway, records broken with a gold flare). One swipe finishes it. Month and year add chapters; the year ends in a gold-covered annual report (replaces `AnnualReportView`).
+- 4.4 Home as a living headquarters. Chosen: **The card grid, rearranging itself** (`board/world-brass.html`, Home). Net worth card with glowing chart and range switch, this-week card with seven day slots, rewards card, company cards with premises picture and sparkline, Next day bar. Cards reorder and resize by what matters today (a company in trouble grows and moves up) with matched-geometry moves on the weighted spring. No edit mode.
+- 4.5 Decisions and the Inbox. Chosen: **Decision cards on Home**. A decision is a card in the grid: sender's face, the question, two or three answer chips. Answering folds the card into its real outcome line (good or bad, with the matching haptic and sound); no popup, no Done card. Expiry shows as a thinning ring on the card. The Inbox keeps the history.
 
 ## Stage 5. Events
 
@@ -156,9 +156,9 @@ Fixed work
 - `RedAlertPopup` uses its real title; game over is a transition, not a hard cut, and counts the final worth.
 
 Decisions
-- 5.1 How loud each kind of event is. Chosen: —
-- 5.2 Money events. Chosen: —
-- 5.3 People events. Chosen: —
+- 5.1 How loud each kind of event is. Chosen: **Four levels**. Toast (gold-edged pill at the top, about 2 s, never blocks, at most two stacked) for routine results; Card (in the Home grid, in its family style) for notable events; Moment (full screen with one of the 30 paintings, choreography, sound, haptic) for milestones; Alarm (full-screen red and gold, must be answered) for crises. Assign every event in `map/game-events.md` one level; build the toast (none exists today) and make `store.show` route to it instead of dropping messages.
+- 5.2 Money events. Chosen: **The figure is the event**. The amount appears large, then the figure it changes (cash, net worth, a company's profit) flashes and rolls wherever it is on screen, with tick haptics and a tone that deepens with the size of the sum. Large payments get a gold-edged card. Cash running low turns the cash figure amber, then red (today the warning is invisible).
+- 5.3 People events. Chosen: **Faces first**. Every people event leads with the person's portrait, large. A hire: the portrait slides into the team strip while headcount and wage cost roll. A leaver: the portrait fades to grey and slides out. A poaching offer: the rival's crest pulls at the portrait. Uses existing portraits; none of the 30 paintings go to people events.
 - 5.4 Deals and milestones. Chosen: —
 - 5.5 Crises and the end of a career. Chosen: —
 
