@@ -128,6 +128,8 @@ extension Unlockable {
         case .badge: return "Badge \u{00B7} shows on your profile"
         case .advisorLine: return "Advisor line \u{00B7} your advisor says it"
         case .saveSlot: return "Save slot \u{00B7} room for one more game"
+        case .bankCard: return "Bank card \u{00B7} skins your bank card"
+        case .screenBackground: return "Screen background \u{00B7} behind every screen"
         case .box: return "Box \u{00B7} open it in the Store"
         case .gold: return "Gold \u{00B7} spend it in the Store"
         case .xp: return "XP \u{00B7} moves your pass forward"
@@ -485,7 +487,7 @@ enum RewardUse {
             case .gold: return .kept("Goes to your gold in the Store.", .wallet)
             case .box: return .kept("Waits in the Store, free to open.", .wallet)
             case .xp: return .kept("Moves your pass forward.", .pass)
-            case .profileCard, .companyCard, .artifact: return .kept("Goes to your cabinet.", .cabinet)
+            case .profileCard, .companyCard, .artifact, .bankCard, .screenBackground: return .kept("Goes to your cabinet.", .cabinet)
             case .badge: return .kept("Shows on your profile.", nil)
             case .saveSlot: return .kept("Adds room for one more game.", nil)
             case .advisorLine: return .kept("Your advisor uses it from now on.", nil)

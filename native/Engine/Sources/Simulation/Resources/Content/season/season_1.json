@@ -71,6 +71,10 @@
   {"id": "outfit.s1.dayone", "tier": 40, "premium": false, "kind": "outfit", "title": "Day-one cardigan", "detail": "A soft cardigan for the first morning.", "colors": ["8C6F55", "F0E8D6"], "rarity": "rare", "art": "avatar.body.s1.dayone", "bound": true},
   {"id": "gold.s1.f43", "tier": 43, "premium": false, "kind": "gold", "amount": 12},
   {"id": "backdrop.s1.quietoffice", "tier": 46, "premium": false, "kind": "backdrop", "use": "company", "title": "Quiet office", "detail": "An empty office at dawn.", "colors": ["B6B1A4", "6F7480"], "rarity": "common", "art": "backdrop.s1.quietoffice"},
-  {"id": "outfit.s1.laurelcoat", "tier": 50, "premium": false, "kind": "outfit", "title": "Season laurel coat", "detail": "A navy coat with a stitched laurel.", "colors": ["22345A", "E0C46B"], "rarity": "epic", "art": "avatar.body.s1.laurelcoat", "bound": true}
+  {"id": "outfit.s1.laurelcoat", "tier": 50, "premium": false, "kind": "outfit", "title": "Season laurel coat", "detail": "A navy coat with a stitched laurel.", "colors": ["22345A", "E0C46B"], "rarity": "epic", "art": "avatar.body.s1.laurelcoat", "bound": true},
+  {"id": "card.gilt", "kind": "bankCard", "tier": 30, "premium": true, "title": "Gilt", "detail": "A gilt card for the premium track.", "rarity": "epic", "art": "artifact.card.p.gilt"},
+  {"id": "screen.dawn", "kind": "screenBackground", "tier": 5, "premium": true, "title": "Dawn", "detail": "A rose dawn over the ground.", "rarity": "common", "art": "backdrop.dawn"},
+  {"id": "screen.sand", "kind": "screenBackground", "tier": 23, "premium": false, "title": "Sand", "detail": "Warm sand under the figures.", "rarity": "common", "art": "backdrop.sand"},
+  {"id": "screen.harbour", "kind": "screenBackground", "tier": 21, "premium": true, "title": "Harbour", "detail": "A deep teal harbour behind every screen.", "rarity": "rare", "art": "backdrop.harbour"}
  ]
 }

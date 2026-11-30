@@ -20,13 +20,21 @@ private struct MBGuilloche: View {
 private struct MBBankSurfaceModifier: ViewModifier {
     let radius: CGFloat
     let gradient: LinearGradient
+    let picture: MBArtKey?
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
             .background {
                 ZStack {
-                    shape.fill(gradient)
+                    if let picture {
+                        MBArt(picture)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .clipShape(shape)
+                        shape.fill(MB.groundDeep.opacity(0.35))
+                    } else {
+                        shape.fill(gradient)
+                    }
                     MBGuilloche().clipShape(shape)
                 }
                 .mbLift(.card)
@@ -46,7 +54,7 @@ private struct MBBankSurfaceModifier: ViewModifier {
 }
 
 extension View {
-    func mbBankSurface(radius: CGFloat, gradient: LinearGradient = MB.bankGold) -> some View {
-        modifier(MBBankSurfaceModifier(radius: radius, gradient: gradient))
+    func mbBankSurface(radius: CGFloat, gradient: LinearGradient = MB.bankGold, picture: MBArtKey? = nil) -> some View {
+        modifier(MBBankSurfaceModifier(radius: radius, gradient: gradient, picture: picture))
     }
 }

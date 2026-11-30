@@ -99,7 +99,8 @@ struct ItemArt: View {
         case .badge: return .badge
         case .theme: return .theme
         case .namePlate: return .namePlate
-        case .backdrop: return .backdrop
+        case .backdrop, .screenBackground: return .backdrop
+        case .bankCard: return .artifact
         case .saveSlot: return .saveSlot
         case .advisorLine: return .advisor
         case .richListFlair: return .flair

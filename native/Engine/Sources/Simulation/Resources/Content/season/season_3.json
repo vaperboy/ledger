@@ -71,6 +71,7 @@
   {"id": "outfit.s3.resortshirt", "tier": 40, "premium": false, "kind": "outfit", "title": "Linen resort shirt", "detail": "A loose linen shirt in sea green.", "colors": ["7FB7A6", "F3EDDC"], "rarity": "rare", "art": "avatar.body.s3.resortshirt"},
   {"id": "gold.s3.f43", "tier": 43, "premium": false, "kind": "gold", "amount": 12},
   {"id": "backdrop.s3.palmboulevard", "tier": 46, "premium": false, "kind": "backdrop", "use": "company", "title": "Palm boulevard", "detail": "A long road of palms and white villas.", "colors": ["8FBF8A", "F1E7CF"], "rarity": "common", "art": "backdrop.s3.palmboulevard"},
-  {"id": "outfit.s3.seasoncoat", "tier": 50, "premium": false, "kind": "outfit", "title": "Riviera season coat", "detail": "A white coat with a gold sun on the lapel.", "colors": ["F2EEE2", "D9A93C"], "rarity": "epic", "art": "avatar.body.s3.seasoncoat"}
+  {"id": "outfit.s3.seasoncoat", "tier": 50, "premium": false, "kind": "outfit", "title": "Riviera season coat", "detail": "A white coat with a gold sun on the lapel.", "colors": ["F2EEE2", "D9A93C"], "rarity": "epic", "art": "avatar.body.s3.seasoncoat"},
+  {"id": "screen.yachtsunset", "kind": "screenBackground", "tier": 50, "premium": true, "title": "Yacht sunset", "detail": "A yacht deck at golden hour behind every screen.", "rarity": "legendary", "art": "backdrop.s3.yachtsunset"}
  ]
 }

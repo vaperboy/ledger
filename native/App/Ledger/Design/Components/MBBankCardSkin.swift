@@ -1,0 +1,11 @@
+import SwiftUI
+
+struct MBBankCardSkin: Equatable, Sendable, Identifiable {
+    let id: String
+    let title: String
+    let rarity: MBRarity
+    let art: MBArtKey?
+    let tint: Color?
+
+    static let standard = MBBankCardSkin(id: "card.gold", title: "Ledger gold", rarity: .common, art: nil, tint: nil)
+}
