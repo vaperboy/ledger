@@ -636,6 +636,62 @@ Rules for every package:
 
 ---
 
+### 9-K. Card skins and screen backgrounds: equip, preview and show
+
+- Goal: in Profile, Wardrobe the player can put any owned bank card skin on the card and any owned background behind every screen, sees a locked one with the exact condition that unlocks it, and the equipped skin shows on Home, on the founder card and on the profile card.
+- Files:
+  - Create: `native/App/Ledger/Features/Profile/SkinEquipSummary.swift`, `native/App/Ledger/Features/Profile/SkinEquipView.swift`, `native/App/LedgerTests/SkinEquipSummaryTests.swift`
+  - Change: `native/App/Ledger/Features/Profile/CustomiseView.swift` (9-F's file: two more tabs), `native/App/Ledger/Features/Root/RootView.swift` (one line: `\.mbScreenBackground`), `native/App/Ledger/Features/Home/HomeCards.swift` (4-H's file: the skin on `NetWorthBankCard`), `native/App/Ledger/Features/Home/HomeSummary.swift` (4-H's file: `cardSkinID`), `native/App/Ledger/Design/Components/MBFounderCard.swift` (the `skin` parameter), `native/App/Ledger/Features/Profile/ProfileView.swift` (passes the skin), `native/App/Ledger/Features/Gallery/GalleryCatalog.swift` (append only)
+  - Delete: none (nothing is replaced: the equip state is the existing `season.pass.equipped`)
+- Build:
+  1. `SkinEquipSummary.swift`: `struct SkinEquipSummary: Equatable, Sendable` with `cards: [SkinTile]`, `backgrounds: [SkinTile]`, `equippedCard: String`, `equippedBackground: String`; `struct SkinTile: Equatable, Sendable, Identifiable { id; title; rarity: MBRarity; owned: Bool; equipped: Bool; unlockLine: String; art: MBArtKey? }` built by `static func make(_ e: GameEngine, level: Int, ownsPass: Bool) -> SkinEquipSummary` from `MBSkinCatalog` (1-T) and `e.state.season.pass.owned` / `equipped` (owned items first, then locked in order of rarity; the unlock line from `MBSkinCatalog.unlockLine`). Free items (`card.gold`, `screen.default`) are always owned.
+  2. `SkinEquipView.swift`: the two Wardrobe tabs "Cards" and "Backgrounds" (added to `CustomiseView`'s existing tab list through `MBSegmented`, with the same swipe between tabs as the other tabs). Top of the page, pinned like the avatar stage: the live preview: on "Cards" an `MBBankCard` (300 by 189) wearing the tile under the finger or the equipped one, with the player's real net worth; on "Backgrounds" a 300 by 189 `MBGround` sample card with the picture and the glow over it. Below: a `LazyVGrid` of two columns (`MB.Space.gutter`) of tiles: each an `mbCard(lift: .flat)` with the skin's picture at the card ratio (a card tile) or 16:10 (a background tile), the title `name`, a rarity `MBStatusPill` in `MBRarity.color`, and for a locked tile `MBIconView(.lock)` over a 50% darkening and the unlock line in `caption` (for example "Reach level 20", "Battle Pass season 1, tier 5 (premium)", "15 gold in the Store", "Drops from the Alpine event chest"); an unowned tile is previewable: tapping it shows it in the pinned preview with the label "Preview" and the unlock line; an owned tile shows it with "Equip" (`MBPrimaryButtonStyle(.regular)`, identifier `skin-equip`) or, when equipped, the `MBSeal` "Equipped" (no button). Locked tiles that the Store sells carry `MBSecondaryButtonStyle(.small)` "Buy · 35 gold" (identifier `skin-buy-<id>`) that runs the Store purchase of 9-D (`StoreSession.buy`, with the gold confirm `mbConfirm` of 9-D) and equips nothing until the player taps Equip. Equip runs `store.act { $0.state.season.pass.equip(id, replacing: true) }`, then the preview and the tile settle; haptic `select`, sound `tap`, and the equipped card or ground changes everywhere at once (below).
+  3. Show the equipped skin everywhere:
+     - `RootView.swift`: `.environment(\.mbScreenBackground, MBSkinCatalog.background(store.equippedScreenBackground))` once at the root (NEW `var equippedScreenBackground: String?` on `GameStore`, read from `season.pass.equipped["screenBackground"]` in `GameStore`'s existing season accessor; no stored property). `MBGround` (1-T) reads it.
+     - Home: `HomeSummary.cardSkinID: String?` (set in `make` from the equipped card) and `NetWorthBankCard` passes `skin: MBSkinCatalog.skin(summary.cardSkinID)` to `MBBankCard`; the Group tab's card and the Bank's card use the same skin (their summaries carry the same field).
+     - `MBFounderCard` gets `skin: MBBankCardSkin = .standard` and draws its surface with `mbBankSurface` + the skin; `ProfileView` and `OwnPlayerCard` pass the equipped skin.
+     - The friends' profile card (`PlayerProfileView`) shows the friend's skin and background only when the server gives the friend's equipped ids (`Needed from stage 11`, see the end of this file); until then it shows `.standard`.
+  4. `SkinEquipSummaryTests.swift`: `testFreeItemsAlwaysOwned`, `testLockedLineForLevel` (level 12 player: `card.silver` locked with "Reach level 20"), `testEquipChangesEquippedOnly` (equip `card.navy` after owning it: `equippedCard == "card.navy"`, the background untouched), `testOrderOwnedFirst`.
+  5. `GalleryCatalog.swift`: append `gallery-skins-cards` and `gallery-skins-backgrounds` (the two tabs with a showcase save that owns half of each list).
+- Beats:
+
+  | ms | what happens | haptic | sound |
+  |---|---|---|---|
+  | tap a tile | the preview card cross-fades to the tile (0.15 s); a locked tile shows its unlock line | `tick` | none |
+  | Equip released | the tile gets the "Equipped" seal (`sealLand`); the pinned preview card gives one `edgeFlash` in `MB.brass` | `select`, `sealThud` | `tap`, `stamp` |
+  | back to Home | the bank card wears the skin; no extra animation | none | none |
+
+- Reduce Motion: the preview cross-fades; the seal fades in; no `sealLand` scale.
+- Do not: let a locked item be equipped; read the engine in a tile's `body`; draw the background picture without the ground glow over it; add a new engine rule for skins.
+- Bugs to fix in passing: none.
+- Proof: `SkinEquipSummaryTests` green; clip `testF9K_EquipSkin` [8] with `-ui-open customise -showcase-rich`: tap the "Cards" tab, tap `card.navy`, tap `skin-equip`, then `-ui-open home`: the strip shows the preview change, the seal, and the Home card in navy. Shots `S9-skin-cards`, `S9-skin-backgrounds`, `S9-skin-locked` (a locked tile with its unlock line).
+- Size: M
+
+---
+
+### 9-L. Card skin and background sources: Store shelf, chests, Battle Pass and levels
+
+- Goal: every source in the catalogue actually gives its items: the Store sells the 15 and 35 gold ones, normal chests and the themed event chests drop skins and backgrounds with their reveal, the Battle Pass tiers carry them, and levels unlock theirs.
+- Files:
+  - Create: `native/App/Ledger/Features/Store/SkinShelf.swift`, `native/App/LedgerTests/SkinSourcesTests.swift`
+  - Change: `native/App/Ledger/Features/Store/StoreShelfView.swift` (9-C's file: the shelf entry), `native/App/Ledger/Features/Store/LootReveal.swift` (9-B's file: the skin face), `native/App/Ledger/Features/Season/SeasonView.swift` and `native/App/Ledger/Features/Season/SeasonModel.swift` (9-I's files: tier previews), `native/Engine/Sources/Simulation/Resources/Content/season/season_1.json`, `season_2.json`, `season_3.json` (the six season rows of 1-T), `native/App/Ledger/Features/Gallery/GalleryCatalog.swift` (append only)
+  - Delete: none
+- Build:
+  1. Store shelf: `SkinShelf.swift`: `struct SkinShelfSection: View` shows, in the Store's existing shelf style (9-C's `StoreCard`, `StorePricePill`), one row "Card skins" and one "Backgrounds" with the items whose source is `.store` (the 15 and 35 gold ones of 1-T: `card.forest`, `card.burgundy`, `card.copper`, `screen.fog`, `screen.citynight`), each tile showing the skin on a small `MBBankCard` (or the background picture), the rarity edge of `MBRarity`, and the price pill; owned items show "Owned"; tapping opens the preview of 9-K's `SkinEquipView` for that tile with the buy button. The purchase is 9-D's `StoreSession.buy(.cosmetic(id), price:)` with `mbConfirm` and the gold receipt; success adds the id to `season.pass.owned` through the existing cosmetic grant path (`StoreVault`/`StoreLocal`, the same path the Store's outfits use) and the pill rolls the gold down.
+  2. Chests: normal chests (the season, cabinet and grand boxes) already draw cosmetics of a rarity from "every `Boxes` and `Store` item"; the 1-T rows with `source: box` or `chest` are in that pool by their rarity and need no engine change. Themed event chests (`box.event.<theme>`, 12 themes) drop the rows with `source: event` and that `theme` (alpine and heist today) in addition to the theme's flair and backdrops; the themed chest's Store card (9-C's `StoreEvents`) lists "Alpine frost card, Aurora peaks background" in its odds sheet (`BoxInfo`). `LootReveal`: a revealed `bankCard` shows the real `MBBankCard` (300 by 189, the player's net worth) wearing the skin on the card face of the reveal, and a revealed `screenBackground` shows the picture with the ground glow; the reveal's rarity edge, haptic and sound are 9-B's table for that rarity; a duplicate turns into gold as for other cosmetics. After the reveal "Equip it" (`MBSecondaryButtonStyle(.regular)`) equips through 9-K's action.
+  3. Battle Pass: `SeasonView` tiers whose reward is a `bankCard` or `screenBackground` show the real preview on the tier node (a 40 pt badge version of the picture) and open 9-K's preview on a tap when owned or the unlock line when not; `SeasonModel.claim` grants the id (`season.pass.owned`) as for other kinds and the claim cascade of 9-A flies a skin reward into the Profile pill (id `profile`). The six season rows (`card.gilt` season 1 tier 30 premium, `card.aurora` season 2 tier 12 free, `screen.dawn` season 1 tier 5 premium, `screen.sand` season 1 tier 23 free, `screen.harbour` season 1 tier 21 premium, `screen.yachtsunset` season 3 tier 50 premium) are added to those season files at those tiers.
+  4. Levels: the rows with `source: level` (`card.charcoal` 5, `card.navy` 10, `card.silver` 20, `screen.brickloft` 8, `screen.tradingfloor` 40) are granted by the engine's existing level-reward path (`level` sources of outfits, which `gold_cosmetics.json` already uses) and shown by the existing level-up moment of stage 5 as a card ("New card skin: Navy") with the link "Equip" to 9-K.
+  5. `SkinSourcesTests.swift`: `testEveryStoreSkinHasAPrice` (the five store rows have 15 or 35 gold), `testSeasonRowsAtTheirTiers`, `testThemedChestPoolsHaveSkins` (alpine and heist pools contain a `bankCard`/`screenBackground` row), `testDuplicateBecomesGold`.
+  6. `GalleryCatalog.swift`: append `gallery-skins-shelf`, `gallery-skins-reveal-card` (a themed chest reveal with `card.alpine`) and `gallery-skins-reveal-bg` (`screen.aurorapeaks`).
+- Beats: the Store purchase, the box reveal and the claim cascade use the beats of 9-D, 9-B and 9-I; the only beat this package adds: after a reveal of a skin, "Equip it" released: the card face gives one `edgeFlash` in `MB.brass` and the preview card of the Wardrobe is the same card (no animation of its own); haptic `select`, sound `tap`.
+- Reduce Motion: as the packages named above.
+- Do not: add a painting; sell legendary skins for gold (legendary is chest and Battle Pass only, as for other cosmetics); grant a skin from the client without the existing grant path.
+- Bugs to fix in passing: none.
+- Proof: `SkinSourcesTests` green; `cd native/Engine && swift test --filter SeasonCatalogTests` still passes with the six new rows; clip `testF9L_SkinChest` [10] with `-ui-open gallery:skins` then `gallery-skins-reveal-card`: the strip shows the chest, the reveal with the real bank card in the skin and the Equip button. Shots `S9-skin-shelf`, `S9-skin-reveal`, `S9-skin-season-tier`.
+- Size: M
+
+---
+
 ### 9-J. Proof: routes, gallery entries, clips
 
 - Goal: every moment of this stage can be played on demand in the hidden gallery and is filmed on CI.
@@ -683,7 +739,12 @@ Rules for every package:
    - 9-H: `GoalsApp.swift`, `GoalsFeed.swift`, `HomeGoalCards.swift`, `GameStore+Missions.swift`, `GameStore.swift` (two edits), `GoalsSummary.swift`, and one line in stage 4's Home grid cell switch.
    - 9-I: `SeasonView.swift`, `SeasonModel.swift`, `MBSeasonTrack.swift`, `SeasonSummary.swift`.
 4. Shared-file rules: `SeasonView().appScreen(...)` wrappers are removed by the package that owns each file (9-A `CompanyRouteDestinations.swift`, 9-C `StoreShowcase.swift` and `StoreFeatured.swift`, 9-H `GoalsApp.swift`); `MBRewardFlight` pill ids: add `profile` to 9-A's list in 9-A itself. No two packages edit the same file at the same time; the only cross-package edits are the integration switches named above, done by the lead.
-5. 9-J last, after all others are merged on the work branch; one `which=proof` run and one `which=screens` run for the whole stage.
+5. 9-K after 9-F (it adds two tabs to `CustomiseView.swift`) and after stage 1's 1-T, stage 4's 4-H and stage 6's `MBFounderCard`; 9-L after 9-B, 9-C, 9-D, 9-I and 9-K (it edits their files for the skin sources).
+6. 9-J last, after all others are merged on the work branch; one `which=proof` run and one `which=screens` run for the whole stage.
+
+## Needed from stage 11
+
+Stated only in stage 11's terms, no change to stage 11's file from here: the player's equipped card skin and screen background (`equipped["bankCard"]`, `equipped["screenBackground"]`, ids from `MBSkinCatalog`) are saved per player on the server and returned with the player's public profile, so a friend's profile card (`PlayerProfileView`) and the friends list can show them; and the away feed of 4-Q (`AwaySource`) returns what happened to the player online since a given time. Until stage 11 provides them, 9-K shows `.standard` on other players' cards and 4-Q shows only what the save holds.
 
 ## Surface coverage
 

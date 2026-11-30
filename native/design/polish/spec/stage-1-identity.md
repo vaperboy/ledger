@@ -27,7 +27,7 @@ What depends on this stage:
 - Stage 3: 3-E1 backs `MBArt` (1-E, `Design/Art/MBArt.swift`) with its loader, without changing `MBArt`'s initialiser. 3-F reads `AvatarArt.faceFade`, which 1-P changes; it must not hard-code 350 and 374. 3-G re-encodes the pictures only after 1-P is merged. Step 1 of 3-I (the header material) is already done by 1-M, so 3-I skips that step and keeps steps 2 to 5.
 - Stages 4 to 9 build every rebuilt screen from the components of 1-H, 1-I, 1-J and 1-K, add their components to the gallery pages of 1-O, and wire the cues of 1-F and 1-G to events. Stage 5 uses the paintings of 1-R. Stage 6 (6.5) builds the Settings "Sounds" card on `MBSound.enabled` and `MBSound.volume` (1-G) and shows `OFL-PlusJakartaSans.txt` (1-B) on the acknowledgements card.
 - Stage 10 (10.3) deletes only the leftovers of the ledger in 1-M step 12 (the old files whose last call site sits in a file that no screen package of stages 4 to 9 owns), then adds the CI guard. Every other old design file is deleted by the package the ledger names, in the stage that rebuilds its last screen.
-- Stages 4, 7 and 8 build the Home, Group and Bank hero from `MBBankCard` (1-S).
+- Stages 4, 7 and 8 build the Home, Group and Bank hero from `MBBankCard` (1-S). Stage 9 equips, shows and awards the card skins and screen backgrounds of the catalogue (1-T).
 
 ## Work packages
 
@@ -1255,6 +1255,64 @@ Rules for every package:
 
 ---
 
+### 1-T. Card skins and screen backgrounds: the protocol and the catalogue
+
+- Goal: the bank card and the screen ground can wear a cosmetic the player owns, and every cosmetic has one catalogue row that says what it is, how rare it is and where it comes from (level, Battle Pass tier, gold in the Store, a normal chest or a themed event chest), so later stages only equip, show and award them.
+- Files:
+  - Create: `native/App/Ledger/Design/Components/MBBankCardSkin.swift`, `native/App/Ledger/Design/Components/MBSkinCatalog.swift`, `native/Engine/Tests/LedgerTests/BankCardSkinTests.swift`, `native/App/LedgerTests/MBSkinCatalogTests.swift`
+  - Change: `native/Engine/Sources/Simulation/SeasonRewards.swift` (two enum cases), `native/Engine/Sources/Simulation/Resources/Content/cosmetics/gold_cosmetics.json` (24 rows), `native/App/Ledger/Design/Components/MBBankCard.swift` (the `skin` parameter), `native/App/Ledger/Design/Surfaces/MBBankSurface.swift` (skin layers), `native/App/Ledger/Design/Surfaces/MBGround.swift` (the equipped background layer)
+  - Delete: none (nothing is replaced)
+- Build:
+  1. Engine, `SeasonRewards.swift`: `Kind` gets `bankCard` (label "Bank card") and `screenBackground` (label "Screen background"); both are added to `isEquippable`. `season.pass.equipped` already stores one id per kind, so the equipped card is `equipped["bankCard"]` and the equipped background `equipped["screenBackground"]`; nothing else in the engine changes and no rule reads them.
+  2. Engine data, `gold_cosmetics.json` (the `cosmetics` array): 24 new rows in the shape of the existing rows (`id`, `kind`, `title`, `detail`, `rarity`, `source`, `colors`, `art`, `group`; for sources the existing words: `free`, `level` with `level`, `store` with `price`, `box` with the box rarity, `season` with the season file's tier row, plus NEW `event` with `theme`). Season rows are also listed in `season_1.json`, `season_2.json` and `season_3.json` by their tier (the table names the tier and the free or premium track; the rows are added where those files already list rewards).
+     Twelve bank card skins (`kind: bankCard`, `art` is the skin's picture, empty for the plain gold card):
+
+     | Id | Title | Rarity | Source | Art |
+     |---|---|---|---|---|
+     | `card.gold` | Ledger gold | common | free (default) | none: the 5.8 surface |
+     | `card.charcoal` | Charcoal | common | level 5 | `artifact.card.c.charcoal` |
+     | `card.navy` | Navy | common | level 10 | `artifact.card.c.navy` |
+     | `card.forest` | Forest | common | store, 15 gold | `artifact.card.c.forest` |
+     | `card.burgundy` | Burgundy | common | store, 15 gold | `artifact.card.c.burgundy` |
+     | `card.silver` | Silver | rare | level 20 | `artifact.card.c.silver` |
+     | `card.copper` | Copper | rare | store, 35 gold | `artifact.card.c.copper` |
+     | `card.teal` | Teal | rare | normal chest (rare) | `artifact.card.c.teal` |
+     | `card.gilt` | Gilt | epic | Battle Pass season 1, tier 30, premium | `artifact.card.p.gilt` |
+     | `card.aurora` | Aurora | epic | Battle Pass season 2, tier 12, free | `artifact.card.p.aurora` |
+     | `card.alpine` | Alpine frost | epic | themed event chest, `alpine` | `backdrop.ev.alpine.glaciercave` (cropped to the card ratio) |
+     | `card.glass` | Glass | legendary | normal chest (legendary) | `artifact.card.p.glass` |
+
+     Twelve screen backgrounds (`kind: screenBackground`, `art` is an existing picture, so no new painting is needed):
+
+     | Id | Title | Rarity | Source | Art |
+     |---|---|---|---|---|
+     | `screen.default` | Midnight | common | free (default) | none: the 5.1 ground |
+     | `screen.dawn` | Dawn | common | Battle Pass season 1, tier 5, premium | `backdrop.dawn` |
+     | `screen.sand` | Sand | common | Battle Pass season 1, tier 23, free | `backdrop.sand` |
+     | `screen.fog` | Fog | common | store, 15 gold | `gold.backdrop.fog` |
+     | `screen.brickloft` | Brick loft | common | level 8 | `gold.backdrop.brickloft` |
+     | `screen.harbour` | Harbour | rare | Battle Pass season 1, tier 21, premium | `backdrop.harbour` |
+     | `screen.citynight` | City night | rare | store, 35 gold | `gold.backdrop.citynight` |
+     | `screen.library` | Library | rare | normal chest (rare) | `gold.backdrop.library` |
+     | `screen.tradingfloor` | Trading floor | epic | level 40 | `gold.backdrop.tradingfloor` |
+     | `screen.aurorapeaks` | Aurora peaks | epic | themed event chest, `alpine` | `backdrop.ev.alpine.aurorapeaks` |
+     | `screen.velvetvault` | Velvet vault | epic | themed event chest, `heist` | `backdrop.ev.heist.velvetvault` |
+     | `screen.yachtsunset` | Yacht sunset | legendary | Battle Pass season 3, tier 50, premium | `backdrop.s3.yachtsunset` |
+
+     Themed event chests keep their existing pictures (`box.event.<theme>`); the themed chest of a theme drops that theme's rows (`event` source) plus the theme's existing `flair.ev.<theme>` and `backdrop.ev.<theme>.*` items.
+  3. `MBBankCardSkin.swift`: `struct MBBankCardSkin: Equatable, Sendable, Identifiable` with `id`, `title`, `rarity: MBRarity`, `art: MBArtKey?`, `tint: Color?` (the colour of the surface when the skin has no picture), and `static let standard` (the 5.8 gold surface). `protocol MBSkinned` is not needed: the card takes the value. `MBBankCard(summary:style:skin:onTap:)` gets `skin: MBBankCardSkin = .standard`. A skin with art draws the picture aspect-fill under the guilloche at 100% (the picture is the surface, graded with the 5.8 edge and the sheen); a skin with only a `tint` draws that colour in place of the `MB.bankGold` stops (dark to light by 0.55 and 0.15 brightness). Ivory text on every skin meets 4.5 : 1: `MBBankSurface` darkens the picture under the text with a flat `MB.groundDeep` @35% layer, and `MBSkinCatalogTests` checks the contrast of the tint skins.
+  4. `MBSkinCatalog.swift`: `enum MBSkinKind { case bankCard, screenBackground }`; `enum MBSkinSource: Equatable, Sendable { case free; case level(Int); case season(number: Int, tier: Int, premium: Bool); case store(gold: Int); case chest(MBRarity); case eventChest(theme: String) }` with `var line: String` ("Reach level 20", "Battle Pass season 1, tier 5 (premium)", "15 gold in the Store", "Drops from chests", "Drops from the Alpine event chest"); `struct MBSkinItem: Equatable, Sendable, Identifiable { id, kind, title, rarity: MBRarity, source: MBSkinSource, art: MBArtKey?, theme: String? }`; `enum MBSkinCatalog { static let cards: [MBSkinItem]; static let backgrounds: [MBSkinItem]; static func item(_ id: String) -> MBSkinItem?; static func skin(_ id: String?) -> MBBankCardSkin; static func background(_ id: String?) -> MBSkinItem }` built from the engine's `SeasonRewards`/gold cosmetics rows by id (so the engine file is the one source of truth; the app adds only `art` keys and the tint of the plain skins), with `.standard` and `screen.default` as the fallbacks for an unknown or unowned id. `static func unlockLine(_ item: MBSkinItem, level: Int, ownsPass: Bool) -> String` gives the text a locked preview shows.
+  5. `MBGround.swift`: `MBGround(accent:background:)` takes `background: MBSkinItem? = nil`; layer 5 (the company picture) is unchanged; a non-default background draws its picture aspect-fill, graded to the ground (brightness 0.55, saturation 0.9, then the ground's top and bottom glows over it at their phase opacity), loaded through `MBArt`. The equipped id comes from a NEW environment value `\.mbScreenBackground: MBSkinItem?` (default nil) that stage 9 sets once at the root; stage 1 only declares it.
+  6. Tests. `BankCardSkinTests` (engine, `swift test --filter BankCardSkinTests`): the two new kinds exist and are equippable; every one of the 24 rows has a unique id, a rarity and a source; the card skins number 12 and the backgrounds 12; the season rows sit at the tiers the table names. `MBSkinCatalogTests` (app): `item("card.silver")` is rare with source `.level(20)`; `skin(nil)` is `.standard`; `background("unknown")` is `screen.default`; every `art` key resolves in the art manifest (`MBArt` finds it); `unlockLine` for a `.season(1, 5, true)` item reads "Battle Pass season 1, tier 5 (premium)".
+- Beats: none.
+- Reduce Motion: not applicable (data and drawing only).
+- Do not: add a painting (every picture already exists); add an engine rule that reads an equipped skin; let a skin change the card's size, text or layout; draw a skin's picture without the darkening layer under the text.
+- Bugs to fix in passing: none.
+- Proof: `cd native/Engine && swift test --filter BankCardSkinTests` passes (Linux); `MBSkinCatalogTests` passes in the LedgerTests job; the gallery card page of 1-O (the `gallery-comp-people` section) shows the bank card in every one of the 12 skins and the ground behind it in the 12 backgrounds (shot `M08-components-people`).
+- Size: M
+
+---
+
 ## Order and parallel work (which packages can run at the same time, which files collide)
 
 | Wave | Packages (in parallel) | Needs merged before | CI after the wave |
@@ -1262,7 +1320,7 @@ Rules for every package:
 | 1 | 1-A, 1-P | stage 0 | none |
 | 2 | 1-B, 1-C, 1-D, 1-F | 1-A | build 1: `which=build` covering waves 1 and 2 |
 | 3 | 1-E (needs 1-D), 1-G (needs 1-F), 1-I (needs 1-B, 1-C), 1-L (needs 1-B) | wave 2 | none |
-| 4 | 1-H, then 1-S on top of it (1-S edits the files 1-H made, so it starts when 1-H is merged) | 1-E, 1-G, 1-J, 1-K | build 2: `which=build` covering waves 3 and 4 |
+| 4 | 1-H, then 1-S on top of it (1-S edits the files 1-H made, so it starts when 1-H is merged), then 1-T (needs `MBBankCard` from 1-S) | 1-E, 1-G, 1-J, 1-K | build 2: `which=build` covering waves 3 and 4 |
 | 5 | 1-J, 1-K, 1-N | 1-H, 1-I | none |
 | 6 | 1-M, 1-O | 1-J, 1-K | build 3: `which=build`; then one `which=screens` (sets A to N) and one `which=proof` (films `testF10` to `testF13`) |
 | 7 | 1-Q, 1-R | 1-O (approval pages) and 1-G; 1-R also needs the owner's yes on cost | a TestFlight build only when the owner asks; one per approval round |
@@ -1272,7 +1330,7 @@ This keeps the stage inside the stage-0 budget for stages 1 to 9 (3 build, 1 lau
 Files that collide, and who owns each:
 - `Design/Theme.swift`: 1-A edits lines 99-104 only (it moves `init(hex:)` out); 1-L edits the rest, after 1-A is merged.
 - `Design/NewLook.swift`, `Design/Components.swift`, `Design/ButtonSystem.swift`: 1-M only.
-- `Design/Tokens/MBMetrics.swift`, `Design/Type/MBTextRole.swift`, `Design/Components/MBButtons.swift`, `MBHoldButton.swift`, `MBChips.swift`, `MBControls.swift`, `MBRow.swift`, `MBScreen.swift`, `MBMoney.swift`, `MBStates.swift`, `MBPortrait.swift` and the Store role names: created by 1-A, 1-B, 1-H, 1-J, 1-K and 1-N, retuned once by 1-S, in wave 4 after those are merged. No other package edits them in stage 1.
+- `Design/Components/MBBankCard.swift` and `Design/Surfaces/MBBankSurface.swift` (created by 1-S, extended once by 1-T), `Design/Tokens/MBMetrics.swift`, `Design/Type/MBTextRole.swift`, `Design/Components/MBButtons.swift`, `MBHoldButton.swift`, `MBChips.swift`, `MBControls.swift`, `MBRow.swift`, `MBScreen.swift`, `MBMoney.swift`, `MBStates.swift`, `MBPortrait.swift` and the Store role names: created by 1-A, 1-B, 1-H, 1-J, 1-K and 1-N, retuned once by 1-S, in wave 4 after those are merged. No other package edits them in stage 1.
 - `Design/Haptics.swift`: 1-F only. `Design/SoundCues.swift`: 1-G only (0-D added `preview` before it).
 - `Features/Store/StoreLook.swift`, `StoreParts.swift`, `StoreFx.swift`, `LootReveal.swift`, `Design/EmblemView.swift`, `Features/Profile/HomeProfileControls.swift`: 1-N only.
 - `Design/ItemArt.swift`, `Design/AnimatedArt.swift`, `Features/Cosmetics/AvatarView.swift`, `Features/Store/CabinetView.swift`: 1-P only. Stage 3 edits the first three later, so 1-P must be merged first.
