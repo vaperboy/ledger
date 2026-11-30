@@ -1,9 +1,9 @@
 # Stage 1. Identity: look and sound
 
 ## What the player gets (five lines at most)
-Every screen sits on the Midnight Brass ground: near-black with two warm glows and gold specks, with no blurred lake photo behind it.
+Every screen sits on the Midnight Brass ground: near-black with two warm glows and gold specks, with no blurred lake photo behind it, and everything is set small and airy: figures 40 and 30 at most, text 13 to 17, a 20 pt margin, 16 pt inside cards, 12 pt between cards and at least a quarter of every screen empty.
 All text is set in Plus Jakarta Sans with fixed-width figures. Cards, bars, pills and sheets are translucent glass on black (real `glassEffect` on iOS 26 and later, a flat translucent fill below), gold is one flat colour for accents, selection, the main action and the chart line, and the tab bar, header, badges and icons belong to one family.
-Gold now means only three things: the main action, the selected item and the player's own money. Gain is green, loss is soft red, rarity has one set of colours everywhere, and the Store has the same corners and type as the rest of the game.
+Gold now means only three things: the main action, the selected item and the player's own money. Buttons are glass capsules with a gold outline, never a gold fill. The net worth sits on an actual gold bank card. Gain is green, loss is soft red, rarity has one set of colours everywhere, and the Store has the same corners and type as the rest of the game.
 Haptics run on Core Haptics with one feel per frame, and sound is on by default with 34 owned sounds that the owner has approved by ear.
 Item pictures lose their burned-in captions, rival logos turn into gold marks on dark wells, avatar seams are softened, and the 30 event paintings exist and are approved, ready for the stage 5 moments.
 
@@ -26,7 +26,8 @@ What depends on this stage:
 - Stage 2 extends 1-C (`MBMotion.swift`: it adds `MBAnimations.swift`, `MBRollingFigure.swift`, `MBGrow.swift`, `MBDayTurn.swift`, `MBAmbient.swift`). It swaps the static digits in `MBHeroFigure` (1-H) for `MBRollingFigure`, and the static `MBGround` phase (1-E) for `MBAmbient.phase`. It builds `MBTabHost` around `MBTabBar` (1-J), and it calls `MBHaptics` (1-F) for the twelve control feels.
 - Stage 3: 3-E1 backs `MBArt` (1-E, `Design/Art/MBArt.swift`) with its loader, without changing `MBArt`'s initialiser. 3-F reads `AvatarArt.faceFade`, which 1-P changes; it must not hard-code 350 and 374. 3-G re-encodes the pictures only after 1-P is merged. Step 1 of 3-I (the header material) is already done by 1-M, so 3-I skips that step and keeps steps 2 to 5.
 - Stages 4 to 9 build every rebuilt screen from the components of 1-H, 1-I, 1-J and 1-K, add their components to the gallery pages of 1-O, and wire the cues of 1-F and 1-G to events. Stage 5 uses the paintings of 1-R. Stage 6 (6.5) builds the Settings "Sounds" card on `MBSound.enabled` and `MBSound.volume` (1-G) and shows `OFL-PlusJakartaSans.txt` (1-B) on the acknowledgements card.
-- Stage 10 (10.3) deletes every shim made in 1-L, 1-M and 1-N once no call site is left (the table in 1-M, step 12), then adds the CI guard.
+- Stage 10 (10.3) deletes only the leftovers of the ledger in 1-M step 12 (the old files whose last call site sits in a file that no screen package of stages 4 to 9 owns), then adds the CI guard. Every other old design file is deleted by the package the ledger names, in the stage that rebuilds its last screen.
+- Stages 4, 7 and 8 build the Home, Group and Bank hero from `MBBankCard` (1-S).
 
 ## Work packages
 
@@ -36,7 +37,9 @@ Rules for every package:
 - Values: every colour, size, curve, haptic recipe and sound row comes from DESIGN.md. "Recipe: DESIGN.md 5.3" means build it with every layer and value written in that section, in that order.
 - Code comments say what and why in one or two lines. They never name a stage, a package, a plan, a decision or a request.
 - Before each local commit, run `native/tools/parse-check.sh` and fix every error it reports. Local commits only, on `polish/s1-<package id>` (for example `polish/s1-1A`). The lead merges and pushes. One `which=build` CI run per merged wave (see "Order and parallel work").
-- Old and new types live side by side. No package deletes an old type unless its Build steps say so.
+- Integration: a package that introduces a replacement migrates every call site it owns and deletes the old type in the same package. A forwarding shim lives at most until the end of the stage that introduced it, and that stage contains the package that deletes it; where the last call site sits in a screen that a later stage rebuilds, the table in 1-M step 12 names that stage's deleting package. Every package that replaces something has a `Delete:` line with exact paths and a grep in its Proof that prints nothing.
+- Scale: type `displayFigure` 40, `heroFigure` 30, `cardFigure` 18, `title` 17 (`screenTitle`), `headline` 15 (`cardTitle`), `body` 13, `caption` 12, floor 11 (`micro`); screen margin 20, card padding 16, card gap 12, section gap 32, row height 52, card radius 18, button visual height 40 (hit area 44), main action 44, icons 18 (tab bar 22), picture badges 40; at most 5 elements per card, at most 4 cards per screen section, at least 28 percent empty ground.
+- Buttons: no solid gold fill anywhere. The main action (one per screen) is the gold outline capsule (no highlight band); the others are outlines (DESIGN.md 6.3).
 
 ---
 
@@ -53,7 +56,7 @@ Rules for every package:
      - `MB.gainInk`, `MB.lossInk`, `MB.cautionInk`, `MB.infoInk` (2.5), and `MB.series4` (#C97B5A) and `MB.series5` (#9B86C4).
      - `static func tone(_ name: String) -> Color` and `static func change(_ v: Double) -> Color`, with the rules in 2.10 ("good", "bad", "warn"; the thresholds of `Theme.change`: above 0.0000001, below -0.0000001).
      - Move `extension Color { init(hex: UInt32, opacity: Double = 1) }` here unchanged from `Theme.swift:99-104`, and delete those six lines from `Theme.swift`. Keep `inPalette` in `Theme.swift`.
-  2. `MBMetrics.swift`: `extension MB` with the nested enums `Space`, `Radius`, `Stroke` and `Icon`. Their values: `MB.Space` from DESIGN.md 4.1, `MB.Radius` from 4.2 (the pill is not a token), `MB.Stroke` from 4.3, and `MB.Icon` with `s` 16, `m` 22, `l` 28. All values are `CGFloat`. Also add `static var windowInsets: UIEdgeInsets` with the body of `Theme.windowInsets` (`Theme.swift:77-81`) copied unchanged. `Theme.windowInsets` stays as it is (1-L forwards it).
+  2. `MBMetrics.swift`: `extension MB` with the nested enums `Space`, `Radius`, `Stroke` and `Icon`. Their values: `MB.Space` from DESIGN.md 4.1, `MB.Radius` from 4.2 (the pill is not a token), `MB.Stroke` from 4.3, and `MB.Icon` with `s` 14, `m` 18 (the size of every icon), `l` 22. All values are `CGFloat`. Also add `static var windowInsets: UIEdgeInsets` with the body of `Theme.windowInsets` (`Theme.swift:77-81`) copied unchanged. `Theme.windowInsets` stays as it is (1-L forwards it).
   3. `MBRarity.swift`: `enum MBRarity: Int, Comparable, CaseIterable` (NEW) with the cases `common, rare, epic, legendary`, and `static func <` comparing raw values. Add:
      - `init(_ box: BoxRarity)`, mapping case to case by name (`BoxRarity` is in `Simulation`, `native/Engine/Sources/Simulation/GoldBoxes.swift:4`).
      - `init(_ frame: EmblemFrame)`: `.plain` and `.common` give `.common`, and the other cases map by name.
@@ -105,7 +108,7 @@ Rules for every package:
              UIAppFonts:
                - PlusJakartaSans-Variable.ttf
      ```
-  3. `MBTextRole.swift`: `enum MBTextRole: CaseIterable` (NEW) with the 19 cases of DESIGN.md 3.2, in table order. Add these properties, with the values from that table:
+  3. `MBTextRole.swift`: `enum MBTextRole: CaseIterable` (NEW) with the cases of DESIGN.md 3.2, in table order. Add these properties, with the values from that table:
      - `size: CGFloat`, `weight: CGFloat`, `tracking: CGFloat` (in em), `lineHeight: CGFloat`.
      - `uiTextStyle: UIFont.TextStyle`, mapped from the "Scales with" column: `.largeTitle` to `.largeTitle`, `.title` to `.title1`, `.title2` to `.title2`, `.title3` to `.title3`, `.headline` to `.headline`, `.subheadline` to `.subheadline`, `.body` to `.body`, `.footnote` to `.footnote`, `.caption` to `.caption1`, `.caption2` to `.caption2`.
      - `maxDynamicType: DynamicTypeSize` and `isFigure: Bool`, from DESIGN.md 3.3.
@@ -432,21 +435,20 @@ Rules for every package:
 
 ### 1-H. Buttons, chips and money
 
-- Goal: actions look like flat gold or glass pills and answer the finger; small facts sit in pills and seals; money shows its small raised sign and is read as one phrase.
+- Goal: actions are glass capsules with an outline in the colour of their role (the main action in gold) and answer the finger; small facts sit in pills and seals; money shows its small raised sign and is read as one phrase.
 - Files:
   - Create: `native/App/Ledger/Design/Components/MBButtons.swift`, `native/App/Ledger/Design/Components/MBChips.swift`, `native/App/Ledger/Design/Components/MBMoney.swift`
   - Change: none
   - Delete: none
 - Build:
-  1. `MBButtons.swift`, with anatomy, states and feedback from DESIGN.md 6.3:
-     - `enum MBButtonSize { case large, regular, small }` (NEW).
-     - `MBPrimaryButtonStyle(size:)`, `MBSecondaryButtonStyle(size:onGold:)`, `MBQuietButtonStyle(role:)` (`role: ButtonRole? = nil`), `MBRoundButton(icon:label:size:lit:action:)` (`size` 30 or 44, `lit: Bool = false`) and `MBPressStyle`.
-     - Press scale uses `MBMotion.pressDown` while pressed and `MBMotion.release` after.
-     - The primary style while pressed: the fill goes from `MB.brass` to `MB.brassHi` over 90 ms (no radial light, no touch point).
-     - On release: the sheen offset animates from 0.25 to 1.2 of the width over 0.45 s `easeOut`, then jumps back.
-     - Feedback is fired from `onChange(of: configuration.isPressed)` going from true to false while enabled: `MBHaptics.play(.pressMain)` with `MBSound.play(.tapMain)` (primary), `.press` with `.tap` (secondary), `.tick` with `.tap` (quiet and round), `.tick` and no sound (`MBPressStyle`).
-     - Loading: NEW environment value `\.mbButtonLoading: Bool`. When true, the label is replaced by three 6 pt dots pulsing opacity 0.3 to 1.0 over 0.9 s, 150 ms apart, with `phaseAnimator`.
-     - Disabled with a reason: NEW `func mbBlockedReason(_ text: String?) -> some View`. A tap on a disabled button with a reason plays `.refuse` with sound `.refuse`. It does not show a toast in this stage, because `MBToast` is built in stage 5. Stage 5 adds the toast at this call.
+  1. `MBButtons.swift`, with anatomy, states and feedback from DESIGN.md 6.3 and 16.1:
+     - `enum MBButtonSize { case large, regular, small }` (NEW): visual heights 44 (main action), 40 and 32; the hit area is at least 44 in every size (`frame(minHeight: MB.Space.touch)` on the whole button, outside the visible capsule).
+     - Five styles, all capsules with a glass body (`mbGlass(Capsule(), tint:)`) and an outline, none with a solid fill: `MBPrimaryButtonStyle(size:)` (the main action, one per screen: 1.5 pt `MB.brass` outline, `MB.buttonTint`, `MB.brass` text, no moving highlight), `MBSecondaryButtonStyle(size:)` (1 pt `MB.brass` outline, `MB.buttonTintSoft`), `MBNegativeButtonStyle(size:)` (`MB.loss`), `MBPostponeButtonStyle(size:)` (`MB.info`), `MBQuietButtonStyle(role:)` (the neutral grey outline, `MB.ink` @55%). The recipe of every style, the shine and the sizes are written once, in 1-S step 4.
+     - `MBRoundButton(icon:label:size:lit:action:)` (`size` 32 or 40, `lit: Bool = false`) and `MBPressStyle`.
+     - Press scale uses `MBMotion.pressDown` while pressed and `MBMotion.release` after. While pressed, the tint rises (main @18%, others @12%) over 90 ms (no radial light, no touch point).
+     - Feedback is fired from `onChange(of: configuration.isPressed)` going from true to false while enabled: `MBHaptics.play(.pressMain)` with `MBSound.play(.tapMain)` (main action), `.press` with `.tap` (secondary and negative), `.tick` with `.tap` (postpone, neutral and round), `.tick` and no sound (`MBPressStyle`).
+     - Loading: NEW environment value `\.mbButtonLoading: Bool`. When true, the label is replaced by three 6 pt dots (NEW `struct MBLoadingDots: View`) pulsing opacity 0.3 to 1.0 over 0.9 s, 150 ms apart, with `phaseAnimator`.
+     - Disabled with a reason: NEW `func mbBlockedReason(_ text: String?) -> some View`. A tap on a disabled button with a reason plays `.refuse` with sound `.refuse`. It does not show a toast in this stage, because `MBToast` is built in stage 4 (4-C). 4-C adds the toast at this call.
      - Breathing (7.8) is not drawn here (stage 2).
   2. `MBChips.swift`, with anatomy, states and accessibility from DESIGN.md 6.4 and 6.13 (`MBNewDot`):
      - `MBChip(title:icon:isSelected:action:)`
@@ -471,24 +473,25 @@ Rules for every package:
 
   | ms | what happens | haptic | sound |
   |---|---|---|---|
-  | 0 | Finger down on a primary button: scale to 0.97 (`pressDown`, 90 ms); the fill brightens to `MB.brassHi` over 90 ms | none | none |
-  | release | Scale back (`release` spring 0.30 / 1.0); sheen crosses the button in 450 ms | `pressMain` | `tapMain` |
-  | release | Secondary button: scale back, overlay #FFFFFF @6% fades out | `press` | `tap` |
+  | 0 | Finger down on any button: scale to 0.97 (`pressDown`, 90 ms); the tint rises | none | none |
+  | release | Scale back (`release` spring 0.30 / 1.0); main action: firmer feedback, no highlight band | `pressMain` | `tapMain` |
+  | release | Secondary or negative button: scale back, the tint falls | `press` | `tap` |
   | count rise | `MBBadge` scales 1.0, 1.18, 1.0 on `reward` | none | none |
 
-- Reduce Motion: the press scale stays. No sheen sweep. The badge bump becomes a 0.15 s opacity blink, from 1 to 0.6 to 1.
+- Reduce Motion: the press scale stays. No highlight band exists on any button. The badge bump becomes a 0.15 s opacity blink, from 1 to 0.6 to 1.
 - Do not:
   - Use `ProgressView` for loading.
   - Use a rounded rectangle for buttons (every button is a capsule).
+  - Fill a button with solid gold (the gold is the outline and the text).
   - Use uppercase text outside `MBTag`, `MBSeal` and the overline.
   - Play feedback on touch-down.
   - Put the currency sign and digits in one `Text` on hero and display roles.
   - Hard-code any colour that is not an `MB` token (the hex values in DESIGN.md 6.3 to 6.4 that have no token, such as `#FFF0CD @8%`, are written as `Color(hex:opacity:)` inside these component files, which is allowed in `Design/`).
 - Bugs to fix in passing:
-  - `Design/ButtonSystem.swift:89`: `ProgressView` in loading buttons. The new styles use dots; 1-M forwards the old styles.
-  - `Design/NewLook.swift:224-232`: `RedBubble` set at 11.5/10 pt in `Color.white`. `MBBadge` replaces it; 1-M forwards it.
+  - `Design/ButtonSystem.swift:89`: `ProgressView` in loading buttons. The new styles use dots; 1-M restyles the old styles in place and the ledger in its step 12 names who deletes them.
+  - `Design/NewLook.swift:224-232`: `RedBubble` set at 11.5/10 pt in `Color.white`. `MBBadge` replaces it; 1-M draws `RedBubble` through `MBBadge` until its deleting package (the ledger in 1-M step 12).
   - The map's three pictures of gold (`Features/Store/StoreFx.swift:75`, `Features/Store/StoreParts.swift:43`, `Features/Profile/HomeProfileControls.swift:42`): `MBCoin` is the one picture, swapped in by 1-N.
-- Proof: shots `M04-components-buttons` and `M05-components-chips` (1-O) show every style in every state (rest, pressed, disabled, loading, selected). Filmstrip `testF11_PrimaryPress` (1-O) shows the sheen crossing in about 450 ms. On TestFlight the owner feels `pressMain` on a primary button and `tick` on a chip.
+- Proof: shots `M04-components-buttons` and `M05-components-chips` (1-O) show every style in every state (rest, pressed, disabled, loading, selected). Filmstrip `testF11_PrimaryPress` (1-O) shows the 0.97 press and the release spring with no highlight band. On TestFlight the owner feels `pressMain` on a primary button and `tick` on a chip.
 - Size: L
 
 ---
@@ -561,7 +564,7 @@ Rules for every package:
      - The back action reads `\.dismiss`.
      - `struct MBHeader: View` (NEW): recipe DESIGN.md 5.2.
        - The hairline: `MBHeader` takes `scrolled: Bool`. `MBScroll` writes it through NEW preference key `MBScrolledKey`, set from `onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 }`.
-       - The Home variant `MBHeader(home:)` takes NEW `struct MBHomeHeaderInfo: Equatable { name: String; level: Int; levelProgress: Double; date: String; gold: Int; look: AvatarLook }`. The avatar is drawn as `AvatarHead(look:size: 46)` inside the level ring. The plus button is `MBRoundButton(icon: .plus, label: "Get gold", size: 30, lit: true)`. Its action is passed in.
+       - The Home variant `MBHeader(home:)` takes NEW `struct MBHomeHeaderInfo: Equatable { name: String; level: Int; levelProgress: Double; date: String; gold: Int; look: AvatarLook }`. The avatar is drawn as `AvatarHead(look:size: 40)` inside the level ring. The plus button is `MBRoundButton(icon: .plus, label: "Get gold", size: 32, lit: true)`. Its action is passed in.
      - `struct MBScroll<Content: View>: View` (NEW): DESIGN.md 6.1 (the `LazyVStack`, spacing `MB.Space.gutter`, side padding `MB.Space.page`, top `MB.Space.m`, max width 560, hidden indicators).
      - States: `mbScreen` has NEW `loading: Bool = false` and `error: (() -> Void)? = nil` parameters. When loading, the content is replaced by three `MBSkeletonCard(kind: .half)` in an `MBScroll` (step 6). When `error` is set, the content is replaced by `MBEmptyState.error(retry: error)` centred in the space below the header.
   2. `MBTabBar.swift`: `struct MBTabBar: View` (NEW), `init(items: [Item], selection: Binding<String>, onReselect: @escaping (String) -> Void = { _ in }, onLongPress: @escaping (String) -> Void = { _ in })`. NEW `struct Item: Identifiable, Equatable { id, title: String; icon: MBIcon?; glyph: String; badge: Int; changeable: Bool; locked: Bool }`, where `glyph` is the fallback path when `icon` is nil.
@@ -586,7 +589,7 @@ Rules for every package:
      - `MBEmptyState(drawing:text:actionTitle:action:kind:)`. `drawing` is an `MBIcon` drawn case, shown 80 x 80 centred in a 120 x 80 frame. `kind` has the cases `normal` and `error`; `.error` draws in `MB.loss` @70% and the action title is "Try again".
      - The three shared drawings are NEW static constructors: `MBEmptyState.nothingYet(text:actionTitle:action:)` (`MBIcon.emptyTray`), `.nothingFound(text:actionTitle:action:)` (`MBIcon.emptySearch`) and `.error(retry:)` (`MBIcon.brokenLink`, text "Something went wrong.").
      - The drawing draws on over 0.6 s with `trim` on `MBMotion.draw` on first appearance.
-     - `MBSkeletonCard(kind:)` takes NEW `enum MBSkeletonKind { case hero, half, wide, strip, row }` with heights 238, 140, 168, 64 and 52. `MBGridItem.Kind` arrives in stage 4, whose `Kind.skeleton` property maps it onto this enum (DESIGN.md 16.3.15). The shimmer is a `LinearGradient` band (clear, #FFFFFF @6%, clear, 40% of the width) moved left to right with a 1.4 s linear `repeatForever`. When `\.mbMotion` reports Reduce Motion or Low Power, the blocks pulse opacity 0.6 to 1.0 over 1.4 s instead.
+     - `MBSkeletonCard(kind:)` takes NEW `enum MBSkeletonKind { case hero, half, wide, strip, row }` with heights 189, 124, 148, 56 and 52. `MBGridItem.Kind` arrives in stage 4, whose `Kind.skeleton` property maps it onto this enum (DESIGN.md 16.3.15). The shimmer is a `LinearGradient` band (clear, #FFFFFF @6%, clear, 40% of the width) moved left to right with a 1.4 s linear `repeatForever`. When `\.mbMotion` reports Reduce Motion or Low Power, the blocks pulse opacity 0.6 to 1.0 over 1.4 s instead.
      - `MBLockedCard(title:requirement:progress:progressText:content:)`: DESIGN.md 6.12, with `MBRingGauge(size: 28)` from 1-I for progress. A tap plays `MBHaptics.play(.refuse)` and `MBSound.play(.refuse)` and runs the `shake` keyframes.
      - Accessibility of all three: DESIGN.md 6.12.
 - Beats:
@@ -634,7 +637,7 @@ Rules for every package:
   2. `MBPortrait` (anatomy, sizes, states and accessibility from DESIGN.md 6.7) has two initialisers:
      - `init(face: String, mood: Double?, size: Size, label: String)` draws `MBArt(.face(face))`.
      - NEW `init(look: AvatarLook, mood: Double?, size: Size, label: String)` draws `AvatarHead(look:size:)` until 3-F flattens heads.
-     - `enum Size { case xs, s, m, l, hero }` with the diameters 28, 36, 56, 96 and 160.
+     - `enum Size { case xs, s, m, l, hero }` with the diameters 28, 40 (the picture badge), 56, 96 and 160.
      - `state: State` with the cases `rest`, `leaving` and `new`, plus `count: Int?`.
      - The `.new` ring flash is one 0.6 s opacity animation on `MBMotion.enter`.
   3. `MBCrestWell(art:size:label:)`, with `size` 44 or 78: anatomy DESIGN.md 6.7.
@@ -666,15 +669,15 @@ Rules for every package:
 
 ---
 
-### 1-L. Old names forward: tokens, type and glass
+### 1-L. Old design types take the new tokens, type and scale in place
 
-- Goal: every existing screen takes the Midnight Brass colours, Plus Jakarta Sans and lit chrome at once, without its layout code changing.
+- Goal: every screen that no package has rebuilt yet takes the Midnight Brass colours, Plus Jakarta Sans and the calm scale at once, without its layout code changing. The old types are edited in place: no alias, wrapper or forwarding type is added, so there is nothing for a later stage to unwind; each old file is deleted, with every line edited here, by the package that the ledger in 1-M step 12 names.
 - Files:
   - Create: none
   - Change: `native/App/Ledger/Design/Theme.swift`, `native/App/Ledger/Design/OutsidePalettes.swift`, `native/App/Ledger/Design/Glass.swift`, `native/App/Ledger/Features/Home/HomeInsights.swift`, `native/App/Ledger/Assets.xcassets/AccentColor.colorset/Contents.json`, `native/App/Ledger/Assets.xcassets/LaunchBackground.colorset/Contents.json`
-  - Delete: none
+  - Delete: none (this package adds no type; its edits die with `Theme.swift`, `OutsidePalettes.swift` and `Glass.swift`, whose deleting packages are named in the ledger of 1-M step 12)
 - Build:
-  1. `Theme.swift`, colours: each `static let` becomes the new token named in DESIGN.md 2.10. The aliases stay as they are (they point at the primaries). Exactly:
+  1. `Theme.swift`, colours: each `static let` becomes the new token named in DESIGN.md 2.10. The aliases stay as they are (they point at the primaries; each alias is deleted with the file). Exactly:
      - `page = MB.ground`; `pageLift = MB.ground`
      - `surface = MB.cardTop`; `surfaceRaised = MB.chromeTop`
      - `inset = MB.well`
@@ -685,16 +688,16 @@ Rules for every package:
      - `focus = MB.brassHi`; `scrim = MB.scrim`; `slateBlue = MB.info`; `roseGold = MB.brass`
      - `goldDeep = MB.lit4`; `goldLight = MB.brassPale`
      - `goldGradient = MB.litBrass`; `background = LinearGradient(colors: [MB.ground, MB.ground], startPoint: .top, endPoint: .bottom)`
-     - Add the comment `/// Old colour names, each forwarded to its Midnight Brass token until its call sites move to MB.`
-  2. `Theme.Space`: `page` and `margin` become `MB.Space.page` (16). The others equal `MB.Space` already: write them as `MB.Space.xxs` and so on.
+     - Add the comment `/// Old colour names, each pointing at its Midnight Brass token until the file is deleted.`
+  2. `Theme.Space`: `page` and `margin` become `MB.Space.page` (20). The others equal `MB.Space` already: write them as `MB.Space.xxs` and so on.
   3. `Theme.Radius`:
-     - `small`, `s`, `m` and `table` become `MB.Radius.thumb` (11).
-     - `medium`, `l`, `row` and `appIcon` become `MB.Radius.control` (14).
-     - `large` and `hero` become `MB.Radius.well` (20).
-     - `card` becomes `MB.Radius.card` (26).
+     - `small`, `s`, `m` and `table` become `MB.Radius.thumb` (9).
+     - `medium`, `l`, `row` and `appIcon` become `MB.Radius.control` (12).
+     - `large` and `hero` become `MB.Radius.well` (14).
+     - `card` becomes `MB.Radius.card` (18).
   4. `Theme.Icon`: `small = MB.Icon.s`, `medium = MB.Icon.m`, `large = MB.Icon.l`, `stroke = MB.Stroke.icon`.
   5. `Theme.windowInsets` returns `MB.windowInsets`.
-  6. `TextStep` maps to a role through NEW `var role: MBTextRole`: `display` → `.heroFigure`, `title` → `.screenTitle`, `figure` → `.cardFigure`, `headline` → `.name`, `body` → `.body`, `caption` → `.caption`, `label` → `.caption`.
+  6. `TextStep` maps to a role through NEW `var role: MBTextRole`: `display` → `.heroFigure` (30), `title` → `.screenTitle` (17), `figure` → `.cardFigure` (18), `headline` → `.name` (13), `body` → `.body`, `caption` → `.caption`, `label` → `.caption`.
      - `size` returns `role.size`.
      - `weight` keeps its `Font.Weight` type and returns the role weight: 300 → `.light`, 400 → `.regular`, 500 → `.medium`, 600 → `.semibold`, 700 → `.bold`, 800 → `.heavy`.
      - `design` returns `.default`.
@@ -706,45 +709,47 @@ Rules for every package:
      - `figure(size, weight)` → `MBFont.custom(size:weight:figure: true, relativeTo: .body, type: .large)`
      - `hero(size)` → `MBFont.custom(size: size, weight: 300, figure: true, relativeTo: .largeTitle, type: .large)`
      - `serifTitle(size)` → weight 600, `figure: false`, `.title3`
-     - `heading` → `MBFont.custom(size: 14, weight: 700, figure: false, relativeTo: .subheadline, type: .large)`
+     - `heading` → `MBFont.custom(size: 13, weight: 700, figure: false, relativeTo: .subheadline, type: .large)`
      - `label` → size 12, weight 500, `.caption1`
-     - `bodyText` → size 15, weight 400, `.body`
+     - `bodyText` → size 13, weight 400, `.body`
      - `caps` → size 11, weight 600, `.caption2`
      - These are `static var` (computed), because `MBFont` is main-actor; mark the extension `@MainActor`.
   9. `Hairline` (`Theme.swift:289-292`): height `MB.Stroke.hair` (1). The colour stays `palette.hairline`.
   10. `OutsidePalettes.swift`, `.game` (lines 41-46): `ground2` becomes `MB.groundDeep`, `card` becomes `MB.cardTop`, `cardDeep` becomes `MB.cardBottom`, and `accent2` becomes `MB.brassHi`. The rest already reads `Theme`. Leave every light palette and the World palettes untouched (stage 8 deletes them).
-  11. `Glass.swift`, `LiquidGlass.body`: the background becomes `shape.fill(tint.map { AnyShapeStyle($0.opacity(fill)) } ?? AnyShapeStyle(LinearGradient(colors: [MB.chromeTop, MB.chromeBottom], startPoint: .top, endPoint: .bottom)))`, and the overlay becomes `shape.strokeBorder(reduceTransparency ? AnyShapeStyle(MB.hairStrong) : AnyShapeStyle(MB.cardEdge), lineWidth: MB.Stroke.hair)`. The default `cornerRadius` of `liquidGlass` stays `Theme.Radius.m` (now 11).
+  11. `Glass.swift`, `LiquidGlass.body`: the background becomes `shape.fill(tint.map { AnyShapeStyle($0.opacity(fill)) } ?? AnyShapeStyle(LinearGradient(colors: [MB.chromeTop, MB.chromeBottom], startPoint: .top, endPoint: .bottom)))`, and the overlay becomes `shape.strokeBorder(reduceTransparency ? AnyShapeStyle(MB.hairStrong) : AnyShapeStyle(MB.cardEdge), lineWidth: MB.Stroke.hair)`. The default `cornerRadius` of `liquidGlass` stays `Theme.Radius.m` (9).
   12. `HomeInsights.swift`: delete line 10 (`@AppStorage(CosmeticKeys.theme) ...`) and line 16 (`let accent: Color = Cosmetics.resolvedTheme(themeID, pro: pro).accent`), and insert `let accent: Color = MB.brassHi` where line 16 was. The engine JSON `badges_themes.json` is not touched (DESIGN.md 2.11, last paragraph).
   13. `AccentColor.colorset/Contents.json`: components red `0.839`, green `0.722`, blue `0.537` (#D6B889). `LaunchBackground.colorset/Contents.json`: red `0.043`, green `0.039`, blue `0.035` (#0B0A09).
 - Beats: none.
 - Reduce Motion: not applicable.
 - Do not:
-  - Rename or delete any `Theme`, `TextStep` or `Font` helper (call sites must keep compiling).
+  - Rename any `Theme`, `TextStep` or `Font` helper, or add an alias for one (call sites keep compiling because the old names stay and are edited in place; the helpers go with the file).
   - Change `Color.inPalette`.
   - Change light palettes.
   - Add `Font.system` anywhere.
   - Touch `Components.swift`, `NewLook.swift` or `ButtonSystem.swift` (1-M).
+  - Add a type to any old file.
   - Edit `CosmeticKeys` or the engine.
 - Bugs to fix in passing:
-  - `Design/Theme.swift:27-52`: two vocabularies (gold and ivory against accent and ink). All forward to one token set, and stage 10 deletes the aliases.
-  - `Design/Theme.swift:59-63`: the radius naming trap.
+  - `Design/Theme.swift:27-52`: two vocabularies (gold and ivory against accent and ink). All point at one token set; the file is deleted by the package in the ledger of 1-M step 12.
+  - `Design/Theme.swift:59-63`: the radius naming trap (the old names are read through `MB.Radius`).
   - `Design/Theme.swift:226`: uppercase tracked gold labels (map finding "Labels").
   - `Features/Home/HomeInsights.swift:10-16`: the cosmetic theme read, with no picker.
   - `Assets.xcassets/AccentColor`: #E6CF9A becomes #D6B889.
 - Proof:
+  - `grep -n 'static let' native/App/Ledger/Design/Theme.swift` shows no `Color(hex:` value outside `init(hex:)`'s caller list, and `grep -rn '\.font(\.system' native/App/Ledger/Design/Theme.swift` prints nothing.
   - The stage's `which=screens` run (after wave 6, sets A to H) shows Home, a company page, Reports, Inbox and Phone in Plus Jakarta Sans and the new colours, with no label in uppercase gold capitals.
   - `N02-home-ax` (1-O, Accessibility L) shows no clipped text on Home: every line wraps or scales down to 70%. Any screen that clips is listed in the wave report for the stage that rebuilds it.
 - Size: M
 
 ---
 
-### 1-M. Old names forward: chrome, cards, buttons, ground
+### 1-M. Old chrome, cards, buttons and ground take the new look in place
 
-- Goal: the lake photo, the frosted header, the flat tab bar, the slab buttons and the flat translucent cards are gone from every screen at once.
+- Goal: the lake photo, the frosted header, the flat tab bar, the slab buttons and the flat translucent cards are gone from every screen at once, because the old types are edited in place to draw through the new components (no alias or wrapper type is added), and every old file has a named deleting package.
 - Files:
   - Create: none
   - Change: `native/App/Ledger/Design/Components.swift`, `native/App/Ledger/Design/NewLook.swift`, `native/App/Ledger/Design/ButtonSystem.swift`
-  - Delete: `native/App/Ledger/Assets.xcassets/HomeBackdrop.imageset` (folder)
+  - Delete: `native/App/Ledger/Assets.xcassets/HomeBackdrop.imageset` (folder; its one reader is removed in step 2). The old Swift files are deleted by the packages named in the ledger of step 12, in the stage that rebuilds their last screen.
 - Build:
   1. `Components.swift`, `Card.body`, outer branch (lines 30-51): when `palette == .game && fill == nil && stroke == nil`, draw `content().environment(\.insideCard, true).frame(maxWidth: .infinity, alignment: .leading).mbCard(radius: radius, lift: .card)`. `mbCard` pads by `MB.Space.l`, which replaces `padding`. Otherwise keep the existing code (light palettes and custom fills). The `insideCard` and `insidePopup` branches stay unchanged.
   2. `LedgerBackdrop.body` (lines 189-200): when `palette == .game`, draw `MBGround()`. Otherwise draw `palette.ground`. Delete `private var photo` (lines 202-220).
@@ -763,37 +768,36 @@ Rules for every package:
      - `PillTabBar.height` becomes `MBTabBar.height + 8`.
      - Delete `selectedPill`, `flash`, `longPressed` and `flashing`, because `MBTabBar` holds the long press.
      - `PillTabItem.accent` stays in the struct and is ignored (tabs are brass; DESIGN.md 2.10 `AppTab.accent`).
-  10. `ButtonSystem.swift`, `LedgerButtonBody` (restyled in place; its API, loading and success counter are kept):
-      - Shape: `Capsule()`.
-      - Primary fill: `MB.litBrass` when `tint == nil` and enabled; `tint` when set; `MB.well` when disabled.
-      - Primary text: `MB.brassInk`, or `MB.lossInk` when `destructive`.
-      - Secondary: fill `LinearGradient([MB.pillTop, MB.pillBottom])` and edge `MB.brassEdge`. The edge is `MB.loss.opacity(0.6)` when `destructive`, and `MB.hair` when disabled or `passive`.
-      - Tertiary: text `MB.brass` and no fill.
+  10. `ButtonSystem.swift`, `LedgerButtonBody` (edited in place; its API, loading and success counter are kept; no new type):
+      - Shape: `Capsule()` with a glass body, `mbGlass(Capsule(), tint:)`. No fill is solid.
+      - Primary (`tint == nil`, enabled): the main-action recipe of 1-S step 4 (1.5 pt `MB.brass` outline over `MB.buttonTint`, `MB.brass` text). With `tint` set: the same recipe in that colour. `destructive`: the negative recipe (`MB.loss`). Disabled: the outline at 30%.
+      - Secondary: the secondary recipe (1 pt `MB.brass` outline over `MB.buttonTintSoft`, `MB.brass` text); `MB.loss` when `destructive`; the neutral recipe (`MB.ink` @55%) when `passive`.
+      - Tertiary: text `MB.brass` and no capsule.
       - Text: `.mbText(compact ? .buttonS : .button, color: textColor)` replaces `.textStyle(step, ...)`.
-      - Heights: 36 (compact) and 48 (regular).
-      - The pressed overlay is `Color.white.opacity(0.06)`.
+      - Heights: 44 (primary, not compact), 40 (regular) and 32 (compact); the hit area stays 44.
+      - While pressed the tint rises (main @18%, others @12%).
       - Press scale: 0.97 on `MBMotion.pressDown`, and back on `MBMotion.release`.
-      - Loading: the three-dot view from 1-H (expose it as NEW `struct MBLoadingDots: View` in `MBButtons.swift`) replaces `ProgressView`.
+      - Loading: `MBLoadingDots` (1-H) replaces `ProgressView`.
       - Success flash: on light palettes, `P.accent` instead of `Theme.goldDeep`.
       - Delete the empty `extension View {}` (lines 24-25).
   11. Delete the folder `native/App/Ledger/Assets.xcassets/HomeBackdrop.imageset`. Before deleting, `grep -rn '"HomeBackdrop"' native/App` must list only `Components.swift`, and that line is removed in step 2.
-  12. Migration table. Put it in a comment block at the top of `Components.swift`, three lines, saying that the old names forward to `MB` until stage 10's sweep. The full table belongs here, in this specification, not in code:
+  12. The deletion ledger. Put three lines in a comment block at the top of `Components.swift` saying that the old names are edited in place and that each file's deleting package is in this table; the table itself lives here. A file is deleted only by the package that migrates its last call site, in the same package, with a grep that prints nothing; the packages named below carry that `Delete:` line and grep in their own Files and Proof. Leftover call sites (files no screen package of stages 4 to 9 owns) are migrated by 10-D1 to 10-D5 and the files are then deleted by 10-E1.
 
-      | Old name (file) | Forwards to | Deleted when |
-      |---|---|---|
-      | `Theme` colours, `Space`, `Radius`, `Icon`, `TextStep`, `Font.hero` and the other helpers (`Theme.swift`) | `MB`, `MBFont` (1-L) | stage 10, after the last screen is rebuilt (stage 9) |
-      | `OutsidePalette.game` (`OutsidePalettes.swift`) | `MB` tokens (1-L) | stage 8 deletes `OutsidePalette` (DESIGN.md 2.11) |
-      | `LiquidGlass`, `glassSurface`, `glassCapsule` (`Glass.swift`, `Components.swift`) | chrome gradient and `MB.cardEdge` (1-L) | stage 10 |
-      | `Card` (`Components.swift`) | `mbCard` (1-M) | stage 10 |
-      | `LedgerBackdrop`, `LedgerBackground` (`Components.swift`) | `MBGround` (1-M) | stage 10, when `mbScreen` has replaced every `appScreen` |
-      | `GlyphView`, `LedgerGlyph`, `IconCircle` (`NewLook.swift`, `SystemKit.swift`) | `MBIconView` (1-M) | stage 10 |
-      | `RedBubble` (`NewLook.swift`) | `MBBadge` (1-M) | stage 10 |
-      | `RoundBackButton`, `AppScreen` header (`NewLook.swift`) | `MBRoundButton`, `MBHeader` recipe (1-M) | stage 10 |
-      | `PillTabBar` (`NewLook.swift`) | `MBTabBar` (1-M) | stage 2, when `MBTabHost` calls `MBTabBar` directly |
-      | `PrimaryButtonStyle`, `SecondaryButtonStyle`, `TertiaryButtonStyle` and the 8 aliases (`ButtonSystem.swift`, `Components.swift`) | capsule recipe of `MBPrimaryButtonStyle` and `MBSecondaryButtonStyle` (1-M) | stage 10 |
-      | `Haptics` (`Haptics.swift`) | `MBHaptics` (1-F) | stage 10, after stages 2 to 9 move their call sites |
-      | `SoundCues`, `SoundCue` (`SoundCues.swift`) | `MBSound` (1-G) | stage 10 |
-      | `StoreColors`, `BoxRarity.storeTint`, `BoxRarity.tint`, `StoreCoin` (`Features/Store/`) | `MBRarity`, `MB.litBrass`, `MBCoin` (1-N) | stage 9 |
+      | Old file (types) | Edited in place by | Last call sites | Deleted by |
+      |---|---|---|---|
+      | `Design/Theme.swift` (`Theme`, `TextStep`, `TextStepStyle`, `Hairline`, the `Font` helpers) | 1-L | about 280 files in `Features/`; each screen package migrates its own files | 10-E1, after 10-D1 to 10-D5 migrate the leftovers: `Core/Online/UsernameChecker.swift`, `Features/Companies/CompanyManagement.swift`, `CompanyPublic.swift`, `GivingView.swift`, `PromiseMaker.swift`, `Features/Home/LevelLadder.swift`, `LevelLock.swift`, `Features/Market/InvestSaleAsk.swift` |
+      | `Design/OutsidePalettes.swift` (`OutsidePalette`, `\.outsidePalette`, `PhoneApp.outsidePalette`, `.splashPalette`) and `Features/Phone/OutsideChrome.swift` (`outsideScreen`) | 1-L (`.game`) | phone apps (stages 8a, 8b), Market and World (8c) | 8c-N |
+      | `Design/AccountPalettes.swift` (`OutsidePalette.passport`, `.control`, `LedgerSeal`) | none | `Features/Online/TermsView.swift` | 6-C |
+      | `Design/Glass.swift`, `Design/Components.swift`, `Design/NewLook.swift`, `Design/ButtonSystem.swift` (every type DESIGN 15.3 names) | 1-L, 1-M | `Features/` in stages 4 to 9 and the leftovers above; `Components.swift` calls `Glass.swift` and `NewLook.swift` calls `Components.swift`, so the four go together | 10-E1 |
+      | `Design/Haptics.swift`, `Design/CountedFigure.swift`, `Design/TabPager.swift`, `Design/ConfirmPopup.swift`, `Design/AppLaunchSplash.swift` | none (stage 1 does not touch them) | the sites stage 2 migrates | 2-C, 2-E, 2-I, 2-H, 2-J (their own Delete lines) |
+      | `Design/OrgMotion.swift`, `Design/GroupComponents.swift` | none | the chain screen | 7c-G |
+      | `Design/CoachMarks.swift`, `Design/GuideMarks.swift` | none | the tour | 6-H |
+      | `Design/ShopControls.swift`, `Design/ListingKit.swift` (trim) | none | AirStay, Marketplace | 8b-H |
+      | `Design/PlayerCard.swift`, `Design/ProfileBadges.swift` | none | Profile | 9-E1 |
+      | `Design/MotionFinance.swift` | none | Goals, Season, Store rewards | 9-H |
+      | `Design/ScreenKit.swift` (`ScrollScreen`, `FixedScreen`) | none | Market and World screens | 8c-N |
+      | `Design/SoundCues.swift`, `Design/Motion.swift`, `Design/PopupStyle.swift`, `Design/PopupSystem.swift`, `Design/CenterSheet.swift`, `Design/PopupHost.swift` and its siblings, `Design/Celebration.swift`, `Design/UnlockKit.swift`, `Design/HeldValue.swift`, `Design/ArrowAmount.swift`, `Design/LedgerSlider.swift` and the controls files, `Design/FinanceKit.swift`, `Design/PhoneKit.swift`, `Design/MoreKit.swift`, `Design/OverviewKit.swift`, `Design/SystemKit.swift`, `Design/SettingsTable.swift`, `Design/StructureKit.swift`, `Design/TeamComponents.swift`, `Design/SegmentPager.swift`, `Design/LiveSparkline.swift`, `Design/LedgerCharts.swift`, `Design/NewMarker.swift`, `Design/DocumentViewer.swift`, `Design/PerfLog.swift`, `Design/BrandWords.swift`, `Design/ScreenBackdrop.swift` | none | each is called by an old Design file that stays until 10-E1, or by the leftovers above | 10-E1 (the types a stage replaces are trimmed by that stage's own package, as its Delete line says) |
+      | `Features/Store/StoreLook.swift` types `StoreColors`, `BoxRarity.storeTint`, `BoxRarity.tint`, `StoreCoin` | 1-N | the Store | 9-C |
 
 - Beats:
 
@@ -805,10 +809,10 @@ Rules for every package:
 
 - Reduce Motion: the tab pill cross-fades. Button press scale stays.
 - Do not:
-  - Change any file in `Features/`.
+  - Change any file in `Features/` (the edits are in `Design/`; each `Features/` file is migrated by the package that rebuilds it).
   - Change `RootView.swift` or `TabPager.swift`.
   - Add a haptic or sound to `LedgerButtonBody` (old call sites already play one, and the shim would double it).
-  - Delete the type `ScreenBackdropFill` (after step 3 it has no caller; stage 10 deletes `ScreenBackdrop.swift`), or touch `HeaderBackdropFill` (`Features/Store/CabinetView.swift:303`, still used by `NewLook.swift:419` and `CompanyRouteDestinations.swift:218`).
+  - Delete the type `ScreenBackdropFill` (after step 3 it has no caller; `ScreenBackdrop.swift` is deleted by 10-E1 with its readers), or touch `HeaderBackdropFill` (`Features/Store/CabinetView.swift:303`, still used by `NewLook.swift:419` and `CompanyRouteDestinations.swift:218`).
   - Remove `appScreen`.
   - Use a material anywhere.
 - Bugs to fix in passing:
@@ -824,7 +828,7 @@ Rules for every package:
   - Each game screen shows `MBGround`: warm black, one glow, specks, no blue-grey band.
   - Headers are opaque, not frosted. In shot `D` of the Bank or any long page, rows scrolled under the title are hidden.
   - The tab bar matches the bar in `board/shots/world-brass.png`: brass selected capsule and light icons.
-  - Primary buttons are flat gold capsules.
+  - Old primary buttons are glass capsules with a gold outline; none has a solid fill.
   - Copy six representative shots (Home, a company overview, Phone, Store, Inbox, Reports) to `native/design/polish/proof/stage-1/shots/`.
 - Size: L
 
@@ -887,7 +891,7 @@ Rules for every package:
   - Three rarity palettes: `Features/Store/StoreParts.swift:4-13`, `Features/Store/StoreLook.swift:25-35` and `Features/Store/LootReveal.swift:223-226`, plus the frame colours in `Design/EmblemView.swift:286-301`.
   - Three pictures of gold: `Features/Store/StoreFx.swift:75`, `Features/Store/StoreParts.swift:43` and `Features/Profile/HomeProfileControls.swift:42`.
 - Proof:
-  - The stage's `which=screens` run: the Store shots (set C, `-showcase-gold`) show rounded 26 pt tiles, no italic capitals, and brass price capsules with the coin.
+  - The stage's `which=screens` run: the Store shots (set C, `-showcase-gold`) show rounded 18 pt tiles, no italic capitals, and brass price capsules with the coin.
   - The Home shot shows the same coin in the gold chip.
   - The cabinet shot shows legendary frames in #FFA94D.
 - Size: M
@@ -914,7 +918,7 @@ Rules for every package:
      - colour: one `MBRow` per token of DESIGN.md 2.1 to 2.8, with a 36 pt swatch as leading, the name as title and the hex as subtitle; then the rarity table (both sets); then the 20 app accents and 7 room accents; then the five `MBDayPhase` chips. Tapping a chip applies the phase to an `MBGround` shown behind a 200 pt sample card.
      - type: one row per `MBTextRole`, showing "Net worth 16,307,103" set in the role with its name, size and weight in `caption`. Under `heroFigure`, add the lines "1111111" and "8888888". Then one `MBMoney` per figure role (`kind: .change` for −717).
      - surfaces: the contents listed in 1-E's proof.
-     - components: sections with the accessibility identifiers `gallery-comp-buttons`, `gallery-comp-chips`, `gallery-comp-header`, `gallery-comp-controls`, `gallery-comp-people`, `gallery-comp-charts`, `gallery-comp-states` and `gallery-comp-icons`. Each shows every component of its package in every state (a disabled state through `.disabled(true)`, loading through `\.mbButtonLoading`). The icons section is a 6-column grid of every `MBIcon` case with its name in `micro`.
+     - components: sections with the accessibility identifiers `gallery-comp-buttons`, `gallery-comp-chips`, `gallery-comp-header`, `gallery-comp-controls`, `gallery-comp-people` (it also holds `MBBankCard` at its three sizes), `gallery-comp-charts`, `gallery-comp-states` and `gallery-comp-icons`. Each shows every component of its package in every state (a disabled state through `.disabled(true)`, loading through `\.mbButtonLoading`). The icons section is a 6-column grid of every `MBIcon` case with its name in `micro`.
      - haptics: one `MBRow` per `MBFeel` sample (35 rows; `moneyIn` and `moneyOut` as `.m`, `boxBurst` as `.epic`), each with the "Fires when" text of DESIGN.md 8.1 and 8.2 as subtitle. A tap calls `MBHaptics.preview`. A trailing three-way `MBSegmented(.range)` (Not felt, Approved, Redo) is stored under `gallery.feel.<case name>`.
      - sounds: one `MBRow` per `MBSoundCue.allFiles` (34), with title the file name, subtitle `firesWhen`, and a trailing "missing" `MBStatusPill(.closed)` when the file is not in the bundle. A tap calls `MBSound.preview`. A three-way `MBSegmented(.range)` (Not heard, Approved, Redo) is stored under `gallery.sound.<file name>`. Choosing Redo shows an `MBField` under the row for a note, stored under `gallery.soundNote.<file name>`. At the bottom, a "Volume" `MBSlider` bound to `MBSound.volume`, and a "Copy report" `MBSecondaryButtonStyle(.regular)` button that copies one line per file to `UIPasteboard.general.string`: `<file name>\t<state>\t<note>`.
      - paintings: one card per id of DESIGN.md 11.3 (30), each `MBArt(.painting(id))` at 9:16 in a 2-column grid. Below each, the id and the "Shown" text, with the same three-way control stored under `gallery.painting.<id>` and a note under `gallery.paintingNote.<id>` on Redo. "Copy report" at the bottom, as for sounds.
@@ -954,7 +958,7 @@ Rules for every package:
 - Proof:
   - One `which=screens` run writes `M01` to `M14`, `N01` and `N02` with no `SKIPPED-` file. Copy them to `native/design/polish/proof/stage-1/shots/`.
   - One `which=proof` run films `testF10` to `testF13`. Cut them with `native/tools/filmstrip.sh <run> native/design/polish/proof/stage-1`.
-  - Check with the Read tool: the segmented glide spans about 380 ms of real time, the sheen about 450 ms, the draw-on about 600 ms, and the hold landing at about 1,100 ms.
+  - Check with the Read tool: the segmented glide spans about 380 ms of real time, the press spring about 120 ms, the draw-on about 600 ms, and the hold landing at about 1,100 ms.
 - Size: M
 
 ---
@@ -1191,6 +1195,66 @@ Rules for every package:
 
 ---
 
+### 1-S. Retune what stage 1 built
+
+- Goal: the foundation that 1-A to 1-N put in the code (type, spacing, radii, component heights, buttons) carries the calm, zoomed-out scale and the gold outline buttons, and the bank card exists, before any later stage builds on it.
+- Files:
+  - Create: `native/App/Ledger/Design/Components/MBBankCard.swift`, `native/App/Ledger/Design/Surfaces/MBBankSurface.swift`, `native/App/LedgerTests/MBScaleTests.swift`
+  - Change: `native/App/Ledger/Design/Tokens/MBMetrics.swift`, `native/App/Ledger/Design/Tokens/MBColor.swift`, `native/App/Ledger/Design/Type/MBTextRole.swift`, `native/App/Ledger/Design/Icons/MBIcon.swift`, `native/App/Ledger/Design/Surfaces/MBCardSurface.swift`, `native/App/Ledger/Design/Surfaces/MBFeatureCard.swift`, `native/App/Ledger/Design/Components/MBButtons.swift`, `native/App/Ledger/Design/Components/MBHoldButton.swift`, `native/App/Ledger/Design/Components/MBChips.swift`, `native/App/Ledger/Design/Components/MBControls.swift`, `native/App/Ledger/Design/Components/MBRow.swift`, `native/App/Ledger/Design/Components/MBScreen.swift`, `native/App/Ledger/Design/Components/MBTabBar.swift`, `native/App/Ledger/Design/Components/MBPortrait.swift`, `native/App/Ledger/Design/Theme.swift` (`Font.heading` and `Font.bodyText` sizes only)
+  - Delete: none (nothing is replaced by name: every role, token and style keeps its name and takes new values; the solid-fill branches named below are removed from their own files, and the greps in Proof print nothing)
+- Build (every line number is the merged code of 1-A to 1-N; find a line by its text if an earlier edit moved it):
+  1. `Design/Tokens/MBMetrics.swift`:
+     - `MB.Space` (lines 5-18): `gutter` (line 9) 10 becomes 12 (the gap between cards); `page` (12) 16 becomes 20 (the screen margin); `xl` (13) 24 becomes 32 (the gap between sections); `xxl` (14) 32 becomes 40; `tabBarClearance` (17) 86 becomes 80 (a 56 pt bar, 8 gap, 16 air). `m` 12, `l` 16 (card padding) and `touch` 44 stay. Add `static let row: CGFloat = 52` after `touch` (the minimum row height).
+     - `MB.Radius` (lines 21-29): `card` (22) 26 becomes 18; `stage` (23) 34 becomes 26; `well` (24) 20 becomes 14; `control` (25) 14 becomes 12; `thumb` (26) 11 becomes 9; `slot` (27) 7 becomes 6; `tick` stays 4.
+     - `MB.Icon` (lines 41-45): `s` 16 becomes 14, `m` 22 becomes 18 (the icon size everywhere), `l` 28 becomes 22.
+  2. `Design/Tokens/MBColor.swift`: add after `brassWashEdge` (line 102) `MB.buttonTint` (#D6B889 @10%) and `MB.buttonTintSoft` (#D6B889 @6%); after `glassFillStrong` (line 25) `MB.cardFill` (#FFFFFF @7%) and `MB.cardHair` (#FFFFFF @8%); and the bank card tokens `MB.bankGold1` (#8A6A2B), `MB.bankGold2` (#6E5222), `MB.bankGold3` (#3E2D10), `MB.bankGold` (`LinearGradient` of the three from `.topLeading` to `.bottomTrailing`) and `MB.bankSpecular` (#FFF1CC @38%). `Surfaces/MBCardSurface.swift` line 14 and `Surfaces/MBFeatureCard.swift` line 12: the fill `MB.glassFill` becomes `MB.cardFill`, and each adds `shape.strokeBorder(MB.cardHair, lineWidth: MB.Stroke.hair)` as an overlay (`MBFeatureCard` keeps its `MB.selectedEdge` line 20 instead).
+  3. `Design/Type/MBTextRole.swift` (all 19 cases and their names stay; only values change; switches at lines 10-32 size, 34-42 weight, 44-58 tracking, 60-74 line height). New size / line height / tracking: `displayFigure` 40 / 44 / -0.04; `heroFigure` 30 / 34 / -0.035; `bigFigure` 24 / 28 / -0.03; `cardFigure` 18 / 22 / -0.03; `rowFigure` 15 / 20 / -0.02; `smallFigure` 12 / 16 / 0; `momentTitle` 26 / 32 / -0.03; `screenTitle` 17 / 22 / -0.02; `cardTitle` 15 / 20 / -0.015; `name` 13 / 18 / -0.01; `body` and `bodyStrong` 13 / 20 / 0; `caption` 12 / 16 / 0; `micro` 11 / 14 / 0.01; `overline` 11 / 14 / 0.12; `buttonL` 15 / 20 / -0.01; `button` 13 / 18 / 0; `buttonS` 12 / 16 / 0; `pill` 11 / 14 / 0. Weights, `uiTextStyle`, `maxDynamicType`, `isFigure` and `defaultColor` do not change (so Light stays on `displayFigure` and `heroFigure`, which are 24 pt or more). `Theme.swift:275` `Font.heading` size 14 becomes 13 and `:277` `Font.bodyText` size 15 becomes 13.
+  4. `Design/Components/MBButtons.swift` (the final button recipes; DESIGN.md 6.3):
+     - `MBButtonSize.height` (lines 7-13): `large` 60 becomes 44 (the main action), `regular` 48 becomes 40, `small` 36 becomes 32. The 44 pt hit area stays in `MBButtonFeel` (line 103). Side padding (lines 23-29): large 24, regular 20, small 16.
+     - Every style is a capsule over a glass layer with an outline; none has a solid fill. File-private `enum MBButtonKind { case main, secondary, negative, postpone, neutral }` holds `outline: Color`, `outlineWidth: CGFloat`, `tint: Color`, `text: Color`: main `MB.brass`, 1.5 pt, `MB.buttonTint`, `MB.brass`; secondary `MB.brass`, 1 pt, `MB.buttonTintSoft`, `MB.brass`; negative `MB.loss`, 1 pt, `MB.loss` @6%, `MB.loss`; postpone `MB.info`, 1 pt, `MB.info` @6%, `MB.info`; neutral `MB.ink` @55%, 1 pt, `MB.ink` @4%, `MB.ink`.
+     - File-private `OutlineBody(configuration:size:kind:)` draws one capsule: `Capsule().fill(Color.clear).mbGlass(Capsule(), tint: kind.tint)`, an overlay `Capsule().strokeBorder(kind.outline, lineWidth: kind.outlineWidth)`, the label in `size.role` and `kind.text`, the loading dots in `kind.text`, and while pressed the tint rises (main @18%, the others @12%) over 90 ms.
+     - `MBPrimaryButtonStyle` (lines 146-196): `kind: .main`, default size `.large`. Remove the solid `MB.brass` / `MB.brassHi` fill (lines 164-169), the `mbLift(.action)` shadow (line 168; only the Next day bar of stage 4 has a lift) and the `MB.brassInk` label colour (line 163); the label is `buttonL` in `MB.brass`. `MBSecondaryButtonStyle(size:onGold:)` (lines 199-223): `kind: .secondary`; the `onGold` branch keeps its parameter and draws the same capsule with the label in `MB.brassPale` (delete the solid `MB.onGoldTop` fill, line 208); the white press overlay (lines 213-217) moves into `OutlineBody`.
+     - NEW `MBNegativeButtonStyle(size:)` (`kind: .negative`) and `MBPostponeButtonStyle(size:)` (`kind: .postpone`), same file; feedback `.press` with `.tap` (`MBButtonFeedback` lines 76-88 gets the cases `negative` and `postpone`).
+     - `MBQuietButtonStyle(role:textOnly:)` (lines 226-251; NEW parameter `textOnly: Bool = false`): the default is the neutral outline (`kind: .neutral`, `button` label in `MB.ink`); `textOnly: true` is the old text-only link (label `MB.brass`, or `MB.inkSoft` for `role: .cancel`, no outline), for a footer under a main action. Feedback `.tick` with `.tap`.
+     - A disabled button keeps its outline at 30% (`MBButtonFeel` line 121: opacity `0.45` becomes `0.3`) and still refuses with its reason (lines 110-120).
+     - `MBRoundButton` (lines 276-299): `size` 32 or 40 (was 30 or 44; the 44 hit area stays in `MBRoundStyle`, lines 301-311); the icon (line 292) is 14 in 32 and 18 in 40 (`MB.Icon.s` / `MB.Icon.m`); the `lit` variant is a 1.5 pt `MB.brass` ring over `MB.buttonTint` with a `MB.brass` icon (delete the `MB.litBrass` circle, line 287). `MBScreen.swift:90` `size: 30` becomes `size: 32`; `MBScreen.swift:163` (`lit: true`) `size: 30` becomes `size: 32`.
+  5. `Design/Components/MBHoldButton.swift`: the capsule height reads `MBButtonSize.large.height` (line 69), now 44; the ring (line 94) 44 becomes 36; the resting tint (line 70) `colour.opacity(0.08)` becomes `MB.buttonTint` for `.gold` and `MB.loss` @6% for `.danger`; the outline (line 81) and the 24% hold fill (line 74) stay as built; the leading padding (line 67) 24 becomes 20.
+  6. Component sizes:
+     - `MBChips.swift`: `MBChip` `minHeight` (line 65) 36 becomes 40; its icon (line 61) 14 becomes 16 (`MB.Icon.s` is 14: use 16 as a named constant inside the file).
+     - `MBControls.swift`: the `MBStepper` height (line 166) 36 becomes 40 and its round buttons (lines 185-188) 30 becomes 32 with the icon (line 185) 13 becomes 14; the `MBField` height (line 257) 48 becomes 44.
+     - `MBRow.swift`: `MBRowMetrics.slot` (line 74) 36 becomes 40 (the separator inset follows); the row `minHeight` (line 46) 52 becomes `MB.Space.row`.
+     - `MBScreen.swift`: the header height (line 51) 46 becomes 44; the home header avatar (line 132) `AvatarHead(look:size: 46)` becomes 40; the list spacing (line 184) and side padding (line 185) already read `MB.Space.gutter` and `MB.Space.page`, so they become 12 and 20 through the tokens.
+     - `MBTabBar.swift`: `height` (line 16) 62 becomes 56; the 22 pt icons (lines 69, 122-133) stay (the tab bar icon).
+     - `MBPortrait.swift` (line 6): `Size.s` 36 becomes 40 (the picture badge); `xs` 28, `m` 56, `l` 96, `hero` 160 stay.
+     - `Design/Icons/MBIcon.swift`: NEW case `contactless` (four quarter arcs, round caps, 24 x 24 viewBox, drawn like the other registry glyphs) for the bank card.
+  7. `Design/Surfaces/MBBankSurface.swift` (NEW) and `Design/Components/MBBankCard.swift` (NEW): the actual bank card that is the hero of Home (the net worth), of the Group tab (the group value) and of the Bank app (the balance). Build both exactly as DESIGN.md 5.8 (`mbBankSurface(radius:)`: the `MB.bankGold` gradient, the guilloche drawn once, the static sheen, the edge) and 6.15 (anatomy table, layers, states, accessibility) write them:
+     - `struct MBBankCardSummary: Equatable` (the fields of 6.15) and `struct MBBankCard: View` with `init(summary: MBBankCardSummary, style: Style, onTap: (() -> Void)? = nil)` and `enum Style { case net, group, bank, company(accent: MBAccent) }`. ISO 1.586 : 1: a fixed 300 by 189 on Home and on the Group tab and 340 by 214 in the Bank app (`init` takes `size: Size` with `.home`, `.group` and `.bank`), chip 30 by 23, the figure 26 pt Light (`MBFont.custom(size: 26, weight: 300, figure: true, relativeTo: .largeTitle)`), corner radius `16 x width / 350`, centred in its container.
+     - `MBCardChip` and `MBCardSheen` in the same file. The figure is a static `MBMoney(role: .heroFigure)` here; stage 2 replaces that one line by `MBRollingFigure` and adds the moving sheen of 7.8 (one crossing every 6 s; sheen exists only on the bank card face and on rarity frames).
+     - The card is one artwork: it counts as one element of its screen, and its printed details (chip, contactless mark, number line, holder, EXP, Ledger mark) are drawn, not separate elements.
+     - Accessibility: one element, label "Net worth, 16,307,103 pounds, up 28,000 pounds in 30 days"; the chip, the mark and the number line are hidden.
+  8. `native/App/LedgerTests/MBScaleTests.swift` (`@MainActor final class MBScaleTests: XCTestCase`): `testSizes` asserts `MBTextRole.displayFigure.size == 40`, `.heroFigure == 30`, `.cardFigure == 18`, `.screenTitle == 17`, `.cardTitle == 15`, `.body == 13`, `.caption == 12`, `.micro == 11` and that no role is below 11; `testMetrics` asserts `MB.Space.page == 20`, `gutter == 12`, `l == 16`, `xl == 32`, `row == 52`, `MB.Radius.card == 18`, `MBButtonSize.large.height == 44`, `.regular.height == 40`, `MBRowMetrics.slot == 40`, `MB.Icon.m == 18`; `testBankCardAspect` renders `MBBankCard` in an `ImageRenderer` at `.home` and asserts 300 by 189 within 0.5, and at `.bank` 340 by 214.
+  9. Gallery: the pages of 1-O show the new values (M02 type, M04 buttons: main, secondary, negative, postpone, neutral in rest, pressed, disabled and loading; M08 people, which also shows `MBBankCard` at its three sizes and with a 10-digit net worth).
+- Beats:
+
+  | ms | what happens | haptic | sound |
+  |---|---|---|---|
+  | 0 | finger down on any button: scale 0.97 (`pressDown`), the tint rises over 90 ms | none | none |
+  | release | scale back (`release`); no highlight band on any button | main `pressMain`, secondary and negative `press`, postpone and neutral `tick` | `tapMain`, `tap` |
+
+- Reduce Motion: the press scale stays (no button has a moving highlight).
+- Do not:
+  - Add a solid fill, a drop glow or a shadow to a button.
+  - Use `MB.litBrass` as a button background (it stays the colour of chart lines, coins and gauge fills).
+  - Add a moving or painted highlight band, an idle sheen loop or a timed shine to any button.
+  - Rename a role, a token or a style.
+- Bugs to fix in passing:
+  - `MBButtons.swift:164-169` and `:287`: solid gold fills (the main action and the lit round button).
+  - `MBButtons.swift:208`: the solid `onGold` secondary.
+- Proof: `grep -nE 'brassHi : MB.brass|litBrass|MB.onGoldTop' native/App/Ledger/Design/Components/MBButtons.swift` prints nothing; `grep -rnE 'MBRoundButton\(.*size: 30' native/App` prints nothing; `MBScaleTests` passes in the LedgerTests job; shots `M02-type`, `M04-components-buttons` and `M08-components-people` (which holds the bank card) show the retuned values; filmstrip `testF11_PrimaryPress` (1-O) shows the 0.97 press and the release with no band.
+- Size: M
+
+---
+
 ## Order and parallel work (which packages can run at the same time, which files collide)
 
 | Wave | Packages (in parallel) | Needs merged before | CI after the wave |
@@ -1198,7 +1262,7 @@ Rules for every package:
 | 1 | 1-A, 1-P | stage 0 | none |
 | 2 | 1-B, 1-C, 1-D, 1-F | 1-A | build 1: `which=build` covering waves 1 and 2 |
 | 3 | 1-E (needs 1-D), 1-G (needs 1-F), 1-I (needs 1-B, 1-C), 1-L (needs 1-B) | wave 2 | none |
-| 4 | 1-H | 1-E, 1-G | build 2: `which=build` covering waves 3 and 4 |
+| 4 | 1-H, then 1-S on top of it (1-S edits the files 1-H made, so it starts when 1-H is merged) | 1-E, 1-G, 1-J, 1-K | build 2: `which=build` covering waves 3 and 4 |
 | 5 | 1-J, 1-K, 1-N | 1-H, 1-I | none |
 | 6 | 1-M, 1-O | 1-J, 1-K | build 3: `which=build`; then one `which=screens` (sets A to N) and one `which=proof` (films `testF10` to `testF13`) |
 | 7 | 1-Q, 1-R | 1-O (approval pages) and 1-G; 1-R also needs the owner's yes on cost | a TestFlight build only when the owner asks; one per approval round |
@@ -1208,6 +1272,7 @@ This keeps the stage inside the stage-0 budget for stages 1 to 9 (3 build, 1 lau
 Files that collide, and who owns each:
 - `Design/Theme.swift`: 1-A edits lines 99-104 only (it moves `init(hex:)` out); 1-L edits the rest, after 1-A is merged.
 - `Design/NewLook.swift`, `Design/Components.swift`, `Design/ButtonSystem.swift`: 1-M only.
+- `Design/Tokens/MBMetrics.swift`, `Design/Type/MBTextRole.swift`, `Design/Components/MBButtons.swift`, `MBHoldButton.swift`, `MBChips.swift`, `MBControls.swift`, `MBRow.swift`, `MBScreen.swift`, `MBMoney.swift`, `MBStates.swift`, `MBPortrait.swift` and the Store role names: created by 1-A, 1-B, 1-H, 1-J, 1-K and 1-N, retuned once by 1-S, in wave 4 after those are merged. No other package edits them in stage 1.
 - `Design/Haptics.swift`: 1-F only. `Design/SoundCues.swift`: 1-G only (0-D added `preview` before it).
 - `Features/Store/StoreLook.swift`, `StoreParts.swift`, `StoreFx.swift`, `LootReveal.swift`, `Design/EmblemView.swift`, `Features/Profile/HomeProfileControls.swift`: 1-N only.
 - `Design/ItemArt.swift`, `Design/AnimatedArt.swift`, `Features/Cosmetics/AvatarView.swift`, `Features/Store/CabinetView.swift`: 1-P only. Stage 3 edits the first three later, so 1-P must be merged first.
@@ -1240,7 +1305,7 @@ Files that collide, and who owns each:
 | Two token vocabularies in live use | native/App/Ledger/Design/Theme.swift:27-52 | 1-L (all forward to `MB`); stage 10 deletes aliases |
 | Theme colours leak onto light palettes | native/App/Ledger/Design/Theme.swift:85-97; StepperPill.swift:11-17; ButtonSystem.swift:56 | 1-M (button flash); the rest: stage 8 (light palettes go) |
 | Double backdrop stacking | native/App/Ledger/Features/Inbox/InboxView.swift:124-125; Phone/NewsView.swift:284-285 | 1-M (idempotent `LedgerBackground`) |
-| Button system: 3 styles, 11 aliases, 2 shapes | native/App/Ledger/Design/ButtonSystem.swift:27-215; Components.swift:96-107 | 1-H (new styles), 1-M (old styles restyled to capsules); aliases deleted in stage 10 |
+| Button system: 3 styles, 11 aliases, 2 shapes | native/App/Ledger/Design/ButtonSystem.swift:27-215; Components.swift:96-107 | 1-H (new styles), 1-S (outline recipes), 1-M (old styles restyled in place); deleted by 10-E1 (ledger in 1-M step 12) |
 | Motion in the foundation is minimal | native/App/Ledger/Design/Motion.swift:44-52; NewLook.swift:709-779 | stage 2 (1-C provides the curves) |
 | Every phone app opens with a 0.5s splash | native/App/Ledger/Design/AppLaunchSplash.swift:15-63 | stage 8 (8.1; 2.2 also names it) |
 | Phone icons: flat tiles only, art path unreachable | native/App/Ledger/Design/NewLook.swift:265-307 | 1-K (`MBAppIcon`); stage 8 wires it |
@@ -1275,9 +1340,9 @@ Checked mechanically on 30 Nov 2026: all 26 items of `map/data/design-foundation
 
 ## Risks and how each is contained
 
-- The shims change sizes under old layouts. For example, `TextStep.display` becomes 46 pt (from 34), `Theme.Radius.card` becomes 26, and `Theme.Space.page` becomes 16, so a hero line may clip or a card may look cramped. Contained: every text keeps `lineLimit`/`minimumScaleFactor` (`mbText` adds 0.7). The wave-6 `which=screens` run covers sets A to L, and every clipped screen is listed by name in `native/design/polish/proof/stage-1/notes.txt` for the stage that rebuilds it. A screen that is unreadable (not merely tight) gets a one-line local fix in this stage, recorded in the same notes.
+- The old types change sizes under old layouts. For example, `TextStep.display` becomes 30 pt (from 34), `Theme.Radius.card` becomes 18, `Theme.Space.page` becomes 20 and the old buttons become outlined glass capsules, so a hero line may look small or a card may be loose. Contained: every text keeps `lineLimit`/`minimumScaleFactor` (`mbText` adds 0.7). The wave-6 `which=screens` run covers sets A to L, and every screen that is cramped or unreadable is listed by name in `native/design/polish/proof/stage-1/notes.txt` for the stage that rebuilds it. A screen that is unreadable (not merely plain) gets a one-line local fix in this stage, recorded in the same notes.
 - Haptics and sounds double up: old call sites play `Haptics.tap()` and also press a restyled button. Contained:
-  - Shimmed button styles play nothing.
+  - The old button styles edited in 1-M play nothing.
   - `MBHaptics` keeps one feel per run-loop turn.
   - `MBSound` skips a repeat of the same cue inside 60 ms and plays at most 3 cues.
   - Sound is on by default, but no cue plays until its file exists (1-Q).

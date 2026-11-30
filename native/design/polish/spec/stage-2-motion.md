@@ -196,7 +196,7 @@ Rules for every package:
 
 ### 2-D. Press tiers and hold to confirm
 
-- Goal: small controls sink and tick, main actions light gold under the finger and release with a sheen and a firmer tap, and irreversible acts are held while a ring fills and the haptic climbs.
+- Goal: small controls sink and tick, main actions tint brighter under the finger and release with a firmer tap, and irreversible acts are held while a ring fills and the haptic climbs.
 - Files:
   - Create: none
   - Change: `native/App/Ledger/Design/Motion.swift` (`PressableStyle` only), `native/App/Ledger/Design/ButtonSystem.swift`, `native/App/Ledger/Design/PopupSystem.swift`, `native/App/Ledger/Design/Components.swift` (`GoldButtonStyle`, `QuietButtonStyle`, `SmallOutlineButtonStyle` only), `native/App/Ledger/Design/FinanceKit.swift` (`AcctPressStyle` only), `native/App/Ledger/Design/PhoneKit.swift` (`GreyOutlineButtonStyle` only), `native/App/Ledger/Design/MoreKit.swift` (`TinyButtonStyle` only), `native/App/Ledger/Features/Companies/CompanyCloseButton.swift` (`HoldButton` only), `native/App/Ledger/Features/World/CivicHoldButton.swift`, `native/App/Ledger/Features/Companies/HireOnePage.swift` (the hold at line 55 only), `native/App/Ledger/Design/Components/MBButtons.swift`, `native/App/Ledger/Design/Components/MBHoldButton.swift`
@@ -207,7 +207,7 @@ Rules for every package:
      - `struct MBPressStyle: ButtonStyle`: label with `modifier(MBPressEffect(pressed: configuration.isPressed))`; on release (`onChange(of: configuration.isPressed)` from true to false while enabled) `MBHaptics.play(.tick)`. No sound.
      - `struct MBQuietButtonStyle: ButtonStyle` (`role: ButtonRole? = nil`): label `mbText(.button)` in `MB.brass` (`MB.inkSoft` for `.cancel`), min height 44, side padding 12; pressed opacity 0.6 on `MBMotion.pressDown`, back on `MBMotion.release`, no scale; release `MBHaptics.play(.tick)` and `MBSound.play(.tap)`.
      - `struct MBSecondaryButtonStyle: ButtonStyle` (`size: MBButtonSize = .regular`, `onGold: Bool = false`): DESIGN 6.3 fill and edge; pressed scale 0.97 via `MBPressEffect` and overlay `Color.white.opacity(0.06)`; release `MBHaptics.play(.press)`, `MBSound.play(.tap)`.
-     - `struct MBPrimaryButtonStyle: ButtonStyle` (`size: MBButtonSize = .large`, `trailingArrow: Bool = false`): DESIGN 6.3 anatomy; pressed: `MBPressEffect` plus a light under the finger: a `RadialGradient(colors: [Color.white.opacity(0.28), .clear], center: touch, startRadius: 0, endRadius: 80)` overlay whose centre comes from a `simultaneousGesture(DragGesture(minimumDistance: 0))` location (default `.center`), opacity 0 to 1 over 90 ms `easeOut`; release: the sheen band (`LinearGradient` at 105 degrees: clear, white @30%, clear; band 14% of the width, blend `.plusLighter`) moves from 25% of the width at rest to 125% in 0.45 s `easeOut`, then jumps back to 25% with no animation; `MBHaptics.play(.pressMain)`, `MBSound.play(.tapMain)`. Loading: label replaced by three 6 pt `MB.brassInk` dots, opacity 0.3 to 1.0 over 0.9 s, 150 ms apart (`phaseAnimator`); loading is read from the existing environment value `\.ledgerButtonLoading` (`ButtonSystem.swift:14`).
+     - `struct MBPrimaryButtonStyle: ButtonStyle` (`size: MBButtonSize = .large`, `trailingArrow: Bool = false`): DESIGN 6.3 anatomy; pressed: `MBPressEffect` (scale 0.97) and the tint of the glass layer rises from `MB.buttonTint` to brass @18% over 90 ms `easeOut`; no light under the finger and no highlight band; released: `MBHaptics.play(.pressMain)`, `MBSound.play(.tapMain)`. Loading: label replaced by three 6 pt `MB.brass` dots, opacity 0.3 to 1.0 over 0.9 s, 150 ms apart (`phaseAnimator`); loading is read from the existing environment value `\.ledgerButtonLoading` (`ButtonSystem.swift:14`).
      - `enum MBButtonSize { case large, regular, small }` heights 60, 48, 36, radii 30, 24, 18; min hit area 44.
      - `struct MBRoundButton: View` (`init(icon: MBIcon, label: String, size: CGFloat = 30, lit: Bool = false, action: @escaping () -> Void)`): DESIGN 6.3 anatomy inside a 44 pt hit area; pressed scale 0.94 (`pressDown` / `release`); release `MBHaptics.play(.tick)`, `MBSound.play(.tap)`; `.accessibilityLabel(label)`.
      - Disabled for all: opacity 0.4, no press effect; a tap on a disabled control with a `blockedReason` is the caller's job (stage 5 toast).
@@ -230,15 +230,14 @@ Rules for every package:
 |---|---|---|---|
 | 0 (touch down, any tier) | scale 1 to 0.97 over 90 ms `easeOut` (quiet: opacity to 0.6); primary: light under the finger fades in over 90 ms | none | none |
 | release | scale back to 1 on spring 0.30 / 1.0 (settles in about 300 ms) | quiet and small `tick`; secondary `press`; primary `pressMain` | `tap`; `tap`; `tapMain` |
-| release + 0 to 450 (primary) | sheen band crosses the full width | none | none |
 | hold 0 | scale 0.98; fill and ring start, linear | `holdClimb` starts (ticks at 300, 520, 700, 840, 950, 1030 ms) | `holdRise` starts |
 | hold 1100 | fill complete; scale 0.96 to 1.0 on the reward spring; label becomes the done title; action runs on the next turn | `holdLand` | `stamp` |
 | early release | fill drains in 200 ms `easeOut` | `holdCancel` | `holdRise` stops with a 40 ms fade |
 
-- Reduce Motion: press scale kept (it is feedback); no sheen sweep, no light under the finger; the hold fill still advances (it shows progress), the landing scale is skipped.
+- Reduce Motion: press scale kept (it is feedback); no tint animation beyond a fade; the hold fill still advances (it shows progress), the landing scale is skipped.
 - Do not: put any haptic on touch-down; animate `.shadow` radius or colour on press or hold; give a quiet button a scale; use `MBMotion.reward` for anything but the hold landing; change button labels, sizes or colours of the legacy styles (stage 1 and the screen stages restyle them).
 - Bugs to fix in passing: `Design/Motion.swift:44-52` `PressableStyle` opacity-only press with no feel; `Design/PopupSystem.swift:224` animated shadow while holding; `Design/PopupSystem.swift:237-256` tap at press and warning at completion with nothing between.
-- Proof: gallery section `controls` (2-L) shows one quiet, one secondary, one primary and one hold button; film clip `testF21_PressTiers` shows the primary button at 0.97 scale with the light at the touch point and, after release, the sheen band at about 50% of the width at frame +225 ms (x4 slow: +900 ms); `testF22_HoldToConfirm` shows the ring at about 50% at +550 ms (x4: 2.2 s) and the done label after landing.
+- Proof: gallery section `controls` (2-L) shows one quiet, one secondary, one primary and one hold button; film clip `testF21_PressTiers` shows the primary button at 0.97 scale with its tint raised and, after release, the spring back at frame +225 ms (x4 slow: +900 ms), with no highlight band; `testF22_HoldToConfirm` shows the ring at about 50% at +550 ms (x4: 2.2 s) and the done label after landing.
 - Size: M
 
 ---
@@ -465,10 +464,10 @@ One recipe, four disjoint file sets that run in parallel: 2-G1, 2-G2, 2-G3, 2-G4
 
 ### 2-K. Ambient life
 
-- Goal: when nothing is happening the main action breathes, gold surfaces carry a slow sheen and the ground follows the game's time of day, and all of it stops in Low Power Mode, with Reduce Motion, off screen, while scrolling and while something covers the screen.
+- Goal: when nothing is happening the main action's outline breathes, the bank card face and rarity frames carry a slow sheen and the ground follows the game's time of day, and all of it stops in Low Power Mode, with Reduce Motion, off screen, while scrolling and while something covers the screen.
 - Files:
   - Create: `native/App/Ledger/Design/Motion/MBAmbient.swift`
-  - Change: `native/App/Ledger/Design/Components/MBButtons.swift` (primary breathe), `native/App/Ledger/Features/Root/RootView.swift` (two `onChange` lines), `native/App/Ledger/Design/ReduceMotionSource.swift` (inject `\.mbAmbient`)
+  - Change: `native/App/Ledger/Design/Components/MBButtons.swift` (primary outline breathe), `native/App/Ledger/Features/Root/RootView.swift` (two `onChange` lines), `native/App/Ledger/Design/ReduceMotionSource.swift` (inject `\.mbAmbient`)
   - Delete: none
 - Build:
   1. `MBAmbient.swift`: `@MainActor @Observable final class MBAmbient` with `static let shared`, stored `var covered: Bool = false`, `var dayTurning: Bool = false`, `var scrolling: Bool = false`, `var sceneActive: Bool = true`, `var phase: MBDayPhase = .day`; computed `var isRunning: Bool { MBMotionContext.shared.decorates && sceneActive && !covered && !dayTurning && !scrolling }`. Environment key `\.mbAmbient`, injected in `ReduceMotionSource.body` next to `\.mbMotion`.
@@ -481,7 +480,7 @@ One recipe, four disjoint file sets that run in parallel: 2-G1, 2-G2, 2-G3, 2-G4
      - `mbTwinkle()`: opacity 1.0 to 0.6 and back over 6 s.
      - `mbSealShimmer()`: brightness 1.0 to 1.12 over 3.6 s.
      - `sparkDraw`, `activity`, `dust`, `rays` and `dayTint` are applied by the components that own them (stages 1 and 4) through `isRunning` and `phase`; nothing else is built here for them.
-  5. `MBPrimaryButtonStyle` with `size: .large`: add `.mbBreathe()` to the lit fill layer at rest (not while pressed).
+  5. `MBPrimaryButtonStyle` with `size: .large`: add `.mbBreathe()` to the outline layer at rest (outline opacity 0.85 to 1.0; no fill, no highlight) (not while pressed).
   6. `RootView.swift`: `.onChange(of: popups.hasVisible, initial: true) { _, v in MBAmbient.shared.covered = v }` and `.onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }`; `@Environment(\.scenePhase)` change sets `sceneActive = (phase == .active)`.
 - Beats: see the cadences in step 4 (loops have no start beat; they begin within one frame of `isRunning` becoming true).
 - Reduce Motion: every loop is off and at its rest value; the day phase changes with a 0.15 s cross-fade.

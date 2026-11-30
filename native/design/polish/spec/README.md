@@ -1,13 +1,13 @@
 # Ledger polish: how to run the project
 
-This is the hand-over for the model that builds the polish. Read this file first, then `PLAN.md` (the 50 decisions are final), then `DESIGN.md` (the one design system, sections 1 to 16), then only the stage file of the package you were given. Everything in these documents was checked against the code on 30 Nov 2026; a name marked NEW does not exist yet.
+This is the hand-over for the model that builds the polish. Read this file first, then `PLAN.md` (the 49 decisions are final), then `DESIGN.md` (the one design system, sections 1 to 16), then only the stage file of the package you were given. Everything in these documents was checked against the code on 30 Nov 2026; a name marked NEW does not exist yet.
 
 ## 1. The documents
 
 | File | What it holds |
 |---|---|
-| `../PLAN.md` | The plan of record: findings, fixed work per stage, the 50 decisions (49 plus 1.1b). Never edit a decision. |
-| `../DESIGN.md` | Midnight Brass on liquid glass: tokens, type, surfaces (5), components (6), motion (7), haptics (8), sound (9), events (10), paintings (11), icons (12), accessibility (13), performance (14), code layout (15), resolutions and the register of extra names (16). Section 16 wins over any earlier sentence it contradicts. |
+| `../PLAN.md` | The plan of record: findings, fixed work per stage, the 49 decisions (the later look rulings are inside decision 1.1; the change log lists them). Never edit a decision. |
+| `../DESIGN.md` | Midnight Brass on liquid glass: tokens, type, surfaces (5), components (6), motion (7), haptics (8), sound (9), events (10), paintings (11), icons (12), accessibility (13), performance (14), code layout (15), resolutions and the register of extra names (16). It is one document with no override sections. |
 | `stage-*.md` (15 files) | The build instructions, one file per stage (stage 7, 8 have three files each). Each ends with a surface-coverage table, risks and "Deliberately not done". |
 | `checks/coverage_check.py`, `checks/ownership_check.py`, `checks/vocabulary_check.py` | The lead runs these three scripts after any edit of the documents (`python3 native/design/polish/spec/checks/<name>.py`). They must print `0 problems`. Coverage: all 496 map entries (434 screens, 62 events) have a row with a package id. |
 | `../map/`, `../board/`, `../mockups/` | The code map, the owner's mock-ups (look: `board/world-brass.html`; surface treatment: `mockups/home-glass.png`). |
@@ -16,22 +16,23 @@ This is the hand-over for the model that builds the polish. Read this file first
 
 1. One agent per package (or per part of a split package). The agent reads this file, `DESIGN.md` and the one stage file section of its package, and nothing else is needed. It may not ask questions: where a document is silent it stops and reports to the lead.
 2. Branch: `polish/s<stage>-<package id>` cut from `claude/sleepy-albattani-bibb6n`, local commits only. The lead merges and is the only one who pushes the integration branch. Never push `native-swiftui`, `testflight-build`, `ipa-build` or `main`; open no pull request; do not edit `RELEASE_NOTES.md` (decision 0.2; the one drop happens in 10-H).
-3. File ownership. Each file is created by exactly one package (`checks/ownership_check.py` proves it). A later package may add a defaulted parameter, a case or a modifier to a component an earlier stage created, only where its Build steps say so and DESIGN.md 16 names it as the extension owner; it never re-creates the file or changes an existing signature. Where a package of a later stage lists a file under Create that an earlier stage created, it is a Change: its step 0 says so. Two packages never edit the same file at the same time: the wave tables below decide the order, and the stage file's "Order and parallel work" lists the files that collide.
+3. File ownership and deletion. Each file is created by exactly one package (`checks/ownership_check.py` proves it), and each replaced file or type is deleted by exactly one package, the one `DESIGN.md` 15.3 names. A later package may add a defaulted parameter, a case or a modifier to a component an earlier stage created, only where its Build steps say so and DESIGN.md 16 names it as the extension owner; it never re-creates the file or changes an existing signature. Where a package of a later stage lists a file under Create that an earlier stage created, it is a Change: its step 0 says so. Two packages never edit the same file at the same time: the wave tables below decide the order, and the stage file's "Order and parallel work" lists the files that collide.
 4. Shared append-only files (`GalleryCatalog.swift`, `TestHookRunner.swift`, `FilmTests.swift`, `film-list.txt`): each package adds its own lines at the end of its section and changes no other line.
-5. Shared pieces are built once, by the stage that owns them: the toast and event center (4-C), the sheet and confirm (2-F), the moment card (5-E), the alarm (5-F), the image loader (3-E1, with `MBArt` from 1-E), the haptic and sound players (1-F, 1-G), the router (5-R), the order ticket (7c-K), the receipt (8b-A), the gold pill (9-A), the glass wrapper `mbGlass` (1-E). Every other package only uses them.
+5. Shared pieces are built once, by the stage that owns them: the toast and event center (4-C), the chat kit and talk model (4-P), the bank card (1-S), the sheet and confirm (2-F), the moment card (5-E), the alarm (5-F), the image loader (3-E1, with `MBArt` from 1-E), the haptic and sound players (1-F, 1-G), the router (5-R), the order ticket (7c-K), the receipt (8b-A), the gold pill (9-A), the glass wrapper `mbGlass` (1-E), the button styles (1-H, 1-S). Every other package only uses them: a conversation is always `MBChatScreen`, a worth is always `MBBankCard`, a button is always one of the five outline styles.
 6. Before every commit: `native/tools/parse-check.sh` (Swift 6.0.3 on Linux, syntax only). The compiler of record is the macOS CI job; engine tests run on Linux (`cd native/Engine && swift test --filter <Suite>`).
 7. Code comments say what and why in one or two lines and never name a stage, package, plan or decision. No request, brief or process word in code.
-8. The look is `DESIGN.md` 1.3 as corrected by 16.0 (Liquid: glass only on the floating layer, content flat; `mbGlass` never on a card): translucent glass through `mbGlass` only, gold is the flat colour `MB.brass`, glow on one thing per screen. Never write `glassEffect`, `Material`, a gold gradient, an inner glow or a bevel by hand; never a flying coin, receipt or ink; never a stock iOS control.
+8. The look is `DESIGN.md` 1.3 (Liquid: glass only on the floating layer, content flat; `mbGlass` never on a card): translucent glass through `mbGlass` only, gold is the flat colour `MB.brass` used as outline, line, text and tint (no solid gold fill on any button, chip, seal, bar or card; the one gold gradient is `MBBankCard`), glow on one thing per screen. The scale is the zoomed-out one of `DESIGN.md` 3.2 and 4: nothing is sized by hand. Never write `glassEffect`, `Material`, a gold gradient, an inner glow or a bevel by hand; never a flying coin, receipt or ink; never a stock iOS control.
+9. No overrides and no patches. A package that introduces a replacement migrates every call site and deletes the old type in the same package. A temporary forwarding shim may live at most until the end of the stage that introduced it, and that stage must contain the package that deletes it (stage 1: 1-T; stage 2: 2-L; stage 4: 4-O; stage 5: 5-X; stage 6: 6-O; stage 7: 7a-Z, 7b-J, 7c-K; stage 8: 8a-P, 8b-H, 8c-N; stage 9: 9-J). The CI design guard (package 10-F1) fails on any file or type of the `DESIGN.md` 15.3 deletion list that still exists. A package whose Proof does not show its own deletions (`grep` prints nothing) is not closed. A rule that changes is rewritten where it lives; no document carries a section that ranks above another.
 
 ## 3. Order of stages and packages
 
 Stages run in this numbered sequence. A package starts when every package in its "Depends on" cell is merged on the integration branch. Packages of one wave run in parallel, each on its own files.
 
 1. Stage 0 Groundwork (`stage-0-groundwork.md`): W1 0-A; W2 0-B, 0-C1, 0-F; W3 0-C2; W4 0-D, 0-E; W5 0-G.
-2. Stage 1 Identity (`stage-1-identity.md`): W1 1-A, 1-P; W2 1-B, 1-C, 1-D, 1-F; W3 1-E, 1-G, 1-I, 1-L; W4 1-H; W5 1-J, 1-K, 1-N; W6 1-M, 1-O; W7 1-Q, 1-R.
+2. Stage 1 Identity (`stage-1-identity.md`): W1 1-A, 1-P; W2 1-B, 1-C, 1-D, 1-F; W3 1-E, 1-G, 1-I, 1-L; W4 1-H; W5 1-J, 1-K, 1-N; W6 1-M, 1-O; W7 1-Q, 1-R, 1-S; W8 1-T.
 3. Stage 2 Motion and feel (`stage-2-motion.md`): W1 2-A, 2-B; W2 2-C alone; W3 2-D alone; W4 2-E, 2-F; W5 2-G1 to 2-G4; W6 2-H; W7 2-I; W8 2-J; W9 2-K; W10 2-L.
 4. Stage 3 Fluidity (`stage-3-fluidity.md`): W1 3-A, 3-B, 3-L1; W2 3-C, 3-E1, 3-H, 3-K; W3 3-D; W4 3-E2, 3-F, 3-G, 3-I; W5 3-E3; W6 3-J; W7 3-L2.
-5. Stage 4 The day loop (`stage-4-day-loop.md`): W1 4-A, 4-B, 4-C, 4-D; W2 4-E, 4-K; W3 4-F, 4-G, 4-J, 4-L; W4 4-H, 4-N; W5 4-I, 4-M; W6 4-O.
+5. Stage 4 The day loop (`stage-4-day-loop.md`): W1 4-A, 4-B, 4-C, 4-D; W2 4-E, 4-K, 4-P; W3 4-F, 4-G, 4-J, 4-L; W4 4-H, 4-N; W5 4-I, 4-M; W6 4-O.
 6. Stage 5 Events (`stage-5-events.md`): W1 5-A1; W2 5-A2 (both engine only, Linux tests; may run while stage 4 runs); W3 5-B; W4 5-C to 5-G, 5-1 to 5-15; W5 5-R; W6 5-W; W7 5-K, 5-X; W8 5-Q.
 7. Stage 6 First impression (`stage-6-first-impression.md`): W1 6-A, 6-G, 6-J, 6-L, 6-M; W2 6-B, 6-C, 6-I, 6-K; W3 6-D, 6-N; W4 6-E, 6-F, 6-H; W5 6-O.
 8. Stage 7a Company page (`stage-7a-company-page.md`): W1 7a-A, 7a-B; W2 7a-C; W3 7a-D, 7a-E, 7a-F1, 7a-F2, 7a-G1, 7a-G2, 7a-H, 7a-I1 to 7a-I4, 7a-J1, 7a-J2, 7a-K; W4 7a-Z.
@@ -42,6 +43,7 @@ Stages run in this numbered sequence. A package starts when every package in its
 13. Stage 8c Market and World (`stage-8c-market-world.md`): W1 8c-A; W2 8c-B, 8c-G, 8c-K, 8c-L, 8c-M; W3 8c-C, 8c-H, 8c-I, 8c-J; W4 8c-D, 8c-E, 8c-F; W5 8c-N.
 14. Stage 9 Rewards and store (`stage-9-rewards-store.md`): W1 9-A; W2 9-B (part 1 alone, then part 2); W3 9-C, 9-D, 9-E1, 9-E2, 9-F, 9-G, 9-H, 9-I; W4 9-J.
 15. Stage 10 Finish (`stage-10-finish.md`): P1 10-A, 10-E2, 10-F1; P2 10-B, 10-C1 to 10-C5; P3 10-D1 to 10-D5; P4 10-E1; P5 10-F2; P6 10-G1, 10-G2; P7 10-H.
+16. Stage 11 Online feel and server (`stage-11-online.md`, added after stage 10): W1 11-A.1, 11-C.1; W2 11-A.2, 11-B.1, 11-C.2; W3 11-B.2, 11-D.1, 11-L; W4 11-D.2, 11-E.1, 11-M.1; W5 11-E.2, 11-F.1; W6 11-F.2, 11-J.1; W7 11-G.1, 11-G.2, 11-H, 11-I, 11-K; W8 11-J.2; W9 11-M.2.
 
 What may run in parallel across stages (and nothing else): 5-A1 and 5-A2 (engine only) during stage 4; 7b and 7c together after 7a-C; 8b and 8c together after 8a-A. All other stages run one after the other, as `PLAN.md` says. Dependencies between stages are acyclic: a stage uses only what stages with a lower number built (the ones that mention a later stage say what is built there "until" it arrives, and the earlier stage never waits for it).
 
@@ -101,8 +103,11 @@ When a stage reaches its cap the lead stops starting runs and asks the owner. Fi
 | 0.1 | 0-A (deploymentTarget 18.0, 120 Hz key), 0-B (`minOSVersion` 18.0) |
 | 0.2 | 0-G (rules into CLAUDE.md), 0-B (the AltStore workflows stay gated), 10-H (the only merge and release) |
 | 0.3 | 0-D (gallery), 0-E (filmstrips), 0-F (shots), every package Proof line |
-| 1.1b | 1-A (tokens), 1-E (`mbGlass`, cards), 1-H (buttons), 1-I (charts), 1-J (tabs, controls); DESIGN.md 1.3, 5, 6 and 16 |
-| 1.1 | 1-A, 1-E, 1-M, 1-N |
+| 1.1 (world, surface, buttons, scale) | 1-A (tokens), 1-B (type), 1-E (`mbGlass`, flat cards), 1-H and 1-S (the five outline buttons), 1-I (charts), 1-J (tabs, controls), 1-S (old kits deleted); DESIGN.md 1 to 6 |
+| 1.1 (bank card) | 1-S (`MBBankCard`), 4-H (Home), 7c-K (Group), 8a-B (Bank) |
+| 1.1 (welcome back, cosmetics) | 6-Q (`MBWelcomeBack`), 9-E3 (card skins, backgrounds, customise screen) |
+| 1.1 (one chat system) | 4-P (kit), 4-F (decisions), 7b (people talks), 7c (board, tender, supplier, franchise, joint venture, sale), 8a (banker, accountant), 8b (Marketplace), 8c (friends, player deals) |
+| 1.1 (colours, rarity, the Store) | 1-A, 1-E, 1-M, 1-N |
 | 1.2 | 1-B (font, type, money), 1-H |
 | 1.3 | 1-R (the 30 paintings; owner yes on cost first) |
 | 1.4 | 1-F (haptics), 1-G (sound kit), 1-Q (the 34 sound files) |
@@ -181,6 +186,8 @@ Size: S is under 5,500 characters of Build steps, M up to 12,500, L above (or de
 | 1-O | Gallery pages and proof shots | M | stage-1-identity.md | 1-J, 1-K |
 | 1-Q | The sound files | L | stage-1-identity.md | 1-G, 1-O |
 | 1-R | The paintings | L | stage-1-identity.md | 1-O, owner yes on cost |
+| 1-S | Retune what stage 1 built: scale, outline buttons, bank card | L | stage-1-identity.md | 1-M, 1-O |
+| 1-T | Migrate every call site of the stage 1 shims and delete the old kits (DESIGN.md 15.3) | L | stage-1-identity.md | 1-S |
 | 2-A | The motion kit: named curves, one Reduce Motion and Low Power source | M | stage-2-motion.md | stage 1 |
 | 2-B | The haptic engine | M | stage-2-motion.md | stage 1 |
 | 2-C | Haptic call sites: 925 calls mapped onto the feels | L | stage-2-motion.md | 2-A, 2-B |
@@ -217,6 +224,7 @@ Size: S is under 5,500 characters of Build steps, M up to 12,500, L above (or de
 | 4-D | Engine: an answer says whether it went well and what it cost | S | stage-4-day-loop.md | stage 3 |
 | 4-E | The day turn: state, timing and the gate | L | stage-4-day-loop.md | 4-C |
 | 4-K | Reports: the overview | L | stage-4-day-loop.md | 4-A, 4-B |
+| 4-P | The chat system kit | L | stage-4-day-loop.md | 4-B, 4-C |
 | 4-F | Decision cards | M | stage-4-day-loop.md | 4-A, 4-B, 4-D |
 | 4-G | The morning card | M | stage-4-day-loop.md | 4-E |
 | 4-J | The recap: week, month, year | L | stage-4-day-loop.md | 4-E |
@@ -425,3 +433,42 @@ Surfaces: 496 map entries (434 screens, popups and components, 62 game events); 
 - Retired token names (`MB.lit1` to `lit4`, `feat1` to `feat4`, `thumbTop`, `thumbBottom`, `glowChip`, `glowSelected`, `glowFeature`, `glowWide`, `glowGain`, `glowLoss`, `cardGlow`) exist as flat values so old steps resolve; stage 10 deletes them with the guard. No decision changes.
 - Sixteen packages are split in two parts and fifteen bulk-edit packages need codemod scripts (section 3). If an agent still stalls on a package of size L, the lead splits it by its Build steps; the owner need not act.
 - The build in review at Apple (1.0.0, build 3) against this update: the owner decides at the 10-H sign-off (PLAN open point). Nothing ships before.
+
+## 8. Stage 11 added
+
+Stage 11 (`stage-11-online.md`) makes online play feel instant and carries the server work. It needs stages 1 to 10 merged (after the 10-H sign-off). It changes no decision of `PLAN.md`. Its server files (`supabase/migrations/0067` to `0070` and four tests under `supabase/tests`) are written, never applied or run from here; the lead hands the owner the list. Section 9's totals above are not recounted: stage 11 adds 22 package parts (S 0, M 14, L 8; 13 package ids).
+
+| Id | Title | Size | Stage file | Depends on |
+|---|---|---|---|---|
+| 11-A.1 | OnlineLogic: backoff, link state, clock, request key (build steps 1 to 5) | M | stage-11-online.md | stage 10 |
+| 11-A.2 | OnlineLogic: queue, overlays, conflict words, live cadence, frames (build steps 6 to 10) | M | stage-11-online.md | 11-A.1 |
+| 11-B.1 | OnlineLink and the retrying transport (build steps 1 to 6) | M | stage-11-online.md | 11-A.1 |
+| 11-B.2 | The link mark, header and states wording (build steps 7 to 10) | M | stage-11-online.md | 11-B.1 |
+| 11-C.1 | Server: live feed, migration 0067 and its test (build steps 1 to 3) | M | stage-11-online.md | stage 10 |
+| 11-C.2 | Server: device lease, save version, settlement reservation, migration 0068 (build steps 4 to 6) | M | stage-11-online.md | 11-C.1 |
+| 11-D.1 | Server: run once and versions, migration 0069 (build steps 1 to 3) | M | stage-11-online.md | 11-C.2 |
+| 11-D.2 | Server: chat table and presence, migration 0070 (build steps 4 to 6) | M | stage-11-online.md | 11-D.1 |
+| 11-E.1 | The write pipeline and the waiting list (build steps 1 to 6) | L | stage-11-online.md | 11-A.2, 11-B.1, 11-L |
+| 11-E.2 | Pending look, auction keys, hold rename (build steps 7 to 10) | M | stage-11-online.md | 11-E.1 |
+| 11-F.1 | The live manager and the socket (build steps 1 to 5) | L | stage-11-online.md | 11-E.1 |
+| 11-F.2 | Live pulse, cadence wiring, poll loops removed (build steps 6 to 9) | M | stage-11-online.md | 11-F.1 |
+| 11-G.1 | Auctions and exchange: instant bids and orders (build steps 1 to 4) | M | stage-11-online.md | 11-F.2, 11-J.1 |
+| 11-G.2 | Marketplace and company sales: hold first, requests, sales (build steps 5 to 8) | M | stage-11-online.md | 11-F.2, 11-J.1 |
+| 11-H | Friends, presence and every conversation on the one chat system | L | stage-11-online.md | 11-F.2, 11-D.2, chat packages |
+| 11-I | Votes, shared companies, startups and supply | M | stage-11-online.md | 11-F.2, 11-J.1 |
+| 11-J.1 | Stale stamp and the online screen state kit (build steps 1 to 3) | M | stage-11-online.md | 11-F.1 |
+| 11-J.2 | Loading, empty, error and stale states on every online screen (build steps 4 to 6) | L | stage-11-online.md | 11-G, 11-H, 11-I, 11-K |
+| 11-K | Conflict and fairness: the case table, the lease sheet, clocks | M | stage-11-online.md | 11-F.2, 11-C.2 |
+| 11-L | Real clients, honest fallbacks | M | stage-11-online.md | 11-B.1 |
+| 11-M.1 | The unreliable-network harness (build steps 1 to 4) | M | stage-11-online.md | 11-B.1, 11-L |
+| 11-M.2 | Gallery entries, clips, shots and runs (build steps 5 to 8) | L | stage-11-online.md | all of stage 11 |
+
+Waves: W1 11-A.1, 11-C.1; W2 11-A.2, 11-B.1, 11-C.2; W3 11-B.2, 11-D.1, 11-L; W4 11-D.2, 11-E.1, 11-M.1; W5 11-E.2, 11-F.1; W6 11-F.2, 11-J.1; W7 11-G.1, 11-G.2, 11-H, 11-I, 11-K; W8 11-J.2; W9 11-M.2. Two things run without a Mac: the Linux engine tests of 11-A and `11-E.2`'s `RenameHoldTests`, and the SQL, which the owner runs.
+
+Mac-minute budget row (table of section 6):
+
+| Stage | Build runs | Launch | Proof | Screens | Other | Wall cap (min) |
+|---|---|---|---|---|---|---|
+| 11 | 5 | 1 | 2 | 1 | - | 160 |
+
+Adds 160 wall minutes (1,600 billed) to section 6's total (2660 becomes 2820 wall, 28,200 billed).
