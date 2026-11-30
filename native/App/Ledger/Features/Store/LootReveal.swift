@@ -218,17 +218,17 @@ struct LootGlow {
     var flashy: Bool
 
     init(_ r: BoxRarity) {
-        let hex: UInt32
         switch r {
-        case .common: hex = 0xA7ABB3; strength = 0.55; power = 0.7; flashy = false
-        case .rare: hex = 0x4C8DFF; strength = 0.75; power = 0.8; flashy = false
-        case .epic: hex = 0xA65CFF; strength = 1.0; power = 0.9; flashy = true
-        case .legendary: hex = 0xFFC93C; strength = 1.0; power = 1.0; flashy = true
+        case .common: strength = 0.55; power = 0.7; flashy = false
+        case .rare: strength = 0.75; power = 0.8; flashy = false
+        case .epic: strength = 1.0; power = 0.9; flashy = true
+        case .legendary: strength = 1.0; power = 1.0; flashy = true
         }
-        color = Color(hex: hex)
-        red = Double((hex >> 16) & 0xFF) / 255
-        green = Double((hex >> 8) & 0xFF) / 255
-        blue = Double(hex & 0xFF) / 255
+        let c = MBRarity(r).vivid.resolve(in: EnvironmentValues())
+        color = MBRarity(r).vivid
+        red = Double(c.red)
+        green = Double(c.green)
+        blue = Double(c.blue)
     }
 
     /// Smoke grey at 0, the rarity colour at 1.

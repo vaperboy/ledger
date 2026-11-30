@@ -3,12 +3,7 @@ import Simulation
 
 extension BoxRarity {
     var tint: Color {
-        switch self {
-        case .common: return Theme.inkSoft
-        case .rare: return Color(hex: 0x7F9BC4)
-        case .epic: return Color(hex: 0xB59AD6)
-        case .legendary: return Color(hex: 0xE0BC5E)
-        }
+        MBRarity(self).color
     }
 }
 
@@ -40,7 +35,7 @@ struct GoldAmount: View {
     var style: TextStep = .headline
     var body: some View {
         HStack(spacing: Theme.Space.xs) {
-            Circle().fill(Theme.gold).frame(width: 10, height: 10).accessibilityHidden(true)
+            MBCoin(size: 16)
             Text(amount.formatted()).textStyle(style, tint: Theme.ink, numeric: true)
             Text("gold").textStyle(.caption)
         }

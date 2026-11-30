@@ -1,21 +1,20 @@
 import SwiftUI
 import Simulation
 
-/// Buying colours used inside the Store only; the rest of the app keeps its own palette.
+/// Store colours, drawn from the game's rarity and brass tokens.
 enum StoreColors {
-    static let purple = Color(hex: 0x8E3BF0)
-    static let violet = Color(hex: 0x5B2BC9)
-    static let blue = Color(hex: 0x2F6BF2)
-    static let cyan = Color(hex: 0x1FB5E0)
-    static let green = Color(hex: 0x22B45A)
-    static let orange = Color(hex: 0xF27A1A)
-    static let red = Color(hex: 0xE5304A)
-    static let pink = Color(hex: 0xEC3D8C)
-    static let yellow = Color(hex: 0xFFD23C)
-    static let priceInk = Color(hex: 0x1B1530)
-    static let night = Color(hex: 0x1B1530)
-    /// Store tiles are cut sharp, not rounded.
-    static let corner: CGFloat = 4
+    static let purple = MBRarity.epic.vivid
+    static let violet = MBRarity.epic.vivid
+    static let blue = MBRarity.rare.vivid
+    static let cyan = MB.info
+    static let green = MB.gain
+    static let orange = MBRarity.legendary.vivid
+    static let red = MB.loss
+    static let pink = MBRarity.epic.color
+    static let yellow = MB.brassHi
+    static let priceInk = MB.brassInk
+    static let night = MB.groundDeep
+    static let corner: CGFloat = MB.Radius.card
 
     static func gradient(_ c: Color) -> LinearGradient {
         LinearGradient(colors: [c, c.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -25,12 +24,7 @@ enum StoreColors {
 extension BoxRarity {
     /// The bright card colour of a rarity on the Store shelf.
     var storeTint: Color {
-        switch self {
-        case .common: return StoreColors.blue
-        case .rare: return StoreColors.cyan
-        case .epic: return StoreColors.purple
-        case .legendary: return StoreColors.orange
-        }
+        MBRarity(self).vivid
     }
 }
 
@@ -43,12 +37,12 @@ struct StorePriceLabel: View {
     var body: some View {
         let small: Bool = minHeight < 44
         HStack(spacing: small ? 4 : 6) {
-            if gold { StoreCoin(size: small ? 15 : 20) }
-            Text(text).font(small ? .subheadline.weight(.heavy) : .title3.weight(.heavy)).monospacedDigit().foregroundStyle(StoreColors.priceInk).lineLimit(1).minimumScaleFactor(0.6)
+            if gold { MBCoin(size: small ? 15 : 20) }
+            Text(text).mbText(small ? .buttonS : .button, color: MB.brassInk).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
         }
         .padding(.horizontal, small ? Theme.Space.s : Theme.Space.m)
         .frame(maxWidth: .infinity, minHeight: minHeight)
-        .background(RoundedRectangle(cornerRadius: small ? 0 : StoreColors.corner, style: .continuous).fill(StoreColors.yellow))
+        .background(Capsule().fill(MB.litBrass))
     }
 }
 
@@ -63,11 +57,11 @@ struct StoreTimer: View {
             let s: Double = ends.timeIntervalSince(tl.date)
             HStack(spacing: 4) {
                 Image(systemName: "timer").font(.caption.weight(.bold))
-                Text((bare ? "ENDS IN " : "Ends in ") + StoreTimer.text(s)).font(.caption.weight(.heavy)).monospacedDigit()
+                Text("Ends in " + StoreTimer.text(s)).mbText(.pill).monospacedDigit()
             }
             .foregroundStyle(.white)
             .padding(.horizontal, bare ? 0 : 8).padding(.vertical, 4)
-            .background(Rectangle().fill(Color.black.opacity(bare ? 0 : 0.45)))
+            .background(Capsule().fill(Color.black.opacity(bare ? 0 : 0.45)))
         }
     }
 
@@ -187,7 +181,7 @@ struct StoreTileBar<Price: View>: View {
     var body: some View {
         HStack(spacing: 0) {
             if !left.isEmpty {
-                Text(left).font(.caption2.weight(.heavy)).monospacedDigit().foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.7)
+                Text(left).mbText(.micro, color: .white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                     .padding(.horizontal, Theme.Space.s)
                     .frame(maxHeight: .infinity)
                     .background(StoreColors.night)
@@ -232,11 +226,11 @@ struct StoreTile<Art: View, Price: View>: View {
                     .frame(maxHeight: .infinity, alignment: .top)
                 StoreScrim().frame(height: face * 0.6).frame(maxHeight: .infinity, alignment: .bottom)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title.uppercased()).font(wide ? .title3.weight(.black) : .caption.weight(.black)).foregroundStyle(.white)
+                    Text(title).mbText(.cardTitle, color: .white)
                         .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
                         .shadow(color: Color.black.opacity(0.7), radius: 2, y: 1)
                     if !fact.isEmpty {
-                        Text(fact).font(wide ? .subheadline.weight(.heavy) : .caption.weight(.heavy)).monospacedDigit().foregroundStyle(StoreColors.yellow)
+                        Text(fact).mbText(.smallFigure, color: MB.brassHi).monospacedDigit()
                             .lineLimit(1).minimumScaleFactor(0.6)
                     }
                     if !inside.isEmpty { StoreInsideRow(items: inside, size: wide ? 30 : 22) }
@@ -251,9 +245,9 @@ struct StoreTile<Art: View, Price: View>: View {
         .frame(maxWidth: .infinity)
         .overlay(alignment: .topLeading) {
             if let tag {
-                Text(tag).font(.system(size: 10, weight: .black)).foregroundStyle(StoreColors.priceInk)
-                    .padding(.horizontal, 6).padding(.vertical, 3)
-                    .background(Rectangle().fill(tagTint))
+                Text(tag).mbText(.pill, color: MB.brassInk)
+                    .padding(.horizontal, 8).padding(.vertical, 3)
+                    .background(Capsule().fill(MB.litBrass))
             }
         }
         .clipShape(shape)
@@ -287,11 +281,11 @@ struct StoreHero<Actions: View>: View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             Color.clear.frame(height: picture == nil && piece == nil ? min(top, 34) : top)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title.uppercased()).font(.title2.weight(.black)).italic().foregroundStyle(.white)
+                Text(title).mbText(.momentTitle, color: .white)
                     .lineLimit(2).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
                     .shadow(color: Color.black.opacity(0.7), radius: 3, y: 1)
                 if !fact.isEmpty {
-                    Text(fact).font(.subheadline.weight(.heavy)).foregroundStyle(StoreColors.yellow).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(fact).mbText(.smallFigure, color: MB.brassHi).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 if !inside.isEmpty { StoreInsideRow(items: inside, size: 30).padding(.top, 2) }
             }
@@ -315,8 +309,8 @@ struct StoreHero<Actions: View>: View {
         .overlay(alignment: .topLeading) {
             HStack(spacing: 0) {
                 if let tag {
-                    Text(tag).font(.system(size: 11, weight: .black)).foregroundStyle(StoreColors.priceInk)
-                        .padding(.horizontal, 8).padding(.vertical, 4).background(Rectangle().fill(StoreColors.yellow))
+                    Text(tag).mbText(.pill, color: MB.brassInk)
+                        .padding(.horizontal, 8).padding(.vertical, 4).background(Capsule().fill(MB.litBrass))
                 }
                 if let ends { StoreTimer(ends: ends) }
             }

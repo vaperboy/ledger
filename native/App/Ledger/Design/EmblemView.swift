@@ -224,7 +224,7 @@ struct EmblemView: View {
             if frame == .legendary && size >= 28 {
                 Image(systemName: "sparkle")
                     .font(.system(size: size * 0.2, weight: .bold))
-                    .foregroundStyle(Color(hex: 0xFFE9A0))
+                    .foregroundStyle(MB.brassSpark)
                     .padding(size * 0.1)
                     .frame(width: width, height: size, alignment: .topTrailing)
             }
@@ -243,8 +243,8 @@ struct EmblemView: View {
 
     private var glow: Color {
         switch frame {
-        case .legendary: return Color(hex: 0xE0BC5E).opacity(0.5)
-        case .epic: return Color(hex: 0xB59AD6).opacity(0.32)
+        case .legendary: return MBRarity.legendary.color.opacity(0.5)
+        case .epic: return MBRarity.epic.color.opacity(0.32)
         default: return Color.clear
         }
     }
@@ -288,16 +288,16 @@ struct EmblemView: View {
         case .plain:
             outline.stroke(Color.white.opacity(0.14), lineWidth: line).padding(line / 2)
         case .common:
-            outline.stroke(Color(hex: 0xA19B8F).opacity(0.75), lineWidth: line * 1.4).padding(line * 0.7)
+            outline.stroke(MBRarity.common.color.opacity(0.75), lineWidth: line * 1.4).padding(line * 0.7)
         case .rare:
-            outline.stroke(LinearGradient(colors: [Color(hex: 0xB4CBEB), Color(hex: 0x4F6FA3)], startPoint: .top, endPoint: .bottom), lineWidth: line * 1.8).padding(line * 0.9)
+            outline.stroke(LinearGradient(colors: [MBRarity.rare.color, MBRarity.rare.color.opacity(0.55)], startPoint: .top, endPoint: .bottom), lineWidth: line * 1.8).padding(line * 0.9)
         case .epic:
-            outline.stroke(LinearGradient(colors: [Color(hex: 0xDCC6F5), Color(hex: 0x7A56B0)], startPoint: .top, endPoint: .bottom), lineWidth: line * 2).padding(line)
-            outline.scale(0.86).stroke(Color(hex: 0xDCC6F5).opacity(0.35), lineWidth: line * 0.7)
+            outline.stroke(LinearGradient(colors: [MBRarity.epic.color, MBRarity.epic.color.opacity(0.55)], startPoint: .top, endPoint: .bottom), lineWidth: line * 2).padding(line)
+            outline.scale(0.86).stroke(MBRarity.epic.color.opacity(0.35), lineWidth: line * 0.7)
         case .legendary:
-            outline.stroke(LinearGradient(colors: [Color(hex: 0xFFE9A0), Color(hex: 0xB07A18), Color(hex: 0xFFE9A0)], startPoint: .topLeading, endPoint: .bottomTrailing),
+            outline.stroke(LinearGradient(colors: [MBRarity.legendary.color, MBRarity.legendary.color.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing),
                            lineWidth: line * 2.3).padding(line * 1.15)
-            outline.scale(0.86).stroke(Color(hex: 0xFFE9A0).opacity(0.45), lineWidth: line * 0.8)
+            outline.scale(0.86).stroke(MBRarity.legendary.color.opacity(0.45), lineWidth: line * 0.8)
         }
     }
 }
