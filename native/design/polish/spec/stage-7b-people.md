@@ -45,6 +45,8 @@ Rules for every package in this stage:
 8. A blocked main action keeps its look at opacity 0.4 and, when tapped, calls `store.show(<reason>, tone: "warn")` and does nothing else (the toast plays `refuse`).
 9. Keep every existing `accessibilityIdentifier` named in a package; add the new ones it names.
 10. Before every push run `swiftc -parse` on each changed app file. Local commits only; the lead integrates and pushes.
+11. Scale and buttons: type `displayFigure` 40, `heroFigure` 30, `cardFigure` 18, `title` 17, `headline` 15, `body` 13, `caption` 12, floor 11; margin 20, card padding 16, card gap 12, section gap 32, row height 52, card radius 18, button visual height 40 (hit 44), main action 44, icons 18, picture badges 40; at most 5 elements per card, 4 cards per section, 28 percent empty ground. No solid gold fill and no moving highlight on a button; the main action is the gold outline capsule.
+12. Integration: a package that introduces a replacement migrates its call sites and deletes the old type in the same package, with a grep in its Proof that prints nothing.
 
 ---
 

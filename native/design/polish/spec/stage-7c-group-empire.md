@@ -38,6 +38,9 @@ Depended on by:
 Depends on stage 4's chat kit (4-P: `MBChatScreen`, `MBTalkRouter`, `MBChatVoteCard`) in addition to what is listed below.
 
 Rules for every package (read once, they apply to all):
+- Scale: type `displayFigure` 40, `heroFigure` 30, `cardFigure` 18, `title` (`screenTitle`) 17, `headline` (`cardTitle`) 15, `body` 13, `caption` 12, floor 11; screen margin `MB.Space.page` 20, card padding 16, card gap 12, section gap `MB.Space.xl` 32, row height 52, card radius 18, button visual height 40 (hit area 44), main action 44, icons 18 (tab bar 22), picture badges 40; at most 5 elements per card, at most 4 cards per screen section, at least 28 percent empty ground. Where a figure below disagrees with this scale, the scale wins and the line is a bug to report.
+- Buttons: no solid gold fill and no moving highlight on any button. The main action (one per screen) is the gold outline capsule; secondary is the 1 pt gold outline; negative red, postpone soft blue, neutral grey outlines.
+- Integration: a package that introduces a replacement migrates every call site it owns and deletes the old type in the same package, with a `Delete:` line of exact paths and a grep in its Proof that prints nothing; a forwarding shim lives at most until the end of its stage, which contains the package that deletes it.
 - Conversations are chats: every talk, meeting, negotiation and buyer exchange in this stage is an `MBChatScreen` (4-P) fed by a mapper that extends `MBTalkRouter`; none is a sheet of steps, a transcript in a well or a popup. The board table (`MBBoardTable`) is a view the chat's vote card opens with "Show the table" (a `.full` `mbSheet`, the one sheet a chat may open). A spend or a sale inside a chat is the answer card's in-place hold.
 - Bank card: the group value on the Group tab is `MBBankCard(style: .group)`, 300 by 189; the old value card is deleted in the package that builds the new one.
 

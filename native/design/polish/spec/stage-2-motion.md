@@ -35,6 +35,9 @@ Note on ownership: decision 2.2 removes `AppLaunchSplash` in this stage (package
 ## Work packages
 
 Rules for every package:
+- Scale: type `displayFigure` 40, `heroFigure` 30, `cardFigure` 18, `title` (`screenTitle`) 17, `headline` (`cardTitle`) 15, `body` 13, `caption` 12, floor 11; screen margin `MB.Space.page` 20, card padding 16, card gap 12, section gap `MB.Space.xl` 32, row height 52, card radius 18, button visual height 40 (hit area 44), main action 44, icons 18 (tab bar 22), picture badges 40; at most 5 elements per card, at most 4 cards per screen section, at least 28 percent empty ground. Where a figure below disagrees with this scale, the scale wins and the line is a bug to report.
+- Buttons: no solid gold fill and no moving highlight on any button. The main action (one per screen) is the gold outline capsule; secondary is the 1 pt gold outline; negative red, postpone soft blue, neutral grey outlines.
+- Integration: a package that introduces a replacement migrates every call site it owns and deletes the old type in the same package, with a `Delete:` line of exact paths and a grep in its Proof that prints nothing; a forwarding shim lives at most until the end of its stage, which contains the package that deletes it.
 - All paths below start at `native/App/Ledger/` unless they start with `native/`.
 - Comments in code say what and why in one or two lines and never name a stage, a package, a plan or a decision.
 - Before every push run `swiftc -parse` on each changed app file. The app compiles only on macOS CI: one `which=build` run per wave (spec/README.md, Mac-minute budget), one `which=proof` run at the end of the stage with every film clip of this stage.

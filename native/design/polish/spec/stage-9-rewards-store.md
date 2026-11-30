@@ -43,6 +43,9 @@ Inside this stage: 9-A first; then 9-B, 9-E1, 9-F, 9-G, 9-H, 9-I in parallel; 9-
 ## Work packages
 
 Rules for every package:
+- Scale: type `displayFigure` 40, `heroFigure` 30, `cardFigure` 18, `title` (`screenTitle`) 17, `headline` (`cardTitle`) 15, `body` 13, `caption` 12, floor 11; screen margin `MB.Space.page` 20, card padding 16, card gap 12, section gap `MB.Space.xl` 32, row height 52, card radius 18, button visual height 40 (hit area 44), main action 44, icons 18 (tab bar 22), picture badges 40; at most 5 elements per card, at most 4 cards per screen section, at least 28 percent empty ground. Where a figure below disagrees with this scale, the scale wins and the line is a bug to report.
+- Buttons: no solid gold fill and no moving highlight on any button. The main action (one per screen) is the gold outline capsule; secondary is the 1 pt gold outline; negative red, postpone soft blue, neutral grey outlines.
+- Integration: a package that introduces a replacement migrates every call site it owns and deletes the old type in the same package, with a `Delete:` line of exact paths and a grep in its Proof that prints nothing; a forwarding shim lives at most until the end of its stage, which contains the package that deletes it.
 - Read DESIGN.md sections 6, 7, 8, 9 before starting. Every component, token, curve, animation, haptic and sound below is spelled as in DESIGN.md. NEW marks a name this stage creates.
 - Code comments say what and why in one or two lines. Never name a stage, package, plan or decision in code or in a commit message.
 - No engine call, sort, filter, money formatting or image decode in any `body`. Each screen rebuilt here has a summary struct conforming to `ScreenSummary` (stage 3), built in `.task(id: store.revision)` (or `.task(id:)` on the named Store value) and compared before assignment (`if next != summary { summary = next }`).
@@ -544,7 +547,7 @@ Rules for every package:
 - Files:
   - Create: `native/App/Ledger/Features/Goals/GoalsSummary.swift`
   - Change: `native/App/Ledger/Features/Goals/GoalsApp.swift`, `native/App/Ledger/Features/Goals/GoalsFeed.swift`, `native/App/Ledger/Features/Goals/HomeGoalStrip.swift` (renamed by `git mv` to `native/App/Ledger/Features/Goals/HomeGoalCards.swift`), `native/App/Ledger/Core/GameStore+Missions.swift`, `native/App/Ledger/Core/GameStore.swift` (only: move `claimGoal` out, lines 625-640; add one `syncMissions()` call in `applyDay(_:)`)
-  - Delete: none
+  - Delete: `native/App/Ledger/Design/MotionFinance.swift` (`GoldReveal`, `GoldRingMark`, `StaggerReveal` and the rest: the claim cascade of 9-A replaced their last callers; `grep -rn "GoldReveal\|GoldRingMark\|StaggerReveal\|MoneyTravel\|MotionOverlay" native/App/Ledger` prints nothing)
 - Build:
   1. Claims return what they paid (no `tell`, no `Haptics`, no `showRewards`):
      - In `GameStore+Missions.swift` NEW `struct RewardClaim: Equatable { let id: String; let title: String; let xp: Int; let cash: Double; let gold: Int; let item: Unlockable? }` (`Unlockable` is not `Equatable`: compare `item?.title`; write `==` by hand).

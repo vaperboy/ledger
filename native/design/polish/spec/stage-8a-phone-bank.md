@@ -36,6 +36,9 @@ Depended on by:
 ## Work packages
 
 Rules for every package:
+- Scale: type `displayFigure` 40, `heroFigure` 30, `cardFigure` 18, `title` (`screenTitle`) 17, `headline` (`cardTitle`) 15, `body` 13, `caption` 12, floor 11; screen margin `MB.Space.page` 20, card padding 16, card gap 12, section gap `MB.Space.xl` 32, row height 52, card radius 18, button visual height 40 (hit area 44), main action 44, icons 18 (tab bar 22), picture badges 40; at most 5 elements per card, at most 4 cards per screen section, at least 28 percent empty ground. Where a figure below disagrees with this scale, the scale wins and the line is a bug to report.
+- Buttons: no solid gold fill and no moving highlight on any button. The main action (one per screen) is the gold outline capsule; secondary is the 1 pt gold outline; negative red, postpone soft blue, neutral grey outlines.
+- Integration: a package that introduces a replacement migrates every call site it owns and deletes the old type in the same package, with a `Delete:` line of exact paths and a grep in its Proof that prints nothing; a forwarding shim lives at most until the end of its stage, which contains the package that deletes it.
 - Conversations are chats: the banker's loan application and guarantee talk, and the fund manager interviews, are `MBChatScreen`s (4-P) fed by mappers that extend `MBTalkRouter`; none is a sheet of steps. A signing is the answer card's in-place hold.
 - Bank card: the balance hero of the Bank is `MBBankCard(style: .bank)`, 340 by 214; the old balance hero card is deleted in 8a-B.
 - Code comments say what and why in one or two lines. Never name a stage, a package, a plan, a request or a decision in code.
@@ -188,7 +191,7 @@ Rules for every package:
   - `Features/Phone/BankApp.swift:51-53` (and `Design/NewLook.swift:405,417`, left for stage 10): palette swap to `.forest`.
   - `Features/Phone/BankAccountView.swift:14`: `e.bankAccount(id)` on every body.
   - `Features/Phone/BankAccountView.swift:41`: bare `EmptyState("This account is closed.")`.
-- Proof: screenshot `M03-bank` (`-showcase -ui-open app:bank`): dark ground with a brass header flood, hero balance in light numerals with the raised £ and the glowing 30-day chart, the accounts cards, the Loans/Statements segmented control, no cream anywhere.
+- Proof: screenshot `M03-bank` (`-showcase -ui-open app:bank`): dark ground with a brass header flood, the balance as a gold bank card with the raised £ and, under it, the glowing 30-day chart, the accounts cards, the Loans/Statements segmented control, no cream anywhere.
 - Size: M
 
 ---
