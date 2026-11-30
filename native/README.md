@@ -1,6 +1,6 @@
 # Ledger (native)
 
-A native iPhone and iPad business simulation in SwiftUI. Double-entry books, countries with their own tax and labour rules, companies, groups, hiring, banking and more.
+A native iPhone business simulation in SwiftUI (iOS 18 and later). Double-entry books, countries with their own tax and labour rules, companies, groups, hiring, banking and more.
 
 ## Folders
 
@@ -20,15 +20,49 @@ App (macOS with Xcode only):
 
 ```sh
 cd native/App && xcodegen generate
-set -o pipefail && xcodebuild -scheme Ledger -destination 'platform=iOS Simulator,name=iPhone 16 Pro' build | xcbeautify
+set -o pipefail && xcodebuild -scheme Ledger -destination 'platform=iOS Simulator,name=iPhone 18 Pro' build | xcbeautify
 ```
 
 ## CI and release
 
-- Pushing to `native-swiftui` runs the engine tests and the app build on macOS (`.github/workflows/native-ios.yml`).
-- A green app build on a push that touches `native/**` publishes an unsigned IPA as a GitHub Release and updates `apps.json`, the AltStore source.
-- Update `RELEASE_NOTES.md` at the repository root before pushing; it becomes the release notes and the AltStore "what's new".
-- `.github/workflows/native-testflight.yml` is a manual TestFlight upload and needs the App Store Connect secrets set in the repository.
+- A push to `native-swiftui` runs the app build only (`.github/workflows/native-ios.yml`).
+- The AltStore release (`native-ios.yml` job `release`) and `native-ipa.yml` run only when the repository variable `ALTSTORE_RELEASE` is `on`. `RELEASE_NOTES.md` at the repository root is written only when a build is about to go to players.
+- `.github/workflows/native-testflight.yml` uploads to TestFlight when run by hand or on a push to `testflight-build`, and needs the App Store Connect secrets set in the repository.
+- Manual runs of `native-ios.yml` take `which`: `build`, `launch`, `proof`, `popup`, `screens`. Feature tours run from `native-tours.yml`.
+
+## Test hooks
+
+Launch arguments for tests and the hidden gallery. Launch hooks act only together with `-showcase`.
+
+| Argument | Effect |
+|---|---|
+| `-showcase` | Starts a pre-simulated demo game instead of the saved one; the game is cached on disk per build and flag set. |
+| `-showcase-rich` | Demo game with a large cash balance. |
+| `-showcase-board` | Demo game with a board of directors. |
+| `-showcase-trades a,b` | Adds the named trades (ids) to the demo game. |
+| `-showcase-level N` | Sets the player level to N. |
+| `-showcase-gold` | Tops the gold balance up to 1,000 or more. |
+| `-showcase-gameover` | Opens on the game-over screen. |
+| `-showcase-empire` | Adds a chain, a franchise, a joint venture, a contract and a car dealer. |
+| `-showcase-fresh` | Ignores the cached demo game and builds it again. |
+| `-mock-admin` | The stand-in online service reports an admin account. |
+| `-ui-calm` | Clears queued celebrations, rewards and alerts so Home opens clear. |
+| `-ui-signed-in` | Signs the stand-in online service in. |
+| `-ui-open <route>` | Opens a screen at launch (routes below). |
+| `-ui-event <name>` | Fires a game moment at launch (events below). |
+| `-ui-event-delay <s>` | Real seconds to wait before the event (default 2). |
+| `-ui-slow <1-20>` | Stretches every animation by this factor. |
+| `-ui-reduce-motion YES\|NO` | Forces Reduce Motion on or off. |
+| `-gallery` | Same as `-ui-open gallery`. |
+| `-popupGallery` | Same as `-ui-open gallery:popups`. |
+
+Routes (`-ui-open` and `ledger://test/open?route=`), split on `:`: `home`, `store`, `group`, `startups`, `phone`; `app:<PhoneApp>` (for example `app:bank`); `world:<donate|election|president|record|shadow>`; `company:<trade>[:<CompanySection>]` (for example `company:cafe:customers`); `hire:<trade>`; `entity:<index>[:<overview|boardroom|money>]`; `newCompany`, `market`, `suppliers`, `cabinet`, `customise`, `seasonPass`; `paywall`; `gallery[:<section>]`; `gameOver`.
+
+Events (`-ui-event` and `/event?name=`): `day`, `week`, `celebration.trophy`, `celebration.milestone`, `celebration.goal`, `toast.good`, `toast.warn`, `unlock`, `reward`, `alert`, `gameOver`.
+
+Test URLs (with `-showcase`): `ledger://test/open?route=`, `ledger://test/event?name=`, `ledger://test/slow?factor=`, `ledger://test/reduce?motion=on|off|system`, `ledger://test/calm`.
+
+Gallery in a debug or TestFlight build: Settings, tap Version five times.
 
 ## CONTENT: add things without code
 
