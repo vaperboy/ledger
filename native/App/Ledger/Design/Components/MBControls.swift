@@ -1,0 +1,293 @@
+import SwiftUI
+import QuartzCore
+
+/// A named position on a slider track, such as a cost or the market price.
+struct MBSliderMark: Equatable {
+    var value: Double
+    var label: String
+}
+
+/// A gold slider: a flat track, a flat thumb, a haptic on every step and a detent on each mark.
+struct MBSlider: View {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var step: Double = 1
+    var marks: [MBSliderMark] = []
+    var label: String = ""
+
+    @State private var dragging = false
+    @State private var lastStepHaptic: CFTimeInterval = 0
+    @State private var pulsing = false
+
+    private let thumb: CGFloat = 28
+
+    private var span: Double { max(range.upperBound - range.lowerBound, .leastNonzeroMagnitude) }
+    private func fraction(_ v: Double) -> Double { min(max((v - range.lowerBound) / span, 0), 1) }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            GeometryReader { geo in
+                let usable = max(geo.size.width - thumb, 1)
+                let x = usable * fraction(value)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(MB.well).frame(height: 6)
+                        .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+                    Capsule().fill(MB.litBrass).frame(width: x + thumb / 2, height: 6)
+                    Circle()
+                        .fill(MB.litBrass)
+                        .frame(width: thumb, height: thumb)
+                        .scaleEffect(pulsing ? 1.2 : (dragging ? 1.12 : 1))
+                        .animation(MBMotion.pressDown, value: dragging)
+                        .animation(MBMotion.pressDown, value: pulsing)
+                        .offset(x: x)
+                }
+                .frame(height: thumb)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .onChanged { drag in
+                        dragging = true
+                        move(to: range.lowerBound + span * Double(min(max((drag.location.x - thumb / 2) / usable, 0), 1)))
+                    }
+                    .onEnded { _ in dragging = false })
+            }
+            .frame(height: thumb)
+            if !marks.isEmpty { markRow }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value.formatted())
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: move(to: value + step)
+            case .decrement: move(to: value - step)
+            @unknown default: break
+            }
+        }
+    }
+
+    private var markRow: some View {
+        GeometryReader { geo in
+            let usable = max(geo.size.width - thumb, 1)
+            ForEach(marks.indices, id: \.self) { i in
+                VStack(spacing: 2) {
+                    Rectangle().fill(MB.inkFaint).frame(width: 2, height: 12)
+                    Text(marks[i].label).mbText(.micro, color: MB.inkFaint).fixedSize()
+                }
+                .position(x: thumb / 2 + usable * fraction(marks[i].value), y: 15)
+            }
+        }
+        .frame(height: 30)
+        .accessibilityHidden(true)
+    }
+
+    private func move(to raw: Double) {
+        let snapped = step > 0 ? (raw / step).rounded() * step : raw
+        let next = min(max(snapped, range.lowerBound), range.upperBound)
+        guard next != value else { return }
+        let crossed = marks.contains { m in
+            (value < m.value && next >= m.value) || (value > m.value && next <= m.value)
+        }
+        value = next
+        if crossed {
+            MBHaptics.play(.detent)
+            pulsing = true
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(120))
+                pulsing = false
+            }
+        } else {
+            // One step haptic per 50 ms at most, so a fast drag does not stack them.
+            let now = CACurrentMediaTime()
+            if now - lastStepHaptic >= 0.05 {
+                lastStepHaptic = now
+                MBHaptics.play(.step)
+            }
+        }
+    }
+}
+
+/// The on/off switch: a gold capsule with a knob that slides.
+struct MBSwitch: View {
+    @Binding var isOn: Bool
+    var label: String = ""
+    @Environment(\.mbMotion) private var motion
+
+    var body: some View {
+        Button {
+            MBHaptics.play(.select)
+            MBSound.play(.select)
+            withAnimation(MBMotion.pill) { isOn.toggle() }
+        } label: {
+            ZStack {
+                Capsule().fill(isOn ? MB.litBrass : MB.well)
+                if !isOn { Capsule().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair) }
+                if motion.reduceMotion {
+                    knob(MB.inkBright).offset(x: -10).opacity(isOn ? 0 : 1)
+                    knob(MB.brassInk).offset(x: 10).opacity(isOn ? 1 : 0)
+                } else {
+                    knob(isOn ? MB.brassInk : MB.inkBright).offset(x: isOn ? 10 : -10)
+                }
+            }
+            .frame(width: 52, height: 32)
+            .frame(minWidth: MB.Space.touch, minHeight: MB.Space.touch)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityAddTraits(.isToggle)
+    }
+
+    private func knob(_ colour: Color) -> some View {
+        Circle().fill(colour).frame(width: 26, height: 26)
+    }
+}
+
+/// A minus, a figure and a plus; holding a button repeats after 0.4 s every 80 ms.
+struct MBStepper: View {
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var label: String = ""
+
+    @State private var repeating: Task<Void, Never>?
+
+    var body: some View {
+        HStack(spacing: MB.Space.s) {
+            button(.minus, delta: -1)
+            Text(value, format: .number)
+                .mbText(.rowFigure)
+                .contentTransition(.numericText(value: value))
+                .animation(MBMotion.roll, value: value)
+                .frame(minWidth: 36)
+                .lineLimit(1)
+            button(.plus, delta: 1)
+        }
+        .padding(.horizontal, 3)
+        .frame(height: 36)
+        .background(Capsule().fill(MB.well))
+        .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(value.formatted())
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: change(1)
+            case .decrement: change(-1)
+            @unknown default: break
+            }
+        }
+    }
+
+    private func button(_ icon: MBIcon, delta: Double) -> some View {
+        ZStack {
+            Circle().fill(Color.clear).mbGlass(Circle())
+            Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.hair)
+            MBIconView(icon, size: 13, color: MB.ink)
+        }
+        .frame(width: 30, height: 30)
+        .frame(width: MB.Space.touch, height: MB.Space.touch)
+        .contentShape(Rectangle())
+        .opacity(canChange(delta) ? 1 : 0.4)
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { _ in if repeating == nil { start(delta) } }
+            .onEnded { _ in stop() })
+        .accessibilityHidden(true)
+    }
+
+    private func canChange(_ delta: Double) -> Bool {
+        delta < 0 ? value > range.lowerBound : value < range.upperBound
+    }
+
+    private func change(_ delta: Double) {
+        let next = min(max(value + delta, range.lowerBound), range.upperBound)
+        guard next != value else { return }
+        value = next
+        MBHaptics.play(.step)
+    }
+
+    /// Steps once now, then keeps stepping until the finger lifts. The loop changes a value; it does not animate one.
+    private func start(_ delta: Double) {
+        change(delta)
+        repeating = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            while !Task.isCancelled {
+                change(delta)
+                try? await Task.sleep(for: .milliseconds(80))
+            }
+        }
+    }
+
+    private func stop() {
+        repeating?.cancel()
+        repeating = nil
+    }
+}
+
+/// A text field on a well: a prefix and suffix, a focus ring in the screen's accent and a shaking invalid state.
+struct MBField: View {
+    @Binding var text: String
+    var prefix: String = ""
+    var suffix: String = ""
+    var message: String? = nil
+    var isAmount = false
+
+    @FocusState private var focused: Bool
+    @State private var shakes = 0
+    @Environment(\.mbAccent) private var accent
+    @Environment(\.mbMotion) private var motion
+
+    private struct Frame {
+        var x: CGFloat = 0
+        var opacity = 1.0
+    }
+
+    var body: some View {
+        let reduce = motion.reduceMotion
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                if !prefix.isEmpty { Text(prefix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
+                TextField("", text: $text)
+                    .textFieldStyle(.plain)
+                    .keyboardType(isAmount ? .decimalPad : .default)
+                    .focused($focused)
+                    .mbText(isAmount ? .rowFigure : .body, color: MB.ink)
+                if !suffix.isEmpty { Text(suffix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 48)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
+            .overlay {
+                RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)
+                    .strokeBorder(edge, lineWidth: focused || message != nil ? 1.5 : MB.Stroke.hair)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { focused = true }
+            if let message {
+                Text(message).mbText(.caption, color: MB.loss)
+            }
+        }
+        .keyframeAnimator(initialValue: Frame(), trigger: shakes) { view, f in
+            view.offset(x: f.x).opacity(f.opacity)
+        } keyframes: { _ in
+            KeyframeTrack(\.x) {
+                LinearKeyframe(reduce ? 0 : 6, duration: 0.075)
+                LinearKeyframe(reduce ? 0 : -6, duration: 0.075)
+                LinearKeyframe(reduce ? 0 : 4, duration: 0.075)
+                LinearKeyframe(0, duration: 0.075)
+            }
+            KeyframeTrack(\.opacity) {
+                LinearKeyframe(reduce ? 0.5 : 1, duration: 0.15)
+                LinearKeyframe(1, duration: 0.15)
+            }
+        }
+        .onChange(of: message) { old, new in
+            if new != nil, new != old { shakes += 1 }
+        }
+        .animation(MBMotion.fade, value: focused)
+    }
+
+    private var edge: Color {
+        if message != nil { return MB.loss }
+        return focused ? accent.color : MB.hair
+    }
+}

@@ -1,0 +1,251 @@
+import SwiftUI
+
+/// Carries whether a scroll view's content has moved under the header, so the header can draw its hairline.
+struct MBScrolledKey: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+/// What the Home header shows: the player, the level ring, the date and the gold balance.
+struct MBHomeHeaderInfo: Equatable {
+    var name: String
+    var level: Int
+    var levelProgress: Double
+    var date: String
+    var gold: Int
+    var look: AvatarLook
+}
+
+/// The one header: a back button, a title block and a trailing slot, or the Home variant with the player's avatar and gold.
+struct MBHeader: View {
+    private enum Content {
+        case plain(title: String, subtitle: String, showsBack: Bool, trailing: AnyView)
+        case home(MBHomeHeaderInfo, onProfile: () -> Void, onGold: () -> Void)
+    }
+
+    private let content: Content
+    var scrolled: Bool
+    var accent: MBAccent
+
+    @Environment(\.dismiss) private var dismiss
+
+    init<Trailing: View>(title: String, subtitle: String = "", showsBack: Bool = true, scrolled: Bool = false,
+                         accent: MBAccent = .brass, @ViewBuilder trailing: () -> Trailing) {
+        content = .plain(title: title, subtitle: subtitle, showsBack: showsBack, trailing: AnyView(trailing()))
+        self.scrolled = scrolled
+        self.accent = accent
+    }
+
+    init(title: String, subtitle: String = "", showsBack: Bool = true, scrolled: Bool = false, accent: MBAccent = .brass) {
+        self.init(title: title, subtitle: subtitle, showsBack: showsBack, scrolled: scrolled, accent: accent) { EmptyView() }
+    }
+
+    init(home: MBHomeHeaderInfo, scrolled: Bool = false, onProfile: @escaping () -> Void = {}, onGold: @escaping () -> Void = {}) {
+        content = .home(home, onProfile: onProfile, onGold: onGold)
+        self.scrolled = scrolled
+        self.accent = .brass
+    }
+
+    var body: some View {
+        row
+            .frame(height: 46)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.top, 6)
+            .background(alignment: .top) { backdrop }
+            .overlay(alignment: .bottom) {
+                Rectangle()
+                    .fill(MB.hair)
+                    .frame(height: MB.Stroke.hair)
+                    .opacity(scrolled ? 1 : 0)
+                    .animation(MBMotion.fade, value: scrolled)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
+
+    /// The ground colour with a short fade below it, so content scrolls out under the header instead of meeting an edge.
+    private var backdrop: some View {
+        ZStack(alignment: .top) {
+            MB.ground.ignoresSafeArea(edges: .top)
+            if accent != .brass {
+                LinearGradient(colors: [accent.color.opacity(0.22), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 140)
+                    .ignoresSafeArea(edges: .top)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            LinearGradient(colors: [MB.ground, MB.ground.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 16)
+                .offset(y: 16)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var row: some View {
+        switch content {
+        case let .plain(title, subtitle, showsBack, trailing):
+            HStack(spacing: MB.Space.m) {
+                if showsBack {
+                    MBRoundButton(icon: .back, label: "Back", size: 30) { dismiss() }
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title)
+                        .mbText(.screenTitle)
+                        .lineLimit(1)
+                        .accessibilityAddTraits(.isHeader)
+                    if !subtitle.isEmpty {
+                        Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    }
+                }
+                Spacer(minLength: MB.Space.s)
+                trailing
+            }
+        case let .home(info, onProfile, onGold):
+            HStack(spacing: MB.Space.m) {
+                Button(action: onProfile) {
+                    HStack(spacing: MB.Space.m) {
+                        avatar(info)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(info.name).mbText(.screenTitle).lineLimit(1)
+                            HStack(spacing: 6) {
+                                Text("Level \(info.level)").mbText(.caption, color: MB.brass).fontWeight(.semibold)
+                                Circle().fill(MB.inkFaint).frame(width: 3, height: 3)
+                                Text(info.date).mbText(.caption, color: MB.inkSoft)
+                            }
+                            .lineLimit(1)
+                        }
+                    }
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(info.name), level \(info.level)")
+                .accessibilityHint("Opens your profile")
+                Spacer(minLength: MB.Space.s)
+                goldPill(info, onGold: onGold)
+            }
+        }
+    }
+
+    private func avatar(_ info: MBHomeHeaderInfo) -> some View {
+        let progress = min(max(info.levelProgress.isFinite ? info.levelProgress : 0, 0), 1)
+        return AvatarHead(look: info.look, size: 46)
+            .overlay {
+                Circle().inset(by: -MB.Stroke.rim).stroke(MB.brass.opacity(0.16), lineWidth: MB.Stroke.rim)
+                Circle().inset(by: -MB.Stroke.rim)
+                    .trim(from: 0, to: progress)
+                    .stroke(MB.brass, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            .overlay(alignment: .bottomTrailing) {
+                Text("\(info.level)")
+                    .mbText(.micro, color: MB.brassInk)
+                    .fontWeight(.heavy)
+                    .padding(.horizontal, 5)
+                    .frame(minWidth: 22, minHeight: 17)
+                    .background(Capsule().fill(MB.thumb))
+                    .padding(2)
+                    .background(Capsule().fill(MB.ground))
+                    .offset(x: 6, y: 4)
+            }
+            .accessibilityHidden(true)
+    }
+
+    private func goldPill(_ info: MBHomeHeaderInfo, onGold: @escaping () -> Void) -> some View {
+        let session = StoreSession.shared
+        let gold = session.loaded ? session.gold : info.gold
+        return HStack(spacing: MB.Space.s) {
+            MBCoin(size: 24)
+            Text(gold, format: .number)
+                .mbText(.button, color: MB.brassPale)
+                .contentTransition(.numericText())
+                .lineLimit(1)
+            MBRoundButton(icon: .plus, label: "Get gold", size: 30, lit: true, action: onGold)
+        }
+        .padding(.leading, 8)
+        .padding(.trailing, 2)
+        .frame(height: 40)
+        .background(Capsule().fill(Color.clear).mbGlass(Capsule()))
+        .overlay(Capsule().strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair).allowsHitTesting(false))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(gold) gold")
+    }
+}
+
+/// The scrolling body of a screen: a lazy column on the page margins that reports when it has scrolled.
+struct MBScroll<Content: View>: View {
+    private let content: Content
+    @State private var scrolled = false
+
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: MB.Space.gutter) { content }
+                .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.m)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 } action: { _, new in
+            scrolled = new
+        }
+        .preference(key: MBScrolledKey.self, value: scrolled)
+    }
+}
+
+private struct MBScreenModifier<Trailing: View>: ViewModifier {
+    let title: String
+    let subtitle: String
+    let accent: MBAccent
+    let showsBack: Bool
+    let isTabRoot: Bool
+    let loading: Bool
+    let error: (() -> Void)?
+    let trailing: Trailing
+    @State private var scrolled = false
+
+    func body(content: Content) -> some View {
+        ZStack {
+            if loading {
+                MBScroll {
+                    ForEach(0..<3, id: \.self) { _ in MBSkeletonCard(kind: .half) }
+                }
+            } else if let error {
+                MBEmptyState.error(retry: error)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                content
+            }
+        }
+        .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
+        .background(MBGround(accent: accent == .brass ? nil : accent))
+        .environment(\.mbAccent, accent)
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(true)
+        .swipeBackEnabled()
+        .safeAreaInset(edge: .top, spacing: 0) {
+            MBHeader(title: title, subtitle: subtitle, showsBack: showsBack, scrolled: scrolled, accent: accent) { trailing }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: isTabRoot ? MB.Space.tabBarClearance : 0)
+        }
+    }
+}
+
+extension View {
+    /// The one way to make a screen: ground, header, swipe-back, tab-bar clearance, and the loading and error states.
+    func mbScreen<Trailing: View>(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
+                                  isTabRoot: Bool = false, loading: Bool = false, error: (() -> Void)? = nil,
+                                  @ViewBuilder trailing: () -> Trailing) -> some View {
+        modifier(MBScreenModifier(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, isTabRoot: isTabRoot,
+                                  loading: loading, error: error, trailing: trailing()))
+    }
+
+    func mbScreen(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
+                  isTabRoot: Bool = false, loading: Bool = false, error: (() -> Void)? = nil) -> some View {
+        mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, isTabRoot: isTabRoot,
+                 loading: loading, error: error) { EmptyView() }
+    }
+}
