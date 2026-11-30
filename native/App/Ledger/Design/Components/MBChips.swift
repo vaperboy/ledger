@@ -263,7 +263,7 @@ struct MBBadge: View {
                 view.scaleEffect(f.scale).opacity(f.opacity)
             } keyframes: { _ in
                 KeyframeTrack(\.scale) {
-                    SpringKeyframe(reduce ? 1.0 : 1.18, duration: 0.18, spring: .init(response: 0.45, dampingFraction: 0.65))
+                    SpringKeyframe(reduce ? 1.0 : 1.18, duration: 0.18, spring: .init(response: 0.45, dampingRatio: 0.65))
                     SpringKeyframe(1.0, duration: 0.4, spring: .init(response: 0.45, dampingFraction: 0.65))
                 }
                 KeyframeTrack(\.opacity) {
