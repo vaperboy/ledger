@@ -65,9 +65,9 @@ Fixed work
 - Install a Swift toolchain in the cloud environment (the path in `CLAUDE.md` does not exist) and correct `CLAUDE.md` and `native/README.md`, which still describe the old CI behaviour.
 
 Decisions
-- 0.1 Oldest iOS the game supports. Chosen: —
-- 0.2 How polish reaches players. Chosen: —
-- 0.3 How each stage is proven without a Mac. Chosen: —
+- 0.1 Oldest iOS the game supports. Chosen: **iOS 18** (same phones as iOS 17: iPhone XR and later). Set `deploymentTarget.iOS: "18.0"` in `native/App/project.yml` for the polished update; the build in review stays as it is. One code path: `.navigationTransition(.zoom)`, `MeshGradient`, `TextRenderer`, `onGeometryChange`. Not chosen: iOS 17, 26, 27.
+- 0.2 How polish reaches players. Chosen: **One finished drop**. Nothing is public until all stages are done and proven. All work stays on polish branches; the owner gets private TestFlight builds as stages finish (run `native-testflight.yml` by hand with `ref` set to the polish branch, only when the owner asks for a build). Do not merge to `native-swiftui` before the end. Not chosen: two waves, stage by stage, behind a switch.
+- 0.3 How each stage is proven without a Mac. Chosen: **Filmstrips, the owner's phone and an in-game gallery**. (a) CI records each animation with `simctl io recordVideo` during a UI test and the video is cut into frame strips with ffmpeg and inspected; (b) each stage goes to the owner on TestFlight with a short checklist for feel, haptics and sound; (c) a hidden gallery screen inside the game (extend the existing `-popupGallery`) plays every animation, event moment, sound and haptic on demand, with a slow-motion switch. Mac minutes are billed tenfold on this private repository: batch proof runs per stage, not per commit.
 
 ## Stage 1. Identity: look and sound
 
@@ -103,11 +103,11 @@ Fixed work
 - Popups waiting in the queue must not play their entrance, haptic or confetti while hidden.
 
 Decisions
-- 2.1 Motion character. Chosen: —
-- 2.2 Moving between screens. Chosen: —
-- 2.3 Touch: how controls answer a finger. Chosen: —
-- 2.4 Money in motion. Chosen: —
-- 2.5 Ambient life: what moves when nothing is happening. Chosen: —
+- 2.1 Motion character. Chosen: **Weighted** (`board/motion-character.html`, option A). Recipe: spring 0.40 / 0.94 in, 0.32 / 1.0 out; popups rise 24 pt and scale from 0.96; press sinks to 0.97 over 90 ms ease-out and releases on spring 0.30 / 1.0; row contents stagger 35 ms; no overshoot anywhere except real rewards. Transform and opacity only.
+- 2.2 Moving between screens. Chosen: **Grow from what you touched** (`board/motion-transitions.html`, option B). The tapped card or icon becomes the screen: `.matchedTransitionSource` plus `.navigationTransition(.zoom(sourceID:in:))` (iOS 18), with the name and figure travelling into the title and hero via matched geometry; an app icon floods its colour into the app header; Back shrinks home. Zoom spring 0.42 / 0.86, corner 14 to 0 pt, source colour holds to 40% then fades by 85%, page under scales 1.04 and dims 0.3. Tabs: pill glides on spring 0.38 / 0.92 and content cross-zooms 0.96 / 1.04 on spring 0.40 / 0.90. Remove the dead `ledger.zoomOn` flag and the 0.5 s app splash.
+- 2.3 Touch: how controls answer a finger. Chosen: **Tiered by importance**. Small controls sink slightly and settle with a light tick. Main actions light up gold under the finger and release with a sheen and a firmer tap. Irreversible actions are held: a ring fills while the haptic climbs, then lands. About 12 distinct feels, one per kind of control, defined once in the haptic kit.
+- 2.4 Money in motion. Chosen: **Rolling digits only** (`board/motion-money.html`, option A). Every money figure rolls to its new value: `.contentTransition(.numericText(value:))` inside `withAnimation(.spring(response: 0.5, dampingFraction: 0.82))`, changed digits staggered 30 ms from the right, a gain or loss colour flash (120 ms in, 480 ms out), and a small signed delta label that rises 12 pt and fades over 900 ms. No flying coins, receipts or ink anywhere in the game. Remove the existing money chip (`MotionFinance` money travel) or restyle it as the delta label.
+- 2.5 Ambient life: what moves when nothing is happening. Chosen: **A living dashboard**. Soft breathing glow on the main action, pulsing chart end-dots, a slow sheen across gold cards, sparklines that draw on, company cards showing small signs of activity (customers served, open or closed), and a tint that follows the game's time of day. Everything pauses in Low Power Mode, with Reduce Motion on, and off screen; no tilt effects.
 
 ## Stage 3. Fluidity
 
