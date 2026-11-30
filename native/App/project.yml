@@ -52,6 +52,8 @@ targets:
           - CFBundleURLName: com.matasdovyda.ledger.invite
             CFBundleURLSchemes: [ledger]
         CADisableMinimumFrameDurationOnPhone: true
+        UIAppFonts:
+          - PlusJakartaSans-Variable.ttf
         # AdMob IDs come from the LEDGER_ADMOB_* build settings below (empty in Release until real IDs are set).
         GADApplicationIdentifier: "$(LEDGER_ADMOB_APP_ID)"
         LedgerRewardedUnitID: "$(LEDGER_ADMOB_REWARDED_UNIT)"
