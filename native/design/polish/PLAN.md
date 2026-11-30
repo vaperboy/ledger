@@ -71,7 +71,9 @@ Decisions
 
 ## Stage 1. Identity: look and sound
 
-One world, decided once, applied everywhere. Mock-ups: `board/world-*.html`, `board/type.html`.
+One world, decided once, applied everywhere. Mock-ups: `board/world-*.html`, `board/type.html`. Published board: https://claude.ai/artifact/VTfS1mVd97dRpNiMJi9Jkf
+
+Owner's references (four images sent 29 Nov, not stored in the repository): dark dashboard designs. What they share: a near-black ground; a grid of rounded cards of different sizes instead of a list of rows; hairline light borders and soft inner glow instead of flat fills; one vivid accent used with confidence (violet in three of them, green in one) plus a second highlight colour for badges (acid lime); charts that glow, with ringed dots; very large light-weight numerals with a small unit beside them; a clean modern sans; pill chips and round icon buttons; generous spacing. Mock-ups `world-violet`, `world-brass` and `world-skyline` follow them; `world-counting` is a contrasting direction drawn earlier.
 
 Fixed work
 - Give colour meaning: hold back colours for reward, rarity and danger so brass stops carrying everything. One rarity palette (three exist today) and one picture of gold (three exist).

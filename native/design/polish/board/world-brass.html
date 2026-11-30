@@ -1,17 +1,18 @@
 <style>
 /* Midnight Brass: near-black ground, charcoal bento cards, one lit-brass accent. */
 .w-brass{
-  --bg:#0B0A09; --ink:#F3F0E9; --ink-2:rgba(243,240,233,.62); --ink-3:rgba(243,240,233,.40);
+  --bg:#0B0A09; --ink:#F3F0E9; --ink-2:rgba(243,240,233,.62); --ink-3:rgba(243,240,233,.50);
   --hair:rgba(246,234,212,.10); --brass:#D6B889; --brass-hi:#F0D49A; --brass-lo:#9B7B49; --brass-ink:#1A1308;
   --green:#5AD79B; --red:#F28D7C; --amber:#F3B562;
-  background:var(--bg); color:var(--ink); text-align:left; line-height:1.2;
+  background:var(--bg); color:var(--ink); text-align:left; font-size:16px; line-height:1.2;
   font-family:var(--board-sans, "Manrope", system-ui, -apple-system, "Helvetica Neue", sans-serif);
   font-variant-numeric:tabular-nums lining-nums; font-feature-settings:"tnum" 1,"lnum" 1;
   -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
 }
 .w-brass *,.w-brass *::before,.w-brass *::after{box-sizing:border-box;margin:0;padding:0}
 .w-brass img{display:block}
-.w-brass button{font:inherit;color:inherit;border:0;background:none;text-align:left;cursor:pointer}
+.w-brass h1,.w-brass h3,.w-brass p,.w-brass button{font:inherit;letter-spacing:normal;color:inherit}
+.w-brass button{border:0;background:none;text-align:left;cursor:pointer}
 .w-brass i,.w-brass b{font-style:normal}
 .w-brass .one{margin:0 -.055em}
 
@@ -23,15 +24,15 @@
 .w-brass .sb-right svg{display:block;fill:#F8F5EE}
 .w-brass .hi{position:absolute;left:128px;bottom:8px;width:134px;height:5px;border-radius:3px;background:rgba(243,240,233,.86);z-index:20}
 
-.w-brass .card{
-  position:absolute;border-radius:26px;overflow:hidden;border:1px solid transparent;
+.w-brass .tile{
+  position:absolute;display:block;border-radius:26px;overflow:hidden;border:1px solid transparent;
   background:
     radial-gradient(130% 90% at 0% 0%,rgba(214,184,137,.085),rgba(214,184,137,0) 56%) padding-box,
     linear-gradient(180deg,#1A1714 0%,#110F0D 100%) padding-box,
     linear-gradient(155deg,rgba(246,234,212,.26),rgba(246,234,212,.05) 38%,rgba(246,234,212,.04) 62%,rgba(246,234,212,.13)) border-box;
   box-shadow:inset 0 1px 0 rgba(255,246,228,.045),0 16px 36px rgba(0,0,0,.5);
 }
-.w-brass .ttl{font-size:14px;font-weight:600;letter-spacing:-.005em;color:var(--ink)}
+.w-brass .ttl{font-size:15.5px;font-weight:500;letter-spacing:-.015em;color:var(--ink)}
 .w-brass .pill-up{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px 0 7px;border-radius:10px;background:var(--green);color:#06281A;font-size:11px;font-weight:800;letter-spacing:-.005em;box-shadow:0 0 14px rgba(90,215,155,.28)}
 .w-brass .pill-up svg{width:7px;height:6px;fill:#06281A}
 
@@ -77,7 +78,7 @@
 .w-brass .gain{position:absolute;left:18px;top:99px;height:20px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--ink-2)}
 .w-brass .chart{position:absolute;left:0;top:122px;width:358px;height:116px;overflow:visible}
 .w-brass .chart .grid path{stroke:rgba(246,234,212,.085);stroke-width:1;stroke-dasharray:2 4;fill:none}
-.w-brass .chart text{font-size:9.5px;font-weight:600;fill:rgba(243,240,233,.36);font-family:inherit;letter-spacing:.01em}
+.w-brass .chart text{font-size:9.5px;font-weight:600;fill:rgba(243,240,233,.48);font-family:inherit;letter-spacing:.01em}
 .w-brass .chart .ylab text{text-anchor:end}
 .w-brass .chart .dots circle{fill:#15120F;stroke:#E9CE98;stroke-width:1.5}
 .w-brass .chart .today{font-size:9.5px;font-weight:800;fill:var(--brass-ink);text-anchor:middle;letter-spacing:.02em}
@@ -90,7 +91,7 @@
     linear-gradient(172deg,#F8E4B4 0%,#E2C48F 30%,#C9A46B 58%,#8F6E3F 100%);
   box-shadow:inset 0 0 0 1px rgba(255,246,222,.55),inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 -22px 30px rgba(84,60,26,.35),0 0 34px rgba(240,212,154,.20),0 16px 36px rgba(0,0,0,.5)}
 .w-brass .rew .lab{position:absolute;left:14px;top:13px;font-size:12px;font-weight:800;letter-spacing:-.005em;color:#2A1E0B}
-.w-brass .rew .num{position:absolute;left:13px;top:29px;font-size:50px;line-height:54px;font-weight:300;letter-spacing:-.05em;color:#1F1607}
+.w-brass .rew .big{position:absolute;left:13px;top:29px;font-size:50px;line-height:54px;font-weight:300;letter-spacing:-.05em;color:#1F1607}
 .w-brass .rew img{position:absolute;right:5px;top:36px;width:56px;filter:drop-shadow(0 6px 7px rgba(60,40,10,.55))}
 .w-brass .rew button{position:absolute;left:10px;right:10px;bottom:10px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:700;color:#F6E2B2;
   background:linear-gradient(180deg,#221C13,#0F0C08);box-shadow:inset 0 1px 0 rgba(255,236,200,.16),0 4px 10px rgba(50,34,10,.45)}
@@ -98,12 +99,12 @@
 
 /* this week */
 .w-brass .wk{left:158px;top:364px;width:216px;height:140px}
-.w-brass .wk .ttl{position:absolute;left:16px;top:14px;color:var(--ink-2);font-size:12.5px}
+.w-brass .wk .ttl{position:absolute;left:16px;top:12px;color:var(--ink-2);font-size:13px}
 .w-brass .wk::before{content:"";position:absolute;left:-40px;top:-10px;width:220px;height:130px;background:radial-gradient(closest-side,rgba(90,215,155,.085),rgba(90,215,155,0));pointer-events:none}
 .w-brass .rnd{position:absolute;right:11px;top:11px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(246,234,212,.14),inset 0 1px 0 rgba(255,246,228,.08)}
 .w-brass .rnd svg{width:13px;height:13px;stroke:var(--ink);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.w-brass .wk .num{position:absolute;left:16px;top:34px;display:flex;align-items:baseline;font-size:30px;line-height:36px;font-weight:400;letter-spacing:-.03em;color:var(--green);text-shadow:0 0 22px rgba(90,215,155,.25)}
-.w-brass .wk .num i{font-size:18px;font-weight:400;margin-right:1px}
+.w-brass .wk .big{position:absolute;left:16px;top:34px;display:flex;align-items:baseline;font-size:30px;line-height:36px;font-weight:400;letter-spacing:-.03em;color:var(--green);text-shadow:0 0 22px rgba(90,215,155,.25)}
+.w-brass .wk .big i{font-size:18px;font-weight:400;margin-right:1px}
 .w-brass .bars{position:absolute;left:16px;right:16px;bottom:12px;height:56px;display:flex;justify-content:space-between}
 .w-brass .bars div{width:20px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .w-brass .bars u{display:block;position:relative;width:20px;height:40px;border-radius:7px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(246,234,212,.09);overflow:hidden;text-decoration:none}
@@ -153,7 +154,7 @@
   background:linear-gradient(180deg,rgba(30,26,22,.94),rgba(17,15,13,.96)) padding-box,linear-gradient(170deg,rgba(246,234,212,.24),rgba(246,234,212,.05) 55%,rgba(246,234,212,.10)) border-box;
   box-shadow:inset 0 1px 0 rgba(255,246,228,.05),0 14px 34px rgba(0,0,0,.6)}
 .w-brass .tab{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:26px;font-size:10px;font-weight:600;color:var(--ink-3);letter-spacing:.005em}
-.w-brass .tab svg{width:22px;height:22px;stroke:rgba(243,240,233,.60);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.w-brass .tab svg{width:22px;height:22px;stroke:rgba(243,240,233,.66);stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .w-brass .tab.on{color:var(--brass-hi);font-weight:700;background:linear-gradient(180deg,rgba(240,212,154,.20),rgba(214,184,137,.07));box-shadow:inset 0 0 0 1px rgba(240,212,154,.34),inset 0 1px 0 rgba(255,240,205,.22),0 0 22px rgba(240,212,154,.16)}
 .w-brass .tab.on svg{stroke:var(--brass-hi);fill:rgba(240,212,154,.16);filter:drop-shadow(0 0 5px rgba(240,212,154,.55))}
 .w-brass .tab em{position:absolute;left:50%;top:3px;margin-left:5px;min-width:20px;height:15px;padding:0 4px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:9.5px;font-weight:800;color:#2B0B06;background:var(--red);box-shadow:0 0 0 2px #17140F,0 0 10px rgba(242,141,124,.5)}
@@ -166,22 +167,23 @@
     radial-gradient(300px 180px at 50% 844px,rgba(214,184,137,.14),rgba(214,184,137,0) 72%),
     #090807;
 }
-.w-brass .rays{position:absolute;left:-155px;top:40px;width:700px;height:700px;border-radius:50%;background:conic-gradient(from 8deg, rgba(240,212,154,0) 7.5deg, rgba(240,212,154,0.21) 9.4deg, rgba(240,212,154,0) 11.2deg, rgba(240,212,154,0) 14.7deg, rgba(240,212,154,0.19) 15.3deg, rgba(240,212,154,0) 16.0deg, rgba(240,212,154,0) 21.1deg, rgba(240,212,154,0.19) 22.3deg, rgba(240,212,154,0) 23.5deg, rgba(240,212,154,0) 26.0deg, rgba(240,212,154,0.13) 28.2deg, rgba(240,212,154,0) 30.4deg, rgba(240,212,154,0) 31.0deg, rgba(240,212,154,0.15) 33.2deg, rgba(240,212,154,0) 35.5deg, rgba(240,212,154,0) 36.2deg, rgba(240,212,154,0.18) 38.3deg, rgba(240,212,154,0) 40.4deg, rgba(240,212,154,0) 46.6deg, rgba(240,212,154,0.22) 48.4deg, rgba(240,212,154,0) 50.1deg, rgba(240,212,154,0) 50.6deg, rgba(240,212,154,0.16) 53.0deg, rgba(240,212,154,0) 55.3deg, rgba(240,212,154,0) 57.7deg, rgba(240,212,154,0.11) 59.4deg, rgba(240,212,154,0) 61.0deg, rgba(240,212,154,0) 66.9deg, rgba(240,212,154,0.14) 68.8deg, rgba(240,212,154,0) 70.6deg, rgba(240,212,154,0) 72.7deg, rgba(240,212,154,0.10) 74.0deg, rgba(240,212,154,0) 75.2deg, rgba(240,212,154,0) 81.8deg, rgba(240,212,154,0.18) 84.1deg, rgba(240,212,154,0) 86.4deg, rgba(240,212,154,0) 91.8deg, rgba(240,212,154,0.17) 92.6deg, rgba(240,212,154,0) 93.4deg, rgba(240,212,154,0) 96.7deg, rgba(240,212,154,0.08) 99.1deg, rgba(240,212,154,0) 101.5deg, rgba(240,212,154,0) 110.3deg, rgba(240,212,154,0.18) 110.8deg, rgba(240,212,154,0) 111.4deg, rgba(240,212,154,0) 116.3deg, rgba(240,212,154,0.12) 117.9deg, rgba(240,212,154,0) 119.5deg, rgba(240,212,154,0) 123.4deg, rgba(240,212,154,0.19) 124.7deg, rgba(240,212,154,0) 126.1deg, rgba(240,212,154,0) 130.7deg, rgba(240,212,154,0.18) 131.9deg, rgba(240,212,154,0) 133.1deg, rgba(240,212,154,0) 136.5deg, rgba(240,212,154,0.14) 137.7deg, rgba(240,212,154,0) 138.9deg, rgba(240,212,154,0) 145.3deg, rgba(240,212,154,0.18) 146.1deg, rgba(240,212,154,0) 146.9deg, rgba(240,212,154,0) 153.6deg, rgba(240,212,154,0.11) 154.3deg, rgba(240,212,154,0) 154.9deg, rgba(240,212,154,0) 158.1deg, rgba(240,212,154,0.07) 159.2deg, rgba(240,212,154,0) 160.4deg, rgba(240,212,154,0) 164.1deg, rgba(240,212,154,0.17) 165.6deg, rgba(240,212,154,0) 167.2deg, rgba(240,212,154,0) 171.0deg, rgba(240,212,154,0.14) 172.4deg, rgba(240,212,154,0) 173.7deg, rgba(240,212,154,0) 179.0deg, rgba(240,212,154,0.09) 181.3deg, rgba(240,212,154,0) 183.5deg, rgba(240,212,154,0) 190.0deg, rgba(240,212,154,0.20) 191.6deg, rgba(240,212,154,0) 193.1deg, rgba(240,212,154,0) 200.7deg, rgba(240,212,154,0.06) 201.2deg, rgba(240,212,154,0) 201.7deg, rgba(240,212,154,0) 210.6deg, rgba(240,212,154,0.15) 211.7deg, rgba(240,212,154,0) 212.7deg, rgba(240,212,154,0) 215.3deg, rgba(240,212,154,0.12) 216.9deg, rgba(240,212,154,0) 218.5deg, rgba(240,212,154,0) 224.3deg, rgba(240,212,154,0.20) 224.9deg, rgba(240,212,154,0) 225.4deg, rgba(240,212,154,0) 233.8deg, rgba(240,212,154,0.16) 235.7deg, rgba(240,212,154,0) 237.6deg, rgba(240,212,154,0) 241.0deg, rgba(240,212,154,0.19) 241.9deg, rgba(240,212,154,0) 242.7deg, rgba(240,212,154,0) 247.6deg, rgba(240,212,154,0.20) 248.9deg, rgba(240,212,154,0) 250.1deg, rgba(240,212,154,0) 253.6deg, rgba(240,212,154,0.08) 255.9deg, rgba(240,212,154,0) 258.3deg, rgba(240,212,154,0) 265.8deg, rgba(240,212,154,0.07) 266.8deg, rgba(240,212,154,0) 267.9deg, rgba(240,212,154,0) 272.7deg, rgba(240,212,154,0.07) 274.8deg, rgba(240,212,154,0) 276.9deg, rgba(240,212,154,0) 281.6deg, rgba(240,212,154,0.06) 283.8deg, rgba(240,212,154,0) 285.9deg, rgba(240,212,154,0) 290.8deg, rgba(240,212,154,0.13) 291.9deg, rgba(240,212,154,0) 293.0deg, rgba(240,212,154,0) 301.3deg, rgba(240,212,154,0.10) 302.7deg, rgba(240,212,154,0) 304.0deg, rgba(240,212,154,0) 306.6deg, rgba(240,212,154,0.08) 308.7deg, rgba(240,212,154,0) 310.8deg, rgba(240,212,154,0) 316.2deg, rgba(240,212,154,0.17) 318.6deg, rgba(240,212,154,0) 321.0deg, rgba(240,212,154,0) 329.1deg, rgba(240,212,154,0.15) 329.8deg, rgba(240,212,154,0) 330.6deg, rgba(240,212,154,0) 338.2deg, rgba(240,212,154,0.12) 338.9deg, rgba(240,212,154,0) 339.5deg, rgba(240,212,154,0) 344.9deg, rgba(240,212,154,0.12) 345.7deg, rgba(240,212,154,0) 346.4deg, rgba(240,212,154,0) 348.6deg, rgba(240,212,154,0.08) 350.8deg, rgba(240,212,154,0) 353.1deg, rgba(240,212,154,0) 357.6deg, rgba(240,212,154,0.05) 359.4deg, rgba(240,212,154,0) 361.3deg);
+.w-brass .rays{position:absolute;left:-155px;top:40px;width:700px;height:700px;border-radius:50%;background:conic-gradient(from 8deg, rgba(240,212,154,0) 7.5deg, rgba(240,212,154,0.27) 9.4deg, rgba(240,212,154,0) 11.2deg, rgba(240,212,154,0) 14.7deg, rgba(240,212,154,0.24) 15.3deg, rgba(240,212,154,0) 16.0deg, rgba(240,212,154,0) 21.1deg, rgba(240,212,154,0.24) 22.3deg, rgba(240,212,154,0) 23.5deg, rgba(240,212,154,0) 26.0deg, rgba(240,212,154,0.17) 28.2deg, rgba(240,212,154,0) 30.4deg, rgba(240,212,154,0) 31.0deg, rgba(240,212,154,0.19) 33.2deg, rgba(240,212,154,0) 35.5deg, rgba(240,212,154,0) 36.2deg, rgba(240,212,154,0.23) 38.3deg, rgba(240,212,154,0) 40.4deg, rgba(240,212,154,0) 46.6deg, rgba(240,212,154,0.28) 48.4deg, rgba(240,212,154,0) 50.1deg, rgba(240,212,154,0) 50.6deg, rgba(240,212,154,0.20) 53.0deg, rgba(240,212,154,0) 55.3deg, rgba(240,212,154,0) 57.7deg, rgba(240,212,154,0.14) 59.4deg, rgba(240,212,154,0) 61.0deg, rgba(240,212,154,0) 66.9deg, rgba(240,212,154,0.18) 68.8deg, rgba(240,212,154,0) 70.6deg, rgba(240,212,154,0) 72.7deg, rgba(240,212,154,0.13) 74.0deg, rgba(240,212,154,0) 75.2deg, rgba(240,212,154,0) 81.8deg, rgba(240,212,154,0.23) 84.1deg, rgba(240,212,154,0) 86.4deg, rgba(240,212,154,0) 91.8deg, rgba(240,212,154,0.22) 92.6deg, rgba(240,212,154,0) 93.4deg, rgba(240,212,154,0) 96.7deg, rgba(240,212,154,0.11) 99.1deg, rgba(240,212,154,0) 101.5deg, rgba(240,212,154,0) 110.3deg, rgba(240,212,154,0.23) 110.8deg, rgba(240,212,154,0) 111.4deg, rgba(240,212,154,0) 116.3deg, rgba(240,212,154,0.16) 117.9deg, rgba(240,212,154,0) 119.5deg, rgba(240,212,154,0) 123.4deg, rgba(240,212,154,0.24) 124.7deg, rgba(240,212,154,0) 126.1deg, rgba(240,212,154,0) 130.7deg, rgba(240,212,154,0.23) 131.9deg, rgba(240,212,154,0) 133.1deg, rgba(240,212,154,0) 136.5deg, rgba(240,212,154,0.18) 137.7deg, rgba(240,212,154,0) 138.9deg, rgba(240,212,154,0) 145.3deg, rgba(240,212,154,0.23) 146.1deg, rgba(240,212,154,0) 146.9deg, rgba(240,212,154,0) 153.6deg, rgba(240,212,154,0.14) 154.3deg, rgba(240,212,154,0) 154.9deg, rgba(240,212,154,0) 158.1deg, rgba(240,212,154,0.09) 159.2deg, rgba(240,212,154,0) 160.4deg, rgba(240,212,154,0) 164.1deg, rgba(240,212,154,0.21) 165.6deg, rgba(240,212,154,0) 167.2deg, rgba(240,212,154,0) 171.0deg, rgba(240,212,154,0.18) 172.4deg, rgba(240,212,154,0) 173.7deg, rgba(240,212,154,0) 179.0deg, rgba(240,212,154,0.12) 181.3deg, rgba(240,212,154,0) 183.5deg, rgba(240,212,154,0) 190.0deg, rgba(240,212,154,0.26) 191.6deg, rgba(240,212,154,0) 193.1deg, rgba(240,212,154,0) 200.7deg, rgba(240,212,154,0.08) 201.2deg, rgba(240,212,154,0) 201.7deg, rgba(240,212,154,0) 210.6deg, rgba(240,212,154,0.20) 211.7deg, rgba(240,212,154,0) 212.7deg, rgba(240,212,154,0) 215.3deg, rgba(240,212,154,0.16) 216.9deg, rgba(240,212,154,0) 218.5deg, rgba(240,212,154,0) 224.3deg, rgba(240,212,154,0.26) 224.9deg, rgba(240,212,154,0) 225.4deg, rgba(240,212,154,0) 233.8deg, rgba(240,212,154,0.20) 235.7deg, rgba(240,212,154,0) 237.6deg, rgba(240,212,154,0) 241.0deg, rgba(240,212,154,0.25) 241.9deg, rgba(240,212,154,0) 242.7deg, rgba(240,212,154,0) 247.6deg, rgba(240,212,154,0.25) 248.9deg, rgba(240,212,154,0) 250.1deg, rgba(240,212,154,0) 253.6deg, rgba(240,212,154,0.11) 255.9deg, rgba(240,212,154,0) 258.3deg, rgba(240,212,154,0) 265.8deg, rgba(240,212,154,0.10) 266.8deg, rgba(240,212,154,0) 267.9deg, rgba(240,212,154,0) 272.7deg, rgba(240,212,154,0.09) 274.8deg, rgba(240,212,154,0) 276.9deg, rgba(240,212,154,0) 281.6deg, rgba(240,212,154,0.08) 283.8deg, rgba(240,212,154,0) 285.9deg, rgba(240,212,154,0) 290.8deg, rgba(240,212,154,0.17) 291.9deg, rgba(240,212,154,0) 293.0deg, rgba(240,212,154,0) 301.3deg, rgba(240,212,154,0.13) 302.7deg, rgba(240,212,154,0) 304.0deg, rgba(240,212,154,0) 306.6deg, rgba(240,212,154,0.10) 308.7deg, rgba(240,212,154,0) 310.8deg, rgba(240,212,154,0) 316.2deg, rgba(240,212,154,0.22) 318.6deg, rgba(240,212,154,0) 321.0deg, rgba(240,212,154,0) 329.1deg, rgba(240,212,154,0.20) 329.8deg, rgba(240,212,154,0) 330.6deg, rgba(240,212,154,0) 338.2deg, rgba(240,212,154,0.16) 338.9deg, rgba(240,212,154,0) 339.5deg, rgba(240,212,154,0) 344.9deg, rgba(240,212,154,0.15) 345.7deg, rgba(240,212,154,0) 346.4deg, rgba(240,212,154,0) 348.6deg, rgba(240,212,154,0.10) 350.8deg, rgba(240,212,154,0) 353.1deg, rgba(240,212,154,0) 357.6deg, rgba(240,212,154,0.07) 359.4deg, rgba(240,212,154,0) 361.3deg);
   -webkit-mask-image:radial-gradient(circle,rgba(0,0,0,0) 70px,#000 190px,rgba(0,0,0,.35) 270px,rgba(0,0,0,0) 350px);mask-image:radial-gradient(circle,rgba(0,0,0,0) 70px,#000 190px,rgba(0,0,0,.35) 270px,rgba(0,0,0,0) 350px)}
 .w-brass .sky{position:absolute;inset:0;width:390px;height:844px;pointer-events:none}
 .w-brass .sky .rings circle{fill:none;stroke-width:1}
 .w-brass .sky .glints path{fill:#FFF1CC;filter:drop-shadow(0 0 4px rgba(240,212,154,.9))}
 .w-brass .sky.front{z-index:6}
 
-.w-brass .m-tag{position:absolute;left:50%;top:78px;transform:translateX(-50%);height:26px;padding:0 12px 0 10px;border-radius:13px;display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);
+.w-brass .ev-tag{position:absolute;left:50%;top:78px;transform:translateX(-50%);height:26px;padding:0 12px 0 10px;border-radius:13px;display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--brass);
   background:rgba(214,184,137,.07);box-shadow:inset 0 0 0 1px rgba(214,184,137,.30)}
-.w-brass .m-tag i{width:6px;height:6px;border-radius:50%;background:var(--brass-hi);box-shadow:0 0 8px var(--brass-hi)}
-.w-brass .m-title{position:absolute;left:0;right:0;top:113px;text-align:center;font-size:35px;line-height:44px;font-weight:600;letter-spacing:-.035em;
+.w-brass .ev-tag i{width:6px;height:6px;border-radius:50%;background:var(--brass-hi);box-shadow:0 0 8px var(--brass-hi)}
+.w-brass .ev-title{position:absolute;left:0;right:0;top:113px;text-align:center;font-size:35px;line-height:44px;font-weight:600;letter-spacing:-.035em;
   background:linear-gradient(180deg,#FFFDF7 20%,#EBDCBC 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(240,212,154,.28))}
 
 .w-brass .deal{position:absolute;left:26px;top:234px;width:338px;height:346px;border-radius:34px;border:1px solid transparent;z-index:4;
   background:
     radial-gradient(230px 120px at 50% 0,rgba(240,212,154,.15),rgba(240,212,154,0) 100%) padding-box,
+    radial-gradient(170px 70px at 50% 170px,rgba(240,212,154,.09),rgba(240,212,154,0) 100%) padding-box,
     linear-gradient(180deg,rgba(27,23,18,.86) 0%,rgba(13,11,9,.95) 44%,rgba(8,7,6,.97) 100%) padding-box,
     linear-gradient(168deg,#FFF0C8 0%,rgba(240,212,154,.85) 14%,rgba(214,184,137,.30) 42%,rgba(214,184,137,.22) 62%,rgba(240,212,154,.90) 100%) border-box;
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
@@ -221,20 +223,20 @@
 .w-brass .term .mo i{flex:1;height:8px;border-radius:4px;background:rgba(214,184,137,.10);box-shadow:inset 0 0 0 1px rgba(214,184,137,.30)}
 .w-brass .term .mo i.on{background:linear-gradient(180deg,#FBEBC2,#D0AC74);box-shadow:0 0 10px rgba(240,212,154,.75)}
 
-.w-brass .m-copy{position:absolute;left:30px;right:30px;top:602px;text-align:center;font-size:14.5px;line-height:22px;font-weight:500;color:var(--ink-2);z-index:4}
-.w-brass .m-copy b{color:var(--ink);font-weight:700}
-.w-brass .m-go{position:absolute;left:26px;top:734px;width:338px;height:60px;border-radius:30px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;letter-spacing:-.02em;color:var(--brass-ink);z-index:4;
+.w-brass .ev-copy{position:absolute;left:30px;right:30px;top:602px;text-align:center;font-size:14.5px;line-height:22px;font-weight:500;color:var(--ink-2);z-index:4}
+.w-brass .ev-copy b{color:var(--ink);font-weight:700}
+.w-brass .ev-go{position:absolute;left:26px;top:734px;width:338px;height:60px;border-radius:30px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;letter-spacing:-.02em;color:var(--brass-ink);z-index:4;
   background:
     linear-gradient(105deg,rgba(255,255,255,0) 18%,rgba(255,255,255,.30) 25%,rgba(255,255,255,0) 32%),
     linear-gradient(180deg,#FBEBC2 0%,#E6C993 34%,#D0AC74 68%,#B8935C 100%);
   box-shadow:inset 0 0 0 1px rgba(255,246,222,.6),inset 0 2px 0 rgba(255,255,255,.7),inset 0 -6px 10px rgba(120,88,40,.42),0 0 0 4px rgba(214,184,137,.08),0 10px 36px rgba(240,212,154,.34),0 2px 8px rgba(0,0,0,.6)}
-.w-brass .m-go .go{position:absolute;right:8px;top:8px}
+.w-brass .ev-go .go{position:absolute;right:8px;top:8px}
 
 /* ---------- ambient motion ---------- */
 @media (prefers-reduced-motion: no-preference){
   .w-brass .chart .halo{animation:w-brass-pulse 2.8s ease-in-out infinite;transform-origin:292.0px 21.5px}
   .w-brass .next{animation:w-brass-breathe 4.2s ease-in-out infinite}
-  .w-brass .m-go{animation:w-brass-breathe 4.2s ease-in-out infinite}
+  .w-brass .ev-go{animation:w-brass-breathe 4.2s ease-in-out infinite}
   .w-brass .specks{animation:w-brass-twinkle 6s ease-in-out infinite}
   .w-brass .rays{animation:w-brass-turn 140s linear infinite}
   .w-brass .sky.far{animation:w-brass-drift 14s ease-in-out infinite alternate}
@@ -242,7 +244,7 @@
   .w-brass .rule .tip{animation:w-brass-pulse 2.2s ease-in-out infinite;transform-origin:262px 7px}
   .w-brass .seal{animation:w-brass-seal 3.6s ease-in-out infinite}
 }
-@keyframes w-brass-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.45}}
+@keyframes w-brass-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.5}}
 @keyframes w-brass-breathe{0%,100%{filter:brightness(1)}50%{filter:brightness(1.07)}}
 @keyframes w-brass-twinkle{0%,100%{opacity:1}50%{opacity:.6}}
 @keyframes w-brass-turn{to{transform:rotate(360deg)}}
@@ -256,9 +258,9 @@
   <div class="sb">
     <span class="sb-time">9:41</span><span class="sb-island"></span>
     <span class="sb-right">
-      <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.500" width="3" height="6.500" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
-      <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.500 2.300c2.500 0 4.800 1 6.500 2.600l1.100-1.200A11.200 11.200 0 0 0 8.500.6C5.600.6 2.900 1.800.9 3.700L2 4.900a9.400 9.400 0 0 1 6.500-2.600zm0 3.500c1.500 0 2.900.6 4 1.600l1.100-1.200a7.600 7.600 0 0 0-10.200 0l1.100 1.200c1.100-1 2.500-1.600 4-1.600zm0 3.400c-.8 0-1.500.3-2 .8l2 2.100 2-2.100c-.5-.5-1.200-.8-2-.8z"/></svg>
-      <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.800" fill="none" stroke="#F8F5EE" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.500"/><path d="M25 4.500c.8.300 1.300 1 1.300 2s-.5 1.700-1.300 2z" fill-opacity=".45"/></svg>
+      <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.3c2.5 0 4.8 1 6.5 2.6l1.1-1.2A11.2 11.2 0 0 0 8.5.6C5.6.6 2.9 1.8.9 3.7L2 4.9a9.4 9.4 0 0 1 6.5-2.6zm0 3.5c1.5 0 2.9.6 4 1.6l1.1-1.2a7.6 7.6 0 0 0-10.2 0l1.1 1.2c1.1-1 2.5-1.6 4-1.6zm0 3.4c-.8 0-1.5.3-2 .8l2 2.1 2-2.1c-.5-.5-1.2-.8-2-.8z"/></svg>
+      <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#F8F5EE" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5"/><path d="M25 4.5c.8.3 1.3 1 1.3 2s-.5 1.7-1.3 2z" fill-opacity=".45"/></svg>
     </span>
   </div>
 
@@ -269,20 +271,21 @@
       <b>25</b>
     </div>
     <div class="who"><b>Alex</b><span><em>Level 25</em><i></i>2 Feb 2027</span></div>
-    <div class="gold"><img src="assets/brass-coin.png" alt=""><span>2,043</span><b><svg viewBox="0 0 12 12"><path d="M6 1.500v9M1.500 6h9"/></svg></b></div>
+    <div class="gold"><img src="assets/brass-coin.png" alt=""><span>2,043</span><b><svg viewBox="0 0 12 12"><path d="M6 1.5v9M1.5 6h9"/></svg></b></div>
   </header>
 
-  <section class="card hero">
+  <section class="tile hero">
     <div class="hero-top"><span class="ttl">Net worth</span><div class="seg"><span>7D</span><span class="on">30D</span><span>1Y</span></div></div>
     <div class="nw"><i>£</i><b><span class="one">1</span>6,307,<span class="one">1</span>03</b><span>GBP</span></div>
-    <div class="gain"><span class="pill-up"><svg viewBox="0 0 7 6"><path d="M3.500 0 7 6H0z"/></svg>+£28k</span>in 30 days</div>
+    <div class="gain"><span class="pill-up"><svg viewBox="0 0 7 6"><path d="M3.5 0 7 6H0z"/></svg>+£28k</span>in 30 days</div>
     <svg class="chart" viewBox="0 0 358 116" aria-hidden="true">
       <defs>
         <linearGradient id="w-brass-nw-stroke" gradientUnits="userSpaceOnUse" x1="18" y1="0" x2="292" y2="0"><stop offset="0" stop-color="#D6B889" stop-opacity=".6"/><stop offset=".5" stop-color="#E2C592"/><stop offset="1" stop-color="#FBE6B4"/></linearGradient>
-        <linearGradient id="w-brass-nw-fill" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="92"><stop offset="0" stop-color="#F0D49A" stop-opacity=".50"/><stop offset=".55" stop-color="#D6B889" stop-opacity=".14"/><stop offset="1" stop-color="#D6B889" stop-opacity="0"/></linearGradient>
+        <linearGradient id="w-brass-nw-fill" gradientUnits="userSpaceOnUse" x1="0" y1="18" x2="0" y2="92"><stop offset="0" stop-color="#F0D49A" stop-opacity=".58"/><stop offset=".6" stop-color="#D6B889" stop-opacity=".22"/><stop offset="1" stop-color="#D6B889" stop-opacity="0"/></linearGradient>
         <linearGradient id="w-brass-nw-fade" gradientUnits="userSpaceOnUse" x1="18" y1="0" x2="292" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".6" stop-color="#fff" stop-opacity="1"/></linearGradient>
         <mask id="w-brass-nw-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="358" height="116"><rect x="0" y="0" width="358" height="116" fill="url(#w-brass-nw-fade)"/></mask>
         <linearGradient id="w-brass-nw-col" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0D49A" stop-opacity=".20"/><stop offset="1" stop-color="#F0D49A" stop-opacity=".02"/></linearGradient>
+        <radialGradient id="w-brass-nw-halo"><stop offset="0" stop-color="#F0D49A" stop-opacity=".5"/><stop offset=".55" stop-color="#F0D49A" stop-opacity=".16"/><stop offset="1" stop-color="#F0D49A" stop-opacity="0"/></radialGradient>
         <filter id="w-brass-blur-s" x="-20%" y="-80%" width="140%" height="260%"><feGaussianBlur stdDeviation="3"/></filter>
         <filter id="w-brass-blur-l" x="-20%" y="-120%" width="140%" height="340%"><feGaussianBlur stdDeviation="8"/></filter>
       </defs>
@@ -292,29 +295,29 @@
       <path d="M18.0 76.2C28.7 75.7 39.3 75.3 50.0 74.8C60.6 74.3 71.3 73.7 81.9 73.2C92.6 72.8 103.2 72.6 113.9 72.3C124.6 72.0 135.2 71.8 145.9 71.5C155.0 71.2 164.1 70.7 173.3 70.5C179.4 70.4 185.4 70.5 191.5 69.2C194.6 68.5 197.6 60.2 200.7 55.0C203.7 49.8 206.8 41.9 209.8 38.1C212.8 34.2 215.9 33.3 218.9 32.0C222.0 30.7 225.0 30.6 228.1 30.3C235.7 29.5 243.3 30.0 250.9 29.1C255.5 28.6 260.0 27.1 264.6 26.0C269.2 24.9 273.7 23.4 278.3 22.7C282.9 21.9 287.4 21.9 292.0 21.5L292.0 92.0L18.0 92.0Z" fill="url(#w-brass-nw-fill)" mask="url(#w-brass-nw-mask)"/>
       <path d="M18.0 76.2C28.7 75.7 39.3 75.3 50.0 74.8C60.6 74.3 71.3 73.7 81.9 73.2C92.6 72.8 103.2 72.6 113.9 72.3C124.6 72.0 135.2 71.8 145.9 71.5C155.0 71.2 164.1 70.7 173.3 70.5C179.4 70.4 185.4 70.5 191.5 69.2C194.6 68.5 197.6 60.2 200.7 55.0C203.7 49.8 206.8 41.9 209.8 38.1C212.8 34.2 215.9 33.3 218.9 32.0C222.0 30.7 225.0 30.6 228.1 30.3C235.7 29.5 243.3 30.0 250.9 29.1C255.5 28.6 260.0 27.1 264.6 26.0C269.2 24.9 273.7 23.4 278.3 22.7C282.9 21.9 287.4 21.9 292.0 21.5" fill="none" stroke="#F0D49A" stroke-width="10" stroke-linecap="round" opacity=".38" filter="url(#w-brass-blur-l)" mask="url(#w-brass-nw-mask)"/>
       <path d="M18.0 76.2C28.7 75.7 39.3 75.3 50.0 74.8C60.6 74.3 71.3 73.7 81.9 73.2C92.6 72.8 103.2 72.6 113.9 72.3C124.6 72.0 135.2 71.8 145.9 71.5C155.0 71.2 164.1 70.7 173.3 70.5C179.4 70.4 185.4 70.5 191.5 69.2C194.6 68.5 197.6 60.2 200.7 55.0C203.7 49.8 206.8 41.9 209.8 38.1C212.8 34.2 215.9 33.3 218.9 32.0C222.0 30.7 225.0 30.6 228.1 30.3C235.7 29.5 243.3 30.0 250.9 29.1C255.5 28.6 260.0 27.1 264.6 26.0C269.2 24.9 273.7 23.4 278.3 22.7C282.9 21.9 287.4 21.9 292.0 21.5" fill="none" stroke="#F0D49A" stroke-width="4" stroke-linecap="round" opacity=".8" filter="url(#w-brass-blur-s)" mask="url(#w-brass-nw-mask)"/>
-      <path d="M18.0 76.2C28.7 75.7 39.3 75.3 50.0 74.8C60.6 74.3 71.3 73.7 81.9 73.2C92.6 72.8 103.2 72.6 113.9 72.3C124.6 72.0 135.2 71.8 145.9 71.5C155.0 71.2 164.1 70.7 173.3 70.5C179.4 70.4 185.4 70.5 191.5 69.2C194.6 68.5 197.6 60.2 200.7 55.0C203.7 49.8 206.8 41.9 209.8 38.1C212.8 34.2 215.9 33.3 218.9 32.0C222.0 30.7 225.0 30.6 228.1 30.3C235.7 29.5 243.3 30.0 250.9 29.1C255.5 28.6 260.0 27.1 264.6 26.0C269.2 24.9 273.7 23.4 278.3 22.7C282.9 21.9 287.4 21.9 292.0 21.5" fill="none" stroke="url(#w-brass-nw-stroke)" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M292.0 30.5V92.0" stroke="#F0D49A" stroke-opacity=".5" stroke-width="1" stroke-dasharray="1.500 3" fill="none"/>
+      <path d="M18.0 76.2C28.7 75.7 39.3 75.3 50.0 74.8C60.6 74.3 71.3 73.7 81.9 73.2C92.6 72.8 103.2 72.6 113.9 72.3C124.6 72.0 135.2 71.8 145.9 71.5C155.0 71.2 164.1 70.7 173.3 70.5C179.4 70.4 185.4 70.5 191.5 69.2C194.6 68.5 197.6 60.2 200.7 55.0C203.7 49.8 206.8 41.9 209.8 38.1C212.8 34.2 215.9 33.3 218.9 32.0C222.0 30.7 225.0 30.6 228.1 30.3C235.7 29.5 243.3 30.0 250.9 29.1C255.5 28.6 260.0 27.1 264.6 26.0C269.2 24.9 273.7 23.4 278.3 22.7C282.9 21.9 287.4 21.9 292.0 21.5" fill="none" stroke="url(#w-brass-nw-stroke)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M292.0 30.5V92.0" stroke="#F0D49A" stroke-opacity=".5" stroke-width="1" stroke-dasharray="1.5 3" fill="none"/>
       <g class="dots"><circle cx="81.9" cy="73.2" r="3.1"/><circle cx="145.9" cy="71.5" r="3.1"/><circle cx="209.8" cy="38.1" r="3.1"/></g>
-      <circle class="halo" cx="292.0" cy="21.5" r="11" fill="#F0D49A" opacity=".20"/>
+      <circle class="halo" cx="292.0" cy="21.5" r="14" fill="url(#w-brass-nw-halo)"/>
       <circle cx="292.0" cy="21.5" r="9" fill="#F0D49A" opacity=".5" filter="url(#w-brass-blur-s)"/>
-      <circle cx="292.0" cy="21.5" r="5.500" fill="#15120F" stroke="#FBE6B4" stroke-width="2"/>
-      <circle cx="292.0" cy="21.5" r="2.200" fill="#FFF6DF"/>
+      <circle cx="292.0" cy="21.5" r="5.5" fill="#15120F" stroke="#FBE6B4" stroke-width="2"/>
+      <circle cx="292.0" cy="21.5" r="2.2" fill="#FFF6DF"/>
       <g class="xlab"><text x="18.0" y="107" text-anchor="start">3 Jan</text><text x="81.9" y="107" text-anchor="middle">10 Jan</text><text x="145.9" y="107" text-anchor="middle">17 Jan</text><text x="209.8" y="107" text-anchor="middle">24 Jan</text></g>
       <rect x="271.0" y="96" width="42" height="16" rx="8" fill="#E2C48F"/>
-      <text class="today" x="292.0" y="107.300">Today</text>
+      <text class="today" x="292.0" y="107.3">Today</text>
     </svg>
   </section>
 
   <section class="rew">
     <span class="lab">Rewards ready</span>
-    <span class="num"><span class="one">1</span>5</span>
+    <span class="big"><span class="one">1</span>5</span>
     <img src="assets/brass-coins.png" alt="">
-    <button>Claim<svg viewBox="0 0 14 14"><path d="M3 7h8M7.500 3.500 11 7l-3.500 3.500"/></svg></button>
+    <button>Claim<svg viewBox="0 0 14 14"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5"/></svg></button>
   </section>
 
-  <section class="card wk">
+  <section class="tile wk">
     <span class="ttl">This week</span><span class="rnd"><svg viewBox="0 0 14 14"><path d="M4 10 10 4M5 4h5v5"/></svg></span>
-    <div class="num"><i>+£</i>4,483</div>
+    <div class="big"><i>+£</i>4,483</div>
     <div class="bars">
       <div><u style="--h:44%"></u><span>M</span></div>
       <div class="now"><u style="--h:62%"></u><span>T</span></div>
@@ -322,51 +325,51 @@
     </div>
   </section>
 
-  <article class="card co" style="left:16px">
+  <article class="tile co" style="left:16px">
     <img class="pic" src="assets/brass-cafe.jpg" alt=""><span class="shade"></span>
     <span class="kind">Café · London</span>
     <span class="st tight"><i></i>Tight</span>
     <h3>Albionstone Partners</h3>
     <div class="fig"><b>−£7<span class="one">1</span>7</b><span>this week</span></div>
     <svg class="sp" viewBox="0 0 64 30" aria-hidden="true">
-      <defs><linearGradient id="w-brass-sp-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0D49A" stop-opacity=".30"/><stop offset="1" stop-color="#F0D49A" stop-opacity="0"/></linearGradient>
+      <defs><linearGradient id="w-brass-sp-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F0D49A" stop-opacity=".45"/><stop offset="1" stop-color="#F0D49A" stop-opacity="0"/></linearGradient>
       <filter id="w-brass-sp-blur" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="2"/></filter>
       <linearGradient id="w-brass-sp-fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff"/></linearGradient>
       <mask id="w-brass-sp-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="30"><rect width="64" height="30" fill="url(#w-brass-sp-fade)"/></mask></defs>
       <path d="M4.0 6.1C5.7 5.7 7.4 5.0 9.1 5.0C10.8 5.0 12.5 7.1 14.2 7.1C15.9 7.1 17.6 4.0 19.3 4.0C21.0 4.0 22.7 8.2 24.4 8.2C26.1 8.2 27.8 7.1 29.5 7.1C31.2 7.1 32.8 11.2 34.5 12.4C36.2 13.6 37.9 14.5 39.6 14.5C41.3 14.5 43.0 13.4 44.7 13.4C46.4 13.4 48.1 17.3 49.8 18.7C51.5 20.1 53.2 20.6 54.9 21.8C56.6 23.0 58.3 24.6 60.0 26.0L60.0 30.0L4.0 30.0Z" fill="url(#w-brass-sp-fill)" mask="url(#w-brass-sp-mask)"/>
       <path d="M4.0 6.1C5.7 5.7 7.4 5.0 9.1 5.0C10.8 5.0 12.5 7.1 14.2 7.1C15.9 7.1 17.6 4.0 19.3 4.0C21.0 4.0 22.7 8.2 24.4 8.2C26.1 8.2 27.8 7.1 29.5 7.1C31.2 7.1 32.8 11.2 34.5 12.4C36.2 13.6 37.9 14.5 39.6 14.5C41.3 14.5 43.0 13.4 44.7 13.4C46.4 13.4 48.1 17.3 49.8 18.7C51.5 20.1 53.2 20.6 54.9 21.8C56.6 23.0 58.3 24.6 60.0 26.0" fill="none" stroke="#F0D49A" stroke-width="3" opacity=".6" filter="url(#w-brass-sp-blur)"/>
-      <path d="M4.0 6.1C5.7 5.7 7.4 5.0 9.1 5.0C10.8 5.0 12.5 7.1 14.2 7.1C15.9 7.1 17.6 4.0 19.3 4.0C21.0 4.0 22.7 8.2 24.4 8.2C26.1 8.2 27.8 7.1 29.5 7.1C31.2 7.1 32.8 11.2 34.5 12.4C36.2 13.6 37.9 14.5 39.6 14.5C41.3 14.5 43.0 13.4 44.7 13.4C46.4 13.4 48.1 17.3 49.8 18.7C51.5 20.1 53.2 20.6 54.9 21.8C56.6 23.0 58.3 24.6 60.0 26.0" fill="none" stroke="#E9CE98" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="60.0" cy="26.0" r="2.800" fill="#15120F" stroke="#FBE6B4" stroke-width="1.500"/>
+      <path d="M4.0 6.1C5.7 5.7 7.4 5.0 9.1 5.0C10.8 5.0 12.5 7.1 14.2 7.1C15.9 7.1 17.6 4.0 19.3 4.0C21.0 4.0 22.7 8.2 24.4 8.2C26.1 8.2 27.8 7.1 29.5 7.1C31.2 7.1 32.8 11.2 34.5 12.4C36.2 13.6 37.9 14.5 39.6 14.5C41.3 14.5 43.0 13.4 44.7 13.4C46.4 13.4 48.1 17.3 49.8 18.7C51.5 20.1 53.2 20.6 54.9 21.8C56.6 23.0 58.3 24.6 60.0 26.0" fill="none" stroke="#E9CE98" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="60.0" cy="26.0" r="2.8" fill="#15120F" stroke="#FBE6B4" stroke-width="1.5"/>
     </svg>
   </article>
 
-  <article class="card co" style="left:200px">
+  <article class="tile co" style="left:200px">
     <img class="pic" src="assets/brass-depot.jpg" alt=""><span class="shade"></span>
     <span class="kind">Logistics</span>
     <span class="st ok"><i></i>Healthy</span>
     <h3>Hughes Ltd</h3>
     <div class="fig"><b>−£<span class="one">1</span><span class="one">1</span>3</b><span>this week</span></div>
     <svg class="sp" viewBox="0 0 64 30" aria-hidden="true">
-      <path d="M4.0 22.3C5.7 19.9 7.4 15.0 9.1 15.0C10.8 15.0 12.5 18.7 14.2 18.7C15.9 18.7 17.6 7.7 19.3 7.7C21.0 7.7 22.7 11.3 24.4 11.3C26.1 11.3 27.8 4.0 29.5 4.0C31.2 4.0 32.8 15.0 34.5 15.0C36.2 15.0 37.9 11.3 39.6 11.3C41.3 11.3 43.0 18.7 44.7 18.7C46.4 18.7 48.1 15.0 49.8 15.0C51.5 15.0 53.2 20.5 54.9 22.3C56.6 24.2 58.3 24.8 60.0 26.0L60.0 30.0L4.0 30.0Z" fill="url(#w-brass-sp-fill)" mask="url(#w-brass-sp-mask)"/>
-      <path d="M4.0 22.3C5.7 19.9 7.4 15.0 9.1 15.0C10.8 15.0 12.5 18.7 14.2 18.7C15.9 18.7 17.6 7.7 19.3 7.7C21.0 7.7 22.7 11.3 24.4 11.3C26.1 11.3 27.8 4.0 29.5 4.0C31.2 4.0 32.8 15.0 34.5 15.0C36.2 15.0 37.9 11.3 39.6 11.3C41.3 11.3 43.0 18.7 44.7 18.7C46.4 18.7 48.1 15.0 49.8 15.0C51.5 15.0 53.2 20.5 54.9 22.3C56.6 24.2 58.3 24.8 60.0 26.0" fill="none" stroke="#F0D49A" stroke-width="3" opacity=".6" filter="url(#w-brass-sp-blur)"/>
-      <path d="M4.0 22.3C5.7 19.9 7.4 15.0 9.1 15.0C10.8 15.0 12.5 18.7 14.2 18.7C15.9 18.7 17.6 7.7 19.3 7.7C21.0 7.7 22.7 11.3 24.4 11.3C26.1 11.3 27.8 4.0 29.5 4.0C31.2 4.0 32.8 15.0 34.5 15.0C36.2 15.0 37.9 11.3 39.6 11.3C41.3 11.3 43.0 18.7 44.7 18.7C46.4 18.7 48.1 15.0 49.8 15.0C51.5 15.0 53.2 20.5 54.9 22.3C56.6 24.2 58.3 24.8 60.0 26.0" fill="none" stroke="#E9CE98" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="60.0" cy="26.0" r="2.800" fill="#15120F" stroke="#FBE6B4" stroke-width="1.500"/>
+      <path d="M4.0 22.3C5.7 20.0 7.4 15.5 9.1 15.5C10.8 15.5 12.5 17.8 14.2 17.8C15.9 17.8 17.6 8.6 19.3 8.6C21.0 8.6 22.7 10.9 24.4 10.9C26.1 10.9 27.8 4.0 29.5 4.0C31.2 4.0 32.8 13.2 34.5 13.2C36.2 13.2 37.9 10.9 39.6 10.9C41.3 10.9 43.0 17.8 44.7 17.8C46.4 17.8 48.1 15.5 49.8 15.5C51.5 15.5 53.2 20.6 54.9 22.3C56.6 24.1 58.3 24.8 60.0 26.0L60.0 30.0L4.0 30.0Z" fill="url(#w-brass-sp-fill)" mask="url(#w-brass-sp-mask)"/>
+      <path d="M4.0 22.3C5.7 20.0 7.4 15.5 9.1 15.5C10.8 15.5 12.5 17.8 14.2 17.8C15.9 17.8 17.6 8.6 19.3 8.6C21.0 8.6 22.7 10.9 24.4 10.9C26.1 10.9 27.8 4.0 29.5 4.0C31.2 4.0 32.8 13.2 34.5 13.2C36.2 13.2 37.9 10.9 39.6 10.9C41.3 10.9 43.0 17.8 44.7 17.8C46.4 17.8 48.1 15.5 49.8 15.5C51.5 15.5 53.2 20.6 54.9 22.3C56.6 24.1 58.3 24.8 60.0 26.0" fill="none" stroke="#F0D49A" stroke-width="3" opacity=".6" filter="url(#w-brass-sp-blur)"/>
+      <path d="M4.0 22.3C5.7 20.0 7.4 15.5 9.1 15.5C10.8 15.5 12.5 17.8 14.2 17.8C15.9 17.8 17.6 8.6 19.3 8.6C21.0 8.6 22.7 10.9 24.4 10.9C26.1 10.9 27.8 4.0 29.5 4.0C31.2 4.0 32.8 13.2 34.5 13.2C36.2 13.2 37.9 10.9 39.6 10.9C41.3 10.9 43.0 17.8 44.7 17.8C46.4 17.8 48.1 15.5 49.8 15.5C51.5 15.5 53.2 20.6 54.9 22.3C56.6 24.1 58.3 24.8 60.0 26.0" fill="none" stroke="#E9CE98" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="60.0" cy="26.0" r="2.8" fill="#15120F" stroke="#FBE6B4" stroke-width="1.5"/>
     </svg>
   </article>
 
   <button class="next">
-    <span class="dial"><svg viewBox="0 0 52 52"><g class="left"><path d="M46.41 32.77A21.5 21.5 0 0 1 37.14 44.39"/><path d="M33.43 46.18A21.5 21.5 0 0 1 18.57 46.18"/><path d="M14.86 44.39A21.5 21.5 0 0 1 5.59 32.77"/><path d="M4.68 28.75A21.5 21.5 0 0 1 7.98 14.27"/><path d="M10.55 11.05A21.5 21.5 0 0 1 23.94 4.60"/></g><g class="done"><path d="M28.06 4.60A21.5 21.5 0 0 1 41.45 11.05"/><path d="M44.02 14.27A21.5 21.5 0 0 1 47.32 28.75"/></g><path class="play" d="M22.200 19.200v13.600a1 1 0 0 0 1.500.9l11-6.800a1 1 0 0 0 0-1.700l-11-6.800a1 1 0 0 0-1.500.8z"/></svg></span>
+    <span class="dial"><svg viewBox="0 0 52 52"><g class="left"><path d="M46.41 32.77A21.5 21.5 0 0 1 37.14 44.39"/><path d="M33.43 46.18A21.5 21.5 0 0 1 18.57 46.18"/><path d="M14.86 44.39A21.5 21.5 0 0 1 5.59 32.77"/><path d="M4.68 28.75A21.5 21.5 0 0 1 7.98 14.27"/><path d="M10.55 11.05A21.5 21.5 0 0 1 23.94 4.60"/></g><g class="done"><path d="M28.06 4.60A21.5 21.5 0 0 1 41.45 11.05"/><path d="M44.02 14.27A21.5 21.5 0 0 1 47.32 28.75"/></g><path class="play" d="M22.2 19.2v13.6a1 1 0 0 0 1.5.9l11-6.8a1 1 0 0 0 0-1.7l-11-6.8a1 1 0 0 0-1.5.8z"/></svg></span>
     <span class="nx"><b>Next day</b><span>Day 2 of 7</span></span>
     <span class="week"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></span>
-    <span class="go"><svg viewBox="0 0 18 18"><path d="M3.500 9h11M10 4.500 14.500 9 10 13.500"/></svg></span>
+    <span class="go"><svg viewBox="0 0 18 18"><path d="M3.5 9h11M10 4.5 14.5 9 10 13.5"/></svg></span>
   </button>
 
   <nav class="tabs">
-    <div class="tab"><svg viewBox="0 0 24 24"><path d="M5.500 8.500h13l1 11.500h-15z"/><path d="M9 8.500V7a3 3 0 0 1 6 0v1.500"/></svg>Store</div>
-    <div class="tab"><svg viewBox="0 0 24 24"><path d="m12 3.500 8.500 4.500-8.500 4.500L3.500 8z"/><path d="m3.500 12 8.500 4.500 8.500-4.500"/><path d="m3.500 16 8.500 4.500 8.500-4.500"/></svg>Group</div>
-    <div class="tab on"><svg viewBox="0 0 24 24"><path d="M4 10.800 12 4l8 6.800V19a1 1 0 0 1-1 1h-4.200v-5.500H9.200V20H5a1 1 0 0 1-1-1z"/></svg>Home</div>
-    <div class="tab"><svg viewBox="0 0 24 24"><path d="M12 3c2.800 2 4.300 5.200 4.300 8.800L14.800 16H9.200l-1.500-4.200C7.700 8.200 9.200 5 12 3z"/><circle cx="12" cy="10" r="1.700"/><path d="m9.200 16-1.700 3.500 4.500-1.500 4.500 1.500-1.700-3.500"/></svg>Startups</div>
-    <div class="tab"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.600"/><path d="M11 17.800h2"/></svg>Phone<em>9+</em></div>
+    <div class="tab"><svg viewBox="0 0 24 24"><path d="M5.5 8.5h13l1 11.5h-15z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>Store</div>
+    <div class="tab"><svg viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/></svg>Group</div>
+    <div class="tab on"><svg viewBox="0 0 24 24"><path d="M4 10.8 12 4l8 6.8V19a1 1 0 0 1-1 1h-4.2v-5.5H9.2V20H5a1 1 0 0 1-1-1z"/></svg>Home</div>
+    <div class="tab"><svg viewBox="0 0 24 24"><path d="M12 3c2.8 2 4.3 5.2 4.3 8.8L14.8 16H9.2l-1.5-4.2C7.7 8.2 9.2 5 12 3z"/><circle cx="12" cy="10" r="1.7"/><path d="m9.2 16-1.7 3.5 4.5-1.5 4.5 1.5-1.7-3.5"/></svg>Startups</div>
+    <div class="tab"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.6"/><path d="M11 17.8h2"/></svg>Phone<em>9+</em></div>
   </nav>
 
   <div class="hi"></div>
@@ -375,25 +378,25 @@
 <div class="phone w-brass" data-screen="moment">
   <div class="rays"></div>
   <svg class="sky far" viewBox="0 0 390 844" aria-hidden="true">
-    <defs><filter id="w-brass-bokeh" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.200"/></filter></defs>
+    <defs><filter id="w-brass-bokeh" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
     <g class="rings"><circle cx="195" cy="394" r="214" stroke="rgba(240,212,154,.13)"/><circle cx="195" cy="394" r="268" stroke="rgba(240,212,154,.08)" stroke-dasharray="1.5 5"/><circle cx="195" cy="394" r="330" stroke="rgba(240,212,154,.06)"/></g>
-    <g filter="url(#w-brass-bokeh)"><circle cx="260.5" cy="565.2" r="5.34" fill="#F0D49A" opacity="0.11"/><circle cx="378.8" cy="277.8" r="3.67" fill="#F0D49A" opacity="0.09"/><circle cx="131.1" cy="265.4" r="3.48" fill="#F0D49A" opacity="0.09"/><circle cx="220.6" cy="226.9" r="3.32" fill="#F0D49A" opacity="0.08"/><circle cx="153.8" cy="535.4" r="6.61" fill="#F0D49A" opacity="0.10"/><circle cx="279.4" cy="548.3" r="4.78" fill="#F0D49A" opacity="0.13"/><circle cx="348.5" cy="593.6" r="6.56" fill="#F0D49A" opacity="0.16"/><circle cx="211.7" cy="534.2" r="6.61" fill="#F0D49A" opacity="0.10"/><circle cx="241.7" cy="170.7" r="6.17" fill="#F0D49A" opacity="0.06"/></g>
-    <circle cx="241.5" cy="549.6" r="0.96" fill="#FFF4DC" opacity="0.53"/><circle cx="354.6" cy="79.1" r="0.73" fill="#F0D49A" opacity="0.53"/><circle cx="346.5" cy="134.7" r="0.73" fill="#F0D49A" opacity="0.24"/><circle cx="222.9" cy="68.7" r="0.55" fill="#FFF4DC" opacity="0.25"/><circle cx="295.4" cy="165.3" r="0.96" fill="#F0D49A" opacity="0.20"/><circle cx="53.9" cy="61.2" r="1.01" fill="#F0D49A" opacity="0.23"/><circle cx="377.4" cy="635.8" r="0.60" fill="#F0D49A" opacity="0.53"/><circle cx="262.2" cy="195.2" r="1.06" fill="#FFF4DC" opacity="0.42"/><circle cx="343.8" cy="257.2" r="0.65" fill="#F0D49A" opacity="0.21"/><circle cx="30.6" cy="258.9" r="0.82" fill="#F0D49A" opacity="0.14"/><circle cx="133.7" cy="264.6" r="0.97" fill="#F0D49A" opacity="0.34"/><circle cx="187.9" cy="525.1" r="0.44" fill="#F0D49A" opacity="0.54"/><circle cx="289.4" cy="617.6" r="0.41" fill="#F0D49A" opacity="0.46"/><circle cx="224.7" cy="66.0" r="0.43" fill="#FFF4DC" opacity="0.21"/><circle cx="80.3" cy="558.8" r="1.05" fill="#F0D49A" opacity="0.53"/><circle cx="140.1" cy="406.3" r="0.94" fill="#FFF4DC" opacity="0.18"/><circle cx="307.4" cy="627.4" r="0.43" fill="#F0D49A" opacity="0.53"/><circle cx="134.8" cy="463.1" r="1.04" fill="#FFF4DC" opacity="0.28"/><circle cx="212.1" cy="266.2" r="0.62" fill="#F0D49A" opacity="0.21"/><circle cx="62.3" cy="514.9" r="1.10" fill="#F0D49A" opacity="0.21"/><circle cx="379.0" cy="412.1" r="0.68" fill="#F0D49A" opacity="0.24"/><circle cx="318.3" cy="360.7" r="0.70" fill="#FFF4DC" opacity="0.16"/><circle cx="18.4" cy="385.8" r="0.99" fill="#FFF4DC" opacity="0.19"/><circle cx="365.0" cy="476.1" r="0.95" fill="#F0D49A" opacity="0.18"/><circle cx="62.4" cy="617.5" r="0.61" fill="#FFF4DC" opacity="0.33"/><circle cx="328.2" cy="704.2" r="0.72" fill="#FFF4DC" opacity="0.34"/><circle cx="187.1" cy="252.1" r="0.68" fill="#F0D49A" opacity="0.20"/><circle cx="379.6" cy="693.5" r="0.84" fill="#F0D49A" opacity="0.34"/><circle cx="39.7" cy="239.7" r="0.95" fill="#F0D49A" opacity="0.50"/><circle cx="303.1" cy="571.4" r="0.89" fill="#FFF4DC" opacity="0.41"/><circle cx="143.4" cy="524.9" r="0.60" fill="#FFF4DC" opacity="0.34"/><circle cx="267.2" cy="253.9" r="1.06" fill="#F0D49A" opacity="0.41"/><circle cx="10.4" cy="421.0" r="0.58" fill="#F0D49A" opacity="0.42"/><circle cx="314.7" cy="487.3" r="0.96" fill="#F0D49A" opacity="0.28"/><circle cx="284.9" cy="606.6" r="0.65" fill="#FFF4DC" opacity="0.49"/><circle cx="266.2" cy="704.2" r="1.07" fill="#F0D49A" opacity="0.35"/><circle cx="68.8" cy="612.2" r="1.06" fill="#F0D49A" opacity="0.34"/><circle cx="278.0" cy="542.0" r="0.52" fill="#F0D49A" opacity="0.46"/><circle cx="257.6" cy="337.7" r="0.84" fill="#F0D49A" opacity="0.46"/><circle cx="278.3" cy="78.2" r="0.51" fill="#F0D49A" opacity="0.32"/><circle cx="88.8" cy="512.7" r="0.84" fill="#F0D49A" opacity="0.16"/><circle cx="91.5" cy="95.7" r="0.49" fill="#F0D49A" opacity="0.27"/><circle cx="79.1" cy="83.5" r="0.73" fill="#F0D49A" opacity="0.30"/><circle cx="229.1" cy="217.0" r="1.03" fill="#F0D49A" opacity="0.14"/><circle cx="111.3" cy="330.6" r="0.48" fill="#F0D49A" opacity="0.48"/><circle cx="19.6" cy="465.0" r="0.47" fill="#F0D49A" opacity="0.36"/><circle cx="225.6" cy="692.5" r="0.97" fill="#FFF4DC" opacity="0.31"/><circle cx="248.8" cy="303.8" r="0.50" fill="#F0D49A" opacity="0.38"/><circle cx="367.8" cy="698.9" r="0.83" fill="#FFF4DC" opacity="0.28"/><circle cx="6.4" cy="131.2" r="0.80" fill="#F0D49A" opacity="0.39"/><circle cx="243.9" cy="648.2" r="0.66" fill="#F0D49A" opacity="0.32"/><circle cx="116.2" cy="701.8" r="0.67" fill="#FFF4DC" opacity="0.53"/><circle cx="231.2" cy="231.5" r="1.09" fill="#F0D49A" opacity="0.34"/><circle cx="126.6" cy="709.6" r="0.74" fill="#F0D49A" opacity="0.26"/><circle cx="52.1" cy="470.3" r="0.71" fill="#FFF4DC" opacity="0.26"/><circle cx="318.5" cy="68.7" r="0.77" fill="#FFF4DC" opacity="0.25"/><circle cx="301.6" cy="222.1" r="0.59" fill="#FFF4DC" opacity="0.20"/><circle cx="116.8" cy="461.3" r="0.73" fill="#F0D49A" opacity="0.40"/><circle cx="287.0" cy="138.0" r="0.93" fill="#F0D49A" opacity="0.26"/><circle cx="133.1" cy="255.9" r="0.77" fill="#F0D49A" opacity="0.33"/><circle cx="287.6" cy="449.9" r="0.43" fill="#F0D49A" opacity="0.24"/><circle cx="352.5" cy="646.0" r="0.78" fill="#FFF4DC" opacity="0.15"/><circle cx="167.7" cy="439.9" r="0.90" fill="#F0D49A" opacity="0.40"/><circle cx="350.6" cy="314.4" r="0.67" fill="#F0D49A" opacity="0.49"/>
-    <circle cx="177.4" cy="431.5" r="1.82" fill="#F0D49A" opacity="0.56"/><circle cx="227.3" cy="202.6" r="1.41" fill="#FFF4DC" opacity="0.65"/><circle cx="44.8" cy="275.1" r="0.99" fill="#F0D49A" opacity="0.75"/><circle cx="25.5" cy="689.1" r="1.86" fill="#F0D49A" opacity="0.66"/><circle cx="68.3" cy="99.2" r="1.43" fill="#F0D49A" opacity="0.33"/><circle cx="99.5" cy="108.4" r="1.36" fill="#FFF4DC" opacity="0.54"/><circle cx="202.1" cy="480.6" r="1.40" fill="#F0D49A" opacity="0.66"/><circle cx="112.9" cy="698.6" r="1.90" fill="#FFF4DC" opacity="0.76"/><circle cx="126.7" cy="230.1" r="1.19" fill="#FFF4DC" opacity="0.34"/><circle cx="158.1" cy="606.4" r="1.29" fill="#FFF4DC" opacity="0.83"/><circle cx="10.2" cy="217.9" r="1.81" fill="#FFF4DC" opacity="0.56"/><circle cx="157.0" cy="134.6" r="1.53" fill="#F0D49A" opacity="0.73"/><circle cx="42.2" cy="292.9" r="1.86" fill="#F0D49A" opacity="0.72"/><circle cx="101.2" cy="151.6" r="0.96" fill="#F0D49A" opacity="0.74"/><circle cx="216.9" cy="362.9" r="1.09" fill="#F0D49A" opacity="0.70"/><circle cx="248.2" cy="161.1" r="1.32" fill="#F0D49A" opacity="0.42"/><circle cx="369.2" cy="580.1" r="1.20" fill="#F0D49A" opacity="0.79"/><circle cx="155.9" cy="611.2" r="1.54" fill="#FFF4DC" opacity="0.36"/><circle cx="88.9" cy="247.5" r="1.67" fill="#F0D49A" opacity="0.48"/><circle cx="37.2" cy="145.0" r="1.48" fill="#F0D49A" opacity="0.43"/><circle cx="147.5" cy="366.5" r="1.86" fill="#F0D49A" opacity="0.57"/><circle cx="330.6" cy="201.5" r="1.05" fill="#FFF4DC" opacity="0.80"/><circle cx="102.3" cy="205.8" r="1.64" fill="#F0D49A" opacity="0.82"/><circle cx="361.6" cy="628.1" r="1.50" fill="#F0D49A" opacity="0.53"/><circle cx="24.3" cy="677.2" r="1.14" fill="#F0D49A" opacity="0.69"/><circle cx="314.8" cy="453.8" r="1.19" fill="#FFF4DC" opacity="0.40"/>
+    <g filter="url(#w-brass-bokeh)"><circle cx="260.5" cy="565.2" r="5.34" fill="#F0D49A" opacity="0.11"/><circle cx="378.8" cy="277.8" r="3.67" fill="#F0D49A" opacity="0.09"/><circle cx="131.1" cy="265.4" r="3.48" fill="#F0D49A" opacity="0.09"/><circle cx="220.6" cy="226.9" r="3.32" fill="#F0D49A" opacity="0.08"/><circle cx="153.8" cy="535.4" r="6.61" fill="#F0D49A" opacity="0.10"/><circle cx="279.4" cy="548.3" r="4.78" fill="#F0D49A" opacity="0.13"/><circle cx="348.5" cy="593.6" r="6.56" fill="#F0D49A" opacity="0.16"/><circle cx="211.7" cy="534.2" r="6.61" fill="#F0D49A" opacity="0.10"/><circle cx="241.7" cy="170.7" r="6.17" fill="#F0D49A" opacity="0.06"/><circle cx="187.5" cy="179.5" r="5.16" fill="#F0D49A" opacity="0.11"/></g>
+    <circle cx="241.5" cy="549.6" r="0.96" fill="#FFF4DC" opacity="0.57"/><circle cx="354.6" cy="79.1" r="0.73" fill="#F0D49A" opacity="0.58"/><circle cx="346.5" cy="134.7" r="0.73" fill="#F0D49A" opacity="0.27"/><circle cx="222.9" cy="68.7" r="0.55" fill="#FFF4DC" opacity="0.28"/><circle cx="295.4" cy="165.3" r="0.96" fill="#F0D49A" opacity="0.22"/><circle cx="53.9" cy="61.2" r="1.01" fill="#F0D49A" opacity="0.25"/><circle cx="377.4" cy="635.8" r="0.60" fill="#F0D49A" opacity="0.58"/><circle cx="262.2" cy="195.2" r="1.06" fill="#FFF4DC" opacity="0.46"/><circle cx="343.8" cy="257.2" r="0.65" fill="#F0D49A" opacity="0.23"/><circle cx="30.6" cy="258.9" r="0.82" fill="#F0D49A" opacity="0.16"/><circle cx="133.7" cy="264.6" r="0.97" fill="#F0D49A" opacity="0.37"/><circle cx="187.9" cy="525.1" r="0.44" fill="#F0D49A" opacity="0.59"/><circle cx="144.4" cy="441.8" r="0.41" fill="#F0D49A" opacity="0.18"/><circle cx="367.1" cy="189.7" r="0.93" fill="#FFF4DC" opacity="0.57"/><circle cx="136.2" cy="294.2" r="0.77" fill="#F0D49A" opacity="0.50"/><circle cx="288.9" cy="586.2" r="1.00" fill="#FFF4DC" opacity="0.18"/><circle cx="40.5" cy="284.9" r="0.83" fill="#F0D49A" opacity="0.56"/><circle cx="355.3" cy="419.8" r="0.62" fill="#F0D49A" opacity="0.30"/><circle cx="35.6" cy="158.3" r="0.88" fill="#F0D49A" opacity="0.60"/><circle cx="24.4" cy="711.2" r="0.77" fill="#F0D49A" opacity="0.34"/><circle cx="27.1" cy="664.6" r="0.42" fill="#FFF4DC" opacity="0.38"/><circle cx="55.4" cy="542.9" r="1.06" fill="#FFF4DC" opacity="0.44"/><circle cx="46.3" cy="346.8" r="0.50" fill="#F0D49A" opacity="0.53"/><circle cx="177.3" cy="719.5" r="1.00" fill="#F0D49A" opacity="0.59"/><circle cx="190.5" cy="541.5" r="0.74" fill="#F0D49A" opacity="0.29"/><circle cx="61.4" cy="308.8" r="1.09" fill="#F0D49A" opacity="0.58"/><circle cx="194.7" cy="283.4" r="0.46" fill="#FFF4DC" opacity="0.28"/><circle cx="333.9" cy="298.5" r="0.95" fill="#F0D49A" opacity="0.50"/><circle cx="257.0" cy="561.4" r="0.65" fill="#F0D49A" opacity="0.47"/><circle cx="189.6" cy="568.0" r="0.88" fill="#FFF4DC" opacity="0.29"/><circle cx="251.6" cy="443.2" r="0.41" fill="#F0D49A" opacity="0.40"/><circle cx="259.9" cy="365.5" r="0.97" fill="#FFF4DC" opacity="0.44"/><circle cx="137.5" cy="485.1" r="0.92" fill="#F0D49A" opacity="0.52"/><circle cx="367.6" cy="402.0" r="0.77" fill="#FFF4DC" opacity="0.23"/><circle cx="360.3" cy="375.0" r="0.88" fill="#FFF4DC" opacity="0.48"/><circle cx="71.0" cy="575.0" r="0.81" fill="#F0D49A" opacity="0.45"/><circle cx="241.8" cy="571.3" r="0.85" fill="#F0D49A" opacity="0.48"/><circle cx="66.5" cy="351.1" r="0.86" fill="#F0D49A" opacity="0.26"/><circle cx="26.5" cy="148.1" r="0.62" fill="#F0D49A" opacity="0.24"/><circle cx="19.5" cy="367.1" r="0.67" fill="#F0D49A" opacity="0.43"/><circle cx="111.3" cy="330.6" r="0.48" fill="#F0D49A" opacity="0.53"/><circle cx="19.6" cy="465.0" r="0.47" fill="#F0D49A" opacity="0.40"/><circle cx="225.6" cy="692.5" r="0.97" fill="#FFF4DC" opacity="0.34"/><circle cx="248.8" cy="303.8" r="0.50" fill="#F0D49A" opacity="0.42"/><circle cx="367.8" cy="698.9" r="0.83" fill="#FFF4DC" opacity="0.31"/><circle cx="6.4" cy="131.2" r="0.80" fill="#F0D49A" opacity="0.43"/><circle cx="91.6" cy="252.4" r="1.08" fill="#FFF4DC" opacity="0.33"/><circle cx="351.4" cy="453.2" r="0.58" fill="#F0D49A" opacity="0.59"/><circle cx="163.1" cy="270.6" r="1.09" fill="#F0D49A" opacity="0.38"/><circle cx="116.8" cy="575.9" r="0.98" fill="#F0D49A" opacity="0.17"/><circle cx="109.5" cy="677.3" r="0.95" fill="#F0D49A" opacity="0.27"/><circle cx="64.5" cy="712.6" r="0.61" fill="#F0D49A" opacity="0.43"/><circle cx="249.8" cy="458.5" r="0.92" fill="#FFF4DC" opacity="0.21"/><circle cx="119.7" cy="412.1" r="0.64" fill="#F0D49A" opacity="0.29"/><circle cx="181.5" cy="298.3" r="0.92" fill="#F0D49A" opacity="0.42"/><circle cx="101.4" cy="360.7" r="1.04" fill="#F0D49A" opacity="0.55"/><circle cx="11.5" cy="573.7" r="0.70" fill="#FFF4DC" opacity="0.41"/><circle cx="245.0" cy="378.0" r="1.04" fill="#F0D49A" opacity="0.33"/><circle cx="328.0" cy="189.7" r="0.61" fill="#F0D49A" opacity="0.53"/><circle cx="322.1" cy="518.5" r="0.70" fill="#FFF4DC" opacity="0.29"/><circle cx="350.2" cy="154.2" r="0.73" fill="#F0D49A" opacity="0.40"/><circle cx="31.9" cy="211.8" r="0.97" fill="#F0D49A" opacity="0.51"/><circle cx="15.7" cy="536.9" r="1.09" fill="#FFF4DC" opacity="0.60"/><circle cx="24.5" cy="615.8" r="0.55" fill="#FFF4DC" opacity="0.44"/><circle cx="62.6" cy="463.0" r="0.69" fill="#F0D49A" opacity="0.23"/><circle cx="22.5" cy="131.4" r="0.67" fill="#F0D49A" opacity="0.19"/><circle cx="223.4" cy="549.9" r="1.01" fill="#F0D49A" opacity="0.22"/><circle cx="124.9" cy="456.1" r="0.74" fill="#F0D49A" opacity="0.57"/><circle cx="27.1" cy="520.2" r="0.51" fill="#F0D49A" opacity="0.44"/><circle cx="350.1" cy="426.2" r="0.83" fill="#F0D49A" opacity="0.28"/><circle cx="102.1" cy="555.4" r="0.76" fill="#F0D49A" opacity="0.22"/><circle cx="146.3" cy="546.3" r="0.53" fill="#F0D49A" opacity="0.47"/><circle cx="38.2" cy="500.8" r="0.46" fill="#F0D49A" opacity="0.21"/>
+    <circle cx="177.4" cy="431.5" r="1.82" fill="#F0D49A" opacity="0.56"/><circle cx="227.3" cy="202.6" r="1.41" fill="#FFF4DC" opacity="0.65"/><circle cx="44.8" cy="275.1" r="0.99" fill="#F0D49A" opacity="0.75"/><circle cx="25.5" cy="689.1" r="1.86" fill="#F0D49A" opacity="0.66"/><circle cx="68.3" cy="99.2" r="1.43" fill="#F0D49A" opacity="0.33"/><circle cx="321.7" cy="406.7" r="1.54" fill="#F0D49A" opacity="0.57"/><circle cx="179.2" cy="259.7" r="1.90" fill="#FFF4DC" opacity="0.85"/><circle cx="271.9" cy="282.3" r="1.13" fill="#F0D49A" opacity="0.46"/><circle cx="293.5" cy="334.2" r="1.75" fill="#FFF4DC" opacity="0.51"/><circle cx="323.5" cy="90.3" r="1.11" fill="#F0D49A" opacity="0.80"/><circle cx="372.7" cy="332.4" r="0.97" fill="#FFF4DC" opacity="0.65"/><circle cx="32.2" cy="576.2" r="1.08" fill="#F0D49A" opacity="0.61"/><circle cx="80.6" cy="536.5" r="1.03" fill="#F0D49A" opacity="0.65"/><circle cx="165.7" cy="219.8" r="1.17" fill="#FFF4DC" opacity="0.83"/><circle cx="326.1" cy="481.5" r="1.00" fill="#F0D49A" opacity="0.84"/><circle cx="105.6" cy="561.3" r="1.23" fill="#F0D49A" opacity="0.46"/><circle cx="43.3" cy="445.5" r="1.14" fill="#F0D49A" opacity="0.63"/><circle cx="330.6" cy="201.5" r="1.05" fill="#FFF4DC" opacity="0.80"/><circle cx="102.3" cy="205.8" r="1.64" fill="#F0D49A" opacity="0.82"/><circle cx="361.6" cy="628.1" r="1.50" fill="#F0D49A" opacity="0.53"/><circle cx="24.3" cy="677.2" r="1.14" fill="#F0D49A" opacity="0.69"/><circle cx="314.8" cy="453.8" r="1.19" fill="#FFF4DC" opacity="0.40"/><circle cx="35.4" cy="229.3" r="1.46" fill="#F0D49A" opacity="0.77"/><circle cx="109.6" cy="361.9" r="0.96" fill="#F0D49A" opacity="0.40"/><circle cx="221.7" cy="170.3" r="1.26" fill="#FFF4DC" opacity="0.79"/><circle cx="253.1" cy="511.6" r="1.48" fill="#F0D49A" opacity="0.38"/><circle cx="16.6" cy="645.2" r="1.60" fill="#F0D49A" opacity="0.83"/><circle cx="245.4" cy="384.2" r="1.63" fill="#FFF4DC" opacity="0.48"/>
     <g class="glints"><path d="M40.0 243.5Q41.0 249.0 46.5 250.0Q41.0 251.0 40.0 256.5Q39.0 251.0 33.5 250.0Q39.0 249.0 40.0 243.5Z" opacity="0.9"/><path d="M350.0 167.5Q350.7 171.3 354.5 172.0Q350.7 172.7 350.0 176.5Q349.3 172.7 345.5 172.0Q349.3 171.3 350.0 167.5Z" opacity="0.7"/><path d="M366.0 541.0Q367.1 546.9 373.0 548.0Q367.1 549.1 366.0 555.0Q364.9 549.1 359.0 548.0Q364.9 546.9 366.0 541.0Z" opacity="0.85"/><path d="M20.0 504.0Q20.6 507.4 24.0 508.0Q20.6 508.6 20.0 512.0Q19.4 508.6 16.0 508.0Q19.4 507.4 20.0 504.0Z" opacity="0.6"/><path d="M322.0 88.5Q322.6 91.4 325.5 92.0Q322.6 92.6 322.0 95.5Q321.4 92.6 318.5 92.0Q321.4 91.4 322.0 88.5Z" opacity="0.55"/><path d="M64.0 672.5Q64.6 675.4 67.5 676.0Q64.6 676.6 64.0 679.5Q63.4 676.6 60.5 676.0Q63.4 675.4 64.0 672.5Z" opacity="0.5"/><path d="M212.0 193.0Q212.5 195.5 215.0 196.0Q212.5 196.5 212.0 199.0Q211.5 196.5 209.0 196.0Q211.5 195.5 212.0 193.0Z" opacity="0.6"/></g>
   </svg>
 
   <div class="sb">
     <span class="sb-time">9:41</span><span class="sb-island"></span>
     <span class="sb-right">
-      <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.500" width="3" height="6.500" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
-      <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.500 2.300c2.500 0 4.800 1 6.500 2.600l1.100-1.200A11.200 11.200 0 0 0 8.500.6C5.600.6 2.900 1.800.9 3.700L2 4.900a9.400 9.400 0 0 1 6.500-2.600zm0 3.500c1.500 0 2.900.6 4 1.600l1.100-1.200a7.600 7.600 0 0 0-10.200 0l1.100 1.200c1.100-1 2.500-1.600 4-1.600zm0 3.400c-.8 0-1.500.3-2 .8l2 2.100 2-2.100c-.5-.5-1.200-.8-2-.8z"/></svg>
-      <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.800" fill="none" stroke="#F8F5EE" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.500"/><path d="M25 4.500c.8.300 1.300 1 1.300 2s-.5 1.700-1.300 2z" fill-opacity=".45"/></svg>
+      <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+      <svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.3c2.5 0 4.8 1 6.5 2.6l1.1-1.2A11.2 11.2 0 0 0 8.5.6C5.6.6 2.9 1.8.9 3.7L2 4.9a9.4 9.4 0 0 1 6.5-2.6zm0 3.5c1.5 0 2.9.6 4 1.6l1.1-1.2a7.6 7.6 0 0 0-10.2 0l1.1 1.2c1.1-1 2.5-1.6 4-1.6zm0 3.4c-.8 0-1.5.3-2 .8l2 2.1 2-2.1c-.5-.5-1.2-.8-2-.8z"/></svg>
+      <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#F8F5EE" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5"/><path d="M25 4.5c.8.3 1.3 1 1.3 2s-.5 1.7-1.3 2z" fill-opacity=".45"/></svg>
     </span>
   </div>
 
-  <div class="m-tag"><i></i>New contract · 2 Feb 2027</div>
-  <h1 class="m-title">Contract signed</h1>
+  <div class="ev-tag"><i></i>New contract · 2 Feb 2027</div>
+  <h1 class="ev-title">Contract signed</h1>
 
   <section class="deal">
     <svg class="thread" viewBox="0 0 134 44" aria-hidden="true">
@@ -402,12 +405,13 @@
         <filter id="w-brass-thread-glow" x="-10%" y="-60%" width="120%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>
       </defs>
       <path d="M-3 4C22 31 112 31 137 4" fill="none" stroke="#F0D49A" stroke-width="4" opacity=".7" filter="url(#w-brass-thread-glow)"/>
-      <path d="M-3 4C22 31 112 31 137 4" fill="none" stroke="url(#w-brass-thread)" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M-3 4C22 31 112 31 137 4" fill="none" stroke="url(#w-brass-thread)" stroke-width="1.8" stroke-linecap="round"/>
       <path d="M-3 7C24 37 110 37 137 7" fill="none" stroke="#D6B889" stroke-width=".8" opacity=".5" stroke-dasharray="1 3"/>
+      <g stroke="#FFF1CC" stroke-width="1.2" stroke-linecap="round" opacity=".8"><path d="M11.5 31.5 6.5 29.5M13 40 8.5 42.5M16.5 47 13.5 51M122.5 31.5 127.5 29.5M121 40 125.5 42.5M117.5 47 120.5 51"/></g>
     </svg>
     <div class="crest l"><img src="assets/brass-crest-hughes.png" alt=""></div>
     <div class="crest r"><img src="assets/brass-crest-thomas.png" alt=""></div>
-    <div class="seal"><i><svg viewBox="0 0 10 10"><path d="M2 5.3 4.200 7.500 8.200 3"/></svg></i>Signed</div>
+    <div class="seal"><i><svg viewBox="0 0 10 10"><path d="M2 5.3 4.2 7.5 8.2 3"/></svg></i>Signed</div>
     <div class="names"><div><b>Hughes Ltd</b><span>Your company</span></div><div><b>Thomas Services</b><span>Client</span></div></div>
 
     <div class="worth">
@@ -416,13 +420,14 @@
       <svg class="rule" viewBox="0 0 270 14" aria-hidden="true">
         <defs>
           <linearGradient id="w-brass-rule" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="262" y2="0"><stop offset="0" stop-color="#D6B889" stop-opacity="0"/><stop offset=".25" stop-color="#D6B889" stop-opacity=".8"/><stop offset=".85" stop-color="#F0D49A"/><stop offset="1" stop-color="#FFF8E4"/></linearGradient>
+          <radialGradient id="w-brass-tip"><stop offset="0" stop-color="#FFF1CC" stop-opacity=".75"/><stop offset=".45" stop-color="#F0D49A" stop-opacity=".28"/><stop offset="1" stop-color="#F0D49A" stop-opacity="0"/></radialGradient>
           <filter id="w-brass-rule-glow" x="-10%" y="-600%" width="120%" height="1300%"><feGaussianBlur stdDeviation="3"/></filter>
         </defs>
         <path d="M8 7H262" stroke="#F0D49A" stroke-width="5" opacity=".75" filter="url(#w-brass-rule-glow)" stroke-linecap="round"/>
         <path d="M2 7H262" stroke="url(#w-brass-rule)" stroke-width="2" stroke-linecap="round"/>
-        <circle class="tip" cx="262" cy="7" r="6" fill="#F0D49A" opacity=".35"/>
+        <circle class="tip" cx="262" cy="7" r="9" fill="url(#w-brass-tip)"/>
         <circle cx="262" cy="7" r="2.6" fill="#FFF8E4"/>
-        <path d="M262 .5Q262.600 6.400 268.500 7Q262.600 7.600 262 13.500Q261.400 7.600 255.500 7Q261.400 6.400 262 .5Z" fill="#FFF8E4"/>
+        <path d="M262 .5Q262.6 6.4 268.5 7Q262.6 7.6 262 13.5Q261.4 7.6 255.5 7Q261.4 6.4 262 .5Z" fill="#FFF8E4"/>
       </svg>
       <div class="per"><b>a year</b> · haulage for Thomas Services</div>
     </div>
@@ -435,10 +440,48 @@
 
   <svg class="sky front" viewBox="0 0 390 844" aria-hidden="true"><circle cx="138.3" cy="588.9" r="1.60" fill="#FFF1CC" opacity="0.61"/><circle cx="361.9" cy="425.4" r="1.43" fill="#FFF1CC" opacity="0.72"/><circle cx="32.1" cy="462.9" r="1.14" fill="#FFF1CC" opacity="0.49"/><circle cx="22.7" cy="573.1" r="0.96" fill="#FFF1CC" opacity="0.78"/><circle cx="66.5" cy="235.6" r="1.13" fill="#FFF1CC" opacity="0.56"/><circle cx="23.5" cy="259.2" r="1.18" fill="#FFF1CC" opacity="0.71"/><circle cx="67.8" cy="241.4" r="1.39" fill="#FFF1CC" opacity="0.94"/><circle cx="116.1" cy="229.1" r="0.73" fill="#FFF1CC" opacity="0.72"/><circle cx="326.1" cy="586.2" r="1.00" fill="#FFF1CC" opacity="0.48"/><circle cx="163.6" cy="236.9" r="1.19" fill="#FFF1CC" opacity="0.62"/><circle cx="55.0" cy="226.4" r="1.65" fill="#FFF1CC" opacity="0.62"/><circle cx="370.8" cy="420.8" r="1.36" fill="#FFF1CC" opacity="0.58"/><circle cx="29.9" cy="513.3" r="1.42" fill="#FFF1CC" opacity="0.78"/><circle cx="359.4" cy="237.7" r="1.59" fill="#FFF1CC" opacity="0.63"/><circle cx="231.9" cy="232.5" r="1.55" fill="#FFF1CC" opacity="0.93"/><circle cx="23.5" cy="310.3" r="1.16" fill="#FFF1CC" opacity="0.80"/></svg>
 
-  <p class="m-copy"><b>Hughes Ltd</b> signed a 12-month haulage<br>contract with <b>Thomas Services</b><br>worth <b>£48,000 a year</b>.</p>
-  <button class="m-go">Continue<span class="go"><svg viewBox="0 0 18 18"><path d="M3.500 9h11M10 4.500 14.500 9 10 13.500"/></svg></span></button>
+  <p class="ev-copy"><b>Hughes Ltd</b> signed a 12-month haulage<br>contract with <b>Thomas Services</b><br>worth <b>£48,000 a year</b>.</p>
+  <button class="ev-go">Continue<span class="go"><svg viewBox="0 0 18 18"><path d="M3.5 9h11M10 4.5 14.5 9 10 13.5"/></svg></span></button>
   <div class="hi"></div>
 </div>
 <!-- build-notes
-pending
+HOW IT WOULD BE BUILT IN SWIFTUI (iOS 17+)
+Ground: Color(#0B0A09) under two RadialGradients (warm brass at 10 to 16 percent). Star specks drawn once in a Canvas from seeded points; twinkle is a slow opacity phaseAnimator.
+Cards: one BrassCard modifier. RoundedRectangle(cornerRadius 26, continuous) filled with a LinearGradient (#1A1714 to #110F0D) plus a RadialGradient at topLeading for the inner glow; hairline edge is strokeBorder with a LinearGradient (ivory 26 percent to 4 percent); depth is one soft black shadow.
+Lit brass (Rewards card, Next day, Continue, the + and 30D thumb): 4-stop vertical LinearGradient, an angled white LinearGradient sheen in plusLighter blend, inner highlight and inner shade with ShapeStyle.shadow(.inner), outer bloom with a brass shadow whose radius breathes in a phaseAnimator. Brushed lines: a 3 px tiled ImagePaint, or a short colorEffect shader.
+Net worth chart: Swift Charts. LineMark with interpolationMethod(.monotone) and a horizontal gradient stroke, AreaMark with a vertical gradient, PointMark with a ringed symbol on the weekly points, RuleMark (dashed) for the Today stem, RectangleMark for the Today column, trailing AxisMarks for the value labels. Glow: the same line Chart layered twice underneath with blur 3 and blur 8 in plusLighter. End dot halo pulses with phaseAnimator.
+Sparklines and the week bars: small Canvas views (same monotone path code), glow by a blurred second stroke; bar slots are RoundedRectangles with a clipped fill and a shadow on today's bar.
+Range switch and tab bar: custom HStacks in Capsules; the brass thumb and the selected-tab pill slide with matchedGeometryEffect. Tab bar and status pills sit on ultraThinMaterial with a dark tint.
+Company picture band: Image scaledToFill, masked by a LinearGradient so it melts into the card, tinted with a warm multiply.
+Rings: avatar level ring is Circle().trim; the Next day dial is seven trimmed arcs with round caps.
+Numerals: bundled Manrope (Light for display, SemiBold to ExtraBold for labels), monospacedDigit, contentTransition(.numericText()) for count-ups; the 1s in display sizes are tightened with AttributedString kerning.
+Moment card: RoundedRectangle(34) with ultraThinMaterial under a dark gradient tint (black glass). Gold edge: strokeBorder with a LinearGradient, plus two blurred copies of the stroke (radius 6 and 22, plusLighter) for the bloom; edge flares are blurred Capsules.
+Rays: Canvas drawing about 40 seeded wedges, masked by a RadialGradient, rotated slowly by TimelineView(.animation). A single colorEffect shader (angular noise times radial falloff) is the cheaper alternative.
+Gold dust: Canvas plus TimelineView particle field (about 120 specks, 11 soft discs, 7 four-point glints) on two parallax layers, one drawn above the card.
+Crest wells: Circle with RadialGradient fill, AngularGradient rim, crest Image inside, brass shadow. Thread: cubic Path stroked with a gradient plus a blurred copy, drawn in with trim. Seal: lit-brass Capsule with a check.
+Figure underline: Path with trim animated 0 to 1; the glint is a small star shape that follows the trim end.
+Haptics: sensoryFeedback(.success) when the seal lands, a light impact when the underline finishes.
+
+WHAT WOULD HAVE TO BE DRAWN OR PAINTED FOR THE WHOLE GAME
+New painted illustration: none. The look is gradients, hairlines and glow; the existing painted library is reused as small jewels.
+Line icons: about 60 (1.6 pt stroke, round caps) for tabs, actions and statuses. SF Symbols in a light weight can stand in for most of them.
+Component styles: about 12 (card, brass feature card, black glass card, brass button, dark pill button, chip, range switch, status pill, badge, ring gauge, bar slots, tab bar).
+Chart kit: 5 (glow line with area, sparkline, bar slots, segmented ring, term capsules).
+Shaders: 2 optional (brushed sheen, rays).
+Art preparation, batch work rather than painting: coin and reward cut-outs re-exported without their painted floor shadow (about 26 images); one single-coin sprite; premises pictures graded warm at runtime (92, no repaint); logos shown in dark wells as they are (27).
+Event moments: one reusable template with about 8 layouts (contract signed, company opened, hire, level up, weekly report, loan approved, acquisition, cash warning). No new art per moment.
+Font: Manrope (open licence), 5 weights bundled.
+
+THE ANIMATED MOMENT, BEAT BY BEAT (about 2.4 s, tap to skip)
+0.00 Home dims to black, the warm bloom rises behind the centre, dust begins to drift.
+0.15 The tag drops in; "Contract signed" rises 12 pt and sharpens from a blur.
+0.35 The black glass card springs from 94 to 100 percent; the gold edge draws around it from the top centre and a flare runs along the top edge.
+0.60 The two crests pop into their wells from left and right with a small overshoot, each with one ring pulse.
+0.85 The gold thread draws from each crest toward the middle; where the ends meet the Signed seal stamps down (130 to 100 percent), dust bursts outward, success haptic.
+1.10 The figure counts from 0 to 48,000 over 0.7 s on fixed-width digits with soft ticks.
+1.80 The underline draws in left to right under the figure, the glint riding its tip; a final sparkle and a light impact as it stops.
+2.00 The twelve term capsules appear in sequence and the first one lights.
+2.20 The sentence fades in; Continue rises and starts to breathe.
+Idle: rays turn very slowly, dust drifts on two layers, the seal and the underline tip shimmer.
+Reduce Motion: a cross-fade straight to this frame, no count-up, no drifting particles.
 -->
