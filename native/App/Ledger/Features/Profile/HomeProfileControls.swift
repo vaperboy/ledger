@@ -39,7 +39,7 @@ struct HomeGoldChip: View {
     var body: some View {
         Button { Haptics.tap(); store.openApp(.store) } label: {
             HStack(spacing: Theme.Space.xs) {
-                Circle().fill(Theme.gold).frame(width: 10, height: 10)
+                MBCoin(size: 18)
                 Text(session.gold.formatted()).textStyle(.body, tint: Theme.ink, numeric: true, weight: .semibold).lineLimit(1)
                 Image(systemName: "plus").font(.caption2.weight(.bold)).foregroundStyle(Theme.gold).accessibilityHidden(true)
             }

@@ -76,13 +76,7 @@ struct StoreCoin: View {
     var size: CGFloat = 22
 
     var body: some View {
-        Circle()
-            .fill(RadialGradient(colors: [Theme.goldLight, Theme.gold, Theme.goldDeep], center: .topLeading, startRadius: 1, endRadius: size))
-            .overlay(Circle().strokeBorder(Theme.goldDeep.opacity(0.8), lineWidth: max(1, size / 14)))
-            .overlay(Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: max(0.5, size / 28)).padding(size * 0.2))
-            .frame(width: size, height: size)
-            .storeSheen(radius: size / 2, offset: 1.3, strength: 0.45)
-            .accessibilityHidden(true)
+        MBCoin(size: size)
     }
 }
 
