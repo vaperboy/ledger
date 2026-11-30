@@ -1,4 +1,5 @@
 import Foundation
+import Countries
 
 enum MBSample {
     static let currency: Currency = Currency(country: (try! CountryBook.bundled()).countries.first { $0.currencyCode == "GBP" }!, rates: ExchangeRates())
