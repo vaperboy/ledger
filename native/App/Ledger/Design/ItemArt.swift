@@ -14,7 +14,7 @@ extension ArtLibrary {
         if let hit = catalogue.object(forKey: key) { return hit }
         if missing.object(forKey: key) != nil { return nil }
         let tier: UIImage? = category == .gold ? rewardTierStem(id).flatMap { (stem: String) -> UIImage? in droppedImage(stem) } : nil
-        guard let img = UIImage(named: catalogueName(category, id)) ?? droppedImage(category.rawValue + "." + id) ?? tier else {
+        guard let img = droppedImage(category.rawValue + "." + id) ?? tier else {
             missing.setObject(NSNumber(value: true), forKey: key)
             return nil
         }
@@ -114,9 +114,6 @@ struct ItemArt: View {
         }
     }
 
-    /// Legendary loops play only from this size up (card, preview, reveal); small thumbnails stay still.
-    static let loopMinSize: CGFloat = 120
-
     var hasArt: Bool { EmblemCatalog.spec(category: category, id: id, colors: colors) != nil || supplied != nil }
 
     private var resolved: EmblemSpec? {
@@ -128,7 +125,6 @@ struct ItemArt: View {
     var body: some View {
         if let spec = resolved {
             EmblemView(spec: spec, frame: EmblemFrame(rarity), size: size, wide: wide, picture: supplied)
-                .overlay { if size >= ItemArt.loopMinSize { AnimatedClip(category: category, id: id, fill: category == .backdrop) } }
         }
     }
 

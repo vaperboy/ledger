@@ -18,7 +18,7 @@ enum AvatarArt {
 
 
     /// Rows of the canvas (of 563) over which a face melts into the body base below it.
-    static let faceFade: (CGFloat, CGFloat) = (350.0 / 563.0, 374.0 / 563.0)
+    static let faceFade: (CGFloat, CGFloat) = (350.0 / 563.0, 390.0 / 563.0)
 
     /// A hair layer: whether its art file exists, and the picture when it holds real hair. A file that is empty or holds only a stray
     /// fragment gives no picture, so nothing is drawn for it.
