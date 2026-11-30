@@ -1,0 +1,3 @@
+Source: https://github.com/andrewgleave/skills
+Licence: MIT
+Date: 2026-12-01

@@ -1,0 +1,3 @@
+Source: https://github.com/n0an/Swift-FormatStyle-Agent-Skill
+Licence: MIT
+Date: 2026-12-01

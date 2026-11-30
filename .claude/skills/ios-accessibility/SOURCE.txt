@@ -1,0 +1,3 @@
+Source: https://github.com/dadederk/iOS-Accessibility-Agent-Skill
+Licence: MIT
+Date: 2026-12-01

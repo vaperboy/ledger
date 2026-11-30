@@ -1,0 +1,3 @@
+Source: https://github.com/FloWritesCode/fwc-swiftui-skills
+Licence: MIT
+Date: 2026-12-01
