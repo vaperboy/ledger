@@ -1,3 +1,7 @@
+// Old names are edited in place and draw through the Mb components.
+// Each old file is deleted by the package named in the deletion table of stage 1, package 1-M step 12.
+// A file goes only with the package that migrates its last call site.
+
 import SwiftUI
 import Countries
 import Simulation
@@ -27,6 +31,11 @@ struct Card<Content: View>: View {
                 .padding(.vertical, padding * 0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .top) { Hairline() }
+        } else if palette == .game && fill == nil && stroke == nil {
+            content()
+                .environment(\.insideCard, true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard(radius: radius, lift: .card)
         } else {
             let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
             content()
@@ -184,39 +193,17 @@ struct KeyFigures: View {
 
 struct LedgerBackdrop: View {
     var palette: OutsidePalette
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         ZStack {
             if palette == .game {
-                LinearGradient(colors: [Theme.page, Theme.pageLift], startPoint: .top, endPoint: .bottom)
-                if !reduceTransparency { photo }
+                MBGround()
             } else {
                 palette.ground
             }
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
-    }
-
-    /// The photo ships already blurred, darkened and small, so no screen runs a live blur over it.
-    private var photo: some View {
-        Color.clear
-            .overlay {
-                Image("HomeBackdrop")
-                    .resizable()
-                    .interpolation(.medium)
-                    .scaledToFill()
-            }
-            .overlay {
-                LinearGradient(stops: [.init(color: Theme.page.opacity(0.8), location: 0), .init(color: Theme.page.opacity(0.35), location: 0.14),
-                                       .init(color: Theme.page.opacity(0), location: 0.3),
-                                       .init(color: Theme.page.opacity(0), location: 0.55), .init(color: Theme.page.opacity(0.78), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-            }
-            .clipped()
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
     }
 }
 
@@ -238,20 +225,31 @@ extension View {
     func glassCapsule() -> some View { modifier(GlassCapsule()) }
 }
 
+private struct BackdropDrawnKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var backdropDrawn: Bool {
+        get { self[BackdropDrawnKey.self] }
+        set { self[BackdropDrawnKey.self] = newValue }
+    }
+}
+
 struct LedgerBackground: ViewModifier {
     @Environment(\.outsidePalette) private var palette
-    @Environment(\.screenBackdropID) private var backdropID
+    @Environment(\.backdropDrawn) private var drawn
     func body(content: Content) -> some View {
-        content
-            .ledgerScreen()
-            .background {
-                ZStack {
-                    LedgerBackdrop(palette: palette)
-                    if palette == .game, let look = LookKit.item(backdropID) { ScreenBackdropFill(reward: look) }
-                }
-            }
-            .foregroundStyle(palette.ink)
-            .environment(\.colorScheme, palette.isLight ? .light : .dark)
+        if drawn {
+            content
+                .ledgerScreen()
+                .foregroundStyle(palette.ink)
+                .environment(\.colorScheme, palette.isLight ? .light : .dark)
+        } else {
+            content
+                .ledgerScreen()
+                .background { LedgerBackdrop(palette: palette) }
+                .environment(\.backdropDrawn, true)
+                .foregroundStyle(palette.ink)
+                .environment(\.colorScheme, palette.isLight ? .light : .dark)
+        }
     }
 }
 
@@ -294,7 +292,7 @@ private struct TopStrip: View {
     var palette: OutsidePalette
     var body: some View {
         if palette == .game {
-            LinearGradient(colors: [Theme.page.opacity(0.55), Theme.page.opacity(0)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [MB.ground, MB.ground.opacity(0)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea(edges: .top).allowsHitTesting(false)
         } else {
             palette.ground.ignoresSafeArea(edges: .top)

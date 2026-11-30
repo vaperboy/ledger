@@ -26,13 +26,16 @@ struct GlyphView: View {
     @Environment(\.containerInk) private var containerInk
 
     var body: some View {
-        let line: CGFloat = size / 24 * weight
-        let style = StrokeStyle(lineWidth: line, lineCap: .butt, lineJoin: .round)
         let ink: Color = containerInk ?? (tint ?? palette.accent).inPalette(palette)
-        LedgerIcon(svg: glyph)
-            .stroke(ink, style: style)
-            .frame(width: size, height: size)
-            .accessibilityHidden(true)
+        if let icon = MBIcon(legacyGlyph: glyph) {
+            MBIconView(icon, size: size, color: ink)
+        } else {
+            let style = StrokeStyle(lineWidth: size / 24 * MB.Stroke.icon, lineCap: .round, lineJoin: .round)
+            LedgerIcon(svg: glyph)
+                .stroke(ink, style: style)
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -213,33 +216,11 @@ struct RedBubble: View {
     enum Size { case regular, small }
     var count: Int
     var size: Size = .regular
-    @State private var bounced = false
 
     var body: some View {
         if count > 0 {
-            let big = size == .regular
-            let h: CGFloat = big ? 20 : 16
-            let text: String = count > 9 ? "9+" : "\(count)"
-            Text(text)
-                .font(.system(size: big ? 11.5 : 10, weight: .semibold))
-                .foregroundStyle(Color.white)
-                // a tight tab row must not wrap "9+" onto two lines
-                .lineLimit(1)
-                .fixedSize()
-                .padding(.horizontal, 5)
-                .frame(minWidth: h, minHeight: h)
-                .background(Capsule().fill(Theme.alert))
-                .overlay(Capsule().strokeBorder(Theme.page, lineWidth: big ? 2 : 0))
-                .accessibilityLabel("\(count) waiting")
-                .scaleEffect(bounced ? 1.1 : 1)
-                .onChange(of: count) { old, new in
-                    guard new > old else { return }
-                    Motion.animate(Motion.quickAnimation) { bounced = true }
-                    Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: UInt64(Motion.quickSeconds * 1_000_000_000))
-                        Motion.animate(Motion.quickAnimation) { bounced = false }
-                    }
-                }
+            MBBadge(count: count)
+                .scaleEffect(size == .small ? 0.8 : 1)
         }
     }
 }
@@ -309,20 +290,10 @@ struct AppIconTile: View {
 struct RoundBackButton: View {
     var label = "Back"
     var action: () -> Void
-    @Environment(\.outsidePalette) private var palette
 
     var body: some View {
-        Button {
-            Haptics.tap()
-            action()
-        } label: {
-            LedgerGlyph(glyph: Glyph.back, size: Theme.Icon.medium, tint: palette.ink)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel(label)
-        .accessibilityIdentifier("back-button")
+        MBRoundButton(icon: .back, label: label, size: 30) { action() }
+            .accessibilityIdentifier("back-button")
     }
 }
 
@@ -410,9 +381,7 @@ struct AppScreen<Trailing: View>: ViewModifier {
                             if pageFill {
                                 LinearGradient(colors: [Color.black.opacity(0.2), Color.clear], startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: [.top, .horizontal])
                             } else if palette == .game {
-                                // frosted, so rows scrolled up under the title blur away instead of showing through it
-                                Rectangle().fill(.ultraThinMaterial).ignoresSafeArea(edges: [.top, .horizontal])
-                                LinearGradient(colors: [Theme.page.opacity(0.6), Theme.page.opacity(0.35)], startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: [.top, .horizontal])
+                                LinearGradient(stops: [.init(color: MB.ground, location: 0), .init(color: MB.ground, location: 0.75), .init(color: MB.ground.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom).padding(.bottom, -16).ignoresSafeArea(edges: [.top, .horizontal])
                             } else {
                                 (palette == OutsidePalette.bank ? FinanceColor.forest : palette.ground).ignoresSafeArea(edges: [.top, .horizontal])
                             }
@@ -711,69 +680,11 @@ struct PillTabBar: View {
     @Binding var selection: String
     var onReselect: (String) -> Void = { _ in }
     var onLongPress: (String) -> Void = { _ in }
-    @State private var longPressed: String?
-    @State private var flashing: String?
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    static let height: CGFloat = 66 + 8
+    static let height: CGFloat = MBTabBar.height + 8
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(items) { item in
-                let on = item.id == selection
-                let traits: AccessibilityTraits = on ? [.isButton, .isSelected] : [.isButton]
-                Button {
-                    if longPressed == item.id { longPressed = nil; return }
-                    if on { onReselect(item.id); flash(item.id) } else { selection = item.id }
-                } label: {
-                    VStack(spacing: 3) {
-                        LedgerGlyph(glyph: item.locked ? Glyph.lock : item.glyph, size: Theme.Icon.medium, tint: on ? item.accent : Theme.inkSoft)
-                        Text(item.title).font(.system(size: 11, weight: on ? .medium : .regular)).foregroundStyle(on ? item.accent : Theme.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
-                    .background(selectedPill(on, accent: item.accent))
-                    .overlay(Capsule().fill(item.accent.opacity(flashing == item.id ? 0.28 : 0)))
-                    .overlay(alignment: .topTrailing) { RedBubble(count: item.badge, size: .small).padding(.trailing, 14).offset(y: -4) }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(PressableStyle())
-                .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
-                    longPressed = item.id
-                    Haptics.tap()
-                    onLongPress(item.id)
-                    Task { @MainActor in
-                        try? await Task.sleep(nanoseconds: 400_000_000)
-                        longPressed = nil
-                    }
-                }, including: item.changeable ? .all : .subviews)
-                .coachAnchor(item.id == AppTab.custom.rawValue ? CoachStop.customTab : CoachStop.tabItem(item.id))
-                .accessibilityLabel(item.title)
-                .accessibilityActions { if item.changeable { Button("Change destination") { onLongPress(item.id) } } }
-                .accessibilityValue(item.locked ? "Locked" : (item.badge > 0 ? "\(item.badge) waiting" : ""))
-                .accessibilityIdentifier("tab-\(item.title)")
-                .accessibilityAddTraits(traits)
-            }
-        }
-        .padding(.horizontal, 6)
-        .frame(height: PillTabBar.height - 8)
-        .glassCapsule()
-        .padding(.horizontal, Theme.Space.l).padding(.bottom, Theme.Space.s)
-    }
-
-    @ViewBuilder private func selectedPill(_ on: Bool, accent: Color) -> some View {
-        if on {
-            Capsule().fill(accent.opacity(0.14)).overlay(Capsule().strokeBorder(accent.opacity(reduceTransparency ? 0.7 : 0.35), lineWidth: 1))
-        } else {
-            Color.clear
-        }
-    }
-
-    private func flash(_ id: String) {
-        withAnimation(Motion.quick(reduceMotion)) { flashing = id }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 220_000_000)
-            withAnimation(Motion.quick(reduceMotion)) { flashing = nil }
-        }
+        MBTabBar(items: items.map { MBTabBar.Item(id: $0.id, title: $0.title, icon: $0.locked ? .lock : MBIcon(legacyGlyph: $0.glyph), glyph: $0.glyph, badge: $0.badge, changeable: $0.changeable, locked: $0.locked) }, selection: $selection, onReselect: onReselect, onLongPress: onLongPress)
+            .padding(.horizontal, MB.Space.l)
+            .padding(.bottom, MB.Space.s)
     }
 }
