@@ -2046,6 +2046,20 @@ This section is part of the system. Where it contradicts an earlier sentence of 
 - The extension rule. A later stage may add a defaulted parameter, a case or a modifier to a component that an earlier stage created, but only in the package named here as the extension owner, and never by re-creating the file or changing an existing signature. A component is created by exactly one package (the register in 16.12).
 - Names the specs use that are not in sections 2 to 15 are listed in 16.12 with their file and creating package. A type marked "private" there is internal to that package and is not part of the vocabulary.
 
+
+### 16.1 Button styles chosen by the owner (wins over every earlier button description)
+
+All buttons are capsules, 44 pt minimum (48 pt for the main action). One press behaviour for all (decision 2.3 and the Weighted motion of 2.1): sink to 97 percent over 90 ms ease-out, release on spring 0.30 / 1.0, with the haptic tier of the control. No glow and no shadow change on press.
+
+| Role | Used for | Style |
+|---|---|---|
+| Main action | Next day, Continue, Start the day, Confirm, Pay | Gold glass fill: `mbGlass` capsule tinted `MB.brass` with dark ink (`MB.brassInk`). On iOS 26 and later it is the real tinted glass (`glassEffect(.regular.tint(MB.brass).interactive())`); below iOS 26 the flat gold fill. One main action per screen. |
+| Secondary | Agree, Claim, Open, Buy, Accept | Outlined capsule: 1.5 pt `MB.brass` outline, a very slight gold tint fill (brass at 8 percent), gold text. Never a solid fill. |
+| Negative | Decline, Refuse, Cancel a deal, Sell, Close, Delete | Outlined capsule in the loss colour `MB.loss` (outline 1.5 pt, a very slight red tint fill at 8 percent, soft red text). |
+| Postpone | Later, Not now, Remind me | Outlined capsule in the information colour `MB.info` (a soft blue, outline 1.5 pt, a very slight blue tint fill at 8 percent, soft blue text). |
+| Neutral | Back, Skip, Close a sheet, any answer that is none of the above | Outlined capsule in ivory at 55 percent (outline 1.5 pt, a very slight white tint fill at 6 percent, ivory text). |
+
+Rules: no solid-filled buttons except the main action's glass fill; the outline colour always matches the text colour; a disabled button keeps its outline at 30 percent opacity and says why (existing blockedReason rule); a hold-to-confirm button (`MBHoldButton`) uses the colour of its role and fills with that colour at 24 percent while held. Component names: `MBPrimaryButtonStyle` (main), `MBSecondaryButtonStyle`, `MBNegativeButtonStyle`, `MBPostponeButtonStyle`, `MBQuietButtonStyle` (neutral). Where `MBPrimaryButtonStyle` is described elsewhere as flat gold or as a gradient, read it as this table.
 ### 16.1 Names that differ from sections 6 to 15 (final spelling)
 
 | Topic | Final rule |
