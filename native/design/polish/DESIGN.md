@@ -1,0 +1,2013 @@
+# Midnight Brass: the Ledger design system
+
+This is the shared design system for the polish pass. Every stage specification in `spec/` refers to the names in this file. Plan of record: `PLAN.md` (same folder). Chosen look: `board/world-brass.html` and `board/shots/world-brass.png`.
+
+How to read this file
+
+- Every name marked NEW does not exist in the code yet. Create it exactly as spelled.
+- Every other Swift name exists today in `native/App/Ledger` and was checked against the source.
+- All paths are relative to `native/App/Ledger` unless they start with `native/`.
+- All sizes are in points. All colours are sRGB hex. `@N%` after a hex is the opacity.
+- Springs are written `spring(response / dampingFraction)`, which is `.spring(response:dampingFraction:)` in SwiftUI.
+- All new types carry the prefix `MB`. All new view modifiers start with `mb`. All tokens live in the namespace `enum MB`. Nothing new uses an unprefixed name, so old and new can sit side by side during migration.
+- Minimum system: iOS 18.0 (decision 0.1). No `if #available` checks for iOS 17.
+
+Contents: 1 Principles, 2 Colour, 3 Type, 4 Space, radii, strokes, elevation, 5 Surfaces, 6 Components, 7 Motion, 8 Haptics, 9 Sound, 10 Events, 11 Paintings, 12 Icons, 13 Accessibility, 14 Performance, 15 Code layout.
+
+---
+
+## 1. Principles
+
+### 1.1 Ten rules that make a screen Midnight Brass
+
+1. The ground is `MB.ground` (#0B0A09) with two warm glows and gold specks (5.1). No photo sits behind a screen.
+2. Content is a grid of rounded cards of different sizes (radius 26), not a list of rows. A list is used only for history and ledgers (statements, Inbox history, rankings).
+3. A card is lit, not flat: vertical charcoal gradient, a top-left inner glow, a hairline gradient edge that is brightest at the top-left, one soft black shadow.
+4. Brass is the one vivid accent. It marks exactly three things: the main action on the screen, the selected state, and the player's own money and identity. It is never a section-label colour.
+5. Colour carries meaning and nothing else: green is gain, soft red is loss, amber is caution, blue is information, red and gold together are an alarm, rarity colours are rarity.
+6. Money is the largest thing on the screen: Light weight at 24 pt and above, monospaced digits, the currency sign small and raised. A figure that changes rolls to its new value (7.6).
+7. Lit brass (the gold gradient with sheen) is used for at most two surfaces per screen: one main action bar and one feature card.
+8. Every change the player causes answers with the three channels together: motion from 7, a haptic from 8, a sound from 9, all named in this file.
+9. Things arrive and leave. Every container has an entrance and a mirrored exit (7.3). A screen opened from a card grows from that card (7.4).
+10. Something small is alive when nothing is happening (7.8): the main action breathes, the chart end-dot pulses, gold cards carry a slow sheen. It all stops in Low Power Mode, with Reduce Motion, and off screen.
+
+### 1.2 Five things that are forbidden
+
+1. No live blur and no materials: `.ultraThinMaterial`, `.regularMaterial`, `.blur(radius:)` on anything larger than 64 x 64 pt, and `glassEffect` are not used. Black glass is a gradient with alpha (5.4).
+2. No stock iOS controls showing through: `Toggle`, `Picker`, `Menu`, `Stepper`, `Slider`, `ProgressView`, `List` swipe actions, `.sheet`, `confirmationDialog`, `PasteButton`. Use the components in section 6.
+3. No one-off values: no `Font.system(size:)`, no `Color(hex:)`, `Color(red:` or `Color.white/black` outside `Design/Tokens`, no raw `cornerRadius:` number, no raw `.padding(` number outside the `MB.Space` scale. The CI guard (decision 10.3) fails the build on these.
+4. No uppercase tracked gold labels over blocks. `MBTextRole.overline` is allowed only inside `MBTag`, `MBSeal`, the picture-band kind line of `MBPictureBand`, and the label above a moment figure.
+5. No overshoot or bounce except on real rewards (`MBMotion.reward`), no tilt or parallax driven by device motion, no flying coins, receipts or ink (decision 2.4), no engine call inside a view `body` (decision 3.1).
+
+---
+
+## 2. Colour
+
+All tokens are `static let` on `enum MB` (NEW, file `Design/Tokens/MBColor.swift`). `Color(hex:opacity:)` moves from `Design/Theme.swift` into that file unchanged.
+
+### 2.1 Ground and card fills
+
+| Token | Value | Role | Used in |
+|---|---|---|---|
+| `MB.ground` | #0B0A09 | Screen ground | `MBGround`, tab bar ring around badges |
+| `MB.groundDeep` | #090807 | Stage ground | `MBMomentStage`, `MBAlarmCard` stage, box opening, launch |
+| `MB.groundGlow` | #D6B889 | Colour of the two ground glows; opacity from the day phase (2.9) | `MBGround` |
+| `MB.cardTop` | #1A1714 | Top of the card gradient | `mbCard` |
+| `MB.cardBottom` | #110F0D | Bottom of the card gradient; flat fill for skeletons and zoom sources | `mbCard`, `MBSkeletonCard` |
+| `MB.cardGlow` | #D6B889 @8.5% | Inner glow at the card's top-left | `mbCard` |
+| `MB.cardTopLight` | #FFF6E4 @4.5% | 1 pt highlight inside the top edge | `mbCard`, `MBTabBar` |
+| `MB.well` | #FFFFFF @4% | Inset well fill | `mbWell`, `MBSegmented` track, `MBBarSlots` empty slot, `MBRoundButton` |
+| `MB.chromeTop` | #1E1A16 @94% | Top of floating chrome | `MBTabBar`, `MBHeader` bar, `MBToast` |
+| `MB.chromeBottom` | #110F0D @96% | Bottom of floating chrome | same |
+| `MB.pillTop` | #28221A @92% | Top of a dark pill | `MBSecondaryButtonStyle`, gold balance pill |
+| `MB.pillBottom` | #14110E @92% | Bottom of a dark pill | same |
+| `MB.onGoldTop` | #221C13 | Dark control sitting on lit brass, top | Claim button on `mbFeatureCard`, day dial |
+| `MB.onGoldBottom` | #0F0C08 | Same, bottom | same |
+| `MB.glassTop` | #1B1712 @86% | Black glass gradient stop 0 | `mbGlassCard` |
+| `MB.glassMid` | #0D0B09 @95% | Black glass gradient stop 0.44 | `mbGlassCard` |
+| `MB.glassBottom` | #080706 @97% | Black glass gradient stop 1 | `mbGlassCard` |
+| `MB.pictureShade` | #110F0D @55% | Bottom of the shade over a picture band | `MBPictureBand` |
+| `MB.statusPillFill` | #0E0C0A @78% | Status pill over a picture (opaque enough to need no blur) | `MBStatusPill` |
+| `MB.scrim` | #000000 @60% | Dim behind a sheet, a moment, an alarm | `MBSheet`, `MBMomentStage` |
+| `MB.scrimNight` | #05060A @45% | Night dim over the Home grid while the day turns | 7.7 |
+
+### 2.2 Hairlines and edges
+
+| Token | Value | Role |
+|---|---|---|
+| `MB.hair` | #F6EAD4 @10% | Default 1 pt hairline: dividers, well edges, segmented track edge |
+| `MB.hairFaint` | #F6EAD4 @9% | Edge of empty bar slots and inner wells |
+| `MB.hairStrong` | #F6EAD4 @14% | Edge of round icon buttons and status pills |
+| `MB.gridLine` | #F6EAD4 @8.5% | Chart grid, dashed 2 on 4 off |
+| `MB.edgeHi` | #F6EAD4 @26% | Card edge gradient, stop 0 (top-left) |
+| `MB.edgeMid` | #F6EAD4 @5% | Card edge gradient, stop 0.38 |
+| `MB.edgeMid2` | #F6EAD4 @4% | Card edge gradient, stop 0.62 |
+| `MB.edgeLow` | #F6EAD4 @13% | Card edge gradient, stop 1 (bottom-right) |
+| `MB.brassEdgeHi` | #F0D49A @55% | Brass-edged dark pill, stop 0 |
+| `MB.brassEdgeMid` | #F0D49A @10% | Same, stop 0.5 |
+| `MB.brassEdgeLow` | #F0D49A @28% | Same, stop 1 |
+
+`MB.cardEdge` (NEW, `LinearGradient`) = stops `edgeHi` 0, `edgeMid` 0.38, `edgeMid2` 0.62, `edgeLow` 1, from `.topLeading` to `.bottomTrailing`.
+`MB.brassEdge` (NEW, `LinearGradient`) = `brassEdgeHi` 0, `brassEdgeMid` 0.5, `brassEdgeLow` 1, `.topLeading` to `.bottomTrailing`.
+
+### 2.3 Ivory inks
+
+| Token | Value | Role | Contrast on `cardBottom` |
+|---|---|---|---|
+| `MB.ink` | #F3F0E9 | Primary text, names, titles | 16.8 : 1 |
+| `MB.inkBright` | #F8F5EE | Hero and display numerals only | 17.6 : 1 |
+| `MB.inkSoft` | #F3F0E9 @62% | Secondary text, captions, body in moments | 6.8 : 1 |
+| `MB.inkFaint` | #F3F0E9 @50% | Tertiary text: axis labels, units, unselected tabs | 4.8 : 1 |
+| `MB.inkOnPicture` | #F8F0E0 @86% | Overline text on a picture band | n/a (over shade) |
+
+`MB.inkFaint` is the dimmest text allowed. Nothing below 50% opacity carries words.
+
+### 2.4 The brass family
+
+| Token | Value | Role |
+|---|---|---|
+| `MB.brass` | #D6B889 | Brass text and icons on dark: level label, tag text, links, quiet buttons |
+| `MB.brassHi` | #F0D49A | Lit brass: selected tab, currency sign on heroes, live dots, glow colour |
+| `MB.brassLo` | #9B7B49 | Shade end of rims and rings. Never used for text |
+| `MB.brassPale` | #F6E2B2 | Text and icons on a dark control that sits on gold; top of the selected thumb |
+| `MB.brassSpark` | #FFF1CC | Glints, dust, thread highlight |
+| `MB.brassLine` | #E9CE98 | Sparkline stroke, chart point rings |
+| `MB.brassInk` | #1A1308 | Text and icons on lit brass |
+| `MB.brassInkSoft` | #1A1308 @80% | Second line on lit brass (the mock-up used 62%, which fails contrast on the lower gradient stops) |
+| `MB.lit1` `lit2` `lit3` `lit4` | #FBEBC2, #E6C993, #D0AC74, #B8935C | Lit brass vertical gradient, stops 0, 0.34, 0.68, 1 |
+| `MB.feat1` `feat2` `feat3` `feat4` | #F8E4B4, #E2C48F, #C9A46B, #8F6E3F | Gold feature card gradient, stops 0, 0.30, 0.58, 1 |
+| `MB.thumbTop` `MB.thumbBottom` | #F6E2B2, #D2B07C | Selected thumb of `MBSegmented`, level badge |
+| `MB.brassDimTop` `MB.brassDimBottom` | #8D754C, #5E4C2E | Past (not today) fill of `MBBarSlots` |
+| `MB.brassWash` | #D6B889 @7% | Fill of `MBTag`; empty term capsule fill is @10% |
+| `MB.brassWashEdge` | #D6B889 @30% | Edge of `MBTag` and of empty term capsules |
+| `MB.selectedTop` `MB.selectedBottom` | #F0D49A @20%, #D6B889 @7% | Selected tab pill, selected `MBChip` |
+| `MB.selectedEdge` | #F0D49A @34% | Edge of the selected pill and chip |
+| `MB.sheen` | #FFFFFF @30% | Peak of the moving sheen band on lit brass (@34% on feature cards, @50% on `MBSeal`) |
+
+Gradients (NEW, all in `MBColor.swift`): `MB.litBrass` = `lit1...lit4` top to bottom. `MB.featureGold` = `feat1...feat4` from `UnitPoint(x: 0.43, y: 0)` to `UnitPoint(x: 0.57, y: 1)` (172 degrees). `MB.thumb` = `thumbTop` to `thumbBottom`, top to bottom.
+
+Glow colours. A glow is a shadow with no offset, or a radial gradient, in one of these:
+
+| Token | Value | Radius | Used for |
+|---|---|---|---|
+| `MB.glowChip` | #D6B889 @12% | 11 | Gold balance pill |
+| `MB.glowSelected` | #F0D49A @16% | 11 | Selected tab pill |
+| `MB.glowFeature` | #F0D49A @20% | 17 | `mbFeatureCard` |
+| `MB.glowAction` | #F0D49A @30% | 17, y 10 | `MBPrimaryButtonStyle`, Next day bar |
+| `MB.glowEdge` | #F0D49A @34% | 13 | `mbGlassCard` edge, inner bloom |
+| `MB.glowWide` | #D6B889 @22% | 45 | `mbGlassCard` outer bloom |
+| `MB.glowHot` | #F0D49A @55% | 7 | Today's bar, seal, live dots, selected icon |
+| `MB.glowGain` | #5AD79B @28% | 7 | Gain pill, gain figure |
+| `MB.glowLoss` | #F28D7C @50% | 5 | Count badge |
+
+### 2.5 Meaning colours (held back)
+
+| Token | Value | Ink on it | Means | Allowed uses |
+|---|---|---|---|---|
+| `MB.gain` | #5AD79B | `MB.gainInk` #06281A | Money up, healthy, success | Figures, `MBPill(.up)`, `MBStatusPill(.ok)`, gain flash, good outcome |
+| `MB.loss` | #F28D7C | `MB.lossInk` #2B0B06 | Money down, bad result | Figures, `MBPill(.down)`, `MBBadge`, loss flash, bad outcome |
+| `MB.caution` | #F3B562 | `MB.cautionInk` #2A1903 | Needs attention, not yet bad | `MBStatusPill(.tight)`, cash low (first stage), expiry rings under 25% |
+| `MB.info` | #8DB7F0 | `MB.infoInk` #07182C | Neutral information | Info toasts, help, links to explanations, neutral authority notes |
+
+Rules: a meaning colour is never decoration and never a brand accent. Green and red always come with a sign or arrow (`+`, U+2212 minus, triangle) so they do not depend on hue. Chart series order when several lines share a chart: `MB.brassHi`, `MB.info`, `MB.gain`, #C97B5A (`MB.series4`), #9B86C4 (`MB.series5`).
+
+### 2.6 Rarity: one set, with the Store's louder variants
+
+`enum MBRarity: Int, Comparable` (NEW, `Design/Tokens/MBRarity.swift`) with cases `common, rare, epic, legendary`. Initialisers from `BoxRarity` (engine) and from `EmblemFrame` (`.plain` and `.common` map to `.common`).
+
+| Case | `color` (whole game) | `vivid` (Store only, decision 9.1) | `ink` (text on a rarity fill) | Glow |
+|---|---|---|---|---|
+| `common` | #B9B4A8 pewter | #D3DAE2 silver | #15130F | none |
+| `rare` | #6FA8E8 sapphire | #3E8BFF | #061426 | `color` @35%, radius 8 |
+| `epic` | #B58CF0 amethyst | #A855FF | #150A26 | `color` @40%, radius 10 |
+| `legendary` | #FFA94D flame gold | #FF8A1F | #2A1400 | `color` @50%, radius 14, plus sheen |
+
+- `color` is used everywhere outside the Store tab: cabinet niches, profile, reward reveals, season track, item frames.
+- `vivid` is used only by views under `Features/Store` and by the box opening. Same four hues, higher chroma. In the Store the glow opacity is 1.5 times the table value and the sheen cadence is 3 s instead of 6 s (7.8). Nothing else differs: same card radius 26, same type, same motion.
+- A rarity colour is used as an edge (1.5 pt), a glow and a small `MBPill`. It never fills a whole card.
+- This set replaces three existing sets: `BoxRarity.storeTint` and `StoreColors` (`Features/Store/StoreLook.swift`), the frame colours in `Design/EmblemView.swift`, and the tints in `ClipGrade` (`Design/AnimatedArt.swift`).
+
+### 2.7 One accent per phone app and per World room
+
+`struct MBAccent: Equatable` (NEW, `Design/Tokens/MBAccent.swift`) with fields `color: Color` (the accent), `ink: Color` (text on an accent fill), `light: Color` (the tint of the ground's top glow inside that app or room). Environment key `\.mbAccent`, default `MBAccent.brass` = (#D6B889, #1A1308, #D6B889). Set once by `mbScreen(accent:)`.
+
+Inside an app or room the accent replaces brass for: the header flood (7.4), the selected thumb and chip, the primary button fill (a vertical gradient from the accent lightened 12% to the accent darkened 14%), links, and the ground's top glow. Everything else stays as in the rest of the game: card fills, inks, meaning colours, and the gold balance pill.
+
+`extension PhoneApp { var mbAccent: MBAccent }` (NEW) replaces `PhoneApp.tint`, `PhoneApp.outsidePalette` and `PhoneApp.splashPalette`.
+
+| `PhoneApp` case | `color` | `ink` | `light` | Note |
+|---|---|---|---|---|
+| `.bank` | #D6B889 | #1A1308 | #D6B889 | Private bank in black and gold (decision 8.2): brass itself |
+| `.stats` | #8FB3D9 | #07182C | #5F7FA8 | |
+| `.atlas` | #5E9BEA | #05142B | #2F5FA8 | Insurance |
+| `.market` | #7AC8E0 | #052029 | #3E8BA0 | Never green: green and red are prices here |
+| `.luxury` | #E8B9A0 | #2A140A | #B8806A | Rose gold |
+| `.marketplace` | #3DBDB4 | #03211F | #1E7E78 | |
+| `.auctions` | #E0935A | #2A1304 | #A85F2E | |
+| `.airStay` | #F0647A | #2B060D | #B83A4E | |
+| `.techPro` | #C6F04D | #1A2400 | #7FA020 | Acid lime |
+| `.store` | #F0D49A | #1A1308 | #F0D49A | Gold as the base (decision 9.1) |
+| `.competition` | #C98A6B | #2A1308 | #8F5A3E | |
+| `.rankings` | #F2CF63 | #2A1F00 | #B8962E | |
+| `.world` | #86A9DA | #07182C | #3E5F96 | The World hub (room `civic`) |
+| `.inbox` | #E0A878 | #2A1606 | #A8743E | |
+| `.news` | #EDE6D6 | #1C1A17 | #9A927E | Newsprint ivory |
+| `.desk` | #D6B889 | #1A1308 | #D6B889 | The player's own desk: brass |
+| `.profile` | #D6B889 | #1A1308 | #D6B889 | |
+| `.season` | #D6B889 | #1A1308 | #D6B889 | |
+| `.settings` | #A8A39A | #15130F | #6E6A62 | |
+| `.admin` | #F2B84B | #1A1204 | #A87A1E | |
+
+World rooms (decision 8.5), `extension MBAccent` statics. Each replaces the `OutsidePalette` of the same name in `Features/World/WorldKit.swift` or `Design/AccountPalettes.swift`.
+
+| Static | Room and screen | `color` | `ink` | `light` |
+|---|---|---|---|---|
+| `MBAccent.civic` | World hub (`WorldApp.swift`) | #86A9DA | #07182C | #3E5F96 |
+| `MBAccent.pledge` | Donate (`DonateScreen.swift`) | #D9788A | #2B0A12 | #8F3246 |
+| `MBAccent.ballot` | Election (`ElectionScreen.swift`) | #6F97F2 | #06122E | #2F4FB0 |
+| `MBAccent.oval` | President (`PresidentScreen.swift`) | #E2B46A | #2A1A04 | #7A2E3A |
+| `MBAccent.shadow` | Shadow (`ShadowScreen.swift`) | #E2A53A | #1F1400 | #5A4210 |
+| `MBAccent.docket` | Record (`RecordScreen.swift`) | #B4C0D0 | #0F1620 | #5A6A82 |
+| `MBAccent.passport` | Terms and account link (`TermsView`, `LinkRewardBanner`) | #EDA98A | #1D120E | #A86A4E |
+
+### 2.8 The alarm palette (decision 5.5)
+
+| Token | Value | Role |
+|---|---|---|
+| `MB.alarm` | #E5463A | Alarm red: edge, glyph well, pulse on the affected card |
+| `MB.alarmHi` | #FF7A68 | Top of the alarm edge, alarm title glow |
+| `MB.alarmLo` | #7A1810 | Shade end of alarm rims |
+| `MB.alarmGround` | #120605 | Stage ground under an alarm |
+| `MB.alarmInk` | #FFE9E4 | Alarm title text |
+| `MB.alarmGlow` | #E5463A @40%, radius 13 | Edge bloom of `MBAlarmCard` |
+
+`MB.alarmEdge` (NEW, `LinearGradient`, `.top` to `.bottom`): #FF7A68 at 0, #E5463A @85% at 0.14, #F0D49A @30% at 0.42, #F0D49A @22% at 0.62, #F0D49A @90% at 1. Red on top, gold at the foot. Alarm red is used nowhere else in the game. A count badge is `MB.loss`, not `MB.alarm`.
+
+### 2.9 Time-of-day tints (decision 2.5)
+
+The engine has no hour of the day. The app holds `enum MBDayPhase { case morning, day, evening, night, dawn }` (NEW) in `MBAmbient` (7.8). Rule: after a day turn the phase is `.morning`; 45 s of foreground time later it becomes `.day`; 180 s after the turn it becomes `.evening` and stays. Pressing Next day goes `.night` then `.dawn` then `.morning` (7.7). The phase changes only the two ground glows and one overlay; it never changes a card, an ink or a meaning colour.
+
+| Phase | Top glow (300 x 190 at top centre) | Bottom glow (260 x 160 at 83% height) | Overlay over the grid |
+|---|---|---|---|
+| `morning` | #F2C9A0 @18% | #D6B889 @10% | none |
+| `day` | #D6B889 @16% | #D6B889 @10% | none |
+| `evening` | #E0A070 @14% | #B8935C @8% | none |
+| `night` | #6F7FA8 @10% | none | `MB.scrimNight` |
+| `dawn` | #F6D2A8 @24% | #D6B889 @12% | none |
+
+Phase changes cross-fade over 2.0 s `easeInOut`, except into `night` (0.25 s) and `night` to `dawn` (0.35 s). Inside an app or room the top glow colour is `mbAccent.light` at the phase's opacity.
+
+### 2.10 Migration: `Theme` tokens
+
+Replace by search over `native/App/Ledger`. "Delete" means remove the use; the neighbouring layout is rebuilt with a section 6 component.
+
+| `Theme.` token (and aliases) | New token |
+|---|---|
+| `page`, `walnut`, `leather`, `background` | `MB.ground` (screens get it from `mbScreen`; do not paint it by hand) |
+| `pageLift` | delete (the ground glows replace it) |
+| `surface`, `surfaceTable` | `mbCard()`; where a flat colour is needed, `MB.cardBottom` |
+| `surfaceRaised`, `walnutRaised`, `glass` | `MB.chromeTop` to `MB.chromeBottom` (chrome) or `mbCard()` |
+| `inset`, `pill` | `MB.well` |
+| `line`, `hairline`, `border`, `divider`, `tableLine` | `MB.hair` |
+| `lineStrong`, `borderStrong` | `MB.hairStrong` |
+| `ink`, `ivory`, `cream` | `MB.ink` |
+| `inkSoft`, `ivoryMuted` | `MB.inkSoft` |
+| `inkFaint`, `ivoryFaint`, `ivoryDim` | `MB.inkFaint` |
+| `accent`, `gold`, `focus` | `MB.brass` for text and icons; `MB.litBrass` for a filled main action; `MB.brassHi` for a selected state |
+| `accentInk`, `onGold` | `MB.brassInk` |
+| `accentWash`, `pillOn`, `goldWash`, `goldSelected` | `MB.selectedTop` to `MB.selectedBottom` with `MB.selectedEdge` |
+| `goldGradient` | `MB.litBrass` |
+| `goldDeep` | `MB.lit4` |
+| `goldLight` | `MB.brassPale` |
+| `roseGold` | `MB.brass` |
+| `gain` | `MB.gain` |
+| `loss` | `MB.loss` |
+| `warn`, `caution` | `MB.caution` |
+| `alert` | `MB.loss` on `MBBadge`; `MB.alarm` only inside `MBAlarmCard` |
+| `scrim` | `MB.scrim` |
+| `slateBlue` | `MB.info` |
+| `Theme.tone(_:)` | `MB.tone(_:)` NEW: "good" `MB.gain`, "bad" `MB.loss`, "warn" `MB.caution`, other `MB.inkSoft` |
+| `Theme.change(_:)` | `MB.change(_:)` NEW: same thresholds, returns `MB.gain`, `MB.loss` or `MB.inkSoft` |
+| `Theme.Space.*` | `MB.Space.*` (4.1; `page` and `margin` 20 become `MB.Space.page` 16) |
+| `Theme.Radius.*` | `MB.Radius.*` by role (4.2). There is no value-for-value map: a card is `card`, a control is `control`, a well is `well` |
+| `Theme.Icon.small/medium/large`, `stroke` | `MB.Icon.s` 16, `m` 22, `l` 28; stroke `MB.Stroke.icon` 1.6 |
+| `Theme.Elevation`, `Theme.Shadow`, `elevation(_:)` | `MBLift` and `mbLift(_:)` (4.4) |
+| `Theme.windowInsets` | `MB.windowInsets` (moved unchanged) |
+| `TextStep.display` | `MBTextRole.heroFigure` |
+| `TextStep.title` | `MBTextRole.screenTitle` |
+| `TextStep.figure` | `MBTextRole.cardFigure` |
+| `TextStep.headline` | `MBTextRole.name` |
+| `TextStep.body` | `MBTextRole.body` |
+| `TextStep.caption` | `MBTextRole.caption` |
+| `TextStep.label` | `MBTextRole.caption` in `MB.inkSoft` (sentence case). Not `overline` |
+| `Font.hero(_:)` | `MBTextRole.heroFigure` through `MBHeroFigure` |
+| `Font.figure(_:weight:)` | `MBTextRole.rowFigure` or `smallFigure` |
+| `Font.serifTitle(_:)`, any `design: .serif` | `MBTextRole.screenTitle` or `cardTitle`. No serif remains |
+| `Font.heading`, `Font.label`, `Font.bodyText`, `Font.caps` | `name`, `caption`, `body`, `caption` |
+| `textStyle(_:tint:numeric:weight:)`, `capsLabel(_:)`, `popupText(_:variant:)` | `mbText(_:color:)` (3.3) |
+| `Hairline` | `MBHairline` NEW (1 pt `MB.hair`) |
+| `containerInk(_:)`, `Color.inPalette(_:)` | delete |
+| `PopupTone.color`: `.success`, `.danger`, `.warning`, `.info`, `.investment`, `.prestige`, `.neutral` | `MB.gain`, `MB.loss`, `MB.caution`, `MB.info`, `MB.brass`, `MBRarity.epic.color`, `MB.inkSoft` |
+| `FinanceColor.forest`, `.ivoryText`, `.champagne` | `MB.ground`, `MB.ink`, `MB.brass` |
+| `StoreColors.*` | `MBRarity.vivid` for rarity; `MB.litBrass` for price buttons; `StoreColors.corner` 4 becomes `MB.Radius.card` |
+| `AppTab.accent` | delete (tabs are brass) |
+| `Color("AccentColor")` #E6CF9A in the asset catalogue | set the colour set to #D6B889 |
+
+### 2.11 Migration: `OutsidePalette`
+
+`OutsidePalette`, `\.outsidePalette`, `outsideScreen(_:)` and `Color.inPalette` are deleted. Every screen is dark. Field map, valid inside any former palette:
+
+| `OutsidePalette` field | New token |
+|---|---|
+| `ground`, `page`, `ground2` | `MB.ground` (from `mbScreen`) |
+| `card`, `surface`, `cardDeep`, `raised`, `surfaceRaised` | `mbCard()` |
+| `line`, `divider`, `hairline` | `MB.hair` |
+| `lineStrong` | `MB.hairStrong` |
+| `ink` / `inkSoft` / `inkFaint`, `inkDim` | `MB.ink` / `MB.inkSoft` / `MB.inkFaint` |
+| `accent`, `focus` | `@Environment(\.mbAccent).color` |
+| `accent2` | `MB.brass` |
+| `onAccent`, `accentInk` | `@Environment(\.mbAccent).ink` |
+| `accentWash`, `accentSelected`, `accent2Wash` | accent @20% to accent @7%, edge accent @34% (the `MBChip` selected recipe) |
+| `gain` / `loss` / `caution`, `warn` / `alert` | `MB.gain` / `MB.loss` / `MB.caution` / `MB.loss` |
+| `inset` | `MB.well` |
+| `scrim` | `MB.scrim` |
+| `isLight` | delete, with every `preferredColorScheme` and status-bar flip that reads it |
+| `change(_:)` | `MB.change(_:)` |
+
+Palette map:
+
+| Palette | Defined in | Becomes |
+|---|---|---|
+| `.game` | `Design/OutsidePalettes.swift` | `MBAccent.brass` (default; pass nothing) |
+| `.news` | same | `PhoneApp.news.mbAccent` |
+| `.luxury` | same | `PhoneApp.luxury.mbAccent` |
+| `.forest` | same | `PhoneApp.bank.mbAccent` |
+| `.accounting`, `.bank` | same | `PhoneApp.bank.mbAccent`; delete `IvoryPanel` |
+| `.inbox` | same | `PhoneApp.inbox.mbAccent` |
+| `.airStay`, `.airStaySplash` | same | `PhoneApp.airStay.mbAccent` |
+| `.techPro`, `.techProSplash` | same | `PhoneApp.techPro.mbAccent` |
+| `.atlas`, `.atlasSplash` | same | `PhoneApp.atlas.mbAccent` |
+| `.marketplace`, `.marketplaceSplash` | same | `PhoneApp.marketplace.mbAccent` |
+| `.passport` | `Design/AccountPalettes.swift` | `MBAccent.passport` |
+| `.control` | same | `PhoneApp.admin.mbAccent` |
+| `.civic`, `.pledge`, `.ballot`, `.oval`, `.shadow`, `.docket` | `Features/World/WorldKit.swift` | `MBAccent.civic`, `.pledge`, `.ballot`, `.oval`, `.shadow`, `.docket` |
+
+The six cosmetic colour themes in the engine's `badges_themes.json` are not wired: `MBAccent.brass` is the only game accent. Delete the one read of `CosmeticKeys.theme` (`Features/Home/HomeInsights.swift:10-16`). The engine JSON is left alone.
+
+---
+
+## 3. Type
+
+### 3.1 The font
+
+- Family: Plus Jakarta Sans, one variable file (weights 200 to 800), SIL Open Font License 1.1.
+- Source: `github.com/google/fonts`, path `ofl/plusjakartasans/PlusJakartaSans[wght].ttf` (176,288 bytes), with `OFL.txt` from the same folder.
+- Bundle it renamed (square brackets break project globs): `native/App/Ledger/Resources/Fonts/PlusJakartaSans-Variable.ttf` and `native/App/Ledger/Resources/Fonts/OFL-PlusJakartaSans.txt`. Both files are picked up by the existing `sources: - path: Ledger` entry; no new source entry is needed.
+- PostScript name for lookups: `PlusJakartaSans-Regular`.
+- `native/App/project.yml`, under `targets: Ledger: info: properties:` add:
+
+```yaml
+        UIAppFonts:
+          - PlusJakartaSans-Variable.ttf
+        CADisableMinimumFrameDurationOnPhone: true
+```
+
+  and set `options: deploymentTarget: iOS: "18.0"`. The plist at `InfoPlists/Ledger.plist` is generated from these properties; do not edit it by hand.
+- Show the licence text on the Settings acknowledgements card.
+- No other typeface is used. Every `design: .serif`, `.rounded` and `.monospaced` is removed.
+
+### 3.2 The scale
+
+`enum MBTextRole` (NEW, `Design/Type/MBTextRole.swift`). Tracking is in em; multiply by the size for `tracking(_:)` in points.
+
+| Role | Size | Weight | Tracking | Line height | Scales with | Used for |
+|---|---|---|---|---|---|---|
+| `displayFigure` | 78 | 300 | -0.045 | 82 | `.largeTitle` | The figure on a moment or alarm |
+| `heroFigure` | 46 | 300 | -0.035 | 52 | `.largeTitle` | Net worth, bank balance, company worth, recap headline |
+| `bigFigure` | 30 | 400 | -0.03 | 36 | `.title` | Card headline figure (this week), the 50-size count on the feature card uses `heroFigure` |
+| `cardFigure` | 22 | 400 | -0.03 | 26 | `.title2` | Figure on a half-width card, stat tiles, prices |
+| `rowFigure` | 17 | 500 | -0.02 | 22 | `.body` | Amount at the end of a row |
+| `smallFigure` | 13 | 600 | 0 | 18 | `.footnote` | Small money in captions, chips, toasts |
+| `momentTitle` | 34 | 600 | -0.035 | 44 | `.largeTitle` | Title of a moment, an alarm, a recap chapter |
+| `screenTitle` | 20 | 600 | -0.02 | 24 | `.title3` | Header title, player name |
+| `cardTitle` | 16 | 500 | -0.015 | 20 | `.headline` | Title line of a card, sheet title |
+| `name` | 14 | 700 | -0.015 | 18 | `.subheadline` | Company, person and item names; row titles |
+| `body` | 15 | 400 | -0.005 | 22 | `.body` | Sentences |
+| `bodyStrong` | 15 | 600 | -0.005 | 22 | `.body` | Emphasis inside sentences |
+| `caption` | 12 | 500 | 0 | 16 | `.caption` | Second lines, labels beside figures |
+| `micro` | 11 | 600 | 0.01 | 14 | `.caption2` | Tab labels, axis labels, day letters |
+| `overline` | 11 | 700 | 0.12 | 14 | `.caption2` | Uppercase. Only where rule 1.2.4 allows |
+| `buttonL` | 18 | 800 | -0.02 | 22 | `.headline` | Label on a lit-brass bar (Next day, Continue) |
+| `button` | 15 | 700 | -0.01 | 20 | `.subheadline` | Label on regular buttons |
+| `buttonS` | 13 | 700 | 0 | 18 | `.footnote` | Label on small buttons and chips |
+| `pill` | 12 | 600 | 0 | 16 | `.caption` | Text in pills, sentence case |
+
+Rules
+
+- Nothing is set smaller than 11 pt. The mock-up's 9.5 to 10.5 pt labels become `micro`.
+- Weight 300 (Light) is used only by `displayFigure` and `heroFigure`. Below 24 pt the lightest weight is 400.
+- Labels are sentence case. Uppercase exists only in `overline`.
+- A line of text never shrinks below 70% (`minimumScaleFactor(0.7)`); below that it wraps or truncates.
+
+### 3.3 Declaring a role in SwiftUI
+
+Text gets a role one way only: `Text("Net worth").mbText(.cardTitle)` or `.mbText(.caption, color: MB.inkSoft)`.
+
+`func mbText(_ role: MBTextRole, color: Color? = nil) -> some View` (NEW, on `View`) applies, in this order: `.font(MBFont.font(role, dynamicTypeSize))`, `.tracking(role.tracking * scaledSize)`, `.lineSpacing(scaledLineHeight - scaledSize * 1.26)` clamped at 0, `.textCase(role == .overline ? .uppercase : nil)`, `.foregroundStyle(color ?? role.defaultColor)`. `defaultColor` is `MB.inkBright` for `displayFigure` and `heroFigure`, `MB.inkSoft` for `caption`, `MB.inkFaint` for `micro`, `MB.brass` for `overline`, `MB.brassInk` for `buttonL`, else `MB.ink`.
+
+`enum MBFont` (NEW, `Design/Type/MBFont.swift`):
+
+```swift
+enum MBFont {
+    static let postScriptName = "PlusJakartaSans-Regular"
+    private static let wghtAxis = 2003265652            // 'wght'
+    // Scaled size comes from UIFontMetrics so custom sizes follow Dynamic Type.
+    static func scaledSize(_ role: MBTextRole, _ type: DynamicTypeSize) -> CGFloat {
+        let capped = min(type, role.maxDynamicType)
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(capped))
+        return UIFontMetrics(forTextStyle: role.uiTextStyle).scaledValue(for: role.size, compatibleWith: traits)
+    }
+    // One UIFont per (role, type size), cached in a dictionary on the main actor.
+    static func font(_ role: MBTextRole, _ type: DynamicTypeSize) -> Font {
+        var attributes: [UIFontDescriptor.AttributeName: Any] = [
+            .name: postScriptName,
+            UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String): [wghtAxis: role.weight]
+        ]
+        if role.isFigure {      // tabular lining figures on every figure role
+            attributes[.featureSettings] = [[UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
+                                             UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector]]
+        }
+        return Font(UIFont(descriptor: UIFontDescriptor(fontAttributes: attributes), size: scaledSize(role, type)))
+    }
+}
+```
+
+- `role.weight` is the number in the table (300, 400, 500, 600, 700, 800) as `CGFloat`.
+- `role.isFigure` is true for `displayFigure`, `heroFigure`, `bigFigure`, `cardFigure`, `rowFigure`, `smallFigure`. Any other text that shows a number (a count in a pill, a date, a percentage in a sentence) adds `.monospacedDigit()`.
+- `role.maxDynamicType`: `.accessibility1` for `displayFigure`, `heroFigure`, `momentTitle`, `buttonL`; `.accessibility3` for `bigFigure`, `cardFigure`, `screenTitle`, `micro`, `overline`, `pill`, `buttonS`; `.accessibility5` for the rest.
+- `mbText` reads `@Environment(\.dynamicTypeSize)`, exactly as `TextStepStyle` does today.
+- A debug assertion at launch checks `UIFont(name: MBFont.postScriptName, size: 12) != nil`.
+
+### 3.4 Numerals and money
+
+- Every figure uses monospaced (tabular) lining digits. The font's default digits are proportional, so a figure that skips a figure role or `.monospacedDigit()` is a bug.
+- The minus sign is U+2212, never a hyphen. A gain shows `+`. One formatter produces all money text: `MBMoneyFormat` (NEW, `Design/Type/MBMoneyFormat.swift`), which wraps the engine's `Currency.display` and the existing `tidyMoney` and returns the parts `sign: String`, `symbol: String`, `digits: String`, `suffix: String` (suffix is "k", "m" or empty), plus `spoken: String`.
+- The currency sign is small and raised. `MBMoney` (6.4) draws three `Text` runs in one `HStack(alignment: .firstTextBaseline, spacing: 0)`:
+
+| Run | Size | Weight | Colour | Offset |
+|---|---|---|---|---|
+| sign and symbol (`+£`, `−£`, `£`) | 0.54 x the figure size | 400 | `MB.brassHi` on `heroFigure` and `displayFigure` with shadow `MB.glowHot`; the figure's own colour on smaller roles | `.baselineOffset(0.33 x figure size)`; trailing gap 0.06 x figure size |
+| digits | the role | the role | `MB.inkBright`, or `MB.gain` / `MB.loss` when the figure is a change | none |
+| unit (`GBP`, `k`, `%`, "a year") | `caption` for words, 0.6 x the figure size for `%` and `k` | 600 | `MB.inkFaint` | leading gap 9 |
+
+- On `rowFigure` and `smallFigure` the sign is not raised or shrunk: the amount is one run.
+- One accessibility label per amount: the three runs are wrapped in `.accessibilityElement(children: .ignore)` with `.accessibilityLabel(MBMoneyFormat.spoken)`. `spoken` is the full amount in words order with the currency name and direction: "16,307,103 pounds", "up 28,000 pounds", "down 717 pounds". VoiceOver never reads the sign alone.
+- In `displayFigure` and `heroFigure` each digit `1` is tightened by -0.055 em on both sides (`AttributedString` kerning), as in the mock-up.
+
+---
+
+## 4. Space, radii, strokes, elevation
+
+### 4.1 Space (`MB.Space`, NEW)
+
+| Token | Value | Use |
+|---|---|---|
+| `xxs` | 2 | Between a figure and its caption |
+| `xs` | 4 | Icon to text inside a pill |
+| `s` | 8 | Between related lines; between chips |
+| `gutter` | 10 | Between cards in the grid, both directions |
+| `m` | 12 | Inside small cards; between a header and its content |
+| `l` | 16 | Card padding; the page side margin |
+| `page` | 16 | Screen side margin (same value as `l`, named for intent) |
+| `xl` | 24 | Between sections on a scrolling page |
+| `xxl` | 32 | Above the first section on a stage (moment, alarm) |
+| `touch` | 44 | Minimum hit target, both directions |
+| `tabBarClearance` | 86 | Bottom inset a screen leaves for the tab bar (62 bar + 8 gap + 16 breathing room), on top of the safe area |
+
+Only these values are passed to `padding` and `spacing`. A measured size of a specific part (a 52 pt dial, a 7 pt dot) is a named constant inside its component, never a number at a call site.
+
+### 4.2 Corner radii (`MB.Radius`, NEW). All corners are `style: .continuous`.
+
+| Token | Value | Use |
+|---|---|---|
+| `card` | 26 | Every card: standard, feature, picture, decision, skeleton, locked |
+| `stage` | 34 | `mbGlassCard` (moment, alarm, morning card, receipt), sheets |
+| `well` | 20 | Inset wells inside cards |
+| `control` | 14 | `MBSegmented` track, fields, steppers, `MBAppIcon`, zoom source clip |
+| `thumb` | 11 | Thumb inside `MBSegmented`; small pills with fixed height 22 |
+| `slot` | 7 | `MBBarSlots` bars, small picture thumbnails |
+| `tick` | 4 | Term capsules, progress tracks |
+| pill | `Capsule()` | Buttons, chips, status pills, tab bar, toast, seal |
+
+### 4.3 Strokes (`MB.Stroke`, NEW)
+
+| Token | Value | Use |
+|---|---|---|
+| `hair` | 1 | Hairlines and card edges (`strokeBorder`) |
+| `rim` | 2 | Crest rims, avatar level ring, mood ring, expiry ring |
+| `gauge` | 4 | `MBRingGauge` track and fill at 44 pt and above (2.6 below) |
+| `chart` | 2.2 | `MBGlowChart` line |
+| `spark` | 1.6 | `MBSparkline` line |
+| `icon` | 1.6 | Drawn glyphs (`MBGlyph`), round caps and joins |
+| `thread` | 1.8 | The gold thread and the figure underline |
+
+### 4.4 Elevation: what replaces the no-op `elevation()`
+
+`enum MBLift` (NEW, `Design/Surfaces/MBLift.swift`) and `func mbLift(_ lift: MBLift) -> some View`. The shadow is applied to the surface's background shape only, never to the content, and never to a view that is animating its size.
+
+| Case | Shadow | Used by |
+|---|---|---|
+| `.flat` | none | Cards inside sheets, cards in lists of more than 8, skeletons, wells |
+| `.card` | black @50%, radius 18, y 16 | `mbCard`, `mbFeatureCard`, picture cards in the Home grid and on dashboards |
+| `.chrome` | black @60%, radius 17, y 14 | `MBTabBar`, `MBToast`, floating bars |
+| `.action` | `MB.glowAction` (radius 17, y 10) plus black @60%, radius 4, y 2, plus a 4 pt ring of #D6B889 @8% outside the shape | `MBPrimaryButtonStyle` large, Next day bar |
+| `.stage` | black @70%, radius 35, y 34, plus `MB.glowEdge` and `MB.glowWide` | `mbGlassCard` |
+
+Rules: `mbCard()` applies `.card` by itself; pass `mbCard(lift: .flat)` inside a `LazyVStack`, inside `MBSheet`, and for any card that is one of more than 8 on screen. A surface never has two lifts. The four `elevation(.raised)` call sites (`Design/MotionFinance.swift:101`, `Features/Companies/CompanyOverview.swift:168`, `Features/Market/MarketApp.swift:257`, `Features/Home/HomeInsights.swift:48`) and the one use of `Theme.Shadow` (`Features/Phone/MarketCards.swift:145`) are replaced by the card recipe.
+
+---
+
+## 5. Surfaces
+
+All recipes are view modifiers in `Design/Surfaces/`. Layers are listed bottom to top. `shape` is `RoundedRectangle(cornerRadius: radius, style: .continuous)`.
+
+### 5.1 The screen ground: `MBGround` (NEW view, `Design/Surfaces/MBGround.swift`)
+
+Replaces `LedgerBackdrop`, `LedgerBackground`, `ledgerBackground()`, `ScreenBackdropFill`, `PhoneBackdrop` and the `HomeBackdrop` image set (delete the image set).
+
+1. `MB.ground`, ignoring safe areas.
+2. Top glow: `RadialGradient` of the phase's top colour (2.9) to clear, in an ellipse 300 wide by 190 high (a 300 x 300 circle with `scaleEffect(y: 0.633)`), centred at x = mid, y = -30. The gradient reaches clear at 70% of the radius.
+3. Bottom glow: the same with 260 x 160, centred at x = mid, y = 83% of the screen height.
+4. Specks: one `Canvas` drawing 40 circles from a fixed seed (seed 7): radius 0.37 to 0.94 pt, opacity 0.10 to 0.42, 70% of them `MB.brassHi` and 30% #FFF4DC, spread evenly over the whole screen. Drawn once into a cached image (`drawingGroup` is not used; resolve the Canvas once and keep the image). Twinkle is one opacity animation on the whole layer (7.8).
+5. Optional company picture (replaces `ScreenBackdropFill`): the company's backdrop through `MBArt`, at the top, height 0.6 x width, masked by a vertical gradient from opaque to clear, under a `MB.ground` @62% scrim. Only on company screens, only when the company has a backdrop.
+
+Gold dust (stages only: moments, alarms, the title screen, box opening): `MBGoldDust` (NEW), one `Canvas` inside `TimelineView(.animation(minimumInterval: 1.0 / 30))` with 120 specks (radius 0.7 to 1.7, `MB.brassSpark`, opacity 0.48 to 0.94), 11 soft discs (radius 3.3 to 6.6, `MB.brassHi` @6 to 16%, drawn through one shared blurred symbol) and 7 four-point glints (3 to 7 pt, `MB.brassSpark`). Two layers: `far` behind the card drifting 12 pt over 14 s, `front` above the card drifting 12 pt over 9 s in the opposite direction.
+
+Rays (moments only): `MBRays` (NEW), a `Canvas` drawing 40 seeded wedges (each 0.6 to 2.4 degrees wide, `MB.brassHi` @7 to 28%) in a 700 pt circle centred on the card, masked by a radial gradient (clear to 70 pt, opaque at 190 pt, 35% at 270 pt, clear at 350 pt). The static picture is rendered once; only its rotation animates (7.8).
+
+### 5.2 The header: `MBHeader` (NEW), replacing the live-blur header
+
+The header of `AppScreen` today is `.ultraThinMaterial` (`Design/NewLook.swift:414-415`). The new header has no material.
+
+- Height 46, top at the safe-area top + 6, side padding `MB.Space.page`.
+- Background: a `LinearGradient` from `MB.ground` @100% at the top of the screen to `MB.ground` @100% at the header's bottom edge, then to `MB.ground` @0% 16 pt below it. It is drawn in `safeAreaInset(edge: .top)` so content scrolls under the fade.
+- When the content is scrolled more than 4 pt (read with `onScrollGeometryChange`), a 1 pt `MB.hair` line fades in at the header's bottom edge over 0.15 s.
+- Inside an app or room, a flood sits behind the header: a `LinearGradient` of `mbAccent.color` @22% at the top to clear at 140 pt, full width, ignoring the top safe area. During the grow transition it is the layer that floods (7.4).
+- Content, left to right: back button (`MBRoundButton`, 44 pt hit, 30 pt visible circle, glyph `MBIcon.back`), title block (title `screenTitle`, optional subtitle `caption` in `MB.inkSoft`), trailing slot (at most two `MBRoundButton`s or one pill).
+- Home variant (`MBHeader(home:)`): avatar 46 pt with a level ring (`MB.Stroke.rim`, track `MB.brassHi` @16%, fill `MB.brassHi`, round cap, starts at 12 o'clock) and a level badge (min 22 x 17, `MB.thumb` fill, `MB.brassInk` text 11/800, 2 pt `MB.ground` ring, shadow `MB.glowHot` radius 5); name `screenTitle`; second line "Level 25" in `MB.brass` 12/600, a 3 pt `MB.inkFaint` dot, the date in `MB.inkSoft` `caption`; trailing gold balance pill (height 40, `MB.pillTop` to `MB.pillBottom`, edge `MB.brassEdge`, coin image 24, figure 15/700 in #F8EBD0 = `MB.brassPale` lightened, a 30 pt lit-brass round plus button, shadow `MB.glowChip`).
+
+### 5.3 Standard card: `mbCard(radius:lift:)` (NEW, default `MB.Radius.card`, `.card`)
+
+1. `shape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))` with the lift's shadow on this layer.
+2. `shape.fill(RadialGradient(colors: [MB.cardGlow, .clear], center: .topLeading, startRadius: 0, endRadius: 0.56 x 1.3 x card width))`, scaled on y by 0.69 so the glow is wider than tall.
+3. `shape.strokeBorder(MB.cardTopLight, lineWidth: 1)` masked to the top 2 pt (the inner top highlight).
+4. `shape.strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair)`.
+5. Content, padded `MB.Space.l`, clipped to `shape`.
+
+A card may add one tinted corner glow for meaning: a `RadialGradient` of `MB.gain` or `MB.loss` @8.5% to clear, 220 x 130, at the top-left (the this-week card when the week is in profit or loss). The edge flash for gain or loss (7.6) animates the opacity of an extra `shape.strokeBorder(MB.gain or MB.loss, lineWidth: 1.5)`.
+
+### 5.4 Black glass card: `mbGlassCard(edge:)` (NEW, default edge `.gold`; `.alarm` for alarms)
+
+No blur. Radius `MB.Radius.stage`.
+
+1. `shape.fill(LinearGradient(stops: [(MB.glassTop, 0), (MB.glassMid, 0.44), (MB.glassBottom, 1)], top to bottom))`, with lift `.stage`.
+2. Top glow: `RadialGradient` `MB.brassHi` @15% to clear, ellipse 230 x 120 centred on the top edge.
+3. Mid glow: `RadialGradient` `MB.brassHi` @9% to clear, ellipse 170 x 70 centred at y = 170.
+4. Inner bloom: `shape.strokeBorder(MB.brassHi.opacity(0.07), lineWidth: 44)` blurred 22, clipped to `shape` (drawn once into the card's background; it is a static image, so the blur is not live).
+5. Edge: `shape.strokeBorder(goldEdge, lineWidth: 1)` where `goldEdge` is a `LinearGradient` top to bottom: #FFF0C8 at 0, #F0D49A @85% at 0.14, #D6B889 @30% at 0.42, #D6B889 @22% at 0.62, #F0D49A @90% at 1. For `.alarm` use `MB.alarmEdge`.
+6. Edge bloom: two more copies of the same stroke, blurred 6 and 22, blend mode `.plusLighter`, opacities 0.34 and 0.22 (rasterised once per size, not per frame).
+7. Edge flares: a 140 x 3 capsule centred on the top edge (clear to #FFF7E0 to clear, shadow `MB.brassHi` @55% radius 9) and a 120 x 3 capsule on the bottom edge 26 pt from the right (@90%, shadow @40% radius 7).
+
+Layers 4, 6 and 7 are composed into one `Image` per card size by `MBGlassCache` (NEW) the first time a size is shown.
+
+### 5.5 Gold feature card: `mbFeatureCard()` (NEW)
+
+1. `shape.fill(MB.featureGold)`, lift `.card` plus `MB.glowFeature`.
+2. Brushed lines: an `ImagePaint` of a 3 x 1 pt tile (1 pt #FFFFFF @3.5%, 2 pt clear) filling `shape`.
+3. Sheen band: `LinearGradient` at 118 degrees, clear at 0.30, #FFFFFF @34% at 0.44, clear at 0.56, blend `.plusLighter`. Its x offset animates in the sheen loop (7.8).
+4. Inner shade: `shape.fill(.shadow(.inner(color: Color(hex: 0x543C1A, opacity: 0.35), radius: 15, y: -22)))`.
+5. Inner highlight: `shape.strokeBorder(Color(hex: 0xFFF6DE, opacity: 0.55), lineWidth: 1)` and a 1.5 pt #FFFFFF @75% line inside the top edge.
+6. Content in `MB.brassInk` (labels 12/800 in #2A1E0B, figure in #1F1607). A button on it is `MBSecondaryButtonStyle(onGold: true)`: fill `MB.onGoldTop` to `MB.onGoldBottom`, text `MB.brassPale`, inner top line #FFECC8 @16%, shadow #32220A @45% radius 5 y 4.
+
+Lit-brass surfaces (bars and round buttons) use the same idea with `MB.litBrass`: see `MBPrimaryButtonStyle` (6.3).
+
+### 5.6 Inset well: `mbWell(radius:)` (NEW, default `MB.Radius.well`)
+
+1. `shape.fill(MB.well)` (inside `mbGlassCard` use #FFFFFF @2.8%).
+2. `shape.strokeBorder(MB.hairFaint, lineWidth: 1)`.
+3. A 1 pt `MB.cardTopLight` line inside the top edge.
+No shadow. Padding `MB.Space.m` top and bottom, 14 sides.
+
+### 5.7 Picture card: `MBPictureBand` (NEW view) on top of `mbCard`
+
+A picture card is a standard card whose top is a picture that melts into the card.
+
+1. `mbCard()` layers 1 to 4.
+2. The picture through `MBArt` (14.3), `scaledToFill`, full card width, height 66 on a 140 pt half card, 84 on a full-width card, 0.42 x width on a hero; clipped to the card's top corners; `saturation(0.9)`, `brightness(-0.18)`, and a warm grade `colorMultiply(Color(hex: 0xFFF1DC))`; masked by a vertical `LinearGradient` opaque from 0 to 0.35, clear at 1.
+3. Shade: `LinearGradient` top to bottom: `MB.ground` @10% at 0, clear at 0.4, `MB.pictureShade` at 1.
+4. Kind line: `overline` text in `MB.inkOnPicture` with shadow black @90% radius 3, 14 pt from the left, baseline 13 pt above the band's bottom.
+5. `MBStatusPill` at top-right, 9 pt in.
+6. Card content below the band.
+
+---
+
+## 6. Components
+
+Files are in `Design/Components/` unless a path is given. Every component is NEW. Each entry gives: purpose; anatomy; states; sizes; building blocks; accessibility; replaces. "States" lists only the states the component has. Disabled is always: opacity 0.4, no press response, haptic `refuse` and sound `refuse` on tap when a `blockedReason` is given (it is then shown as an `MBToast`), nothing when none is given.
+
+### 6.1 Screen scaffold and navigation
+
+**`mbScreen(title:subtitle:accent:showsBack:trailing:)`** (`Design/Components/MBScreen.swift`)
+- Purpose: the one way to make a screen. Draws `MBGround`, sets `\.mbAccent`, hides the navigation bar, installs `MBHeader` in `safeAreaInset(edge: .top)`, adds `MB.Space.tabBarClearance` at the bottom on tab roots, keeps the swipe-back gesture (`swipeBackEnabled` from `Design/Motion.swift`, which moves to `Design/Navigation/SwipeBack.swift`).
+- Content container: `MBScroll` (NEW): `ScrollView` with a `LazyVStack(spacing: MB.Space.gutter)`, side padding `MB.Space.page`, top padding `MB.Space.m`, max width 560, `scrollIndicators(.hidden)`.
+- States: loading (`mbScreen` shows the screen's skeleton layout, 6.12), error (`MBEmptyState(kind: .error)` with Retry), normal.
+- Accessibility: the title is the first element with trait `.isHeader`; the back button's label is "Back".
+- Replaces: `AppScreen`, `appScreen(...)`, `AppHeader`, `RoundBackButton`, `ReturnLine`, `ReturnBar`, `LedgerScreen`, `ledgerScreen()`, `outsideScreen(_:)`, `ScrollScreen`, `FixedScreen`, `PhonePageScroll`, `SettingsPage`, `MoreHeader`.
+
+**`MBTabBar`** (`MBTabBar.swift`)
+- Anatomy: capsule 62 high, side margin 16, 8 pt above the bottom safe area, padding 5. Fill `MB.chromeTop` to `MB.chromeBottom`, edge `LinearGradient` #F6EAD4 @24% to @5% at 0.55 to @10%, inner top line `MB.cardTopLight`, lift `.chrome`. Five equal items in bar order `AppTab.custom` (Store), `.group`, `.company` (Home), `.projects` (Startups), `.phone`: icon 22 (`MBIcon`, weight light, `MB.ink` @66%) over a `micro` label in `MB.inkFaint`, gap 3.
+- Selected item: a capsule (radius 26) behind it, fill `MB.selectedTop` to `MB.selectedBottom`, edge `MB.selectedEdge`, inner top line #FFF0CD @22%, shadow `MB.glowSelected`; icon and label `MB.brassHi`, label weight 700; the icon's filled variant is drawn under the outline at 16% opacity; icon shadow `MB.glowHot` radius 3. There is one selected capsule: it carries `matchedGeometryEffect(id: "tabPill", in:)` and glides (7.5).
+- Badge: `MBBadge` at the icon's top-right (centre + 5 pt x, top 3 pt).
+- States: rest, pressed (item scales 0.97), selected, locked (icon `MBIcon.lock`, label `MB.inkFaint`; tap plays `refuse` and shows an `MBToast` with the unlock reason), badge.
+- Feedback: haptic `select` and sound `select` on a tap by the player; nothing on a programmatic `selectTab`. Reselect pops to root with haptic `tick`.
+- Accessibility: each item is a button with trait `.isSelected`, label = tab title, value = "N new" when badged, hint "Locked. " + reason when locked. Container trait `.isTabBar`.
+- Replaces: `PillTabBar`, `PillTabItem`, `TabPager` (the tabs are kept alive in a `ZStack`, 7.5), `PageSwipeGate`, `SidebarLabel`.
+
+**`MBSegmented<T: Hashable>(selection:items:style:)`** (`MBSegmented.swift`)
+- Purpose: choose one of 2 to 5 short labels. `style: .range` is the range switch on a chart (7D, 30D, 1Y); `style: .tabs` is the sub-tab strip of a screen.
+- Anatomy: track `MB.well` with `MB.hair` edge, radius `MB.Radius.control`, padding 3, gap 2. Each item min width 34, side padding 8. Thumb: radius `MB.Radius.thumb`, fill `MB.thumb` (or the accent gradient), inner top line #FFFFFF @60%, shadow `MB.brassHi` @35% radius 6; it glides with `matchedGeometryEffect` on `MBMotion.pill`.
+- Sizes: `.range` item height 22, text 11/700; `.tabs` item height 34, text `buttonS`, full width with equal items. More than 5 items: the strip scrolls horizontally and the selected item is scrolled to centre.
+- States: rest (text `MB.inkFaint`), pressed (item 0.97), selected (text `MB.brassInk`, or the accent's `ink`).
+- Feedback: haptic `select`, sound `select`.
+- Accessibility: one element per item, trait `.isSelected` on the chosen one; the group has an `accessibilityLabel` passed by the caller ("Range").
+- Replaces: `SegmentTrack`, `SegmentedPill`, `SegmentedChoice`, `SectionTabs` (both variants and its `Menu` overflow), `SegmentPager`'s strip (pages are built lazily: the visible page and its two neighbours).
+
+### 6.2 Rows
+
+**`MBRow`** (`MBRow.swift`)
+- Purpose: the single row, used only inside a card or sheet for history and ledgers.
+- Anatomy: leading slot 36 (an `MBArt` thumbnail radius `slot`, an `MBPortrait(.s)`, or an `MBIcon` in a 36 pt `mbWell` circle); title `name`; subtitle `caption`; trailing `rowFigure` (through `MBRollingFigure` when it can change) or an `MBStatusPill`; chevron only when the row pushes a screen (`MBIcon.chevron`, 14, `MB.inkFaint`). Min height 52, vertical padding `MB.Space.m`. Rows are separated by `MBHairline` inset to the title's leading edge.
+- States: rest, pressed (background `MB.well`, scale 0.99), disabled, new (a 6 pt `MB.brassHi` dot before the title with shadow `MB.glowHot`).
+- Accessibility: one combined element: "title, subtitle, value"; trait `.isButton` when tappable.
+- Replaces: `LedgerRow`, `AcctRow`, `ListRow`, `RowLine`, `CardRow`, `OverviewRow`, `SettingsTableRow`, `GroupLinkRow`, `ManagementRow`, `StructureRow`, `TableRow`, `SharpTable`, `TableHeader`, `ValueRow`, `PopupRow`, `CardLine`.
+
+### 6.3 Buttons
+
+All button styles are in `MBButtons.swift`, read `configuration.isPressed`, and use `MBMotion.pressDown` / `MBMotion.release` (7.1). Sizes for all three: `.large` height 60 (full width, radius 30), `.regular` height 48 (radius 24), `.small` height 36 (radius 18). Hit area is at least 44 high in every size.
+
+**`MBPrimaryButtonStyle(size:)`**: the main action. One per screen region.
+- Anatomy: capsule fill `MB.litBrass`; sheen band `LinearGradient` at 105 degrees (clear, #FFFFFF @30%, clear; band width 14% of the button) at 25% of the width at rest, blend `.plusLighter`; inner edge #FFF6DE @60% 1 pt; inner top highlight #FFFFFF @70% 2 pt; inner bottom shade `.shadow(.inner(color: Color(hex: 0x785828, opacity: 0.42), radius: 5, y: -6))`; lift `.action` (large) or `MB.glowAction` at half opacity (regular, small). Label `buttonL` (large) or `button`, colour `MB.brassInk`. Optional trailing 44 pt circle (fill `MB.brassInk` @10%, edge `MB.brassInk` @30% 1.5 pt) with `MBIcon.arrowRight`; optional leading dial (the Next day bar: a 52 pt disc `RadialGradient` #2B2317 to #0F0C08 with seven trimmed arcs, done arcs #F6DEA6 with glow, remaining `MB.brassHi` @22%).
+- States: rest (breathes, 7.8); pressed: scale 0.97 and a gold light under the finger (a `RadialGradient` #FFFFFF @28% to clear, radius 80, centred on the touch point, fades in 90 ms); released: the sheen band sweeps across the full width in 0.45 s `easeOut`, haptic `pressMain`, sound `tapMain`; disabled; loading (label replaced by three 6 pt `MB.brassInk` dots pulsing 0.3 to 1.0 opacity, 0.9 s, 150 ms apart; no spinner).
+- Accessibility: label = the title; when loading, value "Working".
+
+**`MBSecondaryButtonStyle(size:onGold:)`**: any other action.
+- Anatomy: capsule fill `MB.pillTop` to `MB.pillBottom`, edge `MB.brassEdge` 1 pt, inner top line #FFF0CD @8%; label `button` in `MB.ink`. `onGold: true` uses the recipe in 5.5.
+- States: rest; pressed (scale 0.97, fill lightens: overlay #FFFFFF @6%); released (haptic `press`, sound `tap`); selected is not a state of this style (use `MBChip`); disabled; loading (three dots in `MB.ink`).
+
+**`MBQuietButtonStyle`**: text-only action (Cancel, Later, links).
+- Anatomy: label `button` in `MB.brass` (or `MB.inkSoft` when `role: .cancel`), no fill, hit area 44 high with 12 side padding.
+- States: rest; pressed (opacity 0.6, no scale); released (haptic `tick`, sound `tap`); disabled.
+
+**`MBRoundButton(icon:size:)`**: a round icon button.
+- Sizes: 30 (visible) inside a 44 hit area; 44.
+- Anatomy: circle fill `MB.well` (#FFFFFF @4.5%), edge `MB.hairStrong`, inner top line `MB.cardTopLight`; icon 13 (in 30) or 18 (in 44), `MB.ink`. `.lit` variant: fill `LinearGradient` #F6E2B2, #D6B889 at 0.55, #B8935C; inner highlight #FFFFFF @65%; shadow `MB.brassHi` @40% radius 6; icon `MB.brassInk`.
+- States: rest, pressed (0.94), disabled. Feedback `tick` / `tap`.
+- Accessibility: a label is required by the initialiser (`MBRoundButton(icon:label:)`).
+
+**`MBPressStyle`**: the press response for a whole tappable card: scale 0.97 on `MBMotion.pressDown`, back on `MBMotion.release`, haptic `tick` on release, no sound. Replaces `PressableStyle` (266 uses) and `AcctPressStyle`.
+
+Replaces (all of 6.3): `PrimaryButtonStyle`, `SecondaryButtonStyle`, `TertiaryButtonStyle`, `GoldButtonStyle`, `QuietButtonStyle`, `SmallOutlineButtonStyle`, `ImportantButtonStyle`, `PlainTextButtonStyle`, `GreyOutlineButtonStyle`, `TinyButtonStyle`, `QuietButton`, `SmallOutlineButton`, `AcctPrimaryButton`, `AcctSecondaryButton`, `PrimaryAction`, `PopupPrimaryCapsuleStyle`, `PopupTextActionStyle`, `PopupPrimaryButtonStyle`, `PopupQuietButtonStyle`, `PopupOptionButton`, `PopupFooter`, `ClaimButton`, `LedgerButtonSize`, `LedgerButtonMetrics`.
+
+**`MBHoldButton(title:doneTitle:tone:duration:action:)`** (`MBHoldButton.swift`): hold to confirm (decision 2.3).
+- Purpose: every irreversible or signing action: sell, fire, close, sign a contract, found a company, pay in an app, place an order, open a box.
+- Anatomy: a `.large` capsule. `tone: .gold` (signing, paying): fill `MB.pillTop` to `MB.pillBottom` with edge `MB.brassEdge`; the fill that grows is `MB.litBrass`. `tone: .danger` (selling, firing, closing): the growing fill is `MB.loss`. A 44 pt ring at the trailing end (`MB.Stroke.gauge`, track `MB.hair`, fill `MB.brassHi` or `MB.loss`) fills clockwise with the hold. Label `buttonL` in `MB.ink`, changing to `MB.brassInk` / `MB.lossInk` where the fill has passed under it (two labels, the top one masked by the fill).
+- Timing: `duration` default 1.1 s (0.8 s for `.gold` payments under the player's "ask below" limit, `ConfirmThreshold`). The fill and ring advance linearly while held. Releasing early drains in 0.2 s `easeOut`.
+- States: rest ("Hold to sign"), holding (scale 0.98; haptic `holdClimb` and sound `holdRise` run for the length of the hold), landed (fill complete: scale 0.96 to 1.0 on `MBMotion.reward`, label becomes `doneTitle`, haptic `holdLand`, sound `stamp`, then `action` runs), cancelled (haptic `holdCancel`), disabled.
+- Accessibility: VoiceOver and Switch Control cannot hold: the element is a button whose activation opens `mbConfirm` with the same title, and confirming there runs `action`. `accessibilityHint` "Double tap to confirm".
+- Replaces: `HoldToConfirmButton`, and the hold fills in `Features/Companies/CompanyCloseButton.swift`, `Features/Companies/GroupBoardroom.swift` and `Features/World/CivicHoldButton.swift`.
+
+### 6.4 Chips, pills, figures
+
+**`MBChip(title:icon:isSelected:)`**: an answer or a filter. Height 36, capsule, side padding 14. Rest: fill `MB.well`, edge `MB.hairStrong`, text `buttonS` in `MB.ink`. Selected: fill `MB.selectedTop` to `MB.selectedBottom`, edge `MB.selectedEdge`, text `MB.brassHi`. Pressed 0.97. Feedback `tick` / `tap`. Traits `.isButton`, `.isSelected`. Replaces `Chip`, `ChoiceCard`, `BudgetChip`, `HealthChip`, `StatusChip`, `RoleScopeBadge`, `DecisionAnswerButton`'s look.
+
+**`MBPill(text:direction:)`**: a change pill. Height 20, radius 10, padding 7 / 8. `.up`: fill `MB.gain`, text 11/800 `MB.gainInk`, a 7 x 6 up triangle, shadow `MB.glowGain`. `.down`: fill `MB.loss`, text `MB.lossInk`, down triangle. `.flat`: fill `MB.well`, text `MB.inkSoft`, no triangle. Accessibility label is the spoken change ("up 28,000 pounds"). Replaces `ArrowAmount`, `StockArrow`, `StockTriangle`, `ChangeNote`, `AcctPill`.
+
+**`MBStatusPill(text:state:)`**: a state with a dot. Height 22, radius 11, padding 7 / 9; fill `MB.statusPillFill` over a picture, `MB.well` elsewhere; edge `MB.hairStrong`; a 6 pt dot with a glow of its own colour radius 4; text 11/700 in the dot's colour. States: `.ok` `MB.gain`, `.tight` `MB.caution`, `.bad` `MB.loss`, `.closed` `MB.inkFaint` (no glow), `.live` `MB.brassHi` (the dot pulses, 7.8). Label "Status: Healthy". Replaces `StructureHealthPill`, `ListingPill`, the status dot and word in `CompaniesView`.
+
+**`MBTag(text:)`**: the line above a moment ("New contract · 2 Feb 2027"). Height 26, radius 13, fill `MB.brassWash`, edge `MB.brassWashEdge`, a 6 pt `MB.brassHi` dot with glow, text `overline` in `MB.brass`.
+
+**`MBSeal(text:)`**: the stamp that lands on a deal (Signed, Sold, Listed, Won, Filled, Approved, Paid). Height 28, radius 14, padding 5 / 12. Fill: `LinearGradient` #FBEBC2, #E2C48F at 0.45, #BE9A62, under a sheen band (105 degrees, #FFFFFF @50%); inner edge #FFF6DE @70%; a 2.5 pt ring of `MB.ground` @90% outside; shadow `MB.brassHi` @65% radius 11 and black @50% radius 6 y 6. Leading 18 pt `MB.brassInk` disc with a check in `MB.brassPale`. Text `overline` weight 800 in `MB.brassInk`. Entrance is `MBMotion.sealLand` (7.2). `tone: .alarm` swaps the fill for `MB.alarm` to `MB.alarmLo` with text `MB.alarmInk` (Bankrupt, Seized). Label "Seal: Signed".
+
+**`MBBadge(count:)`**: a count. Min 20 x 15, radius 8, fill `MB.loss`, text 11/800 `MB.lossInk` (monospaced), 2 pt ring #17140F, shadow `MB.glowLoss`. Shows "9+" above 9. When the count rises it scales 1.0 to 1.18 to 1.0 on `MBMotion.reward`. Replaces `RedBubble`.
+
+**`MBMoney(amount:currency:role:kind:)`** (`MBMoney.swift`): static money text with the small raised sign (3.4). `kind`: `.amount` (no sign, `MB.inkBright`), `.change` (signed, `MB.gain` / `MB.loss` / `MB.inkSoft` at zero), `.cost` (no sign, `MB.ink`). Replaces `Figure`, `Stat`, `FigureCard`, direct `store.money(...)` text.
+
+**`MBHeroFigure(label:amount:currency:unit:delta:deltaCaption:)`**: the large figure block. Top to bottom: label `cardTitle` in `MB.ink`; `MBRollingFigure` in `heroFigure` with the raised sign and the unit (`caption` 12/600, tracking 0.08 em, `MB.inkFaint`, 9 pt gap); a row with `MBPill` and a `caption` ("in 30 days"), gap 8. `lineLimit(1)`, `minimumScaleFactor(0.6)`. Accessibility: one element, "Net worth, 16,307,103 pounds, up 28,000 pounds in 30 days". Replaces `HeroFigure`, `OverviewFigureCard`, `Font.hero` call sites.
+
+**`MBRollingFigure(value:currency:role:kind:)`** (`Design/Motion/MBRollingFigure.swift`): a figure that rolls when `value` changes and on first appearance (from 0 inside moments and recaps; from the previous value everywhere else). Recipe in 7.6. Replaces `CountedFigure`, `CountingText`, `RollingMoney`, `LiveFigure`, `MoneyFlash`, `moneyFlash(_:)`, `CountingNumber` (`Features/Store/StoreFx.swift`), `HeldValue`.
+
+**`MBDeltaLabel(amount:currency:)`**: the small signed label that rises from a figure when it changes: `smallFigure` in `MB.gain` or `MB.loss`, starts 2 pt above the figure's top-right, rises 12 pt and fades over 900 ms (7.6). Hidden from accessibility (the change is announced, 13.3). Replaces `TransferChipView`, `MotionOverlay`, `ChipFlight`, `MoneyTravel`, `moneyTravel(_:source:)`, `MoneyBurst`.
+
+### 6.5 Charts and gauges (`Design/Charts/`)
+
+**`MBGlowChart(points:range:labels:)`**: the hero chart.
+- Anatomy (358 x 116 in the mock-up; height is fixed at 116, width fills): left inset 18, plot right edge 82% of the width, value labels in the right 18%. Four dashed grid lines `MB.gridLine`. Area: vertical gradient `MB.brassHi` @58% at the top of the plot, `MB.brass` @22% at 0.6, clear at the baseline, masked left to right from 45% to 100% opacity by 60% of the width. Line: monotone cubic through the points, stroke `MB.Stroke.chart`, round caps, horizontal gradient `MB.brass` @60% to #E2C592 to #FBE6B4. Glow: the same path stroked 10 pt `MB.brassHi` @38% blurred 8, and 4 pt @80% blurred 3, both `.plusLighter`. Point rings on the weekly points: radius 3.1, fill #15120F, stroke `MB.brassLine` 1.5. Today column: a 22 pt wide rounded rect (radius 11) behind the last point, vertical gradient `MB.brassHi` @20% to @2%; a dashed stem (1.5 on 3 off) `MB.brassHi` @50% to the baseline; the end dot: radius 4.5 ring `MB.brassSpark` 2 pt on #15120F with a 12 pt halo (radial `MB.brassHi` @50% to clear) that pulses (7.8); a "Today" pill under the stem (42 x 16, radius 8, fill #E2C48F, text 11/800 `MB.brassInk`). Axis text `micro` in `MB.inkFaint`.
+- Building blocks: one `Canvas` for grid, area, line and rings; the two glow strokes are drawn in the same Canvas with `context.addFilter(.blur(radius:))` on a layer, so they are rasterised once per data change, not per frame. The end dot and halo are separate small views so the pulse does not redraw the chart.
+- States: loading (skeleton), empty (fewer than 2 points: a flat dashed line at mid height and the caption "Your chart starts tomorrow"), normal.
+- Motion: first appearance draws on left to right in 0.6 s (`MBMotion.draw`); a new point extends the line and slides the window in 0.5 s `easeInOut`; a range change cross-fades the path in 0.25 s.
+- Accessibility: one element, label "Net worth chart", value "From 16.28 million on 3 January to 16.31 million today, up 0.2 percent". It conforms to `AXChartDescriptorRepresentable` with one series.
+- Replaces: `ChartFrame`, `ChartPalette`, `ChartKey`, the hero use of `LiveSparkline`.
+
+**`MBSparkline(points:tone:)`**: 64 x 30 by default (width flexible). Line 1.6 pt `MB.brassLine`; a 3 pt blurred copy `MB.brassHi` @60% under it; area `MB.brassHi` @45% to clear, masked from clear at the left to opaque at 55%; end ring radius 2.6, stroke `MB.brassLine` on `MB.cardBottom`. `tone: .gain` / `.loss` colours only the end ring. Draws on in 0.6 s on first appearance; grows one point with `SeriesShape`'s interpolation (the animatable shape moves from `Design/LiveSparkline.swift` into this file). Accessibility: hidden when it sits beside a figure that says the same thing; else label "Trend" and value "rising", "falling" or "flat". Replaces `Sparkline`, `LiveSparkline`.
+
+**`MBRingGauge(value:label:tone:size:)`**: a ring that fills. Sizes 28, 44, 64, 96. Track `MB.hair`, fill `MB.brassHi` (or `MB.gain`, `MB.caution`, `MB.loss` by `tone`), round caps, starts at 12 o'clock, clockwise; line width `MB.Stroke.gauge` at 44 and above, 2.6 at 28. Centre: the value as `cardFigure` (64, 96) or `smallFigure` (44), nothing at 28. The fill settles to its value on `MBMotion.gauge` on first appearance and on change. `style: .segments(n)` draws n separate arcs with 6 degree gaps (the day dial, escrow stages, shield segments). `style: .thinning` is the expiry ring: full at the start, emptying as time runs out, `MB.caution` under 25%. Accessibility: label = `label`, value "62 percent". Replaces `Meter`, `RateBar`, `ProgressLine`, `ThinProgress`, `GoldRingMark`, every `ProgressView`.
+
+**`MBBarSlots(values:labels:currentIndex:)`**: seven day slots (or any 2 to 12 slots). Each slot 20 wide, 40 high, radius `MB.Radius.slot`, fill `MB.well`, edge `MB.hairFaint`; a filled part from the bottom: past slots `MB.brassDimTop` to `MB.brassDimBottom`, the current slot #F8E4B4 to #D0AC74 with an inner top line #FFFFFF @60% and shadow `MB.glowHot`; the current slot's edge is `MB.brassHi` @28%; future slots empty. Label under each: `micro`, `MB.inkFaint`, the current one `MB.brassHi`. Fills grow from 0 on `MBMotion.gauge`, 35 ms apart. A negative day fills from the bottom in `MB.loss` @70%. Accessibility: one element, "This week: Monday 1,200 pounds, Tuesday 3,283 pounds, 5 days to come".
+
+**`MBTermCapsules(total:done:)`**: a row of capsules for a term (12 months of a contract). Each flexible width, height 8, radius `MB.Radius.tick`, gap 4; empty: `MB.brass` @10% with edge `MB.brassWashEdge`; done: #FBEBC2 to #D0AC74 with shadow `MB.brassHi` @75% radius 5. Appear in sequence 35 ms apart. Accessibility: "1 of 12 months".
+
+### 6.6 The card grid (decision 4.4): `MBCardGrid` (`Design/Components/MBCardGrid.swift`)
+
+- Purpose: the layout of Home and of every dashboard screen.
+- Anatomy: two columns. Column width = (container width - 2 x `MB.Space.page` - `MB.Space.gutter`) / 2. An item spans `.full` or `.half`. Row gap and column gap `MB.Space.gutter`. Heights by `MBGridItem.Kind`: `.hero` 238, `.half` 140, `.wide` 168 (a full-width picture card), `.strip` 64, `.fit` (the item's own height, full width only).
+- Building blocks: `struct MBGridItem: Identifiable, Equatable { let id: String; var span: Span; var kind: Kind; var priority: Int }`; a custom `Layout` (`MBGridLayout`) that places items in array order, putting two consecutive `.half` items side by side and giving a lone `.half` the full width; each cell carries `matchedGeometryEffect(id: item.id, in: gridNamespace)`. The grid is not lazy: it holds at most 14 items.
+- Order on Home (top to bottom). The order is computed in the Home summary struct (14.2), never in `body`:
+  1. The card an alarm is about (while the alarm is unanswered).
+  2. Net worth hero (`.full`, `.hero`).
+  3. Decision cards (`.full`, `.fit`), soonest expiry first, at most 2; further ones collapse into one `.strip` card "3 more decisions" that opens the Inbox.
+  4. Event cards (`MBEventCard`, `.full`, `.fit`), newest first, at most 3; further ones collapse into one `.strip` card.
+  5. This-week card and rewards card as two `.half` items. The rewards card exists only when at least one reward is ready; without it the this-week card is `.full` `.half`-height.
+  6. Company cards sorted by attention score, highest first; ties by larger absolute weekly profit, then by company id.
+  7. The first-week goal card or the current goal card (`.strip`).
+  The Next day bar is not in the grid; it is pinned above the tab bar.
+- Attention score of a company card: 100 if an unanswered alarm names it; 60 if its status is trouble (cash below zero, or a loss on each of the last 3 days); 30 if its status is tight; 10 if an event card of today names it; else 0.
+- Resizing: a company card with score 60 or more is `.full` `.wide` (picture band 84, sparkline 120 wide, one extra `caption` line that says why). All others are `.half`. At most 2 company cards are `.wide` at once; the third and later stay `.half`. More than 8 company cards: show the first 7 and one `.half` card "All companies (N)".
+- When the order or a size may change: only (a) at beat 1.05 s of the day turning (7.7), (b) when a decision or event card is inserted or removed, (c) when an alarm is raised or answered. Never while the player is touching or scrolling the grid: a change that arrives during a touch waits until 300 ms after the touch ends.
+- How it moves: `withAnimation(MBMotion.enter)` around the swap of the item array; cells travel by matched geometry; an inserted card uses the card entrance (7.3); a removed card uses the card exit. No stagger on a reorder. At most one reorder per 600 ms; later changes are merged into the next one.
+- There is no edit mode and no drag.
+- Dynamic Type at `.accessibility1` and larger: one column; every item is `.full`; heights become `.fit`.
+- Accessibility: reading order is the visual order; after a reorder VoiceOver focus stays on the card it was on.
+- Replaces: the `ScrollScreen` + `LedgerSection` + `CardSection` stacks on Home, Company overview, Bank, Stats; `StatStrip`, `KeyFigures`, `FigureStrip`, `FigureRow`, `OverviewTable`, `PageGroup`, `MoreBlock`, `EntityCard`, `AcctPanel`, `Card`, `LedgerSection`, `CardSection`.
+
+### 6.7 People and objects
+
+**`MBPortrait(face:mood:size:)`** (`MBPortrait.swift`): a person.
+- Anatomy: a circular face image through `MBArt` (`.face(FaceKey)` from `Design/FaceSheet.swift`, or `.avatarHead` for a player), background #241E17, `brightness(0.12)`; a mood ring around it (`MB.Stroke.rim`, gap 3 pt from the face): track `MB.hair`, fill by mood from 0 to 1: under 0.34 `MB.loss`, under 0.67 `MB.caution`, else `MB.gain`; the ring is trimmed to the mood value, round cap, starts at 12 o'clock. `mood: nil` draws a full `MB.hairStrong` ring.
+- Sizes: `.xs` 28, `.s` 36, `.m` 56, `.l` 96, `.hero` 160 (people events, decision 5.3).
+- States: rest; pressed (0.97); leaving (saturation 0, opacity 0.5); new (ring flashes `MB.brassHi` once, 0.6 s); a count overlay "+12" for grouped staff (a `MB.chromeTop` circle with `smallFigure`).
+- Accessibility: "Maria Lopez, shop manager, mood good", mood words: low, fair, good.
+- Replaces: `ThumbnailView` kind `.person`, `StructureAvatar`, `PeopleSheet`'s avatars, `AvatarHead` call sites in lists (the head is a cached flattened image, 14.3).
+
+**`MBCrestWell(art:size:)`**: a company or rival crest in a dark well. Sizes 44, 78. Circle fill `RadialGradient` #3A3022, #1A1611 at 0.55, #0B0A08, centre at 22% height; rim 2 pt `AngularGradient` from 200 degrees: #FFF0C8, `MB.brassLo` at 0.22, `MB.brassHi` at 0.46, #7A5E36 at 0.70, #FFF0C8; a 3 pt ring `MB.ground` @80% outside; shadow `MB.brassHi` @38% radius 14 (78 only); the crest image inset 13%. Rival logos from `Resources/art/cells/logos` are shown in the same well after the cream background is removed (11.4). Replaces `LogoBadge`, `ThumbnailView` kind `.logo`, `LedgerSeal`.
+
+**`MBObjectCard(picture:name:detail:gauge:status:)`** (decision 7.3): a machine, vehicle, property or stock line.
+- Anatomy: a `.half` picture card (5.7) with the object's real picture; below the band: name `name`; detail `caption`; bottom-right `MBRingGauge` size 44 (wear, occupancy, stock level) with its `micro` label under it; top-right `MBStatusPill`.
+- States: rest; pressed; needs service (gauge `MB.caution` or `MB.loss`, pill `.tight` / `.bad`); servicing (the gauge sweeps back up on `MBMotion.gauge` with haptic `stamp` and sound `stamp` at the top); disabled; loading.
+- Accessibility: "Delivery van, wear 62 percent, needs service".
+- Replaces: equipment, vehicle and property rows built from `LedgerRow` + `ThumbnailView`, `SlotImage`.
+
+**`MBTradeHero(summary:)`** (decision 7.1): the hero card that opens every company page.
+- Anatomy: `.full`, height 238. Picture band 0.42 x width with the trade's premises picture, warm graded (5.7); `MBCrestWell` 78 overlapping the band's bottom-left by half; top-right `MBStatusPill` (`.ok` "Open", `.closed` "Closed", `.tight` "At capacity"); kind line "Café · London"; company name `screenTitle`; `MBHeroFigure` (worth) at the left; the signature gauge at the right: `MBRingGauge` size 64 with a `caption` under it.
+- Signature gauge by trade family (the `family` field of `Resources/Content/trade_icons/trade_icons.json`, ten values):
+
+| Family | Trades | Gauge label | Value shown |
+|---|---|---|---|
+| `venue` | cafés, restaurants, bars | Covers served | Today's customers / capacity |
+| `retail` | shops | Shelves full | Stock on hand / stock capacity |
+| `svc` | services, consulting, software | Hours booked | Staff hours sold / hours available; for trades with a build, build progress |
+| `prod` | production, farms | Line running | Output / machine capacity |
+| `logi` | haulage, logistics | Vehicles out | Vehicles on a job / fleet |
+| `project` | builders, project trades | Jobs on site | Active projects / crew capacity |
+| `rent` | property, rentals | Let | Units let / units owned |
+| `fin` | banks, finance | Book in use | Money lent or invested / funds |
+| `energy` | energy | Output | Output / installed capacity |
+| `club` | clubs | Members | Members / member capacity |
+
+  The car dealer (trade in `retail`) overrides the label with "Cars on the lot".
+- It is the zoom destination of the company card (7.4): the picture, name and worth figure are the travelling parts.
+- Accessibility: one header element "Albionstone Partners, café in London, open, worth 37,400 pounds", then the gauge.
+- Replaces: the top of `CompanyOverview` (label, 42 pt serif figure, key-figure grid), `ScreenBackdropFill` as the only trade identity.
+
+### 6.8 Decisions and events on Home
+
+**`MBDecisionCard(summary:onAnswer:)`** (decision 4.5)
+- Anatomy: `mbCard`, `.full`, `.fit`. Row 1: `MBPortrait(.m)` of the sender with an expiry ring in place of the mood ring (`MBRingGauge` style `.thinning`); sender name `name` and role `caption`; company `MBStatusPill`-sized chip at the right. Row 2: the question, `body` in `MB.ink`, at most 4 lines, then "More" (expands in place). Row 3: two or three `MBChip`s in a row (No on the left, Yes on the right, a third between), each showing its cost as `smallFigure` under the label when it has one; `MBQuietButtonStyle` "Later" under them.
+- States: asked; pressed chip (fills `MB.selectedTop`, holds 150 ms while the others fade to 0.3); answering (chips replaced by three pulsing dots, at most 300 ms); resolved good: the card folds to a single line (height animates to 56 on `MBMotion.enter`) with a `MB.gain` dot, the outcome sentence in `caption`, and any amount as `MBRollingFigure`; haptic `outcomeGood`, sound `outcomeGood`; resolved bad: the same with `MB.loss`, haptic `outcomeBad`, sound `outcomeBad`; the line stays until the next day turn, then leaves with the card exit. Expiring (under 25% of the time left): the ring is `MB.caution`. Expired: the card folds to a `MB.loss` line "No answer in time" with the applied result.
+- A costly answer (over `ConfirmThreshold`) turns the chips row into an `MBHoldButton` in place; it does not open a sheet.
+- Accessibility: header "Decision from Maria Lopez, shop manager, expires in 2 days"; the question; each chip a button "Yes, costs 400 pounds".
+- Replaces: `HomeDecisionPopup`, `DecisionPopup`, `OutcomePopup`, `DecisionChoices`, `DecisionAnswerButton`.
+
+**`MBEventCard(event:)`** (level Card, 10.1): a notable event in the grid, in its family's style.
+- Anatomy: `mbCard`, `.full`, `.fit`, min height 84. Leading: a 44 pt `mbWell` circle with the family glyph (10.3) in the family's tone, or an `MBPortrait(.m)` for people families, or an `MBCrestWell` 44 for rival and deal families. Title `name`; one sentence `caption` (2 lines); trailing `MBMoney` (`cardFigure`, `.change`) when the event has an amount. A 2 pt accent line down the leading edge in the family's tone. A large payment (size XL, 8.3) uses `mbCard` with the edge replaced by `MB.brassEdge` (the gold-edged card of decision 5.2).
+- States: arriving (card entrance, haptic `cardLand`, sound `toast`); rest; pressed (opens the related screen by the grow transition); dismissed by swipe left (card exit to the left); it leaves by itself at the second day turn after it arrived.
+- Accessibility: "Fine: food safety inspection, down 1,200 pounds. Button."
+- Replaces: `HomeAlertPopup`, the plain `NoticePopup` for non-routine news, report-only lines for notable events.
+
+**`MBToast`** and **`MBToastHost`** (`Design/Events/MBToast.swift`; level Toast, 10.1)
+- Anatomy: a capsule at the top, 8 pt under the safe-area top, side margin 16, min height 44, max width 400. Fill `MB.chromeTop` to `MB.chromeBottom`, edge `MB.brassEdge`, lift `.chrome`. Leading 6 pt dot in the tone colour with glow (good `MB.gain`, bad `MB.loss`, warn `MB.caution`, info `MB.info`, neutral `MB.brassHi`); text `caption` weight 600 in `MB.ink`, 2 lines; optional trailing `smallFigure` amount.
+- Behaviour: shows for 2.0 s, plus 0.4 s for each 40 characters over 40, at most 4.0 s. A tap dismisses it (or opens its link when it has one). A swipe up dismisses it. It never takes touches away from the screen outside its own frame. At most two are visible, the newer under the older, 6 pt apart. Rules for the queue are in 10.2.
+- Motion: toast entrance and exit (7.3).
+- Feedback: sound `toast` and no haptic for good, info and neutral; haptic `refuse` and sound `refuse` for bad and warn (a refusal).
+- Accessibility: posted as an `AccessibilityNotification.Announcement` with the text; the visible toast is not focusable. With VoiceOver running the display time is doubled.
+- Replaces: `Toast`'s modal rendering, `NoticePopup` (plain), `OutcomePopup` after confirmed actions, `InlineMessage`, `LinkRewardBanner`'s slide-in, and the dropped messages of `GameStore.show(_:tone:)`.
+
+**`MBMorningCard(summary:)`** (`Design/Events/MBMorningCard.swift`; decision 4.2)
+- Anatomy: `mbGlassCard`, width = screen - 32, rises from the bottom over the dimmed Home (`MB.scrim` @40%), bottom edge 16 pt above the tab bar. A 36 x 5 grabber `MB.hairStrong` at the top. Title: the date, `cardTitle`; then a 2 x 2 grid of tiles (each `mbWell`, height 84): "Profit today" (`MBRollingFigure`, `cardFigure`, `.change`), "Best company" (crest 28 + name + figure), "Coming up" (one line + `micro` date), "Needs you" (count of open decisions and alarms; tap scrolls Home to the first). A quiet day (no decision, no event of level Card or higher, profit within 10% of the 7-day average) shows two tiles in one row.
+- Dismiss: swipe down (follows the finger; lets go past 80 pt or a 300 pt/s fling) or a tap outside. No button. It dismisses by itself after 8 s without a touch.
+- Feedback: haptic `cardLand` when it settles; no sound (the day turn has just played).
+- Accessibility: a modal region (`accessibilityAddTraits(.isModal)`) with an escape action (two-finger scrub) and a "Dismiss" custom action; each tile is one element.
+- Replaces: `DailyReportPopup` (`Features/Reports/MorningBriefing.swift`), `DayCloseView`.
+
+### 6.9 Moments and alarms
+
+**`MBMomentStage`** and **`MBMomentCard(moment:)`** (`Design/Events/MBMoment.swift`; level Moment; decision 5.4)
+- Stage, bottom to top: `MB.groundDeep`; the painting when the moment has one (`MBArt(.painting(id))`, aspect fill, top-aligned, opacity 0.55, masked to clear from 55% to 85% of the height); centre bloom (`RadialGradient` `MB.brassHi` @26% to `MB.brass` @7% at 0.55 to clear, 250 x 240 centred on the card); top and bottom glows (`MB.brass` @16% and @14%); `MBRays`; three rings centred on the card (radius 214 `MB.brassHi` @13%, 268 dashed @8%, 330 @6%); `MBGoldDust` far; `MBTag` at y = 78; title `momentTitle` at y = 113 (gradient text #FFFDF7 to #EBDCBC, shadow `MB.brassHi` @28% radius 9); the card (338 x 346 at y = 234 on a 390 x 844 screen; on other sizes: width = screen - 52, vertically centred in the space between the title and the copy); `MBGoldDust` front; copy `body` weight 500 in `MB.inkSoft` with names and figures in `bodyStrong` `MB.ink`, centred, 30 pt side margins; a `.large` `MBPrimaryButtonStyle` "Continue" with the trailing arrow circle, 26 pt side margins, 50 pt above the bottom.
+- Card (`mbGlassCard`), common parts: two `MBCrestWell` 78 overlapping the top edge by half (left 25 pt in: the player's company; right 25 pt in: the other party); the gold thread between them (a cubic from crest to crest sagging 27 pt, stroke `MB.Stroke.thread`, gradient `MB.brass`, `MB.brassSpark`, `MB.brass`, with a 4 pt blurred copy @70% and a dashed echo 3 pt below @50%); `MBSeal` centred at y = 21; names row at y = 50 (`name` + `overline` role line in `MB.inkFaint`); label `overline` in `MB.brass` at y = 106; the figure `MBRollingFigure` in `displayFigure` (gradient text #FFFFFF to #F1E3C3, shadow `MB.brassHi` @34% radius 8) with the raised sign; the underline (270 wide, a 2 pt gradient stroke from clear to `MB.brass` @80% to `MB.brassHi` to #FFF8E4, a 5 pt blurred copy @75%, a four-point glint at its tip); a `caption`-size per line (13.5 becomes `caption` weight 600); a well at the bottom (58 high) with a two-sided row and `MBTermCapsules` or another strip.
+- Layouts, `enum MBMomentLayout` (eight; all share the stage and the card shell):
+
+| Case | Seal | Left / right crest | Figure label | Bottom well |
+|---|---|---|---|---|
+| `.contract` | Signed | Company / client | Contract value | Term and `MBTermCapsules` |
+| `.tender` | Won | Company / awarding body | Award value | Start date and length |
+| `.sale` | Sold | Company / buyer | Sale price | What the player keeps after debt and tax |
+| `.listing` | Listed | Company / exchange glyph in a well | Value at listing | Shares kept and float |
+| `.exit` | Exit | Startup / acquirer | Your stake pays | Multiple on money in ("2.3x") |
+| `.trophy` | Won | One centred well, 96 pt, with the trophy art | Reward | Trophy ladder position |
+| `.threshold` | none (the tag carries it) | One centred well with the player's portrait | Net worth | Next threshold and the distance to it |
+| `.rank` | none | One centred well with the level number or rank glyph | Level reached, or the reward | What it unlocks (up to 2 lines) |
+
+  Other moments reuse these: loan approved uses `.contract` with seal "Approved" and the bank's crest; a founding uses `.contract` with seal "Founded", one crest and the start-up cost; a hire is not a moment (decision 5.3).
+- Choreography: 7.2 (`momentRise`). The entrance, haptics and sounds start only when the stage becomes visible, never while it waits in the queue.
+- Dismiss: Continue, or a tap anywhere after the choreography has finished; a tap during the choreography skips to its last frame.
+- Accessibility: modal; focus lands on the title; the card is one element read as "Contract signed. Hughes Ltd and Thomas Services. Contract value 48,000 pounds a year. 12-month term, February 2027 to January 2028."; then Continue.
+- Replaces: `FullScreenCelebration`, `CelebrationPopup`, `UnlockPopup`, `GoldReveal`, `ConfettiBurst`, `ConfettiPiece`, `confettiBurst()`, the luxury `NoticePopup`.
+
+**`MBAlarmCard(alarm:)`** (`Design/Events/MBAlarm.swift`; level Alarm; decision 5.5)
+- Stage: `MB.alarmGround`; a `RadialGradient` `MB.alarm` @22% to clear behind the card; `MBGoldDust` far only, at 40% opacity; no rays. The Home grid behind is desaturated (`saturation(0)`) before the stage covers it (7.2 `alarmStrike`).
+- Card: `mbGlassCard(edge: .alarm)` with shadow `MB.alarmGlow`. Top: a 64 pt well with the crisis glyph (10.3) in `MB.alarmHi`; title `momentTitle` in `MB.alarmInk` (the event's own title, never a shared one); the company as crest 44 + `name`; "What it costs" label `overline` and the cost as `MBRollingFigure` in `displayFigure` rolling down in `MB.loss`; one `body` paragraph; then the choices: each an `MBSecondaryButtonStyle(.regular)` full width with its cost at the right, the recommended one `MBPrimaryButtonStyle`; an irreversible choice is an `MBHoldButton(tone: .danger)`.
+- It cannot be dismissed by a tap outside or a swipe. It must be answered. A notice with no choice has one button, "Understood".
+- Feedback: haptic `alarm`, sound `alarm` when the card lands.
+- Accessibility: modal; announcement "Alarm: " + title; choices are buttons with their costs in the label.
+- Replaces: `RedAlertPopup`, `HomeAlertPopup` for crises, `ErrorPopup`'s look (an error uses `MBSheet` with tone bad, not the alarm).
+
+### 6.10 Sheets, confirms, receipts
+
+**`mbSheet(isPresented:title:detent:content:)`** and **`mbSheet(item:...)`** (`Design/Components/MBSheet.swift`)
+- Purpose: what replaces `CenterSheetFrame` and the roughly 200 uses of `.centerSheet`, `GamePopup` and `.hostedPopup`. A sheet is for a task the player chose to start (a form, a detail, a picker). It is never used to tell the player that something happened: that is a toast, a card, a moment or an alarm (10.1).
+- Anatomy: a bottom sheet. Card radius `MB.Radius.stage` on the top corners, 0 on the bottom, full width, fill `MB.cardTop` to `MB.cardBottom`, edge `MB.cardEdge`, lift `.stage` without the glows. Over `MB.scrim`. Grabber 36 x 5 `MB.hairStrong`, 8 pt from the top. Header: title `cardTitle` centred, `MBRoundButton(icon: .close)` at the right. Content scrolls inside. Optional pinned footer (`mbSheetFooter { }`) holding one primary and at most one quiet button, above the safe area, separated by `MBHairline`.
+- Detents, `enum MBSheetDetent`: `.fit` (content height, at most 92% of the screen), `.half` (55%), `.full` (92%).
+- Behaviour: one sheet at a time. A flow with several steps is one sheet whose content changes with a horizontal cross-slide (12 pt, `MBMotion.enter`); a sheet never opens a second sheet (decision 7.2). Drag down on the header or on content scrolled to its top follows the finger; lets go past 110 pt or a 260 pt/s fling. A tap on the scrim closes it unless `mbSheetLocked()` is set. With the keyboard up, the first tap outside only hides the keyboard.
+- Implementation: one overlay host at the root (`MBSheetHost`, NEW, `Design/Components/MBSheetHost.swift`) owned by `@Observable final class MBSheetCenter`; a view registers its sheet with a `PreferenceKey` (no hidden `UIView`, no main-queue hop), and the content closure is built once, in place, so it keeps its environment. Height is measured with `onGeometryChange`, so content is built once, not twice.
+- States: presenting, presented, dragging, locked, loading (content shows its skeleton), keyboard.
+- Feedback: haptic `open` when it settles, `close` when it is dismissed by drag or tap; no sound.
+- Accessibility: modal trait; focus moves to the title; escape gesture closes; Dynamic Type: at `.accessibility1` and larger every sheet is `.full`.
+- Replaces: `CenterSheetFrame`, `CenterSheetSize`, `centerSheet(isPresented:...)`, `centerSheet(item:...)`, `centerSheetTitle(_:)`, `popupFooter(_:)`, `centerSheetLocked(_:)`, `GamePopup`, `PopupHeaderRow`, `PopupCloseButton`, `PopupGlass`, `PopupIconRing`, `PopupBody`, `PopupSection`, `PopupActionBar`, `PopupStack`, `PopupStep`, `PopupHost`, `PopupHostLayer`, `PopupRegistration`, `HostedPopupModifier`, `PopupCarriedEnvironment`, `PopupQueue`, `PopupPriority`, `PopupEntrance`, `PopupSizing`, `PopupLayout`, `PopupCategory`, `PopupTone`, `PopupRole`, `PopupVariant`, `PopupSpace`, `PopupRadius`, `InfoSheetButton`, `InfoLine`, `InfoPopoverButton` (help text becomes an `.fit` sheet opened by `MBRoundButton(icon: .info)`), the three system `.sheet`s and the 42 `Menu`s (a menu becomes a `.fit` sheet of `MBRow`s).
+
+**`mbConfirm(_ pending: Binding<PendingAction?>)`** (`Design/Components/MBConfirm.swift`)
+- Purpose: confirm a spend or an irreversible act. Keeps `PendingAction` and `ConfirmThreshold` (both move into this file unchanged, including the "ask below" skip).
+- Anatomy: an `.fit` sheet. The thing itself at the top (its picture through `MBArt` 64 pt, or a portrait, or a crest; an `MBIcon` in a well only when the action has no object); title `cardTitle` ("Buy an espresso machine?"); the amount as `MBMoney` in `bigFigure`; one effect line `caption`; an optional risk line in `MB.caution` or `MB.loss`; footer: `MBHoldButton` (destructive: `tone: .danger`, "Hold to sell"; a spend above 10 times the "ask below" limit: `tone: .gold`, "Hold to pay") or `MBPrimaryButtonStyle(.regular)` for everything else; `MBQuietButtonStyle` "Cancel".
+- On confirm: the sheet leaves; the amount rolls out of the cash figure wherever it is on screen (7.6); the result arrives as an `MBToast` (or an `MBReceipt` in the brand apps). There is no second card.
+- Replaces: `ConfirmPopup`, `confirmAction(_:)`, `ConfirmActionModifier`.
+
+**`MBReceipt(summary:)`** (`Design/Components/MBReceipt.swift`; decision 8.3): the end of every purchase in a phone app.
+- Anatomy: `mbGlassCard`, width 300, centred over `MB.scrim`. Top: the brand's `MBAppIcon` 44 and name; `MBSeal("Paid")`; item rows (name `caption`, amount `smallFigure`), `MBHairline`, total as `MBMoney` `bigFigure`; a `micro` line with the game date and a reference; a dashed bottom edge (the lower 12 pt is masked by a row of 10 half-circles).
+- Behaviour: appears after `MBHoldButton` lands; the total rolls out of the cash figure in the header; dismisses on tap or after 3.5 s, shrinking toward the purchased item's place (the cabinet, the fleet row) with the card exit.
+- Feedback: haptic `sealThud`, sound `till`.
+- Accessibility: announcement "Paid 1,299 pounds to TechPro"; the card is one element.
+- Replaces: the per-app success pages, `PurchaseNoticeCard`'s look.
+
+### 6.11 Game-specific cards
+
+**`MBFounderCard(summary:stage:)`** (`Design/Components/MBFounderCard.swift`; decisions 6.2 and 9.3)
+- Anatomy: aspect 1.586 : 1 (card proportions), width = screen - 32, radius `MB.Radius.card`. Fill `mbGlassCard` layers 1, 2 and 5 with a guilloche: 24 concentric `MB.brass` @6% ellipses drawn once in a `Canvas`. Left: portrait 96 with level ring. Right: name `screenTitle`; country flag and name `caption`; trade line `caption`; "Founder since" + date `micro`. Bottom strip: net worth `cardFigure`, level, a gold strip of up to 6 trophy thumbnails (28 pt, radius `slot`). Bottom-right: the Ledger mark, `MB.brass` @40%.
+- `stage`: `.blank` (all fields are dashed `MB.hair` outlines), `.filling` (each chosen field sets in with the row stagger; the name sets letter by letter, 30 ms a letter, through a `TextRenderer`), `.signed` (a signature path draws across the bottom in 0.6 s with sound `signature`), `.stamped` (`MBSeal("Founder")` lands, `sealThud`), `.live` (profile: slow sheen, 7.8).
+- Accessibility: one element: "Founder card. Alex, United Kingdom, café owner, level 25, net worth 16.3 million pounds."
+- Replaces: `PlayerCard`, `PlayerCardFigure`, `CardPart`, `ProfileBadgeRow` on the profile top. It is fed by the existing `PlayerCardData` (built in `Features/Profile/OwnPlayerCard.swift`).
+
+**`MBSeasonTrack(summary:)`** (`MBSeasonTrack.swift`; decision 9.4)
+- Anatomy: a horizontal scrolling track. Rail: 6 pt capsule `MB.well` with `MB.hair` edge; the travelled part `MB.litBrass` with shadow `MB.glowHot`. Tier nodes every 96 pt: a 44 pt `MBCrestWell`-style well with the reward thumbnail above the rail and the tier number (`micro`) below; claimed: a `MB.gain` check badge; claimable: rim pulses `MB.brassHi` (7.8) and an `MBChip` "Claim" under it; locked: saturation 0, opacity 0.5. Marker: a 20 pt lit-brass disc on the rail at the player's XP. Header above: tier `cardFigure`, XP as `MBRollingFigure`, "Claim all" `MBSecondaryButtonStyle(.small)`.
+- Motion: XP gained rolls the figure and slides the marker on `MBMotion.enter`; a claim lifts the reward 24 pt and scales it to 1.15 on `MBMotion.reward`, then it travels to the balance pill (gold, cash) or shrinks toward the Store tab (items) in 0.42 s on `MBMotion.zoom`; "Claim all" does this for each tier 80 ms apart, at most 8, the rest instantly.
+- Feedback: `rewardRise` + sound `reward` per claim (one for the whole cascade).
+- Accessibility: each node "Tier 12, 500 gold, ready to claim. Button."; the rail is one adjustable-free summary "Tier 11 of 40, 320 of 500 XP".
+- Replaces: the tier list in `Features/Season/SeasonView.swift`.
+
+**`MBBoardTable(summary:)`** (`MBBoardTable.swift`; decision 7.4)
+- Anatomy: a `Canvas` table seen from above: a rounded rectangle 0.86 x width by 0.5 x width, radius 60, fill `RadialGradient` #2A2118 to #14100C, rim 2 pt `MB.brassEdge`, inner `MB.cardGlow`. Seats around it as `MBPortrait`s, sized by share: 5% or less `.xs`, up to 20% `.s`, up to 50% `.m`, above `.l`; the player always sits at the bottom centre. A tally bar under the table: 8 pt capsule `MB.well`, a `MB.litBrass` fill for Yes from the left, a `MB.inkFaint` fill for No from the right, a 2 pt `MB.ink` tick at 50% with the label "50%" `micro`.
+- Motion: votes resolve one seat at a time, 220 ms apart: the seat's ring turns `MB.brassHi` (yes) or `MB.inkFaint` (no) with haptic `tick`; the tally sweeps to its new width on `MBMotion.gauge`; crossing 50% plays `sealThud` and lands an `MBSeal` ("Carried" or "Rejected") on the table.
+- A dividend: the profit figure at the centre splits into `MBDeltaLabel`-style shares that move to each portrait (0.42 s, `MBMotion.zoom`, 60 ms apart) while each owner's figure rolls.
+- Accessibility: summary element "Board vote: 62 percent yes, carried"; each seat "Dana Reyes, 18 percent, voted yes".
+- Replaces: the vote lists in `Features/Companies/GroupBoardroom.swift` and `JointVentureMeetings.swift`.
+
+**`MBNetworkMap(summary:)`** (`MBNetworkMap.swift`; decision 7.5)
+- Anatomy: one `Canvas` in a `.full` card, height 0.7 x width. Nodes: gold discs, radius 6 to 18 by profit rank, fill `RadialGradient` `MB.brassSpark` to `MB.brass`, glow `MB.brassHi` @40%; a loss-making node has a `MB.loss` ring; the head office is a 22 pt `MBCrestWell`. Lines: 1 pt `MB.brass` @35% curves from node to supplier nodes (suppliers are 8 pt `MB.info` @70% discs at the rim). Positions come from the summary (a seeded force layout computed once per change of the node set, off the main thread), not from `body`.
+- Motion: a new node drops in from 12 pt above with `MBMotion.enter`, then one ring pulse; a rule change sends one ripple (a ring expanding from the head office at 300 pt/s) and each node flashes as it passes; shipments are 3 pt `MB.brassSpark` dots travelling along the lines, one per line every 4 s, drawn in the same `Canvas` under `TimelineView(.animation(minimumInterval: 1.0 / 30))` (ambient: stops under the rules of 7.8).
+- A tap on a node opens an `.fit` sheet with that location's `MBObjectCard`-style summary.
+- Accessibility: the map is one element "Chain map, 6 locations, 3 suppliers"; below it, the same data as a list of `MBRow`s that VoiceOver reads (visually shown under the map as well).
+- Replaces: the chain list in `Features/Companies/ChainView.swift` and `OrgMotion`'s pieces (`OrgArrivals`, `OrgEdge`, `OrgConnector`, `OrgConnectorShape`, `OrgPin`).
+
+### 6.12 Empty, loading, locked (decision 10.1)
+
+**`MBEmptyState(drawing:title:action:)`**: a gold line drawing (120 x 80, `MBGlyph` paths stroked `MB.Stroke.icon` in `MB.brass` @70%, drawn on in 0.6 s), one line of text `body` in `MB.inkSoft` (max 2 lines, centred), one action `MBSecondaryButtonStyle(.regular)`. `kind: .error` uses `MB.loss` @70% for the drawing and "Try again". The roughly 40 main screens pass their own drawing; all others use one of three shared drawings: `.nothingYet` (an empty tray), `.nothingFound` (a magnifier), `.error` (a broken link). Replaces `EmptyState`, `AcctNotice`, `NoteCard` as an empty filler.
+
+**`MBSkeletonCard(kind:)`**: a card outline that shimmers while loading. `mbCard(lift: .flat)` with the content replaced by `MB.well` blocks in the layout of the real card (`kind` is an `MBGridItem.Kind`); a shimmer band (`LinearGradient` clear, #FFFFFF @6%, clear, 40% of the width) sweeps left to right every 1.4 s, linear. Under Reduce Motion the blocks pulse opacity 0.6 to 1.0 over 1.4 s instead. Accessibility: one element "Loading". Replaces `LoadingState`, the bare `ProgressView` at `Features/Root/RootView.swift:21`, `redacted` rows.
+
+**`MBLockedCard(title:requirement:progress:)`**: a locked feature. `mbCard` with the real card's content drawn at 30% opacity and saturation 0 under a frost layer (`MB.cardBottom` @72%; no blur); centred: `MBIcon.lock` 22 in `MB.brass`, title `name`, the requirement `caption` ("Unlocks at level 12"), and an `MBRingGauge` size 28 or a 4 pt progress capsule showing how close the player is, with "Level 9 of 12" `micro`. Tap: haptic `refuse`, the card shakes 6 pt twice (0.3 s), no toast. Accessibility: "Startups, locked. Unlocks at level 12. You are level 9." Replaces `LockedBlock`, the locked `NoticePopup`, `TabContent`'s empty locked state.
+
+### 6.13 Controls
+
+| Component | Anatomy and states | Replaces |
+|---|---|---|
+| `MBSlider(value:range:step:marks:)` | Track 6 pt capsule `MB.well`; filled part `MB.litBrass`; thumb 28 pt lit-brass disc (the `.lit` recipe of `MBRoundButton`), 1.12 scale while dragging; marks (cost, market price) as 2 x 12 pt `MB.inkFaint` ticks with a `micro` label. Haptic `step` on each step, `detent` and a 1.0 to 1.2 thumb pulse on crossing a mark. Adjustable trait with increment and decrement | `LedgerSlider`, `BudgetPicker`, `BudgetMenu` |
+| `MBSwitch(isOn:)` | 52 x 32 capsule; off: `MB.well` with `MB.hairStrong`; on: `MB.litBrass` with `MB.glowHot`; knob 26 pt `MB.inkBright` disc (off) or `MB.brassInk` disc (on), slides on `MBMotion.pill`. Haptic `select`. Trait `.isToggle` | `LedgerSwitch`, `LedgerToggleStyle`, every `Toggle` |
+| `MBStepper(value:range:)` | A 36 pt high capsule `MB.well`: `MBRoundButton` minus, the value as `rowFigure` (rolls), `MBRoundButton` plus. Holding a button repeats after 0.4 s every 80 ms. Haptic `step`. Adjustable trait | `StepperPill`, `ShopQuantity` |
+| `MBField(text:prefix:suffix:message:)` | Height 48, radius `control`, fill `MB.well`, edge `MB.hair`; focused: edge `mbAccent.color` 1.5 pt with shadow `MB.glowSelected`; invalid: edge `MB.loss`, a 6 pt shake twice, message `caption` in `MB.loss`. Text `rowFigure` for amounts, `body` for words | `AmountField`, `TypedPriceField`, `LedgerField`, `AcctSearchField`, `popupField()` |
+| `MBAppIcon(app:size:badge:)` | 12.3 | `AppIconTile`, `IconCircle` |
+| `MBSpotlight` (decision 6.4) | A full-screen `MB.scrim` @70% with a hole cut around the target card (the card's frame grown 6 pt, radius `card`), the target's edge lit with `MB.brassHi` 1.5 pt and `MB.glowAction`, one line of advice `bodyStrong` in a `MBToast`-shaped capsule above or below it, "Skip" quiet button. The hole travels to the next target on `MBMotion.enter`. Touches pass through the hole only | `CoachMarks`, `CoachMark`, `GuideMarkView`, `GuidePointer`, `GuideHint` |
+| `MBNewDot` | 6 pt `MB.brassHi` dot with `MB.glowHot`; appears at scale 1.4 settling to 1.0 on `MBMotion.enter` | `NewMarker`, `NewMarkerShape`, `NewGroupMarker` |
+
+### 6.14 The in-game gallery (decision 0.3): `MBGallery` (`Design/Gallery/MBGallery.swift`)
+
+- Reach: launch argument `-gallery` (the existing `-popupGallery` check at `LedgerApp.swift:45` is renamed), and in any build a 2 s long press on the version line of the Settings screen.
+- It is an `mbScreen` with an `MBSegmented(.tabs)` of nine pages:
+
+| Page | Content |
+|---|---|
+| Colour | Every token of section 2 as a swatch with its name and hex; rarity (both sets); accents; alarm; the five day phases (tap to apply to the ground) |
+| Type | Every `MBTextRole` set in a sample line with its name, size and weight; one sample of `MBMoney` per figure role |
+| Surfaces | `mbCard`, `mbFeatureCard`, `mbGlassCard` (both edges), `mbWell`, `MBPictureBand`, each lift |
+| Components | Every component of section 6 in every state, with sample data from `MBSample` (NEW, static fixtures; no engine) |
+| Motion | A list of every named animation of section 7 with a Play button; a speed control `MBSegmented` 1x, 0.5x, 0.25x, 0.1x that sets `MBMotion.speed`; a Reduce Motion switch that forces the reduced versions; the day turning on a sample grid |
+| Haptics | One `MBRow` per `MBFeel` case: tap to play; the row shows the name and when it fires |
+| Sounds | One `MBRow` per `MBSoundCue` case: tap to play; a three-way `MBSegmented` per row: Not heard, Approved, Redo (9.4) |
+| Events | One row per line of the table in 10.4: tap to fire that event through `MBEventCenter` with sample data, at its real level |
+| Meter | The frame-time and dropped-frame meter (decision 3.4), and a switch that keeps it as an overlay over the whole game |
+
+- Replaces: `PopupGallery`.
+
+---
+
+## 7. Motion kit
+
+Files in `Design/Motion/`. Character: Weighted (decision 2.1). Only `scaleEffect`, `offset`, `opacity`, `rotationEffect`, `trim` and `contentTransition` are animated, plus the listed colour flashes.
+
+### 7.1 Named curves: `enum MBMotion` (NEW, `MBMotion.swift`)
+
+| Name | Value | Used for |
+|---|---|---|
+| `MBMotion.enter` | `spring(0.40 / 0.94)` | Anything arriving; grid moves; sheet step changes |
+| `MBMotion.exit` | `spring(0.32 / 1.0)` | Anything leaving |
+| `MBMotion.pressDown` | `easeOut(0.09)` | Press sinks to 0.97 |
+| `MBMotion.release` | `spring(0.30 / 1.0)` | Press releases |
+| `MBMotion.zoom` | `spring(0.42 / 0.86)` | Travelling parts of the grow transition; rewards travelling to a balance |
+| `MBMotion.pill` | `spring(0.38 / 0.92)` | Tab pill, segmented thumb, switch knob |
+| `MBMotion.tabContent` | `spring(0.40 / 0.90)` | Tab content cross-zoom |
+| `MBMotion.roll` | `spring(0.50 / 0.82)` | Rolling figures |
+| `MBMotion.gauge` | `spring(0.60 / 0.90)` | Gauges, bars and tallies settling |
+| `MBMotion.reward` | `spring(0.45 / 0.65)` | Real rewards only: seal landing, claim lift, badge bump, crest pop, box card. The only curve that overshoots |
+| `MBMotion.flashIn` | `easeOut(0.12)` | Gain or loss colour arriving |
+| `MBMotion.flashOut` | `easeInOut(0.48)` | Gain or loss colour leaving |
+| `MBMotion.delta` | `easeOut(0.90)` | Delta label rise and fade |
+| `MBMotion.draw` | `easeOut(0.60)` | Lines drawing on (charts, thread, underline, signature) |
+| `MBMotion.fade` | `easeInOut(0.15)` | Every Reduce Motion replacement; small cross-fades |
+| `MBMotion.stagger` | 0.035 s | Delay between row contents (constant, not a curve) |
+
+- Every curve is read through `MBMotion.resolved(_ curve:, context:)`, which multiplies durations by `1 / MBMotion.speed` (default 1; set by the gallery and by the launch argument `-motionSpeed <factor>`), and returns `MBMotion.fade` when `context.reduceMotion` is true and the curve is not `flashIn`, `flashOut`, `pressDown` or `release`.
+- `struct MBMotionContext` (NEW) holds `reduceMotion: Bool` (from `\.accessibilityReduceMotion`, or forced by `-reduceMotion 1` and the gallery switch) and `lowPower: Bool` (from `ProcessInfo.processInfo.isLowPowerModeEnabled`, updated on `NSProcessInfoPowerStateDidChange`). It is one `@Observable` object in the environment (`\.mbMotion`). It replaces `PowerMode` and `Motion.still(_:)`.
+- The two global kills in `Features/Root/RootView.swift` (`t.animation = nil` at line 31 and `disablesAnimations` at line 46) are deleted.
+- Dead helpers deleted with the old kit: `GoldPulse`, `goldPulse(_:)`, `PulseOnce`, `pulseOnce(when:)`, `StoreFloat`, `StoreSheen`, `CountingNumber`, `OrgMotion.fill`, `OrgMotion.chart`, `AnyTransition.orgNode`, `Motion.count`, `Motion.settleSeconds`, `DrawInOnce`, `drawsItself(duration:)` (replaced by the draw-on built into the charts), `StaggerReveal`, `staggerReveal(_:)` (replaced by `mbStagger(_:)`).
+
+### 7.2 Named animations
+
+Each is a function or modifier in `Design/Motion/MBAnimations.swift` and has a row in the gallery. "RM" is the Reduce Motion version.
+
+| Name | Recipe | RM |
+|---|---|---|
+| `press` | Scale 1 to 0.97 on `pressDown`; back on `release` | Same (it is feedback) |
+| `pressLit` | `press` plus the light under the finger (fade in 90 ms) and, on release, the sheen band crossing the full width in 0.45 s `easeOut` | Scale only; no sheen |
+| `rowStagger` | `mbStagger(index)`: each line opacity 0 to 1 and offset y 8 to 0 on `enter`, delayed `index x 0.035` s, index capped at 12 | All lines fade together, 0.15 s |
+| `cardIn` / `cardOut` | In: opacity 0 to 1, offset y 24 to 0, scale 0.96 to 1 on `enter`. Out: the reverse on `exit` | Fade 0.15 s |
+| `sheetIn` / `sheetOut` | In: offset y from its own height to 0 on `enter`, scrim 0 to 60% in 0.2 s. Out: offset to its height on `exit`, scrim to 0 in 0.2 s | Fade 0.15 s, no offset |
+| `toastIn` / `toastOut` | In: offset y -24 to 0, scale 0.96 to 1, opacity on `enter`. Out: offset y 0 to -16, opacity to 0 on `exit` | Fade 0.15 s |
+| `fold` | A decision card's height animates to 56 on `enter` while its question fades out (0.15 s) and the outcome line fades in (0.15 s, delayed 0.12 s) | Cross-fade 0.15 s; height jumps |
+| `gaugeSettle` | Trim or width from the old value to the new on `gauge` (from 0 on first appearance) | Jumps; number cross-fades |
+| `drawOn` | `trim(from: 0, to: p)` with p 0 to 1 on `draw` | Fade in 0.15 s |
+| `sealLand` | Scale 1.3 to 1.0 and opacity 0 to 1 on `reward`; at the landing frame 8 dust specks burst 24 pt outward and fade (0.4 s); haptic `sealThud`, sound `stamp` | Fade in 0.15 s; haptic and sound kept |
+| `crestPop` | Each crest: offset x 40 (from its own side) to 0, scale 0.8 to 1 on `reward`, then one ring (radius 39 to 60, opacity 0.5 to 0, 0.5 s) | Fade in |
+| `edgeFlash` | A card's meaning-coloured edge: opacity 0 to 1 on `flashIn`, hold 0.2 s, to 0 on `flashOut` | Same |
+| `shake` | Offset x 0, 6, -6, 4, 0 over 0.3 s (keyframes, linear) | Opacity 1, 0.5, 1 over 0.3 s |
+| `momentRise` | The beat sheet below | Below |
+| `alarmStrike` | 0.00 the grid loses colour (`saturation` 1 to 0, 0.3 s); 0.10 the affected card's edge pulses `MB.alarm` twice (0.25 s each) and the card moves to the top (grid reorder); 0.70 the stage fades in (0.2 s) and the card arrives with `cardIn`; 0.95 haptic `alarm`, sound `alarm` as it settles; 1.10 the cost figure rolls down (0.7 s) | Stage and card fade in together 0.15 s; figure shows its final value; haptic and sound kept |
+| `powerDown` (game over) | Home's cards, bottom to top, 90 ms apart: each `saturation` to 0 and `brightness` -0.5 in 0.25 s with haptic `powerDown` (one pattern spanning the sequence); then the net worth hero scales to the centre (0.42 s `zoom`) and its figure rolls to the final value in 1.4 s; then the career summary rises with `cardIn`; total about 3.2 s | All cards fade to the dim state together 0.3 s; figure shows final value; summary fades in |
+| `launchLine` (decision 6.1) | 0.00 black (`MB.groundDeep`); 0.05 a 2 pt gold line draws the Ledger mark (`trim`, 0.55 s, `draw`); 0.60 the mark blooms (shadow `MB.brassHi` 0 to 60% radius 20, 0.2 s) then fades (0.2 s) while 0.70 the Home grid's cards arrive with `cardIn`, 60 ms apart, top to bottom; 1.20 done. If the save is not ready at 0.60 the mark breathes (opacity 0.7 to 1.0, 1.2 s cycle) until it is | Mark fades in 0.15 s; Home fades in 0.15 s |
+
+`momentRise`, beat by beat (about 2.4 s; a tap skips to the last frame):
+
+| At | What happens |
+|---|---|
+| 0.00 | Scrim 0 to full `MB.groundDeep` in 0.25 s; centre bloom rises (opacity, 0.4 s); dust starts; haptic `momentRise`; sound `momentRise` |
+| 0.15 | `MBTag` drops in (offset y -10, `enter`); title rises 12 pt and fades in (`enter`) |
+| 0.35 | The card: scale 0.94 to 1, offset y 24 to 0 (`enter`); the gold edge draws around it from the top centre in both directions (`trim`, 0.5 s `draw`); the top flare fades in |
+| 0.60 | `crestPop` for both crests |
+| 0.85 | The thread draws from each crest to the middle (0.25 s `draw`); when the ends meet, `sealLand` |
+| 1.10 | The figure rolls from 0 to its value over 0.7 s (`MBRollingFigure`, fixed duration here) with haptic ticks from `moneyIn` at the event's size |
+| 1.80 | The underline draws left to right (0.2 s), the glint riding its tip; haptic `figureLand`, sound `figureLand` as it stops |
+| 2.00 | Bottom well contents appear in sequence (`MBTermCapsules`, 35 ms apart) |
+| 2.20 | Copy fades in (0.2 s); Continue arrives with `cardIn` and starts to breathe |
+| Idle | Rays turn, dust drifts, seal and underline tip shimmer (7.8) |
+| RM | One 0.15 s cross-fade straight to the final frame: no count-up, no dust drift, no rays turning; the haptics `momentRise` and `sealThud` and the sounds `momentRise` and `stamp` still play, 0.15 s apart |
+
+### 7.3 Entrance and exit pairs per container
+
+| Container | Entrance | Exit | Notes |
+|---|---|---|---|
+| Card inserted into a grid | `cardIn` | `cardOut` | Neighbours move by matched geometry on `enter` |
+| `MBSheet` | `sheetIn` | `sheetOut` | Drag-dismiss continues from the dragged position |
+| `MBToast` | `toastIn` | `toastOut` | |
+| `MBMorningCard` | `sheetIn` with scrim 40% | `sheetOut` | |
+| `MBMomentStage` | `momentRise` | Card scale 1 to 0.96, offset y 0 to 24, opacity to 0 on `exit`; stage fades 0.2 s | The exit mirrors the entrance of the card |
+| `MBAlarmCard` | `alarmStrike` | `cardOut`; the grid regains colour in 0.3 s | |
+| `MBReceipt` | `cardIn` + `sealLand` | Shrinks toward the item's place: scale to 0.2, travel on `zoom`, opacity to 0 in the last 30% | |
+| `mbConfirm` | `sheetIn` | `sheetOut` | |
+| Pushed screen | Grow (7.4) | Shrink (7.4) | A push with no source uses the system slide |
+| Tab content | Cross-zoom (7.5) | Cross-zoom | |
+| `MBSpotlight` | Scrim fades 0.2 s; the hole scales from 1.3 to 1 on `enter` | Fade 0.2 s | |
+| Box-opening stage | Fade to black 0.25 s | Fade 0.25 s | The opening itself is `Features/Store/LootReveal.swift` |
+
+A container that is waiting in a queue is not in the view tree. Entrances, haptics, sounds and timers start in `onAppear` of the visible container only.
+
+### 7.4 The grow transition (decision 2.2)
+
+Applies to: a company card opening its company, an app icon opening its app, a World tile opening its room, a saved-career card opening, an object card opening its detail, a Store offer opening.
+
+iOS 18 API, exactly:
+
+- The tab root owns `@Namespace private var zoomNS` and passes it down with `.environment(\.mbZoomNamespace, zoomNS)` (NEW environment key).
+- Source (the card or icon): `.matchedTransitionSource(id: route.key, in: zoomNS) { $0.clipShape(.rect(cornerRadius: MB.Radius.control)).background(MB.cardBottom) }`, where `route` is the `NavRoute` being pushed and `key` is the existing `NavRoute.key`.
+- Destination (the pushed screen's root view, inside `CompanyRouteDestination`): `.navigationTransition(.zoom(sourceID: route.key, in: zoomNS))`.
+- The push itself stays `store.push(route)` on the existing `NavigationStack`. The system drives the container zoom and the interactive shrink on back-swipe; its curve is the system's and is not set by us.
+- Delete `ZoomSwitch` and the `ledger.zoomOn` check (`Features/Root/CompanyRouteDestinations.swift:75-112`), and `AppLaunchSplash`.
+
+What we add on top, all on `MBMotion.zoom` and all in `Design/Motion/MBGrow.swift`:
+
+- Travelling name and figure. `MBTravelLayer` (NEW) is an overlay at the root. The source marks its name and figure with `mbTravelSource(id: "name-" + route.key)` and `mbTravelSource(id: "figure-" + route.key)`; the destination marks its title and hero figure with `mbTravelTarget(id:)`. Both report their global frames with `onGeometryChange`. On push, the layer draws one copy of each text, moving and scaling from the source frame to the target frame in 0.42 s, while the real source and target texts are hidden (`opacity(0)`); at the end the copy is removed and the target shown. On pop it runs in reverse. The copies use the target's text role; scaling is a `scaleEffect` on a rasterised text, not a font-size animation.
+- Colour flood. The destination's header flood layer (5.2) starts as a full-screen `Rectangle` of the source colour (an app: `mbAccent.color`; a company: `MB.cardBottom`; a room: its accent). Opacity: 1.0 from 0 to 40% of the 0.42 s, then linear to 0 at 85% (keyframes at 0.168 s and 0.357 s). For an app, the flood settles into the header flood instead of clearing.
+- The page under: the tab root content gets `.scaleEffect(depth > 0 ? 1.04 : 1)` and an overlay of black at `depth > 0 ? 0.3 : 0`, animated on `MBMotion.zoom`, where `depth` is the count of the tab's stack in the store.
+- Corner: the source clip is 14 pt (`MB.Radius.control`) and the system takes it to 0.
+- Haptics: `open` when the destination's `onAppear` fires plus 0.38 s (the spring passing 90%); `close` when a pop completes. No sound.
+- RM: no `.navigationTransition`; the push is replaced by a 0.15 s cross-fade (`.transaction { $0.disablesAnimations = true }` on the stack plus an opacity transition on the destination root); no travelling copies, no flood, no scale of the page under.
+- Cost rules: the destination root must be opaque (`MBGround`), carry no shadow on its outermost view, and not use `drawingGroup`.
+
+### 7.5 The tab change
+
+- All five tabs stay alive in a `ZStack` inside `MBTabHost` (NEW, replaces `TabPager`); hidden tabs have `opacity(0)`, `allowsHitTesting(false)` and `accessibilityHidden(true)`. With per-field observation (decision 3.1) a hidden tab does not redraw. A tab is first built when first selected.
+- Pill: the selected capsule of `MBTabBar` glides with `matchedGeometryEffect` on `MBMotion.pill`.
+- Content: outgoing tab opacity 1 to 0 and scale 1 to 0.96; incoming tab opacity 0 to 1 and scale 1.04 to 1; both on `MBMotion.tabContent`.
+- `store.selectTab` no longer pops the target tab to its root on a plain switch (only a tap on the already selected tab does).
+- Haptic `select` and sound `select` on the tap, not on settle.
+- RM: content cross-fades in 0.15 s; the pill jumps.
+
+### 7.6 Rolling figures (decision 2.4): `MBRollingFigure`
+
+- Text: `Text(value, format: ...)` built by `MBMoneyFormat`, with `.contentTransition(.numericText(value: value))` and monospaced digits, laid out as in 3.4 (the sign run and the digits run are separate; only the digits run carries the content transition).
+- Change: the new value is set inside `withAnimation(MBMotion.roll)`. `numericText` rolls only the digits that changed, from the right; the 30 ms stagger from the right is what `numericText` produces under this spring and is not coded by hand.
+- First appearance: the view holds `@State shown: Double`; `onAppear` sets it from the start value (the previous value, or 0 inside moments, recaps and game over) to `value` in the same `withAnimation`. Inside a moment or recap the roll uses `.easeOut(duration: 0.7)` (1.4 s at game over) instead of the spring so it lands on the beat.
+- Colour flash: when the value changes by a non-zero amount, the digits' `foregroundStyle` goes to `MB.gain` (up) or `MB.loss` (down) on `MBMotion.flashIn`, then back to its rest colour on `MBMotion.flashOut` after the roll has started (total 600 ms). A figure whose rest colour is already gain or loss flashes to `MB.inkBright` instead.
+- Delta label: `MBDeltaLabel` appears at the figure's top-right with the signed change, rises 12 pt and fades over 900 ms on `MBMotion.delta`. Shown for `heroFigure`, `bigFigure` and `cardFigure` roles only. Several changes inside 300 ms are summed into one label.
+- Feedback: the caller passes `feedback: true` for player-caused and event-caused changes: haptic `moneyIn` or `moneyOut` and sound `coinIn` or `coinOut` at the size of the change (8.3). List rows pass `false`.
+- RM: no roll; the digits cross-fade in 0.15 s; the colour flash stays; the delta label fades in and out in place (no rise).
+- Low Power: unchanged (it is feedback).
+- The old money chip is deleted (see `MBDeltaLabel`, 6.4).
+
+### 7.7 The day turning on Home (decision 4.1)
+
+1.4 s from the tap. Runs in `Features/Home` driven by `MBDayTurn` (NEW, `Design/Motion/MBDayTurn.swift`), an `@Observable` phase machine with the phases `idle, dusk, night, posting, dawn`. The engine's next day is computed in the background from 0.00 (decision 3.2); `store.isAdvancing` is true from 0.00 to 1.40.
+
+| At (s) | Beat |
+|---|---|
+| 0.00 | Tap on the Next day bar (`pressLit`). Haptic `dayTurn` starts; sound `dayTurn`. Day phase to `night`: the night overlay (`MB.scrimNight`) fades in over the grid in 0.25 s `easeOut`; ground glows cross-fade to the night tint in 0.25 s. All ambient loops pause. Toasts on screen leave |
+| 0.10 | The day dial on the bar: the current arc fills (`trim`, 0.30 s `easeInOut`), turning from `MB.brassHi` @22% to #F6DEA6 with glow. "Day 2 of 7" rolls to "Day 3 of 7" (`numericText`). The week dots advance one |
+| 0.35 | Gate. If the background result is ready, it is swapped in now with no animation of layout. If not, the night holds: the bar's glow breathes on a 1.2 s cycle and every later beat waits; when the result arrives the sequence resumes from 0.40 |
+| 0.40 | Posting. Company cards, in grid order, 60 ms apart (at most 6 staggered; any others post with the sixth): the profit figure rolls (`MBMotion.roll`), `edgeFlash` in gain or loss, the sparkline grows one point (0.5 s), the status pill cross-fades if it changed |
+| 0.75 | This-week card: today's slot fills from 0 (`gaugeSettle`); the week figure rolls |
+| 0.85 | Net worth hero: the figure rolls with its delta label; the chart grows one point and the end dot moves (0.5 s `easeInOut`); the change pill updates |
+| 1.05 | Dawn. The night overlay fades out in 0.35 s; ground glows go to the `dawn` tint in 0.35 s. The grid reorders and resizes (6.6) on `MBMotion.enter`. Buffered event cards and decision cards enter with `cardIn`, 60 ms apart |
+| 1.25 | The second part of haptic `dayTurn` (the dawn tick); the sound's chime tail |
+| 1.40 | Done. `isAdvancing` false. Day phase to `morning` (2 s cross-fade). Ambient loops resume. Buffered alarms fire now (10.2). If none: at 1.55 the morning card rises (6.8), or at week end the recap takes over the screen |
+
+- Skip: a tap anywhere between 0.40 and 1.40 jumps every figure, gauge and tint to its final state with a 0.15 s fade and goes straight to 1.40. A tap before the result is ready does nothing.
+- The Next day bar shows no spinner; while the night holds past 1.0 s its label reads "Closing the books".
+- One haptic and one sound cover the turn. Figures rolling during the turn pass `feedback: false`.
+- RM: 0.00 overlay to 30% in 0.15 s; at the gate all values swap with a 0.15 s cross-fade, the dial arc jumps, the grid reorders with a cross-fade; overlay out in 0.15 s; total 0.6 s. Haptic and sound kept.
+- Low Power: the full sequence runs (it is feedback); only the breathing hold glow is replaced by a static glow.
+- The fake 350 ms sleep in `GameStore.advanceOneDay` and the ring animation in `Features/Home/NextDayDock.swift` are removed.
+
+### 7.8 Ambient loops (decision 2.5)
+
+`@Observable final class MBAmbient` (NEW, `Design/Motion/MBAmbient.swift`), in the environment as `\.mbAmbient`. It exposes `isRunning: Bool` and `phase: MBDayPhase`. Every loop below is written with `phaseAnimator` or `TimelineView` gated by `isRunning` and by the view's own visibility.
+
+| Loop | What moves | Cadence |
+|---|---|---|
+| `breathe` | Brightness of the screen's main lit-brass action, 1.0 to 1.07 and back | 4.2 s, `easeInOut`, forever |
+| `endDotPulse` | The chart end-dot halo: scale 1 to 1.35, opacity 1 to 0.5 and back | 2.8 s, `easeInOut` |
+| `liveDot` | The dot of an `MBStatusPill(.live)` and a claimable season node rim: opacity 1 to 0.4 and back | 1.6 s |
+| `sheen` | The sheen band of a gold feature card and of `MBFounderCard(.live)` crosses the card (x from -40% to 140% of the width) | Crossing 1.2 s `easeInOut`, then rest; one crossing every 6 s (3 s in the Store). At most one sheen runs per screen at a time; cards take turns in reading order |
+| `twinkle` | Opacity of the ground's speck layer, 1.0 to 0.6 and back | 6 s |
+| `sparkDraw` | A sparkline draws on (`drawOn`) the first time its card is on screen in a session | Once |
+| `activity` | Company cards: when the summary says the company is open, a 3 pt `MB.brassSpark` dot travels once along the bottom edge of the picture band (1.2 s) to show a customer served; closed companies show the `.closed` pill and no dot | One card at a time, a different card every 2.5 s, in grid order |
+| `dust` | `MBGoldDust` drift | Far 14 s, front 9 s, alternate |
+| `rays` | `MBRays` rotation | 140 s per turn, linear |
+| `sealShimmer` | `MBSeal` brightness 1.0 to 1.12 and back; underline tip scale 1 to 1.35 | 3.6 s; 2.2 s |
+| `dayTint` | The ground glows follow `MBDayPhase` (2.9) | On phase change |
+
+Rules that pause them. `isRunning` is false, and every loop above is still at its rest value, when any of these holds:
+
+1. Reduce Motion is on.
+2. Low Power Mode is on.
+3. The scene phase is not `.active`.
+4. A sheet, moment, alarm, morning card or spotlight covers the screen (the loops of the covering container itself keep running).
+5. The day is turning (from 0.00 to 1.40 in 7.7).
+6. The player is scrolling (`onScrollPhaseChange` not `.idle`), until 400 ms after it stops.
+
+A loop on a view that is off screen is stopped by the view itself: it starts in `onScrollVisibilityChange(threshold: 0.2)` when visible and stops when not. `dayTint` still applies under rules 1 and 2 but changes with a 0.15 s cross-fade. There is no device-motion input and no tilt.
+
+### 7.9 Reduce Motion and Low Power Mode, in one place
+
+- Reduce Motion: every movement becomes the `MBMotion.fade` cross-fade listed as RM in 7.2 to 7.7. Nothing snaps without a fade and nothing is silently removed. Kept as they are: `press` scale, colour flashes, haptics, sounds. Removed: ambient loops, stagger, parallax of dust, rays.
+- Low Power Mode: decoration stops (all of 7.8, the sheen sweep on release, dust, rays, `MBSkeletonCard`'s shimmer becomes the pulse). Feedback motion stays: press, entrances and exits, the grow transition, tab change, rolling figures, gauges, the day turning, moments (without dust and rays), alarms.
+- Both are read from `\.mbMotion` only. No view reads `accessibilityReduceMotion` or `isLowPowerModeEnabled` directly.
+
+### 7.10 Per-frame cost rules
+
+In a list or grid row that can scroll, these may animate: `opacity`, `scaleEffect`, `offset`, a `trim` on a shape with fewer than 64 path elements, `contentTransition(.numericText)`, and a colour change of text or of one stroke.
+
+These may not animate in a row, and may not animate anywhere per frame: a `.shadow` radius or colour, a `.blur`, a `mask` whose shape moves, a gradient's stops, layout (frame width or height) other than the `fold` and grid moves on `MBMotion.enter`, `rotation3DEffect`, an image being decoded.
+
+Further rules:
+
+1. A glow that breathes animates the `brightness` or `opacity` of an already drawn layer. It never animates a shadow.
+2. Static blurred layers (glass bloom, chart glow, card inner bloom) are rasterised once per size or per data change and reused.
+3. `Canvas` + `TimelineView` particle layers run at 30 fps (`minimumInterval: 1.0 / 30`); there is at most one such layer per screen, two on a stage.
+4. At most 6 views start an entrance in the same frame; further ones join the sixth.
+5. No `TimelineView(.animation)` without a `minimumInterval`, and none inside a row.
+6. `drawingGroup()` is used on no view that contains text.
+7. Timers and `Task.sleep` loops never drive a visible value. Counting uses `numericText`; sequences use `keyframeAnimator` or `withAnimation` completion.
+8. The app runs at the display's rate: `CADisableMinimumFrameDurationOnPhone` is set (3.1).
+
+---
+
+## 8. Haptics
+
+`enum MBFeel` (NEW) and `@MainActor enum MBHaptics` (NEW), files `Design/Feel/MBFeel.swift` and `Design/Feel/MBHaptics.swift`. One `CHHapticEngine`, started on first use, restarted in its `resetHandler` and `stoppedHandler`; `playsHapticsOnly = true`. Each `MBFeel` builds one `CHHapticPattern`, cached as a `CHHapticPatternPlayer`. Call: `MBHaptics.play(.tick)`. The Settings switch stays the `UserDefaults` key `hapticsEnabled` (default true). On a device without Core Haptics support (`CHHapticEngine.capabilitiesForHardware().supportsHaptics == false`) nothing plays.
+
+Notation: `T @t i s` is a transient event at time t (seconds) with intensity i and sharpness s. `C @t d i s` is a continuous event of duration d. "ramp" is a `CHHapticParameterCurve` on `.hapticIntensityControl`.
+
+### 8.1 Control feels (12; decision 2.3)
+
+| `MBFeel` | Fires when | Recipe |
+|---|---|---|
+| `.tick` | A small control is released: chip, round button, stepper button, card press, quiet button, a board seat voting | `T @0 0.35 0.55` |
+| `.select` | A selection changes: tab, segmented thumb, switch, range | `T @0 0.45 0.80` |
+| `.press` | A secondary button is released | `T @0 0.55 0.45` |
+| `.pressMain` | A primary (lit) button is released | `T @0 0.85 0.40`, `T @0.045 0.30 0.85` |
+| `.holdClimb` | While an `MBHoldButton` is held (stopped when released) | `C @0 1.10 1.0 0.30` with intensity ramp 0.20 at 0 to 1.0 at 1.10 and sharpness ramp 0.2 to 0.7; plus `T` ticks at 0.30, 0.52, 0.70, 0.84, 0.95, 1.03 each `0.5 0.9`. For another duration, scale all times by duration / 1.10 |
+| `.holdLand` | The hold completes | `T @0 1.0 0.35`, `C @0 0.12 0.6 0.15`, `T @0.14 0.4 0.9` |
+| `.holdCancel` | The hold is released early | `T @0 0.25 0.20` |
+| `.detent` | A slider crosses a mark (cost, market price), a drag-dismiss passes its threshold | `T @0 0.60 0.95` |
+| `.step` | A slider or stepper moves one step (at most 20 a second) | `T @0 0.20 0.60` |
+| `.open` | A grown screen or a sheet settles | `T @0 0.50 0.20` |
+| `.close` | A shrink lands back in its card; a sheet is dismissed | `T @0 0.30 0.90` |
+| `.refuse` | A disabled or refused action; a locked card; an invalid field | `T @0 0.60 0.30`, `T @0.09 0.60 0.30` |
+
+### 8.2 Event patterns (23; decision 1.4)
+
+| `MBFeel` | Fires when | Recipe |
+|---|---|---|
+| `.dayTurn` | Next day (7.7) | `C @0 0.50 0.5 0.10` ramp 0.2 to 0.6; `T @0.55 0.90 0.30` (night falls); `T @1.25 0.50 0.75` (dawn) |
+| `.moneyIn(size)` | Money arrives (8.3) | S: `T @0 0.35 0.7`. M: `T @0 0.35 0.6`, `T @0.07 0.50 0.7`. L: `T @0 0.35 0.5`, `T @0.07 0.50 0.6`, `T @0.14 0.70 0.7`. XL: the L ticks then `T @0.24 0.90 0.4` |
+| `.moneyOut(size)` | Money leaves | S: `T @0 0.40 0.4`. M: `T @0 0.55 0.4`, `T @0.08 0.35 0.3`. L: `T @0 0.70 0.4`, `T @0.08 0.50 0.3`, `T @0.16 0.30 0.2`. XL: the L ticks then `C @0.22 0.15 0.5 0.1` |
+| `.bigPayment` | A gold-edged payment card lands | `T @0 0.4 0.8`, `T @0.06 0.5 0.8`, `T @0.12 0.6 0.8`, `T @0.22 1.0 0.3` |
+| `.cashLow` | The cash figure turns amber; played twice 0.5 s apart when it turns red | `C @0 0.18 0.5 0.2`, `C @0.28 0.18 0.5 0.2` |
+| `.cardLand` | An event card or decision card enters the grid; the morning card settles | `T @0 0.50 0.30` |
+| `.outcomeGood` | A decision resolves well; a goal completes | `T @0 0.45 0.60`, `T @0.10 0.70 0.80` |
+| `.outcomeBad` | A decision resolves badly; a decision expires | `T @0 0.70 0.30`, `T @0.12 0.45 0.20` |
+| `.personJoin` | A hire's portrait lands in the team | `T @0 0.40 0.50`, `T @0.12 0.60 0.50`, `C @0.12 0.20 0.3 0.2` |
+| `.personLeave` | A portrait greys and slides out | `C @0 0.30 0.5 0.15` ramp 0.5 to 0.0 |
+| `.sealThud` | An `MBSeal` lands; a receipt; a vote carried | `T @0 1.0 0.25`, `C @0 0.10 0.7 0.10`, `T @0.11 0.35 0.9` |
+| `.dealLost` | A deal is lost or withdrawn | `T @0 0.50 0.90`, `C @0.03 0.22 0.4 0.6` ramp 0.4 to 0.0 |
+| `.momentRise` | A moment's stage appears | `C @0 0.60 0.6 0.20` ramp 0.1 to 0.6; `T @0.60 0.5 0.6` (crests) |
+| `.figureLand` | A big roll or the underline finishes; game-over figure rests | `T @0 0.45 0.90` |
+| `.alarm` | An alarm card lands | `T @0 1.0 0.20`, `C @0 0.14 0.9 0.10`, `T @0.26 1.0 0.20`, `C @0.26 0.14 0.9 0.10` (the heavy double thud) |
+| `.powerDown` | Game over, across the card sequence | `T` at 0, 0.09, 0.18, 0.27, 0.36, 0.45 with intensity 0.9 falling by 0.12 each and sharpness 0.3; then `C @0.55 0.60 0.4 0.05` ramp 0.4 to 0.0 |
+| `.rewardRise` | A reward is claimed; level up; rank; a trophy moment's badge | `T @0 0.40 0.60`, `T @0.08 0.55 0.70`, `T @0.16 0.80 0.85` |
+| `.stamp` | A goal is stamped; servicing completes; the founder card is stamped | `T @0 0.90 0.50`, `T @0.05 0.30 0.90` |
+| `.crack` | Something breaks: breakdown, fire, leak, ransomware card | `T @0 1.0 1.0`, `C @0.02 0.25 0.5 0.8` ramp 0.5 to 0.0 |
+| `.gavel` | Law and authority events: a ruling, a fine, an investigation | `T @0 0.90 0.50`, `T @0.18 0.90 0.50` |
+| `.rumble` | Weather and economy shocks | `C @0 0.50 0.45 0.05` ramp 0.2 up to 0.45 at 0.25 then to 0.0 |
+| `.bell` | Market close; a listing moment's seal | `T @0 0.80 1.0`, `C @0 0.35 0.3 0.9` ramp 0.3 to 0.0; repeat once at 0.45 |
+| `.boxBurst(rarity)` | A box bursts (the build-up is `.holdClimb` scaled to the hold) | common: `T @0 0.7 0.5`. rare: plus `T @0.08 0.8 0.7`. epic: plus `T @0.16 0.9 0.8`. legendary: the three then `C @0.20 0.30 0.8 0.4` and `T @0.52 1.0 0.9` |
+
+### 8.3 Money size
+
+`enum MBMoneySize { case s, m, l, xl }` (NEW). Size of a change relative to the player's net worth before it: under 0.1% is `s`; 0.1% to under 1% is `m`; 1% to under 5% is `l`; 5% or more is `xl`. A change under 0.01% of net worth, and any change inside the day turning, plays no money haptic and no money sound. `xl` money in also posts a gold-edged `MBEventCard` (decision 5.2).
+
+### 8.4 Rules
+
+1. One haptic per frame. `MBHaptics.play` collects every request made in the same run-loop turn and plays only the one with the highest priority.
+2. Priority, highest first: `alarm`, `powerDown`, `dayTurn`, `sealThud`, `holdLand`, `momentRise`, `bigPayment`, `boxBurst`, `rewardRise`, `stamp`, `crack`, `gavel`, `bell`, `rumble`, `outcomeBad`, `outcomeGood`, `personJoin`, `personLeave`, `dealLost`, `cashLow`, `moneyOut`, `moneyIn`, `figureLand`, `cardLand`, `refuse`, `pressMain`, `press`, `detent`, `select`, `open`, `close`, `tick`, `step`, `holdCancel`.
+3. While a pattern longer than 0.3 s is playing (`dayTurn`, `holdClimb`, `momentRise`, `alarm`, `powerDown`), requests of lower priority are dropped, not queued. `holdClimb` is stopped by `holdLand` and `holdCancel`.
+4. Silent on purpose: touch-down; Back and every pop gesture's start; scrolling; a toast that is not a refusal; programmatic tab changes; popups waiting in a queue; figures rolling in list rows; ambient loops; the appearance of a container whose event already played a pattern (no "appear cue").
+5. A call site never plays a haptic and then opens a container that plays another. The event's row in 10.4 names the one pattern.
+6. Wrong weights corrected: a hire is `personJoin` (not a selection tick); a loan approval is `sealThud`; paying a bill is `moneyOut`; closing or selling a company is `holdLand` then `sealThud`; "not enough cash" is `refuse`.
+
+---
+
+## 9. Sound
+
+`enum MBSoundCue` (NEW) and `@MainActor enum MBSound` (NEW), files `Design/Sound/MBSoundCue.swift` and `Design/Sound/MBSound.swift`. Call: `MBSound.play(.coinIn(.m))`. Files live in `native/App/Ledger/Resources/Sounds/` as 48 kHz, 16-bit, mono, linear PCM `.caf`, each normalised so its peak is at the level in the table, with 5 ms fades at both ends and no silence at the start.
+
+### 9.1 The cues (34 files)
+
+Level is the peak in dBFS; `tap` at -20 is the reference. Material and character describe one family: small brass, felt and paper objects on a wooden desk, close-miked, dry (no reverb tail over 150 ms), warm, nothing synthetic or 8-bit, no voice, no melody longer than three notes.
+
+| Cue | File | Fires when | What it is | Length | Level |
+|---|---|---|---|---|---|
+| `.tap` | `ui_tap.caf` | Secondary and small controls release | A fingertip on a felt desk pad: soft, round, about 180 Hz body, no click | 40 ms | -20 |
+| `.tapMain` | `ui_tap_main.caf` | Primary button release | A brass key pressed home: `tap` plus a short metallic tick near 2.5 kHz | 70 ms | -16 |
+| `.select` | `ui_select.caf` | Tab, segment, switch change | A brass bead sliding one notch: a 1.8 kHz tick with a 30 ms slide into it | 50 ms | -20 |
+| `.holdRise` | `ui_hold_rise.caf` | While a hold button is held (stopped on release, 40 ms fade) | A felt mallet roll on a low brass bowl rising from 110 Hz to 220 Hz, growing brighter | 1100 ms | -18 rising to -12 |
+| `.refuse` | `ui_refuse.caf` | Refused or locked action | Two dull knocks on wood, 90 ms apart, about 140 Hz, no ring | 160 ms | -16 |
+| `.toast` | `ui_toast.caf` | A toast or an event card arrives | A single soft glass-on-brass ping at 1.2 kHz with a 120 ms decay | 150 ms | -22 |
+| `.coinIn(.s)` | `coin_in_s.caf` | Money in, size S | One small coin set on wood: bright, 3 kHz ring | 120 ms | -20 |
+| `.coinIn(.m)` | `coin_in_m.caf` | Money in, size M | Two coins, 70 ms apart, a tone lower (2.4 kHz) | 220 ms | -18 |
+| `.coinIn(.l)` | `coin_in_l.caf` | Money in, size L and XL | A short stack of heavy coins settling: three hits, 1.6 kHz, with a low wooden thump | 380 ms | -14 |
+| `.coinOut(.s)` | `coin_out_s.caf` | Money out, size S | One coin slid off the desk: a short scrape then a soft drop, 2 kHz | 140 ms | -20 |
+| `.coinOut(.m)` | `coin_out_m.caf` | Money out, size M | Two coins slid away, lower (1.5 kHz), falling pitch | 240 ms | -18 |
+| `.coinOut(.l)` | `coin_out_l.caf` | Money out, size L and XL | A handful of coins swept into a drawer: a falling cascade ending in a low thud at 90 Hz | 420 ms | -14 |
+| `.till` | `till.caf` | A receipt; a big payment card | A mechanical till: one bell stroke at 2 kHz and the drawer sliding open | 450 ms | -12 |
+| `.cashLow` | `cash_low.caf` | The cash figure turns amber or red | Two low marimba-like wooden notes a minor second apart (220 Hz, 208 Hz) | 400 ms | -14 |
+| `.dayTurn` | `day_turn.caf` | Next day | A heavy ledger page turning (300 ms of paper), a low clock-case knock at 0.55 s, and a single small bell at 1.25 s (1.6 kHz, soft). The two later parts sit on the haptic's beats | 1400 ms | -14 |
+| `.weekClose` | `week_close.caf` | The week recap opens | A ledger cover closing (a soft leather thump at 100 Hz) and a three-note rising brass chime (C5, E5, G5), 120 ms apart | 900 ms | -12 |
+| `.closingBell` | `closing_bell.caf` | The market's day close | A brass bell struck twice, 450 ms apart, 880 Hz, 400 ms ring each | 1000 ms | -12 |
+| `.signature` | `signature.caf` | A signature draws (founder card, contract) | A fountain pen on heavy paper: one flowing stroke with a small flick at the end | 600 ms | -18 |
+| `.stamp` | `stamp.caf` | A seal lands; a hold completes; a goal is stamped | A rubber stamp on a paper pad: a damped 120 Hz thud with a faint ink squeak | 180 ms | -10 |
+| `.momentRise` | `moment_rise.caf` | A moment's stage appears | A soft brass swell (a bowed cymbal or singing bowl) rising over 600 ms into a warm chord (D4, A4), with fine gold-dust shimmer on top | 1200 ms | -12 |
+| `.figureLand` | `figure_land.caf` | The moment figure's underline finishes; game-over figure rests | One crystal glint: a 4 kHz ping with a 250 ms tail | 300 ms | -18 |
+| `.reward` | `reward.caf` | A claim; level up; rank; trophy | Three rising brass chime notes (G5, B5, D6), 80 ms apart, bright, short | 450 ms | -12 |
+| `.outcomeGood` | `outcome_good.caf` | A decision resolves well; a goal completes | Two rising soft chime notes (E5, A5), 100 ms apart | 300 ms | -18 |
+| `.outcomeBad` | `outcome_bad.caf` | A decision resolves badly or expires | Two falling muted wooden notes (A3, F3), 120 ms apart | 350 ms | -16 |
+| `.personJoin` | `person_join.caf` | A hire joins the team | A warm two-note rise on a felt piano (C4, G4) with a chair being pulled in underneath | 450 ms | -16 |
+| `.personLeave` | `person_leave.caf` | A person leaves | The same two notes falling (G4, C4), slower, with a door closing softly | 550 ms | -16 |
+| `.dealLost` | `deal_lost.caf` | A deal is lost | A sheet of heavy paper torn once, quickly | 300 ms | -16 |
+| `.crack` | `crack.caf` | Something breaks | A sharp metallic snap followed by a short low clatter | 350 ms | -10 |
+| `.gavel` | `gavel.caf` | Law and authority events | Two knocks of a wooden gavel on a block, 180 ms apart | 400 ms | -10 |
+| `.thunder` | `thunder.caf` | Weather and economy shocks | A distant low rumble (60 to 120 Hz), swelling then fading, no crack | 900 ms | -14 |
+| `.alarm` | `alarm.caf` | An alarm card lands | Two heavy low drum-like thuds (70 Hz) 260 ms apart on the haptic's beats, under a single low brass tone (A2) that holds 600 ms | 900 ms | -6 |
+| `.powerDown` | `power_down.caf` | Game over | Six descending relay clunks 90 ms apart (matching the cards going dark), then a low tone falling an octave from A2 over 600 ms | 1300 ms | -8 |
+| `.boxBuild` | `box_build.caf` | A box's hold to open (looped while held) | A chest creaking and rattling with rising pressure hiss, loopable at 800 ms | 800 ms loop | -16 |
+| `.boxBurst` | `box_burst.caf` | A box bursts | A lid thrown open: a low boom at 80 Hz, a burst of sparks, a bright chord on top. Played at rate 1.0; the rarity adds `reward` (rare), `reward` + `figureLand` (epic), `reward` + `momentRise` (legendary) 150 ms later | 700 ms | -8 |
+
+`enum MBSoundCue` cases: `tap, tapMain, select, holdRise, refuse, toast, coinIn(MBMoneySize), coinOut(MBMoneySize), till, cashLow, dayTurn, weekClose, closingBell, signature, stamp, momentRise, figureLand, reward, outcomeGood, outcomeBad, personJoin, personLeave, dealLost, crack, gavel, thunder, alarm, powerDown, boxBuild, boxBurst`. `coinIn(.xl)` and `coinOut(.xl)` play the `l` file.
+
+Silent on purpose: navigation (push, pop, grow, shrink), sheets opening and closing, scrolling, sliders and steppers, card presses, quiet buttons other than `tap`, ambient loops. There is no music.
+
+### 9.2 Audio session and playback
+
+- Session: `AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])`, set once on first play and activated. `.ambient` is silenced by the ring/silent switch and by the screen locking, and mixes with the player's music without ducking it.
+- Playback: one `AVAudioPlayer` pool, two players per cue (so a cue can overlap itself once), created on first use of the cue, `prepareToPlay()` called at creation. `tap`, `tapMain`, `select`, `toast`, `coinIn(.s)` and `coinOut(.s)` are preloaded at launch on a background task. `holdRise` and `boxBuild` are stopped with `setVolume(0, fadeDuration: 0.04)` then `stop()`.
+- The seven `AudioServicesPlaySystemSound` IDs in `Design/SoundCues.swift` are deleted.
+- At most 3 cues sound at once; a fourth request drops the quietest playing cue whose level in the table is below the new one's, or is itself dropped.
+- The same cue is not restarted within 60 ms.
+- A sound and a haptic for one event start in the same run-loop turn.
+
+### 9.3 The Sounds switch and volume
+
+- `UserDefaults` key `soundsEnabled` (existing key): the default becomes `true`. Players who never touched it get sound on.
+- `UserDefaults` key `soundVolume` (NEW): 0.0 to 1.0, default 0.7. Every `AVAudioPlayer.volume` is set to `soundVolume`. The files already carry their relative levels, so no per-cue gain is applied in code.
+- Settings shows one card "Sounds" with an `MBSwitch` and, when on, an `MBSlider` (0 to 100%, step 10%). Moving the slider plays `coinIn(.m)` at the new volume on each step; turning the switch on plays `reward`. The "Haptics" card's switch fires `pressMain` when turned on (decision 6.5).
+- There is no separate music or effects switch.
+
+### 9.4 How the owner approves each cue
+
+Nothing about sound can be judged on the build machine. The process:
+
+1. Each cue is sourced or synthesised to its row in 9.1 and added as its `.caf`. Until a cue's file exists, `MBSound` plays nothing for it (no placeholder, no system sound).
+2. A TestFlight build goes to the owner. In the gallery's Sounds page (6.14) each row plays its cue on tap, shows the row's "Fires when" text, and has a three-way control: Not heard, Approved, Redo. Choosing Redo opens an `MBField` for a short note.
+3. The choices are stored in `UserDefaults` under `gallery.sound.<file name>` and `gallery.soundNote.<file name>`. A "Copy report" button at the bottom puts a plain-text list (file name, state, note) on the pasteboard for the owner to send.
+4. The Haptics page has the same three-way control per feel, stored under `gallery.feel.<case name>`.
+5. A cue ships only when it is Approved. At the final proof (decision 10.4) every row must be Approved, or the cue's file is removed and its uses stay silent.
+
+---
+
+## 10. Events
+
+Files in `Design/Events/`. The engine's type `GameEvent` (`native/Engine/Sources/Events/EventLibrary.swift`) is not touched; the app's presentation type is `MBEvent`.
+
+### 10.1 The four levels (decision 5.1)
+
+`enum MBEventLevel: Int { case toast, card, moment, alarm }` (NEW).
+
+| Level | Component | Blocks play | Lasts | Default haptic | Default sound | For |
+|---|---|---|---|---|---|---|
+| `.toast` | `MBToast` | Never | 2.0 to 4.0 s | none (`refuse` for a refusal) | `toast` (`refuse` for a refusal) | Routine results; every result of a player action that needs no answer |
+| `.card` | `MBEventCard` or `MBDecisionCard` in the Home grid | Never | Until answered, dismissed, or the second day turn after it arrived | `cardLand` | `toast` | Notable events; every decision |
+| `.moment` | `MBMomentStage` + `MBMomentCard` | Yes, until Continue | About 2.4 s of choreography, then the player's tap | `momentRise`, then `sealThud` when a seal lands | `momentRise`, then `stamp` | Milestones |
+| `.alarm` | `MBAlarmCard` | Yes, until answered | Until answered | `alarm` | `alarm` | Crises and the end of a career |
+
+`struct MBEvent: Identifiable, Equatable` (NEW) carries: `id: String`, `level: MBEventLevel`, `family: MBEventFamily`, `title: String`, `text: String`, `amount: Double?`, `currencyCode: String?`, `companyID: Int?`, `face: FaceKey?`, `crest: String?` (art name), `layout: MBMomentLayout?`, `seal: String?`, `painting: String?`, `feel: MBFeel?`, `sound: MBSoundCue?`, `link: NavRoute?`, `choices: [MBEventChoice]`, `messageID: Int?` (the engine message it came from).
+
+`@MainActor @Observable final class MBEventCenter` (NEW, `MBEventCenter.swift`), in the environment. API: `post(_ event: MBEvent)`, `toasts: [MBEvent]` (visible, at most 2), `cards: [MBEvent]` (for the Home summary), `stage: MBEvent?` (the visible moment or alarm), `resolve(_ id: String, choice: Int?)`.
+
+Routing: `MBEventRouter.event(for message: Message, in state:) -> MBEvent?` (NEW, `MBEventRouter.swift`) maps each engine message, celebration and store notice to one row of 10.4. It replaces the view side of `MessageRoutes.classify` (the engine function stays; its `report` and `drop` routes no longer mean "show nothing"). `GameStore.show(_:tone:)` and `GameStore.tell(_:_:tone:)` call `MBEventCenter.post` with level `.toast`; no message is dropped any more (today the `default` branch of `show` at `Core/GameStore.swift:670-671` only records the text into `outcomeCapture`, which is nil outside a confirmed action).
+
+A toast's leading mark is its tone dot, or an `MBPortrait(.xs)` when the event has a `face`, or an `MBCrestWell` at 28 pt when it has a `crest`.
+
+### 10.2 Queue rules
+
+Order of presentation, highest first. A lower line waits for every higher line to be clear.
+
+1. A running day turn (7.7). Nothing interrupts it.
+2. Alarms, oldest first.
+3. A task the player has open (`MBSheet`, `mbConfirm`, the box stage, a founding flow). It is never interrupted by lines 4 to 7; an alarm waits for it to close unless the alarm is game over.
+4. The week recap, or the morning card.
+5. Moments, in this order: founding and sale and listing first, then thresholds and trophies, then rank and level; oldest first inside each group.
+6. Cards entering the grid.
+7. Toasts.
+
+What may interrupt what
+
+- An alarm removes visible toasts at once (`toastOut`) and holds back waiting moments. It does not cut a moment that is on screen: it shows as soon as that moment is dismissed.
+- A moment does not interrupt a moment, a sheet, or the morning card. It waits.
+- Game over clears every queue (toasts, cards, moments, other alarms, any open sheet) and plays `powerDown`.
+- A toast never interrupts anything and is never interrupted except by an alarm.
+- Cards are inserted without interrupting: if the player is not on Home, the Home tab shows an `MBBadge` and the card is there on return.
+
+Toasts
+
+- At most 2 visible, the newer below the older. A third waits until one leaves.
+- More than 4 waiting: the waiting ones are replaced by a single toast "N more updates" that opens the Inbox.
+- Two toasts with the same text within 3 s are one toast.
+- Toasts are not shown over a moment or an alarm; they wait.
+
+Cards
+
+- At most 2 decision cards and 3 event cards are shown in the grid; the rest collapse into a strip card (6.6).
+- An event card leaves by itself at the second day turn after it arrived. A decision card stays until answered or expired.
+- Every card is also written to the Inbox history.
+
+Moments and alarms
+
+- One on screen at a time. More than 3 moments waiting after a day: the first 2 play in full; the others are shown together as one recap page "Also today" of `MBEventCard`s behind a single Continue.
+- A queued moment or alarm is not in the view tree until its turn. Its entrance, haptic, sound and timers start when it becomes visible.
+- Alarms are kept in the save (the engine message's `alertShown` flag is set when the alarm is answered), so quitting before an alarm is answered does not lose it.
+
+Events that arrive during the day turning (between 0.00 and 1.40 in 7.7)
+
+- They are buffered in `MBEventCenter.pending`.
+- `.card` events enter the grid at the dawn beat (1.05 s).
+- `.toast` events from the day itself are not shown as toasts. They become content of the morning card (its tiles and its "what happened" lines) or, at week end, lines of the recap. Money amounts among them are already in the figures that rolled.
+- `.alarm` events fire at 1.40 s, before the morning card. The morning card follows after the last alarm is answered.
+- `.moment` events play after the morning card or recap is dismissed.
+- Toasts from player actions that were still on screen at 0.00 leave at 0.00 and are not shown again.
+
+One haptic and one sound per event, as named in its row of 10.4. The container adds none of its own.
+
+### 10.3 Families
+
+`enum MBEventFamily` (NEW): one case per row. Tone is the colour of an event card's leading glyph and accent line. Glyph names are `MBIcon` cases (12.2).
+
+| Case | Meaning | Tone | Glyph | Card lead | Painting for the family |
+|---|---|---|---|---|---|
+| `.decision` | A question is asked, answered or expires | `MB.brass` | `.question` | Sender portrait | none |
+| `.moneyIn` | Money arrives | `MB.gain` | `.coinIn` | Glyph well | `moment.windfall` |
+| `.moneyOut` | Money is lost | `MB.loss` | `.coinOut` | Glyph well | `moment.levy` |
+| `.personJoins` | A person joins | `MB.gain` | `.personPlus` | Portrait | none (decision 5.3) |
+| `.personLeaves` | A person leaves | `MB.loss` | `.personMinus` | Portrait, greyed | none (decision 5.3) |
+| `.dealSigned` | A deal is offered or signed | `MB.brassHi` | `.signature` | Other party's crest | `moment.contract` |
+| `.dealLost` | A deal is lost | `MB.inkSoft` | `.tornPaper` | Crest, greyed | `moment.deallost` |
+| `.breaks` | Something breaks or is attacked | `MB.caution` | `.wrench` | Object picture | `moment.fire` |
+| `.law` | Law, courts and authorities | `MB.info` | `.gavel` | Glyph well | `moment.law` |
+| `.debt` | Debt, creditors and the end | `MB.loss` | `.bank` | Glyph well | `moment.debt` |
+| `.rival` | A rival moves | `MB.caution` | `.flag` | Rival crest | `moment.rival` |
+| `.weather` | Weather | `MB.info` | `.storm` | Glyph well | `moment.storm` |
+| `.economy` | Economy and world | `MB.info` | `.globe` | Glyph well | `moment.economy` |
+| `.reward` | Rank and reward | `MB.brassHi` | `.trophy` | Glyph well or reward art | `moment.trophy` |
+| `.board` | Board and shareholders | `MB.brass` | `.boardTable` | Portrait of the caller | `moment.board` |
+
+A family painting is used two ways: as the picture band (2 : 1 crop) of that family's event cards when the row in 10.4 says "band", and behind the card of that family's moments and alarms when the row names it in the Painting column.
+
+### 10.4 Every event: level, family, component, haptic, sound, painting
+
+Rows follow `map/game-events.md` section B in order. "D-card" is `MBDecisionCard`; "E-card" is `MBEventCard`; "Moment(x)" is `MBMomentCard` with layout x; "Alarm" is `MBAlarmCard`. A size in brackets after a haptic or sound means it takes the money size of 8.3. "(turn)" means the event is carried by the day turning and plays no cue of its own.
+
+Decisions (B1)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Company event with options | card | decision | D-card | `cardLand` | `toast` | none |
+| Pack event with options (severity 1 and 2) | card | decision | D-card; the insurance line is its `caption` | `cardLand` | `toast` | none |
+| Daily Beat filler | card | decision | D-card, quiet form: no expiry ring, never above a company card with score 30 or more | none | none | none |
+| Strategic decision | card | decision | D-card with edge `MB.brassEdge` | `cardLand` | `toast` | none |
+| Misconduct temptation | card | decision | D-card; each option is its own chip with its own line (the numbered paragraph is split) | `cardLand` | `toast` | none |
+| Aftermath follow-up | card | decision | D-card with the `caption` "Follow-up" above the question | `cardLand` | `toast` | none |
+| Decision answered | card | decision | The D-card folds into its outcome line (good or bad) | `outcomeGood` or `outcomeBad` | `outcomeGood` or `outcomeBad` | none |
+| Decision expired unanswered | card | decision | The D-card folds into a loss line; if it had collapsed into the strip, an E-card | `outcomeBad` | `outcomeBad` | none |
+
+Money arriving (B2)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| A day's sales | toast | moneyIn | No toast: the day turning and the morning card's "Profit today" tile | (turn) | (turn) | none |
+| Big payment from customers | card | moneyIn | Gold-edged E-card; the cash figure rolls | `bigPayment` | `till` | `moment.windfall` (band) |
+| Good automatic company event | toast | moneyIn | `MBToast` with amount | `moneyIn` (size) | `coinIn` (size) | none |
+| Dividend, profit share, fund distribution | toast | moneyIn | `MBToast` with amount; in the Boardroom the split on `MBBoardTable` | `moneyIn` (size) | `coinIn` (size) | none |
+| Quarterly results of a listed company | card | moneyIn | E-card with the exchange glyph and an `MBPill` (tone loss when the results are bad) | `cardLand` | `toast` | none |
+| Company sold by you | moment | dealSigned | Moment(`.sale`), seal "Sold" | `momentRise`, `sealThud` | `momentRise`, `stamp` | `moment.sold` |
+| Startup exit | moment | moneyIn | Moment(`.exit`), seal "Exit" | `momentRise`, `sealThud` | `momentRise`, `stamp` | `moment.exit` |
+| Private equity fund closes | card | moneyIn | E-card with amount | `moneyIn` (size) | `coinIn` (size) | none |
+| Deferred sale money arrives | toast | moneyIn | `MBToast` with amount | `moneyIn` (size) | `coinIn` (size) | none |
+| Box prize, money pack, goal cash | toast | reward | `MBToast`; the balance pill rolls | `rewardRise` | `reward` | none |
+
+Money lost (B3)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Bad automatic event (fuel, materials, payout, bad debt) | toast | moneyOut | `MBToast` with amount | `moneyOut` (size) | `coinOut` (size) | none |
+| Tax audit result | card | law | E-card with the penalty (tone gain and `outcomeGood` when no issues) | `gavel` | `gavel` | `moment.levy` (band, when there is a penalty) |
+| Inspection fine, food safety fine | card | law | E-card with the fine | `gavel` | `gavel` | `moment.levy` (band) |
+| Delivery damaged, held, customs, spoiled, shelves short | toast | moneyOut | `MBToast` | `moneyOut` (size) | `coinOut` (size) | none |
+| Stock fire, water damage, theft | card | breaks | E-card with the loss and the insurer's line | `crack` | `crack` | `moment.fire` (band) |
+| Supplier raised prices or ran out | toast | moneyOut | `MBToast` with the supplier's crest | none | `toast` | none |
+| Supplier ended the deal | card | dealLost | E-card with the supplier's crest, greyed | `dealLost` | `dealLost` | `moment.deallost` (band) |
+| Payroll short | alarm | debt | Alarm, title from the message, glyph `.coinOut`, choices: Open the bank, Open the company | `alarm` | `alarm` | `moment.debt` |
+
+Debt, creditors and the end (B4)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Missed loan payment, covenant breached, bank calls the loan | alarm | debt | Alarm, glyph `.bank` | `alarm` | `alarm` | `moment.debt` |
+| Loan back on track | toast | debt | `MBToast`, tone good | `outcomeGood` | `outcomeGood` | none |
+| Lenders want cash back | alarm | debt | Alarm, glyph `.bank` | `alarm` | `alarm` | `moment.debt` |
+| Overdraft limit exceeded; final warning | alarm | debt | Alarm, glyph `.hourglass`, the weeks left as a thinning ring | `alarm` | `alarm` | `moment.debt` |
+| A company is about to be sold | alarm | debt | Alarm with the message's own title, glyph `.forSale`, the company's picture band | `alarm` | `alarm` | `moment.debt` |
+| Company bankrupt, sold by creditors, chain bankrupt | alarm | debt | Alarm with `MBSeal(tone: .alarm)` "Bankrupt" or "Seized" | `alarm` | `alarm` | `moment.bankrupt` |
+| Credit rating cut | card | debt | E-card, tone loss, with the new rating | `outcomeBad` | `outcomeBad` | none |
+| Year-end tax may exceed cash | alarm | debt | Alarm, glyph `.gavel`, choices: Open the bank, Set money aside | `alarm` | `alarm` | `moment.levy` |
+| Account frozen (first year) | alarm | debt | Alarm with the bank's answers as choices | `alarm` | `alarm` | `moment.debt` |
+| Game over | alarm | debt | `powerDown` (7.2), then the career summary, then New career | `powerDown`, `figureLand` | `powerDown`, `figureLand` | `moment.gameover` |
+
+People (B5)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Worker quits after an event answer | card | personLeaves | E-card led by `MBPortrait(.m)` in the leaving state | `personLeave` | `personLeave` | none |
+| Rival tries to hire your best person; headhunt | card | personLeaves | D-card led by `MBPortrait(.l)` with the rival's crest overlapping it | `cardLand` | `toast` | none |
+| Manager resigns | card | personLeaves | E-card led by `MBPortrait(.l)`, greying | `personLeave` | `personLeave` | none |
+| Manager or executive appointed | card | personJoins | E-card led by `MBPortrait(.l)`; headcount and wage cost roll | `personJoin` | `personJoin` | none |
+| Long service, promotion stories | toast | personJoins | `MBToast` led by the portrait | none | `toast` | none |
+| Retirement | card | personLeaves | E-card led by `MBPortrait(.l)` | `personLeave` | `personLeave` | none |
+| Strike after refused wage talks | alarm | personLeaves | Alarm with a row of greyed portraits, glyph `.personMinus`, the daily cost | `alarm` | `alarm` | none |
+| Partner joins a joint venture | card | personJoins | E-card led by the partner's portrait | `personJoin` | `personJoin` | none |
+| Partner leaves a joint venture | card | personLeaves | E-card led by the partner's portrait, greyed | `personLeave` | `personLeave` | none |
+
+Deals (B6)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Offer for your company or a stake | card | dealSigned | D-card with the buyer's crest and the offer in `bigFigure` | `cardLand` | `toast` | none |
+| Buyer walked away, outbid, could not pay | card | dealLost | E-card with the crest greyed | `dealLost` | `dealLost` | `moment.deallost` (band) |
+| Big meeting offer (25 to 49% of a group) | card | dealSigned | D-card with edge `MB.brassEdge`, the group's crest, a 3-week expiry ring | `cardLand` | `toast` | `moment.contract` (band) |
+| Bought a stake or a rival | moment | dealSigned | Moment(`.contract`), seal "Acquired" | `momentRise`, `sealThud` | `momentRise`, `stamp` | `moment.acquire` |
+| Volume contract offer | card | dealSigned | D-card with the client's crest and the yearly value | `cardLand` | `toast` | none |
+| Volume contract signed | moment | dealSigned | Moment(`.contract`), seal "Signed" | `momentRise`, `sealThud` | `momentRise`, `signature`, `stamp` | `moment.contract` (only for the first contract of a career and for size XL) |
+| Volume contract renewed or extended | card | dealSigned | E-card with a small `MBSeal` "Renewed" | `stamp` | `stamp` | none |
+| Volume contract penalty | toast | moneyOut | `MBToast` with amount | `moneyOut` (size) | `coinOut` (size) | none |
+| Volume contract cancelled; buyer went under | card | dealLost | E-card with the crest greyed | `dealLost` | `dealLost` | `moment.deallost` (band) |
+| Tender won | moment | dealSigned | Moment(`.tender`), seal "Won" | `momentRise`, `sealThud` | `momentRise`, `stamp` | `moment.tender` |
+| Tender not awarded | card | dealLost | E-card | `dealLost` | `dealLost` | none |
+| Listed on the stock exchange | moment | dealSigned | Moment(`.listing`), seal "Listed" | `momentRise`, `bell` | `momentRise`, `closingBell` | `moment.listed` |
+
+Breakage and attack (B7)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Machine or vehicle breakdown | card | breaks | D-card led by the object's picture with its gauge dropped | `crack` | `crack` | none |
+| Ransomware | alarm | breaks | Alarm, glyph `.lockedScreen`, the ransom as the cost | `alarm` | `alarm` | `moment.cyber` |
+| Fire at the premises | alarm | breaks | Alarm, glyph `.flame`, the premises picture band | `alarm` | `alarm` | `moment.fire` |
+| Health scare sends customers home | alarm | economy | Alarm, glyph `.cross`, the lost sales as the cost | `alarm` | `alarm` | `moment.economy` |
+| Customer data leaked; hid a leak | alarm | breaks | Alarm, glyph `.lockedScreen`, one button "Understood" and a link to the company | `alarm` | `alarm` | `moment.cyber` |
+| Frozen pipes, roof leak, fridge fails | card | breaks | D-card led by the premises picture | `crack` | `crack` | none |
+
+Law, authorities, courts (B8)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Lawsuit begins | card | law | D-card with glyph `.gavel` in the lead well | `gavel` | `gavel` | none |
+| Court ruling: won | card | law | E-card, tone gain | `outcomeGood` | `outcomeGood` | none |
+| Court ruling: lost, or lost by default | alarm | law | Alarm, glyph `.gavel`, the award as the cost, one button "Understood" | `alarm` | `alarm` | `moment.law` |
+| Sued by a former employee, supplier or competitor | alarm | law | Alarm with the answers as choices | `alarm` | `alarm` | `moment.law` |
+| Misconduct investigation | alarm | law | Alarm, glyph `.magnifier` | `alarm` | `alarm` | `moment.law` |
+| Political scandal | alarm | law | Alarm, glyph `.newspaper`, one button "Understood" | `alarm` | `alarm` | `moment.law` |
+| Rules shift in your favour | card | law | E-card, tone gain | `outcomeGood` | `outcomeGood` | none |
+| Competition authority: collusion, dominant position | alarm | law | Alarm, glyph `.scales` | `alarm` | `alarm` | `moment.law` |
+| Antitrust review | alarm | law | Alarm with the answers as choices | `alarm` | `alarm` | `moment.law` |
+| Licence review or warning | alarm | law | Alarm with the answers as choices, glyph `.licence` | `alarm` | `alarm` | `moment.law` |
+| Dirty trick traced; audit (politics) | alarm | law | Alarm, glyph `.magnifier` | `alarm` | `alarm` | `moment.law` |
+| Trade association warning, fine, removal | card | law | E-card | `gavel` | `gavel` | none |
+
+Rivals and the market (B9)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Rival opens next to your company | card | rival | E-card with the rival's crest beside the company's | `cardLand` | `toast` | `moment.rival` (band) |
+| Rival cuts prices; price war | card | rival | E-card; a D-card when it has answers | `cardLand` | `toast` | none |
+| Rival bankrupt or out of money | card | rival | E-card with the rival's crest greyed | `cardLand` | `toast` | none |
+| Rival group wants your company or your manager; bought your supplier | card | rival | D-card for a bid; E-card otherwise | `cardLand` | `toast` | none |
+| Outvoted: company sold to a group | alarm | board | Alarm with the vote tally bar and `MBSeal(tone: .alarm)` "Sold", one button "Understood" | `alarm` | `alarm` | `moment.board` |
+| Market events (competitor launch, supplier price change, major contract and the rest) | toast | rival | `MBToast`, tone info; inside the Market app a row on the ticker band instead | none | `toast` | none |
+| Market crash warning | alarm | economy | Alarm, glyph `.chartDown`, choices: Open the Market, Hold | `alarm` | `alarm` | `moment.economy` |
+
+Weather, economy, world (B10)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Storm coming next week | card | weather | D-card (prepare or not) with glyph `.storm` | `rumble` | `thunder` | `moment.storm` (band) |
+| Storm damaged your company | alarm | weather | Alarm, glyph `.storm`, the damage as the cost, one button "Understood" | `alarm` | `alarm` | `moment.storm` |
+| Weather next week; tourism change | toast | weather | `MBToast`, tone info | none | `toast` | none |
+| Big weather warning | card | weather | E-card | `rumble` | `thunder` | `moment.storm` (band) |
+| Country event | card | economy | D-card when it has answers; E-card otherwise | `rumble` | `thunder` | none |
+| Inflation above normal | toast | economy | `MBToast`, tone info | none | `toast` | none |
+| Macro shock (recession, energy crisis, trade war, crash, housing slump) | alarm | economy | Alarm, glyph `.chartDown`, the answers as choices when it has them | `alarm` | `alarm` | `moment.economy` |
+
+Progress, rank and reward (B11)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Trophy earned | moment | reward | Moment(`.trophy`), seal "Won", the trophy's own art in the well | `momentRise`, `rewardRise` | `momentRise`, `reward` | `moment.trophy` |
+| Net worth passed a threshold | moment | reward | Moment(`.threshold`) | `momentRise`, `figureLand` | `momentRise`, `figureLand` | `moment.million` |
+| Profitable weeks streak | card | reward | E-card with edge `MB.brassEdge` and the streak count in `bigFigure` | `rewardRise` | `reward` | `moment.record` (band) |
+| Player level up | moment | reward | Moment(`.rank`) with the level number in the well and the level reward as the figure | `momentRise`, `rewardRise` | `momentRise`, `reward` | none |
+| Feature unlocked by level | card | reward | E-card "Unlocked" with a "Take me there" button; the unlocked tab or app icon gets a `MB.brassHi` rim until first opened | `rewardRise` | `reward` | none |
+| Company feature unlocked (board, research) | card | reward | The same E-card, led by the company's crest | `rewardRise` | `reward` | none |
+| New career rank | moment | reward | Moment(`.rank`) with the rank glyph and title | `momentRise`, `rewardRise` | `momentRise`, `reward` | `moment.rank` |
+| Career goal reached | toast | reward | `MBToast`; the goal card is stamped where it is shown | `stamp` | `outcomeGood` | none |
+| Ladder goal reached | toast | reward | `MBToast`; the goal card is stamped where it is shown | `stamp` | `outcomeGood` | none |
+| Ambition milestone; ambition level complete | card | reward | E-card with edge `MB.brassEdge` (one card; no extra mail or headline) | `rewardRise` | `reward` | none |
+| On the rich list (top 100) | moment | reward | Moment(`.threshold`), the rank as the figure ("No. 87"), tag "Rich list" | `momentRise`, `figureLand` | `momentRise`, `figureLand` | `moment.richlist` |
+| Top ten on the rich list | moment | reward | Moment(`.threshold`), seal "Top ten" | `momentRise`, `sealThud` | `momentRise`, `stamp` | `moment.richlist` |
+| Business awards of the year | moment | reward | Moment(`.trophy`), one page per award, at most 3, then a list | `momentRise`, `rewardRise` | `momentRise`, `reward` | `moment.awards` |
+| The Top 50 of the year | card | reward | E-card | `rewardRise` | `reward` | none |
+| Company finished its first year | moment | reward | Moment(`.threshold`) with the company's crest and the first-year profit | `momentRise`, `figureLand` | `momentRise`, `figureLand` | `moment.firstyear` |
+| Weekly record | card | reward | The records card of the week recap, with a gold flare (one sheen crossing) | `rewardRise` | `reward` | `moment.record` (band) |
+| Annual report ready | card | reward | E-card that opens the year recap; the recap's cover is the painting | `cardLand` | `toast` | `moment.yearend` |
+| Startup founded or launched | moment | dealSigned | Moment(`.contract`), one crest, seal "Founded" or "Launched" | `momentRise`, `sealThud` | `momentRise`, `stamp` | `moment.launch` |
+
+Board and shareholders (B12)
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Emergency board meeting called | alarm | board | Alarm, glyph `.boardTable`, the hours left as a thinning ring, choices: Vote now (opens `MBBoardTable`), Later | `alarm` | `alarm` | `moment.board` |
+| Item put to the weekly meeting | toast | board | `MBToast`, tone info, links to the meeting | none | `toast` | none |
+| Meeting result | toast | board | `MBToast`; when the Boardroom is open, the vote on `MBBoardTable` instead | none | `toast` | none |
+| Dividend vote, shareholder wants to sell, outvoted, blocked | card | board | D-card for a question; E-card for a result | `cardLand` | `toast` | none |
+
+Events the plan adds that the map does not list as engine events
+
+| Event | Level | Family | Component | Haptic | Sound | Painting |
+|---|---|---|---|---|---|---|
+| Cash running low (decision 5.2) | toast | debt | The cash figure turns `MB.caution`, then `MB.loss` at the second stage, wherever it is shown, with one `MBToast`, tone warn | `cashLow` | `cashLow` | none |
+| First company founded (decision 6.3) | moment | dealSigned | The struck company card: Moment(`.contract`) with one crest, seal "Founded", then the card travels into the Home grid | `holdLand`, `sealThud` | `signature`, `stamp` | `moment.founding` |
+| A later company founded | moment | dealSigned | The same without a painting | `holdLand`, `sealThud` | `signature`, `stamp` | none |
+| Hire signed (decisions 5.3 and 7.2) | card | personJoins | Not a card in the grid: on the Team screen the portrait slides into the wall while headcount and wage cost roll; from elsewhere an E-card led by the portrait | `personJoin` | `personJoin` | none |
+| Loan approved (decision 8.2) | moment | dealSigned | Moment(`.contract`) with the bank's crest, seal "Approved"; the amount rolls into the balance | `momentRise`, `sealThud` | `momentRise`, `stamp` | `moment.loan` |
+| Luxury item acquired | moment | reward | Moment(`.trophy`) with the item's own picture in the well, seal "Acquired" | `momentRise`, `sealThud` | `momentRise`, `stamp` | none |
+| Purchase paid in a phone app (decision 8.3) | toast | moneyOut | `MBReceipt` (in place of a toast) | `sealThud` | `till` | none |
+| Order filled on the Market (decision 8.4) | toast | moneyOut | `MBSeal` "Filled" on the order ticket, then `MBToast` | `sealThud` | `stamp` | none |
+| Season tier or goal reward claimed (decision 9.4) | toast | reward | In place on `MBSeasonTrack` or the goal card; no toast | `rewardRise` | `reward` | none |
+| Box opened (decision 9.2) | moment | reward | The box stage in `Features/Store` (not `MBMomentCard`) | `holdClimb`, `boxBurst` (rarity) | `boxBuild`, `boxBurst` | none |
+| Action refused (not enough cash, locked, invalid) | toast | decision | `MBToast`, tone warn or bad | `refuse` | `refuse` | none |
+| Save or load error | toast | decision | An `.fit` `MBSheet` titled "Not saved" with Try again (the one case where the player did not start the sheet) | `refuse` | `refuse` | none |
+
+---
+
+## 11. Paintings
+
+Decisions 1.3, 5.4, 5.5 and 6.3. Thirty paintings, generated only after the owner confirms the tool and the cost. None show a person's face (people events use portraits, decision 5.3).
+
+### 11.1 Format
+
+- Aspect 9 : 16, portrait. Master size 1440 x 2560 px.
+- Shipped as HEIC, quality 0.8, sRGB, at `native/App/Ledger/Resources/Content/art/moment.<name>.heic`, loaded as `MBArtKey.painting("moment.<name>")`.
+- Composition rules, the same for all: the subject sits inside a 1000 x 1000 px square whose centre is at x = 720, y = 970 (38% of the height). Nothing important is outside that square. The band crop used on cards is the 1440 x 720 px rectangle centred on the same point, so the subject must read in that crop. The area below y = 1540 (the lower 40%) falls away to plain #090807 with no detail, because the moment card and the copy sit there. The top 220 px is dark and plain for the status bar and the tag. One warm key light from the upper left. No text, letters, numbers, logos, flags or faces.
+- After generation each painting is graded to the palette: black point #090807, highlights no brighter than #FFF1CC, saturation of anything that is not gold reduced by 30%.
+
+### 11.2 The style, used unchanged in every prompt
+
+`STYLE` = "Hand-painted key art in the style of polished gold-trimmed game props. Rich oil-paint brushwork with crisp edges and fine detail. One warm key light from the upper left and a soft golden rim light. Deep near-black background, colour #090807, with a faint warm brown haze. Polished brass and gold-leaf trim on every object. A restrained palette of black, charcoal, brass gold and ivory, with the single accent colour named below used sparingly. Fine gold dust floating in the light. Subject centred in the upper middle of a vertical 9:16 frame; the lower forty percent of the frame fades to plain near-black. No people's faces, no text, no letters, no numbers, no logos, no watermark, no border."
+
+A prompt is: `STYLE` + " Subject: " + the subject text of the row + " Accent colour: " + the row's accent.
+
+### 11.3 The list
+
+| # | Id | Shown | Subject text | Accent |
+|---|---|---|---|---|
+| 1 | `moment.founding` | Behind the struck company card for the first company (6.3) | A brass shop key resting on a freshly signed founding deed with a gold wax seal, on a dark walnut desk, a small brass door plate blank beside it, dawn light across the desk | warm ivory |
+| 2 | `moment.sold` | Company sold (5.4) | A brass auction gavel resting beside a closed leather deed folder tied with a gold ribbon, a ring of old shop keys laid on top, on a dark desk | deep green |
+| 3 | `moment.listed` | Listed on the stock exchange | A great polished brass exchange bell hanging in a dark hall, its rope swinging, ticker tape curling down past it in the light | ivory |
+| 4 | `moment.million` | Net worth thresholds | An open black steel strongbox on a desk overflowing with stacked gold coins and gold bars, lit from inside | none |
+| 5 | `moment.richlist` | Rich list top 100 and top ten | A tall dark podium of polished black marble steps with a single brass laurel wreath on the highest step, spotlit from above | none |
+| 6 | `moment.awards` | Business awards of the year | Three ornate gold trophies of different heights on a black velvet table, a brass laurel behind them, stage light from above | deep red velvet |
+| 7 | `moment.firstyear` | Company finished its first year | A brass desk calendar with all its leaves turned, beside a small gold medal on a ribbon and a brass oil lamp, on a shopkeeper's dark counter | ivory |
+| 8 | `moment.bankrupt` | Company bankrupt or seized (5.5) | A shuttered shopfront at night with a heavy brass padlock and chain across its doors, a blank paper notice pasted to the shutter, one street lamp | cold red |
+| 9 | `moment.gameover` | Game over (5.5) | A closed, heavy leather ledger with gold-edged pages and a brass clasp, alone on an empty dark desk, a snuffed brass candlestick beside it with a thin line of smoke | cold red |
+| 10 | `moment.exit` | Startup exit | A brass model rocket on a launch stand lifting off the corner of a desk in a burst of gold sparks, a signed contract beneath it | ivory |
+| 11 | `moment.launch` | Startup founded or launched | A brass drawing compass and rolled blueprints on a dark workbench beside a small glowing brass lamp, the first prototype gear set gleaming | pale blue |
+| 12 | `moment.trophy` | Trophy earned | A single tall gold cup trophy on a black plinth in a dark cabinet of lit niches, the neighbouring niches empty | none |
+| 13 | `moment.rank` | New career rank | A brass and enamel medal of rank on a black velvet cushion, a folded ivory sash beneath it | ivory |
+| 14 | `moment.contract` | First contract of a career; contracts of size XL; band of deal cards | A gold fountain pen resting across a heavy cream contract page beside a brass inkwell and a round gold wax seal, on a dark leather desk pad | cream |
+| 15 | `moment.tender` | Tender won | A rolled set of blueprints tied with a gold ribbon and stamped with a round gold seal, beside a brass spirit level and a hard hat with brass trim | ivory |
+| 16 | `moment.acquire` | Bought a stake or a rival | Two ornate brass keys of different designs joined on a single gold ring, lying on a signed deed | none |
+| 17 | `moment.loan` | Loan approved (8.2) | A round black steel bank vault door standing half open, warm gold light spilling from inside across a marble floor | none |
+| 18 | `moment.windfall` | Band of big payment cards; family image for money in | A cascade of gold coins pouring from above into a brass till drawer, coins caught mid-air in the light | none |
+| 19 | `moment.levy` | Band of fines, audits and tax cards; year-end tax alarm | An official brass stamp and ink pad beside a stack of grey paper forms held under a heavy brass paperweight, a few coins set aside in a small tray | grey-blue |
+| 20 | `moment.fire` | Fire alarm; band of fire, flood and theft cards | A dark shop interior seen through its window with embers and a low orange glow inside, a brass fire bell on the wall outside | ember orange |
+| 21 | `moment.cyber` | Ransomware and data leak alarms | A dark brass-cased desktop terminal on a desk, its screen glowing a single flat colour, wrapped once in a heavy brass chain with a padlock | cold red |
+| 22 | `moment.law` | Law alarms | A pair of brass scales and a wooden gavel on a dark judge's bench, a sealed envelope leaning against the scales | grey-blue |
+| 23 | `moment.debt` | Debt alarms | A tall stack of sealed envelopes tied with red string beside an hourglass with gold sand almost run out, on a bare dark desk | cold red |
+| 24 | `moment.rival` | Band of the rival-opens card | Two shopfronts side by side on a night street, one dark with brass trim, the other newly lit with fresh bunting and a blank bright sign | rival red |
+| 25 | `moment.storm` | Storm alarm; band of weather cards | A row of shop awnings and a brass weather vane bending under a dark storm sky, rain streaking through one shaft of gold light | storm blue |
+| 26 | `moment.economy` | Economy alarms | A brass ticker-tape machine under a glass dome spilling a long tangle of tape onto a dark floor, a toppled stack of coins beside it | grey-blue |
+| 27 | `moment.board` | Board alarms | A long dark boardroom table seen from one end, empty high-backed chairs with brass studs, one brass voting urn at the centre under a single lamp | deep green |
+| 28 | `moment.record` | Band of streak and weekly record cards | A brass abacus with every bead pushed to one side beside a tall single stack of gold coins higher than the others around it | none |
+| 29 | `moment.yearend` | Cover of the annual report (4.3) | A thick book bound in black leather with gold-leaf edges and blank gold-tooled panels on its cover, standing upright on a desk between brass bookends | none |
+| 30 | `moment.deallost` | Band of deal-lost cards | A contract page torn cleanly in two on a dark desk, a capped gold pen laid across the halves, an unbroken wax seal still on one half | grey |
+
+### 11.4 Art repairs (PLAN stage 1; batch work, not painting)
+
+Done by scripts rewritten under `native/tools/` (decision 3.3). Each line is one job.
+
+| Defect | Files | Repair |
+|---|---|---|
+| Captions burned into item cells | 141 cells in `Resources/art/cells/items` (400 x 369) | Crop the bottom 24 px from every cell file (`items/*.jpg`), leaving 400 x 345; `manifest.json` needs no change (it holds file names, not sizes) |
+| Baked grey drop shadows on cut-outs | Transparent PNGs under `Resources/Content/art` with a light-grey shadow to the lower right (`box.*`, `trade.*`, `artifact.*`, `icon.*`, `world.*`, `gold.*`, `moneypack.*`, `reward.*`) | Remove pixels whose colour is within 12% of neutral grey and whose alpha is under 60% outside the object's main silhouette; the app draws its own shadow |
+| 8-bit banding | 533 palette PNGs | Re-export from the palette file to 8-bit-per-channel RGBA with a 1 px gaussian dither on gradients; opaque images become HEIC quality 0.8 |
+| Opaque photos stored as PNG | `premises.*` (92), `backdrop.*` (143) | Re-encode as HEIC quality 0.8 |
+| Avatar layer seams | `avatar.hair.*`, `avatar.body.*`, `avatar.face.*` (hard cuts at shoulder height, square shoulders, blurred neck rectangles) | Feather the cut edges by 6 px in alpha; extend each face's neck mask to row 390; flatten each head once per look into a cached 256 px image (14.3) |
+| Rival logos on cream squares | 309 cells in `Resources/art/cells/logos` (192 x 192) | Key out the cream background to alpha, recolour the navy mark to `MB.brassPale`, show it in `MBCrestWell` |
+| Mixed-style trade icons | `trade.*` (75) | Do not repaint. Every trade icon is shown inside `MBCrestWell` with `saturation(0.85)` and the warm grade of 5.7; the square white-background photos (dentist, airline and the others like them) are keyed to alpha first |
+| Blurred lake photo behind every screen | `Assets.xcassets/HomeBackdrop.imageset` | Delete; `MBGround` replaces it |
+| Dead sets | `Assets.xcassets/Store` (`store.band.*`), the nine empty `Assets.xcassets/Art/*` folders, `avatar.av.*` (18), unused `icon.*` (14), `event.*` (8), `city.*` (8) | Delete, with the `UIImage(named: "art.<cat>.<id>")` lookup in `Design/ItemArt.swift` |
+| Coins and reward cut-outs with a painted floor shadow | about 26 images (`gold.*`, `moneypack.*`, `goldpack.*`, `reward.*`) | Re-export without the floor shadow; add one single-coin sprite `gold.coin.png` for the balance pill |
+| Legendary item loops with no clips | `AnimatedClip`, `LoopingPlayer`, `ArtLibrary.animationURL` in `Design/AnimatedArt.swift` | Remove the feature (no `*.anim.mp4` exists); the `sheen` loop on legendary frames replaces it |
+| Placeholder app icon | `Assets.xcassets/AppIcon.appiconset` | 12.4 |
+
+---
+
+## 12. Icons
+
+### 12.1 One icon language
+
+- Icons are SF Symbols, outline variants, single colour. One access point: `enum MBIcon` (NEW, `Design/Icons/MBIcon.swift`) and the view `MBIconView(_ icon: MBIcon, size: CGFloat, color: Color)`. No view calls `Image(systemName:)`, `LedgerGlyph`, `GlyphView` or `LedgerIcon` directly.
+- Configuration: `Image(systemName: icon.symbol).font(.system(size: size, weight: size >= 20 ? .light : .regular)).symbolRenderingMode(.monochrome)`. Sizes are `MB.Icon.s` 16, `MB.Icon.m` 22, `MB.Icon.l` 28. (`Font.system` is allowed in this one file.)
+- Filled variants are never used alone. The selected tab draws the `.fill` variant at 16% opacity under the outline (6.1).
+- Default colour: `MB.ink` @66% in chrome, the family tone in event cards, `MB.brass` only for the main action and the selected state.
+- State changes animate with `symbolEffect`: `.bounce` on a count rise of a badge's icon, `.replace` when an icon swaps (lock to unlocked). Both stop under Reduce Motion.
+- A unit test (`LedgerTests`) asserts `UIImage(systemName: icon.symbol) != nil` for every SF-backed `MBIcon` case, so a wrong name fails CI and not on a player's phone.
+- Painted `icon.*` art is not used as an icon. The two in use (`icon.gift`, `icon.xpstar` in `Design/RewardThumb.swift`) are kept as reward pictures only.
+
+### 12.2 The registry: replacing the 28 path glyphs
+
+`MBIcon` cases and their SF Symbol names. The left column lists the existing `Glyph` constant it replaces (`Design/NewLook.swift:39-67`).
+
+| `Glyph.` | `MBIcon` case | SF Symbol |
+|---|---|---|
+| `edit` | `.edit` | `pencil` |
+| `home` | `.home` | `house` |
+| `team` | `.team` | `person.2` |
+| `group` | `.group` | `square.stack.3d.up` |
+| `projects` | `.projects` | `hammer` |
+| `phone` | `.phone` | `iphone` |
+| `bank` | `.bank` | `building.columns` |
+| `inbox` | `.inbox` | `tray` |
+| `news` | `.newspaper` | `newspaper` |
+| `stats` | `.stats` | `chart.bar` |
+| `goals` | `.flag` | `flag` |
+| `world` | `.globe` | `globe` |
+| `luxury` | `.diamond` | `diamond` |
+| `ventures` | `.rocket` | drawn (12.3) |
+| `richList` | `.crown` | `crown` |
+| `reports` | `.document` | `doc.text` |
+| `achievements` | `.trophy` | `trophy` |
+| `settings` | `.settings` | `gearshape` |
+| `hire` | `.plus` | `plus` |
+| `market` | `.chartUp` | `chart.line.uptrend.xyaxis` |
+| `invest` | `.chartUp` | `chart.line.uptrend.xyaxis` |
+| `person` | `.person` | `person` |
+| `warning` | `.warning` | `exclamationmark.triangle` |
+| `back` | `.back` | `chevron.left` |
+| `chevron` | `.chevron` | `chevron.right` |
+| `gym` | `.gym` | `dumbbell` |
+| `cafe` | `.cafe` | `cup.and.saucer` |
+| `shopBag` (used by `AppTab.custom`) | `.store` | `bag` |
+
+Further cases used by this document: `.close` `xmark`, `.minus` `minus`, `.arrowRight` `arrow.right`, `.arrowUpRight` `arrow.up.right`, `.lock` `lock`, `.info` `info.circle`, `.check` `checkmark`, `.question` `questionmark.circle`, `.personPlus` `person.badge.plus`, `.personMinus` `person.badge.minus`, `.signature` `signature`, `.wrench` `wrench.and.screwdriver`, `.storm` `cloud.bolt.rain`, `.flame` `flame`, `.cross` `cross.case`, `.magnifier` `magnifyingglass`, `.hourglass` `hourglass`, `.calendar` `calendar`, `.bell` `bell`, `.cart` `cart`, `.shield` `shield`, `.gift` `gift`, `.star` `star`, `.play` `play.fill` (the day dial only), `.sound` `speaker.wave.2`, `.haptic` `iphone.radiowaves.left.and.right`.
+
+The other `extension Glyph` constants in `Features/` (`Features/World/WorldKit.swift`, `Features/Phone/PhoneApps.swift`, `Design/FinanceKit.swift`, `Design/PhoneKit.swift`, `Design/OverviewKit.swift`, `Design/ListingKit.swift`) are each replaced by an `MBIcon` case when their screen is rebuilt: an SF Symbol where one exists with the same meaning, a drawn glyph from 12.3 where it does not. No new path string is written outside `MBGlyph`.
+
+### 12.3 Glyphs that must be drawn
+
+SF Symbols has no symbol with these meanings. Each is a 24-unit path in `enum MBGlyph` (NEW, `Design/Icons/MBGlyph.swift`), stroked at `MB.Stroke.icon` with round caps and round joins, no fill, drawn by the existing path parser (`SVGPathData` moves from `Design/NewLook.swift` into this file). An `MBIcon` case backed by a drawn glyph renders through the same `MBIconView`, so call sites cannot tell the difference. Line weight must match SF Symbols light at the same size.
+
+| `MBIcon` case | What it shows | Start from |
+|---|---|---|
+| `.ledgerMark` | The game's mark: a capital L whose foot extends into a long underline; one continuous stroke (it is the line drawn at launch, 7.2) | new |
+| `.rocket` | Startups tab | the tab's path in `board/world-brass.html` (`<nav class="tabs">`, fourth item) |
+| `.coin` | One coin, three-quarter view | new |
+| `.coinIn` | A coin with a small arrow down into a tray | new |
+| `.coinOut` | A coin with a small arrow up out of a tray | new |
+| `.crest` | A blank heraldic shield (placeholder crest) | new |
+| `.gavel` | A gavel and block | `Glyph.gavel` (`Features/World/WorldKit.swift`) |
+| `.scales` | Balance scales | new |
+| `.ballotBox` | A ballot box with a paper | `Glyph.ballotBox` (same file) |
+| `.podium` | A podium | `Glyph.podium` (same file) |
+| `.dome` | A civic dome | `Glyph.civicDome` (same file) |
+| `.boardTable` | A table seen from above with six seats | new |
+| `.handshake` | Two hands clasped, simplified to two interlocking cuffs | new |
+| `.stamp` | A rubber stamp | new |
+| `.till` | A cash register | new |
+| `.forSale` | A sign board on a post | new |
+| `.lockedScreen` | A screen with a padlock on it | new |
+| `.tornPaper` | A page torn in two | new |
+| `.licence` | A certificate with a ribbon | new |
+| `.chartDown` | A falling line with an arrow head | mirror of `Glyph.invest` |
+| `.factory` | A saw-tooth roof with a chimney | new |
+| `.emptyTray`, `.brokenLink` | The shared empty-state drawings (6.12), 120 x 80 versions | new |
+
+The four tab icons other than Startups and the day-dial play shape use SF Symbols. The roughly 40 per-screen empty-state drawings (decision 10.1) are also `MBGlyph` paths, each named `empty<ScreenName>`, specified in the stage that owns the screen.
+
+### 12.4 The phone app icon family (decision 8.1) and the game's own icon
+
+`MBAppIcon(app:size:badge:)` (`Design/Components/MBAppIcon.swift`):
+
+- Shape: rounded square, radius `MB.Radius.control` (14) at 60 pt, scaled in proportion at other sizes (size x 0.233). Sizes: 60 (the phone home grid), 44 (headers, receipts, widgets), 28 (rows).
+- Layers: (1) `LinearGradient` `MB.cardTop` to `MB.cardBottom`; (2) tinted glass: `LinearGradient` of the app's `mbAccent.color` @30% (top-left) to @10% (bottom-right); (3) a `RadialGradient` of the accent @22% to clear at the top-left, radius 0.8 x size; (4) edge `strokeBorder` of a `LinearGradient` accent @55% to accent @10% at 0.5 to accent @28%, 1 pt; (5) inner top line `MB.cardTopLight`; (6) the glyph: `MBIconView` at size x 0.43, weight light, in the accent lightened 20%, with a shadow of the accent @55% radius 3. No white glyphs, no flat colour tiles, no painted icons.
+- Label under it on the home grid: `micro` in `MB.inkSoft`, one line.
+- Live badge: `MBBadge` at the top-right, centre on the corner, for counts; a 6 pt `MB.brassHi` dot for "something new" with no count.
+- States: rest; pressed (0.94 on `MBMotion.pressDown`); locked (saturation 0, opacity 0.5, a 14 pt `.lock` icon at the bottom-right; tap shakes and plays `refuse`); opening (it is the `matchedTransitionSource` of 7.4; its accent floods the app's header).
+- Glyph per app (`PhoneApp` case to `MBIcon`): `bank` `.bank`, `stats` `.stats`, `atlas` `.shield`, `market` `.chartUp`, `luxury` `.diamond`, `marketplace` `.cart`, `auctions` `.gavel`, `airStay` a bed (`bed.double`, case `.bed`), `techPro` a laptop (`laptopcomputer`, case `.laptop`), `store` `.store`, `competition` `.flag`, `rankings` `.crown`, `world` `.globe`, `inbox` `.inbox`, `news` `.newspaper`, `desk` `.calendar`, `profile` `.person`, `season` `.star`, `settings` `.settings`, `admin` `.lockedScreen`.
+- Accessibility: a button, label = the app's title, value "N new" when badged, hint "Locked" plus the reason when locked.
+- Replaces: `AppIconTile`, the `phoneicon.*` lookup, `PhoneApp.tint`, `AppLaunchSplash`.
+
+The game's own icon (`Assets.xcassets/AppIcon.appiconset`, decision 6.1): the `.ledgerMark` glyph as a gold line (stroke 6% of the icon width, round caps, `LinearGradient` `MB.lit1` to `MB.lit4` top to bottom) with a soft `MB.brassHi` bloom, centred on `MB.groundDeep` with the top ground glow of 5.1; no text, no border. Rendered by a script to 1024 x 1024 and the sizes iPhone needs; the iPad sizes are removed (`TARGETED_DEVICE_FAMILY` is 1).
+
+---
+
+## 13. Accessibility (decision 10.2: full parity)
+
+### 13.1 Reduce Motion
+
+1. Every animation named in section 7 has its RM version in that section, and the gallery plays both. A new animation is not finished until its RM version is written.
+2. RM is a 0.15 s cross-fade (`MBMotion.fade`), never a hard cut and never the removal of the content that the animation revealed.
+3. Kept under RM: press scale, colour flashes, haptics, sounds, the final state of every moment.
+4. Removed under RM: ambient loops, stagger, dust drift, rays turning, travelling copies, the colour flood, count-ups (figures show their final value).
+5. Views read `\.mbMotion` only.
+
+### 13.2 Text size
+
+1. Every text uses an `MBTextRole`, so everything scales. Caps per role are in 3.3.
+2. At `.accessibility1` and larger: `MBCardGrid` is one column and its fixed heights become `.fit`; `MBHeroFigure` drops its unit to a second line; `MBMorningCard` tiles stack in one column; every `MBSheet` is `.full`; `MBTabBar` hides its labels and keeps the icons at 26 with the label as the accessibility label; `MBSegmented(.tabs)` scrolls; chips in `MBDecisionCard` stack vertically, full width.
+3. Nothing truncates a figure. A figure may scale down to 60% (`heroFigure`, `displayFigure`) or 70% (others), then wraps its unit, then abbreviates through `MBMoneyFormat` ("16.3m").
+4. Fixed-size parts that hold text (`MBPill`, `MBStatusPill`, `MBBadge`, `MBSeal`, `MBTag`) grow in height with the text; their heights in section 6 are minimums.
+5. Every screen is checked in the gallery and in CI screenshots at `.large`, `.accessibility1` and `.accessibility5`.
+
+### 13.3 VoiceOver
+
+1. Every control has a label; every figure has one spoken label (3.4). The initialisers of `MBRoundButton`, `MBAppIcon`, `MBIconView` used as a button, and `MBRingGauge` require the label.
+2. A card is one element with a composed label unless it holds more than one action; then the card's summary is the first element and each action follows.
+3. Decorative layers are hidden: `MBGround`, `MBGoldDust`, `MBRays`, sheen, glows, `MBDeltaLabel`, sparklines beside a figure that says the same thing.
+4. Changes are announced with `AccessibilityNotification.Announcement`: a toast's text; a rolled figure's change when it follows a player action ("Cash down 400 pounds, now 12,300 pounds"); the day turning ("Day 3 of 7. Profit today 1,240 pounds."); a card inserted on Home ("New decision from Maria Lopez").
+5. Moments, alarms, the morning card, sheets and the spotlight are modal (`.isModal`), move focus to their title, and support the escape gesture where dismissal is allowed (not on alarms).
+6. Hold-to-confirm has a VoiceOver and Switch Control path (6.3). Swipe-to-dismiss surfaces offer a "Dismiss" custom action. Sliders and steppers are adjustable.
+7. Charts conform to `AXChartDescriptorRepresentable`. `MBBoardTable` and `MBNetworkMap` expose their data as list elements.
+8. Reading order equals visual order. After a grid reorder, focus stays on the same card.
+9. Ambient motion and timed dismissals (toast, morning card, receipt) double their time or stop when VoiceOver is running.
+
+### 13.4 Contrast and colour
+
+1. Text meets 4.5 : 1 against the darkest and the lightest point of its surface; text of 24 pt and above and icons meet 3 : 1. The token pairs in section 2 meet this: `MB.ink`, `MB.inkSoft`, `MB.inkFaint`, `MB.brass`, `MB.brassHi`, `MB.gain`, `MB.loss`, `MB.caution`, `MB.info` on `MB.cardTop` and `MB.cardBottom`; `MB.brassInk` on every stop of `MB.litBrass` (6.5 : 1 at worst) and on `feat1` to `feat3`; `MB.brassInkSoft` on every stop of `MB.litBrass` (4.7 : 1 at worst); each accent's `ink` on its `color`; each rarity's `ink` on its `color` and `vivid`.
+2. Not allowed for text: `MB.brassLo`; any ink under 50% opacity; any text on the lowest fifth of a gold feature card, where `feat4` gives `MB.brassInk` only 3.9 : 1 (that zone holds the dark Claim control); an accent colour on its own @20% wash under 14 pt.
+3. Meaning never depends on hue alone: gain and loss carry a sign or arrow; status pills carry a word; rarity carries its name in the accessibility label and a frame shape step (1, 1.5, 2, 2 pt double) in addition to colour.
+4. Increase Contrast (`\.colorSchemeContrast == .increased`): hairlines use `MB.hairStrong` x 2 opacity (28%); `MB.inkSoft` becomes 78% and `MB.inkFaint` 66%; card edges use a flat `MB.edgeHi`.
+5. Reduce Transparency: `mbGlassCard` uses `MB.cardBottom` at 100%; `MB.statusPillFill` and chrome fills go to 100%.
+6. Differentiate Without Colour: the gain and loss edge flash adds a 12 pt arrow at the card's top-right for its duration.
+7. There are no in-game accessibility settings; the system settings drive everything.
+
+### 13.5 Touch
+
+Every tappable has a hit area of at least 44 x 44 (`MB.Space.touch`), and at least 8 pt between two hit areas. The top-right close button and the back button are 44 hit areas around 30 pt circles.
+
+---
+
+## 14. Performance rules every screen follows (decisions 3.1 to 3.4)
+
+### 14.1 No engine calls in `body`
+
+1. A view's `body`, and any computed property or function it calls, does not call `GameEngine`, does not sort, filter or reduce a collection of engine data, does not format money, and does not build a path or decode an image.
+2. A view reads either tokens, its own `@State`, or one summary struct (14.2).
+3. `GameStore` is `@Observable` (decision 3.1), read with `@Environment(GameStore.self)`; `@Bindable` where a control binds to it. A view reads only the stored properties it shows. `@EnvironmentObject var store: GameStore` and `ObservableObject` do not appear in new code.
+4. Slider drags, steppers and typed fields that need an engine forecast (price, salary, contract) compute it in a debounced `Task` off the drag path (one result per 50 ms at most) and write it into the screen's `@State` summary; `body` shows the last result.
+5. No store write in `onAppear` before a push; no `act()` call that changes nothing.
+
+### 14.2 The summary-struct pattern
+
+Each screen rebuilt in stages 4 to 9 has one `Equatable` value type that holds everything the screen draws, already formatted. It is built outside `body`, only when its inputs change, and is `Equatable` so SwiftUI skips the redraw when nothing changed.
+
+Naming: `<Screen>Summary`, in the same file as the screen or in `<Screen>Summary.swift` beside it. Building: a `static func make(...)` that takes the engine and returns the struct. Holding: `@State private var summary` on the screen, refreshed by `.task(id: store.revision)` (`revision` is a NEW stored `Int` on `GameStore`, increased by one each time the engine state is replaced) or kept in a small `@Observable` model for screens that also hold interaction state.
+
+```swift
+// Everything the Home company card draws. Built once per engine change, never in body.
+struct CompanyCardSummary: Equatable, Identifiable {
+    let id: Int
+    var name: String
+    var kindLine: String            // "Café · London"
+    var picture: MBArtKey
+    var crest: MBArtKey
+    var status: MBStatusPill.State
+    var statusText: String
+    var weekProfit: Double
+    var weekProfitSpoken: String
+    var currencyCode: String
+    var spark: [Double]             // at most 30 points
+    var attention: Int              // the grid score of 6.6
+    var isOpen: Bool
+
+    static func make(_ c: Company, in engine: GameEngine) -> CompanyCardSummary { /* reads the engine here */ }
+}
+
+struct HomeSummary: Equatable {
+    var netWorth: Double
+    var netWorthDelta: Double
+    var chart: [Double]
+    var week: [Double?]             // seven slots, nil for days to come
+    var rewardsReady: Int
+    var companies: [CompanyCardSummary]
+    var decisions: [DecisionCardSummary]
+    var events: [MBEvent]
+    var grid: [MBGridItem]          // order and sizes, computed here
+
+    static func make(_ engine: GameEngine, events: MBEventCenter) -> HomeSummary { /* ... */ }
+}
+
+struct HomeScreen: View {
+    @Environment(GameStore.self) private var store
+    @Environment(MBEventCenter.self) private var eventCenter
+    @State private var summary = HomeSummary.placeholder
+
+    var body: some View {
+        MBCardGrid(items: summary.grid) { item in HomeCard(item: item, summary: summary) }
+            .mbScreen(title: "")
+            .task(id: store.revision) {
+                guard let engine = store.engine else { return }
+                let next = HomeSummary.make(engine, events: eventCenter)   // off body
+                if next != summary { summary = next }
+            }
+    }
+}
+
+struct CompanyCard: View, Equatable {           // Equatable view: skipped when its summary is unchanged
+    let summary: CompanyCardSummary
+    var body: some View { /* reads summary only */ }
+}
+```
+
+Rules: a summary holds no reference types and no closures; its `make` may run on a background task when it takes more than 2 ms (measure with the signposts of 14.5); during the day turning the new summary is built from the background result before the gate at 0.35 s (7.7); child views are `Equatable` and take the sub-summary, not the store.
+
+### 14.3 The image loader
+
+One loader for every picture. File `Design/Art/MBArtLoader.swift` (NEW). It replaces `ArtLibrary.droppedImage` and `ArtLibrary.image` being called from `body`, the unbounded `NSCache`s in `Design/ItemArt.swift` and `Design/ArtLibrary.swift`, the whole-sheet decode in `Design/FaceSheet.swift`, and the six-layer `AvatarHead` composite.
+
+```swift
+enum MBArtKey: Hashable, Sendable {
+    case file(String)                         // a name in Resources/Content/art, without extension: "premises.cafe.1"
+    case cell(sheet: String, cell: String)    // Resources/art/cells/<sheet>/, by manifest name
+    case face(String)                         // a face key as used by FaceSheet
+    case avatarHead(lookHash: Int)            // a player's flattened head for one look
+    case painting(String)                     // "moment.sold"
+}
+
+actor MBArtLoader {
+    static let shared = MBArtLoader()
+    /// Decodes at exactly the pixel size asked for, off the main thread. Returns nil when the file is missing.
+    func image(_ key: MBArtKey, pixelSize: CGSize) async -> CGImage?
+    /// A cache hit only; never decodes. Safe to call from body.
+    nonisolated func cached(_ key: MBArtKey, pixelSize: CGSize) -> CGImage?
+    /// Decodes ahead of need (the next screen's hero, a moment's painting while its entrance plays).
+    func prewarm(_ keys: [MBArtKey], pixelSize: CGSize) async
+    func removeAll()
+}
+
+/// The only view that shows art. Asks for the size it is laid out at, times the display scale.
+struct MBArt: View {
+    init(_ key: MBArtKey, contentMode: ContentMode = .fill)
+}
+```
+
+- Decode: `CGImageSourceCreateThumbnailAtIndex` with `kCGImageSourceThumbnailMaxPixelSize` = the larger side of `pixelSize`, `kCGImageSourceCreateThumbnailFromImageAlways: true`, `kCGImageSourceShouldCacheImmediately: true`, `kCGImageSourceCreateThumbnailWithTransform: true`. Sizes are rounded up to the next of 64, 128, 256, 512, 1024, 2048 px so the cache holds few variants.
+- Cache: one `NSCache<NSString, CGImage>` with `totalCostLimit` 96 MB (48 MB when `ProcessInfo.processInfo.physicalMemory` is under 4 GB); cost = `bytesPerRow x height`; emptied on a memory warning.
+- Faces: each face is cropped from its sheet once, written as a 256 px HEIC into `Caches/faces/`, and loaded from there afterwards; a sheet is never kept decoded.
+- Avatar heads: the six layers are composited once per look into a 256 px image, written to `Caches/heads/<lookHash>.heic`, and loaded like any picture.
+- `MBArt` body: shows `cached(...)` at once when present; else the brass placeholder (a `shape` of `MB.well` with a 1 pt `MB.hairFaint` edge and, at 64 pt and above, a faint `MBIcon.crest` at 20% opacity), then starts `image(...)` in `.task(id: key)` and cross-fades the result in over 0.15 s. The size comes from `onGeometryChange`. No `UIImage(named:)`, `UIImage(contentsOfFile:)` or `preparingForDisplay()` anywhere else.
+- Each decode is inside a signpost interval "ImageDecode".
+
+### 14.4 Lists and lazy building
+
+1. Any vertical run of more than 8 items of one kind is a `LazyVStack` inside `MBScroll`, with stable `id`s from the data, never an index.
+2. `List` is not used (its stock rows, separators and swipe actions show through).
+3. `MBCardGrid` is not lazy and is capped at 14 items (6.6).
+4. Rows in a lazy stack use `mbCard(lift: .flat)` or sit inside one card; a row has no shadow, no blur and no `GeometryReader`.
+5. Sub-tab pages build lazily: the visible page and its two neighbours.
+6. The five tabs are built on first visit and kept (7.5).
+7. Sheet, moment and alarm content is built when shown, once.
+8. No `AnyView` in rows or cards. Component slots are generic `@ViewBuilder` parameters.
+9. No `GeometryReader` inside a row or card; sizes come from `onGeometryChange`, `containerRelativeFrame` or a `Layout`.
+
+### 14.5 Measuring (decision 3.4)
+
+- `enum MBSignpost` (NEW, `Design/Perf/MBSignpost.swift`) wraps one `OSSignposter(subsystem: "Ledger", category: "Perf")`, in Release builds too. Intervals: "DayAdvance", "ScreenOpen" (argument: screen name; begun in `mbScreen`'s `onAppear` of the pushing tap and ended on the destination's first `onAppear`), "PopupShow" (sheets, moments, alarms), "ImageDecode", "Launch", "SummaryBuild" (argument: struct name). It replaces `TabSwitchTimer`.
+- Budgets: "ScreenOpen" under 100 ms; "SummaryBuild" under 8 ms on the main thread (else move it to a background task); "PopupShow" under 50 ms; "DayAdvance" under 900 ms on an iPhone 12; zero hitches during the grow transition, the tab change and the day turning in the CI hitch test.
+- The gallery's Meter page shows frame time and dropped frames from a `CADisplayLink` (its `preferredFrameRateRange` set to 80 to 120, preferred 120).
+
+---
+
+## 15. Code layout
+
+### 15.1 Where the system lives
+
+Everything new is under `native/App/Ledger/Design/` in these folders (subfolders are picked up by the existing `sources: - path: Ledger` entry; `createIntermediateGroups` is already on).
+
+| Folder | Files |
+|---|---|
+| `Design/Tokens/` | `MBColor.swift` (the `MB` colours, gradients, `Color(hex:)`, `MB.tone`, `MB.change`), `MBMetrics.swift` (`MB.Space`, `MB.Radius`, `MB.Stroke`, `MB.Icon`, `MB.windowInsets`), `MBRarity.swift`, `MBAccent.swift`, `MBDayPhase.swift` |
+| `Design/Type/` | `MBTextRole.swift`, `MBFont.swift`, `MBText.swift` (`mbText`), `MBMoneyFormat.swift` |
+| `Design/Surfaces/` | `MBGround.swift`, `MBGoldDust.swift`, `MBRays.swift`, `MBCardSurface.swift` (`mbCard`, `mbWell`), `MBFeatureCard.swift`, `MBGlassCard.swift` (with `MBGlassCache`), `MBPictureBand.swift`, `MBLift.swift`, `MBHairline.swift` |
+| `Design/Components/` | `MBScreen.swift` (with `MBHeader`, `MBScroll`), `MBTabBar.swift`, `MBTabHost.swift`, `MBSegmented.swift`, `MBRow.swift`, `MBButtons.swift`, `MBHoldButton.swift`, `MBChips.swift` (`MBChip`, `MBPill`, `MBStatusPill`, `MBTag`, `MBSeal`, `MBBadge`, `MBNewDot`), `MBMoney.swift` (with `MBHeroFigure`, `MBDeltaLabel`), `MBCardGrid.swift`, `MBPortrait.swift`, `MBCrestWell.swift`, `MBObjectCard.swift`, `MBTradeHero.swift`, `MBDecisionCard.swift`, `MBSheet.swift`, `MBSheetHost.swift`, `MBConfirm.swift`, `MBReceipt.swift`, `MBFounderCard.swift`, `MBSeasonTrack.swift`, `MBBoardTable.swift`, `MBNetworkMap.swift`, `MBStates.swift` (`MBEmptyState`, `MBSkeletonCard`, `MBLockedCard`), `MBControls.swift` (`MBSlider`, `MBSwitch`, `MBStepper`, `MBField`), `MBAppIcon.swift`, `MBSpotlight.swift`, `WrapRow.swift` (moved) |
+| `Design/Charts/` | `MBGlowChart.swift`, `MBSparkline.swift`, `MBRingGauge.swift`, `MBBarSlots.swift` (with `MBTermCapsules`) |
+| `Design/Motion/` | `MBMotion.swift` (with `MBMotionContext`), `MBAnimations.swift`, `MBRollingFigure.swift`, `MBGrow.swift` (with `MBTravelLayer`), `MBDayTurn.swift`, `MBAmbient.swift` |
+| `Design/Feel/` | `MBFeel.swift`, `MBHaptics.swift` |
+| `Design/Sound/` | `MBSoundCue.swift`, `MBSound.swift` |
+| `Design/Events/` | `MBEvent.swift` (with `MBEventLevel`, `MBEventFamily`, `MBEventChoice`), `MBEventCenter.swift`, `MBEventRouter.swift`, `MBToast.swift` (with `MBToastHost`), `MBEventCard.swift`, `MBMorningCard.swift`, `MBMoment.swift` (`MBMomentStage`, `MBMomentCard`, `MBMomentLayout`), `MBAlarm.swift` |
+| `Design/Icons/` | `MBIcon.swift` (with `MBIconView`), `MBGlyph.swift` |
+| `Design/Art/` | `MBArtLoader.swift` (with `MBArtKey`, `MBArt`) |
+| `Design/Navigation/` | `SwipeBack.swift` (moved from `Motion.swift`), `NavigationRoutes.swift` (moved; `ReturnBar` and `SidebarLabel` removed) |
+| `Design/Perf/` | `MBSignpost.swift` |
+| `Design/Gallery/` | `MBGallery.swift`, `MBSample.swift` |
+| `Resources/Fonts/` | `PlusJakartaSans-Variable.ttf`, `OFL-PlusJakartaSans.txt` |
+| `Resources/Sounds/` | the 34 `.caf` files of 9.1 |
+| `Resources/Content/art/` | the 30 `moment.*.heic` paintings of 11.3 |
+
+### 15.2 Naming rules
+
+1. Types: `MB` + a noun (`MBCard` is not a type; the card is the modifier `mbCard`). Views that are a whole component are types; surface recipes are modifiers.
+2. Modifiers: `mb` + lower camel case (`mbCard`, `mbText`, `mbSheet`, `mbLift`, `mbStagger`).
+3. Tokens: `MB.<name>` for colours, `MB.Space.<name>`, `MB.Radius.<name>`, `MB.Stroke.<name>`, `MB.Icon.<name>`.
+4. Enums of choices are nested in their component when only it uses them (`MBStatusPill.State`), top level when shared (`MBRarity`, `MBMoneySize`, `MBTextRole`).
+5. A summary struct is `<Screen>Summary`; its builder is `static func make`.
+6. Names are stable. A stage specification that needs something this file does not define adds it here first, under the same rules, and does not invent a local variant.
+7. Comments in code say what and why in one or two lines and never mention this plan, a stage or a decision number.
+8. Outside `Design/`, these do not appear (the CI guard of decision 10.3 checks them): `Color(hex:`, `Color(red:`, `Color.white`, `Color.black`, `.font(.system`, `Font.system(`, `design: .serif`, `cornerRadius: <number>`, `.padding(<number>`, `spacing: <number other than 0>`, `.shadow(`, `.blur(`, `Material`, `Image(systemName:`, `UIImage(named:`, `UIImage(contentsOfFile:`, `withAnimation(.` (a literal curve instead of an `MBMotion` name), `UIImpactFeedbackGenerator`, `UINotificationFeedbackGenerator`, `UISelectionFeedbackGenerator`, `AudioServicesPlaySystemSound`, `Toggle(`, `Picker(`, `Menu(`, `Stepper(`, `Slider(`, `ProgressView(`, `List(`, `.sheet(`, `confirmationDialog(`, `accessibilityReduceMotion`, `isLowPowerModeEnabled`, `@EnvironmentObject`.
+
+### 15.3 What is deleted once migration is complete
+
+"Delete" means the file is removed. "Trim" means the file stays and the named types go. A type is deleted only when no call site is left; until then old and new live side by side.
+
+Whole files deleted from `Design/` (with every type in them):
+
+| File | Types that go | Replaced by |
+|---|---|---|
+| `Theme.swift` | `Theme` (with `Space`, `Radius`, `Icon`, `Elevation`, `Shadow`), `TextStep`, `TextStepStyle`, `TextStepSizes`, `CapsLabelStyle`, `Hairline`, `Color.inPalette`, `containerInk`, `textStyle`, `capsLabel`, `elevation`, `Font.figure`, `Font.hero`, `Font.serifTitle`, `Font.heading`, `Font.label`, `Font.bodyText`, `Font.caps`, `Font.step`. `Color(hex:opacity:)` and `windowInsets` move to `Tokens/` | Sections 2, 3, 4 |
+| `OutsidePalettes.swift` | `OutsidePalette`, `\.outsidePalette`, `PhoneApp.outsidePalette`, `PhoneApp.splashPalette` | `MBAccent` |
+| `AccountPalettes.swift` | `OutsidePalette.passport`, `.control`, `LedgerSeal` | `MBAccent`, `MBCrestWell` |
+| `NewLook.swift` | `LedgerIcon`, `GlyphView`, `Glyph`, `RedBubble`, `IconCircle`, `AppIconTile`, `RoundBackButton`, `AppHeader`, `AppScreen`, `ReturnLine`, `StatStrip`, `CardRow`, `ActionTile`, `ChoiceCard`, `SegmentedPill`, `TableColumn`, `SharpTable`, `TableHeader`, `TableRow`, `QuietButton`, `SmallOutlineButton`, `PillTabItem`, `PillTabBar`, `appScreen`. `SVGPathData` moves to `Icons/MBGlyph.swift` | 6.1 to 6.4, 12 |
+| `ButtonSystem.swift` | `LedgerButtonSize`, `LedgerButtonMetrics`, `PrimaryButtonStyle`, `SecondaryButtonStyle`, `TertiaryButtonStyle`, `PrimaryAction`, `PlainTextButtonStyle`, `ImportantButtonStyle`, `PopupFooter`, `PopupActionBar`, `InlineMessage` | 6.3, 6.10 |
+| `Glass.swift` | `LiquidGlass`, `liquidGlass`, `liquidGlassCircle`, `liquidGlassCapsule`, `GlassGroup` | 5.3, 5.4 |
+| `Components.swift` | `Card`, `LedgerSection`, `ListRow`, `GoldButtonStyle`, `QuietButtonStyle`, `Sparkline`, `Chip`, `Stat`, `KeyFigures`, `LedgerBackdrop`, `GlassSurface`, `GlassCapsule`, `LedgerBackground`, `LedgerScreen`, `ValueRow`, `AmountField`, `SectionTabs`, `Meter`, `RateBar`, `SmallOutlineButtonStyle`, `SegmentedChoice`, `confirmAction`. `WrapRow`, `PendingAction`, `ConfirmThreshold`, `KeyboardDismiss` and `keyboardDismissable` move to `Components/` unchanged | Section 6 |
+| `Motion.swift` | `Motion`, `PowerMode`, `PressableStyle`, `MoneyFlash`, `LiveFigure`, `PulseOnce`, `moneyFlash`, `pulseOnce`. `SwipeBackDelegate`, `SwipeBackSteps`, `swipeBackEnabled`, `noSidewaysDrag` move to `Navigation/SwipeBack.swift` | Section 7 |
+| `MotionFinance.swift` | `DrawInOnce`, `GoldPulse`, `StaggerReveal`, `ChipFlight`, `MotionOverlay`, `TransferChipView`, `MoneyBurst`, `MoneyTravel`, `GoldReveal`, `GoldRingMark`, and their modifiers | 7.2, 7.6 |
+| `OrgMotion.swift` | `OrgMotion`, `OrgArrivals`, `OrgEdge`, `OrgConnectorShape`, `OrgConnector`, `OrgPin` | `MBNetworkMap` |
+| `Haptics.swift` | `Haptics`, `PopupCue` | Section 8 |
+| `SoundCues.swift` | `SoundCue`, `SoundCues` | Section 9 |
+| `PopupStyle.swift` | `PopupRole`, `PopupVariant`, `PopupSpace`, `PopupRadius`, `PopupRow`, `PopupBody`, `PopupSection`, `popupText`, `popupField`. The `extension HireFeedback` moves beside `HireFeedback` | `MBSheet`, `MBRow` |
+| `PopupSystem.swift` | `PopupCategory`, `PopupTone`, `PopupLayout`, `PopupGlass`, `PopupIconRing`, `PopupPrimaryCapsuleStyle`, `PopupTextActionStyle`, `HoldToConfirmButton` | `MBSheet`, `MBHoldButton` |
+| `CenterSheet.swift` | `CenterSheetSize`, `PopupHeaderRow`, `PopupCloseButton`, `CenterSheetFrame`, `centerSheet`, `centerSheetTitle`, `popupFooter`, `centerSheetLocked` | `MBSheet` |
+| `PopupHost.swift`, `PopupQueue.swift`, `PopupEntrance.swift`, `PopupSizing.swift`, `PopupStack.swift`, `PopupKit.swift`, `GamePopup.swift`, `ConfirmPopup.swift`, `PopupGallery.swift` | `PopupDraw`, `PopupEntry`, `PopupHost`, `PopupHostLayer`, `PopupRegistration`, `PopupHostModifier`, `PopupCarriedEnvironment`, `HostedPopupModifier`, `PopupPriority`, `PopupQueue`, `PopupEntrance`, `PopupSizing`, `PopupStep`, `PopupStack`, `InfoPopoverButton`, `PopupPrimaryButtonStyle`, `PopupQuietButtonStyle`, `PopupOptionButton`, `LedgerField`, `GamePopup`, `ConfirmPopup`, `PopupGallery` | `MBSheetHost`, `MBEventCenter`, `MBConfirm`, `MBField`, `MBGallery` |
+| `Celebration.swift` | `ConfettiPiece`, `ConfettiBurst`, `confettiBurst`, `ClaimButton`, `FullScreenCelebration` | `MBMomentStage` |
+| `ScreenKit.swift` | `ScrollScreen`, `FixedScreen`. The `GameStore.popupOpen` extension is deleted with the popup queue | `mbScreen`, `MBScroll` |
+| `ScreenBackdrop.swift` | `ScreenBackdropFill`; `ScreenBackdropKey` moves into `Surfaces/MBGround.swift` | `MBGround` |
+| `AppLaunchSplash.swift` | `AppLaunchSplash` | 7.4 |
+| `CountedFigure.swift`, `HeldValue.swift`, `ArrowAmount.swift` | `CountingText`, `CountKey`, `CountedFigure`, `HeldValue`, `RollingMoney`, `RevealOnChange`, `StockTriangle`, `StockArrow`, `ArrowAmount`, `OptionalFont`, `ChangeNote` | `MBRollingFigure`, `MBPill` |
+| `LiveSparkline.swift`, `LedgerCharts.swift` | `LiveSparkline`, `ChartKey`. `SeriesStep` and `SeriesShape` move into `Charts/MBSparkline.swift` | 6.5 |
+| `LedgerSlider.swift`, `StepperPill.swift`, `ShopControls.swift`, `BudgetControls.swift`, `TypedPriceField.swift`, `InfoSheetButton.swift` | `LedgerSlider`, `LedgerSwitch`, `LedgerToggleStyle`, `StepperPill`, `ShopQuantity`, `BudgetChip`, `BudgetMenu`, `BudgetPicker`, `TypedPriceField`, `InfoSheetButton`, `InfoLine` | 6.13, `MBSheet` |
+| `FinanceKit.swift`, `PhoneKit.swift`, `MoreKit.swift`, `OverviewKit.swift`, `SystemKit.swift`, `SettingsTable.swift`, `GroupComponents.swift`, `StructureKit.swift`, `ListingKit.swift`, `TeamComponents.swift` | `FinanceColor`, `AcctPressStyle`, `AcctPanel`, `AcctDivider`, `AcctLabel`, `AcctRow`, `AcctPill`, `AcctPrimaryButton`, `AcctSecondaryButton`, `AcctNotice`, `AcctSearchField`, `IvoryPanel`, `CardSection`, `CardLine`, `FigureCard`, `HeroFigure`, `NoteCard`, `RowLine`, `LinkLabel`, `GreyOutlineButtonStyle`, `PhonePageScroll`, `MoreHeader`, `MoreBlock`, `EntityCard`, `MoreChevron`, `FigureStrip`, `TinyButtonStyle`, `OverviewCaps`, `OverviewFigureCard`, `OverviewMenuItem`, `OverviewRowData`, `OverviewRow`, `OverviewTable`, `LedgerGlyph`, `LedgerRow`, `CombinedElement`, `OptionalIdentifier`, `Figure`, `FigureRow`, `ProgressLine`, `EmptyState`, `LoadingState`, `ChartPalette`, `ChartFrame`, `SegmentTrack`, `SettingOpens`, `SettingsTableRow`, `OverviewSettingsCard`, `SettingsTable`, `SettingsPage`, `GroupLinkRow`, `StructureAvatar`, `StructureHealthPill`, `StructureSplitBar`, `StructureRow`, `StructureCrumb`, `StructureCrumbs`, `ListingPill`, `ListingHero`, `ListingPanel`, `ListingStats`, `ListingCountdown`, `RoleScopeBadge`, `ManagementRow`, `PeopleSheet`. `StructureWords` and `HireFeedback` (text and logic) move to the feature folders that use them | `MBRow`, `MBCardGrid`, `MBMoney`, section 6 |
+| `SegmentPager.swift`, `TabPager.swift` | `SegmentPager`, `PageSwipeGate`, `TabPager` | `MBSegmented`, `MBTabHost` |
+| `CoachMarks.swift`, `GuideMarks.swift` | `CoachMark`, `CoachMarks`, `CoachAnchorKey`, `GuideMarkView`, `GuidePointer`, `GuideHint`, `GuideTiming`. `FirstRunFlags`, `CoachStop`, `CoachTrigger`, `CoachRoute`, `CoachTour`, `CoachTours` (the tour data) move to `Features/Home/` and feed `MBSpotlight` | `MBSpotlight` |
+| `NewMarker.swift` | `NewMarkerStyle`, `NewMarkerShape`, `NewMarker`, `NewGroupMarker`. `MarkerBudget`, `MarkerBudgetKey`, `MarkerPageActiveKey`, `MarkerBudgetScope` move into `Components/MBChips.swift` beside `MBNewDot` | `MBNewDot` |
+| `PlayerCard.swift`, `ProfileBadges.swift` | `PlayerCardFigure`, `CardPart`, `PlayerCard`, `AddChip`, `ProfileBadgeMark`, `ProfileBadgeRow`. `PlayerCardData` and `ProfileBadge` (data) move to `Features/Profile/` | `MBFounderCard` |
+| `UnlockKit.swift` | `UnlockPopup`, `LockedBlock`, `ThinProgress`. `UnlockPrompt` (data) moves to `Core/` | `MBEventCard`, `MBLockedCard` |
+| `DocumentViewer.swift` | `DocumentView` | An `.full` `MBSheet` built from `mbText` roles |
+| `PerfLog.swift` | `TabSwitchTimer` | `MBSignpost` |
+| `BrandWords.swift` | `BrandBar` goes; `BrandWords` (text) moves to `Features/Companies/` | none |
+
+Files trimmed or kept in `Design/`:
+
+| File | What happens |
+|---|---|
+| `AnimatedArt.swift` | Keep `OpeningClip`, `ClipLook`, `ClipGrade`, `OneShotClip`, `OneShotView`, `ArtLibrary.openingClip` (the box opening). Delete `AnimatedClip`, `LoopingPlayer`, `PlayerView` and `ArtLibrary.animationURL`. `ClipGrade` takes its tints from `MBRarity.vivid` |
+| `ArtLibrary.swift` | Keep the manifest lookup; every image read goes through `MBArtLoader`; the `NSCache` goes. Moves to `Design/Art/` |
+| `ItemArt.swift` | Keep `ArtAsset` and `EquipmentTradeKey` (name resolution). Delete `ItemArt`, `SlotImage`, `LogoBadge` as views and the `UIImage(named:)` path; call sites use `MBArt`. Moves to `Design/Art/` |
+| `ThumbnailView.swift` | Delete `ThumbnailView`, `ThumbShape`, `ThumbSpec`; keep `ThumbKind` only if a feature still needs the name mapping, else delete the file |
+| `FaceSheet.swift` | Keep the crop table; decoding moves into `MBArtLoader`. Moves to `Design/Art/` |
+| `EmblemCatalog.swift`, `EmblemView.swift` | Keep (code-drawn fallbacks for items with no picture). `EmblemFrame` colours come from `MBRarity.color`; fonts and radii come from tokens |
+| `RewardThumb.swift` | Keep the data and logic types (`Unlockable`, `Wearing`, `RewardStage`, `RewardPlace`, `RewardReveal`, `RewardUse`). The views (`RewardPicture`, `RewardThumb`, `RewardChip`, `RewardUseBar`, `RewardFacts`, `RewardRevealCard`) are rebuilt in stage 9 on `mbCard`, `MBArt` and `MBRarity` |
+| `NavigationRoutes.swift` | Keep `NavRoute`. Delete `ReturnBar` and `SidebarLabel`. Moves to `Design/Navigation/` |
+| `Words.swift` | Keep (text helpers) |
+
+Also deleted outside `Design/` because this system replaces them: `Features/Phone/OutsideChrome.swift` (`outsideScreen`), the six palettes and the `extension Glyph` in `Features/World/WorldKit.swift`, `StoreColors`, `BoxRarity.storeTint` and `StorePriceLabel` in `Features/Store/StoreLook.swift`, `StoreAppear`, `StoreFloat`, `StoreSheen`, `CountingNumber` and `StoreRays` in `Features/Store/StoreFx.swift`, `PhoneBackdrop` in `Features/Phone/PhoneAppScreen.swift`, `PhoneApp.tint` in `Features/Phone/PhoneApps.swift`, `AppTab.accent`, `AppTab.glyph` and `AppTab.symbol` in `Core/GameStore.swift` (replaced by a NEW `AppTab.mbIcon: MBIcon`), `ZoomSwitch` in `Features/Root/CompanyRouteDestinations.swift`, `NoticePopup`, `OutcomePopup`, `DecisionPopup`, `RedAlertPopup` and `ErrorPopup` in `Features/Root/GamePopups.swift`, `HomeAlertPopup` in `Core/GameStore+Popups.swift`, `HomeDecisionPopup` in `Features/Home/HomeDecisionButtons.swift`, `DecisionChoices` and `DecisionAnswerButton` in `Features/Root/DecisionAnswerKit.swift`, `DailyReportPopup` in `Features/Reports/MorningBriefing.swift`, `DayCloseView`, `CelebrationPopup` in `Features/Reports/ReportPrompt.swift`, the image sets `HomeBackdrop` and `Store` and the empty `Art` folders in `Assets.xcassets`, and the unit tests `PopupHostTests`, `PopupQueueTests` and `PopupSizingTests` in `native/App/LedgerTests` (replaced by tests of `MBEventCenter`'s queue rules in 10.2).
