@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ledger Home Glass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap">
+<style>
+:root{--ink:#F4F1EA;--soft:#A8A294;--gold:#D6B889;--gold-ink:#1A1308;--gain:#7FC79B;--loss:#E58B78}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#08080a}
+body{margin:24px;display:flex;gap:24px;align-items:flex-start;font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+.phone{width:390px;height:844px;position:relative;overflow:hidden;border-radius:46px;flex:none;
+  background:radial-gradient(420px 380px at 50% -40px,rgba(150,108,52,.34),rgba(150,108,52,0) 72%),#050506}
+.layer{position:absolute;inset:0}
+img{display:block}
+i,b,em{font-style:normal}
+
+/* status + indicator */
+.sb{position:absolute;left:0;right:0;top:0;height:54px;z-index:40}
+.sb .t{position:absolute;left:38px;top:17px;font-size:16px;font-weight:600}
+.sb .isl{position:absolute;left:133px;top:11px;width:124px;height:36px;border-radius:20px;background:#000}
+.sb .r{position:absolute;right:30px;top:18px;display:flex;gap:6px;align-items:center}
+.sb svg{fill:#F4F1EA;display:block}
+.hi{position:absolute;left:128px;bottom:8px;width:134px;height:5px;border-radius:3px;background:rgba(244,241,234,.85);z-index:50}
+
+/* liquid glass */
+.glass{position:relative;background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);box-shadow:0 12px 32px rgba(0,0,0,.32);overflow:hidden}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:5;
+  background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.04) 42%,rgba(255,255,255,.04) 70%,rgba(255,255,255,.08));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.card{border-radius:30px}
+.pill{border-radius:999px}
+.lab{font-size:13px;font-weight:500;color:var(--soft)}
+.fig{font-size:30px;font-weight:400;letter-spacing:-.03em;line-height:1.1}
+.gain{color:var(--gain)}.loss{color:var(--loss)}
+
+/* HOME */
+.col{position:absolute;left:20px;right:20px;top:58px;display:flex;flex-direction:column;gap:14px}
+.hd{height:46px;display:flex;align-items:center;gap:12px;padding:0 2px}
+.hd img{width:42px;height:42px;border-radius:50%;object-fit:cover;object-position:50% 14%}
+.hd .who{flex:1}
+.hd b{display:block;font-size:18px;font-weight:600;letter-spacing:-.02em;line-height:22px}
+.hd .who span{font-size:13px;font-weight:500;color:var(--soft)}
+.coin{height:38px;padding:0 14px 0 10px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+.coin img{width:22px;height:22px;object-fit:contain}
+
+.tr{height:112px}
+.band{position:absolute;left:0;right:0;top:0;overflow:hidden}
+.band img{width:100%;height:100%;object-fit:cover;filter:saturate(.85) brightness(.8)}
+.band::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,5,6,0) 30%,rgba(24,22,20,.9) 100%)}
+.tr .band{height:64px}
+.st{position:absolute;right:12px;top:12px;z-index:6;height:26px;padding:0 12px 0 10px;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;background:rgba(255,255,255,.10)}
+.st i{width:6px;height:6px;border-radius:50%}
+.st.amber{color:#E9B873}.st.amber i{background:#E9B873}
+.st.ok{color:var(--gain)}.st.ok i{background:var(--gain)}
+.tr .nm{position:absolute;left:20px;top:62px;z-index:3}
+.tr .nm b{display:block;font-size:16px;font-weight:600;letter-spacing:-.015em;line-height:20px}
+.tr .nm span{font-size:13px;font-weight:500;color:var(--soft);line-height:14px}
+.tr .fg{position:absolute;right:20px;top:54px;text-align:right;z-index:3}
+.tr .fg .fig{font-size:32px}
+.tr .fg span{display:block;font-size:13px;font-weight:500;color:var(--soft);margin-top:-1px}
+
+.dec{height:132px;padding:18px 20px}
+.dec .top{display:flex;gap:12px}
+.dec .crest{width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.08);flex:none;display:grid;place-items:center}
+.dec .crest img{width:28px;height:28px;object-fit:contain}
+.dec .q{font-size:15px;font-weight:500;line-height:20px;letter-spacing:-.01em}
+.dec .q small{display:block;font-size:13px;color:var(--soft);font-weight:500;margin-bottom:2px}
+.dec .chips{position:absolute;left:20px;right:20px;bottom:16px;display:flex;gap:8px}
+.chip{height:34px;padding:0 16px;display:flex;align-items:center;font-size:14px;font-weight:500;background:rgba(255,255,255,.08);box-shadow:inset 1px 1px 0 rgba(255,255,255,.14)}
+.chip.on{color:var(--gold);box-shadow:inset 0 0 0 1px rgba(214,184,137,.55)}
+
+.nwc{height:168px;padding:18px 20px}
+.nwc .h{display:flex;justify-content:space-between;align-items:center}
+.seg{display:flex;gap:2px;font-size:12px;font-weight:500;color:var(--soft)}
+.seg span{padding:5px 10px;border-radius:999px}
+.seg .on{background:rgba(255,255,255,.12);color:var(--ink)}
+.nw{display:flex;align-items:flex-start;margin-top:4px;white-space:nowrap}
+.nw i{font-size:22px;font-weight:400;color:var(--soft);margin:9px 3px 0 0}
+.nw b{font-size:64px;line-height:70px;font-weight:300;letter-spacing:-.05em;font-variant-numeric:proportional-nums}
+.nwc .d{font-size:13px;font-weight:500;color:var(--soft);margin-top:-2px}
+.nwc .d em{color:var(--gain);font-weight:600}
+.nwc svg{position:absolute;left:0;bottom:0;width:100%;height:56px;overflow:visible}
+.dot{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 5px rgba(214,184,137,.16),0 0 18px 4px rgba(214,184,137,.55)}
+
+.row2{display:flex;gap:12px}
+.rw{flex:0 0 132px;height:108px;padding:16px 18px}
+.rw .fig{font-size:32px;margin-top:2px}
+.rw .claim{position:absolute;left:18px;bottom:14px;font-size:13px;font-weight:600;color:var(--gold);display:flex;gap:4px;align-items:center}
+.rw .claim svg{width:12px;height:9px;stroke:var(--gold);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rw img{position:absolute;right:10px;top:16px;width:34px;opacity:.95}
+.wk{flex:1;height:108px;padding:16px 20px}
+.wk .fig{margin-top:2px;font-size:28px;color:var(--gain)}
+.wk .fig i{font-size:18px}
+.bars{position:absolute;left:20px;right:20px;bottom:14px;display:flex;justify-content:space-between;align-items:flex-end}
+.bars span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;font-weight:500;color:var(--soft)}
+.bars u{display:block;width:6px;border-radius:3px;background:rgba(255,255,255,.12)}
+.bars .a u{background:var(--gold)}
+.bars .n{color:var(--ink)}
+
+.hg{height:60px}
+.hg .band{width:130px;right:auto;height:100%}
+.hg .band::after{background:linear-gradient(90deg,rgba(5,5,6,0) 20%,rgba(24,22,20,.95) 100%)}
+.hg .nm{position:absolute;left:96px;top:11px;z-index:3}
+.hg .nm b{display:block;font-size:15px;font-weight:600;line-height:19px}
+.hg .nm span{font-size:13px;font-weight:500;color:var(--gain)}
+.hg .fg{position:absolute;right:20px;top:15px;font-size:24px;font-weight:400;letter-spacing:-.03em}
+
+.next{position:absolute;left:20px;right:20px;top:694px;height:56px;display:flex;align-items:center;padding:0 7px 0 22px;background:var(--gold);color:var(--gold-ink);border-radius:999px;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.next b{font-size:17px;font-weight:600;letter-spacing:-.015em}
+.next span{margin-left:10px;font-size:13px;font-weight:500;opacity:.62;flex:1}
+.next .go{width:44px;height:44px;border-radius:50%;background:rgba(26,19,8,.12);display:grid;place-items:center}
+.next svg{width:18px;height:14px;stroke:var(--gold-ink);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+.tabs{position:absolute;left:20px;right:20px;top:758px;height:58px;display:flex;padding:5px;border-radius:999px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:500;color:var(--soft);border-radius:999px;position:relative}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--gold);background:rgba(255,255,255,.09);box-shadow:inset 1px 1px 0 rgba(255,255,255,.14)}
+.tab em{position:absolute;left:50%;top:1px;margin-left:6px;min-width:18px;height:16px;padding:0 4px;border-radius:8px;background:var(--loss);color:#2A0D07;font-size:10px;font-weight:700;display:grid;place-items:center}
+
+/* MORNING */
+.blur{filter:blur(10px) saturate(.9);transform:scale(1.02)}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.5);z-index:10}
+.sheet{position:absolute;left:0;right:0;top:118px;bottom:0;z-index:20;border-radius:40px 40px 0 0;background:rgba(40,36,32,.38);box-shadow:0 -14px 50px rgba(0,0,0,.5)}
+.sheet.glass::before{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.05) 30%,rgba(255,255,255,.03))}
+.grab{position:absolute;left:177px;top:9px;width:36px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);z-index:6}
+.mh{position:absolute;left:24px;right:24px;top:34px}
+.mh b{display:block;font-size:28px;font-weight:500;letter-spacing:-.03em;line-height:34px}
+.mh span{font-size:13px;font-weight:500;color:var(--soft)}
+.tiles{position:absolute;left:20px;right:20px;top:106px;display:flex;flex-direction:column;gap:14px}
+.tile{border-radius:30px}
+.pf{height:160px;padding:20px 22px}
+.pf .big{display:flex;align-items:flex-start;margin-top:6px;color:var(--gain)}
+.pf .big i{font-size:22px;margin:9px 3px 0 0}
+.pf .big b{font-size:60px;font-weight:300;letter-spacing:-.045em;line-height:66px}
+.pf .sub{position:absolute;left:22px;bottom:18px;font-size:13px;font-weight:500;color:var(--soft)}
+.pf .sub em{color:var(--gain);font-weight:600}
+.two{display:flex;gap:14px}
+.bc{flex:1;height:196px}
+.bc .band{height:84px}
+.bc .st{top:10px;right:10px}
+.bc .tx{position:absolute;left:20px;right:16px;top:90px}
+.bc .tx .lab{display:block}
+.bc .tx b{display:block;font-size:15px;font-weight:600;margin-top:2px}
+.bc .tx .fig{display:block;color:var(--gain);margin-top:6px;font-size:32px}
+.cm{flex:1;height:196px;padding:20px}
+.cm .fig{margin-top:12px;font-size:32px}
+.cm p{margin-top:12px;font-size:13px;font-weight:500;color:var(--soft);line-height:19px}
+.cm p em{color:#E9B873;font-weight:600}
+.nd{height:158px;padding:20px 22px}
+.nd .h{display:flex;justify-content:space-between;align-items:center}
+.cnt{height:22px;min-width:22px;padding:0 7px;border-radius:11px;background:var(--loss);color:#2A0D07;font-size:12px;font-weight:700;display:grid;place-items:center}
+.nr{display:flex;align-items:center;gap:12px;height:50px;margin-top:6px}
+.nr + .nr{margin-top:0}
+.nr .f{width:36px;height:36px;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.08);flex:none;display:grid;place-items:center}
+.nr .f img{width:26px;height:26px;object-fit:contain}
+.nr .f.c img{width:100%;height:100%;object-fit:cover}
+.nr div{flex:1;min-width:0}
+.nr b{display:block;font-size:14px;font-weight:500;line-height:14px;white-space:nowrap}
+.nr span{font-size:12px;font-weight:500;color:var(--soft)}
+.nr span.am{color:#E9B873}
+.nr svg{width:14px;height:14px;stroke:var(--soft);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+</style></head><body>
+
+<!-- ===== HOME ===== -->
+<div class="phone" id="home">
+<div class="sb"><span class="t">9:41</span><span class="isl"></span><span class="r">
+<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+<svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.3c2.5 0 4.8 1 6.5 2.6l1.1-1.2A11.2 11.2 0 0 0 8.5.6C5.6.6 2.9 1.8.9 3.7L2 4.9a9.4 9.4 0 0 1 6.5-2.6zm0 3.5c1.5 0 2.9.6 4 1.6l1.1-1.2a7.6 7.6 0 0 0-10.2 0l1.1 1.2c1.1-1 2.5-1.6 4-1.6zm0 3.4c-.8 0-1.5.3-2 .8l2 2.1 2-2.1c-.5-.5-1.2-.8-2-.8z"/></svg>
+<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#F4F1EA" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5"/><path d="M25 4.5c.8.3 1.3 1 1.3 2s-.5 1.7-1.3 2z" fill-opacity=".45"/></svg></span></div>
+
+<div class="layer" data-home>
+<div class="col">
+  <div class="hd"><img src="assets/brass-avatar.png" alt=""><div class="who"><b>Alex</b><span>Level 25 · 2 Feb 2027</span></div>
+    <div class="coin glass pill"><img src="assets/brass-coin.png" alt="">2,043</div></div>
+
+  <article class="glass card tr">
+    <div class="band"><img src="assets/brass-cafe.jpg" alt=""></div>
+    <span class="st glass pill amber"><i></i>Tight</span>
+    <div class="nm"><b>Albionstone Partners</b><span>Cash covers 9 days</span></div>
+    <div class="fg"><div class="fig loss">−£717</div><span>this week</span></div>
+  </article>
+
+  <article class="glass card dec">
+    <div class="top"><div class="crest"><img src="assets/brass-crest-thomas.png" alt=""></div>
+      <div class="q"><small>Thomas Services · 2 days left</small>Can they pay in 60 days instead of 30 on the haulage contract?</div></div>
+    <div class="chips"><span class="chip pill on">Agree, 60 days</span><span class="chip pill">Keep 30 days</span></div>
+  </article>
+
+  <section class="glass card nwc">
+    <div class="h"><span class="lab">Net worth</span><div class="seg"><span>7D</span><span class="on">30D</span><span>1Y</span></div></div>
+    <div class="nw"><i>£</i><b>16,307,103</b></div>
+    <div class="d"><em>+£28k</em> in 30 days</div>
+    <svg viewBox="0 0 350 56"><path transform="translate(20 0) scale(1.037 1)" d="M0 44C20 43 40 42 70 41S120 40 140 39C150 40 156 34 164 29C172 24 182 23 196 22C220 21 250 20 270 17" fill="none" stroke="#D6B889" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span class="dot" style="left:295px;top:124px"></span>
+  </section>
+
+  <div class="row2">
+    <article class="glass card rw"><span class="lab">Rewards</span><div class="fig">15</div><span class="claim">Claim <svg viewBox="0 0 14 14"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5"/></svg></span></article>
+    <article class="glass card wk"><span class="lab">This week</span><div class="fig"><i>+£</i>4,483</div>
+      <div class="bars"><span><u style="height:6px"></u>M</span><span class="a n"><u style="height:10px"></u>T</span><span><u style="height:4px"></u>W</span><span><u style="height:4px"></u>T</span><span><u style="height:4px"></u>F</span><span><u style="height:4px"></u>S</span><span><u style="height:4px"></u>S</span></div></article>
+  </div>
+
+</div>
+
+<button class="next" style="border:0;font-family:inherit"><b>Next day</b><span>Day 2 of 7</span><i class="go"><svg viewBox="0 0 18 18"><path d="M3.5 9h11M10 4.5 14.5 9 10 13.5"/></svg></i></button>
+<nav class="glass pill tabs">
+<div class="tab"><svg viewBox="0 0 24 24"><path d="M5.5 8.5h13l1 11.5h-15z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>Store</div>
+<div class="tab"><svg viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/></svg>Group</div>
+<div class="tab on"><svg viewBox="0 0 24 24"><path d="M4 10.8 12 4l8 6.8V19a1 1 0 0 1-1 1h-4.2v-5.5H9.2V20H5a1 1 0 0 1-1-1z"/></svg>Home</div>
+<div class="tab"><svg viewBox="0 0 24 24"><path d="M12 3c2.8 2 4.3 5.2 4.3 8.8L14.8 16H9.2l-1.5-4.2C7.7 8.2 9.2 5 12 3z"/><circle cx="12" cy="10" r="1.7"/></svg>Startups</div>
+<div class="tab"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.6"/><path d="M11 17.8h2"/></svg>Phone<em>9+</em></div>
+</nav>
+</div>
+<div class="hi"></div>
+</div>
+
+<!-- ===== MORNING ===== -->
+<div class="phone" id="morning">
+<div class="sb"><span class="t">9:41</span><span class="isl"></span><span class="r">
+<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+<svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.3c2.5 0 4.8 1 6.5 2.6l1.1-1.2A11.2 11.2 0 0 0 8.5.6C5.6.6 2.9 1.8.9 3.7L2 4.9a9.4 9.4 0 0 1 6.5-2.6zm0 3.5c1.5 0 2.9.6 4 1.6l1.1-1.2a7.6 7.6 0 0 0-10.2 0l1.1 1.2c1.1-1 2.5-1.6 4-1.6zm0 3.4c-.8 0-1.5.3-2 .8l2 2.1 2-2.1c-.5-.5-1.2-.8-2-.8z"/></svg>
+<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="#F4F1EA" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.5"/><path d="M25 4.5c.8.3 1.3 1 1.3 2s-.5 1.7-1.3 2z" fill-opacity=".45"/></svg></span></div>
+<div class="layer blur">
+<div class="col">
+  <div class="hd"><img src="assets/brass-avatar.png" alt=""><div class="who"><b>Alex</b><span>Level 25 · 2 Feb 2027</span></div>
+    <div class="coin glass pill"><img src="assets/brass-coin.png" alt="">2,043</div></div>
+
+  <article class="glass card tr">
+    <div class="band"><img src="assets/brass-cafe.jpg" alt=""></div>
+    <span class="st glass pill amber"><i></i>Tight</span>
+    <div class="nm"><b>Albionstone Partners</b><span>Cash covers 9 days</span></div>
+    <div class="fg"><div class="fig loss">−£717</div><span>this week</span></div>
+  </article>
+
+  <article class="glass card dec">
+    <div class="top"><div class="crest"><img src="assets/brass-crest-thomas.png" alt=""></div>
+      <div class="q"><small>Thomas Services · 2 days left</small>Can they pay in 60 days instead of 30 on the haulage contract?</div></div>
+    <div class="chips"><span class="chip pill on">Agree, 60 days</span><span class="chip pill">Keep 30 days</span></div>
+  </article>
+
+  <section class="glass card nwc">
+    <div class="h"><span class="lab">Net worth</span><div class="seg"><span>7D</span><span class="on">30D</span><span>1Y</span></div></div>
+    <div class="nw"><i>£</i><b>16,307,103</b></div>
+    <div class="d"><em>+£28k</em> in 30 days</div>
+    <svg viewBox="0 0 350 56"><path transform="translate(20 0) scale(1.037 1)" d="M0 44C20 43 40 42 70 41S120 40 140 39C150 40 156 34 164 29C172 24 182 23 196 22C220 21 250 20 270 17" fill="none" stroke="#D6B889" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <span class="dot" style="left:295px;top:124px"></span>
+  </section>
+
+  <div class="row2">
+    <article class="glass card rw"><span class="lab">Rewards</span><div class="fig">15</div><span class="claim">Claim <svg viewBox="0 0 14 14"><path d="M3 7h8M7.5 3.5 11 7l-3.5 3.5"/></svg></span></article>
+    <article class="glass card wk"><span class="lab">This week</span><div class="fig"><i>+£</i>4,483</div>
+      <div class="bars"><span><u style="height:6px"></u>M</span><span class="a n"><u style="height:10px"></u>T</span><span><u style="height:4px"></u>W</span><span><u style="height:4px"></u>T</span><span><u style="height:4px"></u>F</span><span><u style="height:4px"></u>S</span><span><u style="height:4px"></u>S</span></div></article>
+  </div>
+
+</div>
+
+<button class="next" style="border:0;font-family:inherit"><b>Next day</b><span>Day 2 of 7</span><i class="go"><svg viewBox="0 0 18 18"><path d="M3.5 9h11M10 4.5 14.5 9 10 13.5"/></svg></i></button>
+<nav class="glass pill tabs">
+<div class="tab"><svg viewBox="0 0 24 24"><path d="M5.5 8.5h13l1 11.5h-15z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></svg>Store</div>
+<div class="tab"><svg viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8z"/><path d="m3.5 12 8.5 4.5 8.5-4.5"/><path d="m3.5 16 8.5 4.5 8.5-4.5"/></svg>Group</div>
+<div class="tab on"><svg viewBox="0 0 24 24"><path d="M4 10.8 12 4l8 6.8V19a1 1 0 0 1-1 1h-4.2v-5.5H9.2V20H5a1 1 0 0 1-1-1z"/></svg>Home</div>
+<div class="tab"><svg viewBox="0 0 24 24"><path d="M12 3c2.8 2 4.3 5.2 4.3 8.8L14.8 16H9.2l-1.5-4.2C7.7 8.2 9.2 5 12 3z"/><circle cx="12" cy="10" r="1.7"/></svg>Startups</div>
+<div class="tab"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.6"/><path d="M11 17.8h2"/></svg>Phone<em>9+</em></div>
+</nav>
+</div>
+<div class="dim"></div>
+<section class="sheet glass">
+  <span class="grab"></span>
+  <div class="mh"><b>Good morning, Alex</b><span>Tuesday 2 Feb 2027 · Day 2 of 7</span></div>
+  <div class="tiles">
+    <article class="glass tile pf"><span class="lab">Profit today</span>
+      <div class="big"><i>+£</i><b>1,206</b></div>
+      <div class="sub"><em>+£212</em> on yesterday</div></article>
+    <div class="two">
+      <article class="glass tile bc"><div class="band"><img src="assets/brass-depot.jpg" alt=""></div><span class="st glass pill ok"><i></i>Healthy</span>
+        <div class="tx"><span class="lab">Best company</span><b>Hughes Ltd</b><span class="fig">+£86</span></div></article>
+      <article class="glass tile cm"><span class="lab">What is coming</span><div class="fig">£3,200</div><p><em>Rent due Fri 5 Feb</em><br>Albionstone Partners</p></article>
+    </div>
+    <article class="glass tile nd"><div class="h"><span class="lab">What needs you</span><span class="cnt">2</span></div>
+      <div class="nr"><i class="f"><img src="assets/brass-crest-thomas.png" alt=""></i><div><b>Thomas Services want 60-day terms</b><span>Decision · 2 days left</span></div><svg viewBox="0 0 14 14"><path d="m5 3 4 4-4 4"/></svg></div>
+      <div class="nr"><i class="f c"><img src="assets/brass-cafe.jpg" alt=""></i><div><b>Albionstone Partners is Tight</b><span class="am">Cash covers 9 days</span></div><svg viewBox="0 0 14 14"><path d="m5 3 4 4-4 4"/></svg></div></article>
+  </div>
+</section>
+<div class="hi"></div>
+</div>
+</body></html>
