@@ -37,7 +37,14 @@ jobs:
             tests: testT24_OtherPopups testT26_NewCompany
     steps:
       - uses: actions/checkout@v4
+      - name: Skip this shard when one test is asked
+        env:
+          ONLY: ${{ inputs.only }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          if [ -n "$ONLY" ] && [ "$SHARD" != "a" ]; then echo "SKIP=1" >> "$GITHUB_ENV"; fi
       - name: Use the newest released Xcode 27
+        if: env.SKIP != '1'
         run: |
           # App Store uploads need the iOS 27 SDK from April 2027; screenshots and builds use the same Xcode as the upload.
           X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -n 1)
@@ -45,11 +52,14 @@ jobs:
           xcodebuild -version
           xcodebuild -version | grep -q "^Xcode 27" || { echo "Xcode 27 is not the selected Xcode on this runner"; exit 1; }
       - name: Install XcodeGen
+        if: env.SKIP != '1'
         run: brew install xcodegen
       - name: Generate the Xcode project
+        if: env.SKIP != '1'
         working-directory: native/App
         run: xcodegen generate
-      - name: Run the feature tours on iPhone 16 Pro
+      - name: Run the feature tours
+        if: env.SKIP != '1'
         timeout-minutes: 88
         working-directory: native/App
         env:
@@ -59,13 +69,8 @@ jobs:
         run: |
           if [ -z "$ONLY" ] && [ -f LedgerUITests/tour-only.txt ]; then ONLY=$(tr '\n' ' ' < LedgerUITests/tour-only.txt | sed -E 's/ +$//'); fi
           if [ -n "$ONLY" ] && [ "$SHARD" != "a" ]; then echo "only $ONLY: shard $SHARD has nothing to run"; exit 0; fi
-          xcrun simctl list devices available | grep -E "iPhone" || true
-          DEV="iPhone 16 Pro"
-          if ! xcrun simctl list devices available | grep -qF "    $DEV ("; then
-            DEV=$(xcrun simctl list devices available | grep -oE "iPhone [0-9]+ Pro" | sort -V | tail -n 1)
-            [ -n "$DEV" ] || DEV=$(xcrun simctl list devices available | grep -oE "iPhone [0-9A-Za-z ]+" | head -n 1 | sed -E 's/ +$//')
-            echo "iPhone 16 Pro not available, using $DEV"
-          fi
+          LINE=$(python3 "$GITHUB_WORKSPACE/native/tools/ci/pick-sim.py" pro)
+          DEV=$(echo "$LINE" | cut -f1)
           echo "== $DEV"
           mkdir -p "$RUNNER_TEMP/tour"
           if [ -n "$ONLY" ]; then TESTS="$ONLY"; fi
@@ -74,7 +79,7 @@ jobs:
           echo "== shard $SHARD: $TESTS"
           TEST_RUNNER_TOUR_OUT="$RUNNER_TEMP/tour/result.txt" xcodebuild test -project Ledger.xcodeproj -scheme Ledger \
             $ONLYARGS \
-            -destination "platform=iOS Simulator,name=$DEV" \
+            -destination "platform=iOS Simulator,id=$(echo "$LINE" | cut -f2)" \
             -resultBundlePath "$RUNNER_TEMP/tours.xcresult" \
             CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/tours.log" 2>&1 || { echo "xcodebuild test exited non-zero (expected when a tour step raised an XCTest issue)"; grep -E "error:" "$RUNNER_TEMP/tours.log" | sort -u | head -20; }
           OUT="$RUNNER_TEMP/tour/result.txt"
@@ -104,13 +109,13 @@ jobs:
             exit 1
           fi
       - name: Print the result file (also after a timeout)
-        if: always()
+        if: always() && env.SKIP != '1'
         run: |
           F="$RUNNER_TEMP/tour/result.txt"
           echo "steps recorded: $(grep -cE '^\[(PASS|FAIL|SKIP)\]' "$F" 2>/dev/null)"
           if grep -q "=== END TOUR RESULT ===" "$F" 2>/dev/null; then sed -n '/=== TOUR RESULT ===/,/=== END TOUR RESULT ===/p' "$F"; else grep -E "^\[(FAIL|SKIP|NOTE)\]" "$F" 2>/dev/null | cut -c1-300 | head -300; fi
       - name: Export the step screenshots
-        if: always()
+        if: always() && env.SKIP != '1'
         run: |
           [ -d "$RUNNER_TEMP/tours.xcresult" ] || { echo "no result bundle"; exit 0; }
           mkdir -p "$RUNNER_TEMP/att" "$RUNNER_TEMP/shots"
@@ -133,14 +138,14 @@ jobs:
           for f in "$RUNNER_TEMP"/shots/*; do sips -Z 900 "$f" >/dev/null 2>&1 || true; done
           ls "$RUNNER_TEMP/shots" | head -5
       - name: Upload the screenshots
-        if: always()
+        if: always() && env.SKIP != '1'
         uses: actions/upload-artifact@v4
         with:
           name: tour-shots-${{ matrix.shard }}
           path: ${{ runner.temp }}/shots
           if-no-files-found: ignore
       - name: Upload the result
-        if: always()
+        if: always() && env.SKIP != '1'
         uses: actions/upload-artifact@v4
         with:
           name: tour-result-${{ matrix.shard }}
