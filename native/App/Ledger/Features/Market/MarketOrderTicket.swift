@@ -1,0 +1,775 @@
+import SwiftUI
+import GameCore
+import Countries
+import Businesses
+import Finance
+import Events
+import Simulation
+
+enum MarketOrderKind: Hashable, Identifiable {
+    case buyAsset(assetID: String?)
+    case sellPosition(positionID: String)
+    case exchange(instrumentID: String)
+    case live(listingID: String)
+    case fundCommit(offerID: String)
+    case fundSale(fundID: Int)
+
+    var id: String {
+        switch self {
+        case .buyAsset(let id): return "buy." + (id ?? "none")
+        case .sellPosition(let id): return "sell." + id
+        case .exchange(let id): return "xch." + id
+        case .live(let id): return "live." + id
+        case .fundCommit(let id): return "commit." + id
+        case .fundSale(let id): return "fundsale.\(id)"
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .buyAsset: return "Buy"
+        case .sellPosition: return "Sell"
+        case .exchange, .live: return "Order"
+        case .fundCommit: return "Commit to a fund"
+        case .fundSale: return "Sell a fund stake"
+        }
+    }
+}
+
+struct OrderPreview: Equatable {
+    var name: String
+    var kindLine: String
+    var price: Double?
+    var priceChange: Double?
+    var cost: Double
+    var receive: Double
+    var fee: Double
+    var feeLabel: String
+    var cashNow: Double
+    var cashAfter: Double
+    var lines: [String]
+    var refusal: String?
+    var sliderRange: ClosedRange<Double>
+    var sliderStep: Double
+    var isWaitingOrder: Bool
+    var marks: [MBSliderMark] = []
+    var extraLines: [MBOrderTicket<EmptyView>.Line] = []
+    var currencyCode: String = ""
+    var figureUnit: String = ""
+    var statusOpen: Bool? = nil
+    var holdsCost: Bool = true
+}
+
+@MainActor @Observable final class MarketOrderModel {
+    enum Phase: Equatable {
+        case editing, sending, filled(String), placed(String), countered(Double), declined(String), failed(String)
+    }
+
+    static let multiples: [Double] = [1, 2, 5, 10, 25]
+
+    var kind: MarketOrderKind
+    var assetID: String?
+    var amount: Double = 0
+    var side: ExchangeSide = .buy
+    var limitText: String = ""
+    var market: Bool = false
+    var preview: OrderPreview?
+    var phase: Phase = .editing
+    var seeded: Bool = false
+
+    init(kind: MarketOrderKind) {
+        self.kind = kind
+        if case .buyAsset(let id) = kind { assetID = id }
+    }
+
+    func recompute(_ e: GameEngine, live: ExchangeLiveModel?) {
+        if !seeded { seed(e, live: live) }
+        let next: OrderPreview? = build(e, live: live)
+        if let next {
+            let lo: Double = next.sliderRange.lowerBound
+            let hi: Double = next.sliderRange.upperBound
+            if !defaulted {
+                defaulted = true
+                amount = defaultAmount(lo, hi, next.sliderStep)
+            } else if amount < lo || amount > hi {
+                amount = min(max(amount, lo), hi)
+            }
+        }
+        preview = next
+    }
+
+    private var defaulted: Bool = false
+
+    private func defaultAmount(_ lo: Double, _ hi: Double, _ step: Double) -> Double {
+        switch kind {
+        case .buyAsset: return min(max(lo, ((hi / 4) / max(step, 1)).rounded() * max(step, 1)), hi)
+        case .sellPosition: return 1
+        case .exchange, .live: return min(max(lo, 1), min(10, hi))
+        case .fundCommit: return 0
+        case .fundSale: return 1
+        }
+    }
+
+    private func seed(_ e: GameEngine, live: ExchangeLiveModel?) {
+        seeded = true
+        let cur: Currency = e.homeCurrency
+        switch kind {
+        case .exchange(let id):
+            if let row = e.exchangeMarket.first(where: { (r: ExchangeRow) -> Bool in r.id == id }) {
+                limitText = Self.plain(row.close, cur, .toNearestOrEven)
+                if row.kind == "own" { side = .sell }
+            }
+        case .live(let id):
+            if let l = live?.board.first(where: { (x: LiveListing) -> Bool in x.id == id }) {
+                limitText = String(format: "%.2f", l.price)
+            }
+        default: break
+        }
+    }
+
+    static func plain(_ v: Double, _ cur: Currency, _ rule: FloatingPointRoundingRule) -> String {
+        let local: Double = v / cur.rate
+        if abs(local) >= 100 { return String(format: "%.0f", local.rounded(rule)) }
+        return String(format: "%.2f", (local * 100).rounded(rule) / 100)
+    }
+
+    func parsedLimit(_ rate: Double) -> Double {
+        let cleaned: String = limitText.replacingOccurrences(of: ",", with: ".").filter { (c: Character) -> Bool in c.isNumber || c == "." }
+        return (Double(cleaned) ?? 0) * rate
+    }
+
+    private func build(_ e: GameEngine, live: ExchangeLiveModel?) -> OrderPreview? {
+        let cur: Currency = e.homeCurrency
+        switch kind {
+        case .buyAsset: return buyAsset(e, cur)
+        case .sellPosition(let id): return sellPosition(e, cur, id)
+        case .exchange(let id): return exchange(e, cur, id)
+        case .live(let id): return liveListing(e, live, id)
+        case .fundCommit(let id): return fundCommit(e, cur, id)
+        case .fundSale(let id): return fundSale(e, cur, id)
+        }
+    }
+
+    private func buyAsset(_ e: GameEngine, _ cur: Currency) -> OrderPreview? {
+        guard let id = assetID, let asset = MarketData.asset(e, id: id) else { return nil }
+        let q: MarketUI.TradePreview = MarketData.buyPreview(e, asset, owner: .player, amount: amount)
+        return OrderPreview(name: asset.name, kindLine: asset.risk, price: asset.price, priceChange: asset.weekChange, cost: q.amount + q.fee,
+                            receive: 0, fee: q.fee, feeLabel: q.feeLabel, cashNow: e.state.cash, cashAfter: q.cashAfter, lines: [], refusal: q.refusal,
+                            sliderRange: 0...max(q.available, 0), sliderStep: max(1, (q.available / 100).rounded()), isWaitingOrder: false,
+                            currencyCode: cur.country.currencyCode)
+    }
+
+    private func sellPosition(_ e: GameEngine, _ cur: Currency, _ id: String) -> OrderPreview? {
+        guard let p = MarketData.position(e, id: id) else { return nil }
+        let f: Double = p.wholeOnly ? 1 : amount
+        let q: MarketUI.TradePreview = MarketData.sellPreview(e, p, fraction: f)
+        let range: ClosedRange<Double> = p.wholeOnly ? 1...1 : 0.25...1
+        return OrderPreview(name: p.name, kindLine: p.assetClass.title, price: p.price, priceChange: p.weekChange, cost: 0, receive: q.cashChange,
+                            fee: q.fee, feeLabel: q.feeLabel, cashNow: e.state.cash, cashAfter: q.cashAfter, lines: [], refusal: q.refusal,
+                            sliderRange: range, sliderStep: 0.25, isWaitingOrder: false, currencyCode: cur.country.currencyCode)
+    }
+
+    private func canSell(_ row: ExchangeRow, _ e: GameEngine) -> Int {
+        let book: ExchangeBook = ExchangeBook(e.state)
+        if row.kind == "own", let id = Int(row.id.dropFirst(3)), let co = e.state.company(id) {
+            let t: CapTable.Table = CapTable.table(co)
+            return ExchangeRules.ownerSellable(owned: t.you, openSells: book.openSells(row.id), total: t.total)
+        }
+        return ExchangeRules.holderSellable(owned: row.mine, openSells: book.openSells(row.id))
+    }
+
+    private func exchange(_ e: GameEngine, _ cur: Currency, _ id: String) -> OrderPreview? {
+        guard let row = e.exchangeMarket.first(where: { (r: ExchangeRow) -> Bool in r.id == id }) else { return nil }
+        let limit: Double = parsedLimit(cur.rate)
+        let shares: Int = Int(amount)
+        var copy: GameEngine = e
+        let result: OrderResult = copy.placeExchangeOrder(instrument: id, side: side, shares: shares, limit: limit)
+        var refusal: String? = nil
+        if case .refused(let why) = result { refusal = Self.refusalText(why, cur).tidyText }
+        let hi: Double
+        if side == .sell {
+            hi = Double(canSell(row, e))
+        } else {
+            hi = min(100_000, (e.state.cash / max(limit * 1.01, 0.0001)).rounded(.down))
+        }
+        let px: Double = ExchangeRules.round4(limit)
+        let gross: Double = Double(shares) * px
+        let fee: Double = ExchangeRules.fee(gross, currency: cur)
+        let isBuy: Bool = side == .buy
+        let when: String = ExchangeUI.closeWord(day: e.state.day)
+        return OrderPreview(name: row.name, kindLine: row.kind == "own" ? "Your company" : "Settled at " + when, price: row.close, priceChange: row.change,
+                            cost: isBuy ? gross + fee : 0, receive: isBuy ? 0 : max(gross - fee, 0), fee: fee, feeLabel: "Fee",
+                            cashNow: e.state.cash, cashAfter: isBuy ? e.state.cash - gross - fee : e.state.cash, lines: happenings(e, row, cur, shares: shares, limit: limit),
+                            refusal: refusal, sliderRange: 0...max(hi, 0), sliderStep: 1, isWaitingOrder: true, currencyCode: cur.country.currencyCode,
+                            holdsCost: isBuy)
+    }
+
+    static func refusalText(_ why: OrderRefusal, _ cur: Currency) -> String {
+        switch why {
+        case .outsideBand(let lo, let hi): return why.words + " Today that is " + ExchangeUI.price(lo, cur) + " to " + ExchangeUI.price(hi, cur) + "."
+        case .notEnoughCash(let n): return why.words + " It needs " + cur.tidyShort(n) + " with the fee."
+        case .tooSmall(let m): return why.words + " The smallest is " + cur.tidyShort(m) + "."
+        case .positionLimit(let m): return why.words + " The most is " + cur.tidyShort(m) + "."
+        default: return why.words
+        }
+    }
+
+    private func happenings(_ e: GameEngine, _ row: ExchangeRow, _ cur: Currency, shares: Int, limit: Double) -> [String] {
+        var out: [String] = []
+        let when: String = ExchangeUI.closeWord(day: e.state.day)
+        let px: Double = ExchangeRules.round4(limit)
+        let gross: Double = Double(shares) * px
+        let fee: Double = ExchangeRules.fee(gross, currency: cur)
+        if side == .buy {
+            out.append("Your order waits for \(when). It fills only if the price closes at or below " + ExchangeUI.price(px, cur) + ".")
+            out.append("The most you pay is " + cur.tidyShort(gross + fee) + ", fee of " + cur.tidyShort(fee) + " included. The cash leaves your account only if it fills.")
+            if px < row.dayLow { out.append("Your price is under the lowest close allowed next time (" + ExchangeUI.price(row.dayLow, cur) + "), so it cannot fill at the next close.") }
+        } else {
+            out.append("Your order waits for \(when). It fills only if the price closes at or above " + ExchangeUI.price(px, cur) + ".")
+            let net: Double = gross - fee
+            if row.kind == "own" {
+                out.append("At least " + cur.tidyShort(net) + " comes to you after the fee. The shares leave your stake, and you always keep a majority. The whole sale counts as a gain for tax.")
+            } else if let pos = ExchangeBook(e.state).positions[row.id], pos.shares > 0 {
+                let basis: Double = pos.cost * Double(shares) / Double(pos.shares)
+                let gain: Double = net - basis
+                out.append("At least " + cur.tidyShort(net) + " comes to you after the fee: " + MarketFormat.money(gain, cur) + " against what they cost. Gains are taxed.")
+            }
+            if px > row.dayHigh { out.append("Your price is above the highest close allowed next time (" + ExchangeUI.price(row.dayHigh, cur) + "), so it cannot fill at the next close.") }
+        }
+        return out
+    }
+
+    private func liveListing(_ e: GameEngine, _ live: ExchangeLiveModel?, _ id: String) -> OrderPreview? {
+        guard let l = live?.board.first(where: { (x: LiveListing) -> Bool in x.id == id }) else { return nil }
+        let rate: Double = ExchangeLive.currency(l.currency, e).rate
+        let isBuy: Bool = side == .buy
+        let held: Int = live?.me.holdings.first(where: { (h: LiveHolding) -> Bool in h.listingID == id })?.shares ?? 0
+        let cashLocal: Double = e.state.cash / max(rate, 0.000001)
+        let limit: Double = parsedLimit(1)
+        let px: Double = market ? (isBuy ? (l.bestAsk ?? l.price) : (l.bestBid ?? l.price)) : limit
+        let hi: Double = isBuy ? (cashLocal / max(px, 0.0001)).rounded(.down) : Double(held)
+        let shares: Double = min(amount, max(hi, 0))
+        let gross: Double = shares * px * rate
+        var refusal: String? = nil
+        if Int(amount) <= 0 {
+            refusal = "Choose how many shares."
+        } else if !market && (limit < l.limitLow || limit > l.limitHigh) {
+            refusal = "That price is outside today's limits."
+        } else if !market && limit <= 0 {
+            refusal = "Enter a limit price."
+        } else if isBuy && Double(Int(amount)) * px > cashLocal {
+            refusal = "You do not have enough cash for that."
+        } else if !isBuy && Int(amount) > held {
+            refusal = "You do not hold that many shares."
+        }
+        return OrderPreview(name: l.name, kindLine: l.ownerName, price: l.price * rate, priceChange: l.change, cost: isBuy ? gross : 0, receive: isBuy ? 0 : gross,
+                            fee: 0, feeLabel: "Fee", cashNow: e.state.cash, cashAfter: isBuy ? e.state.cash - gross : e.state.cash + gross, lines: [],
+                            refusal: refusal, sliderRange: 0...max(hi, 0), sliderStep: 1, isWaitingOrder: !market || !l.isOpen, currencyCode: l.currency,
+                            statusOpen: l.isOpen, holdsCost: isBuy)
+    }
+
+    private func fundCommit(_ e: GameEngine, _ cur: Currency, _ id: String) -> OrderPreview? {
+        guard let o = e.privateEquityOffersOnTable.first(where: { (x: PrivateEquity.Offer) -> Bool in x.id == id }) else { return nil }
+        let index: Int = min(max(Int(amount), 0), Self.multiples.count - 1)
+        let check: PrivateEquity.CommitCheck = e.fundCommitCheck(offerID: o.id, amount: o.minimum * Self.multiples[index])
+        var refusal: String? = nil
+        if check.result == .notRichEnough {
+            refusal = "Funds take a commitment only from investors worth \(String(format: "%.1f", PrivateEquity.netWorthMultiple)) times that amount. The most you can commit now is \(cur.tidyShort(check.largestCommitment))."
+        } else if check.result == .tooSmall {
+            refusal = "That is below the fund's smallest commitment."
+        } else if check.result != .ok {
+            refusal = "This fund is no longer open."
+        }
+        let lines: [MBOrderTicket<EmptyView>.Line] = [
+            MBOrderTicket<EmptyView>.Line(id: "paid", label: "Paid now", amount: nil, text: "Nothing"),
+            MBOrderTicket<EmptyView>.Line(id: "need", label: "Net worth it needs", amount: check.requiredNetWorth, text: nil),
+            MBOrderTicket<EmptyView>.Line(id: "worth", label: "Your net worth", amount: check.netWorth, text: nil)
+        ]
+        return OrderPreview(name: o.name, kindLine: o.trackRecord, price: nil, priceChange: nil, cost: check.amount, receive: 0, fee: 0, feeLabel: "Fee",
+                            cashNow: e.state.cash, cashAfter: e.state.cash, lines: [], refusal: refusal, sliderRange: 0...Double(Self.multiples.count - 1),
+                            sliderStep: 1, isWaitingOrder: false, extraLines: lines, currencyCode: cur.country.currencyCode, holdsCost: false)
+    }
+
+    private func fundSale(_ e: GameEngine, _ cur: Currency, _ id: Int) -> OrderPreview? {
+        guard let f = e.privateEquityFunds.first(where: { (x: PrivateEquity.Fund) -> Bool in x.id == id && x.live }) else { return nil }
+        let q: VentureSale.Quote = e.fundSecondaryQuote(fundID: f.id)
+        let ask: Double = (q.proceeds * amount).rounded()
+        let lines: [MBOrderTicket<EmptyView>.Line] = [
+            MBOrderTicket<EmptyView>.Line(id: "fair", label: "Value of your stake", amount: q.fairValue, text: nil),
+            MBOrderTicket<EmptyView>.Line(id: "quote", label: "Buyer pays at the quote", amount: q.proceeds, text: nil)
+        ]
+        return OrderPreview(name: f.name, kindLine: "Fund stake", price: nil, priceChange: nil, cost: 0, receive: ask, fee: 0, feeLabel: "Fee",
+                            cashNow: e.state.cash, cashAfter: e.state.cash + ask, lines: [], refusal: q.ok ? nil : q.reason,
+                            sliderRange: VentureSale.askLowest...VentureSale.askHighest, sliderStep: 0.05, isWaitingOrder: false,
+                            marks: [MBSliderMark(value: 1, label: "Quote")], extraLines: lines, currencyCode: cur.country.currencyCode, holdsCost: false)
+    }
+}
+
+struct OrderBookLadder: View {
+    var book: LiveBook?
+    var loading: Bool
+    var currency: Currency
+    var pick: (Double) -> Void
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        if loading {
+            MBSkeletonCard(kind: .strip)
+        } else if let book {
+            let peak: Double = Double(max(1, (book.bids.prefix(5) + book.asks.prefix(5)).map { (l: LiveBook.Level) -> Int in l.shares }.max() ?? 1))
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                column(Array(book.bids.prefix(5)), peak: peak, tint: MB.gain, who: "Buyer", leading: false)
+                column(Array(book.asks.prefix(5)), peak: peak, tint: MB.loss, who: "Seller", leading: true)
+            }
+            .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.width } action: { (w: CGFloat) in width = w }
+        }
+    }
+
+    private func column(_ levels: [LiveBook.Level], peak: Double, tint: Color, who: String, leading: Bool) -> some View {
+        let half: CGFloat = max(0, (width - MB.Space.s) / 2)
+        return VStack(spacing: 4) {
+            if levels.isEmpty { Text("None").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, minHeight: 24) }
+            ForEach(Array(levels.enumerated()), id: \.offset) { (_: Int, l: LiveBook.Level) in
+                Button {
+                    MBHaptics.play(.tick)
+                    pick(l.price)
+                } label: {
+                    Text("\(l.shares.formatted()) at " + ExchangeLive.price(l.price, currency))
+                        .mbText(.smallFigure, color: MB.ink)
+                        .frame(maxWidth: .infinity, minHeight: 24, alignment: leading ? .leading : .trailing)
+                        .padding(.horizontal, 6)
+                        .background(alignment: leading ? .leading : .trailing) {
+                            Rectangle().fill(tint.opacity(0.35)).frame(width: half * CGFloat(Double(l.shares) / peak))
+                        }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(who): \(l.shares) shares at " + MBMoneyFormat.parts(l.price * currency.rate, currency: currency, signed: false, short: false).spoken)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+struct MarketOrderTicket: View {
+    @Environment(GameStore.self) private var store
+    @Environment(\.popupClose) private var popupClose
+    @State private var model: MarketOrderModel
+    @State private var book: LiveBook?
+    @State private var bookLoading: Bool = false
+    var kind: MarketOrderKind
+    var live: ExchangeLiveModel?
+
+    init(kind: MarketOrderKind, live: ExchangeLiveModel? = nil) {
+        self.kind = kind
+        self.live = live
+        _model = State(initialValue: MarketOrderModel(kind: kind))
+    }
+
+    private var inputsKey: String {
+        var key: String = "\(kind.id)|\(model.assetID ?? "")|\(model.amount)|\(model.side.rawValue)|\(model.limitText)|\(model.market)|\(store.engine?.state.cash ?? 0)"
+        if case .live(let id) = kind, let l = live?.board.first(where: { (x: LiveListing) -> Bool in x.id == id }) { key += "|\(l.price)|\(l.isOpen)" }
+        return key
+    }
+
+    var body: some View {
+        Group {
+            if store.engine == nil {
+                EmptyView()
+            } else if case .buyAsset = kind, model.assetID == nil {
+                assetList
+                    .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: -12)), removal: .opacity.combined(with: .offset(x: -12))))
+            } else {
+                ticket
+                    .transition(.opacity.combined(with: .offset(x: 12)))
+            }
+        }
+        .animation(MBMotion.enter, value: model.assetID)
+        .mbSheetTitle(kind.title)
+        .task(id: inputsKey) {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            guard !Task.isCancelled, let e = store.engine else { return }
+            model.recompute(e, live: live)
+        }
+        .task {
+            guard case .live(let id) = kind, let live else { return }
+            bookLoading = true
+            book = try? await live.service.book(id)
+            bookLoading = false
+        }
+        .onChange(of: model.phase) { _, new in settle(new) }
+    }
+
+    private var cur: Currency? { store.engine?.homeCurrency }
+
+    private var assetList: some View {
+        let assets: [MarketUI.Asset] = store.engine.map { (e: GameEngine) -> [MarketUI.Asset] in MarketData.assets(e) } ?? []
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("What to buy").mbText(.cardTitle, color: MB.ink)
+            ForEach(assets) { (a: MarketUI.Asset) in
+                Button {
+                    MBHaptics.play(.select)
+                    model.assetID = a.id
+                } label: {
+                    MBRow(title: a.name, subtitle: a.risk, leading: {
+                        MBIconView(icon(a.kind), size: MB.Icon.m, color: MB.brassHi).frame(width: 36, height: 36).mbWell(radius: 18)
+                    }, trailing: {
+                        HStack(spacing: MB.Space.s) {
+                            MBSparkline(points: a.history, tone: (a.weekChange ?? 0) >= 0 ? .gain : .loss).frame(width: 52, height: 22)
+                            if let c = cur { MBMoney(amount: a.price, currency: c, role: .rowFigure, kind: .amount) }
+                        }
+                    })
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("trade-asset-\(a.id)")
+            }
+        }
+    }
+
+    private func icon(_ k: MarketAssetKind) -> MBIcon {
+        switch k {
+        case .crypto: return .diamond
+        case .managedFund: return .person
+        default: return .chartUp
+        }
+    }
+
+    private var phaseBinding: Binding<MBOrderTicket<AnyView>.Phase> {
+        Binding<MBOrderTicket<AnyView>.Phase>(
+            get: {
+                switch model.phase {
+                case .sending: return .working
+                case .filled(let t), .placed(let t): return .filled(t)
+                default: return .idle
+                }
+            },
+            set: { (p: MBOrderTicket<AnyView>.Phase) in
+                switch p {
+                case .working: model.phase = .sending
+                case .idle: if model.phase == .sending { model.phase = .editing }
+                default: break
+                }
+            })
+    }
+
+    private var amountBinding: Binding<Double> {
+        Binding<Double>(get: { model.amount }, set: { (v: Double) in model.amount = v })
+    }
+
+    private var seal: String? {
+        guard let p = model.preview, !p.isWaitingOrder else { return nil }
+        switch kind {
+        case .fundCommit: return "Signed"
+        case .fundSale: return "Sold"
+        default: return "Filled"
+        }
+    }
+
+    private var isBuy: Bool {
+        switch kind {
+        case .buyAsset, .fundCommit: return true
+        case .sellPosition, .fundSale: return false
+        case .exchange, .live: return model.side == .buy
+        }
+    }
+
+    private var holdTitles: (String, String) {
+        switch kind {
+        case .buyAsset: return ("Hold to buy", "Filled")
+        case .sellPosition: return ("Hold to sell", "Filled")
+        case .exchange: return ("Hold to place", "Placed")
+        case .live: return model.market ? ("Hold to trade", "Filled") : ("Hold to place", "Placed")
+        case .fundCommit: return ("Hold to commit", "Signed")
+        case .fundSale: return ("Hold to ask", "Sent")
+        }
+    }
+
+    @ViewBuilder private var ticket: some View {
+        if let p = model.preview {
+            let titles: (String, String) = holdTitles
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                thing(p)
+                MBOrderTicket<AnyView>(subject: p.name, caption: p.kindLine, amount: amountBinding, range: p.sliderRange, step: p.sliderStep, marks: p.marks.map { (m: MBSliderMark) -> (Double, String) in (m.value, m.label) },
+                                       currencyCode: p.currencyCode, lines: ticketLines(p), holdTitle: titles.0, doneTitle: titles.1,
+                                       tone: isBuy ? .gold : .danger, phase: phaseBinding, onHold: { await send(p) },
+                                       figureFormat: figureFormat(p), figureKind: isBuy ? .cost : .amount, sealText: seal, blockedReason: p.refusal,
+                                       extra: { AnyView(controls(p)) })
+                reply(p)
+            }
+        } else {
+            MBSkeletonCard(kind: .hero)
+        }
+    }
+
+    private func thing(_ p: OrderPreview) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
+                if let px = p.price, let c = priceCurrency(p) {
+                    MBRollingFigure(value: px, format: { (v: Double) -> String in ExchangeUI.price(v, c) }).mbText(.cardFigure)
+                }
+                if let ch = p.priceChange {
+                    MBPill(text: MarketFormat.percent(ch, decimals: 2), direction: ch > 0 ? .up : (ch < 0 ? .down : .flat))
+                }
+                if let open = p.statusOpen { MBStatusPill(text: open ? "Open" : "Closed", state: open ? .live : .closed) }
+            }
+            if case .live = kind, let c = priceCurrency(p) {
+                OrderBookLadder(book: book, loading: bookLoading, currency: c) { (v: Double) in
+                    model.limitText = String(format: "%.2f", v)
+                    model.market = false
+                }
+            }
+        }
+    }
+
+    private func priceCurrency(_ p: OrderPreview) -> Currency? {
+        guard let e = store.engine else { return nil }
+        if case .live(let id) = kind, let l = live?.board.first(where: { (x: LiveListing) -> Bool in x.id == id }) { return ExchangeLive.currency(l.currency, e) }
+        return e.homeCurrency
+    }
+
+    private func figureFormat(_ p: OrderPreview) -> ((Double) -> String)? {
+        guard let c = cur else { return nil }
+        switch kind {
+        case .buyAsset: return nil
+        case .sellPosition: return { (v: Double) -> String in "\(Int((v * 100).rounded()))%" }
+        case .exchange, .live: return { (v: Double) -> String in "\(Int(v).formatted()) shares" }
+        case .fundCommit(let id):
+            let minimum: Double = store.engine?.privateEquityOffersOnTable.first(where: { (x: PrivateEquity.Offer) -> Bool in x.id == id })?.minimum ?? 0
+            return { (v: Double) -> String in
+                let i: Int = min(max(Int(v), 0), MarketOrderModel.multiples.count - 1)
+                return c.tidyShort(minimum * MarketOrderModel.multiples[i])
+            }
+        case .fundSale: return { (v: Double) -> String in String(format: "%.2f\u{00D7}", v) }
+        }
+    }
+
+    private func ticketLines(_ p: OrderPreview) -> [MBOrderTicket<AnyView>.Line] {
+        var out: [MBOrderTicket<AnyView>.Line] = []
+        switch kind {
+        case .fundCommit:
+            out.append(MBOrderTicket<AnyView>.Line(id: "commit", label: "Your commitment", amount: p.cost, text: nil))
+        case .fundSale:
+            out.append(MBOrderTicket<AnyView>.Line(id: "ask", label: "You ask", amount: p.receive, text: nil))
+        default:
+            if isBuy {
+                out.append(MBOrderTicket<AnyView>.Line(id: "cost", label: "It costs", amount: p.cost, text: nil))
+            } else {
+                out.append(MBOrderTicket<AnyView>.Line(id: "receive", label: "You receive", amount: p.receive, text: nil))
+            }
+            if p.fee > 0 {
+                out.append(MBOrderTicket<AnyView>.Line(id: "fee", label: p.feeLabel, amount: p.fee, text: nil))
+            } else {
+                out.append(MBOrderTicket<AnyView>.Line(id: "fee", label: p.feeLabel, amount: nil, text: "None"))
+            }
+            out.append(MBOrderTicket<AnyView>.Line(id: "after", label: "Cash after", amount: p.cashAfter, text: nil))
+        }
+        for l in p.extraLines { out.append(MBOrderTicket<AnyView>.Line(id: l.id, label: l.label, amount: l.amount, text: l.text)) }
+        return out
+    }
+
+    @ViewBuilder private func controls(_ p: OrderPreview) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            switch kind {
+            case .exchange, .live:
+                MBSegmented(selection: $model.side, items: [ExchangeSide.buy, ExchangeSide.sell], title: { (s: ExchangeSide) -> String in s == .buy ? "Buy" : "Sell" }, style: .tabs,
+                            label: "Side", identifier: { (s: ExchangeSide) -> String in "ticket-side-\(s.rawValue)" })
+                if case .live = kind {
+                    MBSegmented(selection: $model.market, items: [false, true], title: { (m: Bool) -> String in m ? "Market" : "Limit" }, style: .range,
+                                label: "Order type", identifier: { (m: Bool) -> String in "exchange-kind-\(m)" })
+                }
+                if !(model.market && isLive) { limitControls }
+                if case .exchange = kind { exchangeLines(p) }
+            case .fundCommit:
+                MBTermCapsules(total: 10, done: 0)
+                Text("The fund calls money in steps, charges fees and pays back as it sells. Most return comes late. You can sell your share later at a discount.")
+                    .mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+            case .fundSale:
+                Text("Secondary buyers pay under the fund's value. You give up everything it still pays out, and the gain is taxed.")
+                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            default: EmptyView()
+            }
+        }
+    }
+
+    private var isLive: Bool {
+        if case .live = kind { return true }
+        return false
+    }
+
+    @ViewBuilder private var limitControls: some View {
+        if let c = cur {
+            MBField(text: $model.limitText, prefix: c.country.currencySymbol, isAmount: true)
+            if case .exchange(let id) = kind, let row = store.engine?.exchangeMarket.first(where: { (r: ExchangeRow) -> Bool in r.id == id }) {
+                HStack(spacing: MB.Space.s) {
+                    MBChip(title: "Band low", isSelected: false) { model.limitText = MarketOrderModel.plain(row.low, c, .up) }
+                    MBChip(title: "Last close", isSelected: false) { model.limitText = MarketOrderModel.plain(row.close, c, .toNearestOrEven) }
+                    MBChip(title: "Band high", isSelected: false) { model.limitText = MarketOrderModel.plain(row.high, c, .down) }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func exchangeLines(_ p: OrderPreview) -> some View {
+        if let why = p.refusal {
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                MBIconView(.warning, size: MB.Icon.s, color: MB.caution)
+                Text(why).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("ticket-refusal")
+        } else {
+            ForEach(Array(p.lines.enumerated()), id: \.offset) { (_: Int, line: String) in
+                HStack(alignment: .top, spacing: MB.Space.s) {
+                    Circle().fill(MB.gain).frame(width: 6, height: 6).padding(.top, 6)
+                    Text(line.tidyText).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func reply(_ p: OrderPreview) -> some View {
+        switch model.phase {
+        case .countered(let c):
+            if let cu = cur {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    Text("The buyer offers \(cu.tidyShort(c)) instead, the most they will pay this week.")
+                        .mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    MBHoldButton(title: "Hold to sell for \(cu.tidyShort(c))", doneTitle: "Sold", tone: .danger, identifier: "counter-go") { acceptCounter(c) }
+                }
+                .padding(MB.Space.l)
+                .mbCard(lift: .flat)
+                .transition(.opacity.combined(with: .offset(y: 12)))
+                .onAppear {
+                    MBHaptics.play(.cardLand)
+                    MBSound.play(.toast)
+                }
+            }
+        case .declined(let why):
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                Circle().fill(MB.loss).frame(width: 6, height: 6).padding(.top, 6)
+                Text(why).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(MB.Space.l)
+            .mbCard(lift: .flat)
+            .transition(.opacity.combined(with: .offset(y: 12)))
+            .onAppear {
+                MBHaptics.play(.dealLost)
+                MBSound.play(.dealLost)
+            }
+        default: EmptyView()
+        }
+    }
+
+    private func settle(_ phase: MarketOrderModel.Phase) {
+        switch phase {
+        case .filled(let text):
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 900_000_000)
+                popupClose?()
+                store.tell("", text, tone: "good")
+            }
+        case .placed(let text):
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 300_000_000)
+                popupClose?()
+                store.tell("", text, tone: "n")
+            }
+        case .failed(let why):
+            store.show(why, tone: "warn")
+            model.phase = .editing
+        default: break
+        }
+    }
+
+    private func acceptCounter(_ c: Double) {
+        guard case .fundSale(let id) = kind, let q = store.engine?.fundSecondaryQuote(fundID: id), let cu = cur else { return }
+        let m: Double = c / max(1, q.proceeds)
+        let out: VentureSale.Outcome? = store.act { (e: inout GameEngine) -> VentureSale.Outcome? in e.sellFundStake(fundID: id, askingMultiplier: m) } ?? nil
+        switch out {
+        case .sold(let v)?: model.phase = .filled("Sold for \(cu.tidyShort(v)).")
+        case .declined(let why)?, .unavailable(let why)?: model.phase = .declined(why)
+        case .counter(let n)?: model.phase = .countered(n)
+        case nil: model.phase = .failed("That fund could not be sold.")
+        }
+    }
+
+    private func send(_ p: OrderPreview) async -> MBOrderTicket<AnyView>.Phase {
+        model.phase = .sending
+        let outcome: MarketOrderModel.Phase = await perform(p)
+        model.phase = outcome
+        switch outcome {
+        case .filled(let t), .placed(let t): return .filled(t)
+        default: return .idle
+        }
+    }
+
+    private func perform(_ p: OrderPreview) async -> MarketOrderModel.Phase {
+        guard let e = store.engine else { return .failed("No game is open.") }
+        let cu: Currency = e.homeCurrency
+        switch kind {
+        case .buyAsset:
+            guard let id = model.assetID, let asset = MarketData.asset(e, id: id) else { return .failed("This asset is no longer on offer.") }
+            switch MarketData.buy(store, asset, owner: .player, amount: model.amount) {
+            case .done(let t): return .filled(t)
+            case .refused(let why): return .failed(why)
+            }
+        case .sellPosition(let id):
+            guard let pos = MarketData.position(e, id: id) else { return .failed("This holding is gone.") }
+            switch MarketData.sell(store, pos, fraction: model.amount) {
+            case .done(let t): return .filled(t)
+            case .refused(let why): return .failed(why)
+            }
+        case .exchange(let id):
+            let side: ExchangeSide = model.side
+            let shares: Int = Int(model.amount)
+            let limit: Double = model.parsedLimit(cu.rate)
+            let r: OrderResult? = store.act { (g: inout GameEngine) -> OrderResult in g.placeExchangeOrder(instrument: id, side: side, shares: shares, limit: limit) }
+            switch r {
+            case .placed?: return .placed("Order placed. It is settled at " + ExchangeUI.closeWord(day: e.state.day) + ".")
+            case .refused(let why)?: return .failed(why.words)
+            case nil: return .failed("No game is open.")
+            }
+        case .live(let id):
+            return await placeLive(e, id)
+        case .fundCommit(let id):
+            guard let o = e.privateEquityOffersOnTable.first(where: { (x: PrivateEquity.Offer) -> Bool in x.id == id }) else { return .failed("That fund is no longer open.") }
+            let index: Int = min(max(Int(model.amount), 0), MarketOrderModel.multiples.count - 1)
+            let amount: Double = o.minimum * MarketOrderModel.multiples[index]
+            switch store.act({ (g: inout GameEngine) -> PrivateEquity.CommitResult in g.commitToFund(offerID: id, amount: amount) }) {
+            case .ok?: return .filled("You committed \(cu.tidyShort(amount)) to \(o.name).")
+            case .tooSmall?: return .failed("That is below the fund's smallest commitment.")
+            case .notRichEnough?: return .failed("Your net worth is too small for that commitment.")
+            default: return .failed("That fund is no longer open.")
+            }
+        case .fundSale(let id):
+            let m: Double = model.amount
+            let out: VentureSale.Outcome? = store.act { (g: inout GameEngine) -> VentureSale.Outcome? in g.sellFundStake(fundID: id, askingMultiplier: m) } ?? nil
+            switch out {
+            case .sold(let v)?: return .filled("Sold for \(cu.tidyShort(v)).")
+            case .counter(let c)?: return .countered(c)
+            case .declined(let why)?, .unavailable(let why)?: return .declined(why)
+            case nil: return .failed("That fund could not be sold.")
+            }
+        }
+    }
+
+    private func placeLive(_ e: GameEngine, _ id: String) async -> MarketOrderModel.Phase {
+        guard let live, let l = live.board.first(where: { (x: LiveListing) -> Bool in x.id == id }) else { return .failed("This listing is gone.") }
+        let rate: Double = ExchangeLive.currency(l.currency, e).rate
+        let cash: Double = e.state.cash / max(rate, 0.000001)
+        let n: Int = Int(model.amount)
+        let px: Double? = model.market ? nil : model.parsedLimit(1)
+        let buy: Bool = model.side == .buy
+        let market: Bool = model.market
+        do {
+            let r: LiveOrderResult = try await live.service.place(listingID: id, buy: buy, shares: n, price: px, currency: l.currency, cash: cash)
+            await live.refresh()
+            if r.queued { return .placed("Order placed. It is matched when the market opens.") }
+            if r.filled > 0 {
+                let text: String = "\(r.filled.formatted()) shares " + (buy ? "bought." : "sold.") + (r.remaining > 0 ? " The rest waits in the book." : "")
+                return r.remaining > 0 ? .placed(text) : .filled(text)
+            }
+            return .placed(market ? "Nothing was on offer at a price you can trade at." : "Order placed. It waits in the book.")
+        } catch {
+            return .failed(OnlineWords.friendly(error))
+        }
+    }
+}
