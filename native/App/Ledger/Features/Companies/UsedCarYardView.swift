@@ -30,15 +30,20 @@ struct UsedCarPhoto: View {
 
     @ViewBuilder private func slot(_ name: String) -> some View {
         #if canImport(UIKit)
-        if let ui = ArtAsset.uiImage(name) {
-            if square {
-                let box = RoundedRectangle(cornerRadius: max(6, size * 0.22), style: .continuous)
-                Image(uiImage: ui).resizable().scaledToFill().frame(width: size, height: size).clipped().clipShape(box).overlay(box.strokeBorder(Theme.borderStrong, lineWidth: 1))
-            } else {
-                Image(uiImage: ui).resizable().scaledToFill().frame(width: size, height: size).clipped().clipShape(Circle()).overlay(Circle().strokeBorder(Theme.borderStrong, lineWidth: 1))
+        ArtLoaded(source: ArtAsset.source(name), size: CGSize(width: size, height: size)) { phase in
+            switch phase {
+            case .image(let img):
+                if square {
+                    let box = RoundedRectangle(cornerRadius: max(6, size * 0.22), style: .continuous)
+                    img.resizable().scaledToFill().frame(width: size, height: size).clipped().clipShape(box).overlay(box.strokeBorder(Theme.borderStrong, lineWidth: 1))
+                } else {
+                    img.resizable().scaledToFill().frame(width: size, height: size).clipped().clipShape(Circle()).overlay(Circle().strokeBorder(Theme.borderStrong, lineWidth: 1))
+                }
+            case .loading:
+                ArtPlaceholder(shape: square ? .rounded(0.22) : .round).frame(width: size, height: size)
+            case .missing:
+                IconCircle(glyph: Glyph.vehicle, size: size, tint: Theme.gold)
             }
-        } else {
-            IconCircle(glyph: Glyph.vehicle, size: size, tint: Theme.gold)
         }
         #else
         IconCircle(glyph: Glyph.vehicle, size: size, tint: Theme.gold)

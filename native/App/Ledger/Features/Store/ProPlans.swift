@@ -106,11 +106,11 @@ struct ProPlansView: View {
     }
 
     private func tile(_ p: Plan, wide: Bool) -> some View {
-        let picture: Image? = StoreArt.image(art(p))
+        let pictureSource: ArtSource? = StoreArt.source(art(p))
         return Button { MBHaptics.play(.tick); pick = p } label: {
             StoreTile(title: title(p), fact: fact(p), tag: owned(p), tagTint: StoreColors.green, tint: tint(p), height: wide ? 210 : 190,
-                      fills: picture != nil, ring: wide && owned(p) == nil, wide: wide, barHeight: wide ? 44 : 36) {
-                if let picture { StoreFill(picture: picture) }
+                      fills: pictureSource != nil, ring: wide && owned(p) == nil, wide: wide, barHeight: wide ? 44 : 36) {
+                if let pictureSource { StoreFill(source: pictureSource) }
             } price: {
                 StorePriceLabel(text: bar(p), minHeight: wide ? 44 : 36).opacity(owned(p) == nil ? 1 : 0.6)
             }
@@ -132,11 +132,19 @@ struct ProPlansView: View {
 
     private func sheet(_ p: Plan) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            if let picture = StoreArt.image(art(p)) {
-                Color.clear.aspectRatio(2.2, contentMode: .fit)
-                    .overlay { picture.resizable().scaledToFill() }
-                    .clipShape(RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous))
-                    .accessibilityHidden(true)
+            ArtLoaded(source: StoreArt.source(art(p)), size: CGSize(width: 430, height: 430 / 2.2)) { phase in
+                switch phase {
+                case .image(let picture):
+                    Color.clear.aspectRatio(2.2, contentMode: .fit)
+                        .overlay { picture.resizable().scaledToFill() }
+                        .clipShape(RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous))
+                        .accessibilityHidden(true)
+                case .loading:
+                    Color.clear.aspectRatio(2.2, contentMode: .fit)
+                        .overlay { ArtPlaceholder(shape: .rounded(0.22)) }
+                        .clipShape(RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous))
+                case .missing: EmptyView()
+                }
             }
             Text(line(p)).textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
             options(p)

@@ -258,12 +258,12 @@ struct ShopPhoto: View {
 
     @ViewBuilder private var picture: some View {
         #if canImport(UIKit)
-        if let cell = ArtLibrary.image(.items, item) {
-            Color.clear.overlay { Image(uiImage: cell).resizable().scaledToFill() }
-        } else if let ui = ArtAsset.uiImage(name) {
-            Color.clear.overlay { Image(uiImage: ui).resizable().scaledToFill() }
-        } else {
-            placeholder
+        ArtLoaded(source: ArtLibrary.cellSource(.items, item) ?? ArtAsset.source(name), size: CGSize(width: 430, height: 430)) { phase in
+            switch phase {
+            case .image(let img): Color.clear.overlay { img.resizable().scaledToFill() }
+            case .loading: Color.clear.overlay { ArtPlaceholder(shape: .rounded(0.22)) }
+            case .missing: placeholder
+            }
         }
         #else
         placeholder

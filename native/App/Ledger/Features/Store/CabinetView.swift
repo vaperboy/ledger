@@ -247,10 +247,12 @@ struct BackdropFill: View {
 
     @ViewBuilder private func picture(_ size: CGSize) -> some View {
         #if canImport(UIKit)
-        if let ui = ArtLibrary.catalogueImage(.backdrop, reward.id) {
-            Image(uiImage: ui).resizable().scaledToFill()
-                .frame(width: size.width, height: size.height)
-                .clipped()
+        ArtLoaded(source: ArtLibrary.catalogueSource(.backdrop, reward.id), size: CGSize(width: 430, height: 430)) { phase in
+            switch phase {
+            case .image(let img): img.resizable().scaledToFill().frame(width: size.width, height: size.height).clipped()
+            case .loading: Color.clear.overlay { ArtPlaceholder(shape: .rounded(0)) }
+            case .missing: EmptyView()
+            }
         }
         #endif
     }
@@ -272,8 +274,12 @@ struct BackdropStill: View {
 
     @ViewBuilder private var picture: some View {
         #if canImport(UIKit)
-        if let ui = ArtLibrary.catalogueImage(.backdrop, reward.id) {
-            Image(uiImage: ui).resizable().scaledToFill()
+        ArtLoaded(source: ArtLibrary.catalogueSource(.backdrop, reward.id), size: CGSize(width: 430, height: 430)) { phase in
+            switch phase {
+            case .image(let img): img.resizable().scaledToFill()
+            case .loading: Color.clear.overlay { ArtPlaceholder(shape: .rounded(0)) }
+            case .missing: EmptyView()
+            }
         }
         #endif
     }

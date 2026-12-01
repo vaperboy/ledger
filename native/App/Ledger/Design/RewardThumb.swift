@@ -203,11 +203,11 @@ struct RewardPicture: View {
                 worn(look, whole: r.kind == .outfit)
             } else if let d = item.asCard {
                 CardThumb(def: d, width: size)
-            } else if let p = RewardPicture.catalogue(ItemArt.category(of: r), r.id) {
-                if r.kind == .backdrop { filled(p) } else { fitted(p) }
             } else {
-                let art: ItemArt = ItemArt(reward: r, rarity: rarity, size: size * 0.8)
-                if art.hasArt { art } else { symbol("gift.fill") }
+                pictured(RewardPicture.catalogueSource(ItemArt.category(of: r), r.id), fill: r.kind == .backdrop) {
+                    let art: ItemArt = ItemArt(reward: r, rarity: rarity, size: size * 0.8)
+                    if art.hasArt { art } else { symbol("gift.fill") }
+                }
             }
         case .piece(let i):
             if let d = CardCatalog.def(forItem: i.id) { CardThumb(def: d, width: size) }
@@ -221,18 +221,18 @@ struct RewardPicture: View {
             // The same chest picture as the Store tile and the opening.
             BoxArt(kind: k, size: size / 1.1)
         case .gold(let n):
-            if let p = RewardPicture.file("reward.gold.\(RewardPicture.goldTier(n))") { fitted(p) } else { StoreCoin(size: size * 0.62) }
+            pictured(RewardPicture.fileSource("reward.gold.\(RewardPicture.goldTier(n))")) { StoreCoin(size: size * 0.62) }
         case .cash:
-            if let p = RewardPicture.file("moneypack.handful") { fitted(p) } else { symbol("banknote.fill") }
+            pictured(RewardPicture.fileSource("moneypack.handful")) { symbol("banknote.fill") }
         case .xp(let n):
-            if let p = RewardPicture.file("reward.xp." + (n >= 250 ? "250" : "200")) ?? RewardPicture.file("icon.xpstar") { fitted(p) } else { symbol("star.fill") }
+            pictured(RewardPicture.fileSource("reward.xp." + (n >= 250 ? "250" : "200")) ?? RewardPicture.fileSource("icon.xpstar")) { symbol("star.fill") }
         case .other:
-            if let p = RewardPicture.file("icon.gift") { fitted(p) } else { symbol("gift.fill") }
+            pictured(RewardPicture.fileSource("icon.gift")) { symbol("gift.fill") }
         }
     }
 
     @ViewBuilder private func piece(_ def: ArtifactDef) -> some View {
-        if let p = RewardPicture.catalogue(.artifact, def.id) { fitted(p) } else { ItemArt(artifact: def, size: size * 0.8) }
+        pictured(RewardPicture.catalogueSource(.artifact, def.id)) { ItemArt(artifact: def, size: size * 0.8) }
     }
 
     /// The player's own character with the item on: the whole half body for an outfit, the head for the rest.
@@ -247,23 +247,23 @@ struct RewardPicture: View {
     private func fitted(_ p: Image) -> some View { p.resizable().scaledToFit().frame(width: size, height: size) }
     private func filled(_ p: Image) -> some View { p.resizable().scaledToFill().frame(width: size, height: size).clipped() }
 
+    private func pictured<Fallback: View>(_ source: ArtSource?, fill: Bool = false, @ViewBuilder fallback: @escaping () -> Fallback) -> some View {
+        ArtLoaded(source: source, size: CGSize(width: size, height: size)) { phase in
+            switch phase {
+            case .image(let p): if fill { filled(p) } else { fitted(p) }
+            case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: size, height: size)
+            case .missing: fallback()
+            }
+        }
+    }
+
     private func symbol(_ name: String) -> some View {
         Image(systemName: name).font(.system(size: size * 0.44, weight: .semibold)).foregroundStyle(item.tint)
     }
 
-    static func catalogue(_ c: ArtCategory, _ id: String) -> Image? {
-        #if canImport(UIKit)
-        if let ui = ArtLibrary.catalogueImage(c, id) { return Image(uiImage: ui) }
-        #endif
-        return nil
-    }
+    static func catalogueSource(_ c: ArtCategory, _ id: String) -> ArtSource? { ArtLibrary.catalogueSource(c, id) }
 
-    static func file(_ name: String) -> Image? {
-        #if canImport(UIKit)
-        if let ui = ArtAsset.uiImage(name) { return Image(uiImage: ui) }
-        #endif
-        return nil
-    }
+    static func fileSource(_ name: String) -> ArtSource? { ArtAsset.source(name) }
 
     /// The pile picture nearest to an amount of gold.
     static func goldTier(_ n: Int) -> Int {
