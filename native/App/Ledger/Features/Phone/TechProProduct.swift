@@ -18,7 +18,7 @@ enum TechPhotos {
 
 struct TechProProduct: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     var equipmentID: String
     var offerKey: String

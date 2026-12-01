@@ -16,7 +16,7 @@ enum TrophyList {
 }
 
 struct TrophyShowcase: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     private let columns: [GridItem] = [GridItem(.flexible(), spacing: Theme.Space.m), GridItem(.flexible(), spacing: Theme.Space.m)]
 

@@ -6,7 +6,7 @@ import Simulation
 struct CollectionCard: View {
     @Environment(\.outsidePalette) private var P
     @ObservedObject private var season = SeasonModel.shared
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var collection: ArtifactCollection
     var cabinet: Cabinet
 

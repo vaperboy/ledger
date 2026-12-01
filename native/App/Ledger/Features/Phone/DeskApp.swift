@@ -31,7 +31,7 @@ enum NotebookCover {
 }
 
 struct DeskApp: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @AppStorage("desk.cover") private var coverName: String = ""
     @State private var day: Int = RealDay.today
     @State private var choosing = false
@@ -215,7 +215,7 @@ struct DeskChoicePopup: View {
 }
 
 struct WeeklyPlanCard: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var showsHistory = true
 
     var body: some View {

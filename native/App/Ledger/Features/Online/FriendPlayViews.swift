@@ -2,7 +2,7 @@ import SwiftUI
 import Simulation
 
 struct FriendPlayGroups: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     var friends: [PlayerProfile]
 

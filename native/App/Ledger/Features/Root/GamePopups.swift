@@ -5,7 +5,7 @@ import Events
 import Simulation
 
 struct PopupLayer: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         Color.clear
@@ -14,25 +14,25 @@ struct PopupLayer: View {
                 ErrorPopup(text: store.errorText ?? "") { store.errorText = nil }
             }
             .hostedPopup(key: "decision-\(store.decisionPopup ?? 0)", priority: .decision, active: store.decisionPopup != nil, onClose: { store.decisionPopup = nil }) {
-                DecisionPopup(messageID: store.decisionPopup ?? 0).environmentObject(store)
+                DecisionPopup(messageID: store.decisionPopup ?? 0).environment(store)
             }
             .hostedPopup(key: "alert-\(store.redAlerts.first?.id ?? 0)", priority: .alert, active: !store.redAlerts.isEmpty, onClose: { }) {
-                if let a = store.redAlerts.first { RedAlertPopup(message: a).environmentObject(store) }
+                if let a = store.redAlerts.first { RedAlertPopup(message: a).environment(store) }
             }
             .hostedPopup(key: "notice-\(store.toast?.id.uuidString ?? "")", priority: .notice, active: store.toast != nil, onClose: { store.dismissNotice() }) {
-                if let n = store.toast { NoticePopup(notice: n).environmentObject(store) }
+                if let n = store.toast { NoticePopup(notice: n).environment(store) }
             }
             .hostedPopup(key: "outcome-\(store.outcomes.first?.id.uuidString ?? "")", priority: .notice, active: !store.outcomes.isEmpty, onClose: { store.dismissOutcome() }) {
-                if let n = store.outcomes.first { OutcomePopup(note: n).environmentObject(store) }
+                if let n = store.outcomes.first { OutcomePopup(note: n).environment(store) }
             }
             .hostedPopup(key: "report-\(store.reportSheet?.reportID ?? 0)", priority: .report, active: store.reportSheet != nil, onClose: { }) {
-                if let r = store.reportSheet { ReportDigestSheet(digest: r).environmentObject(store) }
+                if let r = store.reportSheet { ReportDigestSheet(digest: r).environment(store) }
             }
             .hostedPopup(key: "daily", priority: .report, active: store.dailySheet != nil && store.reportSheet == nil, onClose: { }) {
-                if let d = store.dailySheet { DailyReportPopup(digest: d).environmentObject(store) }
+                if let d = store.dailySheet { DailyReportPopup(digest: d).environment(store) }
             }
             .hostedPopup(key: "celebration-\(store.celebrationQueue.first?.id ?? 0)", priority: .celebration, active: !store.celebrationQueue.isEmpty, onClose: { }) {
-                if let c = store.celebrationQueue.first { CelebrationPopup(item: c).environmentObject(store) }
+                if let c = store.celebrationQueue.first { CelebrationPopup(item: c).environment(store) }
             }
             .modifier(unlockRegistration)
             .groupReviewPopup(store)
@@ -47,7 +47,7 @@ struct PopupLayer: View {
                                    onClose: { if let p = s.unlockReady { s.dismissUnlock(p) } }, onDismiss: nil,
                                    card: { () -> AnyView in
                                        guard let p = s.unlockReady else { return AnyView(EmptyView()) }
-                                       return AnyView(UnlockPopup(prompt: p).environmentObject(s))
+                                       return AnyView(UnlockPopup(prompt: p).environment(s))
                                    })
     }
 }
@@ -67,7 +67,7 @@ struct ErrorPopup: View {
 }
 
 struct NoticePopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var notice: Toast
 
     private var heading: String {
@@ -151,7 +151,7 @@ struct NoticePopup: View {
 }
 
 struct OutcomePopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var note: OutcomeNote
 
     private var showsChoice: Bool { note.result != "Done: " + note.chosen }
@@ -177,7 +177,7 @@ struct OutcomePopup: View {
 }
 
 struct DecisionPopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var messageID: Int
     @State private var pending: PendingAction?
 
@@ -250,7 +250,7 @@ enum DecisionAnswering {
 }
 
 struct RedAlertPopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var message: Message
 
     var body: some View {

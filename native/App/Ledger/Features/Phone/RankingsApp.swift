@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct RankingsApp: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         Group {
@@ -18,7 +18,7 @@ struct RankingsApp: View {
 }
 
 struct RankingsBoards: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.outsidePalette) private var P
     @State private var kind: LeaderboardKind = .netWorth

@@ -199,7 +199,7 @@ enum CompanyRunner {
 }
 
 struct CompanyOverview: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     var openPage: (OverviewPage) -> Void = { _ in }

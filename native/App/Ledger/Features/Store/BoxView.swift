@@ -28,7 +28,7 @@ struct BoxPlan {
 struct BoxView: View {
     var kind: BoxKind
     var paidBoxesAllowed: Bool
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     private let session = StoreSession.shared
     @State private var opened: OpenedBox?
     @State private var showCabinet = false
@@ -506,7 +506,7 @@ final class PieceDesk {
 struct PieceActions: View {
     var item: ArtifactItem
     var desk: PieceDesk
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     private let session = StoreSession.shared
     @State private var listing: ArtifactItem?
 

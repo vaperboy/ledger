@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct OpenPostRow: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var engine: GameEngine
     var vacancy: TeamOverview.Vacancy

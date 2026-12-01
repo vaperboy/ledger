@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct FirstItemPicker: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     var noun: String

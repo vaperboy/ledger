@@ -10,7 +10,7 @@ struct WorkerRef: Identifiable, Hashable {
 }
 
 struct WorkerProfileSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
@@ -34,7 +34,7 @@ struct WorkerProfileSheet: View {
 }
 
 struct WorkerActionBar: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
     var employeeID: Int
@@ -146,7 +146,7 @@ struct WorkerActionBar: View {
 }
 
 struct WorkerProfileBody: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
     var employeeID: Int

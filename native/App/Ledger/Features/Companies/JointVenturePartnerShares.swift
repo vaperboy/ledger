@@ -194,7 +194,7 @@ enum PartnerSheet: Identifiable, Equatable {
 struct PartnerSharesSection: View {
     enum Part { case holdings, decisions }
 
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var model = PartnerSharesModel.shared
     @State private var sheet: PartnerSheet?
@@ -216,7 +216,7 @@ struct PartnerSharesSection: View {
                 }
             }
             .mbSheet(item: $sheet, title: "") { (s: PartnerSheet) in
-                content(s).environmentObject(store).environment(online)
+                content(s).environment(store).environment(online)
             }
         } else if model.loadFailed && part == .holdings {
             LedgerSection(title) {
@@ -295,7 +295,7 @@ private struct PartnerAnswerFooter: View {
 }
 
 struct PartnerOfferSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
@@ -356,7 +356,7 @@ struct PartnerOfferSheet: View {
 }
 
 struct PartnerBuybackSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
@@ -410,7 +410,7 @@ struct PartnerBuybackSheet: View {
 }
 
 struct PartnerMeetingSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
@@ -479,7 +479,7 @@ struct PartnerMeetingSheet: View {
 }
 
 struct PartnerHoldingSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose

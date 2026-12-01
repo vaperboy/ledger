@@ -40,7 +40,7 @@ enum TaxExplainer {
 }
 
 struct TaxTable: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var title: String
     var breakdown: PersonalFinance.TaxBreakdown
     var country: Country
@@ -76,7 +76,7 @@ struct TaxTable: View {
 }
 
 struct YearTaxBlock: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         if let e = store.engine, let b = e.lastTaxAssessment(), e.state.week - b.week <= 8 {
@@ -87,7 +87,7 @@ struct YearTaxBlock: View {
 
 struct TaxEstimateCard: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     @State private var open = false
 
@@ -98,7 +98,7 @@ struct TaxEstimateCard: View {
             card(b, owed: owed)
                 .mbSheet(isPresented: $open, title: "How the tax adds up", detent: .fit) {
                     TaxTable(title: "Estimate if the year ended now", breakdown: b, country: engine.context.homeCountry(engine.state))
-                        .environmentObject(store)
+                        .environment(store)
                 }
         }
     }

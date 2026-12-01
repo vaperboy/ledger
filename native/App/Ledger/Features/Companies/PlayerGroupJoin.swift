@@ -13,7 +13,7 @@ struct AssociationChoice: Identifiable, Equatable {
 }
 
 struct AssociationConsequencePopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var choice: AssociationChoice
     var done: (String?) -> Void
     @State private var working: Bool = false

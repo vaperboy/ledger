@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AdminAccessView: View {
     @Environment(OnlineSession.self) private var online
-    @EnvironmentObject private var store: GameStore
+    @Environment(GameStore.self) private var store
 
     private let P: OutsidePalette = .control
 

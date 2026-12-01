@@ -4,7 +4,7 @@ import Countries
 import Simulation
 
 struct ReportsContent: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var companyID: Int? = nil
     @State private var kind: ReportKind = .week
@@ -29,7 +29,7 @@ struct ReportsContent: View {
 }
 
 struct ReportsPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var companyID: Int? = nil
     var kind: ReportKind

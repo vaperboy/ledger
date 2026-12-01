@@ -6,7 +6,7 @@ import Simulation
 struct LuxuryItemSheet: View {
     enum Settlement: Hashable { case cash, financed }
 
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
@@ -156,7 +156,7 @@ struct LuxuryItemSpecs: View {
 }
 
 struct LuxuryBreakdown: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var item: Luxury.Item
     private var P: OutsidePalette { .luxury }
     var body: some View {

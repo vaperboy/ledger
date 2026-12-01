@@ -18,7 +18,7 @@ struct HoldButton: View {
 }
 
 struct CompanyCloseButton: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var pending: PendingAction?

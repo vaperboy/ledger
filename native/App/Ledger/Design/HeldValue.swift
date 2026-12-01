@@ -7,7 +7,7 @@ extension GameStore {
 }
 
 struct HeldValue<Content: View>: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.scenePhase) private var scenePhase
     var live: Double
     var content: (Double) -> Content

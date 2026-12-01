@@ -43,7 +43,7 @@ struct AppIcon: View {
 
 struct PhoneAppScreen: View {
     var app: PhoneApp
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         if app == .profile {

@@ -2,7 +2,7 @@ import SwiftUI
 import Simulation
 
 struct DoubleGrantLink: View {
-    @EnvironmentObject private var store: GameStore
+    @Environment(GameStore.self) private var store
     @Environment(AdCoordinator.self) private var ads
     @State private var paidLine: String?
 

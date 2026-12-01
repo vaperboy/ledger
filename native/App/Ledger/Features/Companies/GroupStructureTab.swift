@@ -4,7 +4,7 @@ import Businesses
 import Simulation
 
 struct GroupStructureTab: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var onPick: (GroupEntity, GroupSection) -> Void
     @Environment(\.outsidePalette) private var P

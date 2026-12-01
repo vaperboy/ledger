@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct OpsPageDestination: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var part: OpsPart
     var companyID: Int
 
@@ -40,7 +40,7 @@ struct OpsPageDestination: View {
 }
 
 struct OpsSettingSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var kind: OpsSheet
     var companyID: Int
 

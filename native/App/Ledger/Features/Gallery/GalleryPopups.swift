@@ -10,7 +10,7 @@ final class GalleryPopupRequest {
 
 /// Hosts the sample popups the gallery opens, so each popup size can be played on demand.
 struct GalleryPopups: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var pending: PendingAction?
     @State private var fit = false
     @State private var full = false

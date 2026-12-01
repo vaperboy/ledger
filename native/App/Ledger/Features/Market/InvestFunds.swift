@@ -9,7 +9,7 @@ import Simulation
 /// Offers to invest that wait for an answer: a stake in a big company and the private equity funds open this year.
 /// What is already held shows with the positions above.
 struct InvestOffersSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var engine: GameEngine
     @State private var fundOffer: FundSheetID?
@@ -33,7 +33,7 @@ struct InvestOffersSection: View {
                 }
             }
         }
-        .mbSheet(item: $fundOffer, title: "", detent: .fit) { (s: FundSheetID) in FundCommitSheet(offerID: s.id).environmentObject(store) }
+        .mbSheet(item: $fundOffer, title: "", detent: .fit) { (s: FundSheetID) in FundCommitSheet(offerID: s.id).environment(store) }
     }
 
     private func offerRow(_ o: PrivateEquity.Offer, _ cur: Currency) -> some View {

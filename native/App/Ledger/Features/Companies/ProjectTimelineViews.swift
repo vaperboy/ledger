@@ -19,7 +19,7 @@ func dueText(_ week: Int, now: Int) -> String {
 }
 
 struct ProjectTimelineDetail: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var lineID: String
 
     var body: some View {

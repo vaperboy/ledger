@@ -7,7 +7,7 @@ import Businesses
 import Simulation
 
 struct CompanyStatsFigures: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     var block: Block = .spending

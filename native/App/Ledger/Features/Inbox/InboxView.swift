@@ -8,7 +8,7 @@ import Businesses
 
 struct InboxView: View {
     private var P: OutsidePalette { .game }
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var query = ""
     @State private var companyFilter: Int? = nil
@@ -316,7 +316,7 @@ struct InboxView: View {
 
 struct MessageCard: View {
     private var P: OutsidePalette { .game }
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var message: Message
     var week: Int
     var full = false

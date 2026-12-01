@@ -49,7 +49,7 @@ enum ServerWorldWords {
 /// Shows the server's world once it has loaded, and a loading or error page until then; never sample data.
 struct ServerWorldGate<Content: View>: View {
     @ObservedObject private var world = ServerWorldStore.shared
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var palette: OutsidePalette
     var content: (ServerElection) -> Content
 
@@ -80,7 +80,7 @@ struct ServerWorldGate<Content: View>: View {
 
 struct OnlineElectionScreen: View {
     var back: () -> Void
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var world = ServerWorldStore.shared
     @State private var standing = false
@@ -376,7 +376,7 @@ struct OnlineStandForm: View {
     var election: ServerElection.Election
     var country: ServerCountry
     var done: () -> Void
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var world = ServerWorldStore.shared
     @State private var manifesto = ""
     @State private var drafts: [OnlineDraft]
@@ -507,7 +507,7 @@ struct OnlineStandForm: View {
 
 struct OnlinePresidentScreen: View {
     var back: () -> Void
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var world = ServerWorldStore.shared
     @State private var transferEdit: Double? = nil

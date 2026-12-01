@@ -9,7 +9,7 @@ struct ElectionScreen: View {
     var e: GameEngine
     var r: WorldRead
     var back: () -> Void
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var standing = false
     @State private var pick: String? = nil
     private let P: OutsidePalette = .ballot
@@ -305,7 +305,7 @@ struct StandForm: View {
     var e: GameEngine
     var r: WorldRead
     var done: () -> Void
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var manifesto = ""
     @State private var drafts: [PromiseDraft]
     @State private var confirming = false

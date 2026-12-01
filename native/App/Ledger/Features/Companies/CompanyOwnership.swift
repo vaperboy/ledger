@@ -6,7 +6,7 @@ import Events
 import Simulation
 
 struct CompanyOwnershipSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var pending: PendingAction?
@@ -27,7 +27,7 @@ struct CompanyOwnershipSection: View {
             owners(cur)
         }
         .mbConfirm($pending)
-        .mbSheet(isPresented: $policyOpen, detent: .fit) { DividendPolicySheet(companyID: company.id).environmentObject(store) }
+        .mbSheet(isPresented: $policyOpen, detent: .fit) { DividendPolicySheet(companyID: company.id).environment(store) }
     }
 
     private func pieces(_ owners: [Shareholders.Holder]) -> [Piece] {

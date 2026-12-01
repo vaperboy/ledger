@@ -25,7 +25,7 @@ enum BankTxGlyphs {
 }
 
 struct BankTransactionDetailScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
     var transactionID: String

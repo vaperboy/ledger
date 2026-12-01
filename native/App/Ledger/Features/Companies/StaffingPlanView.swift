@@ -4,7 +4,7 @@ import Businesses
 import Simulation
 
 struct StaffingPlanView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     @State private var pending: PendingAction?
 

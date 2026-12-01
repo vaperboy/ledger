@@ -167,7 +167,7 @@ struct ActivityShare: UIViewControllerRepresentable {
 }
 
 struct AnnualReportsScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var year: Int?
     @State private var sharing: ShareFiles?
 

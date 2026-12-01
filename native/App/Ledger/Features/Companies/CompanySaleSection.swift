@@ -5,7 +5,7 @@ import Events
 import Simulation
 
 struct CompanySaleSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var pending: PendingAction?
@@ -38,7 +38,7 @@ struct CompanySaleSection: View {
             .mbSheet(item: Binding(get: { talking.map { TalkID(id: $0) } }, set: { talking = $0?.id }), detent: .fit) { t in
                 BuyerTalkSheet(companyID: company.id, offerID: t.id) { o in laterAsk(o) }
             }
-            .mbSheet(isPresented: $sellOpen, detent: .fit) { CompanySellSheet(companyID: company.id).environmentObject(store) }
+            .mbSheet(isPresented: $sellOpen, detent: .fit) { CompanySellSheet(companyID: company.id).environment(store) }
             .mbConfirm($pending)
         }
     }
@@ -162,7 +162,7 @@ struct CompanySaleSection: View {
 }
 
 struct BuyerTalkSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }

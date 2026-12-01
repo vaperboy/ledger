@@ -2,7 +2,7 @@ import SwiftUI
 import Simulation
 
 struct NextDayDock: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     var engine: GameEngine
     @State private var dayRing: Double = 0

@@ -6,7 +6,7 @@ import Countries
 
 struct NewsView: View {
     private var P: OutsidePalette { .news }
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var showPaper = false
     @State private var section: NewsSection = .world
 

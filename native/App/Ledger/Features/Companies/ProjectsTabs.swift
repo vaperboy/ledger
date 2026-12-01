@@ -205,7 +205,7 @@ struct ProjectCardRow: View {
 }
 
 struct ProjectsBidsTab: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var rows: ProjectRows
     @State private var openKey: String?
@@ -318,7 +318,7 @@ struct ProjectsBidsTab: View {
 }
 
 struct ProjectsFinishedTab: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var rows: ProjectRows
 
@@ -374,7 +374,7 @@ struct ProjectsFinishedTab: View {
 struct GroupProjectsTab: View {
     enum Part: String, CaseIterable, Hashable { case active = "Active", bids = "Bids", done = "Done" }
 
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     @State private var part: Part = .active
 

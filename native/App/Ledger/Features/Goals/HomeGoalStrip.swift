@@ -4,7 +4,7 @@ import Simulation
 
 // The only goal on Home: what to do next, or rewards waiting with one Claim button. Tapping the text opens the Goals screen.
 struct HomeGoalStrip: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     @State private var celebrating: Bool = false
 

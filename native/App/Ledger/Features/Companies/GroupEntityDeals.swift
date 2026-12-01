@@ -6,7 +6,7 @@ import Events
 import Simulation
 
 struct GroupEntityOwnership: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var entity: GroupEntity
     @State private var part: OwnPart = .owners

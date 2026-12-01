@@ -8,7 +8,7 @@ import Simulation
 
 /// Franchise offers other players have left open; one tap applies.
 struct PlayerFranchiseShelf: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var deals: PlayerDealsStore = PlayerDealsStore.shared
     @State private var pending: PendingAction?
     @State private var sending = false
@@ -98,7 +98,7 @@ struct PlayerFranchiseShelf: View {
 }
 
 struct SaleToPlayersCard: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var deals: PlayerDealsStore = PlayerDealsStore.shared
     var companyID: Int
     @State private var days = 7
@@ -146,7 +146,7 @@ struct SaleToPlayersCard: View {
 }
 
 struct PlayerCompanyOffers: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var deals: PlayerDealsStore = PlayerDealsStore.shared
     @State private var opened: Pick?
 
@@ -170,7 +170,7 @@ struct PlayerCompanyOffers: View {
         }
         .task { deals.sync(store) }
         .mbSheet(item: $opened) { (p: Pick) in
-            PlayerCompanyOfferSheet(listingID: p.id, onClose: { opened = nil }).environmentObject(store)
+            PlayerCompanyOfferSheet(listingID: p.id, onClose: { opened = nil }).environment(store)
         }
     }
 
@@ -186,7 +186,7 @@ struct PlayerCompanyOffers: View {
 }
 
 struct PlayerCompanyOfferSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var deals: PlayerDealsStore = PlayerDealsStore.shared
     var listingID: String
     var onClose: () -> Void

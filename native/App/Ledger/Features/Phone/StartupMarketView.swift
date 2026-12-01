@@ -62,7 +62,7 @@ enum StartupText {
 
 /// Other players' startups to back: the founder's own ones are on their card in Yours, so they are not listed twice.
 struct StartupBrowseSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var market = StartupMarketStore.shared
     @Binding var sheet: StartupSheet?
     @State private var trade = "All trades"
@@ -147,7 +147,7 @@ struct StartupBrowseSection: View {
 }
 
 struct StartupPageView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var market = StartupMarketStore.shared
     var startupID: String
@@ -168,7 +168,7 @@ struct StartupPageView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: MBTabBar.height + Theme.Space.l) }
         .navigationTitle(market.service.startup(startupID)?.name ?? "Startup")
         .navigationBarTitleDisplayMode(.inline)
-        .mbSheet(item: $sheet, title: "", detent: .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environmentObject(store).environment(online) }
+        .mbSheet(item: $sheet, title: "", detent: .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environment(store).environment(online) }
         .task { await market.loadOffers(startupID: startupID) }
     }
 

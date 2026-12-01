@@ -5,7 +5,7 @@ struct OpenAuction: Identifiable, Equatable { var id: String }
 
 struct AuctionsApp: View {
     enum Part: Hashable { case live, mine }
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     private let session = StoreSession.shared
     @State private var tab: Part = .live

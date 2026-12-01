@@ -8,7 +8,7 @@ extension GameStore {
 }
 
 struct LevelLockCard: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var feature: LevelFeature
 
     var body: some View {
@@ -50,7 +50,7 @@ struct LevelLockScreen: View {
 }
 
 struct LevelGuard<Content: View>: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var feature: LevelFeature
     @ViewBuilder var content: () -> Content
 
@@ -60,7 +60,7 @@ struct LevelGuard<Content: View>: View {
 }
 
 struct LevelLockRow: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var feature: LevelFeature
 
     var body: some View {
@@ -82,7 +82,7 @@ struct LevelLockRow: View {
 }
 
 struct HomeNextUnlock: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
 
     var body: some View {

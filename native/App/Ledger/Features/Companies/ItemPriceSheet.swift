@@ -101,7 +101,7 @@ struct ProfitBand: View {
 }
 
 struct ItemPriceSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
     var itemID: String

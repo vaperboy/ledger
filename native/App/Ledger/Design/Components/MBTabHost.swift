@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Keeps every visited main tab alive and cross-zooms between them, so a tab returns exactly as it was left.
 struct MBTabHost<Content: View>: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.mbMotion) private var motion
     @State private var visited: Set<AppTab> = []
     @State private var outgoing: AppTab?

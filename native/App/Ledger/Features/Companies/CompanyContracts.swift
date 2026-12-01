@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct CompanyContracts: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var showTenders = false

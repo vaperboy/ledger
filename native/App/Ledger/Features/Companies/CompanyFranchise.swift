@@ -7,7 +7,7 @@ import Businesses
 import Simulation
 
 struct FranchiseeCard: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var pending: PendingAction?
@@ -47,7 +47,7 @@ struct FranchiseeCard: View {
 
 /// Row that opens the one franchising screen; hidden for trades that cannot franchise.
 struct FranchisingEntry: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
 
     var body: some View {
@@ -66,7 +66,7 @@ struct FranchisingEntry: View {
 
 /// The one screen for franchising out: open or close applications, the two starting terms, applicants, units and master rights.
 struct FranchisingScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var deals: PlayerDealsStore = PlayerDealsStore.shared
     var companyID: Int
     @State private var pending: PendingAction?
@@ -107,7 +107,7 @@ struct FranchisingScreen: View {
 }
 
 struct FranchisingBody: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @Binding var pending: PendingAction?
@@ -369,7 +369,7 @@ struct FranchisingBody: View {
 }
 
 struct FranchiseTalkView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }

@@ -5,7 +5,7 @@ import Simulation
 struct StoreApp: View {
     @Environment(OnlineSession.self) private var online
     @Environment(PurchaseManager.self) private var purchases
-    @EnvironmentObject private var store: GameStore
+    @Environment(GameStore.self) private var store
     private let session = StoreSession.shared
     @State private var showRedeem = false
     @State private var redeemStart = ""

@@ -3,7 +3,7 @@ import GameCore
 import Simulation
 
 struct LuxuryGateView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     private var P: OutsidePalette { .luxury }
 
     var body: some View {

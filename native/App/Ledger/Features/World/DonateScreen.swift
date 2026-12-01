@@ -9,7 +9,7 @@ struct DonateScreen: View {
     var e: GameEngine
     var r: WorldRead
     var back: () -> Void
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var text = ""
     @State private var confirming = false
     private let P: OutsidePalette = .pledge

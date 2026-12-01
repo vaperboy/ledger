@@ -8,7 +8,7 @@ struct PlayerNewsSection: View {
     var engine: GameEngine
     @Environment(\.outsidePalette) private var P
     @Environment(OnlineSession.self) private var online
-    @EnvironmentObject private var store: GameStore
+    @Environment(GameStore.self) private var store
     @State private var requests = 0
     private let session = StoreSession.shared
     @ObservedObject private var feed: NewsFeedStore = NewsFeedStore.shared

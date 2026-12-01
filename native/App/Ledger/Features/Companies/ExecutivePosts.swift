@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct ExecutivePosts: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var chainID: Int?
     @State private var searching: String?

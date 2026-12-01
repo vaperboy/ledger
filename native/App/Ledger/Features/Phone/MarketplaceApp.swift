@@ -6,7 +6,7 @@ import Simulation
 
 struct MarketplaceApp: View {
     private let P = OutsidePalette.marketplace
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
@@ -57,7 +57,7 @@ struct MarketplaceApp: View {
             }
             .mbSheet(isPresented: $picking, title: "New listing", detent: .fit) {
                 MarketPickItemSheet(model: players, onPick: { (id: String) in picking = false; itemID = id })
-                    .environmentObject(store)
+                    .environment(store)
             }
             .outsideScreen(P)
             .swipeBackEnabled(canStep: { openID != nil || playerListingID != nil || itemID != nil }, step: { stepBack() })

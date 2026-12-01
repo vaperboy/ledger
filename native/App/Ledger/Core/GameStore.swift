@@ -1,4 +1,5 @@
 import SwiftUI
+import Observation
 import GameCore
 import Countries
 import Finance
@@ -96,8 +97,9 @@ struct HomeEvent: Equatable, Identifiable {
 }
 
 @MainActor
-final class GameStore: ObservableObject {
-    @Published private(set) var engine: GameEngine? {
+@Observable
+final class GameStore {
+    private(set) var engine: GameEngine? {
         didSet {
             memoBox.removeAll(keepingCapacity: true)
             if let e = engine, !isShowcase {
@@ -106,7 +108,7 @@ final class GameStore: ObservableObject {
             }
         }
     }
-    private var memoBox: [String: Any] = [:]
+    @ObservationIgnored private var memoBox: [String: Any] = [:]
     static func saveID(_ s: GameState) -> String { "seed" + String(s.seed) }
     func memo<T>(_ key: String, _ compute: (GameEngine) -> T) -> T? {
         guard let e = engine else { return nil }
@@ -121,22 +123,22 @@ final class GameStore: ObservableObject {
     func netWorthSeriesNow(days: Int) -> [Double] { memo("nws\(days)") { $0.netWorthSeries(days: days) } ?? [] }
     var suggestionsNow: [Suggestion] { memo("sugg8") { $0.suggestions(limit: 8) } ?? [] }
     var teamOverviewNow: TeamOverview? { memo("team") { $0.teamOverview() } }
-    @Published private(set) var notices: [Toast] = []
-    @Published private(set) var redAlerts: [Message] = []
+    private(set) var notices: [Toast] = []
+    private(set) var redAlerts: [Message] = []
     func dismissRedAlert() {
         if !redAlerts.isEmpty { redAlerts.removeFirst() }
         requestRatingIfDue()
     }
     var toast: Toast? { notices.first }
-    @Published private(set) var outcomes: [OutcomeNote] = []
-    var outcomeCapture: OutcomeCapture?
-    @Published var decisionPopup: Int?
-    @Published var errorText: String?
+    private(set) var outcomes: [OutcomeNote] = []
+    @ObservationIgnored var outcomeCapture: OutcomeCapture?
+    var decisionPopup: Int?
+    var errorText: String?
 
-    @Published private(set) var isAdvancing = false
-    @Published private(set) var reportSheet: ReportDigest?
-    @Published private(set) var celebrationQueue: [Celebration] = []
-    @Published var homeCliffhanger: Int = 0
+    private(set) var isAdvancing = false
+    private(set) var reportSheet: ReportDigest?
+    private(set) var celebrationQueue: [Celebration] = []
+    var homeCliffhanger: Int = 0
     /// Opens Goals on a tab and row. When Goals is already the top screen only the request changes, so it never stacks twice.
     func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
         let request: AppRequest? = tab.map { (t: GoalsTab) -> AppRequest in AppRequest.goals(tab: t, focus: focus) }
@@ -184,41 +186,45 @@ final class GameStore: ObservableObject {
         e.markSeen()
         engine = e
     }
-    @Published var unlockQueue: [UnlockPrompt] = []
-    @Published private(set) var dayChip: DayChip?
-    @Published private(set) var lastDayChanges = DayChanges()
-    @Published private(set) var paymentNotice: PaymentNotice?
-    @Published var seenMarks: UpdateMarks = UpdateMarks.load("seen") { didSet { memoBox["badges"] = nil } }
-    var pendingSeen: [String] = []
-    var seenFlushScheduled = false
-    var visitBaselines: [String: UpdateMarks] = [:]
-    @Published var visitFresh: [String: Set<String>] = [:]
-    @Published var workerPopup: WorkerPopupRef?
+    var unlockQueue: [UnlockPrompt] = []
+    private(set) var dayChip: DayChip?
+    private(set) var lastDayChanges = DayChanges()
+    private(set) var paymentNotice: PaymentNotice?
+    var seenMarks: UpdateMarks = UpdateMarks.load("seen") { didSet { memoBox["badges"] = nil } }
+    @ObservationIgnored var pendingSeen: [String] = []
+    @ObservationIgnored var seenFlushScheduled = false
+    @ObservationIgnored var visitBaselines: [String: UpdateMarks] = [:]
+    var visitFresh: [String: Set<String>] = [:]
+    var workerPopup: WorkerPopupRef?
     /// The reward shown in the shared preview and claim popup.
-    @Published var rewardReveal: RewardReveal?
+    var rewardReveal: RewardReveal?
     /// Rewards that arrived while another was open; shown one after another.
-    var rewardQueue: [RewardReveal] = []
-    @Published private(set) var homeEvents: [HomeEvent] = []
+    @ObservationIgnored var rewardQueue: [RewardReveal] = []
+    private(set) var homeEvents: [HomeEvent] = []
     private func logEvents(_ items: [HomeEvent]) {
         guard !items.isEmpty else { return }
         homeEvents = Array((items + homeEvents).prefix(12))
     }
-    @Published private(set) var dailySheet: DailyDigest?
+    private(set) var dailySheet: DailyDigest?
 
-    @Published var tab: AppTab = AppTab.launch { didSet { if tab != oldValue { routeChanged() } } }
-    @Published private(set) var previousTab: AppTab?
+    var tab: AppTab = AppTab.launch { didSet { if tab != oldValue { routeChanged() } } }
+    private(set) var previousTab: AppTab?
     func returnToPreviousTab() {
         guard let p = previousTab, p != tab else { return }
         selectTab(p, resetRoot: false)
     }
     private struct LastPush { var route: NavRoute; var tab: AppTab; var at: Date }
-    private var lastPush: LastPush?
-    @Published private(set) var stacks: [AppTab: [NavRoute]] = [:] { didSet { routeChanged() } }
-    @Published private(set) var rootTokens: [AppTab: Int] = [:]
-    @Published private(set) var appRequest: AppRequest?
-    @Published private(set) var loadProblem: String?
+    @ObservationIgnored private var lastPush: LastPush?
+    private(set) var stacks: [AppTab: [NavRoute]] = [:] { didSet { routeChanged() } }
+    private(set) var rootTokens: [AppTab: Int] = [:]
+    private(set) var appRequest: AppRequest?
+    private(set) var loadProblem: String?
     /// True from launch until the saved game has been read, so the first frame never waits for the file.
-    @Published private(set) var isLoadingSave: Bool = false
+    private(set) var isLoadingSave: Bool = false
+    private(set) var adminShown: Bool = false
+    func noteAdmin(_ on: Bool) {
+        if adminShown != on { adminShown = on }
+    }
     private let writer: SaveWriter?
 
     let saves: SaveStore?
@@ -496,7 +502,7 @@ final class GameStore: ObservableObject {
         return id == Int.min ? nil : id
     }
 
-    private var profitMark: (week: Int, day: Int, value: Double)?
+    @ObservationIgnored private var profitMark: (week: Int, day: Int, value: Double)?
 
     private func advanceOneDay() {
         guard var e = engine else { return }
@@ -595,13 +601,13 @@ final class GameStore: ObservableObject {
     }
 
     /// True while the rating prompt is waiting for the day summary's popups and notices to clear.
-    private var ratingWaiting = false
+    @ObservationIgnored private var ratingWaiting = false
 
     /// True when no popup, celebration, unlock or reward is on screen or queued.
     private var calmMoment: Bool { !popupOpen && unlockQueue.isEmpty && rewardReveal == nil && rewardQueue.isEmpty }
 
     /// True while the notification permission ask waits for a calm moment.
-    private var notificationsWaiting = false
+    @ObservationIgnored private var notificationsWaiting = false
 
     /// Asks the system for a rating once the day summary is closed and nothing else is on screen, never after a loss and at most once per app version.
     /// The notification permission follows only when no rating is pending or just shown, so two system alerts never meet.
@@ -910,7 +916,7 @@ final class GameStore: ObservableObject {
         openApp(.bank, request: .bank(BankRequest(account: account, tab: tab, applyLoan: applyLoan)))
     }
 
-    @Published var pendingLoanApply: Double?
+    var pendingLoanApply: Double?
 
     func openMarket(companyID: Int? = nil) {
         openApp(.market, request: .market(companyID: companyID ?? 0))

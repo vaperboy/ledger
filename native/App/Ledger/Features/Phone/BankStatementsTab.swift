@@ -7,7 +7,7 @@ import Simulation
 
 struct BankStatementsTab: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var account: BankAccountID
     var detail: BankAccountDetail
     @State private var kind: ReportKind = .week

@@ -4,7 +4,7 @@ import Businesses
 import Simulation
 
 struct StatsApp: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         Group {
@@ -17,7 +17,7 @@ struct StatsApp: View {
 
 // The one place for statistics: you, your companies, your money and your records.
 struct StatsOverview: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         if let e = store.engine {

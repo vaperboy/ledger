@@ -28,7 +28,7 @@ enum EquipmentTarget: Identifiable, Hashable {
 
 // The one place to see a piece of equipment and act on it: service, repair, replace, sell, cancel.
 struct EquipmentDetailScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     @Environment(\.dismiss) private var dismiss
     var companyID: Int

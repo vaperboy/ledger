@@ -15,7 +15,7 @@ struct CarStandardRow: View {
 }
 
 struct CarBrandScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
 
     var body: some View {
@@ -80,7 +80,7 @@ struct CarBrandList: View {
 }
 
 struct CarBrandTermsView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
@@ -138,7 +138,7 @@ struct CarBrandTermsView: View {
 }
 
 struct CarContractView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     var active: CarBrandContract.Active
     var currency: Currency

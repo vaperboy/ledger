@@ -5,7 +5,7 @@ import Events
 import Simulation
 
 struct JointVentureMeetingsView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     var companyID: Int
 
@@ -51,8 +51,8 @@ struct JointVentureMeetingsView: View {
                 EmptyState(glyph: Glyph.group, title: "No board yet", message: "Invite a friend to this company first.").frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
             }
         }
-        .mbSheet(item: $voteTarget, title: "Your vote") { (t: Target) in JVVoteSheet(companyID: companyID, meetingID: t.id).environmentObject(store) }
-        .mbSheet(isPresented: $callOpen, title: "Put to the board", detent: .full) { JVCallSheet(companyID: companyID).environmentObject(store) }
+        .mbSheet(item: $voteTarget, title: "Your vote") { (t: Target) in JVVoteSheet(companyID: companyID, meetingID: t.id).environment(store) }
+        .mbSheet(isPresented: $callOpen, title: "Put to the board", detent: .full) { JVCallSheet(companyID: companyID).environment(store) }
         .task { JointVentureCoordinator.shared.attach(online.service); await JointVentureCoordinator.shared.sync(store) }
     }
 
@@ -156,7 +156,7 @@ private struct FlowVotes: View {
 }
 
 struct JVVoteSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
@@ -222,7 +222,7 @@ struct JVVoteSheet: View {
 }
 
 struct JVCallSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
@@ -347,7 +347,7 @@ struct BoardProposal: Identifiable {
 
 // Asks how a dividend policy or group rule change goes to the owners of a co-owned company.
 struct BoardProposalSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }

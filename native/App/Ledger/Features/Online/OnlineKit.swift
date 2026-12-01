@@ -146,7 +146,7 @@ struct HallOfFameMark: View {
 }
 
 struct OnlineCompanyList: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companies: [OnlineCompany]
 
     var body: some View {

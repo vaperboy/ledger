@@ -5,7 +5,7 @@ import Countries
 import Simulation
 
 struct DealerAddonsView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var priceStep = 1
@@ -255,7 +255,7 @@ struct DealerAddonsView: View {
 }
 
 struct DealerAddonsPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
 
     var body: some View {

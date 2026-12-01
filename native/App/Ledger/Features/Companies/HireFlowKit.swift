@@ -212,7 +212,7 @@ struct HireFlowSheet: View {
 }
 
 struct CandidateHireList<Row: View>: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var open: HireRequest?
     var people: [Person]
     var title = "Candidates"
@@ -235,7 +235,7 @@ struct CandidateHireList<Row: View>: View {
             }
         }
         .environment(\.openHire, { r in open = r })
-        .mbSheet(item: $open) { r in HireFlowSheet(request: r).environmentObject(store) }
+        .mbSheet(item: $open) { r in HireFlowSheet(request: r).environment(store) }
     }
 }
 

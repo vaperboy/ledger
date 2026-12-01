@@ -6,7 +6,7 @@ import Finance
 import Simulation
 
 struct NewCompanyView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var sector = "All"
     @State private var cityID = ""
     @State private var selectedID: String?

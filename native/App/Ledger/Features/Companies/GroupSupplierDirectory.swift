@@ -8,7 +8,7 @@ import Simulation
 // The group's suppliers on one screen: a choice between one shared supplier for every company or a pick per company,
 // and under "per company" a plain row for each of your companies that opens its supplier list.
 struct GroupSupplierDirectory: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var embedded: Bool = false
     @State private var pending: PendingAction?

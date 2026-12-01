@@ -4,7 +4,7 @@ import Businesses
 import Simulation
 
 struct LuxuryShowroom: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var onOpen: (String) -> Void
     @State private var category = "all"
     @State private var highFirst = true
@@ -81,7 +81,7 @@ struct LuxuryShowroom: View {
 }
 
 struct LuxuryPriceLine: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var item: Luxury.Item
     private var P: OutsidePalette { .luxury }
     var body: some View {

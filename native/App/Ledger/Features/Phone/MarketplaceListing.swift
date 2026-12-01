@@ -46,7 +46,7 @@ struct MarketEqualButtonStyle: ButtonStyle {
 
 struct MarketplaceListingPage: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var listing: MarketListing
     var cur: Currency
     var companyID: Int
@@ -92,7 +92,7 @@ struct MarketplaceListingPage: View {
                 onBought()
             })
             .environment(\.outsidePalette, OutsidePalette.marketplace)
-            .environmentObject(store)
+            .environment(store)
         }
     }
 
@@ -140,7 +140,7 @@ struct MarketplaceListingPage: View {
 
 struct MarketplaceDealView: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var listing: MarketListing
     var cur: Currency
     var companyID: Int

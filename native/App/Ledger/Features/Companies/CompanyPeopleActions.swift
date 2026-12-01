@@ -50,7 +50,7 @@ private struct ConsequenceNote: View {
 }
 
 struct CompanyPerksPopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
     var onClose: () -> Void
@@ -132,7 +132,7 @@ struct CompanyPerksPopup: View {
 }
 
 struct SuccessorSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var pending: PendingAction?

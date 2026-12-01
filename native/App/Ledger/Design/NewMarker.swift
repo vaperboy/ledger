@@ -80,7 +80,7 @@ struct NewMarker: View {
     var style: NewMarkerStyle = .dot
     var important: Bool = false
     var rank: Int? = nil
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.markerBudget) var budget: MarkerBudget?
     @Environment(\.markerPageActive) var pageActive: Bool
 
@@ -108,7 +108,7 @@ struct NewGroupMarker: View {
     var style: NewMarkerStyle = .dot
     var important: Bool = false
     var rank: Int? = nil
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.markerBudget) var budget: MarkerBudget?
     @Environment(\.markerPageActive) var pageActive: Bool
 

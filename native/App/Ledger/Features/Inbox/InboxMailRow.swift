@@ -41,7 +41,7 @@ extension View {
 
 struct InboxMailRow: View {
     private var P: OutsidePalette { .game }
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var message: Message
     var week: Int
     var pinned: Bool

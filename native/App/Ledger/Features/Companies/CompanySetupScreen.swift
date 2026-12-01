@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct CompanySetupScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var signing: String?
@@ -60,7 +60,7 @@ struct CompanySetupScreen: View {
                           valueNote: has ? "Open orders" : "Choose", valueNoteTint: P.accent) { appointing = true }
             }
             .mbSheet(isPresented: $appointing, detent: .fit) {
-                ManagerSheet(companyID: company.id, candidates: $managerCands).environmentObject(store)
+                ManagerSheet(companyID: company.id, candidates: $managerCands).environment(store)
                     .environment(\.outsidePalette, OutsidePalette.game).presentationBackground(.clear)
             }
         }

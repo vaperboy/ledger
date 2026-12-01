@@ -6,7 +6,7 @@ import Finance
 import Simulation
 
 struct AbroadOptionsView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     @State private var chosen: String?
     @State private var pending: PendingAction?

@@ -6,7 +6,7 @@ import Simulation
 
 struct BankAccountScreen: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var id: BankAccountID
     @Binding var tab: BankTab
     @State private var givingOpen = false

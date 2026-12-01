@@ -5,7 +5,7 @@ import Events
 import Simulation
 
 struct ReportDigestSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var digest: ReportDigest
 
     var body: some View {
@@ -107,7 +107,7 @@ struct ReportDigestSheet: View {
 }
 
 struct CelebrationPopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     var item: Celebration
     @State private var shown = false

@@ -7,7 +7,7 @@ import Simulation
 
 struct CompaniesView: View {
     enum Sort: String, CaseIterable, Hashable { case attention = "Needs attention", profit = "Profit", revenue = "Revenue", worth = "Worth", name = "Name" }
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var ownInsets: EdgeInsets?
@@ -29,7 +29,7 @@ struct CompaniesView: View {
                             showAll = false
                             store.push(.company(id), on: .company)
                         }
-                        .environmentObject(store)
+                        .environment(store)
                     }
                 }
             }
@@ -206,7 +206,7 @@ struct AllCompaniesList: View {
 }
 
 struct CompanyTable: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var rows: [(co: Company, h: CompanyHealth)]
     var open: (Int) -> Void
@@ -283,7 +283,7 @@ struct StatusChip: View {
 }
 
 struct CompanyRow: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     var health: CompanyHealth

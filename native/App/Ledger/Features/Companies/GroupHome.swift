@@ -13,7 +13,7 @@ enum GroupHomeTab: String, CaseIterable, Hashable {
 }
 
 struct GroupHome: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     @Binding var tab: GroupHomeTab
     var onAdd: () -> Void
@@ -53,7 +53,7 @@ enum GroupWaiting {
 }
 
 struct GroupOverviewTab: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var onAdd: () -> Void
     var onPick: (GroupEntity, GroupSection) -> Void
@@ -157,7 +157,7 @@ struct GroupOverviewTab: View {
 }
 
 struct GroupPeopleTab: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var onPick: (GroupEntity, GroupSection) -> Void
     @Environment(\.outsidePalette) private var P
@@ -210,7 +210,7 @@ struct GroupPeopleTab: View {
                     TeamSlotSheet(companyID: c, slotID: slot, candidates: binding(s.id))
                 }
             }
-            .environmentObject(store)
+            .environment(store)
         }
     }
 

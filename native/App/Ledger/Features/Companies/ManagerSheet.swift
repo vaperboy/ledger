@@ -7,7 +7,7 @@ import Businesses
 import Simulation
 
 struct ManagerSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     @Binding var candidates: [Int]
     @State private var pending: PendingAction?

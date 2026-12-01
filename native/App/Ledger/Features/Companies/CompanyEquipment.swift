@@ -6,7 +6,7 @@ import Simulation
 
 // Every piece of equipment as one slim row; a tap opens its single detail screen.
 struct CompanyEquipmentScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
     @State private var detail: EquipmentTarget? = nil

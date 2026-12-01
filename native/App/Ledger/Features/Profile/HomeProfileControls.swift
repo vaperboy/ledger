@@ -3,7 +3,7 @@ import GameCore
 import Simulation
 
 struct HomeProfileButton: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var local = ProfileLocal.shared
     var engine: GameEngine
 
@@ -33,7 +33,7 @@ struct HomeProfileButton: View {
 }
 
 struct HomeGoldChip: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     private let session = StoreSession.shared
 
     var body: some View {

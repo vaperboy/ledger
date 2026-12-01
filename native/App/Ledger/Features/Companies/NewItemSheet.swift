@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct NewItemSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     let companyID: Int
     let isService: Bool
     var onClose: () -> Void

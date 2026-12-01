@@ -12,7 +12,7 @@ private func priceMove(_ d: EnergyMarket.Direction) -> (symbol: String, up: Bool
 }
 
 struct ExchangePriceBoard: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
 
     var body: some View {

@@ -78,7 +78,7 @@ private struct SupplierSheet {
 
 // Pick who supplies a line or an item. The game orders what the company needs; the player only picks the company.
 struct SupplierPopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var market: SupplyMarketStore = SupplyMarketStore.shared
     @Environment(\.outsidePalette) private var P
     var companyID: Int

@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct WorldCountriesPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var open: (MarketRoute) -> Void
 
     var body: some View {
@@ -68,7 +68,7 @@ enum MarketWords {
 }
 
 struct CountryPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var countryCode: String
     @State private var abroadFor: Int?
@@ -170,7 +170,7 @@ struct CountryPage: View {
 }
 
 struct WorldAroundView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     private func report(_ r: WorldAround.ActionResult?) {
         switch r {
         case .ok(let msg)?: store.show(msg, tone: "good")

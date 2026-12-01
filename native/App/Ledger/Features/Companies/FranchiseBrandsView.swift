@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct FranchisesView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         if let e = store.engine {
@@ -88,7 +88,7 @@ struct FranchiseStepsList: View {
 }
 
 struct FranchiseBrandRow: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var brand: FranchiseBrands.Brand
     @State private var signing = false
 
@@ -163,7 +163,7 @@ struct FranchiseBrandRow: View {
 }
 
 struct BrandMeetingView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
@@ -324,7 +324,7 @@ struct BrandMeetingView: View {
 }
 
 struct StartFranchisedView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }

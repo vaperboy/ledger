@@ -38,7 +38,7 @@ struct CompanyCustomiseView: View {
     static let barClearance: CGFloat = 130
 
     var companyID: Int
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared

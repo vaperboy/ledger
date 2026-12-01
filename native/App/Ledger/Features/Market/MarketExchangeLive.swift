@@ -58,7 +58,7 @@ enum ExchangeLive {
 }
 
 struct ExchangeLivePage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     @StateObject private var model = ExchangeLiveModel()
     @State private var ticket: LiveListing? = nil
@@ -85,10 +85,10 @@ struct ExchangeLivePage: View {
                 }
             }
             .sheet(item: $ticket) { (l: LiveListing) in
-                ExchangeTicketSheet(listing: l, model: model).environmentObject(store)
+                ExchangeTicketSheet(listing: l, model: model).environment(store)
             }
             .sheet(item: $listCandidate) { (c: Company) in
-                ExchangeListSheet(company: c, model: model).environmentObject(store)
+                ExchangeListSheet(company: c, model: model).environment(store)
             }
         }
     }
@@ -251,7 +251,7 @@ struct ExchangeLivePage: View {
 struct ExchangeTicketSheet: View {
     var listing: LiveListing
     @ObservedObject var model: ExchangeLiveModel
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.outsidePalette) private var P
     @State private var buy = true
@@ -390,7 +390,7 @@ struct ExchangeTicketSheet: View {
 struct ExchangeListSheet: View {
     var company: Company
     @ObservedObject var model: ExchangeLiveModel
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.outsidePalette) private var P
     @State private var busy = false

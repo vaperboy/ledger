@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct CompetitionApp: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         Group {

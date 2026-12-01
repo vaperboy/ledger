@@ -60,7 +60,7 @@ struct CarStockCard: View {
 struct CarSheetID: Identifiable, Hashable { var id: Int }
 
 struct CarDealerSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var carSheet: CarSheetID?
@@ -97,9 +97,9 @@ struct CarDealerSection: View {
             }
             supplierBlock(cur)
         }
-        .mbSheet(item: $carSheet, title: "Car", detent: .fit) { (c: CarSheetID) in CarPriceSheet(companyID: company.id, carID: c.id).environmentObject(store) }
-        .mbSheet(isPresented: $ordering, title: "Order cars", detent: .fit) { CarOrderSheet(companyID: company.id).environmentObject(store) }
-        .mbSheet(isPresented: $brandScreen, title: "Brand contract", detent: .full, bleed: true) { CarBrandScreen(companyID: company.id).environmentObject(store) }
+        .mbSheet(item: $carSheet, title: "Car", detent: .fit) { (c: CarSheetID) in CarPriceSheet(companyID: company.id, carID: c.id).environment(store) }
+        .mbSheet(isPresented: $ordering, title: "Order cars", detent: .fit) { CarOrderSheet(companyID: company.id).environment(store) }
+        .mbSheet(isPresented: $brandScreen, title: "Brand contract", detent: .full, bleed: true) { CarBrandScreen(companyID: company.id).environment(store) }
     }
 
     private func supplierBlock(_ cur: Currency) -> some View {
@@ -118,7 +118,7 @@ struct CarDealerSection: View {
 }
 
 struct CarPriceSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     var carID: Int
     @State private var price = 0.0
@@ -168,7 +168,7 @@ struct CarPriceSheet: View {
 }
 
 struct CarOrderSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
 

@@ -17,7 +17,7 @@ enum PlayerHistory {
 }
 
 struct NewCompanyRoute: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         if let e = store.engine, PlayerHistory.isFirstCompany(e) { GuidedStartView() } else { NewCompanyView() }

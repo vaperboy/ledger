@@ -242,7 +242,7 @@ struct PlayerListingTile: View {
 
 struct PlayerListingPage: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
     var listingID: String
@@ -393,7 +393,7 @@ struct PlayerListingPage: View {
 
 struct MarketDealsView: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
     @State private var discussing: MarketDeal? = nil
@@ -478,7 +478,7 @@ struct MarketDealsView: View {
 
 struct MarketSellView: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
     var onOpenItem: (String) -> Void
@@ -555,7 +555,7 @@ struct MarketSellView: View {
 
 struct MarketPickItemSheet: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject var model: PlayerMarketModel
     var onPick: (String) -> Void
 
@@ -598,7 +598,7 @@ struct MarketPickItemSheet: View {
 
 struct InventoryItemPage: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
     var itemID: String

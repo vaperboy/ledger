@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct CompanyPerformance: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @Environment(\.outsidePalette) private var P

@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct HomeWorldStrip: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
 
     private enum Target { case world, market, invest, auctions, group }

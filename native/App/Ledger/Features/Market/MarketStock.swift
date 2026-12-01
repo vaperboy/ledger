@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct MarketStockPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     @Environment(\.dismiss) private var dismiss
     var instrumentID: String

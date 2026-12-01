@@ -38,7 +38,7 @@ enum OverviewPage: String, Hashable, Identifiable {
 }
 
 struct CompanyDetailView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     var part: String? = nil
     @State private var segment: CompanyTab

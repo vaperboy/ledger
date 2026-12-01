@@ -8,7 +8,7 @@ struct SeasonView: View {
         var id: String { rawValue }
     }
 
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @ObservedObject private var model = SeasonModel.shared
     @State private var pending: PendingAction?

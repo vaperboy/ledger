@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct GivingView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var pending: PendingAction?
     @State private var placeKey = ""
     @State private var endowment = 0
