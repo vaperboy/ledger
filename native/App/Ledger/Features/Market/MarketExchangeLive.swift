@@ -4,6 +4,7 @@ import Countries
 import Finance
 import Businesses
 import Simulation
+import OnlineLogic
 
 /// Reads and orders on the player exchange. The server owns prices, hours, matching and money; this only shows what it sends.
 @MainActor final class ExchangeLiveModel: ObservableObject {
@@ -15,8 +16,7 @@ import Simulation
 
     var live: Bool { service.isLive }
 
-    /// `values` holds the player's own companies' values by company key, in each company's currency; listed ones are reported within the server's step.
-    func refresh(values: [String: Double] = [:]) async {
+    func refresh() async {
         guard service.isLive else { loaded = true; return }
         do {
             board = try await service.board()
@@ -26,12 +26,6 @@ import Simulation
             failed = true
         }
         loaded = true
-        for l in board where l.mine {
-            guard let v = values[l.companyKey], v > 0 else { continue }
-            let current: Double = l.navPerShare * Double(l.totalShares)
-            let target: Double = min(current * 1.1, max(current * 0.9, v))
-            if current > 0, abs(target / current - 1) >= 0.01 { try? await service.reportValue(listingID: l.id, value: target.rounded()) }
-        }
     }
 }
 
@@ -78,28 +72,16 @@ struct ExchangeLivePage: View {
                     content(e)
                 }
             }
-            .task {
-                while !Task.isCancelled {
-                    await model.refresh(values: ownValues(e))
-                    try? await Task.sleep(nanoseconds: 15_000_000_000)
-                }
-            }
+            .task { await model.refresh() }
+            .mbLive(topics: [.exchange], screen: .marketOrExchange) { await model.refresh() }
             .sheet(item: $ticket) { (l: LiveListing) in
                 ExchangeTicketSheet(listing: l, model: model).environment(store)
+                    .mbLive(topics: [.exchange, .exchangeBook(l.id)], screen: .marketOrExchange) { await model.refresh() }
             }
             .sheet(item: $listCandidate) { (c: Company) in
                 ExchangeListSheet(company: c, model: model).environment(store)
             }
         }
-    }
-
-    private func ownValues(_ e: GameEngine) -> [String: Double] {
-        var out: [String: Double] = [:]
-        for co in e.state.companies where co.status == .open {
-            let cur: Currency = e.currency(for: co)
-            out["own.\(co.id)"] = Valuation.companyValue(co, state: e.state, trades: e.data.catalog) / max(cur.rate, 0.000001)
-        }
-        return out
     }
 
     @ViewBuilder private func content(_ e: GameEngine) -> some View {

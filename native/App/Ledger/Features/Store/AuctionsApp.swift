@@ -1,5 +1,6 @@
 import SwiftUI
 import Simulation
+import OnlineLogic
 
 struct OpenAuction: Identifiable, Equatable { var id: String }
 
@@ -12,6 +13,7 @@ struct AuctionsApp: View {
     @State private var rarity: BoxRarity?
     @State private var listing: ArtifactItem?
     @State private var opened: OpenAuction?
+    @State private var scrolling = false
 
     var body: some View {
         Group {
@@ -43,11 +45,9 @@ struct AuctionsApp: View {
         .task {
             await session.load()
             if let id = store.takeAuctionListing(), let item = session.state.cabinet.items.first(where: { (i: ArtifactItem) -> Bool in i.id == id }) { listing = item }
-            while !Task.isCancelled {
-                await session.refreshAuctions()
-                try? await Task.sleep(nanoseconds: 2_000_000_000)
-            }
+            await session.refreshAuctions()
         }
+        .mbLive(topics: [.auctions], screen: .auctions) { await session.refreshAuctions() }
     }
 
     private func part(_ t: Part) -> some View {
@@ -63,6 +63,8 @@ struct AuctionsApp: View {
                      full: "Cash only, from and to your personal account. A sale carries a \(AuctionRules.feePercent)% fee from the seller. A bid in the last two minutes adds \(Int(AuctionRules.bidExtension)) seconds.")
                 .padding(.horizontal, Theme.Space.m)
         }
+        .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
+        .environment(\.mbScrolling, scrolling)
     }
 
     private var cashLine: some View {
@@ -212,6 +214,33 @@ struct LiveAuctionsList: View {
     @Binding var rarity: BoxRarity?
     @Binding var opened: OpenAuction?
     private let session = StoreSession.shared
+    @State private var rungs: [String: Int] = [:]
+    @State private var pulsing: Set<String> = []
+
+    private var rungNow: [String: Int] {
+        var out: [String: Int] = [:]
+        for a in session.auctions?.auctions ?? [] {
+            var h = Hasher()
+            h.combine(a.bids.count)
+            h.combine(a.leader)
+            h.combine(a.endsAt)
+            out[a.id] = h.finalize()
+        }
+        return out
+    }
+
+    private func pulse(_ new: [String: Int]) {
+        let mine: Set<String> = Set((session.auctions?.auctions ?? []).filter { (a: Auction) -> Bool in a.leader == GoldVault.meID }.map { (a: Auction) -> String in a.id })
+        let ids: [String] = LiveDiff.changed(old: rungs, new: new, limit: 3).filter { (id: String) -> Bool in !mine.contains(id) }
+        let first: Bool = rungs.isEmpty
+        rungs = new
+        guard !first, !ids.isEmpty else { return }
+        pulsing = Set(ids)
+        Task {
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            pulsing = []
+        }
+    }
 
     private func shown(_ a: Auction, now: Double) -> Bool {
         guard a.status == .live, a.endsAt > now, a.seller != GoldVault.meID else { return false }
@@ -239,12 +268,15 @@ struct LiveAuctionsList: View {
                         ForEach(list) { (a: Auction) in
                             Button { MBHaptics.play(.tick); opened = OpenAuction(id: a.id) } label: { AuctionTile(auction: a, now: now) }
                                 .buttonStyle(PressableStyle())
+                                .mbLivePulse(pulsing.contains(a.id))
                                 .accessibilityIdentifier("auction-" + a.id)
                         }
                     }
                 }
             }
         }
+        .onChange(of: rungNow) { _, new in pulse(new) }
+        .onAppear { rungs = rungNow }
     }
 }
 
