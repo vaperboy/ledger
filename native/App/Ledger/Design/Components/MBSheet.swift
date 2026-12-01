@@ -1,0 +1,251 @@
+import SwiftUI
+import UIKit
+
+enum MBSheetDetent { case fit, half, full }
+
+struct MBSheet<Content: View>: View {
+    let title: String
+    var detent: MBSheetDetent = .fit
+    var bleed = false
+    let onClose: () -> Void
+    @ViewBuilder var content: () -> Content
+
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var contentTitle = ""
+    @State private var locked = false
+    @State private var natural: CGFloat = 0
+    @State private var footerHeight: CGFloat = 0
+    @State private var drag: CGFloat = 0
+    @State private var crossed = false
+    @State private var atTop = true
+    @State private var keyboardUp = false
+    @AccessibilityFocusState private var titleFocused: Bool
+
+    private static var headerHeight: CGFloat { 64 }
+
+    private var shownTitle: String { title.isEmpty ? contentTitle : title }
+    private var effective: MBSheetDetent { type >= .accessibility1 ? .full : detent }
+
+    private var topShape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(topLeadingRadius: MB.Radius.stage, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: MB.Radius.stage, style: .continuous)
+    }
+
+    var body: some View {
+        GeometryReader { (geo: GeometryProxy) in
+            ZStack(alignment: .bottom) {
+                Color.clear
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture { scrimTap() }
+                    .accessibilityHidden(true)
+                sheet(screen: geo.size)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { (_: Notification) in keyboardUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { (_: Notification) in keyboardUp = false }
+        .onPreferenceChange(CenterSheetTitleKey.self) { contentTitle = $0 }
+        .onPreferenceChange(CenterSheetLockKey.self) { locked = $0 }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .accessibilityAction(.escape) { if !locked { onClose() } }
+        .onAppear { titleFocused = true }
+    }
+
+    private func scrimTap() {
+        if keyboardUp {
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            return
+        }
+        guard !locked else { return }
+        MBHaptics.play(.close)
+        onClose()
+    }
+
+    private func sheet(screen: CGSize) -> some View {
+        let cap: CGFloat = screen.height * 0.92
+        let fixed: CGFloat? = {
+            switch effective {
+            case .fit: return nil
+            case .half: return screen.height * 0.55
+            case .full: return cap
+            }
+        }()
+        let bodyMax: CGFloat = max(120, (fixed ?? cap) - Self.headerHeight - footerHeight)
+        return VStack(spacing: 0) {
+            header
+            scroller(bodyMax: bodyMax, fixed: fixed != nil)
+            Color.clear.frame(height: footerHeight)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: fixed)
+        .environment(\.popupClose, onClose)
+        .environment(\.insidePopup, true)
+        .environment(\.popupBodyRoom, bodyMax)
+        .environment(\.popupTone, PopupTone.neutral)
+        .environment(\.popupCategory, effective == .full ? PopupCategory.detail : PopupCategory.medium)
+        .overlayPreferenceValue(CenterSheetFooterKey.self, alignment: .bottom) { (f: AnyView?) in footerLayer(f) }
+        .background {
+            topShape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))
+                .overlay { topShape.strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair) }
+                .ignoresSafeArea(edges: .bottom)
+        }
+        .clipShape(topShape)
+        .offset(y: drag)
+        .accessibilityIdentifier("popup-card")
+    }
+
+    private var header: some View {
+        ZStack(alignment: .top) {
+            Capsule().fill(MB.hairStrong).frame(width: 36, height: 5).padding(.top, 8).allowsHitTesting(false)
+            HStack {
+                Spacer(minLength: 0)
+                MBRoundButton(icon: .close, label: "Close") { onClose() }
+            }
+            .padding(.horizontal, MB.Space.page)
+            .padding(.top, 12)
+            if !shownTitle.isEmpty {
+                Text(shownTitle)
+                    .mbText(.cardTitle)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .padding(.horizontal, 72)
+                    .frame(height: Self.headerHeight - 12)
+                    .padding(.top, 12)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($titleFocused)
+            }
+        }
+        .frame(height: Self.headerHeight)
+        .contentShape(Rectangle())
+        .gesture(dismissDrag, including: locked ? GestureMask.subviews : GestureMask.all)
+    }
+
+    private func scroller(bodyMax: CGFloat, fixed: Bool) -> some View {
+        ScrollView(.vertical) {
+            content()
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, bleed ? 0 : MB.Space.page)
+                .padding(.bottom, MB.Space.page)
+                .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
+                    if abs(h - natural) > 0.5 { natural = h }
+                }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .onScrollGeometryChange(for: Bool.self, of: { (g: ScrollGeometry) -> Bool in g.contentOffset.y <= g.contentInsets.top + 0.5 }) { (_: Bool, top: Bool) in atTop = top }
+        .frame(height: fixed ? nil : (natural > 0 ? min(natural, bodyMax) : bodyMax))
+        .frame(maxHeight: fixed ? .infinity : nil)
+        .simultaneousGesture(dismissDrag, including: atTop && !locked ? GestureMask.all : GestureMask.subviews)
+    }
+
+    @ViewBuilder private func footerLayer(_ f: AnyView?) -> some View {
+        if let f {
+            VStack(spacing: 0) {
+                MBHairline()
+                f
+            }
+            .frame(maxWidth: .infinity)
+            .background(MB.cardBottom)
+            .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
+                if abs(h - footerHeight) > 0.5 { footerHeight = h }
+            }
+        }
+    }
+
+    private var dismissDrag: some Gesture {
+        DragGesture(minimumDistance: 10)
+            .onChanged { (v: DragGesture.Value) in
+                guard !locked else { return }
+                drag = PopupSizing.dragOffset(translation: v.translation.height)
+                if v.translation.height > 110 {
+                    if !crossed { crossed = true; MBHaptics.play(.detent) }
+                } else {
+                    crossed = false
+                }
+            }
+            .onEnded { (v: DragGesture.Value) in
+                crossed = false
+                guard !locked else { return }
+                if PopupSizing.shouldDismiss(translation: v.translation.height, predictedEnd: v.predictedEndTranslation.height) {
+                    MBHaptics.play(.close)
+                    onClose()
+                } else {
+                    withAnimation(MBMotion.release) { drag = 0 }
+                }
+            }
+    }
+}
+
+struct MBSheetFooterBar<Content: View>: View {
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(spacing: MB.Space.s) { content() }
+            .padding(MB.Space.page)
+            .frame(maxWidth: .infinity)
+    }
+}
+
+private struct MBSheetBool<Card: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    var title: String
+    var detent: MBSheetDetent
+    var bleed: Bool
+    var onDismiss: (() -> Void)?
+    @ViewBuilder var card: () -> Card
+
+    func body(content: Content) -> some View {
+        let flag: Binding<Bool> = $isPresented
+        return content.modifier(HostedPopupModifier(key: "sheet", priority: .panel, active: isPresented, draw: .sheet(title: title, detent: detent, bleed: bleed),
+                                                    onClose: { flag.wrappedValue = false }, onDismiss: onDismiss, card: card))
+    }
+}
+
+private struct MBSheetItem<Item: Identifiable, Card: View>: ViewModifier {
+    @Binding var item: Item?
+    var title: String
+    var detent: MBSheetDetent
+    var bleed: Bool
+    var onDismiss: (() -> Void)?
+    @ViewBuilder var card: (Item) -> Card
+
+    func body(content: Content) -> some View {
+        let current: Item? = item
+        let slot: Binding<Item?> = $item
+        let build: (Item) -> Card = card
+        return content.modifier(HostedPopupModifier(key: current.map { (i: Item) -> String in "item-\(i.id)" } ?? "item", priority: .panel, active: current != nil,
+                                                    draw: .sheet(title: title, detent: detent, bleed: bleed),
+                                                    onClose: { slot.wrappedValue = nil }, onDismiss: onDismiss,
+                                                    card: { () -> AnyView in
+                                                        if let i = current { return AnyView(build(i)) }
+                                                        return AnyView(EmptyView())
+                                                    }))
+    }
+}
+
+extension View {
+    func mbSheet<C: View>(isPresented: Binding<Bool>, title: String = "", detent: MBSheetDetent = .fit, bleed: Bool = false,
+                          onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> C) -> some View {
+        modifier(MBSheetBool(isPresented: isPresented, title: title, detent: detent, bleed: bleed, onDismiss: onDismiss, card: content))
+    }
+
+    func mbSheet<Item: Identifiable, C: View>(item: Binding<Item?>, title: String = "", detent: MBSheetDetent = .fit, bleed: Bool = false,
+                                              onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (Item) -> C) -> some View {
+        modifier(MBSheetItem(item: item, title: title, detent: detent, bleed: bleed, onDismiss: onDismiss, card: content))
+    }
+
+    func mbSheetTitle(_ title: String) -> some View {
+        preference(key: CenterSheetTitleKey.self, value: title)
+    }
+
+    func mbSheetFooter<F: View>(@ViewBuilder _ f: () -> F) -> some View {
+        let built: F = f()
+        return preference(key: CenterSheetFooterKey.self, value: AnyView(MBSheetFooterBar { built }))
+    }
+
+    func mbSheetLocked(_ locked: Bool = true) -> some View {
+        preference(key: CenterSheetLockKey.self, value: locked)
+    }
+}

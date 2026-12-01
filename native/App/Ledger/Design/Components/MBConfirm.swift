@@ -1,0 +1,156 @@
+import SwiftUI
+import Countries
+
+private struct MBConfirmModifier: ViewModifier {
+    @Binding var pending: PendingAction?
+    @State private var asked: PendingAction?
+    @Environment(\.outcomeStore) private var outcomeStore
+
+    func body(content: Content) -> some View {
+        let current: PendingAction? = asked
+        return content
+            .onChange(of: pending?.id) { _, _ in settle() }
+            .modifier(HostedPopupModifier(key: current.map { (p: PendingAction) -> String in "confirm-" + p.id.uuidString } ?? "confirm", priority: .confirm,
+                                          active: current != nil, draw: .sheet(title: "", detent: .fit, bleed: false),
+                                          onClose: { if let p = current { answer(p, go: false) } }, onDismiss: nil,
+                                          card: { () -> AnyView in
+                                              guard let p = current else { return AnyView(EmptyView()) }
+                                              return AnyView(MBConfirmCard(action: p, onConfirm: { answer(p, go: true) }, onCancel: { answer(p, go: false) }))
+                                          }))
+    }
+
+    private func settle() {
+        guard let p = pending else { asked = nil; return }
+        if ConfirmThreshold.skips(p) {
+            pending = nil
+            run(p)
+        } else {
+            asked = p
+        }
+    }
+
+    private func answer(_ p: PendingAction, go: Bool) {
+        asked = nil
+        pending = nil
+        if go { DispatchQueue.main.async { run(p) } }
+    }
+
+    private func run(_ p: PendingAction) {
+        if let s = outcomeStore { s.runConfirmed(p) } else { p.run() }
+    }
+}
+
+extension View {
+    func mbConfirm(_ pending: Binding<PendingAction?>) -> some View {
+        modifier(MBConfirmModifier(pending: pending))
+    }
+}
+
+struct MBConfirmCard: View {
+    var action: PendingAction
+    var onConfirm: () -> Void
+    var onCancel: () -> Void
+
+    private var effect: String { action.message.tidyMoney.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var riskText: String {
+        if !action.risk.isEmpty { return action.risk }
+        return action.destructive ? "This cannot be undone." : ""
+    }
+
+    private var actionLabel: String {
+        guard let amount = action.amount, let currency = action.currency, amount > 0, !action.destructive else { return action.button }
+        let money: String = currency.tidyShort(amount)
+        return action.button.contains(money) ? action.button : action.button + " · " + money
+    }
+
+    private var tone: PopupTone {
+        if let t = action.tone { return t == .danger && !action.destructive ? .warning : t }
+        if action.destructive { return .warning }
+        return action.amount != nil ? .investment : .info
+    }
+
+    private var icon: MBIcon {
+        switch tone {
+        case .danger, .warning: return .warning
+        case .investment: return .chartUp
+        case .success: return .check
+        case .prestige: return .crown
+        case .info, .neutral: return .question
+        }
+    }
+
+    private var iconColor: Color {
+        switch tone {
+        case .danger: return MB.loss
+        case .warning: return MB.caution
+        default: return MB.brass
+        }
+    }
+
+    private var holdDuration: Double? {
+        guard let amount = action.amount, let currency = action.currency, !action.destructive else { return nil }
+        let limit: Double = ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: currency)
+        guard limit > 0 else { return nil }
+        if amount > 10 * limit { return 1.1 }
+        if action.alwaysAsk && amount < limit { return 0.8 }
+        return nil
+    }
+
+    var body: some View {
+        VStack(spacing: MB.Space.m) {
+            top
+            Text(action.title)
+                .mbText(.cardTitle)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if let amount = action.amount, let currency = action.currency {
+                MBMoney(amount: amount, currency: currency, role: .bigFigure, kind: .cost)
+            }
+            if !effect.isEmpty {
+                Text(effect)
+                    .mbText(.caption, color: MB.inkSoft)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !riskText.isEmpty {
+                Text(riskText)
+                    .mbText(.caption, color: action.destructive ? MB.loss : MB.caution)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, MB.Space.s)
+        .mbSheetFooter {
+            commit
+            Button("Cancel", role: .cancel) { onCancel() }
+                .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                .accessibilityIdentifier("confirm-cancel")
+        }
+    }
+
+    @ViewBuilder private var top: some View {
+        if let raw = action.icon, raw.hasPrefix("art:") {
+            MBArt(.file(String(raw.dropFirst(4))))
+                .frame(width: 64, height: 64)
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+        } else {
+            MBIconView(icon, size: 28, color: iconColor)
+                .frame(width: 64, height: 64)
+                .mbWell(radius: 32)
+        }
+    }
+
+    @ViewBuilder private var commit: some View {
+        if action.destructive {
+            MBHoldButton(title: "Hold to " + action.button.lowercased(), doneTitle: "Done", tone: .danger, identifier: "confirm-go", action: onConfirm)
+        } else if let duration = holdDuration {
+            MBHoldButton(title: "Hold to pay", doneTitle: "Paid", tone: .gold, duration: duration, identifier: "confirm-go", action: onConfirm)
+        } else {
+            Button(actionLabel) { onConfirm() }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("confirm-go")
+        }
+    }
+}

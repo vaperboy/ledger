@@ -1,12 +1,12 @@
 import SwiftUI
 import UIKit
 
-private struct CenterSheetLockKey: PreferenceKey {
+struct CenterSheetLockKey: PreferenceKey {
     static var defaultValue: Bool = false
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
-private struct CenterSheetTitleKey: PreferenceKey {
+struct CenterSheetTitleKey: PreferenceKey {
     static var defaultValue: String = ""
     static func reduce(value: inout String, nextValue: () -> String) { if value.isEmpty { value = nextValue() } }
 }
@@ -26,7 +26,7 @@ extension EnvironmentValues {
     }
 }
 
-private struct CenterSheetFooterKey: PreferenceKey {
+struct CenterSheetFooterKey: PreferenceKey {
     static var defaultValue: AnyView? = nil
     static func reduce(value: inout AnyView?, nextValue: () -> AnyView?) { if let n = nextValue() { value = n } }
 }
@@ -79,8 +79,6 @@ struct PopupCloseButton: View {
 struct CenterSheetFrame<Content: View>: View {
     @Environment(\.outsidePalette) private var P
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.popupPriority) private var priority
     var onClose: () -> Void
     var title: String = ""
     var size: CenterSheetSize = .fit
@@ -93,7 +91,6 @@ struct CenterSheetFrame<Content: View>: View {
     var icon: String? = nil
     @ViewBuilder var content: () -> Content
     @State private var footerHeight: CGFloat = 0
-    @State private var shown = false
     @State private var locked = false
     @State private var contentTitle = ""
     @State private var drag: CGFloat = 0
@@ -102,7 +99,6 @@ struct CenterSheetFrame<Content: View>: View {
 
     private var cat: PopupCategory { category ?? PopupLayout.category(for: size) }
     private var shade: PopupTone { tone ?? PopupTone(variant: variant) }
-    private var entrance: PopupEntrance { PopupEntrance.of(category: cat, variant: variant, tone: shade, priority: priority) }
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
@@ -114,9 +110,6 @@ struct CenterSheetFrame<Content: View>: View {
         .onPreferenceChange(CenterSheetFooterHeightKey.self) { footerHeight = $0 }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { (_: Notification) in keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { (_: Notification) in keyboardUp = false }
-        .onAppear {
-            Motion.animate(reduceMotion ? nil : entrance.animation) { shown = true }
-        }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
     }
@@ -127,18 +120,13 @@ struct CenterSheetFrame<Content: View>: View {
             backdrop
             card(screen: screen)
                 .frame(width: width)
-                .offset(x: shown || reduceMotion ? 0 : entrance.dx, y: drag + (shown || reduceMotion ? 0 : entrance.dy))
-                .scaleEffect(shown || reduceMotion ? 1 : entrance.scale)
-                .opacity(shown ? 1 : 0)
+                .offset(y: drag)
         }
         .frame(width: screen.width, height: screen.height)
     }
 
     private var backdrop: some View {
-        let factor: Double = PopupSizing.dragDimFactor(offset: drag)
-        return ZStack {
-            Color.black.opacity(shown ? (reduceTransparency ? 0.7 : 0.6) * factor : 0)
-        }
+        Color.clear
         .ignoresSafeArea()
         .contentShape(Rectangle())
         .onTapGesture { backdropTap() }
@@ -272,10 +260,10 @@ struct CenterSheetFrame<Content: View>: View {
             }
             .onEnded { (v: DragGesture.Value) in
                 let away: Bool = PopupSizing.shouldDismiss(translation: v.translation.height, predictedEnd: v.predictedEndTranslation.height)
-                if away { onClose() }
-                let delay: Double = away ? 0.4 : 0
-                DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                    Motion.animate(Motion.size(reduceMotion)) { drag = 0 }
+                if away {
+                    onClose()
+                } else {
+                    withAnimation(MBMotion.release) { drag = 0 }
                 }
             }
     }

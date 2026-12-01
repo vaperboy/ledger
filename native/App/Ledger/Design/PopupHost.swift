@@ -4,6 +4,7 @@ import Combine
 
 enum PopupDraw {
     case card(title: String, size: CenterSheetSize, category: PopupCategory? = nil, tone: PopupTone? = nil, palette: OutsidePalette? = nil)
+    case sheet(title: String, detent: MBSheetDetent, bleed: Bool)
     case raw
 }
 
@@ -97,26 +98,65 @@ extension EnvironmentValues {
 
 struct PopupHostLayer: View {
     @ObservedObject var host: PopupHost
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
+
+    static func topKey(of entries: [PopupEntry]) -> String? {
+        let sorted: [PopupEntry] = entries.sorted { (a: PopupEntry, b: PopupEntry) -> Bool in a.seq < b.seq }
+        return PopupQueue.visible(sorted.map { (e: PopupEntry) -> PopupQueue.Item in e.item })
+    }
+
+    static func drawnKeys(_ host: PopupHost) -> [String] {
+        topKey(of: host.drawnEntries()).map { (k: String) -> [String] in [k] } ?? []
+    }
 
     var body: some View {
-        let drawn: [PopupEntry] = host.drawnEntries()
-        let all: [PopupEntry] = drawn.sorted { (a: PopupEntry, b: PopupEntry) -> Bool in a.seq < b.seq }
-        let top: String? = PopupQueue.visible(all.map { (e: PopupEntry) -> PopupQueue.Item in e.item })
-        let signature: [String] = all.map { (e: PopupEntry) -> String in e.key } + [top ?? ""]
+        let all: [PopupEntry] = host.drawnEntries()
+        let top: String? = Self.topKey(of: all)
+        let topEntry: PopupEntry? = all.first { (e: PopupEntry) -> Bool in e.key == top }
         return ZStack {
-            ForEach(all, id: \.key) { (e: PopupEntry) in
-                let on: Bool = e.key == top
-                entryView(e)
-                    .opacity(on ? 1 : 0)
-                    .scaleEffect(on || reduceMotion || !e.priority.isDialog ? 1 : Motion.hiddenScale)
-                    .allowsHitTesting(on)
-                    .accessibilityHidden(!on)
-                    .zIndex(on ? 1 : 0)
-                    .transition(.opacity)
+            if top != nil {
+                MB.scrim.ignoresSafeArea().allowsHitTesting(false).transition(.opacity.animation(.easeOut(duration: 0.2)))
+            }
+            if let e = topEntry {
+                entryView(e).id(e.key).transition(transition(for: e)).zIndex(1)
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: signature)
+        .animation(nil, value: top)
+        .onChange(of: top) { (_: String?, new: String?) in
+            if let e = all.first(where: { (x: PopupEntry) -> Bool in x.key == new }) { Self.feel(for: e) }
+        }
+    }
+
+    private func transition(for e: PopupEntry) -> AnyTransition {
+        if case .sheet = e.draw { return .mbSheet }
+        return e.priority == .celebration ? .mbReward : .mbCard
+    }
+
+    private static func registration(_ key: String) -> String {
+        guard let bar = key.firstIndex(of: "|") else { return key }
+        return String(key[key.index(after: bar)...])
+    }
+
+    private static func feel(for e: PopupEntry) {
+        if case .sheet = e.draw { opens(); return }
+        let k: String = registration(e.key)
+        if k == "error" { MBHaptics.play(.refuse) }
+        else if k.hasPrefix("alert-") { MBHaptics.play(.alarm) }
+        else if k.hasPrefix("home-alert-") {
+            var bad = false
+            if case .card(_, _, _, let tone, _) = e.draw { bad = tone == .danger }
+            MBHaptics.play(bad ? .alarm : .cardLand)
+        }
+        else if k.hasPrefix("decision-") || k.hasPrefix("home-decision-") || k.hasPrefix("review-") { MBHaptics.play(.cardLand) }
+        else if k.hasPrefix("outcome-") { MBHaptics.play(.outcomeGood) }
+        else if k.hasPrefix("celebration-") || k.hasPrefix("unlock-") { MBHaptics.play(.rewardRise) }
+        else if k.hasPrefix("confirm-") { opens() }
+    }
+
+    private static func opens() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(380))
+            MBHaptics.play(.open)
+        }
     }
 
     @ViewBuilder private func entryView(_ e: PopupEntry) -> some View {
@@ -132,6 +172,8 @@ struct PopupHostLayer: View {
             } else {
                 CenterSheetFrame(onClose: e.onClose, title: title, size: size, category: category, tone: tone) { e.content().environment(\.popupClose, e.onClose) }
             }
+        case .sheet(let title, let detent, let bleed):
+            MBSheet(title: title, detent: detent, bleed: bleed, onClose: e.onClose) { e.content() }
         case .raw:
             e.content().environment(\.popupClose, e.onClose)
         }
