@@ -2,7 +2,7 @@ import Foundation
 import GameCore
 import Businesses
 
-public final class SaveStore {
+public final class SaveStore: @unchecked Sendable {
     public let directory: URL
     public let backupCount: Int
     private let fm = FileManager.default
