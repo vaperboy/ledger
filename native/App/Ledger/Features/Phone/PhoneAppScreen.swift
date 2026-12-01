@@ -22,8 +22,9 @@ struct AppIcon: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 6) {
-                AppIconTile(glyph: app.glyph, tint: app.tint, picture: "phoneicon." + app.rawValue).opacity(lock == nil ? 1 : 0.35).zoomSource(.app(app))
+                AppIconTile(glyph: app.glyph, tint: app.tint, picture: "phoneicon." + app.rawValue).opacity(lock == nil ? 1 : 0.35).mbGrowSource(.app(app))
                 Text(lock ?? app.title).textStyle(.caption, tint: lock == nil ? Theme.ink : Theme.inkFaint).lineLimit(lock == nil ? 1 : 2).minimumScaleFactor(0.8)
+                    .mbTravelSource(id: "name-app.\(app.rawValue)", text: app.title)
             }
             .animation(Motion.quick(reduceMotion), value: lock)
             .frame(maxWidth: .infinity)
@@ -48,8 +49,7 @@ struct PhoneAppScreen: View {
         if app == .profile {
             PhoneAppContent(app: app)
         } else {
-            AppLaunchSplash(glyph: app.glyph, title: app.title, tint: app.tint,
-                            palette: app.splashPalette, picture: "phoneicon." + app.rawValue) { PhoneAppContent(app: app) }
+            PhoneAppContent(app: app)
                 .markerBudget()
                 .appFirstOpenHelp(app)
                 .overlay(alignment: .top) {

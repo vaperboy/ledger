@@ -59,6 +59,7 @@ struct PhoneHome: View {
         .background(PhoneBackdrop())
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("phone-home")
+        .mbPageUnder(.phone)
     }
 
     private func gateState(_ app: PhoneApp) -> GateVisibility {

@@ -52,6 +52,7 @@ struct CompaniesView: View {
             .navigationTitle("Home")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
+            .mbPageUnder(.company)
             .companyRouteDestinations()
             .returnBar(for: .company)
         }
@@ -298,6 +299,7 @@ struct CompanyRow: View {
             return out
         } ?? [:]
         let week: Double? = weekProfits[co.id]
+        let figureText: String = week.map { (w: Double) -> String in (w < -0.5 ? "\u{2212}" : w > 0.5 ? "+" : "") + store.short(abs(w), in: co) } ?? "\u{2013}"
         let profitTint: Color = (week ?? 0) < -0.5 ? Theme.loss : (week ?? 0) > 0.5 ? Theme.gain : Theme.inkSoft
         HStack(spacing: Theme.Space.s) {
             if engine.companyLogoID(companyID: co.id).isEmpty { ThumbnailView(kind: .trade, key: co.type, size: 28) } else { LogoBadge(logoID: engine.companyLogoID(companyID: co.id), size: 28) }
@@ -305,6 +307,7 @@ struct CompanyRow: View {
                 HStack(spacing: Theme.Space.xs) {
                     if urgent { LedgerGlyph(glyph: Glyph.warning, size: Theme.Icon.small, tint: Theme.loss).accessibilityLabel("Needs attention") }
                     Text(co.name).textStyle(.headline).lineLimit(1)
+                        .mbTravelSource(id: "name-" + NavRoute.company(co.id).key, text: co.name)
                 }
                 HStack(spacing: Theme.Space.xs) {
                     Circle().fill(statusTint(co, h)).frame(width: 6, height: 6).accessibilityHidden(true)
@@ -313,8 +316,9 @@ struct CompanyRow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 1) {
-                Text(week.map { (w: Double) -> String in (w < -0.5 ? "\u{2212}" : w > 0.5 ? "+" : "") + store.short(abs(w), in: co) } ?? "\u{2013}")
+                Text(figureText)
                     .textStyle(.body, tint: profitTint, numeric: true, weight: .medium)
+                    .mbTravelSource(id: "figure-" + NavRoute.company(co.id).key, text: figureText)
                 Text("this week").textStyle(.caption, tint: Theme.inkFaint)
             }
             .lineLimit(1)
@@ -324,7 +328,7 @@ struct CompanyRow: View {
         .padding(.vertical, Theme.Space.xs)
         .frame(minHeight: 48)
         .contentShape(Rectangle())
-        .zoomSource(.company(co.id))
+        .mbGrowSource(.company(co.id))
         .accessibilityElement(children: .combine)
     }
 

@@ -37,6 +37,7 @@ struct RootView: View {
         .overlay(alignment: .top) { LinkRewardBanner() }
         .modifier(AccountChoiceHost())
         .overlay { PopupLayer() }
+        .overlay { MBTravelLayer() }
         .overlay { PopupHostLayer(host: popups) }
         .environment(\.popupHost, popups)
         .environment(\.outcomeStore, store)

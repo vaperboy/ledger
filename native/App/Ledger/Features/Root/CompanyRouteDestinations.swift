@@ -47,17 +47,9 @@ struct CompanyRouteDestination: View {
             }
         }
         .screenBackdrop(backdrop)
-        .zoomDestination(route)
+        .mbGrowDestination(route)
+        .environment(\.mbTravelKey, route.key)
         .id(route)
-    }
-}
-
-private struct ZoomNamespaceKey: EnvironmentKey { static let defaultValue: Namespace.ID? = nil }
-
-extension EnvironmentValues {
-    var zoomNamespace: Namespace.ID? {
-        get { self[ZoomNamespaceKey.self] }
-        set { self[ZoomNamespaceKey.self] = newValue }
     }
 }
 
@@ -66,55 +58,11 @@ private struct RouteDestinations: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.zoomNamespace, zoomNS)
+            .environment(\.mbZoomNamespace, zoomNS)
             .navigationDestination(for: NavRoute.self) { route in
-                CompanyRouteDestination(route: route).environment(\.zoomNamespace, zoomNS)
+                CompanyRouteDestination(route: route).environment(\.mbZoomNamespace, zoomNS)
             }
     }
-}
-
-enum ZoomSwitch {
-    static var on: Bool { UserDefaults.standard.bool(forKey: "ledger.zoomOn") }
-}
-
-private struct ZoomSource: ViewModifier {
-    @Environment(\.zoomNamespace) private var ns
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    var route: NavRoute
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if ZoomSwitch.on, let ns, !reduceMotion {
-            content.matchedTransitionSource(id: route.key, in: ns)
-        } else {
-            content
-        }
-    }
-}
-
-private struct ZoomDestination: ViewModifier {
-    @Environment(\.zoomNamespace) private var ns
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    var route: NavRoute
-
-    private var zooms: Bool {
-        switch route {
-        case .company, .companyAt, .companyPart, .app: return true
-        default: return false
-        }
-    }
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if ZoomSwitch.on, zooms, let ns, !reduceMotion {
-            content.navigationTransition(.zoom(sourceID: route.key, in: ns))
-        } else {
-            content
-        }
-    }
-}
-
-extension View {
-    func zoomSource(_ route: NavRoute) -> some View { modifier(ZoomSource(route: route)) }
-    fileprivate func zoomDestination(_ route: NavRoute) -> some View { modifier(ZoomDestination(route: route)) }
 }
 
 extension View {

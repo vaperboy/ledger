@@ -20,6 +20,7 @@ struct CompanyHero: View {
     var gain: Double? = nil
     var compareBefore: Double? = nil
     var compareAgainst: String = ""
+    var travelID: String? = nil
     @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 42
     @Environment(\.outsidePalette) private var P
 
@@ -50,6 +51,7 @@ struct CompanyHero: View {
                 if let gain, abs(gain) >= 0.5 { StockArrow(up: gain > 0, good: gain > 0, side: size * 0.4) }
                 MBRollingFigure(value: live, format: liveFormat, delta: true)
                     .font(.system(size: size, weight: .medium, design: .serif))
+                    .mbTravelTarget(id: travelID, font: .system(size: size, weight: .medium, design: .serif))
                     .foregroundStyle(tint ?? P.ink).lineLimit(2).minimumScaleFactor(0.8)
             }
             .accessibilityElement(children: .ignore)
@@ -244,7 +246,8 @@ struct CompanyOverview: View {
         let worth: Double = CompanySale.estimatedValue(engine.state, companyID: co.id, data: engine.data)
         return CompanyHero(label: "Worth", value: store.money(worth, in: co),
                     context: verdict(co, h), live: worth,
-                    liveFormat: { (v: Double) -> String in store.money(v, in: co) })
+                    liveFormat: { (v: Double) -> String in store.money(v, in: co) },
+                    travelID: "figure-company.\(co.id)")
     }
 
     /// Six plain figures: what came in, what is left, and how long the cash lasts.

@@ -19,6 +19,7 @@ struct GroupView: View {
             }
             .ledgerBackground()
             .toolbar(.hidden, for: .navigationBar)
+            .mbPageUnder(.group)
             .companyRouteDestinations()
             .navigationDestination(item: $addDestination) { (d: GroupAddDestination) in addScreen(d) }
             .mbSheet(isPresented: $showAddMenu) {

@@ -127,6 +127,7 @@ struct StartupsView: View {
                 .ledgerBackground()
                 .toolbar(.hidden, for: .navigationBar)
                 .safeAreaInset(edge: .top, spacing: 0) { ReturnLine(tab: .projects) }
+                .mbPageUnder(.projects)
                 .companyRouteDestinations()
                 .mbSheet(item: $sheet, title: "", detent: .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environmentObject(store).environment(online) }
                 .onAppear { market.sync(store); if store.takeVenturesRequest() { part = .yours } }
