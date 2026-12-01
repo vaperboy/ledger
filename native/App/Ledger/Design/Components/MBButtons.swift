@@ -98,8 +98,7 @@ private struct MBButtonFeel: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(scales && pressed && isEnabled ? 0.97 : 1)
-            .animation(pressed ? MBMotion.pressDown : MBMotion.release, value: pressed)
+            .modifier(MBPressEffect(pressed: scales && pressed && isEnabled))
             .frame(minHeight: MB.Space.touch)
             .contentShape(Rectangle())
             .onChange(of: pressed) { old, new in
@@ -289,8 +288,7 @@ private struct MBPressOnly: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(pressed ? 0.97 : 1)
-            .animation(pressed ? MBMotion.pressDown : MBMotion.release, value: pressed)
+            .modifier(MBPressEffect(pressed: pressed))
             .onChange(of: pressed) { old, new in
                 if old, !new, isEnabled { MBHaptics.play(.tick) }
             }

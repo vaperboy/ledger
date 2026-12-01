@@ -93,8 +93,15 @@ private struct LedgerButtonBody: View {
             }
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
-            .scaleEffect(pressed ? 0.97 : 1)
-            .animation(pressed ? MBMotion.pressDown : MBMotion.release, value: pressed)
+            .modifier(MBPressEffect(pressed: pressed))
+            .onChange(of: configuration.isPressed) { old, new in
+                guard old, !new, enabled, !loading else { return }
+                switch tier {
+                case .primary: MBHaptics.play(.pressMain); MBSound.play(.tapMain)
+                case .secondary: MBHaptics.play(.press); MBSound.play(.tap)
+                case .tertiary: MBHaptics.play(.tick); MBSound.play(.tap)
+                }
+            }
             .onChange(of: successCount) { _, _ in
                 flash = true
                 Task { @MainActor in
@@ -202,12 +209,12 @@ struct PopupFooter: View {
     @ViewBuilder private var actionButton: some View {
         switch tone {
         case .destructive:
-            HoldToConfirmButton(title: action, identifier: actionID, action: onAction)
+            MBHoldButton(title: "Hold to " + action.lowercased(), doneTitle: "Done", tone: .danger, identifier: actionID, action: onAction)
         case .expensive:
-            Button(action: { MBHaptics.play(.pressMain); onAction() }) { Text(action).lineLimit(1).minimumScaleFactor(0.8) }
+            Button(action: onAction) { Text(action).lineLimit(1).minimumScaleFactor(0.8) }
                 .buttonStyle(PopupPrimaryCapsuleStyle(tone: .investment, light: P.isLight)).accessibilityIdentifier(actionID)
         case .normal:
-            Button(action: { MBHaptics.play(.pressMain); onAction() }) { Text(action).lineLimit(1).minimumScaleFactor(0.8) }
+            Button(action: onAction) { Text(action).lineLimit(1).minimumScaleFactor(0.8) }
                 .buttonStyle(PopupPrimaryCapsuleStyle(tone: popupTone == .danger ? .neutral : popupTone, light: P.isLight)).accessibilityIdentifier(actionID)
         }
     }
