@@ -43,8 +43,9 @@ struct HomeSummary<Companies: View>: View {
         }
         .mbSheet(isPresented: $showInsights, title: "Insights", detent: .full) { InsightsView(engine: e) }
         .task {
+            guard !streak.openedToday else { return }
             let reward: LoginReward? = await streak.openToday()
-            if let reward { await MainActor.run { store.tell("Daily streak", reward.text, tone: "good") } }
+            if let reward { store.tell("Daily streak", reward.text, tone: "good") }
         }
     }
 

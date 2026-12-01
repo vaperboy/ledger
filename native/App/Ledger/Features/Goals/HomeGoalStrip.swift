@@ -9,7 +9,6 @@ struct HomeGoalStrip: View {
     @State private var celebrating: Bool = false
 
     var body: some View {
-        let tick: Int = engine.state.week * 7 + engine.state.day
         let missions: [PlayMissions.Entry] = PlayMissions.Period.allCases.flatMap { (p: PlayMissions.Period) -> [PlayMissions.Entry] in store.missionEntries(p) }
         Group {
             if celebrating {
@@ -18,8 +17,6 @@ struct HomeGoalStrip: View {
                 if next.ready { readyStrip(next) } else { strip(next) }
             }
         }
-        .onAppear { store.syncMissions() }
-        .onChange(of: tick) { _, _ in store.syncMissions() }
     }
 
     private func claimAll() {

@@ -11,7 +11,7 @@ extension GameStore {
         probe.syncMissions()
         let changed: Bool = probe.state.rest[PlayMissions.storeKey] != e.state.rest[PlayMissions.storeKey] || probe.state.rest["dy59"] != e.state.rest["dy59"]
         guard changed else { return }
-        _ = act { (x: inout GameEngine) -> Bool in x.syncMissions(); return true }
+        commit(probe)
     }
 
     var missionsReady: [PlayMissions.Entry] { engine?.missionsReady ?? [] }
