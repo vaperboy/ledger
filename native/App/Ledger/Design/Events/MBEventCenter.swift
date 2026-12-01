@@ -47,6 +47,17 @@ final class MBEventCenter {
     var taskOpen: Bool { !openTasks.isEmpty }
     var alarmPending: Bool { stage?.level == .alarm || !waitingAlarms.isEmpty }
 
+    @ObservationIgnored private var diverts: [MBEventFamily: (id: UUID, sink: (MBEvent) -> Void)] = [:]
+
+    func divert(_ family: MBEventFamily, to sink: @escaping (MBEvent) -> Void) -> MBDivertToken {
+        let id = UUID()
+        diverts[family] = (id, sink)
+        return MBDivertToken { [weak self] in
+            guard let self, self.diverts[family]?.id == id else { return }
+            self.diverts[family] = nil
+        }
+    }
+
     func post(_ e: MBEvent) {
         if gameOverStarted != nil && e.row != .gameOver { return }
         let stamp = Date()
@@ -64,6 +75,10 @@ final class MBEventCenter {
             waitingAlarms.append(e)
             if e.persists { storeAlarm(e) }
             pump()
+            return
+        }
+        if e.level == .toast, let d = diverts[e.family] {
+            d.sink(e)
             return
         }
         if isHolding {
@@ -295,5 +310,17 @@ final class MBEventCenter {
         var more = MBEvent.toast("\(collapsedCount) more updates", tone: .info, link: .app(.inbox))
         more.id = Self.collapsedPrefix + more.id
         waiting.append(more)
+    }
+}
+
+@MainActor
+final class MBDivertToken {
+    private var onCancel: (() -> Void)?
+
+    init(onCancel: @escaping () -> Void) { self.onCancel = onCancel }
+
+    func cancel() {
+        onCancel?()
+        onCancel = nil
     }
 }

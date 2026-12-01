@@ -5,27 +5,66 @@ import Businesses
 import Simulation
 
 struct MarketApp: View {
+    static let introSeenKey = "market.introSeen"
+
     @Environment(GameStore.self) var store
+    @Environment(MBEventCenter.self) private var events
     @State private var tab: MarketUI.Tab = .overview
     @State private var route: MarketRoute?
+    @State private var ticker = MarketTickerSummary(items: [])
+    @State private var headlines: [MBEvent] = []
+    @State private var divert: MBDivertToken?
+    @State private var direction: CGFloat = 1
+    @State private var exchangeProgress = LevelGates.Progress(fraction: 0, xpToGo: 0)
 
     var body: some View {
-        Group {
-            if store.engine != nil {
-                VStack(spacing: 0) {
-                    SectionTabs(items: MarketUI.Tab.allCases, title: { (t: MarketUI.Tab) -> String in t.rawValue }, selection: $tab,
-                                itemIdentifier: { (t: MarketUI.Tab) -> String in "market-tab-\(t.rawValue)" }, scrolls: true)
-                        .frame(maxWidth: 760).frame(maxWidth: .infinity)
-                    SegmentPager(items: MarketUI.Tab.allCases, selection: $tab) { (t: MarketUI.Tab) in page(t) }
+        content
+            .mbScreen(title: "Market", subtitle: PhoneApp.market.subtitle, accent: PhoneApp.market.mbAccent, pinned: {
+                VStack(spacing: MB.Space.s) {
+                    MarketTickerBand(summary: ticker, onTap: tickerTap).equatable()
+                    MBSegmented(selection: $tab, items: MarketUI.Tab.allCases, title: { (t: MarketUI.Tab) -> String in t.rawValue },
+                                style: .tabs, label: "Market sections",
+                                identifier: { (t: MarketUI.Tab) -> String in "market-tab-" + t.rawValue })
+                        .padding(.horizontal, MB.Space.page)
                 }
-            } else {
-                Color.clear
+            })
+            .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r) }
+            .task(id: store.revision) {
+                guard let e = store.engine else { return }
+                ticker = MarketTickerSummary.make(e, exchangeOpen: store.levelOpen(.exchange)).adding(headlines)
+                exchangeProgress = LevelGates.progress(.exchange, e.state)
             }
+            .onAppear {
+                take()
+                divert = events.divert(.rival) { (ev: MBEvent) in
+                    headlines.insert(ev, at: 0)
+                    if headlines.count > 2 { headlines.removeLast() }
+                    ticker = ticker.adding(headlines)
+                }
+            }
+            .onDisappear {
+                divert?.cancel()
+                divert = nil
+            }
+            .onChange(of: store.appRequest) { _, _ in take() }
+            .onChange(of: tab) { old, new in
+                direction = Self.index(new) > Self.index(old) ? 1 : -1
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        if store.engine == nil {
+            MBScroll {
+                MBSkeletonCard(kind: .hero)
+                MBSkeletonCard(kind: .half)
+                MBSkeletonCard(kind: .half)
+            }
+        } else {
+            page(tab)
+                .id(tab)
+                .transition(.asymmetric(insertion: .offset(x: 12 * direction).combined(with: .opacity), removal: .opacity))
+                .animation(MBMotion.enter, value: tab)
         }
-        .appScreen(title: "Market", subtitle: PhoneApp.market.subtitle)
-        .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r) }
-        .onAppear { take() }
-        .onChange(of: store.appRequest) { _, _ in take() }
     }
 
     @ViewBuilder private func page(_ t: MarketUI.Tab) -> some View {
@@ -33,12 +72,30 @@ struct MarketApp: View {
         switch t {
         case .overview: MarketOverviewPage(open: open)
         case .invest: MarketInvestPage(open: open)
-        case .exchange:
-            if store.levelOpen(.exchange) {
-                MarketExchangePage(open: open)
-            } else {
-                ScrollScreen(spacing: Theme.Space.m, top: Theme.Space.s) { LevelLockCard(feature: .exchange) }
+        case .exchange: gated { MarketExchangePage(open: open) }
+        case .prices: gated { ExchangePriceBoard() }
+        case .players: gated { ExchangeLivePage() }
+        }
+    }
+
+    @ViewBuilder private func gated<Open: View>(@ViewBuilder _ open: () -> Open) -> some View {
+        if store.levelOpen(.exchange) {
+            open()
+        } else {
+            MBScroll {
+                MBLockedCard(title: LevelGates.title(.exchange), requirement: LevelGates.lockLine(.exchange), progress: exchangeProgress.fraction)
+                Text("\(exchangeProgress.xpToGo) XP to go").mbText(.caption, color: MB.inkSoft)
             }
+        }
+    }
+
+    private static func index(_ t: MarketUI.Tab) -> Int { MarketUI.Tab.allCases.firstIndex(of: t) ?? 0 }
+
+    private func tickerTap(_ id: String) {
+        if id == "power" || id.hasPrefix("com:") {
+            withAnimation(MBMotion.enter) { tab = .prices }
+        } else if store.engine?.exchangeMarket.contains(where: { $0.id == id }) == true {
+            route = .stock(id)
         }
     }
 
@@ -61,6 +118,7 @@ enum MarketRoute: Hashable, Identifiable {
     case fundManager
     case dataAnalyst
     case stock(String)
+    case prices
 
     var id: String {
         switch self {
@@ -73,6 +131,7 @@ enum MarketRoute: Hashable, Identifiable {
         case .fundManager: return "fundManager"
         case .dataAnalyst: return "dataAnalyst"
         case .stock(let id): return "stock.\(id)"
+        case .prices: return "prices"
         }
     }
 }
@@ -89,9 +148,8 @@ struct MarketDestination: View {
             case .sell(let id): MarketTradeFlow(side: .sell, assetID: nil, owner: nil, positionID: id)
             case .country(let c): CountryPage(countryCode: c)
             case .exchange: ExchangeDestination()
-            case .fundManager:
-                ScrollScreen(spacing: Theme.Space.l, top: Theme.Space.s) { FundManagerPage() }
-                    .appScreen(title: "Fund manager", subtitle: "Market \u{00B7} Invest")
+            case .fundManager: FundManagerPage()
+            case .prices: ExchangePriceBoard().mbScreen(title: "Prices", subtitle: "Market", accent: PhoneApp.market.mbAccent)
             case .stock(let id): MarketStockPage(instrumentID: id)
             case .dataAnalyst:
                 ScrollScreen(spacing: Theme.Space.l, top: Theme.Space.s) { DataAnalystCard() }
@@ -115,151 +173,9 @@ private struct ExchangeDestination: View {
 private struct FundManagerPage: View {
     @Environment(GameStore.self) var store
     var body: some View {
-        if let e = store.engine { FundManagerCard(engine: e) }
-    }
-}
-
-struct MarketHero: View {
-    var label: String
-    var value: String
-    var context: String = ""
-    var contextTint: Color? = nil
-    var series: [Double] = []
-    var seriesTint: Color? = nil
-    var identifier: String = ""
-    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 40
-    @Environment(\.outsidePalette) private var P
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text(label.tidyText).textStyle(.label, tint: P.inkFaint)
-            Text(value.tidyText)
-                .font(.system(size: size, weight: .medium, design: .serif)).monospacedDigit()
-                .foregroundStyle(P.ink)
-                .lineLimit(2).minimumScaleFactor(0.8)
-                .accessibilityIdentifier(identifier.isEmpty ? "market-hero" : identifier)
-            if !context.isEmpty {
-                Text(context.tidyText).textStyle(.body, tint: contextTint ?? P.inkSoft, numeric: true)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if series.count >= 2 {
-                Sparkline(values: series, tint: seriesTint ?? P.accent, filled: true)
-                    .frame(height: 48)
-                    .padding(.top, Theme.Space.s)
-                    .accessibilityHidden(true)
-            }
+        MBScroll {
+            if let e = store.engine { FundManagerCard(engine: e) }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct MarketLabel: View {
-    var title: String
-    var note: String = ""
-    @Environment(\.outsidePalette) private var P
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-            Text(title.tidyText).textStyle(.label, tint: P.inkFaint)
-            Spacer(minLength: Theme.Space.s)
-            if !note.isEmpty { Text(note.tidyText).textStyle(.caption, tint: P.inkFaint).lineLimit(1) }
-        }
-        .padding(.top, Theme.Space.l)
-    }
-}
-
-enum MarketFormat {
-    static func percent(_ share: Double, decimals: Int = 1) -> String {
-        let v: Double = share * 100
-        let body: String = String(format: "%.\(decimals)f%%", abs(v))
-        return (v >= 0 ? "+" : "\u{2212}") + body
-    }
-
-    static func money(_ v: Double, _ cur: Currency) -> String {
-        (v >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(v))
-    }
-
-    static func points(_ v: Double) -> String {
-        (v >= 0 ? "+" : "\u{2212}") + String(format: "%.1f pts", abs(v))
-    }
-}
-
-struct MarketBarRow: View {
-    var glyph: String
-    var title: String
-    var subtitle: String
-    var value: String
-    var valueNote: String = ""
-    var valueNoteTint: Color? = nil
-    var fraction: Double? = nil
-    var identifier: String = ""
-    var action: () -> Void
-    @Environment(\.outsidePalette) private var P
-
-    var body: some View {
-        Button {
-            MBHaptics.play(.tick)
-            action()
-        } label: {
-            HStack(spacing: Theme.Space.m) {
-                LedgerGlyph(glyph: glyph, size: Theme.Icon.large, tint: P.inkSoft)
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(title.tidyText).textStyle(.headline).lineLimit(1)
-                    Text(subtitle.tidyText).textStyle(.caption).lineLimit(1)
-                    if let f = fraction {
-                        ProgressLine(fraction: f, tint: P.accent.opacity(0.7), height: 2).padding(.top, Theme.Space.xxs)
-                    }
-                }
-                Spacer(minLength: Theme.Space.s)
-                VStack(alignment: .trailing, spacing: Theme.Space.xxs) {
-                    Text(value.tidyText).textStyle(.headline, numeric: true).lineLimit(1).minimumScaleFactor(0.7)
-                    if !valueNote.isEmpty {
-                        Text(valueNote.tidyText).textStyle(.caption, tint: valueNoteTint ?? P.inkFaint, numeric: true).lineLimit(1)
-                    }
-                }
-                LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.inkFaint)
-            }
-            .padding(.vertical, Theme.Space.m)
-            .frame(minHeight: 60)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
-        }
-        .buttonStyle(AcctPressStyle())
-        .modifier(OptionalIdentifier(identifier: identifier))
-    }
-}
-
-struct MarketSignalTile: View {
-    var signal: MarketUI.Signal
-    var action: () -> Void
-    @Environment(\.outsidePalette) private var P
-
-    var body: some View {
-        let tint: Color = signal.tone == "bad" ? P.loss : (signal.tone == "gold" ? P.accent : P.inkSoft)
-        let opens: Bool = signal.target != MarketUI.Signal.Target.nothing
-        Button {
-            MBHaptics.play(.tick)
-            action()
-        } label: {
-            HStack(alignment: .top, spacing: Theme.Space.m) {
-                LedgerGlyph(glyph: signal.glyph, size: Theme.Icon.medium, tint: tint)
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(signal.title.tidyText).textStyle(.headline).fixedSize(horizontal: false, vertical: true)
-                    Text(signal.detail.tidyText).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                if opens { LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.inkFaint) }
-            }
-            .padding(Theme.Space.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous).fill(P.surfaceRaised))
-            .elevation(.raised)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
-        }
-        .buttonStyle(PressableStyle())
-        .disabled(!opens)
-        .accessibilityIdentifier("market-signal-\(signal.id)")
+        .mbScreen(title: "Fund manager", subtitle: "Market \u{00B7} Invest", accent: PhoneApp.market.mbAccent)
     }
 }
