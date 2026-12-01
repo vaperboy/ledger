@@ -1,7 +1,6 @@
 import SwiftUI
 import AuthenticationServices
 
-// Sign in with Apple and Google. Each links this phone's account, or offers to switch to the account the sign-in already belongs to.
 struct SignInButtons: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -10,35 +9,44 @@ struct SignInButtons: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.s) {
-            if online.signInOptions.contains(.apple) {
-                SignInWithAppleButton(.continue) { (request: ASAuthorizationAppleIDRequest) in
-                    nonce = AppleNonce.make()
-                    request.requestedScopes = [.email]
-                    request.nonce = AppleNonce.hash(nonce)
-                } onCompletion: { (result: Result<ASAuthorization, Error>) in
-                    finishApple(result)
-                }
-                .signInWithAppleButtonStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: LedgerButtonMetrics.regularHeight, maxHeight: LedgerButtonMetrics.regularHeight)
-                .clipShape(RoundedRectangle(cornerRadius: LedgerButtonMetrics.radius, style: .continuous))
-                .disabled(online.isLinking)
-                .accessibilityIdentifier("sign-in-apple")
-            }
-            if online.signInOptions.contains(.google) {
-                Button {
-                    MBHaptics.play(.tick)
-                    Task { await online.connect(.google, engine: store.engine) }
-                } label: { Text("Continue with Google").frame(maxWidth: .infinity) }
-                    .buttonStyle(SecondaryButtonStyle(fullWidth: true))
+            if !checked {
+                SignInPlaceholder()
+                SignInPlaceholder()
+            } else {
+                if online.signInOptions.contains(.apple) {
+                    SignInWithAppleButton(.continue) { (request: ASAuthorizationAppleIDRequest) in
+                        nonce = AppleNonce.make()
+                        request.requestedScopes = [.email]
+                        request.nonce = AppleNonce.hash(nonce)
+                    } onCompletion: { (result: Result<ASAuthorization, Error>) in
+                        finishApple(result)
+                    }
+                    .signInWithAppleButtonStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 48, maxHeight: 48)
+                    .clipShape(Capsule())
                     .disabled(online.isLinking)
-                    .accessibilityIdentifier("sign-in-google")
-            }
-            if checked && online.signInOptions.isEmpty {
-                Text("Sign-in is not available right now. Your game stays on this phone.").textStyle(.caption)
-                    .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    .transition(.mbCard)
+                    .accessibilityIdentifier("sign-in-apple")
+                }
+                if online.signInOptions.contains(.google) {
+                    Button {
+                        MBHaptics.play(.tick)
+                        Task { await online.connect(.google, engine: store.engine) }
+                    } label: { Text("Continue with Google").frame(maxWidth: .infinity) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                        .environment(\.mbButtonLoading, online.isLinking)
+                        .disabled(online.isLinking)
+                        .transition(.mbCard)
+                        .accessibilityIdentifier("sign-in-google")
+                }
+                if online.signInOptions.isEmpty {
+                    Text("Sign-in is not available right now. Your game stays on this phone.").mbText(.caption)
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .frame(maxWidth: .infinity)
+        .animation(MBMotion.enter, value: checked)
         .task {
             await online.loadSignInOptions()
             checked = true
@@ -64,37 +72,123 @@ struct SignInButtons: View {
     }
 }
 
-// Asks which account and which game to use when a sign-in belongs to another account.
+private struct SignInPlaceholder: View {
+    @Environment(\.mbMotion) private var motion
+    @State private var lit = false
+
+    var body: some View {
+        Capsule()
+            .fill(MB.well)
+            .overlay(Capsule().strokeBorder(MB.hairFaint, lineWidth: MB.Stroke.hair))
+            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: 44)
+            .opacity(lit ? 1.0 : 0.6)
+            .onAppear {
+                guard !motion.reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { lit = true }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+extension AccountChoice: Identifiable {
+    var id: String {
+        switch self {
+        case .confirmSignIn(let provider): return "confirm-\(provider.title)"
+        case .chooseGame(let offer): return "choose-" + offer.playerID
+        }
+    }
+}
+
 struct AccountChoiceHost: ViewModifier {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
 
-    private var shown: Binding<Bool> {
-        Binding(get: { online.accountChoice != nil }, set: { (on: Bool) -> Void in if !on { online.accountChoice = nil } })
+    private var choice: Binding<AccountChoice?> {
+        Binding(get: { online.accountChoice }, set: { (value: AccountChoice?) -> Void in online.accountChoice = value })
     }
 
     private var hasLocalGame: Bool { store.engine != nil || store.hasSavedGame }
+    private let leftBehind = "The online profile made on this phone is left behind."
 
     func body(content: Content) -> some View {
-        content.confirmationDialog(title, isPresented: shown, titleVisibility: .visible, presenting: online.accountChoice) { (choice: AccountChoice) in
-            switch choice {
-            case .confirmSignIn:
-                // Only the browser sign-in asks first; Apple's token is reused without a second prompt.
-                Button("Sign in to that account") { Task { await online.offerSwitch(.google) } }
-            case .chooseGame(let offer):
-                if offer.savedGame != nil {
-                    Button("Load the account's game") { Task { await online.finishSwitch(offer, loadGame: true, store: store) } }
-                    if hasLocalGame {
-                        Button("Keep this phone's game") { Task { await online.finishSwitch(offer, loadGame: false, store: store) } }
-                    }
-                } else {
-                    Button("Switch to this account") { Task { await online.finishSwitch(offer, loadGame: false, store: store) } }
+        content.mbSheet(item: choice, title: title, detent: .fit) { (choice: AccountChoice) in
+            VStack(spacing: Theme.Space.m) {
+                switch choice {
+                case .confirmSignIn: confirm
+                case .chooseGame(let offer): chooser(offer)
                 }
             }
-            Button("Cancel", role: .cancel) { online.cancelAccountChoice() }
-        } message: { (choice: AccountChoice) in
-            Text(message(choice))
+            .padding(Theme.Space.m)
         }
+    }
+
+    private var confirm: some View {
+        VStack(spacing: Theme.Space.m) {
+            Text("Sign in to it to use that profile and its saved game on this phone. " + leftBehind).mbText(.body)
+            Button("Sign in to that account") { Task { await online.offerSwitch(.google) } }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            cancel
+        }
+    }
+
+    private var cancel: some View {
+        Button("Cancel") { online.cancelAccountChoice() }
+            .buttonStyle(MBQuietButtonStyle(role: .cancel))
+    }
+
+    @ViewBuilder private func chooser(_ offer: AccountSwitchOffer) -> some View {
+        if let game = offer.savedGame {
+            HStack(alignment: .top, spacing: Theme.Space.s) {
+                if hasLocalGame { phoneCard }
+                accountCard(game)
+            }
+            VStack(spacing: Theme.Space.s) {
+                if hasLocalGame {
+                    Button("Keep this phone's game") { Task { await online.finishSwitch(offer, loadGame: false, store: store) } }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                }
+                Button("Load the account's game") { Task { await online.finishSwitch(offer, loadGame: true, store: store) } }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            }
+        } else {
+            if hasLocalGame { phoneCard }
+            Text("The account has no saved game, so this phone's game is saved to it.").mbText(.body)
+            Button("Switch to this account") { Task { await online.finishSwitch(offer, loadGame: false, store: store) } }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+        }
+        Text(leftBehind).mbText(.caption)
+        cancel
+    }
+
+    private var phoneCard: some View {
+        let summary: SaveSummary? = store.currentSaveSummary()
+        return careerCard(title: "This phone") {
+            if let summary {
+                Text(summary.playerName).mbText(.name)
+                Text("Week \(summary.week + 1)").mbText(.caption)
+                if let currency = store.engine?.homeCurrency {
+                    MBMoney(amount: summary.netWorth, currency: currency, role: .rowFigure)
+                }
+            }
+        }
+    }
+
+    private func accountCard(_ game: AccountGameInfo) -> some View {
+        careerCard(title: "The account") {
+            if let name = game.title { Text(name).mbText(.name) }
+            if let week = game.week { Text("Week \(week)").mbText(.caption) }
+            Text("Saved " + game.updatedAt.formatted(date: .abbreviated, time: .shortened)).mbText(.caption)
+        }
+    }
+
+    private func careerCard<C: View>(title: String, @ViewBuilder content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            Text(title).mbText(.overline, color: MB.inkSoft)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Theme.Space.m)
+        .mbCard(lift: .flat)
     }
 
     private var title: String {
@@ -102,20 +196,6 @@ struct AccountChoiceHost: ViewModifier {
         case .confirmSignIn(let provider)?: return "This \(provider.title) account already has a Ledger account"
         case .chooseGame(let offer)?: return "Switch to " + (offer.name.map { "\($0)'s account" } ?? "your account") + "?"
         case nil: return ""
-        }
-    }
-
-    private func message(_ choice: AccountChoice) -> String {
-        let leftBehind = "The online profile made on this phone is left behind."
-        switch choice {
-        case .confirmSignIn:
-            return "Sign in to it to use that profile and its saved game on this phone. " + leftBehind
-        case .chooseGame(let offer):
-            guard let game = offer.savedGame else { return "The account has no saved game, so this phone's game is saved to it. " + leftBehind }
-            let what: String = [game.title, game.week.map { "week \($0)" }].compactMap { $0 }.joined(separator: ", ")
-            let saved: String = (what.isEmpty ? "A game" : what) + ", saved " + game.updatedAt.formatted(date: .abbreviated, time: .shortened)
-            if !hasLocalGame { return "The account's game opens on this phone: \(saved). " + leftBehind }
-            return "The account has a saved game: \(saved). Keeping this phone's game replaces it. Loading the account's game puts this phone's game aside in a save slot. " + leftBehind
         }
     }
 }

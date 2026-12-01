@@ -1,6 +1,27 @@
 import SwiftUI
 import Businesses
 
+private struct AccountCard<Content: View>: View {
+    var icon: MBIcon = .person
+    var tint: Color = MB.brass
+    var title: String
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.s) {
+            HStack(spacing: Theme.Space.s) {
+                MBIconView(icon, size: MB.Icon.s, color: tint)
+                Text(title).mbText(.cardTitle)
+            }
+            .accessibilityElement(children: .combine)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Theme.Space.m)
+        .mbCard(lift: .flat)
+    }
+}
+
 struct AccountSettingsGroup: View {
     @Environment(OnlineSession.self) private var online
     @State private var pending: PendingAction?
@@ -8,55 +29,48 @@ struct AccountSettingsGroup: View {
     @State private var working = false
 
     var body: some View {
-        VStack(spacing: Theme.Space.l) {
+        AccountCard(title: "Account") {
             if online.isLinked { linked } else { unlinked }
         }
         .mbConfirm($pending)
     }
 
-    private var unlinked: some View {
-        OnlineGroup(title: "Account", footer: footer) {
-            statusLine
-            if online.canLink {
-                if showsStatus { Hairline() }
-                SignInButtons().padding(.vertical, Theme.Space.m)
-            }
-            if let note = online.notice {
-                Text(note).textStyle(.caption, tint: Theme.inkSoft).padding(.bottom, Theme.Space.s)
-            }
-            if let problem = online.problem {
-                Text(problem).textStyle(.caption, tint: Theme.loss).padding(.bottom, Theme.Space.s)
-            }
+    @ViewBuilder private var unlinked: some View {
+        statusLine
+        if online.canLink { SignInButtons() }
+        if let note = online.notice {
+            Text(note).mbText(.caption, color: MB.inkSoft)
         }
-    }
-
-    private var showsStatus: Bool {
-        online.isSignedIn ? online.offline : (online.pausedByPlayer || online.service.createsAccountsItself)
+        if let problem = online.problem {
+            Text(problem).mbText(.caption, color: MB.loss)
+        }
+        if !footer.isEmpty { Text(footer).mbText(.caption) }
     }
 
     @ViewBuilder private var statusLine: some View {
         if online.isSignedIn {
-            if online.offline {
-                statusRow(title: "Offline", note: "Playing without the server. It reconnects by itself.", id: "online-offline")
-            }
+            if online.offline { statusRow(.closed, "Offline", "Playing without the server. It reconnects by itself.", "online-offline") }
         } else if online.pausedByPlayer {
-            Button { MBHaptics.play(.tick); online.resume() } label: {
-                OnlineLine(glyph: Glyph.cloud, title: "Go online", note: "You are offline by choice", chevron: true)
-            }
-            .buttonStyle(PressableStyle())
-            .accessibilityIdentifier("settings-go-online")
+            statusRow(.closed, "Paused", "You are offline by choice", "online-paused")
+            Button("Go online") { MBHaptics.play(.tick); online.resume() }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .accessibilityIdentifier("settings-go-online")
         } else if online.service.createsAccountsItself {
             if online.offline {
-                statusRow(title: "Offline", note: "Playing without the server. It reconnects by itself.", id: "online-offline")
+                statusRow(.closed, "Offline", "Playing without the server. It reconnects by itself.", "online-offline")
             } else {
-                statusRow(title: "Connecting", note: "Setting up your online profile.", id: "online-connecting")
+                statusRow(.live, "Connecting", "Setting up your online profile.", "online-connecting")
             }
         }
     }
 
-    private func statusRow(title: String, note: String, id: String) -> some View {
-        OnlineLine(glyph: Glyph.cloud, title: title, note: note, tint: Theme.inkFaint)
-            .accessibilityIdentifier(id)
+    private func statusRow(_ state: MBStatusPill.State, _ title: String, _ note: String, _ id: String) -> some View {
+        HStack(spacing: Theme.Space.s) {
+            MBStatusPill(text: title, state: state)
+            Text(note).mbText(.caption)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
     }
 
     private var footer: String {
@@ -65,36 +79,36 @@ struct AccountSettingsGroup: View {
         return "Sign in to save your profile and game, and get them back on a new phone. The first sign-in pays a one-time reward of \(reward). It is not used to find friends."
     }
 
-    private var linked: some View {
-        OnlineGroup(title: "Account", footer: "Your game is saved to this account as you play, so you can load it on a new phone.") {
-            OnlineLine(glyph: Glyph.person, title: "Signed in with " + (online.provider?.title ?? ""), note: online.profile?.displayName ?? "")
-            if let note = online.notice {
-                Text(note).textStyle(.caption, tint: Theme.inkSoft).padding(.bottom, Theme.Space.s)
-            }
-            Hairline()
-            exportRow
-            if let problem = online.problem {
-                Text(problem).textStyle(.caption, tint: Theme.loss).padding(.bottom, Theme.Space.s)
-            }
+    @ViewBuilder private var linked: some View {
+        MBStatusPill(text: "Signed in with " + (online.provider?.title ?? ""), state: .ok)
+        if let name = online.profile?.displayName, !name.isEmpty { Text(name).mbText(.name) }
+        Text("Your game is saved to this account as you play, so you can load it on a new phone.").mbText(.caption)
+        if let note = online.notice {
+            Text(note).mbText(.caption, color: MB.inkSoft)
+        }
+        exportRow
+        if let problem = online.problem {
+            Text(problem).mbText(.caption, color: MB.loss)
         }
     }
 
     @ViewBuilder private var exportRow: some View {
         if let url = exportURL {
-            ShareLink(item: url) { OnlineLine(glyph: Glyph.share, title: "Share my data file", note: "Everything the server holds about you", chevron: true) }
-                .buttonStyle(PressableStyle())
+            ShareLink(item: url) { Text("Share my data file") }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
         } else {
-            Button {
+            Button("Export my data") {
                 pending = PendingAction.online(title: "Export your data?",
                                                effect: "a file with everything the server holds about you is prepared here. Nothing is sent anywhere until you choose to share it.",
                                                button: "Prepare file", tone: .info, icon: "square.and.arrow.up") {
                     working = true
                     Task { exportURL = await online.exportData(); working = false }
                 }
-            } label: { OnlineLine(glyph: Glyph.download, title: "Export my data", note: "A file with everything the server holds about you", chevron: true) }
-                .buttonStyle(PressableStyle())
-                .disabled(working)
-                .accessibilityIdentifier("settings-export-data")
+            }
+            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            .environment(\.mbButtonLoading, working)
+            .disabled(working)
+            .accessibilityIdentifier("settings-export-data")
         }
     }
 }
@@ -107,26 +121,32 @@ struct DeleteAccountGroup: View {
 
     var body: some View {
         if online.isSignedIn {
-            OnlineGroup(title: "", footer: "Removes your profile, friends and online data; open deals are settled first. This device's game stays. Cancel Ledger Plus in App Store settings.") {
-                Button { askToDelete() } label: { OnlineLine(glyph: Glyph.warning, title: "Delete account", note: "Removes everything online", tint: Theme.loss, chevron: true) }
-                    .buttonStyle(PressableStyle())
+            AccountCard(icon: .warning, tint: MB.loss, title: "Delete account") {
+                Text("Removes your profile, friends and online data; open deals are settled first. This device's game stays. Cancel Ledger Plus in App Store settings.").mbText(.caption)
+                Button("Delete account") { askToDelete() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .environment(\.mbButtonLoading, checking)
                     .disabled(checking)
                     .accessibilityIdentifier("settings-delete-account")
                 if let problem = online.problem {
-                    Text(problem).textStyle(.caption, tint: Theme.loss).padding(.bottom, Theme.Space.s)
+                    Text(problem).mbText(.caption, color: MB.loss)
                 }
             }
             .mbConfirm($pending)
         }
     }
 
-    // The server lists what it will settle with other players, so the player sees all of it before confirming.
     private func askToDelete() {
         checking = true
         Task {
             let preview: DeletionPreview? = await online.deletionPreview()
             checking = false
-            guard let preview else { MBHaptics.play(.refuse); return }
+            guard let preview else {
+                MBHaptics.play(.refuse)
+                MBSound.play(.refuse)
+                store.tell("", "Could not reach the server. Try again.", tone: "bad")
+                return
+            }
             let settled: String = preview.items.isEmpty ? "" : "\n\nSettled first:\n" + preview.items.map { (line: String) -> String in "• " + line }.joined(separator: "\n")
             pending = PendingAction(title: "Delete your account?",
                                     message: "Your profile, friends, saved game and everything else online are removed for good. Your game on this device is kept.\n\nIf you subscribe, cancel it in your App Store account settings: deleting the account does not stop billing." + settled,
