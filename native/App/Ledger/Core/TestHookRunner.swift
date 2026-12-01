@@ -153,7 +153,10 @@ enum TestHookRunner {
             store.calmDown()
         }
         if let route = hooks.openRoute { _ = open(route, store: store, ent: ent) }
-        if let name = hooks.launchEvent, let event = TestEvent(rawValue: name) {
+        if let name = hooks.launchEvent, name.hasPrefix("ev.") {
+            try? await Task.sleep(nanoseconds: UInt64(hooks.eventDelay * 1_000_000_000))
+            _ = EventGallery.fire(name, store: store)
+        } else if let name = hooks.launchEvent, let event = TestEvent(rawValue: name) {
             // Real seconds: tests wait for the event by wall clock.
             try? await Task.sleep(nanoseconds: UInt64(hooks.eventDelay * 1_000_000_000))
             _ = fire(event, store: store)
@@ -170,7 +173,8 @@ enum TestHookRunner {
         case "/open":
             if let route = query("route") { _ = open(route, store: store, ent: ent) }
         case "/event":
-            if let name = query("name"), let event = TestEvent(rawValue: name) { _ = fire(event, store: store) }
+            if let name = query("name"), name.hasPrefix("ev.") { _ = EventGallery.fire(name, store: store) }
+            else if let name = query("name"), let event = TestEvent(rawValue: name) { _ = fire(event, store: store) }
         case "/slow":
             if let f = query("factor").flatMap({ Double($0) }) {
                 hooks.slow = min(20, max(1, f))

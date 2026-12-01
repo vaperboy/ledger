@@ -257,4 +257,266 @@ final class FilmTests: XCTestCase {
         app.buttons["gallery-review"].tap()
         hold(4)
     }
+
+    func testS5_C_Toasts() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        url("event?name=ev.goodAutoEvent")
+        hold(0.3)
+        url("event?name=ev.serviceStory")
+        hold(0.3)
+        url("event?name=ev.supplierChange")
+        hold(6)
+    }
+
+    func testS5_E_MomentContract() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        url("event?name=ev.contractSigned")
+        hold(12)
+    }
+
+    func testS5_E_MomentReduced() {
+        launch(["-ui-slow", "1", "-ui-reduce-motion", "YES"])
+        hold(1.5)
+        url("event?name=ev.contractSigned")
+        hold(4)
+    }
+
+    func testS5_F_Alarm() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        url("event?name=ev.aboutToBeSold")
+        hold(10)
+    }
+
+    func testS5_F_AlarmReduced() {
+        launch(["-ui-slow", "1", "-ui-reduce-motion", "YES"])
+        hold(1.5)
+        url("event?name=ev.aboutToBeSold")
+        hold(4)
+    }
+
+    func testS5_1_MoneyIn() {
+        launch(["-ui-open", "app:bank", "-ui-slow", "4"])
+        hold(1.5)
+        url("event?name=ev.goodAutoEvent")
+        hold(6)
+    }
+
+    func testS5_2_CashRed() {
+        launch(["-ui-open", "app:bank", "-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.cashLow.critical")
+        hold(4)
+    }
+
+    func testS5_3_PersonJoins() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        url("event?name=ev.appointed")
+        hold(6)
+    }
+
+    func testS5_4_PersonLeaves() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        url("event?name=ev.managerResigns")
+        hold(6)
+    }
+
+    func testS5_13_LevelUp() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        url("event?name=ev.levelUp")
+        hold(12)
+    }
+
+    func testS5_15_AnswerBad() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.decisionAnswered.bad")
+        hold(4)
+    }
+
+    func testS5_W_DayWithAlarm() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        url("event?name=ev.dayAlarm")
+        hold(8)
+        app.buttons["alert-continue"].tap()
+        hold(2)
+    }
+
+    func testS5_W_AlarmSurvivesRelaunch() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.dayAlarm")
+        hold(4)
+        app.terminate()
+        launch([])
+        hold(4)
+    }
+
+    func testS5_K_GameOver() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        url("event?name=ev.gameOver")
+        hold(16)
+    }
+
+    func testS5_K_GameOverReduced() {
+        launch(["-ui-slow", "1", "-ui-reduce-motion", "YES"])
+        hold(1.5)
+        url("event?name=ev.gameOver")
+        hold(6)
+    }
+
+    func testS5_Still_cards() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.bigPayment")
+        hold(0.5)
+        url("event?name=ev.inspectionFine")
+        hold(0.5)
+        url("event?name=ev.rivalOpens")
+        hold(0.5)
+        url("event?name=ev.managerResigns")
+        hold(4)
+    }
+
+    func testS5_Still_bigPayment() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.bigPayment")
+        hold(4)
+    }
+
+    func testS5_Still_alarmStrike() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.strike")
+        hold(4)
+    }
+
+    func testS5_Still_momentSold() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.companySold")
+        hold(4)
+    }
+
+    func testS5_Still_momentListed() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.listed")
+        hold(4)
+    }
+
+    func testS5_Still_dealLost() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.contractLost")
+        hold(4)
+    }
+
+    func testS5_Still_alarmFire() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.fire")
+        hold(4)
+    }
+
+    func testS5_Still_alarmCourt() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.courtLost")
+        hold(4)
+    }
+
+    func testS5_Still_lawCard() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.inspectionFine")
+        hold(4)
+    }
+
+    func testS5_Still_rivalOpens() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.rivalOpens")
+        hold(4)
+    }
+
+    func testS5_Still_alarmStorm() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.stormDamage")
+        hold(4)
+    }
+
+    func testS5_Still_alarmCrash() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.marketCrashWarning")
+        hold(4)
+    }
+
+    func testS5_Still_alarmOutvoted() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.outvotedSold")
+        hold(4)
+    }
+
+    func testS5_Still_momentRichlist() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.richList")
+        hold(4)
+    }
+
+    func testS5_Still_alarmBankrupt() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.companyBankrupt")
+        hold(4)
+    }
+
+    func testS5_Still_alarmOverdraft() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.overdraftExceeded")
+        hold(4)
+    }
+
+    func testS5_Still_saveError() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.saveError")
+        hold(4)
+    }
+
+    func testS5_Still_momentAwards() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        url("event?name=ev.businessAwards")
+        hold(3)
+        app.buttons["celebration-dismiss"].tap()
+        hold(4)
+    }
+
+    func testS5_Still_breakdown() {
+        launch(["-ui-open", "gallery:eventRows", "-ui-slow", "1"])
+        hold(1.5)
+        app.buttons["gallery-decision-breakdown"].tap()
+        hold(4)
+    }
+
+    func testS5_Still_misconduct() {
+        launch(["-ui-open", "gallery:eventRows", "-ui-slow", "1"])
+        hold(1.5)
+        app.buttons["gallery-decision-misconduct"].tap()
+        hold(4)
+    }
 }

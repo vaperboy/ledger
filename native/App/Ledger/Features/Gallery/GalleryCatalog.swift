@@ -305,6 +305,34 @@ enum GalleryCatalog {
         GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { s, ent in GalleryChatPresenter.present(talk, store: s, ent: ent) })
     }
 
+    private static func eventRow(_ sample: MBEventSample) -> GalleryEntry {
+        let level: String
+        switch MBEventCatalog.spec(sample.row).level {
+        case .toast: level = "Toast"
+        case .card: level = "Card"
+        case .moment: level = "Moment"
+        case .alarm: level = "Alarm"
+        }
+        let name: String = sample.name
+        return GalleryEntry(id: "gallery-ev-\(name)", title: "\(level) · \(name)", note: "Plays the event row.", changesGame: false,
+                            run: { s, _ in _ = EventGallery.fire("ev." + name, store: s) })
+    }
+
+    private static var eventRows: [GalleryEntry] {
+        EventGallery.samples.map { eventRow($0) } + [
+            GalleryEntry(id: "gallery-ev-gameOver", title: "Alarm · gameOver", note: "Plays the game over power-down.", changesGame: false,
+                         run: { s, _ in _ = EventGallery.fire("ev.gameOver", store: s) }),
+            GalleryEntry(id: "gallery-ev-dayAlarm", title: "Alarm · dayAlarm", note: "Plays a day that ends in a failure warning.", changesGame: true,
+                         run: { s, _ in _ = EventGallery.fire("ev.dayAlarm", store: s) }),
+            GalleryEntry(id: "gallery-ev-saveError", title: "Sheet · saveError", note: "Shows the save error.", changesGame: false,
+                         run: { s, _ in _ = EventGallery.fire("ev.saveError", store: s) }),
+            GalleryEntry(id: "gallery-decision-misconduct", title: "Card · misconduct", note: "A decision with three answers.", changesGame: false,
+                         run: { s, ent in EventGallery.presentDecision(EventGallery.misconductSummary(store: s), store: s, ent: ent) }),
+            GalleryEntry(id: "gallery-decision-breakdown", title: "Card · breakdown", note: "A decision about a broken van.", changesGame: false,
+                         run: { s, ent in EventGallery.presentDecision(EventGallery.breakdownSummary(store: s), store: s, ent: ent) }),
+        ]
+    }
+
     private static func decisionCard(_ id: String, _ title: String, _ note: String, _ state: DecisionCardState) -> GalleryEntry {
         GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { s, ent in
             GalleryViewPresenter.present(GalleryDecisionHost(state: state), store: s, ent: ent)
@@ -456,6 +484,7 @@ enum GalleryCatalog {
                                  GalleryViewPresenter.present(GroupReviewSheet(offer: offer), store: s, ent: ent)
                              }),
             ]),
+            GallerySection(id: "eventRows", title: "Event rows", entries: eventRows),
         ]
     }
 }

@@ -1,0 +1,6 @@
+# run id, workflow, which or only, result, one line
+# owner
+open the gallery's Event rows and play one row per level
+feel: toast (none), cardLand, momentRise then sealThud, the alarm double thud, powerDown
+hear the matching sounds with the ringer on and nothing with it off
+check that a moment waits while a sheet is open, and that an alarm survives quitting the app
