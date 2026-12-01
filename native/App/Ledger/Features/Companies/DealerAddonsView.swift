@@ -23,7 +23,7 @@ struct DealerAddonsView: View {
             }
             recordsBlock(cur)
         }
-        .mbSheet(item: $applying, title: "Apply") { (a: DealerAddon) in
+        .mbSheet(item: $applying, title: { _ in "Apply" }) { (a: DealerAddon) in
             applyPopup(a, cur)
         }
     }

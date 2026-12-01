@@ -77,7 +77,7 @@ struct BankAccountLoans: View {
             }
             loansCard(e, personal)
         }
-        .mbSheet(item: $repaying, title: "Loan details", detent: .fit) { l in LoanDetailSheet(loanID: l.id) }
+        .mbSheet(item: $repaying, title: { _ in "Loan details" }, detent: .fit) { l in LoanDetailSheet(loanID: l.id) }
     }
 
     private func loansCard(_ e: GameEngine, _ loans: [Loan]) -> some View {

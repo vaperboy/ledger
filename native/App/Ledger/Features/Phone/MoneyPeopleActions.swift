@@ -90,7 +90,7 @@ struct HostingSection: View {
                     }
                 }
                 .mbCard()
-                .mbSheet(item: $hostingGuest, title: "Where to host", detent: .fit) { (g: HostingGuestLine) in
+                .mbSheet(item: $hostingGuest, title: { _ in "Where to host" }, detent: .fit) { (g: HostingGuestLine) in
                     venueList(g, summary.venues, summary.currency)
                 }
                 .mbConfirm($pending)

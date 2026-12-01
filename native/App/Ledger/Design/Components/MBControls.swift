@@ -55,7 +55,7 @@ struct MBSlider: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(value.formatted())
+        .accessibilityValue(value.formatted(.number.precision(.fractionLength(decimals))) + unit)
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: move(to: value + step)
@@ -147,20 +147,19 @@ struct MBSwitch: View {
 struct MBStepper: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
+    var step: Double = 1
+    var unit: String = ""
+    var decimals: Int = 0
     var label: String = ""
 
     @State private var repeating: Task<Void, Never>?
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
-            button(.minus, delta: -1)
-            Text(value, format: .number)
-                .mbText(.rowFigure)
-                .contentTransition(.numericText(value: value))
-                .animation(MBMotion.roll, value: value)
+            button(.minus, delta: -step)
+            MBRollingFigure(value: value, currency: nil, role: .rowFigure, kind: .amount, unit: unit, decimals: decimals)
                 .frame(minWidth: 36)
-                .lineLimit(1)
-            button(.plus, delta: 1)
+            button(.plus, delta: step)
         }
         .padding(.horizontal, 3)
         .frame(height: 40)
@@ -171,8 +170,8 @@ struct MBStepper: View {
         .accessibilityValue(value.formatted())
         .accessibilityAdjustableAction { direction in
             switch direction {
-            case .increment: change(1)
-            case .decrement: change(-1)
+            case .increment: change(step)
+            case .decrement: change(-step)
             @unknown default: break
             }
         }
@@ -226,10 +225,12 @@ struct MBStepper: View {
 /// A text field on a well: a prefix and suffix, a focus ring in the screen's accent and a shaking invalid state.
 struct MBField: View {
     @Binding var text: String
+    var placeholder: String = ""
     var prefix: String = ""
     var suffix: String = ""
     var message: String? = nil
     var isAmount = false
+    var keyboard: UIKeyboardType = .default
 
     @FocusState private var focused: Bool
     @State private var shakes = 0
@@ -246,9 +247,9 @@ struct MBField: View {
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 if !prefix.isEmpty { Text(prefix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
-                TextField("", text: $text)
+                TextField(placeholder, text: $text)
                     .textFieldStyle(.plain)
-                    .keyboardType(isAmount ? .decimalPad : .default)
+                    .keyboardType(isAmount ? .decimalPad : keyboard)
                     .focused($focused)
                     .mbText(isAmount ? .rowFigure : .body, color: MB.ink)
                 if !suffix.isEmpty { Text(suffix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }

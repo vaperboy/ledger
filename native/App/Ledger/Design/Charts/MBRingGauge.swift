@@ -12,7 +12,7 @@ struct MBRingGauge: View {
     let tone: Tone
     let size: Size
     var style: Style = .fill
-    var centreText: String? = nil
+    var centre: String? = nil
 
     @State private var shown: Double = 0
 
@@ -33,11 +33,11 @@ struct MBRingGauge: View {
     var body: some View {
         ZStack {
             rings
-            if let centreText, size != .s28 {
-                Text(centreText)
+            if let centre, size != .s28 {
+                Text(centre)
                     .mbText(size == .s44 ? .smallFigure : .cardFigure)
                     .contentTransition(.numericText())
-                    .animation(MBMotion.fade, value: centreText)
+                    .animation(MBMotion.fade, value: centre)
             }
         }
         .frame(width: size.rawValue, height: size.rawValue)
@@ -45,7 +45,7 @@ struct MBRingGauge: View {
         .onChange(of: clamped) { _, new in withAnimation(MBMotion.gauge) { shown = new } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue("\(percent) percent")
+        .accessibilityValue(centre ?? "\(percent) percent")
     }
 
     @ViewBuilder private var rings: some View {

@@ -370,7 +370,7 @@ struct ChainRulesSection: View {
             }
         }
         .mbConfirm($pending)
-        .mbSheet(item: $proposal, title: "Board decision", detent: .fit) { (p: BoardProposal) in BoardProposalSheet(proposal: p).environment(store) }
+        .mbSheet(item: $proposal, title: { _ in "Board decision" }, detent: .fit) { (p: BoardProposal) in BoardProposalSheet(proposal: p).environment(store) }
     }
 
     private var priceRule: some View {

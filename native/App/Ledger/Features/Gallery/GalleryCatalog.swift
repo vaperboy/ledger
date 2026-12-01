@@ -64,11 +64,11 @@ struct GalleryChartView: View {
                 .id(state.token)
                 .frame(height: 140)
         case .gauge:
-            MBRingGauge(value: state.gauge, label: "Progress", tone: .brass, size: .s64, centreText: "\(Int((state.gauge * 100).rounded()))")
+            MBRingGauge(value: state.gauge, label: "Progress", tone: .brass, size: .s64, centre: "\(Int((state.gauge * 100).rounded()))")
                 .id(state.token)
         case .thin:
             MBRingGauge(value: state.thin, label: "Time left", tone: .brass, size: .s64, style: .thinning,
-                        centreText: "\(Int((state.thin * 100).rounded()))")
+                        centre: "\(Int((state.thin * 100).rounded()))")
                 .id(state.token)
         case .slots:
             MBBarSlots(values: state.slots, labels: ["M", "T", "W", "T", "F"], currentIndex: 2, spoken: "This week")

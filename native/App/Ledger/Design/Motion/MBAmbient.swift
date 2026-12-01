@@ -129,6 +129,31 @@ private struct MBLoop: ViewModifier {
     }
 }
 
+private struct MBTickerLoop: ViewModifier {
+    let rowWidth: CGFloat
+    let speed: CGFloat
+    @Environment(\.mbAmbient) private var ambient
+    @State private var visible = false
+    @State private var offset: CGFloat = 0
+
+    private var running: Bool { visible && rowWidth > 0 && ambient.isRunning }
+
+    func body(content: Content) -> some View {
+        content
+            .offset(x: offset)
+            .onScrollVisibilityChange(threshold: 0.2) { visible = $0 }
+            .onAppear { visible = true }
+            .onDisappear { visible = false }
+            .onChange(of: running, initial: true) { _, on in
+                if on {
+                    withAnimation(.linear(duration: rowWidth / speed).repeatForever(autoreverses: false)) { offset = -rowWidth }
+                } else {
+                    withTransaction(Transaction(animation: nil)) { offset = 0 }
+                }
+            }
+    }
+}
+
 private struct MBSheen: ViewModifier {
     let cornerRadius: CGFloat
     let period: Double
@@ -184,6 +209,10 @@ private struct MBSheen: ViewModifier {
 }
 
 extension View {
+    func mbTickerLoop(rowWidth: CGFloat, speed: CGFloat = 28) -> some View {
+        modifier(MBTickerLoop(rowWidth: rowWidth, speed: speed))
+    }
+
     func mbBreathe(opacity: ClosedRange<Double> = 1...1, enabled: Bool = true) -> some View {
         modifier(MBLoop(duration: 2.1, enabled: enabled) { content, v in
             AnyView(

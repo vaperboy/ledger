@@ -168,7 +168,7 @@ struct StartupPageView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: MBTabBar.height + Theme.Space.l) }
         .navigationTitle(market.service.startup(startupID)?.name ?? "Startup")
         .navigationBarTitleDisplayMode(.inline)
-        .mbSheet(item: $sheet, title: "", detent: .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environment(store).environment(online) }
+        .mbSheet(item: $sheet, title: { _ in "" }, detent: .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environment(store).environment(online) }
         .task { await market.loadOffers(startupID: startupID) }
     }
 

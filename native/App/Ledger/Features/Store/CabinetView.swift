@@ -14,7 +14,7 @@ struct CabinetView: View {
         }
         .appScreen(title: "Artifacts", subtitle: "What you own")
         .task { await session.load() }
-        .mbSheet(item: $detail, title: "", detent: .fit) { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
+        .mbSheet(item: $detail, title: { _ in "" }, detent: .fit) { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
     }
 
     private func collections(_ cabinet: Cabinet) -> some View {

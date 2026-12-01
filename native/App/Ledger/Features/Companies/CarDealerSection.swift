@@ -97,7 +97,7 @@ struct CarDealerSection: View {
             }
             supplierBlock(cur)
         }
-        .mbSheet(item: $carSheet, title: "Car", detent: .fit) { (c: CarSheetID) in CarPriceSheet(companyID: company.id, carID: c.id).environment(store) }
+        .mbSheet(item: $carSheet, title: { _ in "Car" }, detent: .fit) { (c: CarSheetID) in CarPriceSheet(companyID: company.id, carID: c.id).environment(store) }
         .mbSheet(isPresented: $ordering, title: "Order cars", detent: .fit) { CarOrderSheet(companyID: company.id).environment(store) }
         .mbSheet(isPresented: $brandScreen, title: "Brand contract", detent: .full, bleed: true) { CarBrandScreen(companyID: company.id).environment(store) }
     }

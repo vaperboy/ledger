@@ -124,7 +124,7 @@ struct ProfileView: View {
             }
         }
         .task { await session.load() }
-        .mbSheet(item: $detail, title: "", detent: .fit) { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
+        .mbSheet(item: $detail, title: { _ in "" }, detent: .fit) { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
     }
 
     private var playerGroupsSection: some View {

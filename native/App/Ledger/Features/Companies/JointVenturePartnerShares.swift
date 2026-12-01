@@ -215,7 +215,7 @@ struct PartnerSharesSection: View {
                     }
                 }
             }
-            .mbSheet(item: $sheet, title: "") { (s: PartnerSheet) in
+            .mbSheet(item: $sheet, title: { _ in "" }) { (s: PartnerSheet) in
                 content(s).environment(store).environment(online)
             }
         } else if model.loadFailed && part == .holdings {

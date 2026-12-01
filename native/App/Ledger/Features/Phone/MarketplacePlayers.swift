@@ -417,7 +417,7 @@ struct MarketDealsView: View {
             }
         }
         .accessibilityIdentifier("mk-deals")
-        .mbSheet(item: $discussing, title: "Lower the price", detent: .fit) { (d: MarketDeal) in
+        .mbSheet(item: $discussing, title: { _ in "Lower the price" }, detent: .fit) { (d: MarketDeal) in
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 Text("Set a price just for \(d.otherName). They can take it or leave it.").textStyle(.body, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
                 MarketPriceField(title: "Price", code: d.currency, value: $special)

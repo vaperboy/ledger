@@ -33,13 +33,13 @@ struct AuctionsApp: View {
             }
         }
         .appScreen(title: "Auctions", subtitle: "Artifacts and cards, bought and sold for cash")
-        .mbSheet(item: $listing, title: "Put it up for auction", detent: .fit) { (item: ArtifactItem) in
+        .mbSheet(item: $listing, title: { _ in "Put it up for auction" }, detent: .fit) { (item: ArtifactItem) in
             ListingCard(item: item) { (listed: Bool) in
                 if listed { tab = .mine }
                 listing = nil
             }
         }
-        .mbSheet(item: $opened, title: "", detent: .fit) { (o: OpenAuction) in AuctionPopup(auctionID: o.id, onDone: { opened = nil }) }
+        .mbSheet(item: $opened, title: { _ in "" }, detent: .fit) { (o: OpenAuction) in AuctionPopup(auctionID: o.id, onDone: { opened = nil }) }
         .task {
             await session.load()
             if let id = store.takeAuctionListing(), let item = session.state.cabinet.items.first(where: { (i: ArtifactItem) -> Bool in i.id == id }) { listing = item }

@@ -13,6 +13,26 @@ struct MBMoneyParts: Equatable {
 }
 
 enum MBMoneyFormat {
+    typealias Parts = MBMoneyParts
+
+    static func priceDecimals(_ value: Double, _ cur: Currency) -> Int {
+        abs(value / cur.rate) < 100 ? 2 : 0
+    }
+
+    static func price(_ value: Double, _ cur: Currency) -> Parts {
+        var p = parts(value, currency: cur, signed: false, short: false)
+        guard priceDecimals(value, cur) == 2 else { return p }
+        let local = value / cur.rate
+        let symbol = cur.country.currencySymbol
+        let behind = (symbol.count == 3 && symbol.allSatisfy { $0.isUppercase && $0.isASCII }) || symbol == "kr" || symbol == "z\u{0142}"
+        p.sign = local < -0.004 ? "\u{2212}" : ""
+        p.symbol = behind ? "\u{00A0}" + symbol : symbol
+        p.digits = String(format: "%.2f", abs(local))
+        p.suffix = ""
+        p.symbolTrails = behind
+        return p
+    }
+
     static let words: [String: String] = [
         "GBP": "pounds", "EUR": "euros", "USD": "dollars", "CAD": "Canadian dollars",
         "AUD": "Australian dollars", "SGD": "Singapore dollars", "JPY": "yen", "KRW": "won",

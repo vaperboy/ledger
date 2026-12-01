@@ -51,7 +51,7 @@ struct JointVentureMeetingsView: View {
                 EmptyState(glyph: Glyph.group, title: "No board yet", message: "Invite a friend to this company first.").frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
             }
         }
-        .mbSheet(item: $voteTarget, title: "Your vote") { (t: Target) in JVVoteSheet(companyID: companyID, meetingID: t.id).environment(store) }
+        .mbSheet(item: $voteTarget, title: { _ in "Your vote" }) { (t: Target) in JVVoteSheet(companyID: companyID, meetingID: t.id).environment(store) }
         .mbSheet(isPresented: $callOpen, title: "Put to the board", detent: .full) { JVCallSheet(companyID: companyID).environment(store) }
         .task { JointVentureCoordinator.shared.attach(online.service); await JointVentureCoordinator.shared.sync(store) }
     }

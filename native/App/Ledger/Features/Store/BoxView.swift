@@ -85,12 +85,12 @@ struct BoxView: View {
         }
         .mbConfirm($pending)
         .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) { LootBoxInfoSheet(kind: kind) }
-        .mbSheet(item: sheet(batch: false), title: xray ? "Your item" : "You opened a box", detent: .fit) { (o: OpenedBox) in
+        .mbSheet(item: sheet(batch: false), title: { _ in xray ? "Your item" : "You opened a box" }, detent: .fit) { (o: OpenedBox) in
             BoxResultCard(opened: o, paidBoxesAllowed: paidAllowed, onShort: { short(for: 1) }, onNew: { opened = $0 }, onRevealed: seen,
                           known: xray, onNext: { Task { await scanBox() } })
                 .environment(\.rewardPlaceOpener, { (place: RewardPlace) in show(place) })
         }
-        .mbSheet(item: sheet(batch: true), title: "You opened 10 boxes", detent: .full) { (o: OpenedBox) in
+        .mbSheet(item: sheet(batch: true), title: { _ in "You opened 10 boxes" }, detent: .full) { (o: OpenedBox) in
             BoxBatchCard(opened: o, paidBoxesAllowed: paidAllowed, onShort: { short(for: 10) }, onNew: { opened = $0 }, onRevealed: seen)
                 .environment(\.rewardPlaceOpener, { (place: RewardPlace) in show(place) })
         }
@@ -524,7 +524,7 @@ struct PieceActions: View {
                 auction
             }
             // The listing opens right here, over the prize, so it never depends on another screen being reached.
-            .mbSheet(item: $listing, title: "Put it up for auction", detent: .fit) { (piece: ArtifactItem) in
+            .mbSheet(item: $listing, title: { _ in "Put it up for auction" }, detent: .fit) { (piece: ArtifactItem) in
                 ListingCard(item: piece) { (listed: Bool) in
                     listing = nil
                     if listed { desk.markListed(piece) }

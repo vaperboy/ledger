@@ -47,7 +47,7 @@ struct PlayerProfileView: View {
         .appScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline ?? "")
         .task { if preset == nil { await load() } }
         .mbConfirm($pending)
-        .mbSheet(item: $reporting, title: "Report player", detent: .fit) { (t: ReportTarget) in
+        .mbSheet(item: $reporting, title: { _ in "Report player" }, detent: .fit) { (t: ReportTarget) in
             ReportSheet(target: t) { reason, note in
                 Task {
                     try? await online.service.report(t.id, reason: reason, note: note)

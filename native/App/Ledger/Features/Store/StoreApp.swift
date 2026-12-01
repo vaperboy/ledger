@@ -46,7 +46,7 @@ struct StoreApp: View {
             ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false })
         }
         .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) { LootBoxInfoSheet(kind: .cabinet, others: [.grand, .elite] + BoxKind.cardPacks) }
-        .mbSheet(item: $bundleRun, title: "Opening your bundle", detent: .full, bleed: true) { (r: BundleRun) in BundleOpenSequence(run: r) }
+        .mbSheet(item: $bundleRun, title: { _ in "Opening your bundle" }, detent: .full, bleed: true) { (r: BundleRun) in BundleOpenSequence(run: r) }
         .mbSheet(isPresented: $showRedeem, title: "Redeem a code", detent: .fit) {
             RedeemCodeCard(startCode: redeemStart,
                            onGift: { (reward: ServerGiftReward) in showRedeem = false; StorePurchase.afterPopup { store.showRewards("Gift received", reward.unlockables) } },

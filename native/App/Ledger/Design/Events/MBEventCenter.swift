@@ -7,6 +7,7 @@ import Simulation
 @Observable
 final class MBEventCenter {
     private(set) var toasts: [MBEvent] = []
+    @ObservationIgnored private var diverts: [MBEventFamily: (token: UUID, sink: (MBEvent) -> Void)] = [:]
     private(set) var cards: [MBEvent] = []
     private var waiting: [MBEvent] = []
     private(set) var heldToasts: [MBEvent] = []
@@ -66,6 +67,10 @@ final class MBEventCenter {
             pump()
             return
         }
+        if e.level == .toast, let divert = diverts[e.family] {
+            divert.sink(e)
+            return
+        }
         if isHolding {
             if e.level == .toast { heldToasts.append(e) } else if e.level == .card { heldCards.append(e) }
             return
@@ -96,6 +101,15 @@ final class MBEventCenter {
             }
         case .moment, .alarm:
             break
+        }
+    }
+
+    func divert(_ family: MBEventFamily, to sink: @escaping (MBEvent) -> Void) -> MBDivertToken {
+        let id = UUID()
+        diverts[family] = (id, sink)
+        return MBDivertToken { [weak self] in
+            guard let self, self.diverts[family]?.token == id else { return }
+            self.diverts[family] = nil
         }
     }
 
@@ -295,5 +309,17 @@ final class MBEventCenter {
         var more = MBEvent.toast("\(collapsedCount) more updates", tone: .info, link: .app(.inbox))
         more.id = Self.collapsedPrefix + more.id
         waiting.append(more)
+    }
+}
+
+@MainActor
+final class MBDivertToken {
+    private var onCancel: (() -> Void)?
+
+    init(_ onCancel: @escaping () -> Void) { self.onCancel = onCancel }
+
+    func cancel() {
+        onCancel?()
+        onCancel = nil
     }
 }
