@@ -5,20 +5,21 @@ struct MBSegmented<T: Hashable>: View {
     enum Style { case range, tabs }
 
     @Binding var selection: T
-    let items: [(value: T, title: String)]
+    let items: [T]
+    let title: (T) -> String
     var style: Style = .tabs
-    var accessibilityLabel: String = ""
+    var label: String
 
     @Namespace private var ns
     @State private var position: T?
     @Environment(\.mbAccent) private var accent
-    @Environment(\.mbMotion) private var motion
 
-    init(selection: Binding<T>, items: [(value: T, title: String)], style: Style = .tabs, accessibilityLabel: String = "") {
+    init(selection: Binding<T>, items: [T], title: @escaping (T) -> String, style: Style = .tabs, label: String) {
         _selection = selection
         self.items = items
+        self.title = title
         self.style = style
-        self.accessibilityLabel = accessibilityLabel
+        self.label = label
     }
 
     private var scrolls: Bool { items.count > 5 }
@@ -36,7 +37,7 @@ struct MBSegmented<T: Hashable>: View {
                 .scrollPosition(id: $position, anchor: .center)
                 .onAppear { position = selection }
                 .onChange(of: selection) { _, new in
-                    withAnimation(MBMotion.pill) { position = new }
+                    withAnimation(MBMotion.enter) { position = new }
                 }
             } else {
                 strip
@@ -46,27 +47,27 @@ struct MBSegmented<T: Hashable>: View {
         .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
         .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(accessibilityLabel)
+        .accessibilityLabel(label)
     }
 
     private var strip: some View {
         HStack(spacing: 2) {
-            ForEach(items.indices, id: \.self) { index in
-                segment(items[index])
-                    .id(items[index].value)
+            ForEach(items, id: \.self) { (item: T) in
+                segment(item)
+                    .id(item)
             }
         }
     }
 
-    private func segment(_ item: (value: T, title: String)) -> some View {
-        let on = item.value == selection
+    private func segment(_ item: T) -> some View {
+        let on = item == selection
         return Button {
             guard !on else { return }
             MBHaptics.play(.select)
             MBSound.play(.select)
-            withAnimation(MBMotion.pill) { selection = item.value }
+            withAnimation(MBMotion.pill) { selection = item }
         } label: {
-            Text(item.title)
+            Text(title(item))
                 .mbText(style == .range ? .micro : .buttonS, color: on ? selectedText : MB.inkFaint)
                 .fontWeight(style == .range ? .bold : nil)
                 .lineLimit(1)
@@ -78,7 +79,7 @@ struct MBSegmented<T: Hashable>: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(MBSegmentPressStyle())
-        .accessibilityLabel(item.title)
+        .accessibilityLabel(title(item))
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
@@ -86,11 +87,7 @@ struct MBSegmented<T: Hashable>: View {
     @ViewBuilder private var thumb: some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous)
         let base = shape.fill(MB.selectedTop).overlay(shape.strokeBorder(selectedRing, lineWidth: MB.Stroke.hair))
-        if motion.reduceMotion {
-            base.transition(.opacity)
-        } else {
-            base.matchedGeometryEffect(id: "segmentThumb", in: ns)
-        }
+        base.matchedGeometryEffect(id: "thumb", in: ns)
     }
 }
 

@@ -118,4 +118,13 @@ final class FilmTests: XCTestCase {
         app.buttons["gallery-hold-gold"].press(forDuration: 1.3)
         hold(6)
     }
+
+    func testF28_TabKeepsPlace() {
+        launch(["-ui-slow", "4", "-ui-open", "company:cafe"])
+        hold(1.5)
+        app.buttons["tab-Phone"].tap()
+        hold(2.5)
+        app.buttons["tab-Home"].tap()
+        hold(4)
+    }
 }

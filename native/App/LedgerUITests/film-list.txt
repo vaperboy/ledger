@@ -10,3 +10,4 @@ testF10_Segmented 4 4
 testF11_PrimaryPress 4 4
 testF12_ChartDraw 4 4
 testF13_Hold 6 1
+testF28_TabKeepsPlace 6 4

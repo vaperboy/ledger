@@ -33,6 +33,7 @@ struct SegmentPager<T: Hashable, Content: View>: View {
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
         .animation(anim, value: selection)
+        .onChange(of: selection) { _, _ in MBHaptics.play(.select) }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 

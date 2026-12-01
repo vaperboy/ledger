@@ -21,7 +21,7 @@ struct GuideMarkView: View {
             }
             note
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: noteOnTop ? .top : .bottom)
-                .padding(noteOnTop ? .top : .bottom, noteOnTop ? Theme.Space.s : PillTabBar.height + Theme.Space.l)
+                .padding(noteOnTop ? .top : .bottom, noteOnTop ? Theme.Space.s : MBTabBar.height + Theme.Space.l)
         }
         .frame(width: size.width, height: size.height)
     }
