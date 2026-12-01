@@ -19,7 +19,7 @@ enum EventGallery {
         case "dayAlarm":
             _ = store.act { (e: inout GameEngine) -> Void in
                 e.update { (s: inout GameState, _, _) -> Void in
-                    if let i = s.companies.indices.first(where: { s.companies[$0].status.isLive }) { s.companies[i].cash = -9_999_999 }
+                    if let i = s.companies.indices.first(where: { s.companies[$0].status.isLive }) { s.companies[i].raw["cash"] = .number(-9_999_999) }
                 }
             }
             store.nextDay()
