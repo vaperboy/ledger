@@ -38,12 +38,12 @@ enum MBPeopleJoinEvents {
 
     private static func team(_ ctx: MBEventContext, companyID: Int, newcomer pid: Int?) -> MBTeamStrip? {
         guard let co = ctx.engine.state.company(companyID) else { return nil }
-        var ids: [Int] = []
-        if let m = co.managerID { ids.append(m) }
-        ids.append(contentsOf: co.staff.map { $0.id })
-        let faces: [MBArtKey?] = ids.filter { $0 != pid }.prefix(5).map { id in
-            ctx.engine.state.people[id]?.faceKey.map { MBArtKey.face($0) }
+        var faces = MBEventKit.staffFaces(ctx, companyID: companyID, limit: 6)
+        if let key = pid.flatMap({ ctx.engine.state.people[$0]?.faceKey }).map({ MBArtKey.face($0) }),
+           let i = faces.firstIndex(where: { $0 == key }) {
+            faces.remove(at: i)
         }
+        faces = Array(faces.prefix(5))
         let countAfter = co.staff.count + (co.managerID == nil ? 0 : 1)
         let wageAfter = co.staff.reduce(0) { $0 + $1.monthlyWage } + (co.managerID == nil ? 0 : co.managerMonthlyWage)
         let newcomerWage: Double
