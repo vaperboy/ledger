@@ -20,6 +20,7 @@ struct CustomTabView: View {
             StoreApp()
                 .environment(\.hidesRootBack, true)
                 .id(store.rootToken(.custom))
+                .mbPageUnder(.custom)
                 .companyRouteDestinations()
         }
         .accessibilityIdentifier("store-tab")

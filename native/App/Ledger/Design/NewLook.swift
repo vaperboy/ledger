@@ -304,6 +304,7 @@ struct AppHeader<Trailing: View>: View {
     var backLabel = "Back"
     @ViewBuilder var trailing: () -> Trailing
     @Environment(\.outsidePalette) private var palette
+    @Environment(\.mbTravelKey) private var travelKey
     var titleAction: (() -> Void)? = nil
 
     @ViewBuilder private var titleText: some View {
@@ -321,6 +322,7 @@ struct AppHeader<Trailing: View>: View {
             .accessibilityIdentifier("header-title-rename")
         } else {
             Text(title).textStyle(.title).lineLimit(1).minimumScaleFactor(0.7)
+                .mbTravelTarget(id: travelKey.map { (k: String) -> String in "name-" + k })
         }
     }
 
