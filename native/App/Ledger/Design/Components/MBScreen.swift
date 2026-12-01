@@ -122,6 +122,10 @@ struct MBHeader: View {
                 .accessibilityLabel("\(info.name), level \(info.level)")
                 .accessibilityHint("Opens your profile")
                 Spacer(minLength: MB.Space.s)
+                if OnlineLink.shared.quality == .offline || OnlineLink.shared.quality == .reconnecting {
+                    MBLinkMark()
+                        .padding(.trailing, 6 - MB.Space.m)
+                }
                 goldPill(info, onGold: onGold)
             }
         }

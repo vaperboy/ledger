@@ -39,7 +39,7 @@ struct FriendsScreen: View {
         } else if let failure {
             OnlineListState(phase: .failed(failure)) { self.failure = nil; Task { await reload() } }
         } else {
-            OnlineWaiting { Task { await reload() } }
+            OnlineListState(phase: .loading) { Task { await reload() } }
         }
         if overview != nil, let failure { Text(failure).textStyle(.caption, tint: Theme.loss).frame(maxWidth: .infinity) }
     }

@@ -53,7 +53,7 @@ struct AuctionsApp: View {
     private func part(_ t: Part) -> some View {
         PhonePageScroll(spacing: Theme.Space.l) {
             if session.auctions == nil {
-                OnlineWaiting { Task { await session.refreshAuctions() } }
+                OnlineListState(phase: .loading) { Task { await session.refreshAuctions() } }
             } else if t == .live {
                 LiveAuctionsList(rarity: $rarity, opened: $opened)
             } else {
