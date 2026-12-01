@@ -7,20 +7,20 @@ struct AdminBoxPicker: View {
     @Binding var boxes: [String: Int]
     var single = false
 
-    private let P: OutsidePalette = AdminKit.P
+    @Environment(\.mbAccent) private var accent
     private var kinds: [BoxKind] { BoxKind.allCases.filter { (k: BoxKind) -> Bool in k != .free } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             ForEach(boxes.keys.sorted(), id: \.self) { (k: String) in
                 Stepper(value: Binding(get: { boxes[k] ?? 1 }, set: { boxes[k] = $0 }), in: 1...100) {
-                    Text("\(boxes[k] ?? 1) \u{00D7} " + AdminKit.boxName(k)).textStyle(.body, tint: P.ink)
+                    Text("\(boxes[k] ?? 1) \u{00D7} " + AdminKit.boxName(k)).mbText(.body, color: MB.ink)
                 }
                 .contextMenu { Button("Remove", role: .destructive) { boxes[k] = nil } }
             }
             if !boxes.isEmpty {
                 Button("Remove boxes") { MBHaptics.play(.tick); boxes = [:] }
-                    .buttonStyle(TertiaryButtonStyle(size: .compact))
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
             }
             if !single || boxes.isEmpty {
                 Menu {
@@ -28,7 +28,7 @@ struct AdminBoxPicker: View {
                         Button(k.title) { boxes[k.rawValue] = boxes[k.rawValue] ?? 1 }
                     }
                 } label: {
-                    Text("Add a box").textStyle(.body, tint: P.accent, weight: .medium).frame(minHeight: 44)
+                    Text("Add a box").mbText(.body, color: accent.color).frame(minHeight: MB.Space.touch)
                 }
                 .accessibilityIdentifier("admin-add-box")
             }
@@ -51,10 +51,10 @@ struct AdminGiftsSection: View {
     @State private var madeCode: String?
     @State private var copied = false
 
-    private let P: OutsidePalette = AdminKit.P
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
+        VStack(alignment: .leading, spacing: MB.Space.xl) {
             if let madeCode { made(madeCode) }
             form
             list
@@ -67,19 +67,19 @@ struct AdminGiftsSection: View {
 
     private func made(_ code: String) -> some View {
         AdminCard {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("New gift code").capsLabel(P.gain)
-                Text(code).font(.system(.title3, design: .monospaced).weight(.bold)).foregroundStyle(P.ink)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("New gift code").mbText(.overline, color: MB.gain)
+                Text(code).mbText(.cardFigure).foregroundStyle(MB.ink)
                     .textSelection(.enabled).lineLimit(1).minimumScaleFactor(0.6)
                     .accessibilityIdentifier("admin-gift-code")
-                Text("Shown only now. The server keeps only a salted hash, so it cannot be shown again.").textStyle(.caption, tint: P.inkSoft)
+                Text("Shown only now. The server keeps only a salted hash, so it cannot be shown again.").mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: Theme.Space.s) {
+                HStack(spacing: MB.Space.s) {
                     Button(copied ? "Copied" : "Copy") { UIPasteboard.general.string = code; copied = true; MBHaptics.play(.outcomeGood) }
-                        .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                         .accessibilityIdentifier("admin-gift-copy")
                     Button("Done") { MBHaptics.play(.tick); madeCode = nil; copied = false }
-                        .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 }
             }
         }
@@ -88,38 +88,42 @@ struct AdminGiftsSection: View {
     private var form: some View {
         let g: Int = AdminKit.number(gold) ?? 0
         let ready: Bool = g <= 1_000_000 && (g > 0 || !items.isEmpty || !boxes.isEmpty)
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             AdminHeading(title: "New gift code", note: "Players type it under Redeem gift code in the Store. Each account can use a code once.")
             AdminCard {
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
                     AdminField(title: "Gold (optional)", text: $gold, number: true, id: "admin-gift-gold")
-                    VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                        Text("Items").textStyle(.label, tint: P.inkFaint)
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        Text("Items").mbText(.caption, color: MB.inkFaint)
                         ForEach(items, id: \.self) { (i: String) in
                             HStack {
                                 AdminRow(title: AdminKit.itemName(i), detail: GoldCosmetics.cosmetic(i)?.kindLabel ?? "")
                                 Button { MBHaptics.play(.tick); items.removeAll { (x: String) -> Bool in x == i } } label: {
-                                    Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(P.inkFaint).frame(width: 44, height: 44)
+                                    Image(systemName: "xmark.circle.fill").mbText(.cardTitle, color: MB.inkFaint).frame(width: MB.Space.touch, height: MB.Space.touch)
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(MBPressStyle())
                                 .accessibilityLabel("Remove " + AdminKit.itemName(i))
                             }
                         }
                         AdminItemPicker(chosen: $adding)
                     }
-                    VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                        Text("Boxes").textStyle(.label, tint: P.inkFaint)
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        Text("Boxes").mbText(.caption, color: MB.inkFaint)
                         AdminBoxPicker(boxes: $boxes)
                     }
                     Stepper(value: $uses, in: 1...1_000_000, step: uses >= 100 ? 100 : (uses >= 10 ? 10 : 1)) {
-                        Text(uses == 1 ? "One account" : "\(uses.formatted()) accounts").textStyle(.body, tint: P.ink)
+                        Text(uses == 1 ? "One account" : "\(uses.formatted()) accounts").mbText(.body, color: MB.ink)
                     }
                     .accessibilityIdentifier("admin-gift-uses")
-                    Toggle(isOn: $expires) { Text("Ends on a day").textStyle(.body, tint: P.ink) }
-                        .tint(P.accent)
+                    HStack {
+                        Text("Ends on a day").mbText(.body, color: MB.ink)
+                        Spacer(minLength: MB.Space.s)
+                        MBSwitch(isOn: $expires, label: "Ends on a day")
+                    }
                     if expires {
                         DatePicker("Last day", selection: $expiry, in: Date()..., displayedComponents: .date)
-                            .foregroundStyle(P.ink)
+                            .foregroundStyle(MB.ink)
+                            .tint(MB.brass)
                     }
                     AdminField(title: "Note, for this list only", text: $note, id: "admin-gift-note")
                     Button("Make gift code") {
@@ -137,7 +141,7 @@ struct AdminGiftsSection: View {
                             }
                         }
                     }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .disabled(!ready || model.busy)
                     .accessibilityIdentifier("admin-gift-make")
                 }
@@ -155,15 +159,15 @@ struct AdminGiftsSection: View {
 
     private var list: some View {
         let gifts: [AdminGift] = model.console?.gifts ?? []
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             AdminHeading(title: "Gift codes", note: "Newest first. Codes made here show their last four characters; the full code is never stored.")
             if gifts.isEmpty {
-                AdminCard { Text("No gift codes yet.").textStyle(.body, tint: P.inkSoft) }
+                AdminCard { Text("No gift codes yet.").mbText(.body, color: MB.inkSoft) }
             } else {
                 AdminCard {
                     VStack(spacing: 0) {
                         ForEach(Array(gifts.enumerated()), id: \.element.id) { (i: Int, g: AdminGift) in
-                            if i > 0 { Hairline() }
+                            if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
                             giftRow(g)
                         }
                     }
@@ -179,7 +183,7 @@ struct AdminGiftsSection: View {
             status += " \u{00B7} until " + Date(timeIntervalSince1970: end).addingTimeInterval(-1).formatted(date: .abbreviated, time: .omitted)
         }
         return AdminRow(title: title, detail: AdminKit.contents(gold: g.gold, items: g.items, boxes: g.boxes) + "\n" + status,
-                        value: g.redeemed >= g.uses || g.expired ? "Done" : "", valueTint: P.inkFaint)
+                        value: g.redeemed >= g.uses || g.expired ? "Done" : "", valueTint: MB.inkFaint)
             .accessibilityElement(children: .combine)
     }
 }
@@ -197,39 +201,39 @@ struct AdminGrantSection: View {
     @State private var boxes: [String: Int] = [:]
     @State private var reason = ""
 
-    private let P: OutsidePalette = AdminKit.P
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: MB.Space.xl) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 AdminHeading(title: "Player", note: "Search by player code (ABC-DEFG), username or name.")
                 if let player {
                     AdminCard {
                         HStack {
                             AdminRow(title: player.name, detail: player.code + (player.username.map { (u: String) -> String in " \u{00B7} @" + u } ?? ""))
                             Button("Change") { MBHaptics.play(.tick); self.player = nil }
-                                .buttonStyle(TertiaryButtonStyle(size: .compact))
+                                .buttonStyle(MBQuietButtonStyle(textOnly: true))
                         }
                     }
                 } else {
-                    HStack(spacing: Theme.Space.s) {
+                    HStack(spacing: MB.Space.s) {
                         AdminField(title: "Player code or name", text: $query, id: "admin-grant-search")
                             .onSubmit { search() }
                         Button("Find") { search() }
-                            .buttonStyle(SecondaryButtonStyle(size: .compact))
+                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
                             .disabled(query.trimmingCharacters(in: .whitespaces).count < 2)
                             .accessibilityIdentifier("admin-grant-find")
                     }
-                    if searched && found.isEmpty { Text("No player found.").textStyle(.caption, tint: P.inkSoft) }
+                    if searched && found.isEmpty { Text("No player found.").mbText(.caption, color: MB.inkSoft) }
                     if !found.isEmpty {
                         AdminCard {
                             VStack(spacing: 0) {
                                 ForEach(Array(found.enumerated()), id: \.element.id) { (i: Int, p: AdminPlayer) in
-                                    if i > 0 { Hairline() }
+                                    if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
                                     Button { MBHaptics.play(.tick); player = p } label: {
                                         AdminRow(title: p.name, detail: p.code + (p.username.map { (u: String) -> String in " \u{00B7} @" + u } ?? ""), value: "\u{203A}")
                                     }
-                                    .buttonStyle(PressableStyle())
+                                    .buttonStyle(MBRowButtonStyle())
                                     .accessibilityIdentifier("admin-grant-player-" + p.code)
                                 }
                             }
@@ -256,17 +260,17 @@ struct AdminGrantSection: View {
         let count: Int = box.flatMap { (k: String) -> Int? in boxes[k] } ?? 0
         let why: String = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         let ready: Bool = g <= 1_000_000 && (g > 0 || item != nil || box != nil) && why.count >= 3
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             AdminHeading(title: "What to send", note: "It lands in the player's Store at their next refresh.")
             AdminCard {
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
                     AdminField(title: "Gold (optional)", text: $gold, number: true, id: "admin-grant-gold")
-                    VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                        Text("Item").textStyle(.label, tint: P.inkFaint)
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        Text("Item").mbText(.caption, color: MB.inkFaint)
                         AdminItemPicker(chosen: $item)
                     }
-                    VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                        Text("Boxes").textStyle(.label, tint: P.inkFaint)
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        Text("Boxes").mbText(.caption, color: MB.inkFaint)
                         AdminBoxPicker(boxes: $boxes, single: true)
                     }
                     AdminField(title: "Reason, for the log (needed)", text: $reason, id: "admin-grant-reason")
@@ -283,7 +287,7 @@ struct AdminGrantSection: View {
                             }
                         }
                     }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .disabled(!ready || model.busy)
                     .accessibilityIdentifier("admin-grant-send")
                 }
