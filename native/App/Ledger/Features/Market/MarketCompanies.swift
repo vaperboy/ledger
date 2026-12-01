@@ -4,84 +4,199 @@ import Countries
 import Businesses
 import Simulation
 
+struct CompanyMarketSummary: ScreenSummary {
+    var line: MarketUI.CompanyLine?
+    var history: [Double]
+    var trendPoints: [Double]
+    var priceChange: Double
+    var rows: [MarketUI.CompareRow]
+    var wins: [String]
+    var exchangeOpen: Bool
+
+    static func make(_ e: GameEngine, _ id: Int) -> CompanyMarketSummary {
+        guard let co = e.state.company(id) else {
+            return CompanyMarketSummary(line: nil, history: [], trendPoints: [], priceChange: 0, rows: [], wins: [], exchangeOpen: false)
+        }
+        let trend: MarketTrend = e.marketTrend(companyID: id)
+        return CompanyMarketSummary(line: MarketData.companyLine(e, co), history: MarketData.shareHistory(e, companyID: id), trendPoints: trend.points,
+                                    priceChange: trend.priceIndexChangeThisMonth, rows: MarketData.compareRows(e, co), wins: MarketData.whatWins(e, co),
+                                    exchangeOpen: LevelGates.isOpen(.exchange, e.state))
+    }
+}
+
 struct CompanyInMarketPage: View {
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
     var companyID: Int
     @State private var next: MarketRoute?
+    @State private var reportOpen = false
 
     var body: some View {
         Group {
-            if let e = store.engine, let co = e.state.company(companyID) {
-                let line: MarketUI.CompanyLine = MarketData.companyLine(e, co)
-                ScrollScreen(spacing: Theme.Space.m, top: Theme.Space.s) {
-                    hero(e, line)
-                    priceTrend(e)
-                    exchangeLink(e, co)
-                    research(e, co)
+            if let e = store.engine, let co = e.state.company(companyID),
+               let s = store.summary("market.company.\(companyID)", { CompanyMarketSummary.make($0, companyID) }), let line = s.line {
+                MBScroll {
+                    hero(s, line)
+                    tug(s, line)
+                    market(s)
+                    wins(s)
+                    prices(s)
+                    if s.exchangeOpen { exchangeLink }
+                    ResearchRow(engine: e, company: co)
                 }
-                .appScreen(title: co.name, subtitle: "\(line.trade) \u{00B7} \(line.city)") { menu(e, co, line) }
+                .mbScreen(title: co.name, subtitle: "\(line.trade) \u{00B7} \(line.city)", accent: PhoneApp.market.mbAccent) {
+                    if line.level == .marketAnalyst, line.marketKey != nil {
+                        MBRoundButton(icon: .document, label: "Analyst report") { reportOpen = true }
+                    }
+                }
+                .mbSheet(isPresented: $reportOpen, title: "Analyst report") {
+                    if let key = line.marketKey {
+                        Button {
+                            let r = store.act { $0.orderMarketReport(marketKey: key) }
+                            if case .refused(let why)? = r { store.show(why, tone: "warn") } else { store.show("Report sent to your inbox.", tone: "good") }
+                            reportOpen = false
+                        } label: {
+                            MBRow(title: "Ask your analyst for a report", chevron: true)
+                        }
+                        .buttonStyle(MBPressStyle())
+                    }
+                }
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
             } else {
-                EmptyState(glyph: Glyph.home, title: "This company is no longer open").ledgerBackground()
+                MBEmptyState(drawing: .glyph(.home), title: "This company is no longer open")
+                    .mbScreen(title: "Market", accent: PhoneApp.market.mbAccent)
             }
         }
     }
 
-    private func hero(_ e: GameEngine, _ l: MarketUI.CompanyLine) -> some View {
-        let series: [Double] = MarketData.shareHistory(e, companyID: companyID)
-        var parts: [String] = []
-        if let t = l.trend { parts.append(MarketFormat.points(t) + " last month") }
-        if let r = l.rank { parts.append("#\(r) of \(l.players)") }
-        let tint: Color? = l.trend.map { (t: Double) -> Color in P.change(t) }
-        return MarketHero(label: "Your share", value: l.shareText, context: parts.joined(separator: " \u{00B7} "), contextTint: tint,
-                          series: series, identifier: "market-company-hero")
-    }
-
-    @ViewBuilder private func priceTrend(_ e: GameEngine) -> some View {
-        let trend: MarketTrend = e.marketTrend(companyID: companyID)
-        if trend.points.count >= 2 {
-            let change: Double = trend.priceIndexChangeThisMonth
-            let steady: Bool = abs(change) < 0.0005
-            let text: String = steady ? "Prices are steady this month" : "Prices \(change > 0 ? "up" : "down") \(String(format: "%.1f%%", abs(change) * 100)) this month"
-            MarketLabel(title: "Market prices")
-            HStack(spacing: Theme.Space.m) {
-                Text(text).textStyle(.headline, tint: steady ? nil : P.change(change)).lineLimit(2)
-                Spacer(minLength: Theme.Space.s)
-                Sparkline(values: trend.points, tint: steady ? P.inkSoft : P.change(change), filled: false)
-                    .frame(width: 96, height: 30)
-                    .accessibilityHidden(true)
-            }
-        }
-    }
-
-    private func research(_ e: GameEngine, _ co: Company) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            MarketLabel(title: "Market research")
-            ResearchRow(engine: e, company: co)
-        }
-    }
-
-    @ViewBuilder private func exchangeLink(_ e: GameEngine, _ co: Company) -> some View {
-        if store.levelOpen(.exchange) {
-            MarketLabel(title: "Prices for \(e.tradeName(co).lowercased())")
-            LedgerRow(leading: .glyph(Glyph.stats), leadingTint: P.inkSoft, title: "Raw materials and energy",
-                      subtitle: "Traded on the Exchange", chevron: true, identifier: "market-company-exchange", action: { next = .exchange })
-        }
-    }
-
-    @ViewBuilder private func menu(_ e: GameEngine, _ co: Company, _ l: MarketUI.CompanyLine) -> some View {
-        if l.level == .marketAnalyst, let key = l.marketKey {
-            Menu {
-                Button("Ask your analyst for a report") {
-                    let r = store.act { $0.orderMarketReport(marketKey: key) }
-                    if case .refused(let why)? = r { store.show(why, tone: "warn") } else { store.show("Report sent to your inbox.", tone: "good") }
+    private func hero(_ s: CompanyMarketSummary, _ l: MarketUI.CompanyLine) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if let share = l.share {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("Your share").mbText(.caption, color: MB.inkSoft)
+                    MBRollingFigure(value: share, format: { (v: Double) -> String in String(format: "%.1f%%", v * 100) }, start: .zero)
+                        .mbText(.heroFigure, color: MB.inkBright)
+                    HStack(spacing: MB.Space.s) {
+                        if let t = l.trend { MBPill(text: MarketFormat.points(t), direction: t > 0.05 ? .up : (t < -0.05 ? .down : .flat)) }
+                        if let r = l.rank { Text("#\(r) of \(l.players)").mbText(.caption, color: MB.inkSoft) }
+                    }
                 }
-            } label: {
-                Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(P.ink).frame(width: 44, height: 44)
+                .padding(MB.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
+                if s.history.count >= 2 {
+                    MBGlowChart(points: s.history, range: .month, labels: [], valueLabels: [])
+                }
+            } else {
+                MBLockedCard(title: "Share not measured", requirement: "Hire a data analyst to measure it", progress: 0)
+                Button("Hire") { next = .dataAnalyst }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
             }
-            .accessibilityLabel("More")
-            .accessibilityIdentifier("market-company-more")
         }
+        .accessibilityIdentifier("market-company-hero")
+    }
+
+    @ViewBuilder private func tug(_ s: CompanyMarketSummary, _ l: MarketUI.CompanyLine) -> some View {
+        if let mine = l.share, let rival = s.rows.first(where: { (r: MarketUI.CompareRow) -> Bool in !r.mine }),
+           let theirs = Double(rival.shareText.replacingOccurrences(of: "%", with: "")) {
+            ShareTugBar(mine: mine, rival: theirs / 100, rivalName: rival.name)
+        }
+    }
+
+    @ViewBuilder private func market(_ s: CompanyMarketSummary) -> some View {
+        if !s.rows.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Your market").mbText(.cardTitle, color: MB.ink)
+                VStack(spacing: 0) {
+                    ForEach(Array(s.rows.enumerated()), id: \.element.id) { (pair: (offset: Int, element: MarketUI.CompareRow)) in
+                        if pair.offset > 0 {
+                            Rectangle().fill(MB.hair).frame(height: 1).padding(.leading, MBRowMetrics.separatorInset)
+                        }
+                        compareRow(pair.element)
+                    }
+                }
+                .padding(.horizontal, MB.Space.m)
+                .mbCard()
+            }
+        }
+    }
+
+    private func compareRow(_ r: MarketUI.CompareRow) -> some View {
+        let subtitle: String = [r.sizeWord, r.moneyWord].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
+        return MBRow(title: r.mine ? "You" : r.name, subtitle: subtitle, isNew: r.mine, trailing: {
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(r.shareText).mbText(.rowFigure, color: MB.ink)
+                if !r.priceText.isEmpty { Text(r.priceText).mbText(.caption, color: MB.inkSoft) }
+                if r.forSale { MBTag(text: "For sale") }
+            }
+        })
+    }
+
+    @ViewBuilder private func wins(_ s: CompanyMarketSummary) -> some View {
+        if !s.wins.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("What wins here").mbText(.cardTitle, color: MB.ink)
+                ForEach(s.wins, id: \.self) { (w: String) in
+                    HStack(alignment: .top, spacing: MB.Space.s) {
+                        Circle().fill(MB.brass).frame(width: 6, height: 6).padding(.top, 6)
+                        Text(w).mbText(.body, color: MB.ink)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    @ViewBuilder private func prices(_ s: CompanyMarketSummary) -> some View {
+        if s.trendPoints.count >= 2 {
+            let steady: Bool = abs(s.priceChange) < 0.0005
+            let text: String = steady ? "Prices are steady this month" : "Prices \(s.priceChange > 0 ? "up" : "down") \(String(format: "%.1f%%", abs(s.priceChange) * 100)) this month"
+            HStack(spacing: MB.Space.m) {
+                Text(text).mbText(.cardTitle, color: MB.ink).lineLimit(2)
+                Spacer(minLength: MB.Space.s)
+                MBSparkline(points: s.trendPoints, tone: steady ? .neutral : (s.priceChange > 0 ? .gain : .loss))
+                    .frame(width: 96, height: 30)
+            }
+        }
+    }
+
+    private var exchangeLink: some View {
+        Button { next = .exchange } label: {
+            MBRow(title: "Raw materials and energy", chevron: true)
+                .padding(.horizontal, MB.Space.m)
+                .mbCard()
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("market-company-exchange")
+    }
+}
+
+struct ShareTugBar: View {
+    var mine: Double
+    var rival: Double
+    var rivalName: String
+    @Environment(\.mbMotion) private var motion
+
+    var body: some View {
+        let a: Double = min(max(mine, 0), 1)
+        let b: Double = min(max(rival, 0), 1 - a)
+        VStack(spacing: MB.Space.xs) {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(MB.well)
+                    Capsule().fill(MB.litBrass).frame(width: g.size.width * a)
+                    Capsule().fill(MB.inkFaint).frame(width: g.size.width * b)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+            .frame(height: 10)
+            .animation(motion.reduceMotion ? MBMotion.resolved(.fade) : MBMotion.resolved(.gauge), value: a)
+            .animation(motion.reduceMotion ? MBMotion.resolved(.fade) : MBMotion.resolved(.gauge), value: b)
+            HStack {
+                Text("You").mbText(.micro, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                Text(rivalName).mbText(.micro, color: MB.inkSoft).lineLimit(1)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

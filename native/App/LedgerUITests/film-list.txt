@@ -92,3 +92,6 @@ testF96_ProfileOpen 3 1
 testF97_Wardrobe 5 1
 testF98_StoreOpen 4 1
 testF99_MissionClaim 4 1
+testF8cE1_Overview 5 4
+testF8cE2_CompanyMarket 5 4
+testF8cE3_Analyst 4 4

@@ -205,7 +205,7 @@ enum MarketUI {
         var id: String
         var title: String
         var detail: String
-        var tone: String
+        var tone: MarketSignalTone
         var glyph: String
         var target: Target
     }
@@ -437,7 +437,7 @@ enum MarketData {
                 glyph = Glyph.invest
                 target = o.assetID.map { (a: String) -> MarketUI.Signal.Target in .asset(a) } ?? .nothing
             }
-            return MarketUI.Signal(id: o.id, title: o.title.tidyText, detail: o.detail.tidyText, tone: o.kind == .rivalForSale ? "gold" : "n",
+            return MarketUI.Signal(id: o.id, title: o.title.tidyText, detail: o.detail.tidyText, tone: o.kind == .rivalForSale ? .opportunity : .neutral,
                                    glyph: glyph, target: target)
         }
     }
@@ -445,7 +445,7 @@ enum MarketData {
     static func threats(_ e: GameEngine) -> [MarketUI.Signal] {
         e.marketThreats(limit: 3).map { (t: MarketThreat) -> MarketUI.Signal in
             let target: MarketUI.Signal.Target = t.rivalID.map { (r: Int) -> MarketUI.Signal.Target in .rival(t.companyID, r) } ?? .company(t.companyID)
-            return MarketUI.Signal(id: t.id, title: t.title.tidyText, detail: t.detail.tidyText, tone: "bad", glyph: Glyph.warning, target: target)
+            return MarketUI.Signal(id: t.id, title: t.title.tidyText, detail: t.detail.tidyText, tone: .threat, glyph: Glyph.warning, target: target)
         }
     }
 
