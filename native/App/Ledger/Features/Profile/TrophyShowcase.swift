@@ -15,81 +15,80 @@ enum TrophyList {
     }
 }
 
+struct TrophySummary: ScreenSummary {
+    struct Niche: Equatable, Sendable, Identifiable {
+        var id: String
+        var name: String
+        var key: String
+        var plate: String
+        var won: Bool
+        var isNew: Bool
+    }
+
+    struct Group: Equatable, Sendable, Identifiable {
+        var id: String
+        var title: String
+        var niches: [Niche]
+        var won: Int { niches.filter { $0.won }.count }
+    }
+
+    var groups: [Group]
+
+    var won: Int { groups.reduce(0) { $0 + $1.won } }
+    var total: Int { groups.reduce(0) { $0 + $1.niches.count } }
+
+    static func make(_ e: GameEngine) -> TrophySummary {
+        let all: [Trophies.Entry] = Trophies.entries(e.state)
+        let newest: String? = all.filter { $0.reachedWeek != nil && !$0.before }.max { ($0.reachedWeek ?? 0) < ($1.reachedWeek ?? 0) }?.id
+        var groups: [Group] = Trophies.groups.map { (g: (id: String, name: String)) -> Group in
+            let list: [Niche] = all.filter { $0.group == g.id }.map { (t: Trophies.Entry) -> Niche in
+                let won: Bool = t.reachedWeek != nil
+                let plate: String = !won ? "Not yet" : (t.before ? "Before the showroom" : GameCalendar.dateString(week: t.reachedWeek ?? 0))
+                return Niche(id: t.id, name: t.name, key: ArtLibrary.trophyKey(id: t.id, group: t.group), plate: plate, won: won, isNew: won && t.id == newest)
+            }
+            return Group(id: g.id, title: g.name, niches: list)
+        }.filter { !$0.niches.isEmpty }
+        let awards: [Niche] = TrophyList.awards(e).enumerated().map { (i: Int, a: (year: Int, result: Awards.Result)) -> Niche in
+            Niche(id: "award.\(i)", name: Awards.name(a.result.kind), key: ArtLibrary.awardKey(a.result.kind), plate: String(a.year), won: true, isNew: false)
+        }
+        if !awards.isEmpty { groups.append(Group(id: "awards", title: "Business awards", niches: awards)) }
+        return TrophySummary(groups: groups)
+    }
+}
+
 struct TrophyShowcase: View {
     @Environment(GameStore.self) var store
+    @State private var summary: TrophySummary?
 
-    private let columns: [GridItem] = [GridItem(.flexible(), spacing: Theme.Space.m), GridItem(.flexible(), spacing: Theme.Space.m)]
+    private let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter, alignment: .top), count: 3)
 
     var body: some View {
-        Group {
-            if let e = store.engine {
-                let got: [Trophies.Entry] = TrophyList.unlocked(e)
-                let awards: [(year: Int, result: Awards.Result)] = TrophyList.awards(e)
-                if got.isEmpty && awards.isEmpty {
-                    ScrollView {
-                        EmptyState(glyph: Glyph.achievements, title: "Nothing in the showroom yet",
-                                   message: "Firsts and milestones show up here: the first customer, the first employee, the first million.", centered: true)
-                            .padding(.top, Theme.Space.xxl)
+        MBScroll {
+            if let summary { content(summary) }
+        }
+        .mbScreen(title: "Trophies", subtitle: summary.map { "\($0.won) of \($0.total) won" } ?? "", accent: PhoneApp.profile.mbAccent)
+        .task(id: store.revision) {
+            summary = store.summary("trophies") { (e: GameEngine) -> TrophySummary in TrophySummary.make(e) }
+        }
+    }
+
+    @ViewBuilder private func content(_ s: TrophySummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if s.won == 0 {
+                Text("Firsts and milestones are won here.").mbText(.body, color: MB.inkSoft)
+            }
+            ForEach(s.groups) { (g: TrophySummary.Group) in
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(g.title).mbText(.cardTitle, color: MB.ink)
+                        Spacer(minLength: MB.Space.s)
+                        Text("\(g.won) of \(g.niches.count)").mbText(.caption, color: MB.inkSoft).monospacedDigit()
                     }
-                } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: Theme.Space.xl) {
-                            ForEach(Trophies.groups, id: \.id) { g in
-                                let list: [Trophies.Entry] = got.filter { $0.group == g.id }
-                                if !list.isEmpty { section(g.name, list) }
-                            }
-                            if !awards.isEmpty { awardsSection(awards) }
+                    LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
+                        ForEach(g.niches) { (n: TrophySummary.Niche) in
+                            NicheCell(picture: .trophy(key: n.key), name: n.name, plate: n.plate, rarity: nil, isNew: n.isNew, locked: !n.won)
                         }
-                        .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.s).padding(.bottom, 24)
-                        .frame(maxWidth: 760).frame(maxWidth: .infinity)
                     }
-                    .scrollIndicators(.hidden)
-                }
-            }
-        }
-        .ledgerBackground()
-        .appScreen(title: "Trophies", subtitle: "Everything you have won")
-    }
-
-    private func section(_ title: String, _ list: [Trophies.Entry]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text(title).capsLabel()
-            LazyVGrid(columns: columns, spacing: Theme.Space.m) {
-                ForEach(list) { (t: Trophies.Entry) in plinth(t) }
-            }
-        }
-    }
-
-    private func plinth(_ t: Trophies.Entry) -> some View {
-        VStack(spacing: Theme.Space.s) {
-            ThumbnailView(kind: .trophy, key: ArtLibrary.trophyKey(id: t.id, group: t.group), size: 72, shape: .round, glyph: Glyph.achievements, tint: Theme.gold)
-            Text(t.name).textStyle(.headline).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            if !t.text.isEmpty {
-                Text(t.text.tidyMoney).textStyle(.caption).multilineTextAlignment(.center).lineLimit(3).fixedSize(horizontal: false, vertical: true)
-            }
-            Text(t.before ? "Before the showroom" : GameCalendar.dateString(week: t.reachedWeek ?? 0)).textStyle(.caption, tint: Theme.inkFaint)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(Theme.Space.m)
-        .glassSurface()
-        .accessibilityElement(children: .combine)
-    }
-
-    private func awardsSection(_ awards: [(year: Int, result: Awards.Result)]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("Business awards").capsLabel()
-            LazyVGrid(columns: columns, spacing: Theme.Space.m) {
-                ForEach(Array(awards.enumerated()), id: \.offset) { (_: Int, a: (year: Int, result: Awards.Result)) in
-                    VStack(spacing: Theme.Space.s) {
-                        ThumbnailView(kind: .trophy, key: ArtLibrary.awardKey(a.result.kind), size: 72, shape: .round, glyph: Glyph.achievements, tint: Theme.gold)
-                        Text(Awards.name(a.result.kind)).textStyle(.headline).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                        Text(a.result.company).textStyle(.caption).multilineTextAlignment(.center).lineLimit(2)
-                        Text(String(a.year)).textStyle(.caption, tint: Theme.inkFaint)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(Theme.Space.m)
-                    .glassSurface()
-                    .accessibilityElement(children: .combine)
                 }
             }
         }

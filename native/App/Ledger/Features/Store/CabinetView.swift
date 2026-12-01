@@ -4,81 +4,53 @@ import Simulation
 
 struct CabinetView: View {
     private let session = StoreSession.shared
+    @Environment(GameStore.self) var store
+    @ObservedObject private var season = SeasonModel.shared
     @State private var detail: ArtifactItem?
+    @State private var summary: CabinetSummary?
+
+    private let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter, alignment: .top), count: 3)
 
     var body: some View {
         let cabinet: Cabinet = session.state.cabinet
-        PhonePageScroll(spacing: Theme.Space.l) {
-            storage(cabinet)
-            collections(cabinet)
+        MBScroll {
+            if let summary {
+                content(summary)
+            }
         }
-        .appScreen(title: "Artifacts", subtitle: "What you own")
+        .mbScreen(title: "Cabinet", subtitle: "\(cabinet.items.count) pieces", accent: PhoneApp.profile.mbAccent)
         .task { await session.load() }
+        .task(id: cabinet.items.count) {
+            summary = CabinetSummary.make(session.state.cabinet, claimed: season.pass.owned)
+        }
+        .onDisappear { CabinetSeen.markSeen(summary?.pieces.map { $0.id } ?? []) }
         .mbSheet(item: $detail, title: "", detent: .fit) { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
     }
 
-    private func collections(_ cabinet: Cabinet) -> some View {
-        OnlineGroup(title: "Collections", footer: "Own every artifact in a collection to earn its reward, once.") {
-            VStack(spacing: Theme.Space.s) {
-                ForEach(ArtifactCatalog.collections) { (col: ArtifactCollection) in CollectionCard(collection: col, cabinet: cabinet) }
-            }
-            .padding(.vertical, Theme.Space.s)
-        }
-    }
-
-    @ViewBuilder private func storage(_ cabinet: Cabinet) -> some View {
-        let items: [ArtifactItem] = cabinet.sorted
-        let rows: [[ArtifactItem]] = stride(from: 0, to: items.count, by: 3).map { (i: Int) -> [ArtifactItem] in Array(items[i..<min(i + 3, items.count)]) }
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("In storage").textStyle(.label, tint: Theme.inkFaint).padding(.leading, Theme.Space.xs)
-            if items.isEmpty {
-                Text("Nothing here yet. Artifacts and cards come from boxes, the Season Pass, levelling and auctions.")
-                    .textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true).padding(Theme.Space.m)
+    @ViewBuilder private func content(_ s: CabinetSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            Text("Your pieces").mbText(.cardTitle, color: MB.ink)
+            if s.pieces.isEmpty {
+                MBEmptyState(drawing: .nothingYet, title: "Pieces from boxes, the Season Pass and auctions stand here.",
+                             actionTitle: "Open the Store", action: { store.openApp(.store) })
             } else {
-                VStack(spacing: Theme.Space.m) {
-                    ForEach(Array(rows.enumerated()), id: \.offset) { (_: Int, row: [ArtifactItem]) in shelf(row) }
+                LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
+                    ForEach(s.pieces) { (p: CabinetSummary.PieceNiche) in
+                        Button { MBHaptics.play(.tick); detail = p.item } label: {
+                            NicheCell(picture: p.card.map { NicheCell.Picture.card($0) } ?? .piece(p.item), name: p.name, plate: p.plate,
+                                      rarity: p.rarity, isNew: p.isNew, locked: false)
+                        }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityIdentifier("artifact-" + p.item.id)
+                    }
                 }
-                .padding(Theme.Space.m)
-                .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(Color(hex: 0x1D1812)))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(Color(hex: 0x4A3A28), lineWidth: 2))
                 .accessibilityIdentifier("artifact-storage")
             }
-        }
-    }
-
-    private func shelf(_ row: [ArtifactItem]) -> some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .bottom, spacing: Theme.Space.s) {
-                ForEach(row) { (item: ArtifactItem) in crate(item) }
-                ForEach(0..<(3 - row.count), id: \.self) { (_: Int) in Color.clear.frame(maxWidth: .infinity) }
+            Text("Collections").mbText(.cardTitle, color: MB.ink).padding(.top, MB.Space.s)
+            LazyVStack(spacing: MB.Space.gutter) {
+                ForEach(s.collections) { (c: CabinetSummary.CollectionSummary) in CollectionCard(summary: c) }
             }
-            LinearGradient(colors: [Color(hex: 0x6B5236), Color(hex: 0x3E2F1F)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 8).clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
         }
-    }
-
-    private func crate(_ item: ArtifactItem) -> some View {
-        let def: ArtifactDef? = ArtifactCatalog.def(item.defID)
-        let card: CardDef? = CardCatalog.def(forItem: item.id)
-        let rarity: BoxRarity = def?.rarity ?? card?.rarity ?? .common
-        return Button { MBHaptics.play(.tick); detail = item } label: {
-            VStack(spacing: Theme.Space.xs) {
-                ZStack {
-                    if let card { CardThumb(def: card, width: 84) }
-                    else if let def { ItemArt(artifact: def, size: 64) }
-                    else { RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).fill(Theme.inset).frame(width: 64, height: 64) }
-                }
-                .frame(height: 70)
-                .shadow(color: rarity.tint.opacity(rarity == .common ? 0 : 0.5), radius: 8)
-                Text(card?.name ?? def?.name ?? "Artifact").textStyle(.caption, tint: Theme.ink).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, Theme.Space.xs)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel(card?.name ?? def?.name ?? "Artifact")
-        .accessibilityIdentifier("artifact-" + item.id)
     }
 }
 
@@ -95,100 +67,139 @@ struct ArtifactDetailCard: View {
     @State private var friends: [PlayerProfile] = []
     @State private var pending: PendingAction?
     @State private var problem: String?
+    @State private var problemTone: Color = MB.loss
 
     enum Mode { case info, gift, company }
 
     var body: some View {
         let def: ArtifactDef? = ArtifactCatalog.def(item.defID)
         let card: CardDef? = CardCatalog.def(forItem: item.id)
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             switch mode {
-            case .info: info(def, card)
-            case .gift: giftList
-            case .company: companyList
+            case .info: info(def, card).transition(.move(edge: .leading).combined(with: .opacity))
+            case .gift: giftList.transition(.move(edge: .trailing).combined(with: .opacity))
+            case .company: companyList.transition(.move(edge: .trailing).combined(with: .opacity))
             }
-            if let problem { Text(problem).textStyle(.body, tint: Theme.loss) }
+            if let problem { Text(problem).mbText(.caption, color: problemTone) }
         }
+        .animation(MBMotion.enter, value: mode)
         .mbConfirm($pending)
         .mbSheetTitle(card?.name ?? def?.name ?? "Artifact")
+        .mbSheetFooter { footer(card) }
     }
 
     @ViewBuilder private func info(_ def: ArtifactDef?, _ card: CardDef?) -> some View {
-        HStack(spacing: Theme.Space.l) {
-            if let card { CardThumb(def: card, width: 110) } else if let def { ItemArt(artifact: def, size: 96) }
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                if let r = def?.rarity ?? card?.rarity { RarityTag(rarity: r) }
-                Text(ArtifactCatalog.label(item)).textStyle(.caption)
-                if item.isFirstOwner { Text("First owner").textStyle(.caption, tint: Theme.gold, weight: .semibold) }
+        let rarity: MBRarity? = (def?.rarity ?? card?.rarity).map { MBRarity($0) }
+        VStack(spacing: MB.Space.m) {
+            ZStack {
+                if let card { CardFace(def: card, radius: MB.Radius.control, live: true).frame(width: 140, height: 140 * 0.62) }
+                else if let def { ItemArt(artifact: def, size: 96) }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity)
+            .frame(height: 120)
+            .mbWell(radius: MB.Radius.well)
+            HStack(spacing: MB.Space.s) {
+                if let rarity { MBPill(text: String(describing: rarity).capitalized) }
+                Text(ArtifactCatalog.label(item)).mbText(.micro, color: MB.brass).monospacedDigit()
+                if item.isFirstOwner { MBStatusPill(text: "First owner", state: .live) }
+                Spacer(minLength: 0)
+            }
+            if let note = def?.note, !note.isEmpty {
+                Text(note).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            PieceActions(item: item, desk: desk).environment(\.popupClose, { onDone() })
         }
-        if let note = def?.note, !note.isEmpty { Text(note).textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true) }
-        useButtons(card)
-        if !item.isBound {
-            Button { MBHaptics.play(.tick); mode = .gift; Task { await loadFriends() } } label: { Text("Gift to a friend").frame(maxWidth: .infinity) }
-                .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
-                .accessibilityIdentifier("artifact-gift")
+    }
+
+    @ViewBuilder private func footer(_ card: CardDef?) -> some View {
+        if mode == .info {
+            useButtons(card)
+            if !item.isBound {
+                Button { MBHaptics.play(.tick); mode = .gift; Task { await loadFriends() } } label: { Text("Gift to a friend").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("artifact-gift")
+            }
+        } else {
+            Button { mode = .info; problem = nil } label: { Text("Back").frame(maxWidth: .infinity) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
         }
-        PieceActions(item: item, desk: desk).environment(\.popupClose, { onDone() })
     }
 
     @ViewBuilder private func useButtons(_ card: CardDef?) -> some View {
         if let card, card.kind == .profile {
             let on: Bool = season.pass.equipped[SeasonPass.profileCardKey] == item.id
-            Button { season.equipProfileCardAsking(on ? nil : item.id, pending: $pending) } label: { Text(on ? "Active on your profile" : "Set as profile active").frame(maxWidth: .infinity) }
-                .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
-                .accessibilityIdentifier("artifact-set-active")
+            if on {
+                MBStatusPill(text: "On your card", state: .ok)
+            } else {
+                Button { equipProfileCard() } label: { Text("Use on your card").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("artifact-set-active")
+            }
         } else if let card, card.kind == .company {
             Button { MBHaptics.play(.tick); mode = .company } label: { Text("Use for a company").frame(maxWidth: .infinity) }
-                .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("artifact-use-company")
         } else {
             let at: Int? = local.showcase.firstIndex(of: item.id)
-            Button { toggleShowcase() } label: { Text(at == nil ? "Show on your profile" : "Remove from your profile").frame(maxWidth: .infinity) }
-                .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
+            Button { toggleShowcase() } label: { Text(at == nil ? "Show on your card" : "Take off your card").frame(maxWidth: .infinity) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("artifact-showcase")
         }
+    }
+
+    private func equipProfileCard() {
+        season.equipProfileCardAsking(item.id, pending: $pending)
+        if season.pass.equipped[SeasonPass.profileCardKey] == item.id { MBHaptics.play(.press) }
     }
 
     private func toggleShowcase() {
         var list: [String] = local.showcase
         if let i = list.firstIndex(of: item.id) { list.remove(at: i); problem = nil }
         else if list.count < ProfileLocal.showcaseSlots { list.append(item.id); problem = nil }
-        else { MBHaptics.play(.refuse); problem = "The profile showcase holds \(ProfileLocal.showcaseSlots). Take one off first."; return }
+        else {
+            MBHaptics.play(.refuse)
+            problemTone = MB.caution
+            problem = "Your card shows \(ProfileLocal.showcaseSlots) pieces. Take one off first."
+            return
+        }
         MBHaptics.play(.select)
         local.setShowcase(list)
     }
 
     private var giftList: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text(friends.isEmpty ? "You have no friends to send it to yet." : "Pick a friend. It leaves your storage.").textStyle(.caption)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(friends.isEmpty ? "You have no friends to send it to yet." : "Pick a friend. It leaves your storage.").mbText(.caption, color: MB.inkSoft)
             ForEach(friends) { (f: PlayerProfile) in
-                ChoiceCard(title: f.displayName, selected: false) {
+                Button {
                     Task {
                         problem = await GiftSender.send(item, to: f, online: online, store: store)
+                        problemTone = MB.loss
                         if problem == nil { onDone() }
                     }
+                } label: {
+                    MBRow(title: f.displayName, leading: { MBPortrait(face: nil, name: f.displayName, mood: nil, size: .s, label: f.displayName, ring: .none) }, trailing: { EmptyView() })
                 }
+                .buttonStyle(MBPressStyle())
             }
-            Button("Back") { mode = .info }.buttonStyle(TertiaryButtonStyle())
         }
     }
 
     private var companyList: some View {
         let list: [Company] = store.engine?.state.companies.filter { (c: Company) -> Bool in c.status.isLive } ?? []
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("Which company wears it?").textStyle(.caption)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Which company wears it?").mbText(.caption, color: MB.inkSoft)
             ForEach(list) { (c: Company) in
-                ChoiceCard(title: c.name, selected: false) {
+                Button {
                     let cabinet: Cabinet = session.state.cabinet
                     let id: String = item.id
                     _ = store.act { (e: inout GameEngine) -> Void in _ = e.applyCompanyCard(itemID: id, companyID: c.id, cabinet: cabinet) }
                     MBHaptics.play(.outcomeGood)
                     onDone()
+                } label: {
+                    MBRow(title: c.name, leading: { EmptyView() }, trailing: { EmptyView() })
                 }
+                .buttonStyle(MBPressStyle())
             }
-            Button("Back") { mode = .info }.buttonStyle(TertiaryButtonStyle())
         }
     }
 
@@ -285,21 +296,6 @@ struct BackdropStill: View {
     }
 }
 
-struct LookBackdrop: View {
-    var look: [String: String]
-    private let session = StoreSession.shared
-
-    var body: some View {
-        ZStack(alignment: .top) {
-            if let d = LookKit.card(look, cabinet: session.state.cabinet) { CardFace(def: d) }
-            if let r = LookKit.reward(look, .backdrop) {
-                BackdropFill(reward: r)
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-            }
-        }
-    }
-}
-
 /// The company banner behind a header bar. It fills the bar's full width and height, including the status-bar area when the caller ignores
 /// the top safe area; the picture is aspect-fill and clipped, so there are never empty sides. The scrim darkens toward the bottom so the
 /// title stays readable. Art spec: same as the card backdrop (4:3, 1600 x 1200 px, subject in the middle 70%), cropped to a wide strip.
@@ -370,14 +366,13 @@ struct CardMotion: View {
             RadialGradient(colors: [tone(0).opacity(0.3 + 0.2 * sin(t * 1.1)), .clear], center: .center, startRadius: 0, endRadius: max(w, h) * 0.6)
         case .aurora:
             ZStack {
-                Ellipse().fill(tone(0)).frame(width: w * 0.9, height: h * 0.5)
+                Ellipse().fill(RadialGradient(colors: [tone(0).opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: w * 0.5))
+                    .frame(width: w * 1.1, height: h * 0.7)
                     .offset(x: CGFloat(sin(t * 0.4)) * w * 0.25, y: CGFloat(cos(t * 0.3)) * h * 0.2)
-                Ellipse().fill(tone(1)).frame(width: w * 0.8, height: h * 0.5)
+                Ellipse().fill(RadialGradient(colors: [tone(1).opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: w * 0.5))
+                    .frame(width: w * 1.0, height: h * 0.7)
                     .offset(x: CGFloat(cos(t * 0.35)) * w * 0.25, y: CGFloat(sin(t * 0.45)) * h * 0.2)
             }
-            .blur(radius: 22)
-            .opacity(0.4)
-            .blendMode(.plusLighter)
         }
     }
 }
