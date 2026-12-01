@@ -55,9 +55,9 @@ struct TaxTable: View {
             }
             ForEach(Array(lines.enumerated()), id: \.element.id) { (n: Int, l: TaxLine) in
                 if n > 0 { MBHairline() }
-                MBRow(title: l.title, subtitle: l.rule) {
+                MBRow(title: l.title, subtitle: l.rule, trailing: {
                     MBMoney(amount: l.amount, currency: currency, role: .rowFigure, kind: .cost)
-                }
+                })
             }
             MBHairline()
             HStack(alignment: .firstTextBaseline) {
