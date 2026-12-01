@@ -3,130 +3,78 @@ import GameCore
 import Countries
 import Businesses
 
-/// The price as a big figure between a minus and a plus button. Tap the figure to type a price.
-struct PriceStepperField: View {
-    var price: Double
-    var range: ClosedRange<Double>
-    var step: Double
-    var cur: Currency
-    var unit: String
-    var onSet: (Double) -> Void
-    @Environment(\.outsidePalette) private var P
-    @State private var text = ""
-    @State private var typing = false
-    @FocusState private var focused: Bool
+struct PriceCurve: Equatable, Sendable {
+    var prices: [Double]
+    var units: [Double]
+    var unitCost: Double
+    var market: Double
+    var lo: Double
+    var hi: Double
 
-    var body: some View {
-        VStack(spacing: Theme.Space.xs) {
-            HStack(spacing: Theme.Space.l) {
-                stepButton(symbol: "minus", label: "Lower the price", delta: -step)
-                VStack(spacing: Theme.Space.xxs) {
-                    if typing {
-                        TextField("Price", text: $text)
-                            .font(PopupVariant.standard.figureFont)
-                            .foregroundStyle(P.ink)
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.center)
-                            .focused($focused)
-                            .onAppear { focused = true }
-                            .onSubmit { finish() }
-                            .accessibilityIdentifier("item-price-field")
-                    } else {
-                        Button { MBHaptics.play(.tick); text = PriceInput.text(price, currency: cur); typing = true } label: {
-                            Text(itemAmount(price, cur)).popupText(.figure).lineLimit(1).minimumScaleFactor(0.6)
-                                .frame(maxWidth: .infinity, minHeight: 48)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(PressableStyle())
-                        .accessibilityHint("Type a price")
-                        .accessibilityIdentifier("sales-item-price")
-                    }
-                    Text(unit).popupText(.caption)
-                }
-                .frame(maxWidth: .infinity)
-                stepButton(symbol: "plus", label: "Raise the price", delta: step)
-            }
-            if typing {
-                Button("Set price") { finish() }
-                    .buttonStyle(SecondaryButtonStyle(size: .compact, tint: P.accent))
-                    .accessibilityIdentifier("item-price-set")
-            }
-        }
-        .onChange(of: focused) { _, now in if !now && typing { finish() } }
-    }
-
-    private func stepButton(symbol: String, label: String, delta: Double) -> some View {
-        let next: Double = min(max(price + delta, range.lowerBound), range.upperBound)
-        let blocked: Bool = abs(next - price) < 1e-9
-        return Button { MBHaptics.play(.tick); onSet(next) } label: {
-            Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(blocked ? P.inkFaint : P.accent)
-                .frame(width: 48, height: 48)
-                .background(Circle().fill(P.inset))
-        }
-        .buttonStyle(PressableStyle())
-        .disabled(blocked)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier("item-price-" + symbol)
-    }
-
-    private func finish() {
-        let value: Double? = PriceInput.parse(text, currency: cur, range: range)?.value
-        typing = false
-        focused = false
-        if let value { onSet(value) }
+    func units(at price: Double) -> Double {
+        guard prices.count > 1, let first = prices.first, let last = prices.last else { return units.first ?? 0 }
+        if price <= first { return units[0] }
+        if price >= last { return units[units.count - 1] }
+        let span: Double = (last - first) / Double(prices.count - 1)
+        let f: Double = (price - first) / max(span, 1e-12)
+        let i: Int = min(Int(f), prices.count - 2)
+        let t: Double = f - Double(i)
+        return units[i] + (units[i + 1] - units[i]) * t
     }
 }
 
-/// One bar from the lowest to the highest allowed price. Red is below cost, the line is the market price, the round handle is your price.
-struct PriceBar: View {
-    var lo: Double
-    var hi: Double
-    var cost: Double
-    var market: Double
+/// Forecast units against price with cost and market ticks and a cursor at the current price.
+struct PriceDemandCurve: View {
+    var curve: PriceCurve
     var price: Double
-    var onChange: (Double) -> Void
-    var onEnd: () -> Void
-    private let handle: CGFloat = 28
 
     var body: some View {
-        GeometryReader { (g: GeometryProxy) in
-            let w: CGFloat = max(1, g.size.width)
-            let span: Double = max(1e-9, hi - lo)
-            let x: (Double) -> CGFloat = { (v: Double) -> CGFloat in CGFloat(min(max((v - lo) / span, 0), 1)) * w }
-            ZStack(alignment: .leading) {
-                Capsule().fill(Theme.gain.opacity(0.4)).frame(width: w, height: 8)
-                Capsule().fill(Theme.loss.opacity(0.6)).frame(width: x(cost), height: 8)
-                Rectangle().fill(Theme.ink.opacity(0.85)).frame(width: 2, height: 18).offset(x: x(market) - 1)
-                Circle().fill(price >= cost ? Theme.gain : Theme.loss)
-                    .frame(width: handle, height: handle)
-                    .overlay(Circle().strokeBorder(Theme.ink, lineWidth: 2))
-                    .offset(x: min(max(x(price) - handle / 2, 0), w - handle))
+        Canvas { (ctx: inout GraphicsContext, size: CGSize) in
+            let span: Double = max(curve.hi - curve.lo, 1e-9)
+            let top: Double = max(curve.units.max() ?? 1, 1e-9)
+            let pad: CGFloat = 14
+            let h: CGFloat = size.height - pad
+            let x: (Double) -> CGFloat = { (v: Double) -> CGFloat in CGFloat(min(max((v - curve.lo) / span, 0), 1)) * size.width }
+            let y: (Double) -> CGFloat = { (u: Double) -> CGFloat in pad + h * (1 - CGFloat(min(max(u / top, 0), 1))) }
+            var line = Path()
+            for (i, p) in curve.prices.enumerated() {
+                let pt = CGPoint(x: x(p), y: y(curve.units[i]))
+                if i == 0 { line.move(to: pt) } else { line.addLine(to: pt) }
             }
-            .frame(width: w, height: g.size.height, alignment: .leading)
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { (v: DragGesture.Value) in
-                        let f: Double = Double(min(max(v.location.x / w, 0), 1))
-                        onChange(lo + f * span)
-                    }
-                    .onEnded { (_: DragGesture.Value) in onEnd() }
-            )
-        }
-        .frame(height: 44)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Price bar")
-        .accessibilityValue("Cost, market and your price")
-        .accessibilityAdjustableAction { (d: AccessibilityAdjustmentDirection) in
-            let step: Double = (hi - lo) / 20
-            switch d {
-            case .increment: onChange(min(hi, price + step)); onEnd()
-            case .decrement: onChange(max(lo, price - step)); onEnd()
-            @unknown default: break
+            var area = line
+            area.addLine(to: CGPoint(x: x(curve.prices.last ?? curve.hi), y: size.height))
+            area.addLine(to: CGPoint(x: x(curve.prices.first ?? curve.lo), y: size.height))
+            area.closeSubpath()
+            ctx.fill(area, with: .linearGradient(Gradient(colors: [MB.brassHi.opacity(0.2), .clear]),
+                                                 startPoint: CGPoint(x: 0, y: pad), endPoint: CGPoint(x: 0, y: size.height)))
+            let stroke = StrokeStyle(lineWidth: MB.Stroke.spark, lineCap: .round, lineJoin: .round)
+            ctx.stroke(line, with: .color(MB.brassLine), style: stroke)
+            let costX: CGFloat = x(curve.unitCost)
+            if costX > 0 {
+                var below = ctx
+                below.clip(to: Path(CGRect(x: 0, y: 0, width: costX, height: size.height)))
+                below.stroke(line, with: .color(MB.loss.opacity(0.7)), style: stroke)
             }
+            for (v, name) in [(curve.unitCost, "Cost"), (curve.market, "Market")] {
+                let tx: CGFloat = x(v)
+                var tick = Path()
+                tick.move(to: CGPoint(x: tx, y: pad))
+                tick.addLine(to: CGPoint(x: tx, y: size.height))
+                ctx.stroke(tick, with: .color(MB.inkFaint), lineWidth: MB.Stroke.hair)
+                let label = ctx.resolve(Text(name).font(.system(size: MBTextRole.micro.size)).foregroundColor(MB.inkFaint))
+                ctx.draw(label, at: CGPoint(x: min(max(tx, 22), size.width - 22), y: 6), anchor: .center)
+            }
+            let cx: CGFloat = x(price)
+            var cursor = Path()
+            cursor.move(to: CGPoint(x: cx, y: pad))
+            cursor.addLine(to: CGPoint(x: cx, y: size.height))
+            ctx.stroke(cursor, with: .color(MB.brassHi.opacity(0.5)), lineWidth: 1.5)
+            let ring = CGRect(x: cx - 4.5, y: y(curve.units(at: price)) - 4.5, width: 9, height: 9)
+            ctx.stroke(Path(ellipseIn: ring), with: .color(MB.brassSpark), lineWidth: MB.Stroke.spark)
         }
-        .accessibilityIdentifier("item-price-bar")
+        .frame(maxWidth: .infinity)
+        .frame(height: 96)
+        .accessibilityHidden(true)
     }
 }
 
