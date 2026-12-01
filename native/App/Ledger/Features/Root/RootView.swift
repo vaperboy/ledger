@@ -63,31 +63,17 @@ struct PhoneShell: View {
     @EnvironmentObject var store: GameStore
     @Environment(\.ledgerReduceMotion) private var reduceMotion
 
-    private var items: [PillTabItem] {
-        let waiting: Int = store.waitingCount
-        return AppTab.allCases.map { (tab: AppTab) -> PillTabItem in
-            PillTabItem(id: tab.rawValue, title: store.title(for: tab), glyph: store.glyph(for: tab), accent: tab.accent,
-                        badge: tab == .phone ? waiting : 0, changeable: false, locked: store.tabLockReason(tab) != nil)
-        }
-    }
-
-    private var selection: Binding<String> {
-        Binding<String>(get: { store.tab.rawValue }, set: { raw in if let t = AppTab(rawValue: raw) { store.selectTab(t) } })
-    }
-
     var body: some View {
-        TabPager { (tab: AppTab) in
+        MBTabHost { (tab: AppTab) in
             TabContent(tab: tab)
         }
-        .environment(\.tabBarClearance, PillTabBar.height + 16)
+        .environment(\.tabBarClearance, MBTabBar.height + 16)
         .accessibilityAction(.escape) { store.returnToPreviousTab() }
         .overlay(alignment: .bottom) {
-            VStack(spacing: 0) {
-                PillTabBar(items: items, selection: selection, onReselect: { raw in
-                    if let t = AppTab(rawValue: raw) { store.selectTab(t) }
-                })
+            MBTabBar(selection: store.tab, badges: [.phone: store.waitingCount],
+                     locked: Set(AppTab.allCases.filter { store.tabLockReason($0) != nil }),
+                     onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) })
                 .coachAnchor(.tabBar)
-            }
         }
     }
 }
@@ -111,7 +97,7 @@ struct SidebarShell: View {
                 }
                 Section {
                     ForEach(AppTab.allCases) { (tab: AppTab) in
-                        SidebarLabel(title: store.title(for: tab), symbol: store.tabLockReason(tab) != nil ? "lock" : tab.symbol)
+                        SidebarLabel(title: tab.title, symbol: store.tabLockReason(tab) != nil ? "lock" : tab.symbol)
                             .badge(tab == .phone ? store.waitingCount : 0)
                             .tag(tab)
                     }

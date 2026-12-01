@@ -15,6 +15,9 @@ enum AppTab: String, Hashable, CaseIterable, Identifiable {
     var symbol: String {
         switch self { case .company: return "house"; case .custom: return "bag"; case .group: return "square.stack.3d.up"; case .projects: return "lightbulb"; case .phone: return "iphone" }
     }
+    var mbIcon: MBIcon {
+        switch self { case .custom: return .store; case .group: return .group; case .company: return .home; case .projects: return .rocket; case .phone: return .phone }
+    }
     var glyph: String {
         switch self { case .company: return Glyph.home; case .custom: return Glyph.shopBag; case .group: return Glyph.group; case .projects: return Glyph.ventures; case .phone: return Glyph.phone }
     }
@@ -865,7 +868,7 @@ final class GameStore: ObservableObject {
 
     private func clearStack(_ tab: AppTab) { stacks[tab] = [] }
 
-    func selectTab(_ t: AppTab, resetRoot: Bool = true) {
+    func selectTab(_ t: AppTab, resetRoot: Bool = false) {
         if let reason = tabLockReason(t) { MBHaptics.play(.refuse); tellTabLocked(t, reason: reason); return }
         if t == tab {
             popToRoot(t)

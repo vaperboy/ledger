@@ -124,13 +124,11 @@ struct LedgerSlider: View {
                     .onChanged { (g: DragGesture.Value) in
                         if axis == nil { axis = abs(g.translation.width) > abs(g.translation.height) * 1.2 }
                         guard axis == true else { return }
-                        PageSwipeGate.shared.touching = true
                         update(x: g.location.x, width: w)
                     }
                     .onEnded { (_: DragGesture.Value) in
                         let moved: Bool = axis == true
                         axis = nil
-                        PageSwipeGate.shared.touching = false
                         if moved { finish() }
                     }
             )

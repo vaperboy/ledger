@@ -257,8 +257,8 @@ private struct GalleryComponentsPage: View {
                 }
             }
             section("gallery-comp-controls", "Controls") {
-                MBSegmented(selection: $seg, items: [(value: 0, title: "One"), (value: 1, title: "Two"), (value: 2, title: "Three")])
-                MBSegmented(selection: $seg, items: [(value: 0, title: "One"), (value: 1, title: "Two"), (value: 2, title: "Three")], style: .range)
+                MBSegmented(selection: $seg, items: [0, 1, 2], title: { ["One", "Two", "Three"][$0] }, label: "Choice")
+                MBSegmented(selection: $seg, items: [0, 1, 2], title: { ["One", "Two", "Three"][$0] }, style: .range, label: "Range")
                 MBSlider(value: $slide, range: 0...10, step: 1, marks: [MBSliderMark(value: 5, label: "Cost")], label: "Price")
                 MBField(text: $fieldText, prefix: "£", isAmount: true)
             }
@@ -340,7 +340,7 @@ private struct GalleryReview: View {
             MBSegmented(selection: Binding(get: { choice }, set: { (value: Int) -> Void in
                 choice = value
                 UserDefaults.standard.set(value, forKey: key)
-            }), items: [(value: 0, title: "Not felt"), (value: 1, title: "Approved"), (value: 2, title: "Redo")], style: .range)
+            }), items: [0, 1, 2], title: { ["Not felt", "Approved", "Redo"][$0] }, style: .range, label: "Verdict")
             if choice == 2, let noteKey {
                 MBField(text: Binding(get: { note }, set: { (text: String) -> Void in
                     note = text

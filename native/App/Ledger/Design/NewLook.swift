@@ -664,27 +664,3 @@ struct SmallOutlineButton: View {
         .accessibilityLabel(title)
     }
 }
-
-struct PillTabItem: Identifiable, Equatable {
-    var id: String
-    var title: String
-    var glyph: String
-    var accent: Color = Theme.accent
-    var badge: Int = 0
-    var changeable: Bool = false
-    var locked: Bool = false
-}
-
-struct PillTabBar: View {
-    var items: [PillTabItem]
-    @Binding var selection: String
-    var onReselect: (String) -> Void = { _ in }
-    var onLongPress: (String) -> Void = { _ in }
-    static let height: CGFloat = MBTabBar.height + 8
-
-    var body: some View {
-        MBTabBar(items: items.map { MBTabBar.Item(id: $0.id, title: $0.title, icon: $0.locked ? .lock : MBIcon(legacyGlyph: $0.glyph), glyph: $0.glyph, badge: $0.badge, changeable: $0.changeable, locked: $0.locked) }, selection: $selection, onReselect: onReselect, onLongPress: onLongPress)
-            .padding(.horizontal, MB.Space.l)
-            .padding(.bottom, MB.Space.s)
-    }
-}
