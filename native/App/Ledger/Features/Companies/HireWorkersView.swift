@@ -5,174 +5,297 @@ import Employees
 import Businesses
 import Simulation
 
+struct HireScreenSummary: ScreenSummary {
+    struct Role: Equatable, Sendable, Identifiable {
+        let id: String
+        var name: String
+        var filled: Bool
+        var effect: String
+        var waiting: Int
+        var adFee: Double
+        var agencyFee: Double
+        var block: String?
+    }
+
+    struct Run: Equatable, Sendable, Identifiable {
+        let id: String
+        var isAgency: Bool
+        var roleName: String
+        var daysLeft: Int
+        var totalDays: Int
+    }
+
+    var available: Bool
+    var companyName: String
+    var currencyCode: String
+    var roles: [Role]
+    var blockAny: String?
+    var canMove: Bool
+    var freePlaces: Int?
+    var formOK: Bool
+    var formWho: String
+    var runs: [Run]
+    var applicants: [ApplicantCardSummary]
+
+    static func make(_ e: GameEngine, companyID: Int) -> HireScreenSummary {
+        guard let co = e.state.company(companyID) else {
+            return HireScreenSummary(available: false, companyName: "", currencyCode: "", roles: [], blockAny: nil, canMove: false, freePlaces: nil,
+                                     formOK: false, formWho: "", runs: [], applicants: [])
+        }
+        let options: [RoleOption] = e.recommendedRoles(companyID: companyID)
+        let waiting: [Applicant] = e.applicants(companyID: companyID)
+        let roles: [Role] = options.map { (r: RoleOption) -> Role in
+            Role(id: r.id, name: r.name, filled: r.filled, effect: (r.filled ? "Filled already. " : "") + r.effect,
+                 waiting: waiting.filter { (a: Applicant) -> Bool in a.role == r.id }.count,
+                 adFee: e.jobAdFee(companyID: companyID, role: r.id), agencyFee: e.agencyFee(companyID: companyID, role: r.id),
+                 block: e.hireBlock(companyID: companyID, role: r.id))
+        }
+        let form = e.jobAdForm(companyID: companyID)
+        let who: String = form.map { (f: (companyName: String, orgNumber: String)) -> String in
+            " The ad names " + f.companyName + (f.orgNumber.isEmpty ? "." : ", organisation number " + f.orgNumber + ".")
+        } ?? ""
+        let today: Int = e.state.week * 7 + e.state.day
+        var runs: [Run] = []
+        for (n, a) in co.value("ads").array.enumerated() {
+            let left: Int = JobAds.adDays - (today - a["d0"].int)
+            if left > 0 { runs.append(Run(id: "ad\(n)", isAgency: false, roleName: a["role"].string.lowercased(), daysLeft: left, totalDays: JobAds.adDays)) }
+        }
+        for (n, a) in co.value("agency").array.enumerated() {
+            let left: Int = Agency.laterWeeks * 7 - (today - a["d0"].int)
+            if left > 0 { runs.append(Run(id: "ag\(n)", isAgency: true, roleName: a["role"].string.lowercased(), daysLeft: left, totalDays: Agency.laterWeeks * 7)) }
+        }
+        let cards: [ApplicantCardSummary] = waiting.enumerated().map { (n: Int, a: Applicant) -> ApplicantCardSummary in
+            let person = e.state.people[a.personID]
+            return ApplicantCardSummary(
+                id: a.personID, name: a.name, age: a.age, role: a.role,
+                roleName: options.first(where: { (o: RoleOption) -> Bool in o.id == a.role })?.name ?? (a.role.prefix(1).uppercased() + a.role.dropFirst()),
+                face: a.faceKey, cvImpression: a.cvImpression, seems: a.seems, resume: a.resume, referencesChecked: a.referencesChecked,
+                trialLines: a.trialObservations,
+                ask: e.applicantAskPreview(personID: a.personID, companyID: companyID)?.ask ?? a.marketMonthly,
+                market: a.marketMonthly,
+                gauges: person.map { CandidateGauges.of($0) } ?? CandidateGauges(claims: 0, years: nil),
+                experienceYears: a.claimedExperienceYears, trialCost: a.marketYearly / 12 / 4, order: n)
+        }
+        return HireScreenSummary(available: true, companyName: co.name, currencyCode: e.currency(for: co).country.currencyCode, roles: roles,
+                                 blockAny: e.hireBlock(companyID: companyID), canMove: e.roomListing(companyID: companyID) != nil,
+                                 freePlaces: e.workplaces(companyID: companyID)?.free, formOK: form != nil, formWho: who, runs: runs, applicants: cards)
+    }
+}
+
 struct HireWorkersView: View {
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
     var companyID: Int
     var startRole: String? = nil
+    var onHired: ((Int) -> Void)? = nil
     @State private var roleID = ""
     @State private var custom = ""
     @State private var method = Method.ad
+    @State private var sort = ApplicantSort.best
+    @State private var openID: Int?
     @State private var pending: PendingAction?
     @State private var talk: WorkerRef?
-    @State private var openID: Int?
+    @State private var typedFee: Double?
+    @Namespace private var cardNS
 
-    @State private var sort = ApplicantSort.best
+    init(companyID: Int, startRole: String? = nil, onHired: ((Int) -> Void)? = nil) {
+        self.companyID = companyID
+        self.startRole = startRole
+        self.onHired = onHired
+    }
 
     enum Method: String, CaseIterable, Hashable { case ad = "Job ad", agency = "Agency" }
 
     enum ApplicantSort: String, CaseIterable, Hashable {
-        case best = "Best match", wage = "Lowest wage ask", newest = "Newest"
+        case best = "Best match", ask = "Lowest ask", newest = "Newest"
     }
 
-    private struct RunLine: Identifiable { var id: String; var text: String }
-
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID) {
-            screen(e, co)
+        if let e = store.engine, let co = e.state.company(companyID),
+           let s = store.summary("hire.\(companyID)", { (g: GameEngine) -> HireScreenSummary in HireScreenSummary.make(g, companyID: companyID) }), s.available {
+            screen(s, e.currency(for: co))
         } else {
-            EmptyState(title: "This company is not available.").appScreen(title: "Hire", tab: store.tab)
+            MBEmptyState(drawing: .nothingFound, title: "This company is not available.").mbScreen(title: "Hire")
         }
     }
 
-    private func chosenRole(_ roles: [RoleOption]) -> (id: String, name: String)? {
-        let typed: String = custom.trimmingCharacters(in: .whitespaces)
-        if !typed.isEmpty { return (typed, typed) }
-        let pick: String = roleID.isEmpty ? (startRole ?? "") : roleID
-        if let r = roles.first(where: { (o: RoleOption) -> Bool in o.id == pick }) { return (r.id, r.name) }
+    private var typed: String { custom.trimmingCharacters(in: .whitespaces) }
+    private var typing: Bool { !typed.isEmpty }
+    private var activeRole: String { roleID.isEmpty ? (startRole ?? "") : roleID }
+
+    private func chosen(_ s: HireScreenSummary) -> (id: String, name: String)? {
+        if typing { return (typed, typed) }
+        if let r = s.roles.first(where: { (o: HireScreenSummary.Role) -> Bool in o.id == activeRole }) { return (r.id, r.name) }
         return nil
     }
 
-    private var typing: Bool { !custom.trimmingCharacters(in: .whitespaces).isEmpty }
-
-    private func sorted(_ e: GameEngine, _ list: [Applicant]) -> [Applicant] {
+    private func ordered(_ list: [ApplicantCardSummary]) -> [ApplicantCardSummary] {
         switch sort {
-        case .best:
-            return list.sorted { (x: Applicant, y: Applicant) -> Bool in (x.claimedExperienceYears ?? 0) > (y.claimedExperienceYears ?? 0) }
-        case .wage:
-            let ask: (Applicant) -> Double = { (a: Applicant) -> Double in e.applicantAskPreview(personID: a.personID, companyID: companyID)?.ask ?? a.marketMonthly }
-            return list.sorted { (x: Applicant, y: Applicant) -> Bool in ask(x) < ask(y) }
-        case .newest:
-            return Array(list.reversed())
+        case .best: return list.sorted { (x: ApplicantCardSummary, y: ApplicantCardSummary) -> Bool in (x.experienceYears ?? 0) > (y.experienceYears ?? 0) }
+        case .ask: return list.sorted { (x: ApplicantCardSummary, y: ApplicantCardSummary) -> Bool in x.ask < y.ask }
+        case .newest: return list.sorted { (x: ApplicantCardSummary, y: ApplicantCardSummary) -> Bool in x.order > y.order }
         }
     }
 
-    private func screen(_ e: GameEngine, _ co: Company) -> some View {
-        let roles: [RoleOption] = e.recommendedRoles(companyID: companyID)
-        let chosen: (id: String, name: String)? = chosenRole(roles)
-        let cur: Currency = e.currency(for: co)
-        let waiting: [Applicant] = e.applicants(companyID: companyID)
-        let shown: [Applicant] = sorted(e, typing ? waiting : waiting.filter { (a: Applicant) -> Bool in chosen.map { $0.id == a.role } ?? true })
-        return ScrollView {
-            LazyVStack(alignment: .leading, spacing: Theme.Space.xxl) {
-                hero(e, co, shown.count, role: chosen?.id)
-                roleSection(roles, waiting)
-                if !shown.isEmpty { applicantsSection(e, co, cur, roles, shown) }
-                searchSection(e, cur)
+    private func screen(_ s: HireScreenSummary, _ cur: Currency) -> some View {
+        let pick = chosen(s)
+        let filtered: [ApplicantCardSummary] = typing ? s.applicants : s.applicants.filter { (a: ApplicantCardSummary) -> Bool in pick.map { $0.id == a.role } ?? true }
+        let shown: [ApplicantCardSummary] = ordered(filtered)
+        return MBScroll {
+            statusCard(s, shown.count, pick?.id)
+            if shown.isEmpty && !s.runs.isEmpty {
+                MBEmptyState(drawing: .glyph(.inbox), title: "Your search is out. Replies arrive over the next days.")
             }
-            .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.xl)
-            .frame(maxWidth: 760).frame(maxWidth: .infinity)
+            if !shown.isEmpty { applicants(shown, cur) }
+            roleBlock(s)
+            methodBlock()
         }
-        .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
-        .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(e, co, cur, chosen) }
+        .mbScreen(title: "Hire", subtitle: s.companyName)
+        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(s, cur, pick) }
         .mbConfirm($pending)
-        .navigationDestination(item: $talk) { (w: WorkerRef) -> HireOnePageHost in HireOnePageHost(companyID: companyID, personID: w.id) }
-        .appScreen(title: "Hire workers", subtitle: co.name, tab: store.tab, backdrop: LookKit.companyBackdrop(e, co.id))
-    }
-
-    private func hero(_ e: GameEngine, _ co: Company, _ waiting: Int, role: String?) -> some View {
-        let running: [RunLine] = runLines(e, co)
-        let context: String = running.isEmpty ? "No search running. Pick a role and how to look; answers arrive here and in your inbox." : running.map { $0.text }.joined(separator: " ")
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            TeamHero(value: "\(waiting)", unit: waiting == 1 ? "applicant waiting" : "applicants waiting", context: context)
-            if let why = e.hireBlock(companyID: companyID, role: role) {
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(why.tidyText).textStyle(.body, tint: P.caution).fixedSize(horizontal: false, vertical: true)
-                    if e.roomListing(companyID: companyID) != nil {
-                        Button("Move to bigger premises") { moveForRoom() }
-                            .buttonStyle(TertiaryButtonStyle(size: .compact)).padding(.leading, -Theme.Space.s)
-                    }
-                }
-            } else if let w = e.workplaces(companyID: companyID), let free = w.free {
-                Text(free == 1 ? "1 free place" : "\(free) free places").textStyle(.caption, tint: P.inkFaint)
-            }
+        .navigationDestination(item: $talk) { (w: WorkerRef) in
+            HireTalkHost(companyID: companyID, personID: w.id, onHired: onHired).navigationTransition(.zoom(sourceID: w.id, in: cardNS))
+        }
+        .task(id: custom) {
+            guard typing else { typedFee = nil; return }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled, let e = store.engine else { return }
+            let role: String = typed
+            typedFee = method == .ad ? e.jobAdFee(companyID: companyID, role: role) : e.agencyFee(companyID: companyID, role: role)
         }
     }
 
-    private func moveForRoom() {
+    private func statusCard(_ s: HireScreenSummary, _ count: Int, _ role: String?) -> some View {
+        let why: String? = role.flatMap { r in s.roles.first(where: { (o: HireScreenSummary.Role) -> Bool in o.id == r })?.block } ?? s.blockAny
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Applicants").mbText(.cardTitle)
+                Spacer()
+                Text("\(count)").mbText(.bigFigure).contentTransition(.numericText(value: Double(count)))
+            }
+            ForEach(s.runs) { (run: HireScreenSummary.Run) in
+                HStack(spacing: MB.Space.m) {
+                    MBIconView(run.isAgency ? .personPlus : .inbox, size: MB.Icon.m, color: MB.brass)
+                        .frame(width: 36, height: 36)
+                        .mbWell(radius: 18)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(run.isAgency ? "Agency: \(run.roleName)" : "Ad for a \(run.roleName)").mbText(.name)
+                        Text(run.isAgency ? "Better suggestions are still coming" : "\(run.daysLeft) days left \u{00B7} replies arrive here and in your inbox")
+                            .mbText(.caption, color: MB.inkSoft)
+                    }
+                    Spacer(minLength: MB.Space.s)
+                    MBRingGauge(value: Double(run.daysLeft) / Double(max(1, run.totalDays)), label: "Days left", tone: .brass, size: .s28, style: .thinning)
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+            if s.runs.isEmpty { Text("No search running. Pick a role and how to look.").mbText(.caption, color: MB.inkSoft) }
+            if let why {
+                Text(why).mbText(.body, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+                if s.canMove {
+                    Button("Move to bigger premises") { askMove() }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: false))
+                }
+            } else if let free = s.freePlaces {
+                Text(free == 1 ? "1 free place" : "\(free) free places").mbText(.caption, color: MB.inkSoft)
+            }
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .animation(MBMotion.enter, value: s.runs)
+    }
+
+    private func askMove() {
         let cid = companyID
-        switch store.act({ $0.moveForRoom(companyID: cid) }) {
-        case .ok?: store.show("Moved to bigger premises. There is room to hire.", tone: "good")
-        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash to move to bigger premises.", tone: "warn")
-        case .bad?: MBHaptics.play(.refuse); store.show("No bigger premises could be taken now.", tone: "warn")
-        case nil: break
-        }
-    }
-
-    private func roleSection(_ roles: [RoleOption], _ waiting: [Applicant]) -> some View {
-        let active: String = roleID.isEmpty ? (startRole ?? "") : roleID
-        let picked: RoleOption? = typing ? nil : roles.first { (r: RoleOption) -> Bool in r.id == active }
-        return TeamBlock("Which role") {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                WrapRow(spacing: Theme.Space.xs) {
-                    ForEach(roles) { (r: RoleOption) in
-                        let n: Int = waiting.filter { (a: Applicant) -> Bool in a.role == r.id }.count
-                        HireChip(title: (r.filled ? r.name + " \u{00B7} filled" : r.name) + (n > 0 ? " \u{00B7} \(n)" : ""), on: !typing && r.id == active) { MBHaptics.play(.select); roleID = r.id; custom = "" }
-                    }
-                }
-                if let picked {
-                    let filled: String = picked.filled ? "Filled already. " : ""
-                    if !(filled + picked.effect).isEmpty { Text((filled + picked.effect).tidyText).textStyle(.caption).fixedSize(horizontal: false, vertical: true) }
-                }
-                LedgerField(placeholder: "Another role, in words", text: $custom)
+        pending = PendingAction(title: "Move to bigger premises?", message: "Cost: the move is paid now. Benefit: there is room to hire. Risk: the company needs the cash.",
+                                button: "Move", tone: .info, icon: "house") {
+            switch store.act({ $0.moveForRoom(companyID: cid) }) {
+            case .ok?: store.show("Moved to bigger premises. There is room to hire.", tone: "good")
+            case .notEnoughCash?: store.show("Not enough cash to move to bigger premises.", tone: "warn")
+            case .bad?: store.show("No bigger premises could be taken now.", tone: "warn")
+            case nil: break
             }
         }
     }
 
-    private func searchSection(_ e: GameEngine, _ cur: Currency) -> some View {
+    private func applicants(_ shown: [ApplicantCardSummary], _ cur: Currency) -> some View {
+        VStack(spacing: MB.Space.gutter) {
+            MBSegmented(selection: $sort, items: ApplicantSort.allCases, title: { (x: ApplicantSort) -> String in x.rawValue }, style: .tabs, label: "Sort")
+                .accessibilityIdentifier("hire-sort")
+            LazyVStack(spacing: MB.Space.gutter) {
+                ForEach(Array(shown.enumerated()), id: \.element.id) { (n: Int, a: ApplicantCardSummary) in
+                    ApplicantCard(a: a, currency: cur, open: openID == a.id,
+                                  onToggle: { openID = openID == a.id ? nil : a.id },
+                                  onTrial: { pending = ApplicantTrial.ask(store, a, companyID: companyID, cur) },
+                                  onTalk: { talk = WorkerRef(id: a.id) })
+                        .matchedTransitionSource(id: a.id, in: cardNS) { $0.clipShape(.rect(cornerRadius: MB.Radius.control)).background(MB.cardBottom) }
+                        .mbStagger(min(n, 12))
+                }
+            }
+        }
+    }
+
+    private func roleBlock(_ s: HireScreenSummary) -> some View {
+        let picked: HireScreenSummary.Role? = typing ? nil : s.roles.first(where: { (r: HireScreenSummary.Role) -> Bool in r.id == activeRole })
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Which role").mbText(.caption, color: MB.inkSoft)
+            WrapRow(spacing: MB.Space.s) {
+                ForEach(s.roles) { (r: HireScreenSummary.Role) in
+                    MBChip(title: r.name + (r.filled ? " \u{00B7} filled" : "") + (r.waiting > 0 ? " \u{00B7} \(r.waiting)" : ""),
+                           isSelected: !typing && r.id == activeRole) { roleID = r.id; custom = "" }
+                        .accessibilityIdentifier("hire-role-\(r.id)")
+                }
+            }
+            if let picked, !picked.effect.isEmpty { Text(picked.effect).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            Text("Another role, in words").mbText(.caption, color: MB.inkSoft)
+            MBField(text: $custom)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func methodBlock() -> some View {
         let share: Int = Int(saturating: (Agency.salaryShare * 100).rounded())
         let words: String = method == .ad
             ? "The ad runs four weeks. People answer a few at a time, and each reply comes as a message."
             : "Three suggestions now, better ones later. Costs far more than an ad, plus \(share) percent of the salary for \(Agency.months) months."
-        return TeamBlock("How to look") {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                SegmentedPill(items: Method.allCases, title: { (m: Method) -> String in m.rawValue }, selection: $method)
-                Text(words).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-            }
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("How to look").mbText(.caption, color: MB.inkSoft)
+            MBSegmented(selection: $method, items: Method.allCases, title: { (m: Method) -> String in m.rawValue }, style: .tabs, label: "How to look")
+            Text(words).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func actionBar(_ e: GameEngine, _ co: Company, _ cur: Currency, _ chosen: (id: String, name: String)?) -> some View {
-        let role: String = chosen?.id ?? ""
-        let fee: Double = role.isEmpty ? 0 : (method == .ad ? e.jobAdFee(companyID: companyID, role: role) : e.agencyFee(companyID: companyID, role: role))
-        let form: (companyName: String, orgNumber: String)? = e.jobAdForm(companyID: companyID)
+    private func actionBar(_ s: HireScreenSummary, _ cur: Currency, _ pick: (id: String, name: String)?) -> some View {
+        let role: String = pick?.id ?? ""
+        let fee: Double = typing
+            ? (typedFee ?? 0)
+            : s.roles.first(where: { (r: HireScreenSummary.Role) -> Bool in r.id == role }).map { method == .ad ? $0.adFee : $0.agencyFee } ?? 0
         var why: String? = nil
-        if chosen == nil { why = "Pick a role first." } else if method == .ad && form == nil { why = "This company cannot advertise now." }
+        if pick == nil { why = "Pick a role first." } else if method == .ad && !s.formOK { why = "This company cannot advertise now." }
         let title: String = (method == .ad ? "Post the ad" : "Engage the agency") + (role.isEmpty ? "" : " \u{00B7} " + cur.tidyShort(fee))
-        return PrimaryAction(title: title, blockedReason: why, identifier: method == .ad ? "hire-post-ad" : "hire-engage-agency") {
-            guard let chosen else { return }
-            if method == .ad { askAd(chosen, fee, cur, form) } else { askAgency(chosen, fee, cur) }
+        return VStack(spacing: MB.Space.s) {
+            if let why { Text(why).mbText(.caption, color: MB.inkSoft) }
+            Button(title) {
+                guard let pick, why == nil else { return }
+                if method == .ad { askAd(pick, fee, cur, s.formWho) } else { askAgency(pick, fee, cur) }
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .disabled(why != nil)
+            .accessibilityIdentifier(method == .ad ? "hire-post-ad" : "hire-engage-agency")
         }
-        .padding(.horizontal, Theme.Space.page).padding(.vertical, Theme.Space.m)
-        .frame(maxWidth: 760).frame(maxWidth: .infinity)
-        .background(P.page)
-        .overlay(alignment: .top) { Hairline() }
+        .padding(.horizontal, MB.Space.page).padding(.vertical, MB.Space.m)
     }
 
-    private func askAd(_ chosen: (id: String, name: String), _ fee: Double, _ cur: Currency, _ form: (companyName: String, orgNumber: String)?) {
+    private func askAd(_ chosen: (id: String, name: String), _ fee: Double, _ cur: Currency, _ who: String) {
         let cid = companyID, role = chosen.id, name = chosen.name.lowercased()
-        let who: String = form.map { (f: (companyName: String, orgNumber: String)) -> String in
-            " The ad names " + f.companyName + (f.orgNumber.isEmpty ? "." : ", organisation number " + f.orgNumber + ".")
-        } ?? ""
         pending = PendingAction(title: "Post a job ad for a \(name)?", message: "Cost: \(cur.tidyShort(fee)), paid now. Benefit: applicants answer over four weeks. Risk: none may suit." + who,
                                 button: "Pay \(cur.tidyShort(fee))", amount: fee, currency: cur, tone: .info, icon: "megaphone") {
             let r: JobAds.PostResult? = store.act { $0.postJobAd(companyID: cid, role: role) }
             switch r {
             case .posted(_, let n)?: store.show("Ad running. About \(n) \(n == 1 ? "person" : "people") should answer over the next weeks.", tone: "good")
-            case .notEnoughCash(let f)?: MBHaptics.play(.refuse); store.show("Not enough cash: the ad costs \(cur.tidyShort(f)).", tone: "warn")
-            case .missingRecord(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
-            case .notPossible(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
+            case .notEnoughCash(let f)?: store.show("Not enough cash: the ad costs \(cur.tidyShort(f)).", tone: "warn")
+            case .missingRecord(let why)?: store.show(why, tone: "warn")
+            case .notPossible(let why)?: store.show(why, tone: "warn")
             case nil: break
             }
         }
@@ -186,66 +309,12 @@ struct HireWorkersView: View {
             let r: Agency.EngageResult? = store.act { $0.engageAgency(companyID: cid, role: role) }
             switch r {
             case .engaged(_, let ids)?: store.show("The agency has \(ids.count) suggestions for you now, more to follow.", tone: "good")
-            case .notEnoughCash(let f)?: MBHaptics.play(.refuse); store.show("Not enough cash: the agency costs \(cur.tidyShort(f)).", tone: "warn")
-            case .missingRecord(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
-            case .notPossible(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
+            case .notEnoughCash(let f)?: store.show("Not enough cash: the agency costs \(cur.tidyShort(f)).", tone: "warn")
+            case .missingRecord(let why)?: store.show(why, tone: "warn")
+            case .notPossible(let why)?: store.show(why, tone: "warn")
             case nil: break
             }
         }
-    }
-
-    private func runLines(_ e: GameEngine, _ co: Company) -> [RunLine] {
-        let today: Int = e.state.week * 7 + e.state.day
-        var out: [RunLine] = []
-        for (n, a) in co.value("ads").array.enumerated() {
-            let left: Int = JobAds.adDays - (today - a["d0"].int)
-            if left > 0 { out.append(RunLine(id: "ad\(n)", text: "Ad for \(a["role"].string.lowercased()) running, \(left) days left. Applicants will come.")) }
-        }
-        for (n, a) in co.value("agency").array.enumerated() {
-            let left: Int = Agency.laterWeeks * 7 - (today - a["d0"].int)
-            if left > 0 { out.append(RunLine(id: "ag\(n)", text: "Agency looking for a \(a["role"].string.lowercased()): better suggestions are still coming.")) }
-        }
-        return out
-    }
-
-    private func roleName(_ id: String, _ roles: [RoleOption]) -> String {
-        roles.first(where: { (o: RoleOption) -> Bool in o.id == id })?.name ?? (id.prefix(1).uppercased() + id.dropFirst())
-    }
-
-    private func applicantsSection(_ e: GameEngine, _ co: Company, _ cur: Currency, _ roles: [RoleOption], _ list: [Applicant]) -> some View {
-        TeamBlock(title: "Applicants", trailing: {
-            if list.count > 1 { sortMenu }
-        }) {
-            VStack(spacing: 0) {
-                ForEach(Array(list.enumerated()), id: \.element.personID) { n, a in
-                    if n > 0 { PersonRowRule() }
-                    ApplicantRow(applicant: a, roleName: roleName(a.role, roles), currency: cur,
-                                 ask: e.applicantAskPreview(personID: a.personID, companyID: companyID),
-                                 open: openID == a.personID, talkIdentifier: "hire-talk-terms",
-                                 onTap: { Motion.animate(Motion.quickAnimation) { openID = openID == a.personID ? nil : a.personID } },
-                                 onTrial: { pending = ApplicantTrial.ask(store, a, companyID: companyID, cur) },
-                                 onTalk: { talk = WorkerRef(id: a.personID) })
-                }
-            }
-        }
-    }
-
-    private var sortMenu: some View {
-        Menu {
-            ForEach(ApplicantSort.allCases, id: \.self) { (s: ApplicantSort) in
-                Button { MBHaptics.play(.select); sort = s } label: {
-                    if sort == s { Label(s.rawValue, systemImage: "checkmark") } else { Text(s.rawValue) }
-                }
-            }
-        } label: {
-            HStack(spacing: Theme.Space.xs) {
-                Text("Sort: " + sort.rawValue)
-                Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
-            }
-        }
-        .menuStyle(.button)
-        .buttonStyle(TertiaryButtonStyle(size: .compact))
-        .accessibilityIdentifier("hire-sort")
     }
 }
 
@@ -255,19 +324,21 @@ extension GameStore {
     }
 }
 
-struct HireOnePageHost: View {
+struct HireTalkHost: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var personID: Int
+    var onHired: ((Int) -> Void)? = nil
 
     var body: some View {
         if let e = store.engine, let p = e.state.people[personID] {
             let named: String? = e.recommendedRoles(companyID: companyID).first(where: { (o: RoleOption) -> Bool in o.id == p.role })?.name
             let title: String = named ?? String(p.role.prefix(1).uppercased() + p.role.dropFirst())
-            HireOnePage(request: HireRequest(post: .worker(role: p.role), companyID: companyID, personID: personID, roleTitle: title))
+            let pid: Int = personID
+            let done: ((Int) -> Void)? = onHired
+            HireOnePage(request: HireRequest(post: .worker(role: p.role), companyID: companyID, personID: personID, roleTitle: title, onHired: { done?(pid) }))
         } else {
-            EmptyState(glyph: Glyph.person, title: "This person is no longer on the market.")
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).ledgerBackground()
+            MBEmptyState(drawing: .nothingFound, title: "This person is no longer on the market.").mbScreen(title: "Hire")
         }
     }
 }
