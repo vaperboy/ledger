@@ -35,16 +35,21 @@ extension OnlineCompanyHealth {
 }
 
 extension PlayerProfile {
-    var subline: String {
+    func subline(now: Date = Date()) -> String {
         var parts: [String] = countryCode.isEmpty ? [] : [OnlineCountry.name(countryCode)]
         if let l = level { parts.append("Level \(l)") }
-        if let t = lastSeen { parts.append(Self.seenText(t)) }
+        if let t = lastSeen { parts.append(Self.seenText(t, now: now)) }
         return parts.joined(separator: " · ")
     }
 
-    private static func seenText(_ t: Double) -> String {
-        let s: Double = max(0, Date().timeIntervalSince1970 - t)
-        if s < 300 { return "Online now" }
+    var isOnline: Bool {
+        guard relation != .you, let t = lastSeen else { return false }
+        return Date().timeIntervalSince1970 - t < 150
+    }
+
+    private static func seenText(_ t: Double, now: Date) -> String {
+        let s: Double = max(0, now.timeIntervalSince1970 - t)
+        if s < 150 { return "Online" }
         if s < 3_600 { return "Active \(Int(s / 60)) min ago" }
         if s < 86_400 { return "Active \(Int(s / 3_600)) h ago" }
         return "Active \(Int(s / 86_400)) d ago"
@@ -57,14 +62,21 @@ struct PlayerRow<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: Theme.Space.m) {
-            if player.relation != .you, PlayerLookArt.backdrop(player.avatarLook) != nil {
-                PlayerBackdropTile(name: player.displayName, colour: player.avatarColour, look: player.avatarLook, size: 40)
-            } else {
-                PlayerAvatar(player: player, size: 40)
+            ZStack(alignment: .bottomTrailing) {
+                if player.relation != .you, PlayerLookArt.backdrop(player.avatarLook) != nil {
+                    PlayerBackdropTile(name: player.displayName, colour: player.avatarColour, look: player.avatarLook, size: 40)
+                } else {
+                    PlayerAvatar(player: player, size: 40)
+                }
+                if player.isOnline {
+                    Circle().fill(MB.gain).frame(width: 8, height: 8).accessibilityHidden(true)
+                }
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(player.displayName).textStyle(.headline).lineLimit(1)
-                Text(player.subline).textStyle(.caption).lineLimit(1)
+                TimelineView(.periodic(from: .now, by: 60)) { (ctx: TimelineViewDefaultContext) in
+                    Text(player.subline(now: ctx.date)).textStyle(.caption).lineLimit(1)
+                }
             }
             Spacer(minLength: Theme.Space.s)
             trailing()
