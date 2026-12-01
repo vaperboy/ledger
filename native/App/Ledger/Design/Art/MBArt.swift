@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Employees
 
 /// The art a screen can ask for; the cases are final, how they load may change.
 enum MBArtKey: Hashable, Sendable {
