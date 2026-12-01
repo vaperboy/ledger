@@ -7,7 +7,8 @@ enum FaceSheet {
     private static let lock = NSLock()
     private static var sheets: [FaceSheetID: CGImage] = [:]
     private static var missing: Set<FaceSheetID> = []
-    private static var images: [FaceKey: CGImage] = [:]
+    private static var existing: [FaceSheetID: Bool] = [:]
+    private static var release: DispatchWorkItem?
 
     private static func fileName(_ sheet: FaceSheetID) -> String {
         switch sheet {
@@ -42,7 +43,7 @@ enum FaceSheet {
         if missing.contains(sheet) { return nil }
         if let url = Bundle.main.url(forResource: fileName(sheet), withExtension: "jpg"),
            let src = CGImageSourceCreateWithURL(url as CFURL, nil),
-           let img = CGImageSourceCreateImageAtIndex(src, 0, nil) {
+           let img = CGImageSourceCreateImageAtIndex(src, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) {
             sheets[sheet] = img
             return img
         }
@@ -50,15 +51,55 @@ enum FaceSheet {
         return nil
     }
 
-    static func image(_ key: FaceKey?) -> CGImage? {
-        guard let key else { return nil }
+    static func has(_ key: FaceKey?) -> Bool {
+        guard let key, key.cell >= 0, key.cell < key.sheet.cellCount else { return false }
         lock.lock(); defer { lock.unlock() }
-        if let cached = images[key] { return cached }
-        guard key.cell >= 0, key.cell < key.sheet.cellCount, let sheet = loadSheet(key.sheet), let img = render(key, from: sheet) else { return nil }
-        images[key] = img
-        return img
+        if let known = existing[key.sheet] { return known }
+        let found = Bundle.main.url(forResource: fileName(key.sheet), withExtension: "jpg") != nil
+        existing[key.sheet] = found
+        return found
     }
 
+    static func crop(_ key: FaceKey, maxPixel: Int) -> CGImage? {
+        guard key.cell >= 0, key.cell < key.sheet.cellCount else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        guard let sheet = loadSheet(key.sheet), let part = render(key, from: sheet) else { return nil }
+        scheduleRelease()
+        let side = max(1, min(maxPixel, part.width))
+        guard let ctx = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(part, in: CGRect(x: 0, y: 0, width: side, height: side))
+        return ctx.makeImage()
+    }
+
+    static func releaseSheets() {
+        lock.lock(); defer { lock.unlock() }
+        release?.cancel()
+        release = nil
+        sheets.removeAll()
+    }
+
+    private static func scheduleRelease() {
+        release?.cancel()
+        let item = DispatchWorkItem {
+            lock.lock(); defer { lock.unlock() }
+            sheets.removeAll()
+            release = nil
+        }
+        release = item
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5, execute: item)
+    }
+
+    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
+    static func image(_ key: FaceKey?) -> CGImage? {
+        guard let key, key.cell >= 0, key.cell < key.sheet.cellCount else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        guard let sheet = loadSheet(key.sheet) else { return nil }
+        return render(key, from: sheet)
+    }
+
+    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
     static func image(_ text: String?) -> CGImage? { image(FaceKey(text)) }
 
     static func cropRect(sheet: FaceSheetID, cell: Int, sheetWidth: Int, sheetHeight: Int) -> CGRect {

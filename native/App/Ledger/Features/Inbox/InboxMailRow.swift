@@ -3,6 +3,7 @@ import GameCore
 import Simulation
 import Businesses
 import Events
+import Employees
 
 extension Message {
     var inboxGlyph: String {
@@ -131,7 +132,7 @@ struct InboxAvatar: View {
     var face: String? = nil
 
     var body: some View {
-        if FaceSheet.image(face) != nil {
+        if FaceSheet.has(FaceKey(face)) {
             ThumbnailView(kind: .person, key: "inbox", size: size, face: face)
         } else {
             ZStack {

@@ -1,8 +1,5 @@
 import SwiftUI
 import Employees
-#if canImport(UIKit)
-import UIKit
-#endif
 
 enum ThumbKind: String, CaseIterable {
     case premises
@@ -70,59 +67,37 @@ struct ThumbnailView: View {
         slot.frame(width: slotWidth, height: size).accessibilityHidden(true)
     }
 
-    private var facePicture: CGImage? { kind == .person ? FaceSheet.image(face) : nil }
-
-    @ViewBuilder private var slot: some View {
-        if let cg = facePicture {
-            let image = Image(decorative: cg, scale: 1).resizable().interpolation(.high).aspectRatio(1, contentMode: .fill).frame(width: size, height: size).clipped()
-            image.clipShape(Circle()).overlay(Circle().strokeBorder(Theme.borderStrong, lineWidth: 1))
-        } else {
-            artSlot
-        }
-    }
-
-    @ViewBuilder private var artSlot: some View {
-        #if canImport(UIKit)
-        if let ui = picture {
-            pictureView(ui)
-        } else {
-            placeholder
-        }
-        #else
-        placeholder
-        #endif
-    }
-
-    #if canImport(UIKit)
-    private var picture: UIImage? {
+    private var source: ArtSource? {
         switch kind {
-        case .premises, .person, .trade:
-            return nil
-        case .luxury:
-            return ArtLibrary.luxuryImage(itemID: key)
+        case .premises, .trade: return nil
+        case .person: return FaceKey(face).map { ArtSource.face($0) }
+        case .luxury: return ArtLibrary.luxurySource(itemID: key)
         case .premisesPhoto:
-            if key.hasPrefix("items:") { return ArtLibrary.image(.items, String(key.dropFirst(6))) }
-            return ArtLibrary.premisesImage(key)
-        case .logo:
-            if let own = ArtLibrary.droppedImage("logo." + key) { return own }
-            return ArtLibrary.logoKey(for: key).flatMap { ArtLibrary.image(.logos, $0) }
-        case .trophy:
-            return ArtLibrary.image(.trophies, key)
+            return key.hasPrefix("items:") ? ArtLibrary.cellSource(.items, String(key.dropFirst(6))) : ArtLibrary.premisesSource(key)
+        case .logo: return ArtLibrary.logoSource(key)
+        case .trophy: return ArtLibrary.trophySource(key)
         }
     }
-    #endif
 
-    #if canImport(UIKit)
-    @ViewBuilder private func pictureView(_ ui: UIImage) -> some View {
-        let image = Image(uiImage: ui).resizable().interpolation(.high).scaledToFill().frame(width: slotWidth, height: size).clipped()
-        if shape == .round {
+    private var slot: some View {
+        ArtLoaded(source: source, size: CGSize(width: slotWidth, height: size)) { phase in
+            switch phase {
+            case .image(let img): pictureView(img)
+            case .loading: ArtPlaceholder(shape: shape == .round || kind == .person ? .round : .rounded(0.22)).frame(width: slotWidth, height: size)
+            case .missing: placeholder
+            }
+        }
+    }
+
+    @ViewBuilder private func pictureView(_ img: Image) -> some View {
+        let image = img.resizable().interpolation(.high).scaledToFill().frame(width: slotWidth, height: size).clipped()
+        if shape == .round || kind == .person {
             image.clipShape(Circle()).overlay(Circle().strokeBorder(Theme.borderStrong, lineWidth: 1))
         } else {
             let box = RoundedRectangle(cornerRadius: corner, style: .continuous)
             image.clipShape(box).overlay(box.strokeBorder(Theme.borderStrong, lineWidth: 1))
         }
     }
-    #endif
 
     @ViewBuilder private var placeholder: some View {
         if kind == .trade && EmblemCatalog.hasTrade(key) {

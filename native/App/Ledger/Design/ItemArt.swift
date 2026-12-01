@@ -9,6 +9,7 @@ extension ArtLibrary {
     static func catalogueName(_ category: ArtCategory, _ id: String) -> String { "art." + category.rawValue + "." + id }
 
     #if canImport(UIKit)
+    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
     static func catalogueImage(_ category: ArtCategory, _ id: String) -> UIImage? {
         let key: NSString = (category.rawValue + "." + id) as NSString
         if let hit = catalogue.object(forKey: key) { return hit }
@@ -37,6 +38,7 @@ extension ArtLibrary {
     /// Names already looked up and not found, so emblems do not hit the file system on every redraw.
     private static let missing = NSCache<NSString, NSNumber>()
 
+    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
     static func droppedImage(_ name: String) -> UIImage? {
         let key: NSString = name as NSString
         if let hit = dropped.object(forKey: key) { return hit }
@@ -51,6 +53,14 @@ extension ArtLibrary {
         let img: UIImage = raw.preparingForDisplay() ?? raw
         dropped.setObject(img, forKey: key)
         return img
+    }
+
+    static func catalogueSource(_ category: ArtCategory, _ id: String) -> ArtSource? {
+        let name = catalogueName(category, id)
+        if ArtCatalogue.has(name) { return .catalogue(name) }
+        if let url = ArtIndex.url(category.rawValue + "." + id) { return .file(url) }
+        if category == .gold, let stem = rewardTierStem(id), let url = ArtIndex.url(stem) { return .file(url) }
+        return nil
     }
     #endif
 }
@@ -115,30 +125,47 @@ struct ItemArt: View {
         }
     }
 
-    var hasArt: Bool { EmblemCatalog.spec(category: category, id: id, colors: colors) != nil || supplied != nil }
+    var hasArt: Bool { EmblemCatalog.spec(category: category, id: id, colors: colors) != nil || suppliedSource != nil }
 
     private var resolved: EmblemSpec? {
-        guard var spec = EmblemCatalog.spec(category: category, id: id, colors: colors) ?? (supplied != nil ? EmblemCatalog.neutral : nil) else { return nil }
+        guard var spec = EmblemCatalog.spec(category: category, id: id, colors: colors) ?? (suppliedSource != nil ? EmblemCatalog.neutral : nil) else { return nil }
         if let s = shape { spec.shape = s }
         return spec
     }
 
+    private var emblemWidth: CGFloat { wide ? (size * 1.6).rounded() : size }
+
     var body: some View {
         if let spec = resolved {
-            EmblemView(spec: spec, frame: EmblemFrame(rarity), size: size, wide: wide, picture: supplied)
+            ArtLoaded(source: suppliedSource, size: CGSize(width: emblemWidth, height: size)) { phase in
+                switch phase {
+                case .loading:
+                    ArtPlaceholder(shape: spec.shape == .round ? .round : .rounded(0.22)).frame(width: emblemWidth, height: size)
+                case .image, .missing:
+                    EmblemView(spec: spec, frame: EmblemFrame(rarity), size: size, wide: wide, picture: phase.image)
+                }
+            }
         }
     }
 
-    private var supplied: Image? {
+    private var suppliedSource: ArtSource? {
         #if canImport(UIKit)
-        if let ui = ArtLibrary.catalogueImage(category, id) { return Image(uiImage: ui) }
-        #endif
+        return ArtLibrary.catalogueSource(category, id)
+        #else
         return nil
+        #endif
     }
 }
 
 enum ArtAsset {
     #if canImport(UIKit)
+    static func source(_ name: String) -> ArtSource? {
+        guard !name.isEmpty else { return nil }
+        if ArtCatalogue.has(name) { return .catalogue(name) }
+        return ArtIndex.url(name).map { ArtSource.file($0) }
+    }
+
+    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
     static func uiImage(_ name: String) -> UIImage? {
         guard !name.isEmpty else { return nil }
         return UIImage(named: name) ?? ArtLibrary.droppedImage(name)
@@ -147,7 +174,7 @@ enum ArtAsset {
 
     static func exists(_ name: String) -> Bool {
         #if canImport(UIKit)
-        return uiImage(name) != nil
+        return source(name) != nil
         #else
         return false
         #endif
@@ -191,19 +218,18 @@ struct SlotImage: View {
     var glyph: String
     var size: CGFloat = 36
 
-    private var slotPicture: Image? {
+    private var source: ArtSource? {
         #if canImport(UIKit)
-        if let ui = ArtAsset.uiImage(asset) { return Image(uiImage: ui) }
-        #endif
+        return ArtAsset.source(asset)
+        #else
         return nil
+        #endif
     }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-        ZStack {
-            if let picture = slotPicture {
-                picture.resizable().scaledToFill().frame(width: size, height: size).clipShape(shape)
-            } else {
+        ArtImage(source: source, size: CGSize(width: size, height: size), shape: .rounded(0.22)) {
+            ZStack {
                 shape.fill(Theme.inkFaint.opacity(0.14))
                 LedgerGlyph(glyph: glyph, size: size * 0.5, tint: Theme.inkFaint)
             }
