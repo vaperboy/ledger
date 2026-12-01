@@ -1,157 +1,37 @@
 import SwiftUI
 import UIKit
-import GameCore
-import Businesses
+import Countries
 import Simulation
-
-struct GradeWord: View {
-    var grade: ReviewGrade?
-    var body: some View {
-        let tint: Color = grade == .beat ? Theme.gain : (grade == .missed ? Theme.loss : Theme.ink)
-        Text(grade?.word ?? "Not graded").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(tint)
-    }
-}
-
-struct AnnualReportPage: View {
-    var report: AnnualReport
-    var short: (Double) -> String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
-            masthead
-            hero
-            figures
-            if report.companies.count >= 2 { companies }
-            if !report.quarters.isEmpty { quarters }
-            letter
-        }
-        .padding(Theme.Space.xl)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var masthead: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text("ANNUAL REPORT").capsLabel()
-            Text(String(report.year)).textStyle(.display, numeric: true)
-            Text(report.partYear ? "\(report.author)'s group, from the start of the books" : "\(report.author)'s group").textStyle(.caption)
-        }
-    }
-
-    private var hero: some View {
-        let loss: Bool = report.profit < 0
-        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text(loss ? "LOSS AFTER TAX" : "PROFIT AFTER TAX").capsLabel()
-            Text(short(abs(report.profit))).textStyle(.display, tint: loss ? Theme.loss : Theme.gain, numeric: true)
-            if let before = report.profitBefore {
-                HStack(spacing: Theme.Space.xs) {
-                    ArrowAmount(gain: report.profit - before, amount: abs(report.profit - before), format: short, step: .caption)
-                    Text("on the year before").textStyle(.caption)
-                }
-            }
-        }
-    }
-
-    private func figure(_ label: String, _ value: String, change: Double? = nil) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            Text(label).textStyle(.caption)
-            Text(value).textStyle(.figure, numeric: true)
-            if let c = change, abs(c) >= 0.5 { ArrowAmount(gain: c, amount: abs(c), format: short, step: .caption) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Space.m)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous).fill(Theme.surface))
-    }
-
-    private var figures: some View {
-        VStack(spacing: Theme.Space.s) {
-            HStack(spacing: Theme.Space.s) {
-                figure("Sales", short(report.sales), change: report.salesBefore.map { report.sales - $0 })
-                figure("Net worth", short(report.netWorthEnd), change: report.netWorthChange)
-            }
-            HStack(spacing: Theme.Space.s) {
-                figure("Tax paid", short(report.taxPaid))
-                figure("People employed", "\(report.staffEnd)")
-            }
-        }
-    }
-
-    private var companies: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("THE COMPANIES").capsLabel()
-            ForEach(report.companies) { (c: AnnualReport.Row) in
-                HStack(alignment: .firstTextBaseline) {
-                    Text(c.name).textStyle(.body)
-                    Spacer(minLength: Theme.Space.s)
-                    Text(short(c.sales)).textStyle(.caption, numeric: true)
-                    ArrowAmount(gain: c.profit, amount: abs(c.profit), format: short, step: .body)
-                        .frame(minWidth: 90, alignment: .trailing)
-                }
-            }
-            if let m = report.mover {
-                HStack(spacing: Theme.Space.xs) {
-                    Text("Biggest change: \(m.name)").textStyle(.caption)
-                    ArrowAmount(gain: m.change, amount: abs(m.change), format: short, step: .caption)
-                }
-            }
-        }
-    }
-
-    private var quarters: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack {
-                Text("QUARTERLY REVIEWS").capsLabel()
-                Spacer()
-                if let g = report.yearGrade { HStack(spacing: Theme.Space.xs) { Text("Year").textStyle(.caption); GradeWord(grade: g) } }
-            }
-            ForEach(Array(report.quarters.enumerated()), id: \.offset) { (pair: (offset: Int, element: AnnualReport.QuarterLine)) in
-                HStack {
-                    Text(pair.element.label).textStyle(.body)
-                    Spacer()
-                    GradeWord(grade: pair.element.grade)
-                }
-            }
-        }
-    }
-
-    private var letter: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("A LETTER FROM THE OWNER").capsLabel()
-            Text("To my partners, lenders and staff,").font(.system(size: 16, design: .serif).italic()).foregroundStyle(Theme.ink)
-            ForEach(Array(report.letter.enumerated()), id: \.offset) { (pair: (offset: Int, element: String)) in
-                Text(pair.element).font(.system(size: 16, design: .serif)).foregroundStyle(Theme.ink)
-                    .lineSpacing(4).fixedSize(horizontal: false, vertical: true)
-            }
-            Text(report.closing).font(.system(size: 20, design: .serif).italic()).foregroundStyle(Theme.accent).padding(.top, Theme.Space.s)
-        }
-    }
-}
 
 @MainActor
 enum AnnualReportExport {
-    static func files(_ report: AnnualReport, short: @escaping (Double) -> String) -> (pdf: URL?, image: URL?) {
-        let page = AnnualReportPage(report: report, short: short)
+    static func file(_ summary: AnnualReportSummary, currency: Currency, pdf: Bool) -> URL? {
+        let page = AnnualReportBook(summary: summary, currency: currency)
+            .padding(MB.Space.page)
             .frame(width: 520)
             .fixedSize(horizontal: false, vertical: true)
-            .background(Theme.page)
+            .background(MB.groundDeep)
             .environment(\.colorScheme, .dark)
         let renderer = ImageRenderer(content: page)
         renderer.scale = 3
+        let name: String = "Annual report \(summary.year)"
         let dir: URL = FileManager.default.temporaryDirectory
-        let name: String = "Annual report \(report.year)"
-        var pdfURL: URL? = dir.appendingPathComponent(name + ".pdf")
-        renderer.render { (size: CGSize, draw: (CGContext) -> Void) in
-            var box = CGRect(origin: .zero, size: size)
-            guard let url = pdfURL, let ctx = CGContext(url as CFURL, mediaBox: &box, nil) else { pdfURL = nil; return }
-            ctx.beginPDFPage(nil)
-            draw(ctx)
-            ctx.endPDFPage()
-            ctx.closePDF()
+        if pdf {
+            var url: URL? = dir.appendingPathComponent(name + ".pdf")
+            renderer.render { (size: CGSize, draw: (CGContext) -> Void) in
+                var box = CGRect(origin: .zero, size: size)
+                guard let target = url, let ctx = CGContext(target as CFURL, mediaBox: &box, nil) else { url = nil; return }
+                ctx.beginPDFPage(nil)
+                draw(ctx)
+                ctx.endPDFPage()
+                ctx.closePDF()
+            }
+            return url
         }
-        var imageURL: URL? = dir.appendingPathComponent(name + ".png")
-        if let data = renderer.uiImage?.pngData(), let url = imageURL {
-            do { try data.write(to: url, options: .atomic) } catch { imageURL = nil }
-        } else { imageURL = nil }
-        return (pdfURL, imageURL)
+        guard let data = renderer.uiImage?.pngData() else { return nil }
+        let url: URL = dir.appendingPathComponent(name + ".png")
+        do { try data.write(to: url, options: .atomic) } catch { return nil }
+        return url
     }
 }
 
@@ -168,108 +48,114 @@ struct ActivityShare: UIViewControllerRepresentable {
 
 struct AnnualReportsScreen: View {
     @Environment(GameStore.self) var store
-    @State private var year: Int?
     @State private var sharing: ShareFiles?
+    @State private var busyPDF = false
+    @State private var busyImage = false
 
     var body: some View {
         if let e = store.engine {
             let reports: [AnnualReport] = e.annualReports
-            let shown: AnnualReport? = reports.first(where: { (r: AnnualReport) -> Bool in r.year == year }) ?? reports.first
-            PhonePageScroll(spacing: Theme.Space.xl) {
-                reviewsSection(e)
-                if let shown {
-                    yearPicker(reports, shown)
-                    AnnualReportPage(report: shown, short: { (v: Double) -> String in store.short(v) })
-                        .background(RoundedRectangle(cornerRadius: Theme.Radius.large, style: .continuous).fill(Theme.surface.opacity(0.6)))
-                    shareBar(shown)
-                } else {
-                    LedgerSection("Annual report") {
-                        Text("The first annual report is written when the year closes: your year in one page, with a letter in your name.")
-                            .textStyle(.caption)
+            ScrollView {
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    reviews(e)
+                    if reports.isEmpty {
+                        MBLockedCard(title: "Annual report", requirement: "Written when your first year closes",
+                                     progress: min(1, Double(e.state.week) / 52), progressText: "Week \(e.state.week) of 52", onTap: {})
+                    } else {
+                        years(reports)
+                        shareBar(e, reports[0])
                     }
                 }
+                .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.s)
+                .padding(.bottom, MB.Space.xxl)
             }
-            .appScreen(title: "Reviews and reports", subtitle: "Quarterly targets and the year in one page")
-            .sheet(item: $sharing) { (item: ShareFiles) in
-                ActivityShare(items: item.urls).presentationDetents([.medium, .large])
+            .scrollIndicators(.hidden)
+            .mbScreen(title: "Reviews and reports", subtitle: "Quarterly targets and the year in one page")
+            .mbSheet(item: $sharing, title: "Share", detent: .half) { (item: ShareFiles) in
+                ActivityShare(items: item.urls)
             }
         }
     }
 
-    private func reviewsSection(_ e: GameEngine) -> some View {
+    private func reviews(_ e: GameEngine) -> some View {
         let targets: [ReviewTarget] = e.reviewTargets
         let history: [QuarterRecord] = Array(e.reviewHistory.reversed().prefix(8))
-        return LedgerSection("Quarterly review") {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                if let s = e.reviewStanding {
-                    HStack(alignment: .top, spacing: Theme.Space.s) {
-                        if s.trend != 0 { StockArrow(up: s.trend > 0, good: s.trend > 0).padding(.top, 5) }
-                        Text(s.words).textStyle(.body)
-                    }
-                } else {
-                    Text("Your own review of the group comes at the end of each quarter. Set a target or two, and the books grade it when the next quarter closes.")
-                        .textStyle(.caption)
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("Quarterly review").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.s)
+            if let s = e.reviewStanding {
+                Text(s.words).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Your own review of the group comes at the end of each quarter. Set a target or two, and the books grade it when the next quarter closes.")
+                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            if !targets.isEmpty {
+                Text("Running until \(e.reviewTargetsLabel)").mbText(.overline, color: MB.inkFaint).padding(.top, MB.Space.m).padding(.bottom, MB.Space.xs)
+                ForEach(Array(targets.enumerated()), id: \.element.id) { (n: Int, t: ReviewTarget) in
+                    if n > 0 { MBHairline() }
+                    MBRow(title: t.title, subtitle: t.goalText + ". " + t.stretchText + ".", trailing: { EmptyView() })
                 }
-                if !targets.isEmpty {
-                    VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                        Text("RUNNING UNTIL \(e.reviewTargetsLabel.uppercased())").capsLabel()
-                        ForEach(targets) { (t: ReviewTarget) in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(t.title).textStyle(.body)
-                                Text(t.goalText + ". " + t.stretchText + ".").textStyle(.caption)
-                            }
-                        }
-                    }
-                    .padding(Theme.Space.m).frame(maxWidth: .infinity, alignment: .leading)
-                    .glassSurface()
+            }
+            if !history.isEmpty {
+                MBHairline().padding(.top, MB.Space.s)
+                ForEach(Array(history.enumerated()), id: \.element.id) { (n: Int, q: QuarterRecord) in
+                    if n > 0 { MBHairline() }
+                    MBRow(title: q.label, subtitle: q.targets.map { $0.title }.joined(separator: ", "), trailing: { grade(q.grade) })
                 }
-                ForEach(history) { (q: QuarterRecord) in
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(q.label).textStyle(.body)
-                            Text(q.targets.map { $0.title }.joined(separator: ", ")).textStyle(.caption)
-                        }
-                        Spacer()
-                        GradeWord(grade: q.grade)
-                    }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    @ViewBuilder private func grade(_ g: ReviewGrade?) -> some View {
+        switch g {
+        case .beat: MBStatusPill(text: "Beat", state: .ok)
+        case .met: MBStatusPill(text: "Met", state: .live)
+        case .missed: MBStatusPill(text: "Missed", state: .bad)
+        case nil: MBStatusPill(text: "Not graded", state: .closed)
+        }
+    }
+
+    private func years(_ reports: [AnnualReport]) -> some View {
+        VStack(spacing: MB.Space.s) {
+            ForEach(reports) { (r: AnnualReport) in
+                Button { store.replayRecap(kind: .year, reportID: r.week) } label: {
+                    MBRow(title: String(r.year), chevron: true, trailing: {
+                        MBMoney(amount: r.profit, currency: store.engine?.homeCurrency ?? MBSample.currency, role: .rowFigure, kind: .change)
+                    })
+                    .mbCard()
                 }
+                .buttonStyle(MBRowButtonStyle())
             }
         }
     }
 
-    private func yearPicker(_ reports: [AnnualReport], _ shown: AnnualReport) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Theme.Space.s) {
-                ForEach(reports) { (r: AnnualReport) in
-                    let on: Bool = r.year == shown.year
-                    Button { year = r.year } label: {
-                        Text(String(r.year)).textStyle(.body, tint: on ? Theme.page : Theme.ink, weight: .semibold)
-                            .padding(.horizontal, Theme.Space.l).padding(.vertical, Theme.Space.s)
-                            .background(Capsule().fill(on ? Theme.accent : Theme.surface))
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    private func shareBar(_ r: AnnualReport) -> some View {
-        HStack(spacing: Theme.Space.s) {
-            Button { share(r, pdf: false) } label: { Label("Share as image", systemImage: "photo").frame(maxWidth: .infinity) }
-                .buttonStyle(.plain).textStyle(.body, tint: Theme.accent)
-                .padding(Theme.Space.m).glassSurface()
-                .accessibilityIdentifier("annual-share-image")
-            Button { share(r, pdf: true) } label: { Label("Share as PDF", systemImage: "doc").frame(maxWidth: .infinity) }
-                .buttonStyle(.plain).textStyle(.body, tint: Theme.accent)
-                .padding(Theme.Space.m).glassSurface()
+    private func shareBar(_ e: GameEngine, _ r: AnnualReport) -> some View {
+        HStack(spacing: MB.Space.s) {
+            Button("Share as PDF") { Task { await share(e, r, pdf: true) } }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .environment(\.mbButtonLoading, busyPDF)
+                .disabled(busyPDF || busyImage)
                 .accessibilityIdentifier("annual-share-pdf")
+            Button("Share as image") { Task { await share(e, r, pdf: false) } }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .environment(\.mbButtonLoading, busyImage)
+                .disabled(busyPDF || busyImage)
+                .accessibilityIdentifier("annual-share-image")
         }
     }
 
-    private func share(_ r: AnnualReport, pdf: Bool) {
-        MBHaptics.play(.tick)
-        let files = AnnualReportExport.files(r, short: { (v: Double) -> String in store.short(v) })
-        guard let url = pdf ? files.pdf : files.image else { store.show("The page could not be prepared for sharing.", tone: "warn"); return }
+    private func share(_ e: GameEngine, _ r: AnnualReport, pdf: Bool) async {
+        if pdf { busyPDF = true } else { busyImage = true }
+        await Task.yield()
+        let company: String = e.state.companies.first?.name ?? ""
+        let cur: Currency = e.homeCurrency
+        let summary: AnnualReportSummary = AnnualReportSummary.make(r, company: company, currencyCode: cur.country.currencyCode)
+        let url: URL? = AnnualReportExport.file(summary, currency: cur, pdf: pdf)
+        busyPDF = false
+        busyImage = false
+        guard let url else { store.tell("Could not share", "The page could not be prepared for sharing.", tone: "warn"); return }
         sharing = ShareFiles(urls: [url])
     }
 }
