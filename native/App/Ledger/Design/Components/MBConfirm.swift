@@ -1,5 +1,6 @@
 import SwiftUI
 import Countries
+import enum Events.ConfirmRule
 
 private struct MBConfirmModifier: ViewModifier {
     @Binding var pending: PendingAction?
