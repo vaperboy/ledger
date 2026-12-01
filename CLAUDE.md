@@ -4,7 +4,7 @@
 
 # Working rules
 - Short answers, verified results only. Say a thing works only after a test or CI run showed it.
-- Comments say what and why in one or two lines.
+- Code only: no comments, helper text or prompts inside code; names carry the meaning.
 - Rewrite whole screens and files when a redesign calls for it; delete the code a redesign replaces.
 
 # Build and test (no Mac here: CI is the compiler)
