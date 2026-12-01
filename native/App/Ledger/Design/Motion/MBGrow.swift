@@ -204,9 +204,9 @@ private struct MBGrowDestination: ViewModifier {
                             .fill(flood)
                             .ignoresSafeArea()
                             .allowsHitTesting(false)
-                            .keyframeAnimator(initialValue: 1.0, trigger: appeared) { (v: some View, o: Double) in
+                            .keyframeAnimator(initialValue: 1.0, trigger: appeared) { v, o in
                                 v.opacity(o)
-                            } keyframes: { (_: Double) in
+                            } keyframes: { _ in
                                 KeyframeTrack {
                                     LinearKeyframe(1.0, duration: 0.168)
                                     LinearKeyframe(0.0, duration: 0.189)
