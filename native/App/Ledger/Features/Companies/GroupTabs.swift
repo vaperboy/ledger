@@ -165,8 +165,8 @@ enum GroupEntities {
 @MainActor
 enum GroupFmt {
     static func change(_ amount: Double, _ share: Double?, has: Bool, _ store: GameStore) -> (text: String, tint: Color) {
-        guard has else { return ("No history yet", Theme.ivoryMuted) }
-        guard abs(amount) >= 1 else { return ("No change", Theme.ivoryMuted) }
+        guard has else { return ("No history yet", MB.inkSoft) }
+        guard abs(amount) >= 1 else { return ("No change", MB.inkSoft) }
         let up: Bool = amount >= 0
         let size: String
         if let share {
@@ -174,7 +174,7 @@ enum GroupFmt {
         } else {
             size = store.short(abs(amount))
         }
-        return ("\(up ? "\u{25B2}" : "\u{25BC}") \(size)", up ? Theme.gain : Theme.loss)
+        return ((up ? "+" : "\u{2212}") + size, up ? MB.gain : MB.loss)
     }
 
     static func change(_ g: GroupEntity, _ store: GameStore) -> (text: String, tint: Color) {

@@ -5,58 +5,93 @@ import Finance
 import Businesses
 import Simulation
 
-// The group's suppliers on one screen: a choice between one shared supplier for every company or a pick per company,
-// and under "per company" a plain row for each of your companies that opens its supplier list.
+struct SupplierDirectorySummary: ScreenSummary {
+    struct Line: Equatable, Sendable, Identifiable {
+        var id: Int
+        var name: String
+        var crest: MBArtKey
+        var line: String
+    }
+
+    var companies: [Line]
+    var hasRules: Bool
+
+    @MainActor static func make(_ e: GameEngine) -> SupplierDirectorySummary {
+        let live: [Company] = e.state.liveCompanies
+        let hasRules: Bool = e.groupSupplierInputs().contains { e.groupSupplierRule(input: $0.id) != nil }
+        let lines: [Line] = live.map { (c: Company) -> Line in
+            var names: [String] = []
+            for g in e.supplyLines(companyID: c.id) {
+                for r in g.rows {
+                    if let n = r.now, !names.contains(n.name) { names.append(n.name) }
+                }
+            }
+            let text: String = names.isEmpty ? "No supplier chosen" : (names.count == 1 ? names[0] : "\(names[0]) and \(names.count - 1) more")
+            return Line(id: c.id, name: c.name, crest: EmpireArt.company(c.id, in: e), line: text.tidyText)
+        }
+        return SupplierDirectorySummary(companies: lines, hasRules: hasRules)
+    }
+}
+
 struct GroupSupplierDirectory: View {
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
     var embedded: Bool = false
     @State private var pending: PendingAction?
     @State private var wantsShared: Bool = false
 
     var body: some View {
         if let e = store.engine {
+            let sum: SupplierDirectorySummary? = store.summary("supplierDirectory") { (g: GameEngine) -> SupplierDirectorySummary in SupplierDirectorySummary.make(g) }
             Group {
                 if embedded {
-                    VStack(alignment: .leading, spacing: Theme.Space.l) { content(e) }
+                    VStack(spacing: MB.Space.gutter) { content(e, sum) }
                 } else {
-                    ScrollScreen(spacing: Theme.Space.l) { content(e) }
+                    MBScroll { content(e, sum) }
+                        .mbScreen(title: "Suppliers", showsBack: true)
                 }
             }
             .mbConfirm($pending)
         }
     }
 
-    @ViewBuilder private func content(_ e: GameEngine) -> some View {
-        let live: [Company] = e.state.liveCompanies
-        let hasRules: Bool = e.groupSupplierInputs().contains { e.groupSupplierRule(input: $0.id) != nil }
-        let sameForAll: Bool = live.count > 1 && (hasRules || wantsShared)
-        if live.isEmpty {
-            EmptyState(glyph: Glyph.suppliers, title: "No companies yet", message: "Open a company and its suppliers show here.")
-        } else {
-            if live.count > 1 {
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    SegmentedPill(items: [true, false], title: { (b: Bool) -> String in b ? "Same for all" : "Per company" },
-                                  selection: Binding<Bool>(get: { sameForAll }, set: { (b: Bool) in choose(b, e, hasRules) }),
-                                  identifier: { (b: Bool) -> String in b ? "group-supply-same" : "group-supply-each" })
-                    Text(sameForAll ? "Same supplier for every company." : "Choose per company. Tap a company to pick its suppliers.")
-                        .textStyle(.caption, tint: P.inkSoft)
-                }
-            }
-            if sameForAll {
-                GroupSupplierScope(pending: $pending, engine: e)
+    @ViewBuilder private func content(_ e: GameEngine, _ sum: SupplierDirectorySummary?) -> some View {
+        if let sum {
+            let sameForAll: Bool = sum.companies.count > 1 && (sum.hasRules || wantsShared)
+            if sum.companies.isEmpty {
+                MBEmptyState(drawing: .nothingYet, title: "No companies yet. Open a company and its suppliers show here.")
             } else {
-                SupplySection(title: "Your companies") {
-                    ForEach(Array(live.enumerated()), id: \.element.id) { (n: Int, c: Company) in
-                        if n > 0 { RowRule(inset: 0) }
-                        companyRow(e, c)
+                if sum.companies.count > 1 {
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        MBSegmented(selection: Binding<Bool>(get: { sameForAll }, set: { (b: Bool) in choose(b, e, sum.hasRules) }),
+                                    items: [true, false], title: { (b: Bool) -> String in b ? "Same for all" : "Per company" }, style: .tabs,
+                                    label: "Supplier scope", identifier: { (b: Bool) -> String in b ? "group-supply-same" : "group-supply-each" })
+                        Text(sameForAll ? "Same supplier for every company." : "Choose per company. Tap a company to pick its suppliers.")
+                            .mbText(.caption, color: MB.inkSoft)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                Group {
+                    if sameForAll {
+                        GroupSupplierScope(pending: $pending, engine: e)
+                    } else {
+                        VStack(alignment: .leading, spacing: MB.Space.s) {
+                            Text("Your companies").mbText(.cardTitle, color: MB.inkBright)
+                            MBRowStack {
+                                ForEach(sum.companies) { (c: SupplierDirectorySummary.Line) in companyRow(c) }
+                            }
+                            .padding(.horizontal, MB.Space.l)
+                            .mbCard()
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
+                .id(sameForAll)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.15), value: sameForAll)
             }
         }
     }
 
-    // Moving to "per company" while a shared supplier is set asks first, then lets every company choose its own again.
     private func choose(_ same: Bool, _ e: GameEngine, _ hasRules: Bool) {
         MBHaptics.play(.tick)
         if same { wantsShared = true; return }
@@ -70,39 +105,14 @@ struct GroupSupplierDirectory: View {
         }
     }
 
-    // Who supplies this company now: the first supplier by name, and how many more.
-    private func summary(_ e: GameEngine, _ c: Company) -> String {
-        var names: [String] = []
-        for g in e.supplyLines(companyID: c.id) {
-            for r in g.rows {
-                if let n = r.now, !names.contains(n.name) { names.append(n.name) }
-            }
-        }
-        if names.isEmpty { return "No supplier chosen" }
-        return names.count == 1 ? names[0] : "\(names[0]) and \(names.count - 1) more"
-    }
-
-    private func companyRow(_ e: GameEngine, _ c: Company) -> some View {
-        let look: SupplierCompany = SupplierCompany(name: c.name, logoID: e.companyLogoID(companyID: c.id), backdropID: e.companyBackdrop(companyID: c.id))
-        return Button {
+    private func companyRow(_ c: SupplierDirectorySummary.Line) -> some View {
+        Button {
             MBHaptics.play(.tick)
             store.push(.ops(c.id, OpsPart.supply.rawValue))
         } label: {
-            HStack(alignment: .center, spacing: Theme.Space.m) {
-                SupplierTile(company: look, size: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(c.name.tidyText).textStyle(.headline).lineLimit(1)
-                    Text(summary(e, c).tidyText).textStyle(.caption, tint: P.inkSoft).lineLimit(1)
-                }
-                Spacer(minLength: Theme.Space.s)
-                LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.inkFaint)
-            }
-            .padding(.vertical, Theme.Space.s)
-            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .contentShape(Rectangle())
+            MBRow(title: c.name.tidyText, subtitle: c.line, chevron: true, leading: { MBCrestWell(art: c.crest, size: .s44, label: c.name) })
         }
-        .buttonStyle(AcctPressStyle())
-        .accessibilityElement(children: .combine)
+        .buttonStyle(MBRowButtonStyle())
         .accessibilityHint("Opens this company's suppliers")
         .accessibilityIdentifier("group-supply-company-\(c.id)")
     }

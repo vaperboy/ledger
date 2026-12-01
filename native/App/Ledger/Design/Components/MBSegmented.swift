@@ -10,18 +10,20 @@ struct MBSegmented<T: Hashable>: View {
     var style: Style = .tabs
     var label: String
     var identifier: ((T) -> String)? = nil
+    var badges: [T: Int] = [:]
 
     @Namespace private var ns
     @State private var position: T?
     @Environment(\.mbAccent) private var accent
 
-    init(selection: Binding<T>, items: [T], title: @escaping (T) -> String, style: Style = .tabs, label: String, identifier: ((T) -> String)? = nil) {
+    init(selection: Binding<T>, items: [T], title: @escaping (T) -> String, style: Style = .tabs, label: String, identifier: ((T) -> String)? = nil, badges: [T: Int] = [:]) {
         _selection = selection
         self.items = items
         self.title = title
         self.style = style
         self.label = label
         self.identifier = identifier
+        self.badges = badges
     }
 
     private var scrolls: Bool { items.count > 5 }
@@ -79,6 +81,9 @@ struct MBSegmented<T: Hashable>: View {
                     if on { thumb }
                 }
                 .contentShape(Rectangle())
+                .overlay(alignment: .topTrailing) {
+                    if let n = badges[item], n > 0 { MBBadge(count: n).offset(x: 4, y: -6) }
+                }
         }
         .buttonStyle(MBSegmentPressStyle())
         .accessibilityLabel(title(item))
