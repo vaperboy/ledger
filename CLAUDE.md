@@ -9,7 +9,7 @@
 
 # Build and test (no Mac here: CI is the compiler)
 - The app compiles only on macOS CI (runner `xcode-27`, Xcode 27). The repository is public, so CI minutes are free.
-- Nothing reaches players from a push: the AltStore release and `native-ipa.yml` run only when the repository variable `ALTSTORE_RELEASE` is `on`; TestFlight runs only when asked.
+- Nothing reaches players from a push; TestFlight runs only when asked.
 - Compile a branch: `gh workflow run native-ios.yml --ref <branch> -f which=build`. Other jobs: `which=launch`, `which=proof` (`-f only="<FilmTests methods>"`), `which=screens`, `which=popup`; tours: `native-tours.yml -f only=<method>`.
 - Run the compile once per stage, and tests only for what the stage touched or what touches it.
 - Failed job: `gh api repos/vaperboy/ledger/actions/jobs/<id>/logs | grep "error:"`.

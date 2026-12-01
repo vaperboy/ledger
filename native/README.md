@@ -26,7 +26,7 @@ set -o pipefail && xcodebuild -scheme Ledger -destination 'platform=iOS Simulato
 ## CI and release
 
 - A push to `native-swiftui` runs the app build only (`.github/workflows/native-ios.yml`).
-- The AltStore release (`native-ios.yml` job `release`) and `native-ipa.yml` run only when the repository variable `ALTSTORE_RELEASE` is `on`. `RELEASE_NOTES.md` at the repository root is written only when a build is about to go to players.
+- `RELEASE_NOTES.md` at the repository root is written only when a build is about to go to players.
 - `.github/workflows/native-testflight.yml` uploads to TestFlight when run by hand or on a push to `testflight-build`, and needs the App Store Connect secrets set in the repository.
 - Manual runs of `native-ios.yml` take `which`: `build`, `launch`, `proof`, `popup`, `screens`. Feature tours run from `native-tours.yml`.
 
