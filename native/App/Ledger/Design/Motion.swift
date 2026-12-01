@@ -2,14 +2,12 @@ import SwiftUI
 import UIKit
 
 enum Motion {
-    static let tapAnimation: Animation = .easeOut(duration: 0.12)
-    static let quickAnimation: Animation = .easeInOut(duration: 0.22)
-    static let moveAnimation: Animation = .spring(response: 0.32, dampingFraction: 0.86)
-    static let revealAnimation: Animation = .easeOut(duration: 0.6)
-    static let pulseAnimation: Animation = .easeInOut(duration: 0.6).repeatForever(autoreverses: true)
-    static let sizeAnimation: Animation = .spring(response: 0.38, dampingFraction: 0.82)
+    static var tapAnimation: Animation { .easeOut(duration: 0.12).speed(MBMotion.speed) }
+    static var quickAnimation: Animation { .easeInOut(duration: 0.22).speed(MBMotion.speed) }
+    static var moveAnimation: Animation { .spring(response: 0.32, dampingFraction: 0.86).speed(MBMotion.speed) }
+    static var revealAnimation: Animation { .easeOut(duration: 0.6).speed(MBMotion.speed) }
+    static var sizeAnimation: Animation { .spring(response: 0.38, dampingFraction: 0.82).speed(MBMotion.speed) }
     static let quickSeconds: Double = 0.22
-    static let settleSeconds: Double = 0.3
     static let sheetLeaveSeconds: Double = 0.45
     static let hiddenScale: CGFloat = 0.94
 
@@ -31,24 +29,18 @@ enum Motion {
         try SwiftUI.withAnimation(animation, body)
     }
 
-    /// True when motion should be skipped: Reduce Motion is on, or the phone is in Low Power Mode.
-    static func still(_ reduceMotion: Bool) -> Bool { reduceMotion || PowerMode.isLow }
+    @MainActor static func still(_ rm: Bool) -> Bool { rm || MBMotionContext.shared.lowPower }
 
-    static func standard(_ reduceMotion: Bool) -> Animation? { still(reduceMotion) ? nil : quickAnimation }
-    static func arrive(_ reduceMotion: Bool) -> Animation? { still(reduceMotion) ? nil : moveAnimation }
-    static func tap(_ reduceMotion: Bool) -> Animation? { still(reduceMotion) ? nil : tapAnimation }
-    static func quick(_ reduceMotion: Bool) -> Animation? { still(reduceMotion) ? nil : quickAnimation }
-    static func move(_ reduceMotion: Bool) -> Animation? { still(reduceMotion) ? nil : moveAnimation }
-    static func size(_ reduceMotion: Bool) -> Animation? { still(reduceMotion) ? nil : sizeAnimation }
-    static func reveal(_ reduceMotion: Bool) -> Animation? { still(reduceMotion) ? nil : revealAnimation }
-    static func run(_ reduceMotion: Bool, _ body: () -> Void) {
-        if still(reduceMotion) { body() } else { SwiftUI.withAnimation(quickAnimation, body) }
+    @MainActor static func standard(_ rm: Bool) -> Animation? { rm ? MBMotion.resolved(.fade) : quickAnimation }
+    @MainActor static func arrive(_ rm: Bool) -> Animation? { rm ? MBMotion.resolved(.fade) : moveAnimation }
+    @MainActor static func tap(_ rm: Bool) -> Animation? { rm ? MBMotion.resolved(.fade) : tapAnimation }
+    @MainActor static func quick(_ rm: Bool) -> Animation? { rm ? MBMotion.resolved(.fade) : quickAnimation }
+    @MainActor static func move(_ rm: Bool) -> Animation? { rm ? MBMotion.resolved(.fade) : moveAnimation }
+    @MainActor static func size(_ rm: Bool) -> Animation? { rm ? MBMotion.resolved(.fade) : sizeAnimation }
+    @MainActor static func reveal(_ rm: Bool) -> Animation? { rm ? MBMotion.resolved(.fade) : revealAnimation }
+    @MainActor static func run(_ rm: Bool, _ body: () -> Void) {
+        SwiftUI.withAnimation(rm ? MBMotion.resolved(.fade) : quickAnimation, body)
     }
-}
-
-/// Low Power Mode, read live. While it is on the root view drops every animation and decorative timers stop.
-enum PowerMode {
-    static var isLow: Bool { ProcessInfo.processInfo.isLowPowerModeEnabled }
 }
 
 struct PressableStyle: ButtonStyle {
@@ -188,35 +180,4 @@ struct LiveFigure: View {
 
 extension View {
     func moneyFlash(_ value: Double) -> some View { modifier(MoneyFlash(value: value)) }
-    func pulseOnce(when trigger: Int) -> some View { modifier(PulseOnce(trigger: trigger)) }
-}
-
-struct PulseOnce: ViewModifier {
-    var trigger: Int
-    @State private var dim = false
-    @State private var marked = false
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(dim ? 0.6 : 1)
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.gold, lineWidth: 2).opacity(marked ? 1 : 0).allowsHitTesting(false))
-            .onChange(of: trigger) { old, new in
-                guard new > old else { return }
-                Task { @MainActor in await run() }
-            }
-    }
-
-    private func run() async {
-        if Motion.still(reduceMotion) {
-            marked = true
-            try? await Task.sleep(nanoseconds: UInt64(Motion.pulseSeconds * 1_000_000_000))
-            marked = false
-            return
-        }
-        Motion.animate(Motion.pulseAnimation) { dim = true }
-        try? await Task.sleep(nanoseconds: UInt64(Motion.pulseSeconds * 1_000_000_000))
-        // A new non-repeating animation on the same value is what ends the repeatForever loop.
-        Motion.animate(.linear(duration: 0)) { dim = false }
-    }
 }

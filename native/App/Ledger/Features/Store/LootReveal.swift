@@ -135,7 +135,7 @@ struct BoxShake: View {
     var rarity: BoxRarity
     var start: Date
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @State private var lowPower: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @State private var lowPower: Bool = MBMotionContext.shared.lowPower
 
     var body: some View {
         let calm: Bool = reduceMotion || lowPower
@@ -146,7 +146,7 @@ struct BoxShake: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name.NSProcessInfoPowerStateDidChange)) { (_: Notification) in
-            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            lowPower = MBMotionContext.shared.lowPower
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -287,7 +287,7 @@ struct LootMist: View {
     var amount: Double
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var start: Date = Date()
-    @State private var lowPower: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @State private var lowPower: Bool = MBMotionContext.shared.lowPower
 
     var body: some View {
         Group {
@@ -304,7 +304,7 @@ struct LootMist: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name.NSProcessInfoPowerStateDidChange)) { (_: Notification) in
-            lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            lowPower = MBMotionContext.shared.lowPower
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)

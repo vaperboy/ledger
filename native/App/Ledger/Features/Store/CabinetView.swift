@@ -382,7 +382,7 @@ struct CardFace: View {
     /// False in thumbnails, grids and lists, which show a still frame; only a large focused card animates.
     var live: Bool = true
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @State private var lowPower: Bool = PowerMode.isLow
+    @State private var lowPower: Bool = MBMotionContext.shared.lowPower
 
     private var rim: Double {
         switch def.rarity {
@@ -400,7 +400,7 @@ struct CardFace: View {
             if live && def.isAnimated && !reduceMotion && !lowPower { CardMotion(def: def) }
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name.NSProcessInfoPowerStateDidChange)) { (_: Notification) in
-            lowPower = PowerMode.isLow
+            lowPower = MBMotionContext.shared.lowPower
         }
         .clipShape(shape)
         .overlay(shape.strokeBorder(Color.white.opacity(rim), lineWidth: 1))
