@@ -10,7 +10,7 @@ extension FeatureToursTests {
         while rounds < limit {
             guard popupUp(seen.isEmpty ? firstWait : 3) else { break }
             rounds += 1
-            let kinds: [String] = ["report-continue", "celebration-claim", "celebration-dismiss", "alert-continue", "error-ok", "notice-ok", "outcome-ok", "unlock-skip", "ambition-later", "popup-close", "confirm-go"]
+            let kinds: [String] = ["report-continue", "celebration-claim", "celebration-dismiss", "alert-continue", "error-ok", "ambition-later", "alarm-choice-0", "popup-close", "confirm-go"]
             let hs: [Hit] = hits()
             let kind: String = kinds.first { (k: String) -> Bool in hs.contains { $0.id == k } } ?? "unknown"
             seen.append(kind)
@@ -117,14 +117,14 @@ extension FeatureToursTests {
             waiting = inboxWithDecision()
             return waiting.map { .pass("\($0) waiting") } ?? .skip("no decision arrived in 4 days")
         }
-        step("inbox: answer inline in the list -> one outcome popup with OK, the waiting count drops") {
+        step("inbox: answer inline in the list -> one toast, the waiting count drops") {
             guard let before = inboxWithDecision(days: 2) else { return .skip("no decision waiting") }
             guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 3) else { return .skip("no decision with inline options (2-3 options, no document)") }
             touch(opt)
             var problems: [String] = []
             if popupUp(1.5), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
-            let outcome: String = find(wait: 3, { $0.id == "outcome-ok" })?.label ?? ""
-            if !has("outcome-ok") { problems.append("no outcome popup after answering") } else { closePopup(prefer: ["outcome-ok"]) }
+            let outcome: String = find(wait: 3, { $0.id == "event-toast" })?.label ?? ""
+            if outcome.isEmpty { problems.append("no toast after answering") }
             pause(0.8)
             let after: Int = waitingNumber() ?? 0
             if after >= before { problems.append("waiting count \(before) -> \(after): the list did not update") }
@@ -137,24 +137,21 @@ extension FeatureToursTests {
             var problems: [String] = rawProblems("inbox detail")
             touch(opt)
             if popupUp(1), has("confirm-go") { problems.append(contentsOf: rawProblems("inbox confirm")); closePopup(prefer: ["confirm-go"]) }
-            if has("outcome-ok", wait: 3) { closePopup(prefer: ["outcome-ok"]) }
             guard waitPopupGone(4) else { return .fail("the detail did not close after answering") }
             let after: Int = waitingNumber() ?? 0
             if after >= before { problems.append("waiting count \(before) -> \(after): the list did not update") }
             if !has("inbox-row", wait: 1) && signature().heads.contains("Inbox") == false { problems.append("left the Inbox after answering: \(signature().text)") }
             return problems.isEmpty ? .pass("waiting \(before) -> \(after)") : .fail(problems.prefix(3).joined(separator: "; "))
         }
-        step("home: answer a decision from Needs you -> one outcome popup, then OK") {
+        step("home: answer a decision from Needs you -> one toast") {
             guard goTab("Home") else { return .fail("no Home") }
             guard tapWhere(wait: 2, { $0.id == "suggestion-row" }) else { return .skip("no decision row in Needs you") }
             guard popupUp(2) else { return .skip("the row opened a page, not a decision (\(signature().text))") }
             guard let opt = find(wait: 2, { $0.id == "inbox-option" && $0.type == .button }) else { closePopup(); return .skip("the popup is not a decision") }
             touch(opt)
             if popupUp(1), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
-            let outcome: String = find(wait: 3, { $0.id == "outcome-ok" })?.label ?? ""
-            if outcome.isEmpty { closePopup(); return .fail("no outcome popup after answering") }
-            closePopup(prefer: ["outcome-ok"])
-            if !waitPopupGone(3) { closePopup(); return .fail("a popup stayed up after the outcome OK") }
+            let outcome: String = find(wait: 3, { $0.id == "event-toast" })?.label ?? ""
+            if outcome.isEmpty { return .fail("no toast after answering") }
             return homeVisible(3) ? .pass("outcome shown") : .fail("not on Home after answering: \(signature().text)")
         }
     }

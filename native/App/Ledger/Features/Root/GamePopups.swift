@@ -10,134 +10,11 @@ struct PopupLayer: View {
     var body: some View {
         Color.clear
             .allowsHitTesting(false)
-            .hostedPopup(key: "decision-\(store.decisionPopup ?? 0)", priority: .decision, active: store.decisionPopup != nil, onClose: { store.decisionPopup = nil }) {
-                DecisionPopup(messageID: store.decisionPopup ?? 0).environment(store)
-            }
-            .hostedPopup(key: "alert-\(store.redAlerts.first?.id ?? 0)", priority: .alert, active: !store.redAlerts.isEmpty && !store.isDayTurning, onClose: { }) {
-                if let a = store.redAlerts.first { RedAlertPopup(message: a).environment(store) }
-            }
-            .hostedPopup(key: "notice-\(store.toast?.id.uuidString ?? "")", priority: .notice, active: store.toast != nil && !store.isDayTurning && store.morning == nil && store.recap == nil, onClose: { store.dismissNotice() }) {
-                if let n = store.toast { NoticePopup(notice: n).environment(store) }
-            }
             .hostedPopup(key: "outcome-\(store.outcomes.first?.id.uuidString ?? "")", priority: .notice, active: !store.outcomes.isEmpty, onClose: { store.dismissOutcome() }) {
                 if let n = store.outcomes.first { OutcomePopup(note: n).environment(store) }
             }
-            .hostedPopup(key: "celebration-\(store.celebrationQueue.first?.id ?? 0)", priority: .celebration, active: !store.celebrationQueue.isEmpty && !store.isDayTurning && store.morning == nil && store.recap == nil, onClose: { }) {
-                if let c = store.celebrationQueue.first { CelebrationPopup(item: c).environment(store) }
-            }
-            .modifier(unlockRegistration)
             .groupReviewPopup(store)
             .homePopups(store)
-    }
-
-    private var unlockRegistration: HostedPopupModifier<AnyView> {
-        let ready: UnlockPrompt? = store.unlockReady
-        let s: GameStore = store
-        return HostedPopupModifier(key: "unlock-" + (ready?.id ?? ""), priority: .celebration, active: ready != nil && !store.isDayTurning && store.morning == nil && store.recap == nil,
-                                   draw: .card(title: "", size: .fit),
-                                   onClose: { if let p = s.unlockReady { s.dismissUnlock(p) } }, onDismiss: nil,
-                                   card: { () -> AnyView in
-                                       guard let p = s.unlockReady else { return AnyView(EmptyView()) }
-                                       return AnyView(UnlockPopup(prompt: p).environment(s))
-                                   })
-    }
-}
-
-struct ErrorPopup: View {
-    var text: String
-    var onClose: () -> Void
-
-    var body: some View {
-        GamePopup(title: "Something went wrong", showsClose: false, category: .compact, tone: .danger, icon: "exclamationmark.triangle", onClose: onClose) {
-            PopupBody {
-                Text(text).popupText(.body)
-                PopupOptionButton(title: "Close", highlighted: true, identifier: "error-ok", action: onClose)
-            }
-        }
-    }
-}
-
-struct NoticePopup: View {
-    @Environment(GameStore.self) var store
-    var notice: Toast
-
-    private var heading: String {
-        if !notice.title.isEmpty { return notice.title }
-        switch notice.tone {
-        case "bad": return "Problem"
-        case "good": return "Done"
-        case "warn": return "Heads up"
-        default: return "Notice"
-        }
-    }
-
-    var body: some View {
-        if notice.style == "luxury" { luxury } else if notice.style == "recap" { recap } else if notice.style == "locked" { locked } else { plain }
-    }
-
-    private var locked: some View {
-        GamePopup(title: notice.title, showsClose: false, category: .compact, tone: .info, icon: "lock", onClose: { store.dismissNotice() }) {
-            PopupBody {
-                ForEach(notice.text.split(separator: "\n").map { String($0) }, id: \.self) { line in
-                    Text(line).popupText(.body).fixedSize(horizontal: false, vertical: true)
-                }
-                PopupOptionButton(title: "Got it", highlighted: true, identifier: "locked-ok") { store.dismissNotice() }
-            }
-        }
-    }
-
-    private var recap: some View {
-        GamePopup(title: notice.title, showsClose: false, category: .compact, tone: .info, icon: "clock", onClose: { store.dismissNotice() }) {
-            PopupBody {
-                ForEach(notice.text.split(separator: "\n").map { String($0) }, id: \.self) { line in
-                    Text(line).popupText(.body).fixedSize(horizontal: false, vertical: true)
-                }
-                PopupOptionButton(title: "Continue", highlighted: true, identifier: "recap-ok") { store.dismissNotice() }
-            }
-        }
-    }
-
-    private var luxury: some View {
-        GamePopup(title: "Acquired", showsClose: false, variant: .reward, category: .compact, tone: .prestige, icon: "crown", onClose: { store.dismissNotice() }) {
-            PopupBody {
-                GoldReveal {
-                    VStack(spacing: 6) {
-                        GoldRingMark(glyph: Glyph.achievements, size: 52)
-                        Text(notice.title).popupText(.figure, variant: .reward).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                        Text(notice.subtitle).popupText(.subtitle)
-                        if let price = notice.rows.first { Text(price.tidyMoney).popupText(.rowValue) }
-                    }
-                }
-                PopupOptionButton(title: "Done", highlighted: true, identifier: "notice-ok") { store.dismissNotice() }
-            }
-        }
-    }
-
-    private var plainTone: PopupTone {
-        switch notice.tone {
-        case "good": return .success
-        case "bad": return .danger
-        case "warn": return .warning
-        default: return .info
-        }
-    }
-
-    private var plainIcon: String {
-        switch notice.tone {
-        case "good": return "checkmark"
-        case "bad": return "exclamationmark.triangle"
-        case "warn": return "exclamationmark.circle"
-        default: return "info.circle"
-        }
-    }
-
-    private var plain: some View {
-        GamePopup(title: heading, showsClose: false, category: .compact, tone: plainTone, icon: plainIcon, onClose: { store.dismissNotice() }) {
-            PopupBody {
-                if !notice.text.isEmpty { Text(notice.text.tidyMoney).popupText(.body) }
-                PopupOptionButton(title: "Done", highlighted: true, identifier: "notice-ok") { store.dismissNotice() }
-            }
-        }
     }
 }
 
@@ -164,45 +41,6 @@ struct OutcomePopup: View {
                 PopupOptionButton(title: "OK", highlighted: true, identifier: "outcome-ok") { store.dismissOutcome() }
             }
         }
-    }
-}
-
-struct DecisionPopup: View {
-    @Environment(GameStore.self) var store
-    var messageID: Int
-    @State private var pending: PendingAction?
-
-    var body: some View {
-        Group {
-            if let e = store.engine, let m = e.state.inbox.first(where: { $0.id == messageID }), m.status == "open" {
-                card(e, m)
-            } else {
-                Color.clear.frame(width: 0, height: 0).onAppear { store.decisionPopup = nil }
-            }
-        }
-        .mbConfirm($pending)
-    }
-
-    private func card(_ e: GameEngine, _ m: Message) -> some View {
-        GamePopup(title: e.displayText(m.title, companyID: m.companyID), showsClose: true, category: .medium, tone: .warning, onClose: { store.decisionPopup = nil }) {
-            content(e, m)
-        }
-    }
-
-    private func content(_ e: GameEngine, _ m: Message) -> some View {
-        PopupBody {
-            let intro: String = e.displayText(m.body, companyID: m.companyID)
-            if !intro.isEmpty { Text(intro.tidyMoney).popupText(.subtitle) }
-            ForEach(Array(DecisionAnswering.labels(e, m).enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in
-                Button(p.element) { choose(e, m, p.offset) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("decision-\(p.offset)")
-            }
-        }
-    }
-
-    private func choose(_ e: GameEngine, _ m: Message, _ index: Int) {
-        DecisionAnswering.choose(store, e, m, index, ask: { (a: PendingAction) in pending = a }, done: { store.decisionPopup = nil })
     }
 }
 
@@ -241,30 +79,5 @@ enum DecisionAnswering {
         let result: DecisionAnswer? = store.act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: m.id, option: index) }
         done()
         store.announceDecision(label: label, answer: result, message: m, contractsBefore: before)
-    }
-}
-
-struct RedAlertPopup: View {
-    @Environment(GameStore.self) var store
-    var message: Message
-
-    var body: some View {
-        GamePopup(title: "About to be sold", showsClose: false, dismissOnBackdrop: false, variant: .alert, category: .compact, tone: .danger, icon: "exclamationmark.octagon", onClose: { }) {
-            PopupBody {
-                HStack(spacing: 10) {
-                    GlyphView(glyph: Glyph.warning, size: 24, weight: 1.8, tint: Theme.alert)
-                    Text(store.engine?.displayText(message.title, companyID: message.companyID) ?? message.title)
-                        .popupText(.title).fixedSize(horizontal: false, vertical: true)
-                }
-                Text((store.engine?.displayText(message.body, companyID: message.companyID) ?? message.body).tidyMoney)
-                    .popupText(.body)
-                if message.companyID != 0 {
-                    PopupOptionButton(title: "Open the company") {
-                        store.dismissRedAlert(); store.openCompany(message.companyID, section: nil)
-                    }
-                }
-                PopupOptionButton(title: "Continue", highlighted: true, identifier: "alert-continue") { store.dismissRedAlert() }
-            }
-        }
     }
 }

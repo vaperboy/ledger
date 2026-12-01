@@ -15,7 +15,7 @@ final class ObservationTrackingTests: XCTestCase {
     func testATabChangeDoesNotRedrawANoticeReader() {
         let store = GameStore()
         var fired = false
-        withObservationTracking({ _ = store.notices }, onChange: { fired = true })
+        withObservationTracking({ _ = store.events.toasts }, onChange: { fired = true })
         store.selectTab(.phone)
         XCTAssertFalse(fired)
         store.tell("Saved", "Your settings are saved.")

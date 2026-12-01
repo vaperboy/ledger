@@ -4,7 +4,7 @@ import Simulation
 
 extension GameStore {
     var groupReviewReady: ReviewOffer? {
-        guard !isAdvancing, !popupOpen, unlockQueue.isEmpty else { return nil }
+        guard !isAdvancing, !popupOpen else { return nil }
         return engine?.reviewOffer
     }
 

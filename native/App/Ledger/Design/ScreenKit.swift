@@ -91,7 +91,7 @@ struct FixedScreen<Content: View>: View {
 
 extension GameStore {
     var popupOpen: Bool {
-        reportSheet != nil || dailySheet != nil || decisionPopup != nil || toast != nil || !outcomes.isEmpty || !redAlerts.isEmpty || errorText != nil
+        reportSheet != nil || dailySheet != nil || !outcomes.isEmpty || errorText != nil
             || events.stage != nil
     }
 }

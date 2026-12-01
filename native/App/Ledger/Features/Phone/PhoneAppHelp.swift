@@ -39,7 +39,7 @@ private struct AppFirstOpenHelp: ViewModifier {
                     try? await Task.sleep(nanoseconds: 700_000_000)
                     if Task.isCancelled { return }
                     let hidden: Bool = !store.showsApp(app)
-                    if !hidden && !store.popupOpen && store.unlockQueue.isEmpty {
+                    if !hidden && !store.popupOpen {
                         FirstRunFlags.mark(FirstRunFlags.appHelp(app.rawValue))
                         open = true
                         return
