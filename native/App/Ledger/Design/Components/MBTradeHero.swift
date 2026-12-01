@@ -1,0 +1,150 @@
+import Countries
+import SwiftUI
+
+struct MBTradeHeroSummary: Equatable {
+    var companyID: Int
+    var routeKey: String
+    var name: String
+    var kindLine: String
+    var picture: MBArtKey
+    var crest: MBArtKey
+    var status: MBStatusPill.State
+    var statusText: String
+    var lightsOff: Bool
+    var worth: Double
+    var currencyCode: String
+    var gaugeLabel: String
+    var gaugeFraction: Double
+    var gaugeCentre: String
+    var gaugeCaption: String
+    var gaugeTone: MBRingGauge.Tone
+    var hasGaugeData: Bool
+}
+
+struct MBTradeHero: View, Equatable {
+    enum Style: Equatable { case full, strip }
+
+    let summary: MBTradeHeroSummary
+    var style: Style = .full
+
+    @Environment(GameStore.self) private var store
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var shown: Double = 0
+    @State private var settled = false
+    @State private var width: CGFloat = 360
+    @State private var flash: Color? = nil
+
+    private var bandHeight: CGFloat { min(0.42 * width, 134) }
+
+    private var currency: Currency? {
+        if let e = store.engine, let c = e.state.company(summary.companyID) {
+            let own = e.currency(for: c)
+            if own.country.currencyCode == summary.currencyCode { return own }
+        }
+        if let country = (try? CountryBook.bundled())?.countries.first(where: { $0.currencyCode == summary.currencyCode }) {
+            return Currency(country: country, rates: ExchangeRates())
+        }
+        return store.engine?.homeCurrency
+    }
+
+    private var spokenWorth: String {
+        summary.worth.formatted(.currency(code: summary.currencyCode).precision(.fractionLength(0)))
+    }
+
+    var body: some View {
+        Group {
+            switch style {
+            case .full: full
+            case .strip: strip
+            }
+        }
+        .onAppear { settle() }
+        .onChange(of: summary.gaugeFraction) { _, new in shown = new }
+        .onChange(of: summary.worth) { old, new in
+            guard old != new else { return }
+            flash = nil
+            let tone = new > old ? MB.gain : MB.loss
+            Task { @MainActor in flash = tone }
+        }
+    }
+
+    private func settle() {
+        guard !settled else { return }
+        settled = true
+        if reduceMotion || style == .strip {
+            shown = summary.gaugeFraction
+            return
+        }
+        Task { @MainActor in
+            await Motion.sleep(0.42)
+            shown = summary.gaugeFraction
+        }
+    }
+
+    private var full: some View {
+        VStack(spacing: 0) {
+            MBPictureBand(art: summary.picture, kind: summary.kindLine, status: (summary.statusText, summary.status), height: bandHeight)
+                .saturation(summary.lightsOff ? 0 : 1)
+                .brightness(summary.lightsOff ? -0.35 : 0)
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(summary.name)
+                        .mbText(.screenTitle)
+                        .lineLimit(1)
+                        .mbTravelTarget(id: "name-" + summary.routeKey)
+                    if let currency {
+                        MBRollingFigure(value: summary.worth, currency: currency, role: .heroFigure, kind: .amount, feedback: false)
+                            .mbTravelTarget(id: "figure-" + summary.routeKey)
+                    }
+                    Text("What you could sell it for").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                }
+                .padding(.leading, 78 + MB.Space.s)
+                Spacer(minLength: 0)
+                VStack(spacing: MB.Space.xxs) {
+                    MBRingGauge(value: shown, label: summary.gaugeLabel, tone: summary.gaugeTone, size: .s64, centreText: summary.gaugeCentre)
+                    Text(summary.gaugeLabel).mbText(.caption, color: MB.ink).lineLimit(1)
+                    Text(summary.gaugeCaption).mbText(.micro, color: MB.inkFaint).lineLimit(1)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 96)
+            }
+            .padding(.horizontal, MB.Space.l)
+            .padding(.top, MB.Space.s)
+            Spacer(minLength: 0)
+        }
+        .frame(height: 238)
+        .mbCard()
+        .mbEdgeFlash(flash, radius: MB.Radius.card)
+        .overlay(alignment: .topLeading) {
+            MBCrestWell(art: summary.crest, size: .s78, label: summary.name)
+                .opacity(summary.lightsOff ? 0.7 : 1)
+                .offset(x: MB.Space.l, y: bandHeight - 39)
+        }
+        .animation(reduceMotion ? MBMotion.fade : .easeInOut(duration: 0.6), value: summary.lightsOff)
+        .animation(MBMotion.fade, value: summary.statusText)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(summary.name), \(summary.kindLine.replacingOccurrences(of: " · ", with: " in ")), \(summary.statusText), worth \(spokenWorth)")
+        .accessibilityValue("\(summary.gaugeLabel), \(summary.gaugeCentre) \(summary.gaugeCaption)")
+    }
+
+    private var strip: some View {
+        HStack(spacing: MB.Space.m) {
+            MBCrestWell(art: summary.crest, size: .s44, label: summary.name)
+                .opacity(summary.lightsOff ? 0.7 : 1)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(summary.name).mbText(.name).lineLimit(1)
+                Text(summary.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            MBStatusPill(text: summary.statusText, state: summary.status)
+            MBRingGauge(value: shown, label: summary.gaugeLabel, tone: summary.gaugeTone, size: .s28)
+        }
+        .padding(.horizontal, MB.Space.m)
+        .frame(height: 64)
+        .mbCard(lift: .flat)
+        .animation(MBMotion.fade, value: summary.statusText)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(summary.name), \(summary.statusText), \(summary.gaugeLabel) \(summary.gaugeCentre)")
+    }
+}
