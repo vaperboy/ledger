@@ -82,7 +82,7 @@ struct MBSparkline: View {
 
     let points: [Double]
     var tone: Tone = .neutral
-    /// Spoken trend. nil reads "rising", "falling" or "flat"; an empty string hides the sparkline from VoiceOver.
+    /// Spoken trend; nil hides the sparkline from VoiceOver.
     var spoken: String? = nil
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -92,6 +92,8 @@ struct MBSparkline: View {
     @State private var phase: Double = 0
     @State private var base: Double = 0
     @State private var reveal: CGFloat = 0
+
+    @MainActor private static var drawn: Set<Int> = []
 
     private static func scale(_ v: [Double]) -> (Double, Double) { (v.min() ?? 0, v.max() ?? 0) }
 
@@ -134,7 +136,11 @@ struct MBSparkline: View {
         .opacity(reduceMotion ? reveal : 1)
         .onAppear {
             guard reveal == 0 else { return }
-            withAnimation(MBMotion.draw) { reveal = 1 }
+            if Self.drawn.insert(points.hashValue).inserted {
+                withAnimation(MBMotion.draw) { reveal = 1 }
+            } else {
+                reveal = 1
+            }
         }
         .onChange(of: points) { old, new in
             let kind: MBSeriesStep = reduceMotion ? .still : MBSeriesStep.between(drawn ?? old, new)
@@ -149,15 +155,8 @@ struct MBSparkline: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityHidden(spoken == "")
+        .accessibilityHidden(spoken == nil)
         .accessibilityLabel("Trend")
-        .accessibilityValue(spoken ?? trendWord)
-    }
-
-    private var trendWord: String {
-        guard let a = points.first, let b = points.last, points.count >= 2 else { return "flat" }
-        let move = abs(b - a)
-        if move <= max(abs(a), abs(b)) * 0.005 { return "flat" }
-        return b > a ? "rising" : "falling"
+        .accessibilityValue(spoken ?? "")
     }
 }

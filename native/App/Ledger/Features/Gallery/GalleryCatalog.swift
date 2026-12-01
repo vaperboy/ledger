@@ -29,6 +29,52 @@ final class GalleryMotionRequest {
     }
 }
 
+@MainActor @Observable
+final class GalleryChartState {
+    static let shared = GalleryChartState()
+
+    enum Kind { case glow, gauge, thin, slots }
+
+    var kind: Kind?
+    var token = UUID()
+    var points: [Double] = MBSample.chart
+    var range: MBGlowChart.Range = .month
+    var gauge: Double = 0.2
+    var thin: Double = 0.5
+    var slots: [Double?] = [1200, nil, 800, -400, nil]
+
+    func show(_ next: Kind) {
+        kind = next
+        token = UUID()
+    }
+}
+
+struct GalleryChartView: View {
+    private let state = GalleryChartState.shared
+
+    var body: some View {
+        switch state.kind {
+        case .glow:
+            MBGlowChart(points: state.points, range: state.range, labels: ["1", "10", "20", "Today"],
+                        valueLabels: ["16.31M", "16.30M", "16.29M", "16.28M"])
+                .id(state.token)
+                .frame(height: 140)
+        case .gauge:
+            MBRingGauge(value: state.gauge, label: "Progress", tone: .brass, size: .s64, centreText: "\(Int((state.gauge * 100).rounded()))")
+                .id(state.token)
+        case .thin:
+            MBRingGauge(value: state.thin, label: "Time left", tone: .brass, size: .s64, style: .thinning,
+                        centreText: "\(Int((state.thin * 100).rounded()))")
+                .id(state.token)
+        case .slots:
+            MBBarSlots(values: state.slots, labels: ["M", "T", "W", "T", "F"], currentIndex: 2, spoken: "This week")
+                .id(state.token)
+        case nil:
+            EmptyView()
+        }
+    }
+}
+
 private struct GalleryLoop<Content: View>: View {
     var interval: Double
     @ViewBuilder var content: (Bool) -> Content
@@ -189,6 +235,10 @@ enum GalleryCatalog {
         return GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { _, _ in GalleryMotionRequest.shared.play(id) })
     }
 
+    private static func chart(_ name: String, _ title: String, _ note: String, _ run: @escaping @MainActor (GalleryChartState) -> Void) -> GalleryEntry {
+        GalleryEntry(id: "gallery-chart-\(name)", title: title, note: note, changesGame: false, run: { _, _ in run(GalleryChartState.shared) })
+    }
+
     private static func screen(_ route: String) -> GalleryEntry {
         GalleryEntry(id: "gallery-open-" + route.replacingOccurrences(of: ":", with: "-"), title: route, note: "Opens this screen.", changesGame: false,
                      run: { s, ent in _ = TestHookRunner.open(route, store: s, ent: ent) })
@@ -232,6 +282,36 @@ enum GalleryCatalog {
                 motion("shake", "Shake", "A refusal."),
                 motion("rollingFigure", "Rolling figure", "12,300 to 48,000 and back, with its delta label."),
                 motion("tabPill", "Tab pill", "The pill gliding every 1.5 s."),
+            ]),
+            GallerySection(id: "charts", title: "Charts", entries: [
+                chart("glow", "Glow chart", "Thirty points drawing on, range 30D.") { (c: GalleryChartState) in
+                    c.points = MBSample.chart
+                    c.range = .month
+                    c.show(.glow)
+                },
+                chart("grow", "Grow", "One point added to the chart.") { (c: GalleryChartState) in
+                    guard c.kind == .glow, let last = c.points.last else { return }
+                    c.points.append(last + 3_200)
+                },
+                chart("gauge", "Gauge", "A gauge going from 20 to 80 percent.") { (c: GalleryChartState) in
+                    c.gauge = 0.2
+                    c.show(.gauge)
+                    Task { @MainActor in
+                        await Motion.sleep(0.6)
+                        c.gauge = 0.8
+                    }
+                },
+                chart("thin", "Thinning gauge", "Time left going from 50 to 20 percent.") { (c: GalleryChartState) in
+                    c.thin = 0.5
+                    c.show(.thin)
+                    Task { @MainActor in
+                        await Motion.sleep(0.6)
+                        c.thin = 0.2
+                    }
+                },
+                chart("slots", "Day slots", "Five slots, two still to come.") { (c: GalleryChartState) in
+                    c.show(.slots)
+                },
             ]),
             GallerySection(id: "screens", title: "Screens", entries: [
                 "home", "phone", "app:bank", "app:market", "app:auctions", "world:election", "world:president", "world:donate", "world:record",

@@ -4,9 +4,9 @@ import SwiftUI
 struct MBBarSlots: View {
     let values: [Double?]
     let labels: [String]
-    var currentIndex: Int = 0
+    let currentIndex: Int
     /// Spoken reading of the whole row, for example "This week: Monday 1,200 pounds, 5 days to come".
-    var spoken: String = ""
+    let spoken: String
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var grown = false
@@ -14,13 +14,17 @@ struct MBBarSlots: View {
     private static let slotWidth: CGFloat = 20
     private static let slotHeight: CGFloat = 40
 
-    private var scale: Double { max(values.compactMap { $0 }.map { abs($0) }.max() ?? 0, 0.000_001) }
+    static func fillShares(_ values: [Double?]) -> [Double] {
+        let scale = max(values.compactMap { $0 }.map { abs($0) }.max() ?? 0, 0.000_001)
+        return values.map { (v: Double?) -> Double in min(abs(v ?? 0) / scale, 1) }
+    }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 0) {
+        let shares = Self.fillShares(values)
+        return HStack(alignment: .top, spacing: 0) {
             ForEach(Array(values.enumerated()), id: \.offset) { i, v in
                 VStack(spacing: 6) {
-                    slot(i, v)
+                    slot(i, v, shares[i])
                     Text(i < labels.count ? labels[i] : "")
                         .mbText(.micro, color: i == currentIndex ? MB.brass : MB.inkFaint)
                 }
@@ -29,12 +33,12 @@ struct MBBarSlots: View {
         }
         .onAppear { grown = true }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(spoken.isEmpty ? "This week" : spoken)
+        .accessibilityLabel(spoken)
     }
 
-    private func slot(_ i: Int, _ v: Double?) -> some View {
+    private func slot(_ i: Int, _ v: Double?, _ share: Double) -> some View {
         let current = i == currentIndex
-        let target = grown ? Self.slotHeight * CGFloat(min(abs(v ?? 0) / scale, 1)) : 0
+        let target = grown ? Self.slotHeight * CGFloat(share) : 0
         let negative = (v ?? 0) < 0
         let fill: Color = negative ? MB.loss.opacity(0.70) : (current ? MB.litBrass : MB.brassDimTop)
         let delay = reduceMotion ? 0 : Double(i) * MBMotion.stagger

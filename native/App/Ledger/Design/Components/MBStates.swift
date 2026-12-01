@@ -265,7 +265,7 @@ struct MBLockedCard<Preview: View>: View {
                     Text(title).mbText(.name)
                     Text(requirement).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
                     if let progress {
-                        MBRingGauge(value: progress, label: title, size: 28)
+                        MBRingGauge(value: progress, label: title, tone: .brass, size: .s28)
                     }
                     if let progressText {
                         Text(progressText).mbText(.micro, color: MB.inkFaint)

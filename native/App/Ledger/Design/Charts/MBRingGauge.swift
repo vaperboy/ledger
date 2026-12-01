@@ -4,22 +4,21 @@ import SwiftUI
 struct MBRingGauge: View {
     enum Tone { case brass, gain, caution, loss }
     enum Style { case fill, segments(Int), thinning }
+    enum Size: CGFloat { case s28 = 28, s44 = 44, s64 = 64, s96 = 96 }
 
     /// 0 to 1. For `.thinning` it is the share of time left.
     let value: Double
     let label: String
-    var tone: Tone = .brass
-    /// One of 28, 44, 64 or 96.
-    var size: CGFloat = 44
+    let tone: Tone
+    let size: Size
     var style: Style = .fill
-    var centre: String? = nil
-    var showsValue: Bool = true
+    var centreText: String? = nil
 
     @State private var shown: Double = 0
 
     private var clamped: Double { value.isFinite ? min(max(value, 0), 1) : 0 }
     private var percent: Int { Int((clamped * 100).rounded()) }
-    private var lineWidth: CGFloat { size <= 28 ? 2.6 : MB.Stroke.gauge }
+    private var lineWidth: CGFloat { size == .s28 ? 2.6 : MB.Stroke.gauge }
 
     private var fillColor: Color {
         if case .thinning = style, clamped < 0.25 { return MB.caution }
@@ -34,19 +33,19 @@ struct MBRingGauge: View {
     var body: some View {
         ZStack {
             rings
-            if showsValue, size > 28 {
-                Text(centre ?? "\(percent)")
-                    .mbText(size >= 64 ? .cardFigure : .smallFigure)
+            if let centreText, size != .s28 {
+                Text(centreText)
+                    .mbText(size == .s44 ? .smallFigure : .cardFigure)
                     .contentTransition(.numericText())
-                    .animation(MBMotion.fade, value: centre ?? "\(percent)")
+                    .animation(MBMotion.fade, value: centreText)
             }
         }
-        .frame(width: size, height: size)
+        .frame(width: size.rawValue, height: size.rawValue)
         .onAppear { withAnimation(MBMotion.gauge) { shown = clamped } }
         .onChange(of: clamped) { _, new in withAnimation(MBMotion.gauge) { shown = new } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(centre ?? "\(percent) percent")
+        .accessibilityValue("\(percent) percent")
     }
 
     @ViewBuilder private var rings: some View {

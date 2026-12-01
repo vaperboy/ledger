@@ -13,12 +13,14 @@ struct MBGlowChart: View {
     var negativeFill: Bool = false
     var reference: Double? = nil
     var referenceLabel: String = ""
-    var accessibilityValue: String? = nil
+    var accessibilityValue: String = ""
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var type
     @State private var drawn: CGFloat = 0
     @State private var size: CGSize = .zero
+    @State private var cache: PathCache? = nil
+    @State private var seenPoints: [Double] = []
 
     static let height: CGFloat = 116
     fileprivate static let leftInset: CGFloat = 18
@@ -55,7 +57,45 @@ struct MBGlowChart: View {
         }
     }
 
+    fileprivate struct PathCache {
+        let points: [Double]
+        let size: CGSize
+        let reference: Double?
+        let negativeFill: Bool
+        let path: Path
+    }
+
     private var hasLine: Bool { points.count >= 2 }
+
+    private func linePath(_ f: Frame, _ sz: CGSize) -> Path {
+        if let cache, cache.points == points, cache.size == sz, cache.reference == reference, cache.negativeFill == negativeFill {
+            return cache.path
+        }
+        return Self.path(points: points, in: f.plot, lo: f.lo, hi: f.hi)
+    }
+
+    private func rebuild() {
+        guard hasLine, size.width > 0 else {
+            cache = nil
+            return
+        }
+        let f = Frame(size: size, points: points, reference: reference, includeZero: negativeFill)
+        cache = PathCache(points: points, size: size, reference: reference, negativeFill: negativeFill,
+                          path: Self.path(points: points, in: f.plot, lo: f.lo, hi: f.hi))
+    }
+
+    static func path(points: [Double], in rect: CGRect, lo: Double? = nil, hi: Double? = nil) -> Path {
+        let finite = points.filter { $0.isFinite }
+        let mn = lo ?? ((finite.min() ?? 0) - max((finite.max() ?? 1) - (finite.min() ?? 0), abs(finite.max() ?? 1) * 0.002, 1) * 0.08)
+        let mx = hi ?? ((finite.max() ?? 1) + max((finite.max() ?? 1) - (finite.min() ?? 0), abs(finite.max() ?? 1) * 0.002, 1) * 0.08)
+        let n = points.count
+        let pts = points.enumerated().map { (i: Int, v: Double) -> CGPoint in
+            let t = (v - mn) / max(mx - mn, 0.000_001)
+            return CGPoint(x: rect.minX + rect.width * CGFloat(i) / CGFloat(max(n - 1, 1)),
+                           y: rect.maxY - CGFloat(t.isFinite ? t : 0) * rect.height)
+        }
+        return monotonePath(pts)
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -67,7 +107,8 @@ struct MBGlowChart: View {
                 let p = f.point(points.count - 1, of: points.count, points[points.count - 1])
                 MBChartEndDot()
                     .position(x: p.x, y: p.y)
-                    .opacity(drawn)
+                    .opacity(drawn >= 1 ? 1 : 0)
+                    .animation(.easeOut(duration: 0.15).delay(reduceMotion ? 0 : 0.6), value: drawn >= 1)
                     .allowsHitTesting(false)
             }
         }
@@ -77,12 +118,32 @@ struct MBGlowChart: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Net worth chart")
-        .accessibilityValue(accessibilityValue ?? Self.defaultSpoken(points))
+        .accessibilityValue(accessibilityValue.isEmpty ? Self.defaultSpoken(points) : accessibilityValue)
         .accessibilityChartDescriptor(GlowChartAX(points: points))
-        .onAppear {
+        .onChange(of: points, initial: true) { old, new in
+            rebuild()
+            grow(from: old, to: new)
+        }
+        .onChange(of: size) { rebuild() }
+        .onChange(of: reference) { rebuild() }
+        .onChange(of: negativeFill) { rebuild() }
+    }
+
+    private func grow(from old: [Double], to new: [Double]) {
+        defer { seenPoints = new }
+        guard new.count >= 2 else { return }
+        if seenPoints.count < 2 {
             guard drawn == 0 else { return }
             withAnimation(MBMotion.draw) { drawn = 1 }
+            return
         }
+        guard new.count == old.count + 1, Array(new.dropLast()) == old else { return }
+        if reduceMotion {
+            drawn = 1
+            return
+        }
+        drawn = CGFloat(new.count - 2) / CGFloat(new.count - 1)
+        withAnimation(.easeInOut(duration: 0.5)) { drawn = 1 }
     }
 
     private var canvas: some View {
@@ -106,7 +167,7 @@ struct MBGlowChart: View {
         }
 
         // Grid: four dashed lines, the last is the baseline.
-        let dash = StrokeStyle(lineWidth: 1, dash: [3, 3])
+        let dash = StrokeStyle(lineWidth: 1, dash: [2, 4])
         for i in 0..<4 {
             let y = f.plot.minY + f.plot.height * CGFloat(i) / 3
             var g = Path()
@@ -132,7 +193,7 @@ struct MBGlowChart: View {
 
         let n = points.count
         let pts = points.enumerated().map { f.point($0.offset, of: n, $0.element) }
-        let line = Self.monotonePath(pts)
+        let line = linePath(f, sz)
         let last = pts[n - 1]
 
         // Today column and its dashed stem.
@@ -276,8 +337,9 @@ private struct MBChartEndDot: View {
     var body: some View {
         ZStack {
             Circle().fill(MB.brassHi.opacity(0.30)).frame(width: 24, height: 24)
-                .shadow(color: MB.glowHot, radius: 8)
+                .mbAmbientPulse()
             Circle().fill(MB.ground).frame(width: 13, height: 13)
+                .shadow(color: MB.glowHot, radius: 8)
             Circle().fill(MB.brassHi).frame(width: 9, height: 9)
         }
     }
