@@ -20,6 +20,7 @@ struct ReduceMotionSource: ViewModifier {
         content
             .environment(\.ledgerReduceMotion, TestHooks.shared.reduceMotion ?? system)
             .environment(\.mbMotion, MBMotionContext.shared)
+            .environment(\.mbAmbient, MBAmbient.shared)
             .onChange(of: TestHooks.shared.reduceMotion ?? system, initial: true) { _, v in
                 MBMotionContext.shared.reduceMotion = v
             }
