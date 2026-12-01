@@ -30,7 +30,12 @@ struct StoreApp: View {
             cardPacks(paid: paid).id(prices)
             moreRow
             if moreOpen {
-                RedeemGiftRow { (start: String) in redeemStart = start; showRedeem = true }
+                MBRow(title: "Redeem a code", chevron: true, leading: { MBIconView(.store, size: 20, color: MB.brass) }, trailing: { EmptyView() })
+                    .contentShape(Rectangle())
+                    .onTapGesture { redeemStart = ""; showRedeem = true }
+                    .padding(.horizontal, Theme.Space.m)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityIdentifier("store-redeem")
                 StoreShelfSection(ask: ask)
                 StoreFreeGoldSection()
             }

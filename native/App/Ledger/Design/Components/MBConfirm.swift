@@ -105,7 +105,19 @@ struct MBConfirmCard: View {
                 .mbText(.cardTitle)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            if let amount = action.amount, let currency = action.currency {
+            if let price = action.goldPrice {
+                HStack(spacing: 8) {
+                    MBIconView(.coin, size: 22, color: MB.brassHi)
+                    Text(price.formatted()).mbText(.bigFigure)
+                    Text("gold").mbText(.caption)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Price \(price.formatted()) gold. " + balanceLine(price))
+                Text(balanceLine(price))
+                    .mbText(.caption, color: MB.inkSoft)
+                    .multilineTextAlignment(.center)
+                    .accessibilityHidden(true)
+            } else if let amount = action.amount, let currency = action.currency {
                 MBMoney(amount: amount, currency: currency, role: .bigFigure, kind: .cost)
             }
             if !effect.isEmpty {
@@ -131,11 +143,20 @@ struct MBConfirmCard: View {
         }
     }
 
+    private func balanceLine(_ price: Int) -> String {
+        let have: Int = StoreSession.shared.available
+        return "You have \(have.formatted()) gold, \((have - price).formatted()) after."
+    }
+
     @ViewBuilder private var top: some View {
         if let raw = action.icon, raw.hasPrefix("art:") {
             MBArt(.file(String(raw.dropFirst(4))))
                 .frame(width: 64, height: 64)
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+        } else if let raw = action.icon, let named = MBIcon(rawValue: raw) {
+            MBIconView(named, size: 28, color: MB.brass)
+                .frame(width: 64, height: 64)
+                .mbWell(radius: 32)
         } else {
             MBIconView(icon, size: 28, color: iconColor)
                 .frame(width: 64, height: 64)
@@ -165,6 +186,7 @@ struct PendingAction: Identifiable {
     var alwaysAsk = false
     var amount: Double? = nil
     var currency: Currency? = nil
+    var goldPrice: Int? = nil
     var risk = ""
     var tone: PopupTone? = nil
     var icon: String? = nil

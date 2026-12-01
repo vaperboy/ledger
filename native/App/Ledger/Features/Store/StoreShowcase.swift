@@ -96,7 +96,7 @@ struct PackTile: View {
                   wide: wide, barHeight: 44) {
             packArt
         } price: {
-            StoreAppStoreButton(item: .goldPack(pack.id), identifier: "pack-" + pack.id, minHeight: 44)
+            StoreAppStoreButton(item: .goldPack(pack.id), identifier: "pack-" + pack.id, style: .pill)
         }
         .accessibilityElement(children: .contain)
     }

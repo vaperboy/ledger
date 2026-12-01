@@ -117,37 +117,6 @@ struct StorePriceBar: View {
     }
 }
 
-/// An App Store purchase as a big yellow price button.
-struct StoreAppStoreButton: View {
-    @Environment(PurchaseManager.self) private var purchases
-    var item: PurchaseItem
-    var title: String = ""
-    var identifier: String = ""
-    var minHeight: CGFloat = 48
-
-    var body: some View {
-        let manager: PurchaseManager = purchases
-        let price: String? = manager.price(item)
-        let busy: Bool = manager.inFlight == item
-        Button { MBHaptics.play(.tick); manager.request(item) } label: {
-            HStack(spacing: 6) {
-                if busy { ProgressView().controlSize(.small).tint(StoreColors.priceInk) }
-                StorePriceLabel(text: label(price, busy: busy), minHeight: minHeight)
-            }
-        }
-        .buttonStyle(PressableStyle())
-        .disabled(manager.isBusy || price == nil)
-        .opacity(price == nil ? 0.6 : 1)
-        .accessibilityIdentifier(identifier)
-    }
-
-    private func label(_ price: String?, busy: Bool) -> String {
-        if busy { return "Working..." }
-        guard let price else { return purchases.catalogLoaded ? "Unavailable" : "..." }
-        return title.isEmpty ? price : title + "  " + price
-    }
-}
-
 /// OFFERS: the season pass, the best box bundle and the plans, each as its picture with the name and price over it.
 struct StoreOffersSection: View {
     var ask: (GoldGood) -> Void
@@ -174,8 +143,8 @@ struct StoreOffersSection: View {
         return StoreHero(title: "Season \(season.pass.seasonNumber) Battle Pass", fact: "One season. Nothing renews.", inside: inside,
                          tint: StoreColors.pink, ends: ends, art: "offer.battlepass") {
             HStack(spacing: Theme.Space.s) {
-                StoreAppStoreButton(item: .seasonBundle, identifier: "plan-season-bundle")
-                StoreAppStoreButton(item: .seasonLevels, title: "+\(GoldStore.seasonLevels.tiers) tiers", identifier: "plan-season-levels")
+                StoreAppStoreButton(item: .seasonBundle, identifier: "plan-season-bundle", style: .onGold)
+                StoreAppStoreButton(item: .seasonLevels, title: "+\(GoldStore.seasonLevels.tiers) tiers", identifier: "plan-season-levels", style: .onGold)
             }
             NavigationLink {
                 SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")

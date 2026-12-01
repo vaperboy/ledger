@@ -3,6 +3,20 @@ import Observation
 import StoreKit
 import Simulation
 
+struct PurchaseSummary: Identifiable, Equatable {
+    let id = UUID()
+    var title: String
+    var rows: [Row]
+    var total: String
+    var reference: String
+    var gold: Int
+
+    struct Row: Equatable {
+        var name: String
+        var value: String
+    }
+}
+
 struct PurchaseNotice: Identifiable, Equatable {
     enum Kind: Equatable { case success, info, failure }
     let id = UUID()
@@ -22,8 +36,9 @@ final class PurchaseManager {
     private(set) var trialEligible = false
     private(set) var inFlight: PurchaseItem?
     private(set) var restoring = false
-    var confirmation: PendingAction?
     var notice: PurchaseNotice?
+    var receiptShown: PurchaseSummary?
+    private(set) var priceVersion = 0
 
     @ObservationIgnored private let entitlements: Entitlements
     @ObservationIgnored private var updates: Task<Void, Never>?
@@ -79,6 +94,7 @@ final class PurchaseManager {
     }
 
     func loadProducts() async {
+        defer { priceVersion += 1 }
         do {
             let list: [Product] = try await Product.products(for: PurchaseCatalog.allProductIDs)
             var map: [String: Product] = [:]
@@ -106,11 +122,7 @@ final class PurchaseManager {
             Task { await StoreSession.shared.load() }
             return
         }
-        confirmation = PendingAction(title: Self.confirmTitle(item), message: Self.confirmMessage(item, product: product), button: "Buy for \(product.displayPrice)",
-                                     alwaysAsk: true, tone: .investment, icon: Self.icon(item)) { [weak self] in
-            guard let self else { return }
-            Task { await self.buy(item) }
-        }
+        Task { await buy(item) }
     }
 
     func buy(_ item: PurchaseItem) async {
@@ -251,7 +263,7 @@ final class PurchaseManager {
             await transaction.finish()
             await refreshEntitlements()
             let granted: Int = takePerkGold()
-            if interactive && transaction.revocationDate == nil { notice = receipt(item, transactionID: transactionID, gold: granted) }
+            if interactive && transaction.revocationDate == nil { receiptShown = receipt(item, transactionID: transactionID, gold: granted) }
         case .perk:
             return
         case .goldPack, .seasonBundle, .seasonLevels:
@@ -272,7 +284,7 @@ final class PurchaseManager {
             if delivery.delivered {
                 if item == .seasonBundle || item == .seasonLevels { SeasonModel.shared.unlockPremium() }
                 if item == .seasonLevels { SeasonModel.shared.unlockTiers(delivery.passTiers > 0 ? delivery.passTiers : GoldStore.seasonLevels.tiers) }
-                notice = receipt(item, transactionID: transactionID, gold: delivery.gold)
+                receiptShown = receipt(item, transactionID: transactionID, gold: delivery.gold)
             }
             await transaction.finish()
         }
@@ -287,27 +299,32 @@ final class PurchaseManager {
         notice = PurchaseNotice(kind: .info, title: "Another account", lines: [StoreWireText.wrongAccount])
     }
 
-    private func receipt(_ item: PurchaseItem, transactionID: String, gold: Int) -> PurchaseNotice {
+    private func receipt(_ item: PurchaseItem, transactionID: String, gold: Int) -> PurchaseSummary {
         let product: Product? = products[PurchaseCatalog.productID(item)]
-        var lines: [String] = []
+        var title = "Purchase"
+        var rows: [PurchaseSummary.Row] = []
         switch item {
         case .plan:
-            lines.append((product?.displayName ?? "Your plan") + " is active.")
-            if gold > 0 { lines.append(StoreText.gold(gold) + " added to your wallet.") }
+            title = product?.displayName ?? "Your plan"
+            rows.append(.init(name: title, value: "Active"))
+            if gold > 0 { rows.append(.init(name: "Gold", value: StoreText.gold(gold))) }
         case .goldPack:
-            lines.append(StoreText.gold(gold) + " added to your wallet.")
+            title = "Gold pack"
+            rows.append(.init(name: product?.displayName ?? title, value: StoreText.gold(gold)))
         case .seasonBundle:
-            lines.append(StoreText.gold(gold) + " and " + StorePurchase.boxText(GoldStore.seasonBundle) + " added to your Store.")
-            lines.append("The premium Battle Pass track is open for season \(SeasonModel.shared.pass.seasonNumber).")
+            title = "Season Pass"
+            rows.append(.init(name: "Premium track", value: "Season \(SeasonModel.shared.pass.seasonNumber)"))
+            rows.append(.init(name: "Gold", value: StoreText.gold(gold)))
+            rows.append(.init(name: "Boxes", value: StorePurchase.boxText(GoldStore.seasonBundle)))
         case .seasonLevels:
-            lines.append(StoreText.gold(gold) + " and " + StorePurchase.boxText(GoldStore.seasonLevels) + " added to your Store.")
-            lines.append("The premium Battle Pass track is open for season \(SeasonModel.shared.pass.seasonNumber), and \(GoldStore.seasonLevels.tiers) tiers are already unlocked.")
+            title = "Season Pass"
+            rows.append(.init(name: "Premium track", value: "\(GoldStore.seasonLevels.tiers) tiers open"))
+            rows.append(.init(name: "Gold", value: StoreText.gold(gold)))
+            rows.append(.init(name: "Boxes", value: StorePurchase.boxText(GoldStore.seasonLevels)))
         case .perk:
             break
         }
-        if let price = product?.displayPrice { lines.append("Paid " + price + ".") }
-        lines.append("Receipt number " + transactionID)
-        return PurchaseNotice(kind: .success, title: "Purchase complete", lines: lines, paid: true)
+        return PurchaseSummary(title: title, rows: rows, total: product?.displayPrice ?? "", reference: transactionID, gold: gold)
     }
 
     private static func failure(_ line: String, retry: PurchaseItem? = nil) -> PurchaseNotice {
@@ -324,58 +341,5 @@ final class PurchaseManager {
         }
         if let e = error as? Product.PurchaseError, case .purchaseNotAllowed = e { return "Purchases are turned off on this device." }
         return "The purchase did not go through. Try again."
-    }
-
-    private static func icon(_ item: PurchaseItem) -> String {
-        switch item {
-        case .plan: return "star.circle"
-        case .goldPack: return "plus.circle"
-        case .seasonBundle, .seasonLevels: return "gift"
-        case .perk: return "star.circle"
-        }
-    }
-
-    private static func confirmTitle(_ item: PurchaseItem) -> String {
-        switch item {
-        case .plan(let p):
-            switch p {
-            case .pro: return "Buy Ledger Pro?"
-            case .founder: return "Buy Founder's Edition?"
-            case .plusMonthly, .plusYearly: return "Subscribe to Ledger Plus?"
-            case .proYearly: return "Subscribe to Ledger Pro?"
-            }
-        case .goldPack(let id): return "Get the " + (GoldStore.packs.first { $0.id == id }?.name ?? "gold pack") + "?"
-        case .seasonBundle: return "Get the Battle Pass?"
-        case .seasonLevels: return "Get Battle Pass Plus Levels?"
-        case .perk: return ""
-        }
-    }
-
-    private static func confirmMessage(_ item: PurchaseItem, product: Product) -> String {
-        let price: String = product.displayPrice
-        switch item {
-        case .plan(let p):
-            let pay: String
-            switch p {
-            case .plusMonthly: pay = "You pay \(price) a month. It renews until you cancel it in your App Store settings."
-            case .plusYearly, .proYearly: pay = "You pay \(price) a year. It renews until you cancel it in your App Store settings."
-            case .pro, .founder: pay = "You pay \(price) once. Nothing renews."
-            }
-            return "If you buy this, you get \(product.displayName): \(product.description) \(pay)"
-        case .goldPack(let id):
-            guard let pack = GoldStore.packs.first(where: { $0.id == id }) else { return "You pay \(price)." }
-            let first: Bool = !StoreSession.shared.state.firstPurchaseDone
-            var get: String = "If you buy this, you get \(StoreText.gold(GoldStore.totalGold(pack, firstPurchase: first)))"
-            if first { get += ", which includes \(GoldStore.firstPurchaseBonus(pack).formatted()) one-time bonus gold" }
-            return "\(get). You pay \(price)."
-        case .seasonBundle:
-            let b: SeasonBundle = GoldStore.seasonBundle
-            return "If you buy this, you get the premium Battle Pass track for this season, \(StoreText.gold(b.gold)) and \(StorePurchase.boxText(b)). You pay \(price)."
-        case .seasonLevels:
-            let b: SeasonBundle = GoldStore.seasonLevels
-            return "If you buy this, you get the premium Battle Pass track for this season with \(b.tiers) tiers already unlocked, \(StoreText.gold(b.gold)) and \(StorePurchase.boxText(b)). You pay \(price)."
-        case .perk:
-            return ""
-        }
     }
 }
