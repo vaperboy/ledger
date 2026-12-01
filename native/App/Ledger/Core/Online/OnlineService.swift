@@ -252,7 +252,7 @@ protocol OnlineWorldService: Sendable {
     func acknowledgeSettlements(_ ids: [String]) async throws
 }
 
-protocol OnlineService: AdminService, OnlineWorldService, FriendPlayService, PushService, MarketplaceService, AccountService, Sendable {
+protocol OnlineService: AdminService, OnlineWorldService, OnlineWriteService, FriendPlayService, PushService, MarketplaceService, AccountService, Sendable {
     var createsAccountsItself: Bool { get }
     func currentAccount() async -> OnlineAccount?
     func startSession(createIfMissing: Bool) async throws -> OnlineAccount
