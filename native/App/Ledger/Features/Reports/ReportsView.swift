@@ -5,365 +5,217 @@ import Simulation
 
 struct ReportsContent: View {
     @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var companyID: Int? = nil
-    @State private var kind: ReportKind = .week
-    @State private var chosen: [String: Int] = [:]
-    @State private var opened: ReportDest?
+    @Environment(\.mbMotion) private var motion
+    @State private var kind: ReportKind
+    @State private var summary: ReportsSummary?
+    @State private var selected: [String: Int] = [:]
+    @State private var metric: ReportChartMetric = .profit
+    @State private var forward = true
+    @State private var lastStep = Date.distantPast
+
+    init(kind: ReportKind = .week) {
+        _kind = State(initialValue: kind)
+    }
+
+    @available(*, deprecated, message: "Pass a kind instead.")
+    init(engine: GameEngine) {
+        self.init(kind: .week)
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
-            SectionTabs(items: ReportKind.allCases, title: { $0.title }, selection: $kind)
-                .padding(.top, Theme.Space.s)
-            SegmentPager(items: ReportKind.allCases, selection: $kind) { (k: ReportKind) in
-                ScrollView {
-                    ReportsPage(engine: engine, companyID: companyID, kind: k, active: k == kind, chosen: $chosen, opened: $opened)
-                        .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.s).padding(.bottom, 20)
-                        .frame(maxWidth: 760).frame(maxWidth: .infinity)
-                }
-                .scrollIndicators(.hidden)
-                .scrollBounceBehavior(.basedOnSize)
+        VStack(spacing: MB.Space.m) {
+            MBSegmented(selection: $kind, items: ReportKind.allCases, title: { (k: ReportKind) in k.title }, style: .tabs, label: "Report period")
+                .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.s)
+            content
+        }
+        .mbScreen(title: "Reports")
+        .task(id: kind) { load() }
+        .task { if case .reports(let k)? = store.appRequest { kind = k } }
+        .onChange(of: store.appRequest) { _, r in if case .reports(let k)? = r { kind = k } }
+    }
+
+    private func load() {
+        let k = kind
+        summary = store.summary("reports." + k.rawValue) { (e: GameEngine) -> ReportsSummary in ReportsSummary.make(e, kind: k) }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let s = summary, s.kind == kind {
+            if s.reports.isEmpty {
+                MBEmptyState(drawing: .glyph(.document),
+                             title: "A report is written each time a week, month or year ends. The first one arrives after your first full week.")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let cur = store.engine?.homeCurrency {
+                page(s, cur)
+            }
+        } else {
+            MBScroll {
+                MBSkeletonCard(kind: .hero)
+                MBSkeletonCard(kind: .half)
+                MBSkeletonCard(kind: .half)
             }
         }
     }
-}
-
-struct ReportsPage: View {
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var companyID: Int? = nil
-    var kind: ReportKind
-    var active: Bool
-    @Binding var chosen: [String: Int]
-    @Binding var opened: ReportDest?
-    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 40
 
     private var format: ReportFormat {
-        if let id = companyID, let co = engine.state.company(id) {
-            return ReportFormat(short: { store.short($0, in: co) }, money: { store.money($0, in: co) })
-        }
-        return ReportFormat(short: { store.short($0) }, money: { store.money($0) })
+        ReportFormat(short: { store.short($0) }, money: { store.money($0) })
     }
 
-    private func reports() -> [PeriodReport] {
-        // Stored reports are decoded from the save; read them once per game change, not on every redraw.
-        let k: ReportKind = kind
-        let all: [PeriodReport] = store.memo("reports." + k.rawValue) { (g: GameEngine) -> [PeriodReport] in g.reports(k) } ?? engine.reports(k)
-        guard let id = companyID else { return all }
-        return all.compactMap { $0.filtered(to: id) }
+    private var slide: AnyTransition {
+        if motion.reduceMotion { return .opacity }
+        let dx: CGFloat = forward ? 12 : -12
+        return .asymmetric(insertion: .offset(x: dx).combined(with: .opacity), removal: .offset(x: -dx).combined(with: .opacity))
     }
 
-    var body: some View {
-        let all = reports()
-        let picked = chosen[kind.rawValue]
-        let current: PeriodReport? = all.first(where: { $0.id == picked }) ?? all.last
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            if let r = current {
-                picker(r, all)
-                summaryPage(r, all)
-                Color.clear.frame(height: 0).navigationDestination(item: openedBinding) { (d: ReportDest) in
-                    SettingsPage(title: d.title, subtitle: r.title, tab: .company) { detail(d, r, all) }
-                }
-            } else {
-                EmptyState(glyph: Glyph.reports, title: "No report yet",
-                           message: "A report is written each time a week, month or year ends. The first one arrives after your first full week.")
-                    .padding(.top, Theme.Space.xxl)
+    private func index(_ s: ReportsSummary) -> Int {
+        guard let id = selected[kind.rawValue], let i = s.reports.firstIndex(where: { $0.id == id }) else { return s.reports.count - 1 }
+        return i
+    }
+
+    private func select(_ i: Int, _ s: ReportsSummary, scrub: Bool) {
+        let current = index(s)
+        guard i != current, s.reports.indices.contains(i) else { return }
+        if scrub {
+            if Date().timeIntervalSince(lastStep) >= 0.05 {
+                lastStep = Date()
+                MBHaptics.play(.step)
             }
+        } else {
+            MBHaptics.play(.select)
+            MBSound.play(.select)
+        }
+        forward = i > current
+        withAnimation(MBMotion.enter) { selected[kind.rawValue] = s.reports[i].id }
+    }
+
+    private func page(_ s: ReportsSummary, _ cur: Currency) -> some View {
+        let i = index(s)
+        let p = s.reports[i]
+        return MBScroll {
+            header(s, i)
+            hero(p, cur).id(p.id).transition(slide)
+            if s.reports.count >= 2 { history(s, i) }
+            if !p.story.isEmpty { story(p).id(p.id).transition(slide) }
+            lines(p, cur).id(p.id).transition(slide)
+            more(p, s.kind).id(p.id).transition(slide)
         }
     }
 
-    private var openedBinding: Binding<ReportDest?> {
-        Binding<ReportDest?>(get: { active ? opened : nil }, set: { opened = $0 })
-    }
-
-    @ViewBuilder private func detail(_ d: ReportDest, _ r: PeriodReport, _ all: [PeriodReport]) -> some View {
-        switch d {
-        case .movements: ReportMovements(engine: engine, report: r, companyID: companyID)
-        case .bills: ReportBills(engine: engine, report: r, companyID: companyID)
-        case .worth: worth(r)
-        case .cash: cash(r)
-        case .people: people(r)
-        case .tax: yearly(r)
-        case .companies: companies(r)
-        case .line(let key): ReportLineDetail(report: r, history: all, key: key, showCompanies: companyID == nil, format: format)
-        }
-    }
-
-    private func summaryPage(_ r: PeriodReport, _ all: [PeriodReport]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
-            hero(r).mbStagger(0)
-            ReportChartCard(reports: Array(all.filter { $0.id <= r.id }.suffix(12)), selectedID: r.id, kind: kind, format: format).mbStagger(1)
-            story(r).mbStagger(2)
-            linesTable(r).mbStagger(3)
-            moreTable(r).mbStagger(4)
-        }
-    }
-
-    private func picker(_ r: PeriodReport, _ all: [PeriodReport]) -> some View {
-        let i = all.firstIndex(where: { $0.id == r.id }) ?? 0
-        return HStack(spacing: Theme.Space.s) {
-            stepButton(glyph: Glyph.back, enabled: i > 0, label: "Earlier report") { chosen[kind.rawValue] = all[i - 1].id }
-            VStack(spacing: Theme.Space.xxs) {
-                Text(r.title.tidyMoney).textStyle(.headline).lineLimit(1).minimumScaleFactor(0.8)
-                Text(r.range).textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
+    private func header(_ s: ReportsSummary, _ i: Int) -> some View {
+        let p = s.reports[i]
+        return HStack(spacing: MB.Space.s) {
+            MBRoundButton(icon: .back, label: "Earlier report") { select(i - 1, s, scrub: false) }
+                .disabled(i == 0)
+            VStack(spacing: MB.Space.xxs) {
+                Text(p.title.tidyMoney).mbText(.cardTitle, color: MB.ink).lineLimit(1).minimumScaleFactor(0.8)
+                Text(p.range).mbText(.caption, color: MB.inkFaint).lineLimit(1)
             }
             .frame(maxWidth: .infinity)
-            stepButton(glyph: Glyph.chevron, enabled: i < all.count - 1, label: "Later report") { chosen[kind.rawValue] = all[i + 1].id }
+            .contentTransition(.opacity)
+            MBRoundButton(icon: .chevron, label: "Later report") { select(i + 1, s, scrub: false) }
+                .disabled(i >= s.reports.count - 1)
         }
     }
 
-    private func stepButton(glyph: String, enabled: Bool, label: String, action: @escaping () -> Void) -> some View {
-        Button { MBHaptics.play(.select); action() } label: {
-            LedgerGlyph(glyph: glyph, size: Theme.Icon.medium, tint: enabled ? Theme.ink : Theme.inkFaint.opacity(0.4))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle()).disabled(!enabled).accessibilityLabel(label)
-    }
-
-    private func hero(_ r: PeriodReport) -> some View {
-        let f = format
-        let net = r.group.pnl.netProfit
-        let worthChange = r.netWorthChange
-        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text("Profit after tax").textStyle(.label, tint: Theme.inkFaint)
-            ArrowAmount(gain: net, format: f.short, live: true, font: .hero(heroSize), arrowSide: heroSize * 0.4)
-                .lineLimit(2).minimumScaleFactor(0.8)
-            if r.previous != nil {
-                ChangeNote(now: net, before: r.previous?.pnl.netProfit, against: "last " + kind.noun, format: f.short, step: .body)
-            } else {
-                Text("Nothing earlier to compare with.").textStyle(.body, tint: Theme.inkFaint)
+    private func hero(_ p: ReportsSummary.ReportPageSummary, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBHeroFigure(label: "Profit after tax", amount: p.profit, currency: cur,
+                         delta: p.previousProfit.map { p.profit - $0 }, deltaCaption: p.previousProfit == nil ? "" : "on last " + kind.noun)
+            if p.previousProfit == nil {
+                Text("Nothing earlier to compare with.").mbText(.caption, color: MB.inkFaint)
             }
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                Text(companyID == nil ? "Net worth" : "Your share").textStyle(.caption, tint: Theme.inkFaint)
-                Text(f.short(r.netWorthEnd.total)).textStyle(.headline, numeric: true)
-                ArrowAmount(gain: worthChange, format: f.short, live: true, step: .caption)
-                if let share = r.netWorthShare { Text(f.percent(share)).textStyle(.caption, tint: Theme.change(worthChange), numeric: true) }
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text("Net worth").mbText(.caption, color: MB.inkFaint)
+                MBMoney(amount: p.netWorth, currency: cur, role: .rowFigure)
+                MBPill(text: format.signed(p.netWorthChange) + (p.netWorthShare.map { " " + format.percent($0) } ?? ""),
+                       direction: p.netWorthChange > 0.5 ? .up : p.netWorthChange < -0.5 ? .down : .flat)
             }
-            .lineLimit(1).minimumScaleFactor(0.8)
-            .padding(.top, Theme.Space.s)
-            if r.partial {
-                Text("This period began part-way through: the game was saved before reports existed.").textStyle(.caption, tint: Theme.inkFaint)
+            if p.partial {
+                Text("This period began part-way through: the game was saved before reports existed.")
+                    .mbText(.caption, color: MB.inkFaint)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private func story(_ r: PeriodReport) -> some View {
-        let lines: [String]
-        if let id = companyID, let co = engine.state.company(id) {
-            lines = ReportSummary.sentences(r, currency: engine.currency(for: co))
-        } else {
-            lines = r.summary
-        }
-        return ReportStoryRows(lines: lines)
-    }
-
-    private func lineRow(_ key: ReportLineKey, _ r: PeriodReport) -> OverviewRowData {
-        let now = key.value(r.group.pnl)
-        let before = r.previous.map { key.value($0.pnl) }
-        let c = ReportChangeText(now: now, before: before, isCost: key.isCost, format: format)
-        let tint: Color = key.id == "net" ? Theme.change(now) : Theme.ivory
-        return OverviewRowData(id: key.id, glyph: key.glyph, title: key.title, value: format.short(now),
-                               valueTint: tint,
-                               note: c.text, noteTint: c.tint, live: now, liveText: format.short, arrow: true,
-                               before: before, isCost: key.isCost, against: "last " + kind.noun, action: { opened = .line(key) })
-    }
-
-    private func linesTable(_ r: PeriodReport) -> some View {
-        let before = r.previous?.pnl.costLines ?? []
-        let used = r.group.pnl.costLines.filter { line in
-            line.amount != 0 || (before.first(where: { $0.id == line.id })?.amount ?? 0) != 0
-        }
-        var keys: [ReportLineKey] = [.revenue]
-        keys += used.map { ReportLineKey.cost($0) }
-        keys += [.costs, .beforeTax]
-        if r.group.pnl.tax != 0 || (r.previous?.pnl.tax ?? 0) != 0 { keys.append(.tax) }
-        keys.append(.net)
-        return OverviewTable(title: "Profit and loss", rows: keys.map { lineRow($0, r) }, emptyText: "Nothing earned or spent in this period.")
-    }
-
-    private func moreTable(_ r: PeriodReport) -> some View {
-        let f = format
-        var rows: [OverviewRowData] = []
-        rows.append(OverviewRowData(id: "worth", glyph: Glyph.richList, title: companyID == nil ? "Net worth" : "Value of your share",
-                                    subtitle: "Start, end and what moved it", value: f.short(abs(r.netWorthChange)),
-                                    valueTint: Theme.change(r.netWorthChange), live: r.netWorthChange, liveText: f.short, arrow: true, action: { opened = .worth }))
-        if companyID == nil {
-            rows.append(OverviewRowData(id: "cash", glyph: Glyph.bank, title: "Your account", subtitle: "Where the money went",
-                                        value: f.short(r.group.accountEnd), live: r.group.accountEnd, liveText: f.short, action: { opened = .cash }))
-        }
-        rows.append(OverviewRowData(id: "people", glyph: Glyph.team, title: "Customers and people",
-                                    value: f.count(r.group.customers), live: r.group.customers, liveText: f.count, action: { opened = .people }))
-        if companyID == nil && !r.companies.isEmpty {
-            rows.append(OverviewRowData(id: "companies", glyph: Glyph.group, title: kind == .year ? "Ranking" : "Companies",
-                                        subtitle: "Net profit and change", action: { opened = .companies }))
-        }
-        if kind == .year {
-            rows.append(OverviewRowData(id: "tax", glyph: Glyph.ovCoin, title: "Tax and dividends", value: f.short(r.group.taxPaid), action: { opened = .tax }))
-        }
-        rows.append(OverviewRowData(id: "movements", glyph: Glyph.stats, title: ReportPage.movements.rawValue,
-                                    subtitle: "Every movement of money", action: { opened = .movements }))
-        rows.append(OverviewRowData(id: "bills", glyph: Glyph.reports, title: ReportPage.bills.rawValue,
-                                    subtitle: "What was due and paid", action: { opened = .bills }))
-        return OverviewTable(title: "Behind the figures", rows: rows)
-    }
-
-    private func companies(_ r: PeriodReport) -> some View {
-        let f = format
-        let order = r.ranking + r.companies.map { $0.id }.filter { !r.ranking.contains($0) }
-        let rows = order.compactMap { r.company($0) }
-        return CardSection(title: kind == .year ? "Ranking" : "Companies", trailing: {
-            Text("Net profit · change").textStyle(.caption, tint: Theme.inkFaint)
-        }) {
-            if rows.isEmpty {
-                Text("No company has figures for this period.").font(.caption).foregroundStyle(Theme.ivoryFaint)
-            }
-            VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.element.id) { i, c in
-                    let before = r.previous?.companies.first(where: { $0.id == c.id })?.pnl.netProfit
-                    VStack(spacing: 0) {
-                        HStack(spacing: 10) {
-                            if kind == .year { Text("\(i + 1)").textStyle(.caption, tint: Theme.inkFaint, numeric: true).frame(width: 16) }
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 6) {
-                                    Text(c.name).textStyle(.body).lineLimit(1)
-                                    if c.id == r.bestCompanyID { Chip(text: "Best", tint: Theme.gain) }
-                                    if c.id == r.worstCompanyID { Chip(text: "Weakest", tint: Theme.loss) }
+    private func history(_ s: ReportsSummary, _ i: Int) -> some View {
+        let values: [Double] = metric == .profit ? s.history : s.netWorthHistory
+        let p = s.reports[i]
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBSegmented(selection: $metric, items: ReportChartMetric.allCases, title: { (m: ReportChartMetric) in m.rawValue }, style: .range, label: "Chart measure")
+            MBBarSlots(values: values.map { Optional($0) }, labels: s.labels, currentIndex: i,
+                       spoken: metric.rawValue + " over the last \(values.count) " + s.kind.noun + "s. " + p.title + ": " + store.short(values[i]))
+                .overlay {
+                    GeometryReader { geo in
+                        Color.clear
+                            .contentShape(Rectangle())
+                            .gesture(
+                                DragGesture(minimumDistance: 0).onChanged { drag in
+                                    let share = max(0, min(0.999, drag.location.x / max(geo.size.width, 1)))
+                                    select(Int(share * Double(values.count)), s, scrub: true)
                                 }
-                                Text("Revenue " + f.short(c.pnl.revenue) + (c.margin.map { " · margin " + String(format: "%.0f%%", $0 * 100) } ?? ""))
-                                    .textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
-                            }
-                            Spacer(minLength: 8)
-                            VStack(alignment: .trailing, spacing: 2) {
-                                ArrowAmount(gain: c.pnl.netProfit, format: f.short, live: true)
-                                ChangeNote(now: c.pnl.netProfit, before: before, against: "last " + kind.noun, format: f.short)
-                            }
+                            )
+                    }
+                }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func story(_ p: ReportsSummary.ReportPageSummary) -> some View {
+        ReportCard(title: "In short") {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                ForEach(Array(p.story.enumerated()), id: \.offset) { n, sentence in
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
+                        Circle().fill(MB.brassHi).frame(width: 6, height: 6)
+                        Text(sentence.tidyMoney).mbText(.body, color: MB.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .mbStagger(n)
+                }
+            }
+        }
+    }
+
+    private func lines(_ p: ReportsSummary.ReportPageSummary, _ cur: Currency) -> some View {
+        ReportCard(title: "Profit and loss") {
+            ForEach(Array(p.lines.enumerated()), id: \.element.id) { n, line in
+                if n > 0 { ReportDivider() }
+                let change = ReportChangeText(now: line.amount, before: line.previous, isCost: line.key.isCost, format: format)
+                NavigationLink {
+                    ReportDetailHost(kind: kind, reportID: p.id, dest: .line(line.key))
+                } label: {
+                    MBRow(title: line.key.title, chevron: true) {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            MBMoney(amount: line.amount, currency: cur, role: .rowFigure, kind: line.key.id == "net" ? .change : .amount)
+                            if !change.text.isEmpty { Text(change.text).mbText(.caption, color: change.tint) }
                         }
-                        .padding(.vertical, 9)
                     }
-                    if i < rows.count - 1 { CardLine() }
                 }
+                .buttonStyle(.plain)
             }
         }
     }
 
-    private func worth(_ r: PeriodReport) -> some View {
-        let f = format
-        let a = r.netWorthStart, b = r.netWorthEnd
-        func row(_ label: String, _ x: Double, _ y: Double, debt: Bool = false, strong: Bool = false) -> some View {
-            let d = y - x
-            return ReportTableRow(label: label, first: f.short(x), second: f.short(y), third: f.short(abs(d)), thirdTint: abs(d) < 0.5 ? Theme.ivoryMuted : Theme.change(debt ? -d : d), strong: strong, nums: [x, y, d], fmt: f, gain: debt ? -d : d)
-        }
-        return CardSection(companyID == nil ? "Net worth" : "Value of your share") {
-            VStack(spacing: 0) {
-                ReportTableHeader(first: "Start", second: "End", third: "Change")
-                if companyID == nil {
-                    row("Your account", a.cash, b.cash)
-                    CardLine()
-                    row("Investments", a.investments, b.investments)
-                    CardLine()
-                    row("Companies", a.companies, b.companies)
-                    if a.luxury != 0 || b.luxury != 0 { CardLine(); row("Luxury items", a.luxury, b.luxury) }
-                    CardLine()
-                    row("Debt and tax owed", a.debt, b.debt, debt: true)
-                    CardLine()
+    private func more(_ p: ReportsSummary.ReportPageSummary, _ kind: ReportKind) -> some View {
+        ReportCard(title: "Behind the figures") {
+            ForEach(Array(p.more.enumerated()), id: \.element.id) { n, link in
+                if n > 0 { ReportDivider() }
+                NavigationLink {
+                    ReportDetailHost(kind: kind, reportID: p.id, dest: link.dest)
+                } label: {
+                    MBRow(title: link.title, subtitle: link.subtitle, chevron: true) { EmptyView() }
                 }
-                row(companyID == nil ? "Net worth" : "Value", a.total, b.total, strong: true)
-            }
-        }
-    }
-
-    private func cash(_ r: PeriodReport) -> some View {
-        let f = format
-        let g = r.group
-        func line(_ label: String, _ v: Double) -> some View {
-            ReportLine(label: label, value: f.short(abs(v)), tint: abs(v) < 0.5 ? Theme.ivoryMuted : Theme.change(v), live: v, liveText: f.short, arrow: true)
-        }
-        return CardSection("Your account") {
-            VStack(spacing: 0) {
-                ReportLine(label: "At start", value: f.short(g.accountStart), live: g.accountStart, liveText: f.short)
-                ForEach(g.accountFlows.filter { abs($0.amount) >= 0.5 }) { fl in
-                    CardLine()
-                    line(fl.label, fl.amount)
-                }
-                CardLine()
-                ReportLine(label: "At end", value: f.short(g.accountEnd), strong: true, live: g.accountEnd, liveText: f.short)
-            }
-        }
-    }
-
-    private func people(_ r: PeriodReport) -> some View {
-        let f = format
-        let g = r.group
-        return CardSection("Customers and people") {
-            VStack(spacing: 0) {
-                ReportLine(label: "Customers served", value: f.count(g.customers), live: g.customers, liveText: f.count)
-                CardLine()
-                ReportLine(label: "How busy (100% = fully booked)", value: f.share(g.capacityUse))
-                CardLine()
-                ReportLine(label: companyID == nil ? "Average reputation" : "Reputation",
-                           value: Words.move(g.reputationStart, g.reputationEnd, scale: .quality),
-                           tint: Theme.change(g.reputationEnd - g.reputationStart))
-                CardLine()
-                ReportLine(label: "Staff hired / left", value: "\(g.hired) / \(g.left)")
-                if companyID == nil {
-                    CardLine()
-                    ReportLine(label: "Decisions answered", value: "\(g.decisionsAnswered)")
-                } else {
-                    companyPeople(r)
-                }
-                if g.breakdowns + g.complaints + g.fineCount > 0 {
-                    CardLine()
-                    ReportLine(label: "Breakdowns / complaints / fines", value: "\(g.breakdowns) / \(g.complaints) / \(g.fineCount)", tint: Theme.caution)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func companyPeople(_ r: PeriodReport) -> some View {
-        if let id = companyID, let c = r.company(id) {
-            let f = format
-            VStack(spacing: 0) {
-                CardLine()
-                ReportLine(label: "Quality", value: Words.move(c.qualityStart, c.qualityEnd, scale: .quality), tint: Theme.change(c.qualityEnd - c.qualityStart))
-                CardLine()
-                ReportLine(label: "Staff at the end", value: "\(c.staffEnd)")
-                CardLine()
-                ReportLine(label: "Value of your share", value: f.signed(c.valueChange), tint: Theme.change(c.valueChange))
-            }
-        }
-    }
-
-    private func yearly(_ r: PeriodReport) -> some View {
-        let f = format
-        let g = r.group
-        return CardSection("Tax and dividends") {
-            VStack(spacing: 0) {
-                ReportLine(label: "Tax paid in cash", value: f.short(g.taxPaid))
-                CardLine()
-                ReportLine(label: "Corporate tax charged", value: f.short(g.pnl.tax))
-                if companyID == nil {
-                    CardLine()
-                    ReportLine(label: "Dividends received", value: f.short(g.dividendsReceived))
-                    CardLine()
-                    ReportLine(label: "Personal income tax settled", value: f.short(g.personalTax))
-                    CardLine()
-                    VStack(spacing: 0) {
-                        ReportLine(label: "Income tax estimate, \(engine.yearInProgress.year) so far", value: f.short(engine.yearInProgress.personalTaxEstimate))
-                        CardLine()
-                        ReportLine(label: "Income tax already withheld", value: f.short(engine.yearInProgress.taxWithheld))
-                    }
-                    CardLine()
-                    ReportLine(label: "Wealth change" + (r.netWorthShare.map { " (" + f.percent($0) + ")" } ?? ""), value: f.short(abs(r.netWorthChange)),
-                               tint: Theme.change(r.netWorthChange), strong: true, live: r.netWorthChange, liveText: f.short, arrow: true)
-                }
+                .buttonStyle(.plain)
             }
         }
     }
 }
 
-enum ReportDest: Hashable {
+enum ReportDest: Hashable, Sendable {
     case movements, bills, worth, cash, people, tax, companies
     case line(ReportLineKey)
 
@@ -372,11 +224,212 @@ enum ReportDest: Hashable {
         case .movements: return ReportPage.movements.rawValue
         case .bills: return ReportPage.bills.rawValue
         case .worth: return "Net worth"
-        case .cash: return "Cash"
+        case .cash: return "Your account"
         case .people: return "Customers and people"
         case .tax: return "Tax and dividends"
         case .companies: return "Companies"
         case .line(let k): return k.title
+        }
+    }
+}
+
+struct ReportDetailHost: View {
+    @Environment(GameStore.self) var store
+    var kind: ReportKind
+    var reportID: Int
+    var dest: ReportDest
+
+    var body: some View {
+        let all: [PeriodReport] = store.memo("reports." + kind.rawValue) { (g: GameEngine) -> [PeriodReport] in g.reports(kind) } ?? []
+        if let e = store.engine, let r = all.first(where: { $0.id == reportID }) {
+            page(e, r, all, e.homeCurrency)
+        }
+    }
+
+    @ViewBuilder private func page(_ e: GameEngine, _ r: PeriodReport, _ all: [PeriodReport], _ cur: Currency) -> some View {
+        switch dest {
+        case .line(let key):
+            ReportLineDetail(report: r, history: all, key: key, currency: cur)
+        case .movements:
+            MBScroll { ReportMovements(engine: e, report: r, companyID: nil) }
+                .mbScreen(title: dest.title, subtitle: r.title)
+        case .bills:
+            MBScroll { ReportBills(engine: e, report: r, companyID: nil) }
+                .mbScreen(title: dest.title, subtitle: r.title)
+        case .worth:
+            MBScroll { ReportWorthCards(report: r, currency: cur) }
+                .mbScreen(title: dest.title, subtitle: r.title)
+        case .cash:
+            MBScroll { ReportCashCard(report: r, currency: cur) }
+                .mbScreen(title: dest.title, subtitle: r.title)
+        case .people:
+            MBScroll { ReportPeopleCard(report: r, currency: cur) }
+                .mbScreen(title: dest.title, subtitle: r.title)
+        case .tax:
+            MBScroll { ReportTaxCards(engine: e, report: r, currency: cur) }
+                .mbScreen(title: dest.title, subtitle: r.title)
+        case .companies:
+            MBScroll { ReportCompaniesCard(report: r, currency: cur, kind: kind) }
+                .mbScreen(title: dest.title, subtitle: r.title)
+        }
+    }
+}
+
+private struct ReportWorthCards: View {
+    @Environment(GameStore.self) var store
+    var report: PeriodReport
+    var currency: Currency
+
+    private func row(_ title: String, _ value: Double, kind: MBMoneyKind = .amount, subtitle: String? = nil) -> some View {
+        MBRow(title: title, subtitle: subtitle) { MBMoney(amount: value, currency: currency, role: .rowFigure, kind: kind) }
+    }
+
+    var body: some View {
+        let a = report.netWorthStart, b = report.netWorthEnd
+        ReportCard(title: "Net worth") {
+            row("Start", a.total)
+            ReportDivider()
+            row("End", b.total)
+            ReportDivider()
+            row("Change", b.total - a.total, kind: .change)
+        }
+        .mbStagger(0)
+        ReportCard(title: "What it is made of") {
+            row("Your account", b.cash, subtitle: "Start " + store.short(a.cash))
+            ReportDivider()
+            row("Investments", b.investments, subtitle: "Start " + store.short(a.investments))
+            ReportDivider()
+            row("Companies", b.companies, subtitle: "Start " + store.short(a.companies))
+            if a.luxury != 0 || b.luxury != 0 {
+                ReportDivider()
+                row("Luxury items", b.luxury, subtitle: "Start " + store.short(a.luxury))
+            }
+            ReportDivider()
+            row("Debt and tax owed", b.debt, subtitle: "Start " + store.short(a.debt))
+        }
+        .mbStagger(1)
+    }
+}
+
+private struct ReportCashCard: View {
+    var report: PeriodReport
+    var currency: Currency
+
+    var body: some View {
+        let g = report.group
+        let flows = g.accountFlows.filter { abs($0.amount) >= 0.5 }
+        ReportCard(title: "Your account") {
+            MBRow(title: "At start") { MBMoney(amount: g.accountStart, currency: currency, role: .rowFigure) }
+            ForEach(Array(flows.enumerated()), id: \.element.id) { n, flow in
+                ReportDivider()
+                MBRow(title: flow.label) { MBMoney(amount: flow.amount, currency: currency, role: .rowFigure, kind: .change) }
+                    .mbStagger(n)
+            }
+            ReportDivider()
+            MBRow(title: "At end") { MBMoney(amount: g.accountEnd, currency: currency, role: .rowFigure) }
+        }
+    }
+}
+
+private struct ReportPeopleCard: View {
+    var report: PeriodReport
+    var currency: Currency
+
+    private func count(_ title: String, _ value: String, tint: Color = MB.inkBright) -> some View {
+        MBRow(title: title) { Text(value).mbText(.rowFigure, color: tint) }
+    }
+
+    var body: some View {
+        let g = report.group
+        ReportCard(title: "Customers and people") {
+            count("Customers served", Currency.grouped(g.customers))
+            ReportDivider()
+            count("How busy", g.capacityUse.map { String(format: "%.0f%%", $0 * 100) } ?? "–")
+            ReportDivider()
+            count("Average reputation", Words.move(g.reputationStart, g.reputationEnd, scale: .quality),
+                  tint: MB.change(g.reputationEnd - g.reputationStart))
+            ReportDivider()
+            count("Hired", "\(g.hired)")
+            ReportDivider()
+            count("Left", "\(g.left)")
+            ReportDivider()
+            MBRow(title: "Wages") { MBMoney(amount: g.wagesPaid, currency: currency, role: .rowFigure) }
+            ReportDivider()
+            count("Decisions answered", "\(g.decisionsAnswered)")
+            if g.breakdowns + g.complaints + g.fineCount > 0 {
+                ReportDivider()
+                count("Breakdowns", "\(g.breakdowns)", tint: MB.caution)
+                ReportDivider()
+                count("Complaints", "\(g.complaints)", tint: MB.caution)
+                ReportDivider()
+                count("Fines", "\(g.fineCount)", tint: MB.caution)
+            }
+        }
+    }
+}
+
+private struct ReportTaxCards: View {
+    @Environment(GameStore.self) var store
+    var engine: GameEngine
+    var report: PeriodReport
+    var currency: Currency
+
+    var body: some View {
+        let g = report.group
+        let year = engine.yearInProgress
+        ReportCard(title: "Tax and dividends") {
+            MBRow(title: "Tax paid in cash") { MBMoney(amount: g.taxPaid, currency: currency, role: .rowFigure) }
+            ReportDivider()
+            MBRow(title: "Corporate tax charged") { MBMoney(amount: g.pnl.tax, currency: currency, role: .rowFigure) }
+            ReportDivider()
+            MBRow(title: "Dividends received") { MBMoney(amount: g.dividendsReceived, currency: currency, role: .rowFigure) }
+            ReportDivider()
+            MBRow(title: "Personal income tax settled") { MBMoney(amount: g.personalTax, currency: currency, role: .rowFigure) }
+            ReportDivider()
+            MBRow(title: "Income tax estimate, \(year.year) so far") { MBMoney(amount: year.personalTaxEstimate, currency: currency, role: .rowFigure) }
+            ReportDivider()
+            MBRow(title: "Income tax already withheld") { MBMoney(amount: year.taxWithheld, currency: currency, role: .rowFigure) }
+            ReportDivider()
+            MBRow(title: "Wealth change", subtitle: report.netWorthShare.map { ReportFormat(short: { store.short($0) }, money: { store.money($0) }).percent($0) }) {
+                MBMoney(amount: report.netWorthChange, currency: currency, role: .rowFigure, kind: .change)
+            }
+        }
+        .mbStagger(0)
+        YearTaxBlock()
+    }
+}
+
+private struct ReportCompaniesCard: View {
+    @Environment(GameStore.self) var store
+    var report: PeriodReport
+    var currency: Currency
+    var kind: ReportKind
+
+    var body: some View {
+        let order = report.ranking + report.companies.map { $0.id }.filter { !report.ranking.contains($0) }
+        let rows = order.compactMap { report.company($0) }
+        let format = ReportFormat(short: { store.short($0) }, money: { store.money($0) })
+        ReportCard(title: kind == .year ? "Ranking" : "Companies") {
+            if rows.isEmpty {
+                Text("No company has figures for this period.").mbText(.caption, color: MB.inkFaint)
+            }
+            ForEach(Array(rows.enumerated()), id: \.element.id) { n, c in
+                if n > 0 { ReportDivider() }
+                let before = report.previous?.companies.first(where: { $0.id == c.id })?.pnl.netProfit
+                let change = ReportChangeText(now: c.pnl.netProfit, before: before, isCost: false, format: format)
+                let margin = c.margin.map { " · margin " + String(format: "%.0f%%", $0 * 100) } ?? ""
+                MBRow(title: (kind == .year ? "\(n + 1). " : "") + c.name, subtitle: "Revenue " + store.short(c.pnl.revenue) + margin) {
+                    HStack(spacing: MB.Space.s) {
+                        if c.id == report.bestCompanyID { MBStatusPill(text: "Best", state: .ok) }
+                        if c.id == report.worstCompanyID { MBStatusPill(text: "Weakest", state: .bad) }
+                        VStack(alignment: .trailing, spacing: 2) {
+                            MBMoney(amount: c.pnl.netProfit, currency: currency, role: .rowFigure, kind: .change)
+                            if !change.text.isEmpty { Text(change.text).mbText(.caption, color: change.tint) }
+                        }
+                    }
+                }
+                .mbStagger(n)
+            }
         }
     }
 }
