@@ -99,6 +99,8 @@ final class OnlineSession {
     @ObservationIgnored private var sharedWeek: Int?
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
     @ObservationIgnored private var lastGameUpload: Date?
+    @ObservationIgnored private var lastSaveRev: Int?
+    private(set) var saveConflict = false
     private static let boards: any LeaderboardService = LeaderboardBackend.make()
     private static let adminKey = "ledger.online.adminAccounts"
     private static let inviteKey = "ledger.online.pendingInvite"
@@ -281,8 +283,12 @@ final class OnlineSession {
         let info = AccountGameInfo(updatedAt: Date(), week: e.state.week, title: e.state.companies.first?.name ?? e.state.player.name)
         guard let text = AccountGameCodec.pack(stateJSON: data, info: info) else { return }
         do {
-            try await service.saveAccountGame(text)
+            let receipt: SaveReceipt = try await service.saveGame(slot: 0, payload: text, expect: lastSaveRev, force: false, device: DeviceIdentity.current)
+            lastSaveRev = receipt.rev
+            saveConflict = false
             lastGameUpload = Date()
+        } catch OnlineError.rejected(let why) where why == "save_conflict" || why == ConflictVoice.voice(serverKey: "save_conflict", amount: "", context: .none).text {
+            saveConflict = true
         } catch {}
     }
 
@@ -330,6 +336,9 @@ final class OnlineSession {
         deviceRegistered = false
         sharedWeek = nil
         lastGameUpload = nil
+        lastSaveRev = nil
+        saveConflict = false
+        OnlineActions.shared.signOut()
     }
 
     func deleteAccount() async {
@@ -442,6 +451,7 @@ final class OnlineSession {
         guard isSignedIn else { return }
         if status?.adultConfirmed != true { await finishSignIn() }
         guard status?.adultConfirmed == true else { return }
+        if let id = accountID { OnlineActions.shared.bind(accountID: id) { (e: MBEvent) in store.events.post(e) } }
         if !deviceRegistered { deviceRegistered = (try? await service.registerDevice(DeviceIdentity.current)) != nil }
         do {
             pulse = try await service.heartbeat()
@@ -454,6 +464,8 @@ final class OnlineSession {
             scheduleReconnect()
             return
         } catch {}
+        await OnlineActions.shared.claim()
+        await OnlineActions.shared.drain()
         await bookSettlements(store: store)
         if !store.isAdvancing { SupplyMarketStore.shared.sync(store) }
         // Franchise applications and answers from other players are picked up here, not only when a franchise screen is open.
@@ -482,7 +494,7 @@ final class OnlineSession {
     }
 
     private func bookSettlements(store: GameStore) async {
-        guard !store.isAdvancing, store.engine != nil, let rows = try? await service.pendingSettlements(), !rows.isEmpty else { return }
+        guard !store.isAdvancing, store.engine != nil, let rows = try? await service.reserveSettlements(device: DeviceIdentity.current), !rows.isEmpty else { return }
         let items: [OnlineSettlement] = rows.map { (r: OnlineSettlementRow) -> OnlineSettlement in
             OnlineSettlement(id: r.id, amount: SupabaseSupply.bookedAmount(r), currency: r.currency, kind: r.kind, label: r.label, companyKey: r.companyKey,
                              units: r.units, unitPrice: r.unitPrice, meta: r.meta)
