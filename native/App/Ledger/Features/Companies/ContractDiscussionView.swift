@@ -6,255 +6,51 @@ import Finance
 import Businesses
 import Simulation
 
-struct ContractDiscussionView: View {
-    @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var systemDismiss
-    @Environment(\.popupClose) private var popupClose
-    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
-    var companyID: Int
-    var personID: Int
-    var startTopic: ContractTalk.Topic? = nil
+struct ContractTalkInput: Equatable {
+    var topic: ContractTalk.Topic = .payRise
+    var choice: String = ""
+    var percent: Double = 0.06
+    var pay: Double = 0
+    var hours: Double = 30
+    var workPercent: Double = 100
+    var rate: Double = 0.05
+    var weeks: Int = 0
+    var authority: Int = 1
+    var acts: Int = 0
+    var chosen: Bool = false
 
-    @State private var topic: ContractTalk.Topic = .payRise
-    @State private var choice = ""
-    @State private var percent = 0.06
-    @State private var pay = 0.0
-    @State private var hours = 30.0
-    @State private var workPercent = 100.0
-    @State private var rate = 0.05
-    @State private var weeks = 0
-    @State private var authority = 1
-    @State private var reply = ""
-    @State private var pending: PendingAction?
-    @State private var seeded = false
+    static func isExtra(_ t: ContractTalk.Topic) -> Bool { t == .bonus || t == .benefits }
 
-    var body: some View {
-        PeopleSheet(title: "Contract discussion") {
-            if let e = store.engine, let co = e.state.company(companyID), let n = e.state.people[personID], isEmployee(co) {
-                let cur = e.currency(for: co)
-                header(e, co, n, cur)
-                if let talk = e.contractTalk(personID: personID) { open(e, co, n, talk, cur) }
-                contractCard(e, cur)
-                topics(e)
-                editor(e, co, cur)
-                preview(e, co, cur)
-                if !reply.isEmpty { SpeechBubble(text: reply, mine: false) }
-                send(e, co, n, cur)
-                if termsOpen(e) { promiseSection(e, co, n) }
-                historySection(e)
-            } else {
-                Text("This person no longer works here.").foregroundStyle(Theme.ivoryMuted)
-            }
+    static func seed(_ e: GameEngine, companyID: Int, personID: Int, startTopic: ContractTalk.Topic?) -> ContractTalkInput {
+        var i = ContractTalkInput()
+        guard let co = e.state.company(companyID) else { return i }
+        let talk = e.contractTalk(personID: personID)
+        i.topic = startTopic ?? talk?.proposal.topic ?? .payRise
+        if !e.staffTermsUnlocked(companyID: companyID), isExtra(i.topic), talk?.proposal.topic != i.topic { i.topic = .payRise }
+        if let m = co.staff.first(where: { $0.id == personID }) { i.hours = m.weeklyHours ?? 30 }
+        if let c = e.employmentContract(companyID: companyID, personID: personID) { i.workPercent = max(10, min(100, c.workingPercent.rounded())) }
+        if let t = talk {
+            if t.proposal.topic == .payRise { i.percent = max(0.005, t.proposal.amount) }
+            if t.proposal.topic == .hours { i.hours = t.proposal.amount }
+            if t.proposal.topic == .promotion { i.pay = t.proposal.amount; i.authority = t.proposal.terms.authority; i.choice = t.proposal.choice }
         }
-        .mbConfirm($pending)
-        .onAppear { seed() }
-        .onChange(of: topic) { _, _ in resetChoice() }
+        if talk?.proposal.topic != i.topic || i.choice.isEmpty { i.retopic(i.topic, e, companyID: companyID, personID: personID) }
+        else if i.topic == .hours { i.choice = talk?.proposal.choice ?? "hours" }
+        i.chosen = startTopic != nil || talk != nil
+        return i
     }
 
-    private func termsOpen(_ e: GameEngine) -> Bool { e.staffTermsUnlocked(companyID: companyID) }
-    private func extra(_ t: ContractTalk.Topic) -> Bool { t == .bonus || t == .benefits }
-
-    private func isEmployee(_ co: Company) -> Bool { co.managerID == personID || co.staff.contains { $0.id == personID } }
-    private func first(_ n: Person) -> String { n.name.split(separator: " ").first.map(String.init) ?? n.name }
-
-    private func header(_ e: GameEngine, _ co: Company, _ n: Person, _ cur: Currency) -> some View {
-        let isManager = co.managerID == personID
-        let m = co.staff.first { $0.id == personID }
-        let pay = isManager ? co.managerMonthlyWage : (m?.monthlyWage ?? 0)
-        let role = isManager ? "Manager" : (m.map { $0.role.prefix(1).uppercased() + $0.role.dropFirst() } ?? "")
-        let hours: String = m?.weeklyHours.map { "\(Int(saturating: $0.rounded())) h a week \u{00B7} " } ?? ""
-        return VStack(alignment: .leading, spacing: Theme.Space.l) {
-            HStack(spacing: Theme.Space.m) {
-                ThumbnailView(kind: .person, key: isManager ? "manager" : (m?.role ?? "helper"), size: 44, initials: n.name, face: n.faceKey)
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(n.name.tidyText).textStyle(.headline).lineLimit(1)
-                    Text("\(role) at \(co.name)".tidyText).textStyle(.caption).lineLimit(2)
-                }
-                Spacer(minLength: 0)
-            }
-            .accessibilityElement(children: .combine)
-            TeamHero(label: "Pay now", value: cur.tidyShort(pay), unit: "a month",
-                     context: hours + (e.contractHandler(companyID: companyID).flatMap { (h) -> String? in
-                        isManager ? nil : "\(h.name) may settle up to \(cur.tidyShort(h.payLimit)) a month (\(h.level >= 2 ? "free budget" : "normal budget")); above that it comes to you."
-                     } ?? "Every change is agreed here."))
+    mutating func retopic(_ t: ContractTalk.Topic, _ e: GameEngine, companyID: Int, personID: Int) {
+        topic = t
+        let options = e.contractChoices(companyID: companyID, personID: personID, topic: t)
+        choice = options.first?.id ?? ""
+        if t == .promotion, let ask = options.first?.amount { pay = ask }
+        if t == .bonus, let co = e.state.company(companyID) {
+            rate = co.managerID == personID ? max(0.05, co.managerProfitBonus) : max(0.02, co.staff.first { $0.id == personID }?.commissionRate ?? 0.05)
         }
     }
 
-    @ViewBuilder private func open(_ e: GameEngine, _ co: Company, _ n: Person, _ talk: ContractTalk.Talk, _ cur: Currency) -> some View {
-        if talk.isRequest {
-            let pv = e.contractPreview(companyID: companyID, personID: personID, proposal: talk.proposal, asRequest: true)
-            TeamBlock("Their request") {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(talk.reason.isEmpty ? "A request about \(talk.proposal.topic.title.lowercased())." : talk.reason).popupText(.body)
-                    AskOfferCard(label: talk.proposal.topic.title, figure: requestFigure(talk, cur), note: "What \(first(n)) asks for", outlined: true)
-                    if talk.delayUntil > 0 { Text("You said you would answer by week \(talk.delayUntil). If you do not, \(first(n)) feels turned down.").popupText(.risk) }
-                    consequenceLines(pv, cur)
-                    partWay(talk, cur)
-                    WrapRow {
-                        Button("Agree") { answer(.accept, e, n, cur, pv) }.buttonStyle(SecondaryButtonStyle(size: .compact, tint: Theme.accent))
-                        if talk.delayUntil == 0 { Button("Delay \(ContractTalk.delayWeeks) weeks") { answer(.delay, e, n, cur, pv) }.buttonStyle(TertiaryButtonStyle(size: .compact, tint: Theme.inkSoft)) }
-                        Button("Decline") { answer(.decline, e, n, cur, pv) }.buttonStyle(TertiaryButtonStyle(size: .compact, tint: Theme.loss))
-                    }
-                    if termsOpen(e) {
-                        promiseMaker(e, label: "Promise instead") { draft in
-                            show(store.act { $0.contractRespond(companyID: companyID, personID: personID, decision: .promise(draft)) }, "Promise instead")
-                        }
-                    }
-                    if e.contractHandler(companyID: companyID) != nil {
-                        Button("Leave it to the manager") {
-                            show(store.act { $0.contractLeaveToManager(companyID: companyID, personID: personID) }, "Leave it to the manager")
-                        }.buttonStyle(TertiaryButtonStyle(size: .compact, tint: Theme.inkSoft))
-                    }
-                }
-            }
-        } else if talk.proposal.amount > 0 {
-            TeamBlock("\(first(n))'s last word") {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text((talk.isFinal ? "Their final word: " : "They ask: ") + requestFigure(talk, cur)).popupText(.body)
-                    partWay(talk, cur)
-                    Button("Drop this talk") {
-                        _ = store.act { $0.contractWithdraw(personID: personID) }
-                        reply = ""
-                        store.outcome(chosen: "Drop this talk", result: "Talk dropped. Nothing changes for \(first(n)).")
-                    }.buttonStyle(TertiaryButtonStyle(size: .compact, tint: Theme.inkSoft))
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func partWay(_ t: ContractTalk.Talk, _ cur: Currency) -> some View {
-        let p = t.proposal
-        if [.payRise, .promotion, .hours].contains(p.topic), p.amount > 0 {
-            let from = t.offered > 0 ? t.offered : (p.topic == .hours ? p.amount : 0)
-            Text("Meet them part way").popupText(.caption)
-            WrapRow {
-                ForEach([0.25, 0.5, 0.75], id: \.self) { share in
-                    let v = from + (p.amount - from) * share
-                    HireChip(title: p.topic == .payRise ? "+\(String(format: "%.1f", v * 100))%" : p.topic == .hours ? "\(Int(saturating: v.rounded())) h" : cur.tidyShort(cur.roundedStep(v, about: 500)), on: false) {
-                        MBHaptics.play(.select)
-                        topic = p.topic
-                        switch p.topic {
-                        case .payRise: percent = max(0.005, (v * 200).rounded() / 200)
-                        case .promotion: pay = cur.roundedStep(v, about: 500)
-                        default: hours = max(5, v.rounded()); choice = "hours"
-                        }
-                    }
-                }
-            }
-            Text("Or set an exact figure below with the stepper or the field.").popupText(.caption)
-        }
-    }
-
-    private func requestFigure(_ t: ContractTalk.Talk, _ cur: Currency) -> String {
-        let p = t.proposal
-        switch p.topic {
-        case .payRise: return "+\(String(format: "%.1f", p.amount * 100))% on their pay"
-        case .promotion: return "\(cur.tidyDisplay(p.amount)) a month for the new post"
-        case .hours: return "\(Int(saturating: p.amount.rounded())) hours a week"
-        case .payBasis: return "A fixed monthly salary"
-        default: return p.topic.title
-        }
-    }
-
-    private func topics(_ e: GameEngine) -> some View {
-        let unlocked: Bool = termsOpen(e)
-        let asked: ContractTalk.Topic? = e.contractTalk(personID: personID)?.proposal.topic
-        let list = e.contractTopics(companyID: companyID, personID: personID).filter { unlocked || !extra($0.topic) || $0.topic == asked }
-        return TeamBlock("Discuss") {
-            VStack(alignment: .leading, spacing: 8) {
-                WrapRow(spacing: Theme.Space.xs) {
-                    ForEach(list) { t in
-                        HireChip(title: t.topic.title, on: topic == t.topic) { MBHaptics.play(.select); topic = t.topic }
-                            .disabled(!t.available)
-                            .opacity(t.available ? 1 : 0.45)
-                    }
-                }
-                if let t = list.first(where: { $0.topic == topic }), !t.available { Text(t.why.tidyMoney).popupText(.risk) }
-            }
-        }
-    }
-
-    @ViewBuilder private func editor(_ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
-        let options = e.contractChoices(companyID: companyID, personID: personID, topic: topic)
-        let isManager = co.managerID == personID
-        TeamBlock(topic.title) {
-            VStack(alignment: .leading, spacing: 10) {
-                switch topic {
-                case .payRise:
-                    steps([0.03, 0.06, 0.10, 0.15], current: percent) { percent = $0 }
-                    Stepper("Raise: +\(String(format: "%.1f", percent * 100))%", value: $percent, in: 0.005...0.5, step: 0.005).popupText(.body)
-                case .promotion:
-                    pick(options)
-                    AmountField(title: "Monthly pay offered", currency: cur, amount: $pay)
-                    Picker("Authority", selection: $authority) {
-                        Text("Asks you first").tag(0); Text("Within limits").tag(1); Text("Full control").tag(2)
-                    }.pickerStyle(.segmented)
-                case .hours:
-                    pick(options)
-                    if choice == "percent" { percentEditor() }
-                    if choice == "hours" { Stepper("\(Int(hours)) hours a week", value: $hours, in: 5...60, step: 5).popupText(.body) }
-                case .payBasis:
-                    pick(options)
-                    if choice == "mix" || choice == "com" { steps(PayPlans.rateSteps, current: rate) { rate = $0 }; Text("Commission: \(Int(saturating: (rate * 100).rounded()))% of their sales.").popupText(.caption) }
-                case .bonus:
-                    if !isManager && !options.isEmpty {
-                        Text("Paid with wages: a share per target met, a year-end bonus if the budget is met, and a reward for the better half of the team in a month with no loss.").popupText(.caption)
-                        pick(options)
-                        if choice == "commission" { steps(PayPlans.rateSteps, current: rate) { rate = $0 } }
-                    } else {
-                        Text(isManager ? "A share of each month's profit, on top of the salary. A share is not cut here." : "Their commission share of their own sales.").popupText(.caption)
-                        steps(isManager ? [0.05, 0.1, 0.15, 0.2, 0.3] : PayPlans.rateSteps, current: rate) { rate = $0 }
-                    }
-                case .term:
-                    Text("A permanent contract has no end date. A fixed term ends on its date unless renewed; you are asked weeks before. Some people refuse fixed terms.").popupText(.caption)
-                    pick(options)
-                case .benefits:
-                    pick(options)
-                    if let on = options.first(where: { $0.id == choice })?.on { Text(on ? "It is on now: confirming switches it off." : "It is off now: confirming switches it on.").popupText(.caption) }
-                case .notice:
-                    Text("Extra weeks of notice on top of the law, owed both ways: they work them if they resign, you pay them if you let them go without cause.").popupText(.caption)
-                    WrapRow {
-                        ForEach([0] + ContractTalk.noticeExtraChoices, id: \.self) { w in
-                            HireChip(title: w == 0 ? "Law only" : "+\(w) wk", on: weeks == w) { MBHaptics.play(.select); weeks = w }
-                        }
-                    }
-                case .move:
-                    pick(options)
-                }
-            }
-        }
-    }
-
-    private func steps(_ values: [Double], current: Double, _ set: @escaping (Double) -> Void) -> some View {
-        WrapRow {
-            ForEach(values, id: \.self) { v in
-                HireChip(title: "\(Int(saturating: (v * 100).rounded()))%", on: abs(current - v) < 0.0001) { MBHaptics.play(.select); set(v) }
-            }
-        }
-    }
-
-    @ViewBuilder private func pick(_ options: [ContractTalk.Choice]) -> some View {
-        if options.isEmpty { Text("Nothing to choose here.").popupText(.body) }
-        ForEach(Array(options.enumerated()), id: \.element.id) { n, o in
-            if n > 0 { Hairline() }
-            Button { choice = o.id; if topic == .promotion, let ask = promotionAsk(o.id) { pay = ask } } label: {
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(o.title.tidyMoney).popupText(.body)
-                        Text(o.detail.tidyMoney).popupText(.caption)
-                    }
-                    Spacer()
-                    LedgerGlyph(glyph: choice == o.id ? Glyph.check : Glyph.ring, size: 14, tint: choice == o.id ? Theme.accent : Theme.inkFaint)
-                }.padding(.vertical, 6).contentShape(Rectangle())
-            }.buttonStyle(PressableStyle())
-        }
-    }
-
-    private func promotionAsk(_ post: String) -> Double? {
-        store.engine?.contractChoices(companyID: companyID, personID: personID, topic: .promotion).first { $0.id == post }?.amount
-    }
-
-    private func currentProposal(_ e: GameEngine) -> ContractTalk.Proposal {
+    func proposal(_ choices: [ContractTalk.Choice]) -> ContractTalk.Proposal {
         switch topic {
         case .payRise: return .init(.payRise, amount: percent)
         case .promotion: return .init(.promotion, amount: pay, choice: choice, terms: .init(authority: authority))
@@ -263,219 +59,656 @@ struct ContractDiscussionView: View {
         case .bonus: return choice.hasPrefix("plan:") ? .init(.bonus, choice: choice) : .init(.bonus, amount: rate)
         case .term: return .init(.term, choice: choice)
         case .benefits:
-            let on = e.contractChoices(companyID: companyID, personID: personID, topic: .benefits).first { $0.id == choice }?.on ?? false
+            let on = choices.first { $0.id == choice }?.on ?? false
             return .init(.benefits, amount: on ? 0 : 1, choice: choice)
         case .notice: return .init(.notice, amount: Double(weeks))
         case .move: return .init(.move, choice: choice)
         }
     }
+}
 
-    @ViewBuilder private func preview(_ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
-        let pv = e.contractPreview(companyID: companyID, personID: personID, proposal: currentProposal(e))
-        TeamBlock("What it means") { consequenceLines(pv, cur) }
+struct PreviewRows: Equatable, Sendable {
+    var blocked = ""
+    var costBefore = 0.0
+    var costAfter = 0.0
+    var costPerMonth = 0.0
+    var costPerYear = 0.0
+    var hoursBefore = 0.0
+    var hoursAfter = 0.0
+    var monthText = ""
+    var yearText = ""
+    var mayRefuse = false
+    var reaction: String?
+    var declineReaction: String?
+    var declineBad = false
+    var notes: [String] = []
+
+    init() {}
+
+    init(_ c: ContractTalk.Consequences, _ cur: Currency) {
+        func signed(_ v: Double) -> String { (v > 0 ? "+" : "") + cur.tidyShort(v) }
+        blocked = c.blocked.tidyMoney
+        costBefore = c.costBefore
+        costAfter = c.costAfter
+        costPerMonth = c.costPerMonth
+        costPerYear = c.costPerYear
+        hoursBefore = c.hoursBefore
+        hoursAfter = c.hoursAfter
+        monthText = signed(c.costPerMonth) + " a month"
+        yearText = signed(c.costPerYear) + " a year"
+        mayRefuse = c.mayRefuse
+        reaction = c.quitRiskAfter.map { $0.words }
+        declineReaction = c.quitRiskIfDeclined.map { $0.words }
+        declineBad = c.quitRiskIfDeclined.map { $0 != .unlikely } ?? false
+        var n: [String] = []
+        if !c.payrollImpact.isEmpty { n.append(c.payrollImpact) }
+        if !c.operationalImpact.isEmpty { n.append(c.operationalImpact) }
+        n += c.lines
+        n += c.peers
+        n += c.labour
+        n += c.risks
+        notes = n.map { $0.tidyMoney }
+    }
+}
+
+struct ContractTalkSummary: ScreenSummary {
+    struct Request: Equatable, Sendable {
+        var topic: ContractTalk.Topic = .payRise
+        var amount = 0.0
+        var offered = 0.0
+        var reason = ""
+        var delayUntil = 0
+        var isRequest = false
+        var isFinal = false
+        var figureText = ""
     }
 
-    @ViewBuilder private func consequenceLines(_ c: ContractTalk.Consequences, _ cur: Currency) -> some View {
-        if !c.blocked.isEmpty {
-            Text(c.blocked).popupText(.risk)
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                costRows(c, cur)
-                hoursRows(c)
-                words(c)
-                if c.mayRefuse {
-                    Label("They may well say no to this. You find out when you put it to them.", systemImage: "exclamationmark.bubble")
-                        .popupText(.risk)
-                }
-                ForEach(c.lines, id: \.self) { Text($0).popupText(.body) }
-                notes(c)
-            }
-        }
+    struct Row: Equatable, Sendable, Identifiable {
+        var id: String
+        var label: String
+        var value: String
+        var sub: String
     }
 
-    private func signed(_ v: Double, _ cur: Currency) -> String { (v > 0 ? "+" : "") + cur.tidyShort(v) }
-
-    @ViewBuilder private func costRows(_ c: ContractTalk.Consequences, _ cur: Currency) -> some View {
-        FlatRow(label: "People cost a month, with employer charges", value: "\(cur.tidyShort(c.costBefore)) \u{2192} \(cur.tidyShort(c.costAfter))", rule: false)
-        FlatRow(label: "Difference", value: "\(signed(c.costPerMonth, cur)) a month", sub: "\(signed(c.costPerYear, cur)) a year", tint: c.costPerMonth > 0 ? Theme.loss : c.costPerMonth < 0 ? Theme.gain : Theme.ivory)
-        if c.employerBefore != nil && c.employerAfter != nil {
-            FlatRow(label: "This person, a month", value: signed(c.personMonthlyDifference, cur), sub: "\(signed(c.personAnnualDifference, cur)) a year")
-        }
+    struct BenefitChoice: Equatable, Sendable {
+        var id: String
+        var title: String
     }
 
-    @ViewBuilder private func hoursRows(_ c: ContractTalk.Consequences) -> some View {
-        if c.hoursBefore > 0 || c.hoursAfter > 0 {
-            let d: Double = c.hoursDifference
-            let diff: String = d == 0 ? "no change" : (d > 0 ? "+" : "") + HireWords.hours(d).replacingOccurrences(of: " a week", with: "")
-            FlatRow(label: "Hours a week", value: "\(String(format: "%g", c.hoursBefore)) \u{2192} \(String(format: "%g", c.hoursAfter))", sub: diff)
-        }
-    }
+    var input = ContractTalkInput()
+    var isEmployee = false
+    var name = ""
+    var firstName = ""
+    var face: MBArtKey?
+    var isManager = false
+    var roleLine = ""
+    var currencyCode = ""
+    var symbol = ""
+    var rate = 1.0
+    var pay = 0.0
+    var payNow = ""
+    var hoursNow = 0.0
+    var workPercentNow = 100.0
+    var hoursLine = ""
+    var handlerLine = ""
+    var request: Request?
+    var topics: [ContractTalk.TopicInfo] = []
+    var choices: [ContractTalk.Choice] = []
+    var preview = PreviewRows()
+    var requestPreview: PreviewRows?
+    var blocked = ""
+    var contract: [Row] = []
+    var history: [Row] = []
+    var promiseBenefits: [BenefitChoice] = []
+    var termsOpen = false
+    var hasHandler = false
+    var partWay: [Double] = []
+    var partWayTitles: [String] = []
 
-    @ViewBuilder private func words(_ c: ContractTalk.Consequences) -> some View {
-        if !c.payrollImpact.isEmpty { FlatRow(label: "Payroll", value: "", sub: c.payrollImpact) }
-        if !c.operationalImpact.isEmpty { FlatRow(label: "The business", value: "", sub: c.operationalImpact) }
-        if let after = c.quitRiskAfter {
-            FlatRow(label: "How they may react", value: after.words, sub: c.quitRiskBefore.map { "Now: " + $0.words } ?? "", tint: after == .unlikely ? Theme.ivory : Theme.caution)
-        }
-        if let d = c.quitRiskIfDeclined { FlatRow(label: "If you decline", value: d.words, tint: d == .unlikely ? Theme.ivory : Theme.loss) }
-    }
-
-    @ViewBuilder private func notes(_ c: ContractTalk.Consequences) -> some View {
-        ForEach(c.peers, id: \.self) { Label($0, systemImage: "person.2").popupText(.caption) }
-        ForEach(c.labour, id: \.self) { Label($0, systemImage: "doc.text").popupText(.caption) }
-        ForEach(c.risks, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").popupText(.risk) }
-    }
-
-    @ViewBuilder private func send(_ e: GameEngine, _ co: Company, _ n: Person, _ cur: Currency) -> some View {
-        let p = currentProposal(e)
-        let pv = e.contractPreview(companyID: companyID, personID: personID, proposal: p)
+    static func make(_ e: GameEngine, companyID: Int, personID: Int, input: ContractTalkInput) -> ContractTalkSummary {
+        var r = ContractTalkSummary()
+        r.input = input
+        guard let co = e.state.company(companyID), let n = e.state.people[personID],
+              co.managerID == personID || co.staff.contains(where: { $0.id == personID }) else { return r }
+        r.isEmployee = true
+        let cur = e.currency(for: co)
+        let isManager = co.managerID == personID
+        let m = co.staff.first { $0.id == personID }
+        r.isManager = isManager
+        r.name = n.name.tidyText
+        r.firstName = n.name.split(separator: " ").first.map(String.init) ?? n.name
+        r.face = n.faceKey.map { MBArtKey.face($0) }
+        let role = isManager ? "Manager" : (m.map { $0.role.prefix(1).uppercased() + $0.role.dropFirst() } ?? "")
+        r.roleLine = role
+        r.currencyCode = cur.country.currencyCode
+        r.symbol = cur.country.currencySymbol
+        r.rate = cur.rate
+        r.pay = isManager ? co.managerMonthlyWage : (m?.monthlyWage ?? 0)
+        r.payNow = cur.tidyShort(r.pay)
+        r.hoursNow = m?.weeklyHours ?? 0
+        r.hoursLine = m?.weeklyHours.map { "\(Int(saturating: $0.rounded())) h a week" } ?? ""
+        r.termsOpen = e.staffTermsUnlocked(companyID: companyID)
+        let handler = e.contractHandler(companyID: companyID)
+        r.hasHandler = handler != nil
+        r.handlerLine = handler.flatMap { (h: ContractTalk.Handler) -> String? in
+            isManager ? nil : "\(h.name) may settle up to \(cur.tidyShort(h.payLimit)) a month (\(h.level >= 2 ? "free budget" : "normal budget")); above that it comes to you."
+        } ?? "Every change is agreed here."
         let talk = e.contractTalk(personID: personID)
-        let answering = talk?.isRequest == true && talk?.proposal.topic == topic
-        let sendable: Bool = pv.blocked.isEmpty
-        Color.clear.frame(height: 0)
-            .mbSheetFooter {
-                VStack(spacing: Theme.Space.xs) {
-                PopupOptionButton(title: answering ? "Answer with this offer" : "Put it to \(first(n))", highlighted: true) {
-                    pending = PendingAction(
-                        title: answering ? "Answer \(first(n)) with this?" : "Put this to \(first(n))?",
-                        message: summary(pv, cur),
-                        button: answering ? "Send answer" : "Put it to \(first(n))", tone: .info, icon: "doc.text") {
-                            let label: String = answering ? "Send answer" : "Put it to \(first(n))"
-                            if answering { show(store.act { $0.contractRespond(companyID: companyID, personID: personID, decision: .counter(counterValue(p))) }, label) }
-                            else { show(store.act { $0.contractPropose(companyID: companyID, personID: personID, proposal: p) }, label) }
-                        }
-                }
-                .disabled(!sendable).opacity(sendable ? 1 : 0.4)
-                if !sendable { Text(pv.blocked.tidyText).popupText(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true) }
+        let asked = talk?.proposal.topic
+        r.topics = e.contractTopics(companyID: companyID, personID: personID).filter { r.termsOpen || !ContractTalkInput.isExtra($0.topic) || $0.topic == asked }
+        r.choices = e.contractChoices(companyID: companyID, personID: personID, topic: input.topic)
+        let pv = e.contractPreview(companyID: companyID, personID: personID, proposal: input.proposal(r.choices))
+        r.preview = PreviewRows(pv, cur)
+        r.blocked = r.preview.blocked
+        if let t = talk {
+            var q = Request()
+            q.topic = t.proposal.topic
+            q.amount = t.proposal.amount
+            q.offered = t.offered
+            q.reason = t.reason
+            q.delayUntil = t.delayUntil
+            q.isRequest = t.isRequest
+            q.isFinal = t.isFinal
+            switch t.proposal.topic {
+            case .payRise: q.figureText = "+\(String(format: "%.1f", t.proposal.amount * 100))% on their pay"
+            case .promotion: q.figureText = "\(cur.tidyDisplay(t.proposal.amount)) a month for the new post"
+            case .hours: q.figureText = "\(Int(saturating: t.proposal.amount.rounded())) hours a week"
+            case .payBasis: q.figureText = "A fixed monthly salary"
+            default: q.figureText = t.proposal.topic.title
+            }
+            r.request = q
+            if t.isRequest {
+                r.requestPreview = PreviewRows(e.contractPreview(companyID: companyID, personID: personID, proposal: t.proposal, asRequest: true), cur)
+            }
+            if [.payRise, .promotion, .hours].contains(t.proposal.topic), t.proposal.amount > 0 {
+                let from = t.offered > 0 ? t.offered : (t.proposal.topic == .hours ? t.proposal.amount : 0)
+                for share in [0.25, 0.5, 0.75] {
+                    let v = from + (t.proposal.amount - from) * share
+                    switch t.proposal.topic {
+                    case .payRise:
+                        let p = max(0.005, (v * 200).rounded() / 200)
+                        r.partWay.append(p)
+                        r.partWayTitles.append("+\(String(format: "%.1f", p * 100))%")
+                    case .promotion:
+                        let p = cur.roundedStep(v, about: 500)
+                        r.partWay.append(p)
+                        r.partWayTitles.append(cur.tidyShort(p))
+                    default:
+                        let h = max(5, v.rounded())
+                        r.partWay.append(h)
+                        r.partWayTitles.append("\(Int(saturating: h)) h")
+                    }
                 }
             }
-    }
-
-    private func counterValue(_ p: ContractTalk.Proposal) -> Double { p.topic == .promotion || p.topic == .payRise || p.topic == .hours ? p.amount : p.amount }
-
-    private func summary(_ c: ContractTalk.Consequences, _ cur: Currency) -> String {
-        var parts = ["Cost a month: " + signed(c.costPerMonth, cur) + ", a year: " + signed(c.costPerYear, cur) + "."]
-        if c.hoursBefore > 0 || c.hoursAfter > 0 { parts.append("Hours a week: \(String(format: "%g", c.hoursBefore)) to \(String(format: "%g", c.hoursAfter)).") }
-        if !c.payrollImpact.isEmpty { parts.append(c.payrollImpact) }
-        if !c.operationalImpact.isEmpty { parts.append(c.operationalImpact) }
-        if let after = c.quitRiskAfter { parts.append("They would be " + after.words + ".") }
-        if c.mayRefuse { parts.append("They may refuse.") }
-        parts += c.risks
-        parts += c.labour.prefix(2)
-        return parts.joined(separator: " ")
-    }
-
-    private func answer(_ d: ContractTalk.Decision, _ e: GameEngine, _ n: Person, _ cur: Currency, _ pv: ContractTalk.Consequences) {
-        let (title, button): (String, String) = d == .accept ? ("Agree to \(first(n))'s request?", "Agree") : d == .delay ? ("Delay your answer?", "Delay") : ("Decline \(first(n))'s request?", "Decline")
-        pending = PendingAction(title: title, message: d == .decline ? summary(pv, cur) + " They feel turned down." : d == .delay ? "You have \(ContractTalk.delayWeeks) weeks to answer. If the answer does not come, it counts as a decline. " + summary(pv, cur) : summary(pv, cur),
-                                button: button, tone: d == .decline ? .warning : .info, icon: "doc.text") {
-            show(store.act { $0.contractRespond(companyID: companyID, personID: personID, decision: d) }, button)
         }
-    }
-
-    private func show(_ r: ContractTalk.Reply?, _ chosen: String) {
-        guard let r else { store.show("No game is loaded.", tone: "warn"); return }
-        switch r {
-        case .agreed(let t), .settled(let t): store.outcome(chosen: chosen, result: t); reply = ""
-        case .counter(let amount, _, let t):
-            reply = t; MBHaptics.play(.tick)
-            if topic == .payRise { percent = amount } else if topic == .promotion { pay = amount }
-        case .delayed(_, let t): MBHaptics.play(.tick); store.outcome(chosen: chosen, result: t); reply = ""
-        case .declined(let t): MBHaptics.play(.refuse); store.outcome(chosen: chosen, result: t); reply = ""
-        case .unwilling(let t): MBHaptics.play(.refuse); reply = t
-        case .resigned(let t): MBHaptics.play(.refuse); store.outcome(chosen: chosen, result: t); reply = ""
-        case .notPossible(let t): MBHaptics.play(.refuse); reply = t; store.show(t, tone: "warn")
-        }
-        if let e = store.engine, let co = e.state.company(companyID), !isEmployee(co) { dismiss() }
-    }
-
-    private func percentEditor() -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            WrapRow {
-                ForEach([20.0, 50.0, 80.0, 100.0], id: \.self) { v in
-                    HireChip(title: "\(Int(v)) percent", on: abs(workPercent - v) < 0.0001) { MBHaptics.play(.select); workPercent = v }
-                }
-            }
-            Stepper("Other: \(HireWords.percentText(workPercent))", value: $workPercent, in: 10...100, step: 5).popupText(.body)
-            Text(HireWords.hours(workPercent / 100 * StaffModel.fullWeekHours)).popupText(.caption)
-        }
-    }
-
-    @ViewBuilder private func contractCard(_ e: GameEngine, _ cur: Currency) -> some View {
         if let c = e.employmentContract(companyID: companyID, personID: personID) {
-            TeamBlock("Current contract") {
-                VStack(alignment: .leading, spacing: 0) {
-                    FlatRow(label: "Type", value: c.typeLabel, sub: c.payBasisLabel, rule: false)
-                    FlatRow(label: "Working", value: HireWords.percentText(c.workingPercent), sub: HireWords.hours(c.contractedHoursPerWeek))
-                    FlatRow(label: "Started", value: GameCalendar.dateString(week: c.startWeek))
-                    if let end = c.endWeek { FlatRow(label: "Ends", value: GameCalendar.dateString(week: end), sub: c.renewalQuestionWeek.map { "You are asked about renewing from " + GameCalendar.dateString(week: $0) } ?? "") }
-                    if !c.seasonText.isEmpty { FlatRow(label: "Season", value: c.seasonText) }
-                    FlatRow(label: "Notice", value: "\(HireWords.weeksText(c.resignationNoticeWeeks)) from them", sub: "From you: \(String(format: "%g", c.employerNoticeWeeks)) weeks without cause")
-                }
+            r.workPercentNow = c.workingPercent
+            var rows: [Row] = [
+                Row(id: "type", label: "Type", value: c.typeLabel, sub: c.payBasisLabel),
+                Row(id: "working", label: "Working", value: HireWords.percentText(c.workingPercent), sub: HireWords.hours(c.contractedHoursPerWeek)),
+                Row(id: "started", label: "Started", value: GameCalendar.dateString(week: c.startWeek), sub: "")
+            ]
+            if let end = c.endWeek {
+                rows.append(Row(id: "ends", label: "Ends", value: GameCalendar.dateString(week: end), sub: c.renewalQuestionWeek.map { "You are asked about renewing from " + GameCalendar.dateString(week: $0) } ?? ""))
             }
+            if !c.seasonText.isEmpty { rows.append(Row(id: "season", label: "Season", value: c.seasonText, sub: "")) }
+            rows.append(Row(id: "notice", label: "Notice", value: "\(HireWords.weeksText(c.resignationNoticeWeeks)) from them", sub: "From you: \(String(format: "%g", c.employerNoticeWeeks)) weeks without cause"))
+            r.contract = rows
         }
-    }
-
-    private func promiseBenefits(_ e: GameEngine) -> [PromiseMaker.Choice] {
-        let plans: [ContractTalk.Choice] = e.contractChoices(companyID: companyID, personID: personID, topic: .bonus).filter { $0.id.hasPrefix("plan:") }
-        let others: [ContractTalk.Choice] = e.contractChoices(companyID: companyID, personID: personID, topic: .benefits).filter { c in
+        r.history = Array(e.contractHistory(companyID: companyID, personID: personID).reversed()).map { (h: ContractHistory.Entry) -> Row in
+            Row(id: "\(h.id)", label: h.text, value: GameCalendar.dateString(week: h.week), sub: "")
+        }
+        let plans = e.contractChoices(companyID: companyID, personID: personID, topic: .bonus).filter { $0.id.hasPrefix("plan:") }
+        let others = e.contractChoices(companyID: companyID, personID: personID, topic: .benefits).filter { c in
             (c.id.hasPrefix("perk:") && c.id.split(separator: ":").count == 2) || c.id.hasPrefix("exp:")
         }
-        return (plans + others).map { PromiseMaker.Choice(id: $0.id, title: $0.title) }
+        r.promiseBenefits = (plans + others).map { BenefitChoice(id: $0.id, title: $0.title) }
+        return r
+    }
+}
+
+extension MBTalkRouter {
+    static func contractTalk(_ s: ContractTalkSummary, history: [HireLine]) -> MBTalk {
+        let party = MBTalkParty(name: s.name, role: s.roleLine, face: s.face)
+        let id = "contract.\(s.name)"
+        var messages = contractOpening(s, id: id)
+        for (i, l) in history.enumerated() {
+            messages.append(MBChatMessage(id: "\(id).h\(i)", kind: l.mine ? .yours : .theirs, sender: l.mine ? nil : party, text: l.text, delivery: .sent))
+        }
+        messages += contractOffer(s, id: id + ".o", request: false)
+        return MBTalk(id: id, kind: .pay, party: party, title: "Pay and contract",
+                      status: s.isEmployee ? .needsAnswer : .closed, messages: messages, options: contractOptions(s))
     }
 
-    private func promiseMaker(_ e: GameEngine, label: String, _ add: @escaping (StaffPromises.Draft) -> Void) -> PromiseMaker {
+    static func contractOpening(_ s: ContractTalkSummary, id: String) -> [MBChatMessage] {
+        let party = MBTalkParty(name: s.name, role: s.roleLine, face: s.face)
+        var out: [MBChatMessage] = []
+        let line: String
+        if let q = s.request, q.isRequest {
+            line = q.reason.isEmpty ? "A request about \(q.topic.title.lowercased())." : q.reason.tidyMoney
+        } else {
+            line = "You wanted a word?"
+        }
+        out.append(MBChatMessage(id: id + ".t", kind: .theirs, sender: party, text: line))
+        var figures = [MBChatFigure(label: "Pay now", value: s.pay, currency: s.currencyCode)]
+        if s.hoursNow > 0 { figures.append(MBChatFigure(label: "Hours a week", value: s.hoursNow)) }
+        out.append(MBChatMessage(id: id + ".f", kind: .figures, figures: figures))
+        out.append(MBChatMessage(id: id + ".s", kind: .system, text: s.hoursLine.isEmpty ? s.handlerLine : s.hoursLine + " \u{00B7} " + s.handlerLine))
+        if let q = s.request, q.isRequest {
+            out.append(MBChatMessage(id: id + ".a", kind: .offer, offer: askOffer(s, q)))
+        }
+        return out
+    }
+
+    private static func askOffer(_ s: ContractTalkSummary, _ q: ContractTalkSummary.Request) -> MBChatOffer {
+        let figure = contractFigure(s, request: true)
+        return MBChatOffer(kindLine: "What \(s.firstName) asks for: \(q.topic.title)", amount: figure.amount, symbol: figure.symbol, unit: figure.unit)
+    }
+
+    static func contractFigure(_ s: ContractTalkSummary, request: Bool) -> (amount: Double, symbol: String, unit: String) {
+        let i = s.input
+        let rate = s.rate > 0 ? s.rate : 1
+        let q = s.request
+        let rows = request ? (s.requestPreview ?? s.preview) : s.preview
+        switch request ? (q?.topic ?? i.topic) : i.topic {
+        case .payRise:
+            let p = request ? (q?.amount ?? 0) : i.percent
+            return (s.pay * (1 + p) / rate, s.symbol, "a month")
+        case .promotion:
+            return ((request ? (q?.amount ?? 0) : i.pay) / rate, s.symbol, "a month")
+        case .hours:
+            if request { return (q?.amount ?? 0, "", "hours a week") }
+            return i.choice == "percent" ? (i.workPercent, "", "percent of a full week") : (i.hours, "", "hours a week")
+        default:
+            return (abs(rows.costPerMonth) / rate, s.symbol, rows.costPerMonth < 0 ? "less a month" : "more a month")
+        }
+    }
+
+    static func contractTrack(_ s: ContractTalkSummary) -> MBPayTrackModel? {
+        let i = s.input
+        let rate = s.rate > 0 ? s.rate : 1
+        let q = s.request.flatMap { $0.isRequest || $0.amount > 0 ? $0 : nil }
+        let match = q?.topic == i.topic ? q : nil
+        func model(ask: Double, offer: Double, low: Double, high: Double, mark: Double, label: String, currency: String) -> MBPayTrackModel? {
+            guard high > low else { return nil }
+            let lo = min(low, offer, ask), hi = max(high, offer, ask)
+            return MBPayTrackModel(theirAsk: ask, yourOffer: offer, range: lo...hi, marks: [MBPayTrackModel.Mark(label: label, value: mark)], currency: currency)
+        }
+        switch i.topic {
+        case .payRise:
+            let base = s.pay / rate
+            let ask = match.map { base * (1 + $0.amount) } ?? base
+            return model(ask: ask, offer: base * (1 + i.percent), low: base * 1.005, high: base * 1.5, mark: base, label: "Now", currency: s.symbol)
+        case .promotion:
+            let offer = i.pay / rate
+            let ask = match.map { $0.amount / rate } ?? offer
+            guard ask > 0 else { return nil }
+            return model(ask: ask, offer: offer, low: ask * 0.5, high: ask * 1.6, mark: s.pay / rate, label: "Now", currency: s.symbol)
+        case .hours:
+            if i.choice == "hours" {
+                return model(ask: match?.amount ?? s.hoursNow, offer: i.hours, low: 5, high: 60, mark: s.hoursNow, label: "Now", currency: "")
+            }
+            if i.choice == "percent" {
+                return model(ask: match?.amount ?? s.workPercentNow, offer: i.workPercent, low: 10, high: 100, mark: s.workPercentNow, label: "Now", currency: "")
+            }
+            return nil
+        default:
+            return nil
+        }
+    }
+
+    static func contractOffer(_ s: ContractTalkSummary, id: String, request: Bool) -> [MBChatMessage] {
+        var out: [MBChatMessage] = []
+        if let track = contractTrack(s) {
+            out.append(MBChatMessage(id: id + ".k", kind: .payTrack, payTrack: track))
+        }
+        let rows = request ? (s.requestPreview ?? s.preview) : s.preview
+        if rows.blocked.isEmpty {
+            let figure = contractFigure(s, request: request)
+            var details: [MBChatOffer.Detail] = []
+            let now = s.payNow
+            details.append(MBChatOffer.Detail(label: "Now", value: s.input.topic == .hours ? s.hoursLine : now + " a month"))
+            details.append(MBChatOffer.Detail(label: "Cost", value: rows.monthText))
+            details.append(MBChatOffer.Detail(label: "Over a year", value: rows.yearText))
+            if rows.hoursBefore != rows.hoursAfter {
+                details.append(MBChatOffer.Detail(label: "Hours a week", value: "\(String(format: "%g", rows.hoursBefore)) \u{2192} \(String(format: "%g", rows.hoursAfter))"))
+            }
+            out.append(MBChatMessage(id: id + ".c", kind: .offer,
+                                     offer: MBChatOffer(kindLine: "Your proposal: \(s.input.topic.title)", amount: figure.amount, symbol: figure.symbol, unit: figure.unit, details: Array(details.prefix(4)))))
+            var n = 0
+            if rows.mayRefuse {
+                out.append(MBChatMessage(id: id + ".n\(n)", kind: .system, text: "They may well say no to this. You find out when you put it to them."))
+                n += 1
+            }
+            if let r = rows.reaction {
+                out.append(MBChatMessage(id: id + ".n\(n)", kind: .system, text: "How they may react: \(s.firstName) is \(r)."))
+                n += 1
+            }
+            for note in rows.notes {
+                out.append(MBChatMessage(id: id + ".n\(n)", kind: .system, text: note))
+                n += 1
+            }
+        } else {
+            out.append(MBChatMessage(id: id + ".b", kind: .system, text: rows.blocked))
+        }
+        return out
+    }
+
+    static func contractSheet(_ s: ContractTalkSummary, id: String) -> MBChatMessage {
+        var details: [MBChatOffer.Detail] = s.contract.prefix(3).map { MBChatOffer.Detail(label: $0.label, value: $0.value) }
+        if s.contract.count > 3 { details.append(MBChatOffer.Detail(label: "", value: "and \(s.contract.count - 3) more")) }
+        let past: [MBChatOffer.Detail] = s.history.prefix(3).map { MBChatOffer.Detail(label: $0.value, value: $0.label) }
+        details += past
+        if s.history.count > 3 { details.append(MBChatOffer.Detail(label: "", value: "and \(s.history.count - 3) more")) }
+        return MBChatMessage(id: id, kind: .offer, offer: MBChatOffer(kindLine: "Your contract with \(s.firstName)", amount: s.pay / (s.rate > 0 ? s.rate : 1), symbol: s.symbol, unit: "a month", details: details))
+    }
+
+    static func contractOptions(_ s: ContractTalkSummary) -> [MBChatOption] {
+        guard s.isEmployee else { return [] }
+        let i = s.input
+        var out: [MBChatOption] = []
+        func add(_ id: String, _ title: String, _ consequence: String = "", _ role: MBChatOption.Role = .neutral, holds: Bool = false, blocked: String? = nil) {
+            out.append(MBChatOption(id: id, title: title, consequence: consequence, role: role, holds: holds, blockedReason: blocked))
+        }
+        func marked(_ on: Bool, _ text: String) -> String { on ? "Selected" : text }
+        func rateOptions(_ values: [Double]) {
+            for v in values { add("rate:\(v)", "\(Int(saturating: (v * 100).rounded()))%", marked(abs(i.rate - v) < 0.0001, "")) }
+        }
+        if let q = s.request, q.isRequest {
+            add("agree", "Agree \u{00B7} \(q.figureText)", "", .positive, holds: true)
+            let moved = i.topic == q.topic && s.partWay.indices.contains { k in abs(partValue(i, q.topic) - s.partWay[k]) < 0.0001 }
+            for (k, v) in s.partWay.enumerated() {
+                let share = [25, 50, 75][k]
+                add("part:\(k)", "Meet them part way (\(share)%)", marked(abs(partValue(i, q.topic) - v) < 0.0001 && i.topic == q.topic, s.partWayTitles[k]))
+            }
+            if moved { add("answer", "Answer with \(contractMoved(s))", "", .positive, holds: true) }
+            if q.delayUntil == 0 { add("delay", "Delay \(ContractTalk.delayWeeks) weeks", "", .postpone) }
+            let declineWords = s.requestPreview?.declineReaction.map { "They are \($0)." } ?? ""
+            add("decline", "Decline", declineWords, .refusal, holds: true)
+            if s.hasHandler { add("leave", "Leave it to the manager") }
+            if s.termsOpen { add("promise", "Promise instead") }
+            if !s.contract.isEmpty { add("contract", "Show the contract") }
+            return out
+        }
+        if let q = s.request, q.amount > 0 {
+            for (k, v) in s.partWay.enumerated() {
+                let share = [25, 50, 75][k]
+                add("part:\(k)", "Meet them part way (\(share)%)", marked(abs(partValue(i, q.topic) - v) < 0.0001 && i.topic == q.topic, s.partWayTitles[k]))
+            }
+            add("drop", "Drop this talk")
+            return out
+        }
+        if !i.chosen {
+            for t in s.topics {
+                add("topic:\(t.topic.rawValue)", t.topic.title, t.available ? "" : t.why.tidyMoney, blocked: t.available ? nil : t.why.tidyMoney)
+            }
+            if !s.contract.isEmpty { add("contract", "Show the contract") }
+            return out
+        }
+        switch i.topic {
+        case .payRise:
+            for v in [0.03, 0.06, 0.10, 0.15] {
+                add("pct:\(v)", "+\(Int(saturating: (v * 100).rounded()))%", marked(abs(i.percent - v) < 0.0001, ""))
+            }
+        case .promotion:
+            for c in s.choices { add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, c.detail.tidyMoney)) }
+            add("pay:-1", "Offer 5% less")
+            add("pay:1", "Offer 5% more")
+            for (n, label) in ["Asks you first", "Within limits", "Full control"].enumerated() {
+                add("auth:\(n)", label, marked(i.authority == n, "Authority"))
+            }
+        case .hours:
+            for c in s.choices { add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, c.detail.tidyMoney)) }
+            if i.choice == "percent" {
+                for v in [20.0, 50.0, 80.0, 100.0] { add("wp:\(v)", "\(Int(v)) percent", marked(abs(i.workPercent - v) < 0.0001, "")) }
+            }
+            if i.choice == "hours" {
+                add("h:-5", "5 hours fewer")
+                add("h:5", "5 hours more")
+            }
+        case .payBasis:
+            for c in s.choices { add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, c.detail.tidyMoney)) }
+            if i.choice == "mix" || i.choice == "com" { rateOptions(PayPlans.rateSteps) }
+        case .bonus:
+            if !s.isManager && !s.choices.isEmpty {
+                for c in s.choices { add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, c.detail.tidyMoney)) }
+                if i.choice == "commission" { rateOptions(PayPlans.rateSteps) }
+            } else {
+                rateOptions(s.isManager ? [0.05, 0.1, 0.15, 0.2, 0.3] : PayPlans.rateSteps)
+            }
+        case .term, .move:
+            for c in s.choices { add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, c.detail.tidyMoney)) }
+        case .benefits:
+            for c in s.choices {
+                let state = c.on.map { $0 ? "On now: confirming switches it off" : "Off now: confirming switches it on" } ?? c.detail.tidyMoney
+                add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, state))
+            }
+        case .notice:
+            for w in [0] + ContractTalk.noticeExtraChoices { add("weeks:\(w)", w == 0 ? "Law only" : "+\(w) weeks", marked(i.weeks == w, "")) }
+        }
+        add("put", "Put it to \(s.firstName)", "", .positive, holds: false, blocked: s.blocked.isEmpty ? nil : s.blocked)
+        add("topics", "Another topic")
+        if s.termsOpen { add("promise", "Promise instead") }
+        if !s.contract.isEmpty { add("contract", "Show the contract") }
+        return out
+    }
+
+    static func partValue(_ i: ContractTalkInput, _ t: ContractTalk.Topic) -> Double {
+        switch t {
+        case .payRise: return i.percent
+        case .promotion: return i.pay
+        default: return i.hours
+        }
+    }
+
+    static func contractMoved(_ s: ContractTalkSummary) -> String {
+        guard let q = s.request else { return "this" }
+        let i = s.input
+        switch q.topic {
+        case .payRise: return "+\(String(format: "%.1f", i.percent * 100))%"
+        case .promotion: return "\(s.symbol)\(Int((i.pay / (s.rate > 0 ? s.rate : 1)).rounded()).formatted()) a month"
+        default: return "\(Int(saturating: i.hours.rounded())) hours a week"
+        }
+    }
+}
+
+struct ContractDiscussionHost: View {
+    @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var systemDismiss
+    @Environment(\.popupClose) private var popupClose
+    var companyID: Int
+    var personID: Int
+    var startTopic: ContractTalk.Topic? = nil
+
+    @State private var input: ContractTalkInput?
+    @State private var summary: ContractTalkSummary?
+    @State private var lines: [HireLine] = []
+    @State private var acts = 0
+    @State private var promiseOpen = false
+
+    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
+
+    var body: some View {
+        Group {
+            if let summary, summary.isEmployee {
+                MBChatScreen(talk: MBTalkRouter.contractTalk(summary, history: lines),
+                             onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o) },
+                             onBack: { dismiss() })
+                    .mbSheet(isPresented: $promiseOpen, title: "Promise", detent: .fit) { promiseMaker(summary) }
+            } else if summary != nil {
+                ZStack {
+                    MBGround().ignoresSafeArea()
+                    Text("This person no longer works here.").mbText(.body, color: MB.inkSoft)
+                }
+            } else {
+                MBGround().ignoresSafeArea()
+            }
+        }
+        .task(id: input) { await build() }
+    }
+
+    private func build() async {
+        guard let e = store.engine else { return }
+        let current = input ?? ContractTalkInput.seed(e, companyID: companyID, personID: personID, startTopic: startTopic)
+        if input == nil { input = current }
+        if summary == nil { summary = ContractTalkSummary.make(e, companyID: companyID, personID: personID, input: current) }
+    }
+
+    private func promiseMaker(_ s: ContractTalkSummary) -> PromiseMaker {
         var words: [String: String] = [:]
         for k in StaffPromises.Kind.allCases { words[k.rawValue] = k.fulfilledBy }
-        return PromiseMaker(kinds: StaffPromises.Kind.allCases, details: words, benefits: promiseBenefits(e), percents: [20, 50, 80, 100], current: workPercent, label: label, add: add)
+        let benefits = s.promiseBenefits.map { PromiseMaker.Choice(id: $0.id, title: $0.title) }
+        let requesting = s.request?.isRequest == true
+        return PromiseMaker(kinds: StaffPromises.Kind.allCases, details: words, benefits: benefits, percents: [20, 50, 80, 100], current: s.input.workPercent, label: "Make a promise") { draft in
+            promiseOpen = false
+            let reply: ContractTalk.Reply? = requesting
+                ? store.act { $0.contractRespond(companyID: companyID, personID: personID, decision: .promise(draft)) }
+                : store.act { $0.promise(companyID: companyID, personID: personID, draft: draft) }
+            if let reply, case .agreed(let t) = reply { store.show(t, tone: "good") }
+            else if let reply, case .settled(let t) = reply { store.show(t, tone: "good") }
+            else if let reply, case .notPossible(let t) = reply { store.show(t, tone: "warn") }
+            dismiss()
+        }
     }
 
-    @ViewBuilder private func promiseSection(_ e: GameEngine, _ co: Company, _ n: Person) -> some View {
-        TeamBlock("Promise") {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Instead of deciding now, promise \(first(n)) something by a date. It is kept in the Promises list.").popupText(.caption)
-                promiseMaker(e, label: "Make a promise") { draft in
-                    show(store.act { $0.promise(companyID: companyID, personID: personID, draft: draft) }, "Make a promise")
+    private func refresh(_ i: ContractTalkInput) -> ContractTalkSummary? {
+        guard let e = store.engine else { return nil }
+        let s = ContractTalkSummary.make(e, companyID: companyID, personID: personID, input: i)
+        summary = s
+        return s
+    }
+
+    private func answer(_ o: MBChatOption) -> MBTalkStep? {
+        guard var i = input, let s = summary, let e = store.engine, let co = e.state.company(companyID) else { return nil }
+        acts += 1
+        i.acts = acts
+        let base = "contract.\(personID).a\(acts)"
+        let cur = e.currency(for: co)
+        var lead: [MBChatMessage] = []
+        var status = MBTalkStatus.needsAnswer
+        var ended = false
+        func their(_ t: String) {
+            lines.append(HireLine(mine: false, text: t))
+            lead.append(MBChatMessage(id: base + ".t", kind: .theirs, sender: MBTalkParty(name: s.name, role: s.roleLine, face: s.face), text: t.tidyMoney))
+        }
+        func sealed(_ request: Bool) {
+            var card = MBTalkRouter.contractOffer(s, id: base + ".s", request: request).first { $0.kind == .offer }
+            card?.offer?.decision = .signed
+            if let card { lead.append(card) }
+        }
+        let parts = o.id.split(separator: ":", maxSplits: 1).map(String.init)
+        let key = parts.first ?? ""
+        let arg = parts.count > 1 ? parts[1] : ""
+        var reply: ContractTalk.Reply?
+        var sent = false
+        switch key {
+        case "agree":
+            reply = store.act { $0.contractRespond(companyID: companyID, personID: personID, decision: .accept) }
+            sent = true
+            if let r = reply, case .agreed = r { sealed(true) }
+        case "answer":
+            let p = i.proposal(s.choices)
+            reply = store.act { $0.contractRespond(companyID: companyID, personID: personID, decision: .counter(p.amount)) }
+            sent = true
+            if let r = reply, case .agreed = r { sealed(false) } else if let r = reply, case .settled = r { sealed(false) }
+        case "delay":
+            reply = store.act { $0.contractRespond(companyID: companyID, personID: personID, decision: .delay) }
+            sent = true
+        case "decline":
+            reply = store.act { $0.contractRespond(companyID: companyID, personID: personID, decision: .decline) }
+            sent = true
+        case "leave":
+            reply = store.act { $0.contractLeaveToManager(companyID: companyID, personID: personID) }
+            sent = true
+        case "put":
+            let p = i.proposal(s.choices)
+            let answering = s.request?.isRequest == true && s.request?.topic == i.topic
+            reply = answering
+                ? store.act { $0.contractRespond(companyID: companyID, personID: personID, decision: .counter(p.amount)) }
+                : store.act { $0.contractPropose(companyID: companyID, personID: personID, proposal: p) }
+            sent = true
+            if let r = reply, case .agreed = r { sealed(false) } else if let r = reply, case .settled = r { sealed(false) }
+        case "promise":
+            promiseOpen = true
+            lead.append(MBChatMessage(id: base + ".p", kind: .system, text: "Choose what to promise \(s.firstName)."))
+        case "drop":
+            _ = store.act { $0.contractWithdraw(personID: personID) }
+            store.show("Talk dropped. Nothing changes for \(s.firstName).", tone: "n")
+            i.chosen = false
+        case "contract":
+            lead.append(MBTalkRouter.contractSheet(s, id: base + ".c"))
+        case "topics":
+            i.chosen = false
+        case "topic":
+            if let t = ContractTalk.Topic(rawValue: arg) {
+                i.retopic(t, e, companyID: companyID, personID: personID)
+                i.chosen = true
+            }
+        case "part":
+            if let k = Int(arg), s.partWay.indices.contains(k), let q = s.request {
+                i.topic = q.topic
+                switch q.topic {
+                case .payRise: i.percent = s.partWay[k]
+                case .promotion: i.pay = s.partWay[k]
+                default: i.hours = s.partWay[k]; i.choice = "hours"
                 }
+                i.chosen = true
+            }
+        case "pct": i.percent = Double(arg) ?? i.percent
+        case "choice":
+            i.choice = arg
+            if i.topic == .promotion, let ask = s.choices.first(where: { $0.id == arg })?.amount { i.pay = ask }
+        case "pay": i.pay = cur.roundedStep(i.pay * (arg == "1" ? 1.05 : 0.95), about: 500)
+        case "auth": i.authority = Int(arg) ?? i.authority
+        case "wp": i.workPercent = Double(arg) ?? i.workPercent
+        case "h": i.hours = min(60, max(5, i.hours + (Double(arg) ?? 0)))
+        case "rate": i.rate = Double(arg) ?? i.rate
+        case "weeks": i.weeks = Int(arg) ?? i.weeks
+        default: break
+        }
+        if sent {
+            guard let r = reply else {
+                store.show("No game is loaded.", tone: "warn")
+                return nil
+            }
+            switch r {
+            case .agreed(let t), .settled(let t):
+                their(t)
+                store.show(t, tone: "good")
+                status = .resolved
+                ended = true
+            case .counter(let amount, _, let t):
+                their(t)
+                switch i.topic {
+                case .payRise: i.percent = amount
+                case .promotion: i.pay = amount
+                case .hours: i.hours = amount
+                default: break
+                }
+            case .delayed(_, let t):
+                their(t)
+                store.show(t, tone: "n")
+            case .declined(let t), .unwilling(let t):
+                their(t)
+                lead.append(MBChatMessage(id: base + ".d", kind: .system, text: "They did not accept"))
+            case .resigned(let t):
+                their(t)
+                lead.append(MBChatMessage(id: base + ".r", kind: .system, text: "\(s.firstName) has resigned"))
+                status = .closed
+                ended = true
+                TeamWallMemory.shared.expectLeave(companyID: companyID, ids: [personID])
+                MBHaptics.play(.personLeave)
+                MBSound.play(.personLeave)
+            case .notPossible(let t):
+                their(t)
+                store.show(t, tone: "warn")
             }
         }
-    }
-
-    @ViewBuilder private func historySection(_ e: GameEngine) -> some View {
-        let entries: [ContractHistory.Entry] = Array(e.contractHistory(companyID: companyID, personID: personID).reversed())
-        TeamBlock("Contract history") {
-            VStack(alignment: .leading, spacing: 0) {
-                if entries.isEmpty { Text("No changes yet.").popupText(.caption) }
-                ForEach(Array(entries.enumerated()), id: \.element.id) { i, h in
-                    FlatRow(label: h.text, value: GameCalendar.dateString(week: h.week), rule: i > 0)
-                }
-            }
-        }
-    }
-
-    private func seed() {
-        guard !seeded, let e = store.engine, let co = e.state.company(companyID) else { return }
-        seeded = true
-        let talk = e.contractTalk(personID: personID)
-        topic = startTopic ?? talk?.proposal.topic ?? .payRise
-        if !e.staffTermsUnlocked(companyID: companyID), extra(topic), talk?.proposal.topic != topic { topic = .payRise }
-        if let m = co.staff.first(where: { $0.id == personID }) { hours = m.weeklyHours ?? 30 }
-        if let c = e.employmentContract(companyID: companyID, personID: personID) { workPercent = max(10, min(100, c.workingPercent.rounded())) }
-        if let t = talk {
-            if t.proposal.topic == .payRise { percent = max(0.005, t.proposal.amount) }
-            if t.proposal.topic == .hours { hours = t.proposal.amount }
-            if t.proposal.topic == .promotion { pay = t.proposal.amount; authority = t.proposal.terms.authority; choice = t.proposal.choice }
-        }
-        if talk?.proposal.topic != topic || choice.isEmpty { resetChoice() }
-        else if topic == .hours { choice = talk?.proposal.choice ?? "hours" }
-    }
-
-    private func resetChoice() {
-        guard let e = store.engine else { return }
-        let options = e.contractChoices(companyID: companyID, personID: personID, topic: topic)
-        choice = options.first?.id ?? ""
-        if topic == .promotion, let ask = promotionAsk(choice) { pay = ask }
-        if topic == .bonus, let co = e.state.company(companyID) { rate = co.managerID == personID ? max(0.05, co.managerProfitBonus) : max(0.02, co.staff.first { $0.id == personID }?.commissionRate ?? 0.05) }
-        reply = ""
+        input = i
+        guard let next = refresh(i) else { return nil }
+        if ended { return MBTalkStep(messages: lead, options: [], status: status) }
+        let follow = MBTalkRouter.contractOffer(next, id: base + ".o", request: false)
+        let tail = next.request?.isRequest == true || next.input.chosen ? follow : []
+        return MBTalkStep(messages: lead + (key == "contract" || key == "promise" ? [] : tail), options: MBTalkRouter.contractOptions(next), status: status)
     }
 }

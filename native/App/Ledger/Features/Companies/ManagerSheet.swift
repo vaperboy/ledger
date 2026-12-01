@@ -33,7 +33,7 @@ struct ManagerSheet: View {
         case .pay:
             if let mid = store.engine?.state.company(companyID)?.managerID {
                 subpage {
-                    ContractDiscussionView(companyID: companyID, personID: mid, startTopic: nil)
+                    ContractDiscussionHost(companyID: companyID, personID: mid, startTopic: nil)
                         .environment(\.popupClose, backToOrders)
                 }
             } else {

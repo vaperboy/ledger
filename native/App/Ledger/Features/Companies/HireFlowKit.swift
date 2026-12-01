@@ -136,26 +136,6 @@ struct SpeechBubble: View {
     }
 }
 
-struct AskOfferCard: View {
-    @Environment(\.outsidePalette) private var P
-    var label: String
-    var figure: String
-    var note: String
-    var noteTint: Color = Theme.inkSoft
-    var outlined = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            Text(label).textStyle(.label)
-            Text(figure).textStyle(.title).lineLimit(1).minimumScaleFactor(0.7)
-            Text(note.tidyText).textStyle(.caption, tint: noteTint).lineLimit(2)
-        }
-        .padding(.horizontal, Theme.Space.l).padding(.vertical, Theme.Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous).fill(outlined ? P.accentWash : P.surface))
-    }
-}
-
 struct CandidateHireRow<Extra: View>: View {
     @Environment(\.openHire) private var openHire
     @Environment(\.outsidePalette) private var P

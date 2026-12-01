@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Simulation
+import Businesses
 
 enum NavRoute: Hashable {
     case company(Int)
@@ -22,6 +23,7 @@ enum NavRoute: Hashable {
     /// The hidden gallery of every moment, haptic and sound.
     case gallery
     case decisionChat(Int)
+    case contractTalk(Int, Int, ContractTalk.Topic?)
 
     var key: String {
         switch self {
@@ -41,6 +43,7 @@ enum NavRoute: Hashable {
         case .seasonPass: return "seasonPass"
         case .gallery: return "gallery"
         case .decisionChat(let id): return "decisionChat.\(id)"
+        case .contractTalk(let c, let p, _): return "contractTalk.\(c).\(p)"
         }
     }
 
