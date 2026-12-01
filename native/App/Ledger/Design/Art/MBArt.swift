@@ -22,8 +22,8 @@ struct MBArt: View {
     }
 
     var body: some View {
-        Group {
-            if let picture = resolve() {
+        ArtLoaded(source: source, size: size) { phase in
+            if let picture = phase.image {
                 picture
                     .resizable()
                     .interpolation(.high)
@@ -47,14 +47,14 @@ struct MBArt: View {
             }
     }
 
-    private func resolve() -> Image? {
+    private var source: ArtSource? {
         switch key {
         case .file(let name), .painting(let name):
-            return ArtLibrary.droppedImage(name).map { Image(uiImage: $0) }
+            return ArtAsset.source(name)
         case .cell(let sheet, let cell):
-            return ArtLibrary.Sheet(rawValue: sheet).flatMap { ArtLibrary.image($0, cell) }.map { Image(uiImage: $0) }
+            return ArtLibrary.Sheet(rawValue: sheet).flatMap { ArtLibrary.cellSource($0, cell) }
         case .face(let text):
-            return FaceSheet.image(text).map { Image(decorative: $0, scale: 1) }
+            return FaceKey(text).map { ArtSource.face($0) }
         case .avatarHead:
             return nil
         }

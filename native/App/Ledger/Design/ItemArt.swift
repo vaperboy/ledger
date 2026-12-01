@@ -9,20 +9,6 @@ extension ArtLibrary {
     static func catalogueName(_ category: ArtCategory, _ id: String) -> String { "art." + category.rawValue + "." + id }
 
     #if canImport(UIKit)
-    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
-    static func catalogueImage(_ category: ArtCategory, _ id: String) -> UIImage? {
-        let key: NSString = (category.rawValue + "." + id) as NSString
-        if let hit = catalogue.object(forKey: key) { return hit }
-        if missing.object(forKey: key) != nil { return nil }
-        let tier: UIImage? = category == .gold ? rewardTierStem(id).flatMap { (stem: String) -> UIImage? in droppedImage(stem) } : nil
-        guard let img = droppedImage(category.rawValue + "." + id) ?? tier else {
-            missing.setObject(NSNumber(value: true), forKey: key)
-            return nil
-        }
-        catalogue.setObject(img, forKey: key)
-        return img
-    }
-
     /// Season gold and XP rewards without their own picture share one by size: a coin pile or a star.
     static func rewardTierStem(_ id: String) -> String? {
         guard let r = SeasonRewards.item(id), r.amount > 0 else { return nil }
@@ -31,28 +17,6 @@ extension ArtLibrary {
         let tiers: [Int] = [12, 18, 24, 40, 55]
         let best: Int = tiers.min { (a: Int, b: Int) -> Bool in abs(a - r.amount) < abs(b - r.amount) } ?? 12
         return "reward.gold.\(best)"
-    }
-
-    private static let catalogue = NSCache<NSString, UIImage>()
-    private static let dropped = NSCache<NSString, UIImage>()
-    /// Names already looked up and not found, so emblems do not hit the file system on every redraw.
-    private static let missing = NSCache<NSString, NSNumber>()
-
-    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
-    static func droppedImage(_ name: String) -> UIImage? {
-        let key: NSString = name as NSString
-        if let hit = dropped.object(forKey: key) { return hit }
-        if missing.object(forKey: ("file." + name) as NSString) != nil { return nil }
-        // Cut-out art is PNG; opaque photos are JPEG to keep the bundle small.
-        let stem: String = (Bundle.main.resourcePath ?? "") + "/Content/art/" + name
-        guard !name.isEmpty, let raw = UIImage(contentsOfFile: stem + ".png") ?? UIImage(contentsOfFile: stem + ".jpg") else {
-            missing.setObject(NSNumber(value: true), forKey: ("file." + name) as NSString)
-            return nil
-        }
-        // Decoded once here and kept, instead of being decoded again on the main thread each time it is drawn.
-        let img: UIImage = raw.preparingForDisplay() ?? raw
-        dropped.setObject(img, forKey: key)
-        return img
     }
 
     static func catalogueSource(_ category: ArtCategory, _ id: String) -> ArtSource? {
@@ -165,11 +129,6 @@ enum ArtAsset {
         return ArtIndex.url(name).map { ArtSource.file($0) }
     }
 
-    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
-    static func uiImage(_ name: String) -> UIImage? {
-        guard !name.isEmpty else { return nil }
-        return UIImage(named: name) ?? ArtLibrary.droppedImage(name)
-    }
     #endif
 
     static func exists(_ name: String) -> Bool {

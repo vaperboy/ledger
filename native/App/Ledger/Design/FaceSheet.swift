@@ -91,17 +91,6 @@ enum FaceSheet {
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5, execute: item)
     }
 
-    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
-    static func image(_ key: FaceKey?) -> CGImage? {
-        guard let key, key.cell >= 0, key.cell < key.sheet.cellCount else { return nil }
-        lock.lock(); defer { lock.unlock() }
-        guard let sheet = loadSheet(key.sheet) else { return nil }
-        return render(key, from: sheet)
-    }
-
-    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
-    static func image(_ text: String?) -> CGImage? { image(FaceKey(text)) }
-
     static func cropRect(sheet: FaceSheetID, cell: Int, sheetWidth: Int, sheetHeight: Int) -> CGRect {
         var box: CGRect
         var lean = 0.0
