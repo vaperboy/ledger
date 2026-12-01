@@ -14,7 +14,6 @@ struct HomeSummary<Companies: View>: View {
     var fills: Bool = false
     var chart: Bool = true
     @ViewBuilder var companies: () -> Companies
-    @State private var showInsights = false
 
     var body: some View {
         let e = engine
@@ -28,9 +27,9 @@ struct HomeSummary<Companies: View>: View {
                         .accessibilityIdentifier("plus-ended-line")
                 }
                 if sizeClass == .regular {
-                    NetWorthCard(engine: e, chartHeight: 64) { showInsights = true }.frame(maxWidth: .infinity)
+                    NetWorthCard(engine: e, chartHeight: 64) { store.openApp(.stats) }.frame(maxWidth: .infinity)
                 } else {
-                    NetWorthCard(engine: e, chartHeight: chart ? (compact ? 24 : 32) : 0) { showInsights = true }
+                    NetWorthCard(engine: e, chartHeight: chart ? (compact ? 24 : 32) : 0) { store.openApp(.stats) }
                 }
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -41,7 +40,6 @@ struct HomeSummary<Companies: View>: View {
             companies()
             if fills { Self.gap }
         }
-        .mbSheet(isPresented: $showInsights, title: "Insights", detent: .full) { InsightsView(engine: e) }
         .task {
             guard !streak.openedToday else { return }
             let reward: LoginReward? = await streak.openToday()

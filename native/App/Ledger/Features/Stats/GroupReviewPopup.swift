@@ -13,13 +13,13 @@ extension GameStore {
     func setGroupReview(_ kinds: [TargetKind]) {
         let r: ReviewChoice? = act { (e: inout GameEngine) -> ReviewChoice? in e.setReviewTargets(kinds) } ?? nil
         guard let r else { return }
-        outcome(chosen: r.chosen, result: r.result)
+        tell(r.chosen, r.result, tone: "good")
     }
 
     func skipGroupReview() {
         let next: String = engine?.reviewOffer?.nextLabel ?? "the next quarter"
         act { (e: inout GameEngine) -> Bool in e.skipReview(); return true }
-        outcome(chosen: "No targets this quarter", result: "Nothing is graded. The next review comes when \(next) closes.")
+        tell("No targets this quarter", "Nothing is graded. The next review comes when \(next) closes.", tone: "n")
     }
 }
 
@@ -27,143 +27,143 @@ extension View {
     func groupReviewPopup(_ store: GameStore) -> some View {
         let offer: ReviewOffer? = store.groupReviewReady
         return hostedPopup(key: "review-" + (offer?.label ?? ""), priority: .report, active: offer != nil, onClose: { store.deferGroupReview() }) {
-            if let o = store.groupReviewReady { GroupReviewPopup(offer: o).environment(store) }
+            if let o = store.groupReviewReady { GroupReviewSheet(offer: o).environment(store) }
         }
     }
 }
 
-struct ReviewMove: View {
-    var now: Double
-    var before: Double?
-    var lowerIsBetter = false
-
-    var body: some View {
-        if let b = before, let share = ReportMath.share(now, b), abs(share) >= 0.005 {
-            let up: Bool = share > 0
-            let good: Bool = lowerIsBetter ? !up : up
-            HStack(spacing: Theme.Space.xs) {
-                StockArrow(up: up, good: good)
-                Text(String(format: "%.0f%%", abs(share) * 100)).popupText(.rowValue)
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel((up ? "up " : "down ") + String(format: "%.0f percent", abs(share) * 100))
-        } else if before != nil {
-            Text("level").popupText(.caption)
-        }
-    }
-}
-
-struct GroupReviewPopup: View {
+struct GroupReviewSheet: View {
     @Environment(GameStore.self) var store
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     var offer: ReviewOffer
     @State private var picked: [TargetKind] = []
+    @State private var graded: Int = 0
 
     private var f: QuarterFigures { offer.figures }
     private var p: QuarterFigures? { offer.previous }
 
     var body: some View {
-        GamePopup(title: "Quarterly review", showsClose: true, category: .detail, tone: .info, onClose: { store.deferGroupReview() }) {
-            PopupBody {
-                Text(offer.label).popupText(.subtitle)
+        ScrollView {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Quarterly review").mbText(.cardTitle, color: MB.ink)
+                    Text(offer.label).mbText(.caption, color: MB.inkSoft)
+                }
                 quarter
                 if let g = offer.graded { lastTargets(g) }
                 choose
-                PopupOptionButton(title: picked.count == 1 ? "Set this target" : "Set these targets", highlighted: !picked.isEmpty, identifier: "review-set") {
-                    if !picked.isEmpty { store.setGroupReview(picked) }
-                }
-                PopupOptionButton(title: "Not now", identifier: "review-later") { store.deferGroupReview() }
-                PopupOptionButton(title: "Skip this quarter", identifier: "review-skip") { store.skipGroupReview() }
             }
+            .padding(.horizontal, MB.Space.page)
+            .padding(.top, MB.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollIndicators(.hidden)
+        .mbSheetFooter {
+            Button("Set targets") { set() }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .opacity(picked.isEmpty ? 0.45 : 1)
+                .accessibilityIdentifier("review-set")
+            Button("Not this quarter") { store.skipGroupReview() }
+                .buttonStyle(MBQuietButtonStyle())
+                .accessibilityIdentifier("review-skip")
+            Button("Later") { store.deferGroupReview() }
+                .buttonStyle(MBQuietButtonStyle())
+                .accessibilityIdentifier("review-later")
+        }
+        .task { await reveal() }
+    }
+
+    private func set() {
+        guard !picked.isEmpty else {
+            store.tell("", "Pick one or two targets", tone: "warn")
+            return
+        }
+        store.setGroupReview(picked)
+    }
+
+    private func reveal() async {
+        guard let g = offer.graded, !g.targets.isEmpty else { return }
+        if reduceMotion {
+            withAnimation(MBMotion.fade) { graded = g.targets.count }
+            MBHaptics.play(.tick)
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(300))
+        for i in g.targets.indices {
+            if Task.isCancelled { return }
+            withAnimation(MBMotion.enter) { graded = i + 1 }
+            MBHaptics.play(.tick)
+            try? await Task.sleep(for: .milliseconds(220))
         }
     }
 
-    private func row(_ label: String, value: String, move: ReviewMove? = nil) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label).popupText(.rowLabel)
-            Spacer(minLength: PopupSpace.row)
-            if let move { move }
-            Text(value).popupText(.rowValue)
-        }
+    private func move(_ now: Double, _ before: Double?, lowerIsBetter: Bool = false) -> MBPill? {
+        guard let b = before, let share = ReportMath.share(now, b), abs(share) >= 0.005 else { return nil }
+        let up: Bool = share > 0
+        let good: Bool = lowerIsBetter ? !up : up
+        let text: String = String(format: "%.0f%%", abs(share) * 100)
+        let spoken: String = (up ? "up " : "down ") + String(format: "%.0f percent", abs(share) * 100)
+        return MBPill(text: text, direction: good ? .up : .down, spoken: spoken)
+    }
+
+    private func row(_ title: String, _ value: String, _ pill: MBPill? = nil) -> some View {
+        MBRow(title: title, trailing: {
+            HStack(spacing: MB.Space.s) {
+                if let pill { pill }
+                Text(value).mbText(.rowFigure, color: MB.inkBright)
+            }
+        })
     }
 
     private var quarter: some View {
-        VStack(alignment: .leading, spacing: PopupSpace.row) {
-            row("Sales", value: store.short(f.sales), move: ReviewMove(now: f.sales, before: p?.sales))
-            row("Profit after tax", value: store.short(f.profit), move: ReviewMove(now: f.profit, before: p?.profit))
-            if let share = f.costShare {
-                row("Costs against sales", value: String(format: "%.0f%%", share * 100), move: ReviewMove(now: share, before: p?.costShare, lowerIsBetter: true))
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Last quarter").mbText(.cardTitle, color: MB.ink)
+            MBRowStack {
+                row("Sales", store.short(f.sales), move(f.sales, p?.sales))
+                row("Profit after tax", store.short(f.profit), move(f.profit, p?.profit))
+                if let share = f.costShare {
+                    row("Costs against sales", String(format: "%.0f%%", share * 100), move(share, p?.costShare, lowerIsBetter: true))
+                }
+                row("Cash in the group", store.short(f.cashEnd), move(f.cashEnd, p?.cashEnd))
+                row("People on the payroll", "\(f.staff)", move(Double(f.staff), p.map { Double($0.staff) }))
+                row("What customers think of you", f.opinionMove > 0 ? "Improving" : (f.opinionMove < 0 ? "Slipping" : "Steady"))
+                if f.companies >= 2, !f.bestName.isEmpty { row("Best company", f.bestName) }
             }
-            row("Cash in the group", value: store.short(f.cashEnd), move: ReviewMove(now: f.cashEnd, before: p?.cashEnd))
-            row("People on the payroll", value: "\(f.staff)", move: ReviewMove(now: Double(f.staff), before: p.map { Double($0.staff) }))
-            HStack(alignment: .firstTextBaseline) {
-                Text("What customers think of you").popupText(.rowLabel)
-                Spacer(minLength: PopupSpace.row)
-                opinion
-            }
-            if f.companies >= 2, !f.bestName.isEmpty {
-                row("Best company", value: f.bestName)
-            }
-        }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.table, style: .continuous).fill(Theme.surface))
-    }
-
-    @ViewBuilder private var opinion: some View {
-        switch f.opinionMove {
-        case 1: HStack(spacing: Theme.Space.xs) { StockArrow(up: true, good: true); Text("Improving").popupText(.rowValue) }
-        case -1: HStack(spacing: Theme.Space.xs) { StockArrow(up: false, good: false); Text("Slipping").popupText(.rowValue) }
-        default: Text("Steady").popupText(.rowValue)
         }
     }
 
     private func lastTargets(_ g: QuarterRecord) -> some View {
-        VStack(alignment: .leading, spacing: PopupSpace.row) {
-            Text("Your targets for \(g.label)").popupText(.title)
-            ForEach(g.targets) { (t: ReviewTarget) in
-                HStack(alignment: .firstTextBaseline) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(t.title).popupText(.body)
-                        Text(t.resultText).popupText(.caption)
-                    }
-                    Spacer(minLength: PopupSpace.row)
-                    GradeWord(grade: t.grade)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Your targets for \(g.label)").mbText(.cardTitle, color: MB.ink)
+            MBRowStack {
+                ForEach(Array(g.targets.enumerated()), id: \.element.id) { (i: Int, t: ReviewTarget) in
+                    MBRow(title: t.title, subtitle: t.resultText, trailing: { gradePill(t.grade).opacity(graded > i ? 1 : 0).scaleEffect(graded > i ? 1 : 0.9) })
                 }
             }
-            if let grade = g.grade {
-                HStack { Text("The quarter").popupText(.rowLabel); Spacer(); GradeWord(grade: grade) }
-                Text(g.note).popupText(.caption)
-            }
         }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.table, style: .continuous).fill(Theme.surface))
+    }
+
+    private func gradePill(_ grade: ReviewGrade?) -> MBStatusPill {
+        switch grade {
+        case .beat: return MBStatusPill(text: "Beat", state: .ok)
+        case .met: return MBStatusPill(text: "Met", state: .live)
+        default: return MBStatusPill(text: "Missed", state: .bad)
+        }
     }
 
     private var choose: some View {
-        VStack(alignment: .leading, spacing: PopupSpace.row) {
-            Text("Targets for \(offer.nextLabel)").popupText(.title)
-            Text("Pick one or two. They are graded when the quarter closes.").popupText(.caption)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Targets for \(offer.nextLabel)").mbText(.cardTitle, color: MB.ink)
+            Text("Pick one or two. They are graded when the quarter closes.").mbText(.caption, color: MB.inkSoft)
             ForEach(offer.options) { (t: ReviewTarget) in
-                Button { toggle(t.kind) } label: { option(t) }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("review-target-" + t.kind.rawValue)
+                VStack(alignment: .leading, spacing: 4) {
+                    MBChip(title: t.title, isSelected: picked.contains(t.kind), action: { toggle(t.kind) })
+                        .accessibilityIdentifier("review-target-" + t.kind.rawValue)
+                    Text(t.goalText + ". " + t.stretchText + ". Now: " + t.nowText).mbText(.caption, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
-    }
-
-    private func option(_ t: ReviewTarget) -> some View {
-        let on: Bool = picked.contains(t.kind)
-        return HStack(alignment: .top, spacing: PopupSpace.block) {
-            Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(on ? Theme.accent : Theme.inkFaint)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(t.title).popupText(.body)
-                Text(t.goalText + ". " + t.stretchText + ".").popupText(.caption).fixedSize(horizontal: false, vertical: true)
-                Text("Now: " + t.nowText).popupText(.caption)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.table, style: .continuous).fill(on ? Theme.accentWash : Theme.surface))
     }
 
     private func toggle(_ k: TargetKind) {

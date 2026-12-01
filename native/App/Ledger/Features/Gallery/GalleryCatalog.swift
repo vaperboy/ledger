@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import Observation
+import Simulation
 
 struct GalleryEntry: Identifiable {
     let id: String
@@ -447,6 +448,14 @@ enum GalleryCatalog {
                 GalleryEntry(id: "gallery-home-turn", title: "Day turn", note: "Plays the day on Home.", changesGame: true,
                              run: { s, _ in _ = TestHookRunner.fire(.day, store: s) }),
             ]),
+            GallerySection(id: "stats", title: "Stats", entries: [
+                screen("app:stats").withID("gallery-stats-open"),
+                GalleryEntry(id: "gallery-review", title: "Quarterly review", note: "Three graded targets appear one after another.", changesGame: false,
+                             run: { s, ent in
+                                 guard let offer = GalleryReviewSample.offer else { return }
+                                 GalleryViewPresenter.present(GroupReviewSheet(offer: offer), store: s, ent: ent)
+                             }),
+            ]),
         ]
     }
 }
@@ -545,4 +554,21 @@ enum GalleryMorningPresenter {
         host = controller
         top.present(controller, animated: true)
     }
+}
+
+enum GalleryReviewSample {
+    private static func figures(_ sales: Double, _ profit: Double) -> String {
+        "{\"sales\":\(sales),\"costs\":\(sales * 0.7),\"profit\":\(profit),\"cashEnd\":48000,\"staff\":9,\"reputationStart\":60,\"reputationEnd\":64,\"netWorthChange\":12000,\"months\":3,\"bestName\":\"Harbour Cafe\",\"bestProfit\":9000,\"companies\":2}"
+    }
+
+    private static func target(_ kind: String, _ grade: Int?, _ result: String) -> String {
+        let g: String = grade.map { ",\"grade\":\($0)" } ?? ""
+        return "{\"kind\":\"\(kind)\",\"goal\":10,\"stretch\":20,\"start\":0,\"goalText\":\"Reach 10\",\"stretchText\":\"stretch 20\",\"nowText\":\"5\",\"resultText\":\"\(result)\"\(g)}"
+    }
+
+    static let offer: ReviewOffer? = {
+        let graded: String = "{\"id\":1,\"year\":1,\"label\":\"Q1\",\"figures\":\(figures(60000, 8000)),\"targets\":[\(target("sales", 2, "Sales up 24%")),\(target("cash", 1, "Cash held")),\(target("hire", 0, "No hires"))],\"score\":1.0,\"grade\":1,\"note\":\"\"}"
+        let json: String = "{\"label\":\"Q2\",\"nextLabel\":\"Q3\",\"figures\":\(figures(72000, 11000)),\"previous\":\(figures(60000, 8000)),\"graded\":\(graded),\"options\":[\(target("sales", nil, "")),\(target("cash", nil, "")),\(target("hire", nil, "")),\(target("costs", nil, ""))],\"nextEnd\":0,\"deferUntil\":0}"
+        return try? JSONDecoder().decode(ReviewOffer.self, from: Data(json.utf8))
+    }()
 }

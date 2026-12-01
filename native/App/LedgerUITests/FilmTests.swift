@@ -250,4 +250,11 @@ final class FilmTests: XCTestCase {
         url("event?name=week")
         hold(12)
     }
+
+    func testS4_M_Review() {
+        launch(["-ui-open", "gallery:stats", "-ui-slow", "4"])
+        hold(1.5)
+        app.buttons["gallery-review"].tap()
+        hold(4)
+    }
 }

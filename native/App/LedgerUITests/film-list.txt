@@ -27,3 +27,4 @@ testS4_I_DayTurn 6 4
 testS4_I_DayTurnReduced 4 4
 testS4_I_DayTurnSkip 4 1
 testS4_I_WeekClose 12 4
+testS4_M_Review 4 4
