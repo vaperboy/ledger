@@ -14,11 +14,11 @@ struct ReportDigestSheet: View {
 
     private var sections: some View {
         VStack(alignment: .leading, spacing: Theme.Space.m) {
-            header.staggerReveal(0)
-            figures.staggerReveal(1)
-            list("Major changes", digest.changes, tint: Theme.ivory).staggerReveal(2)
-            list("Risks", digest.risks, tint: Theme.caution).staggerReveal(3)
-            decisions.staggerReveal(4)
+            header.mbStagger(0)
+            figures.mbStagger(1)
+            list("Major changes", digest.changes, tint: Theme.ivory).mbStagger(2)
+            list("Risks", digest.risks, tint: Theme.caution).mbStagger(3)
+            decisions.mbStagger(4)
         }
     }
 

@@ -218,7 +218,6 @@ struct ReportLineDetail: View {
                         }
                     }
                     .frame(height: 120)
-                    .drawsItself()
                 }
             }
         }

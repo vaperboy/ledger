@@ -10,4 +10,16 @@ testF10_Segmented 4 4
 testF11_PrimaryPress 4 4
 testF12_ChartDraw 4 4
 testF13_Hold 6 1
-testF28_TabKeepsPlace 6 4
+testF20_ReduceMotionFade 6 4
+testF21_PressTiers 6 4
+testF22_HoldToConfirm 8 4
+testF23_RollingFigure 10 4
+testF24_GameOverCount 10 4
+testF25_QueueHidden 14 4
+testF26_SheetInOut 8 4
+testF27_ConfirmSpend 10 4
+testF28_TabKeepsPlace 10 4
+testF29_GrowCompany 8 4
+testF30_GrowApp 8 4
+testF31_GrowReduced 6 4
+testF32_Breathe 12 1

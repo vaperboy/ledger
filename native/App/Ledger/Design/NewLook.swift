@@ -395,30 +395,6 @@ struct AppScreen<Trailing: View>: ViewModifier {
     }
 }
 
-struct ReturnLine: View {
-    @EnvironmentObject var store: GameStore
-    var tab: AppTab
-
-    var body: some View {
-        if store.tab == tab, let r = store.returnInfo, r.dest == tab, store.depth(tab) == 0 {
-            Button {
-                MBHaptics.play(.tick)
-                store.returnToOrigin()
-            } label: {
-                HStack(spacing: Theme.Space.xs) {
-                    LedgerGlyph(glyph: Glyph.back, size: 12, tint: Theme.accent)
-                    Text("Back to \(r.from.title)").textStyle(.body, tint: Theme.accent, weight: .medium)
-                    Spacer()
-                }
-                .foregroundStyle(Theme.accent)
-                .padding(.horizontal, Theme.Space.page).padding(.vertical, Theme.Space.s)
-            }
-            .buttonStyle(PressableStyle())
-            .accessibilityIdentifier("return-bar")
-        }
-    }
-}
-
 extension View {
     func appScreen(title: String, subtitle: String = "", tab: AppTab = .company, showsBack: Bool = true, backdrop: SeasonReward? = nil, onTitleTap: (() -> Void)? = nil) -> some View {
         modifier(AppScreen(title: title, subtitle: subtitle, tab: tab, showsBack: showsBack, backdrop: backdrop, titleAction: onTitleTap, trailing: { EmptyView() }))

@@ -1,55 +1,7 @@
 import SwiftUI
 
-struct DrawInOnce: ViewModifier {
-    var duration: Double = Motion.revealSeconds
-    @State private var progress: CGFloat = 0
-    @State private var started: Bool = false
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .mask(alignment: .leading) {
-                Rectangle().scaleEffect(x: reduceMotion ? 1 : max(progress, 0.001), y: 1, anchor: .leading)
-            }
-            .onAppear {
-                guard !started else { return }
-                started = true
-                if reduceMotion { progress = 1 } else { Motion.animate(Motion.revealAnimation) { progress = 1 } }
-            }
-    }
-}
-
 extension Motion {
     @MainActor static func fill(_ reduceMotion: Bool) -> Animation? { reduceMotion ? nil : Motion.quickAnimation }
-    @MainActor static func count(_ reduceMotion: Bool) -> Animation? { reduceMotion ? nil : Motion.quickAnimation }
-}
-
-struct GoldPulse: ViewModifier {
-    var trigger: Bool
-    func body(content: Content) -> some View { content }
-}
-
-struct StaggerReveal: ViewModifier {
-    var index: Int
-    @State private var shown: Bool = false
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(shown || reduceMotion ? 1 : 0)
-            .offset(y: shown || reduceMotion ? 0 : 8)
-            .onAppear {
-                guard !shown else { return }
-                if reduceMotion { shown = true; return }
-                Motion.animate(Motion.quickAnimation.delay(Double(min(index, 12)) * 0.04)) { shown = true }
-            }
-    }
-}
-
-extension View {
-    func drawsItself(duration: Double = Motion.revealSeconds) -> some View { modifier(DrawInOnce(duration: duration)) }
-    func goldPulse(_ trigger: Bool) -> some View { modifier(GoldPulse(trigger: trigger)) }
-    func staggerReveal(_ index: Int) -> some View { modifier(StaggerReveal(index: index)) }
 }
 
 struct GoldReveal<Content: View>: View {

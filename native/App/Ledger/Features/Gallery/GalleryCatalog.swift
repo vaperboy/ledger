@@ -29,34 +29,88 @@ final class GalleryMotionRequest {
     }
 }
 
-/// A 44 pt square that slides right and back with one curve, so each curve can be seen on its own.
-private struct GalleryMotionSample: View {
-    var curve: Animation
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @State private var moved = false
+private struct GalleryLoop<Content: View>: View {
+    var interval: Double
+    @ViewBuilder var content: (Bool) -> Content
+    @State private var on = false
 
     var body: some View {
-        HStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.gold).frame(width: 44, height: 44)
-                .offset(x: moved ? 160 : 0)
-            Spacer()
-        }
-        .task {
-            Motion.animate(reduceMotion ? nil : curve) { moved = true }
-            await Motion.sleep(0.8)
-            Motion.animate(reduceMotion ? nil : curve) { moved = false }
-        }
+        content(on)
+            .task {
+                while !Task.isCancelled {
+                    await Motion.sleep(interval)
+                    on.toggle()
+                }
+            }
     }
 }
 
-/// A figure that counts from 0 to 48,000.
-private struct GalleryCountSample: View {
-    @State private var value: Double = 0
+private struct GalleryWaveLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var line = Path()
+        line.move(to: CGPoint(x: 0, y: rect.midY))
+        line.addCurve(to: CGPoint(x: rect.maxX, y: rect.midY), control1: CGPoint(x: rect.width * 0.3, y: rect.minY), control2: CGPoint(x: rect.width * 0.6, y: rect.maxY))
+        return line.strokedPath(StrokeStyle(lineWidth: 3, lineCap: .round))
+    }
+}
+
+private struct GalleryRollingSample: View {
+    @State private var high = false
 
     var body: some View {
-        MBRollingFigure(value: value, format: { (v: Double) -> String in Int(v.rounded()).formatted() }, tint: Theme.gold)
-            .font(.system(size: 28, weight: .semibold))
-            .task { value = 48_000 }
+        MBRollingFigure(value: high ? 48_000 : 12_300, format: { (v: Double) -> String in Int(v.rounded()).formatted() }, tint: MB.ink,
+                        delta: true, feedback: true)
+            .mbText(.bigFigure)
+            .padding(.top, 18)
+            .task {
+                while !Task.isCancelled {
+                    await Motion.sleep(1.5)
+                    high.toggle()
+                }
+            }
+    }
+}
+
+private struct GalleryEdgeSample: View {
+    @State private var color: Color?
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.clear).frame(height: 56)
+            .mbEdgeFlash(color, radius: 12)
+            .task {
+                await Motion.sleep(0.3)
+                color = MB.gain
+                await Motion.sleep(1.4)
+                color = MB.loss
+            }
+    }
+}
+
+private struct GalleryShakeSample: View {
+    @State private var count = 0
+
+    var body: some View {
+        Text(verbatim: "Not enough cash").mbText(.body, color: MB.loss).mbShake(count)
+            .task {
+                await Motion.sleep(0.3)
+                count += 1
+                await Motion.sleep(1.2)
+                count += 1
+            }
+    }
+}
+
+private struct GalleryTabPillSample: View {
+    @State private var selection = 0
+
+    var body: some View {
+        MBSegmented(selection: $selection, items: [0, 1, 2], title: { (i: Int) -> String in ["Day", "Week", "Year"][i] }, style: .tabs, label: "Range")
+            .task {
+                while !Task.isCancelled {
+                    await Motion.sleep(1.5)
+                    selection = (selection + 1) % 3
+                }
+            }
     }
 }
 
@@ -66,13 +120,60 @@ struct GalleryMotionView: View {
 
     var body: some View {
         switch id {
-        case "gallery-motion-confetti": ConfettiBurst().frame(width: 340, height: 300)
-        case "gallery-motion-move": GalleryMotionSample(curve: Motion.moveAnimation)
-        case "gallery-motion-quick": GalleryMotionSample(curve: Motion.quickAnimation)
-        case "gallery-motion-reveal": GalleryMotionSample(curve: Motion.revealAnimation)
-        case "gallery-motion-size": GalleryMotionSample(curve: Motion.sizeAnimation)
-        case "gallery-motion-count": GalleryCountSample()
+        case "gallery-motion-press":
+            Button("Press and hold") {}.buttonStyle(MBPrimaryButtonStyle(size: .regular))
+        case "gallery-motion-pressLit":
+            MBRoundButton(icon: .plus, label: "Add", lit: true) {}
+        case "gallery-motion-rowStagger":
+            VStack(spacing: 6) {
+                ForEach(0..<8, id: \.self) { (i: Int) in
+                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(MB.hair).frame(height: 28).mbStagger(i)
+                }
+            }
+        case "gallery-motion-cardIn":
+            GalleryLoop(interval: 1.4) { (on: Bool) in
+                ZStack {
+                    if on {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(MB.hair).frame(height: 64).transition(.mbCard)
+                    }
+                }
+                .frame(height: 64)
+                .animation(MBMotion.enter, value: on)
+            }
+        case "gallery-motion-fold":
+            GalleryLoop(interval: 1.4) { (on: Bool) in
+                mbFold(on, outgoing: Text(verbatim: "Collapsed").mbText(.cardTitle), incoming: Text(verbatim: "Expanded with its detail").mbText(.cardTitle))
+            }
+        case "gallery-motion-gaugeSettle":
+            GalleryLoop(interval: 1.4) { (on: Bool) in
+                HStack {
+                    Capsule().fill(MB.brass).frame(width: on ? 280 : 60, height: 10).mbGaugeSettle(on ? 280 : 60)
+                    Spacer(minLength: 0)
+                }
+            }
+        case "gallery-motion-drawOn":
+            GalleryWaveLine().fill(MB.brass).frame(height: 60).mbDrawOn()
+        case "gallery-motion-sealLand":
+            GalleryTriggered { (on: Bool) in Circle().fill(MB.brass).frame(width: 56, height: 56).mbSealLand(on) }
+        case "gallery-motion-crestPop":
+            GalleryTriggered { (on: Bool) in Circle().fill(MB.brassHi).frame(width: 44, height: 44).mbCrestPop(fromLeading: true, trigger: on) }
+        case "gallery-motion-edgeFlash": GalleryEdgeSample()
+        case "gallery-motion-shake": GalleryShakeSample()
+        case "gallery-motion-rollingFigure": GalleryRollingSample()
+        case "gallery-motion-tabPill": GalleryTabPillSample()
         default: EmptyView()
+        }
+    }
+}
+
+private struct GalleryTriggered<Content: View>: View {
+    @ViewBuilder var content: (Bool) -> Content
+    @State private var on = false
+
+    var body: some View {
+        content(on).task {
+            await Motion.sleep(0.3)
+            on = true
         }
     }
 }
@@ -102,10 +203,11 @@ enum GalleryCatalog {
     static var sections: [GallerySection] {
         [
             GallerySection(id: "popups", title: "Popups", entries: [
-                popup("gallery-compact-buy", "Compact: buy", "A confirm for a purchase."),
-                popup("gallery-compact-hold", "Compact: let go", "A confirm for a loss."),
-                popup("gallery-medium", "Medium: supplier", "A choice with three options."),
-                popup("gallery-detail", "Detail: acquisition", "A sheet of figures."),
+                popup("gallery-sheet-fit", "Sheet: fit", "A sheet as tall as its content."),
+                popup("gallery-sheet-full", "Sheet: full", "A sheet at full height."),
+                popup("gallery-confirm-spend", "Confirm: spend", "A purchase confirm with an amount."),
+                popup("gallery-confirm-hold", "Confirm: hold", "A destructive confirm that is held."),
+                popup("gallery-queue", "Queue", "A report and a celebration posted together; only the report shows."),
             ]),
             GallerySection(id: "events", title: "Moments", entries: TestEvent.allCases.map { (event: TestEvent) -> GalleryEntry in
                 GalleryEntry(id: "gallery-event-\(event.rawValue)", title: eventTitle(event.rawValue), note: event.rawValue, changesGame: event.changesGame,
@@ -114,12 +216,21 @@ enum GalleryCatalog {
             GallerySection(id: "haptics", title: "Haptics", entries: [], page: .haptics),
             GallerySection(id: "sounds", title: "Sounds", entries: [], page: .sounds),
             GallerySection(id: "motion", title: "Motion", entries: [
-                motion("confetti", "Confetti burst", "The burst trophies and rewards use."),
-                motion("move", "Move spring", "Motion.moveAnimation"),
-                motion("quick", "Quick ease", "Motion.quickAnimation"),
-                motion("reveal", "Reveal", "Motion.revealAnimation"),
-                motion("size", "Size spring", "Motion.sizeAnimation"),
-                motion("count", "Counted figure", "0 to 48,000 over 0.9 s."),
+                motion("press", "Press", "The press scale and release."),
+                motion("pressLit", "Press, lit", "The lit round button pressed."),
+                motion("rowStagger", "Row stagger", "Eight rows staggering in."),
+                motion("cardIn", "Card in and out", "A card inserted and removed."),
+                GalleryEntry(id: "gallery-motion-sheetIn", title: "Sheet in", note: "Opens the fit sheet.", changesGame: false,
+                             run: { _, _ in GalleryPopupRequest.shared.id = "gallery-sheet-fit" }),
+                motion("fold", "Fold", "One block folding into another."),
+                motion("gaugeSettle", "Gauge settle", "A gauge settling on a new value."),
+                motion("drawOn", "Draw on", "A line drawing itself."),
+                motion("sealLand", "Seal land", "A seal landing."),
+                motion("crestPop", "Crest pop", "A crest popping in."),
+                motion("edgeFlash", "Edge flash", "A gain, then a loss."),
+                motion("shake", "Shake", "A refusal."),
+                motion("rollingFigure", "Rolling figure", "12,300 to 48,000 and back, with its delta label."),
+                motion("tabPill", "Tab pill", "The pill gliding every 1.5 s."),
             ]),
             GallerySection(id: "screens", title: "Screens", entries: [
                 "home", "phone", "app:bank", "app:market", "app:auctions", "world:election", "world:president", "world:donate", "world:record",
@@ -129,6 +240,7 @@ enum GalleryCatalog {
             GallerySection(id: "type", title: "Type", entries: [], page: .type),
             GallerySection(id: "surfaces", title: "Surfaces", entries: [], page: .surfaces),
             GallerySection(id: "components", title: "Components", entries: [], page: .components),
+            GallerySection(id: "controls", title: "Controls", entries: []),
             GallerySection(id: "paintings", title: "Paintings", entries: [], page: .paintings),
         ]
     }

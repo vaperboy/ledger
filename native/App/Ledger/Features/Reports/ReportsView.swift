@@ -91,11 +91,11 @@ struct ReportsPage: View {
 
     private func summaryPage(_ r: PeriodReport, _ all: [PeriodReport]) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.xl) {
-            hero(r).staggerReveal(0)
-            ReportChartCard(reports: Array(all.filter { $0.id <= r.id }.suffix(12)), selectedID: r.id, kind: kind, format: format).drawsItself(duration: 0.7).staggerReveal(1)
-            story(r).staggerReveal(2)
-            linesTable(r).staggerReveal(3)
-            moreTable(r).staggerReveal(4)
+            hero(r).mbStagger(0)
+            ReportChartCard(reports: Array(all.filter { $0.id <= r.id }.suffix(12)), selectedID: r.id, kind: kind, format: format).mbStagger(1)
+            story(r).mbStagger(2)
+            linesTable(r).mbStagger(3)
+            moreTable(r).mbStagger(4)
         }
     }
 

@@ -123,7 +123,6 @@ struct GoalRing: View {
             }
         }
         .frame(width: size, height: size)
-        .goldPulse(done)
         .accessibilityLabel(done ? "Done" : "\(Int(saturating: (arc * 100).rounded())) percent")
     }
 }

@@ -18,31 +18,8 @@ struct StoreAppear: ViewModifier {
     }
 }
 
-/// Kept for callers; the Store no longer floats or sweeps a sheen, so it stays light on every phone.
-struct StoreFloat: ViewModifier {
-    var amplitude: CGFloat = 3
-    var period: Double = 4.2
-    var phase: Double = 0
-
-    func body(content: Content) -> some View { content }
-}
-
-struct StoreSheen: ViewModifier {
-    var radius: CGFloat
-    var enabled = true
-    var period: Double = 4.6
-    var offset: Double = 0
-    var strength: Double = 0.30
-
-    func body(content: Content) -> some View { content }
-}
-
 extension View {
     func storeAppear(_ index: Int = 0) -> some View { modifier(StoreAppear(index: index)) }
-    func storeFloat(amplitude: CGFloat = 3, period: Double = 4.2, phase: Double = 0) -> some View { modifier(StoreFloat(amplitude: amplitude, period: period, phase: phase)) }
-    func storeSheen(radius: CGFloat, enabled: Bool = true, offset: Double = 0, strength: Double = 0.30) -> some View {
-        modifier(StoreSheen(radius: radius, enabled: enabled, offset: offset, strength: strength))
-    }
 }
 
 /// A flat card surface tinted with a colour; a glowing one gets a brighter edge, no animation.
@@ -105,15 +82,6 @@ struct StoreCoinHeap: View {
     }
 }
 
-struct CountingNumber: View, Animatable {
-    var value: Double
-    var animatableData: Double {
-        get { value }
-        set { value = newValue }
-    }
-    var body: some View { Text(Int(saturating: value.rounded()).formatted()) }
-}
-
 /// A box as its real picture (box.<kind>, or the event set's chest), the same chest its opening shows; drawn only while
 /// the picture is missing.
 struct BoxArt: View {
@@ -164,7 +132,6 @@ private struct BoxDrawing: View {
             Image(systemName: "diamond.fill").font(.system(size: w * 0.2)).foregroundStyle(Theme.accentInk.opacity(0.85)).offset(y: w * 0.02)
         }
         .frame(width: w * 1.04, height: w * 0.95)
-        .storeSheen(radius: w * 0.1, offset: Double(kind.price % 7) * 0.5)
         .shadow(color: colors[0].opacity(0.35), radius: 12, y: 4)
         .accessibilityHidden(true)
     }

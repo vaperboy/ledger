@@ -54,7 +54,6 @@ struct CompaniesView: View {
             .toolbar(.hidden, for: .navigationBar)
             .mbPageUnder(.company)
             .companyRouteDestinations()
-            .returnBar(for: .company)
         }
     }
 

@@ -61,7 +61,6 @@ struct HomeGoalStrip: View {
     private var claimedStrip: some View {
         HStack(alignment: .center, spacing: Theme.Space.m) {
             GlyphView(glyph: Glyph.check, size: Theme.Icon.medium, weight: 2, tint: Theme.gain)
-                .goldPulse(celebrating)
             Text("Rewards claimed").textStyle(.body, tint: Theme.gain, weight: .semibold)
             Spacer(minLength: 0)
         }

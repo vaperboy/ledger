@@ -52,7 +52,7 @@ struct BoxView: View {
         let ten: BoxPlan = BoxPlan(kind: kind, count: 10, stock: stock, gold: session.available)
         VStack(spacing: Theme.Space.l) {
             Spacer(minLength: 0)
-            BoxPicture(kind: kind, size: xray && scan != nil ? 120 : 190).storeFloat(amplitude: 5, period: 4.6)
+            BoxPicture(kind: kind, size: xray && scan != nil ? 120 : 190)
             VStack(spacing: Theme.Space.s) {
                 Text(kind.blurb).textStyle(.body).multilineTextAlignment(.center).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 if xray { xrayPanel }
@@ -956,7 +956,6 @@ struct ShortOfGoldCard: View {
                 }
                 .padding(Theme.Space.m)
                 .background(StoreSurface(tint: Theme.gold, glow: p.id == StorePurchase.bestPack?.id, radius: Theme.Radius.card))
-                .storeSheen(radius: Theme.Radius.card, enabled: p.id == StorePurchase.bestPack?.id)
                 .accessibilityElement(children: .contain)
             }
             Text("Gold from the Season Pass counts too. You confirm the price before anything is bought.").textStyle(.caption).multilineTextAlignment(.center)
