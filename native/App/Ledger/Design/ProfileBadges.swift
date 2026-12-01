@@ -40,10 +40,12 @@ struct ProfileBadgeMark: View {
 
     @ViewBuilder private var picture: some View {
         #if canImport(UIKit)
-        if let ui = ArtLibrary.droppedImage(badge.rawValue) {
-            Image(uiImage: ui).resizable().interpolation(.high).aspectRatio(contentMode: .fit)
-        } else {
-            symbol
+        ArtLoaded(source: ArtIndex.url(badge.rawValue).map { ArtSource.file($0) }, size: CGSize(width: size, height: size)) { phase in
+            switch phase {
+            case .image(let img): img.resizable().interpolation(.high).aspectRatio(contentMode: .fit)
+            case .loading: ArtPlaceholder(shape: .rounded(0.22))
+            case .missing: symbol
+            }
         }
         #else
         symbol

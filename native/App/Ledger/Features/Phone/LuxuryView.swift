@@ -113,10 +113,12 @@ struct LuxuryPhoto: View {
     }
 
     @ViewBuilder private var picture: some View {
-        if let ui = ArtLibrary.luxuryImage(itemID: itemID) {
-            Image(uiImage: ui).resizable().scaledToFill()
-        } else {
-            ThumbnailView(kind: .luxury, key: itemID, size: 72, shape: .square)
+        ArtLoaded(source: ArtLibrary.luxurySource(itemID: itemID), size: CGSize(width: 430, height: 430)) { phase in
+            switch phase {
+            case .image(let img): img.resizable().scaledToFill()
+            case .loading: Color.clear.overlay { ArtPlaceholder(shape: .rounded(0.22)) }
+            case .missing: ThumbnailView(kind: .luxury, key: itemID, size: 72, shape: .square)
+            }
         }
     }
 }

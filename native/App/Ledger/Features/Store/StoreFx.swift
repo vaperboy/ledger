@@ -63,10 +63,12 @@ struct StoreCoinHeap: View {
     var body: some View {
         let packs: [GoldPack] = GoldStore.packs
         let pack: GoldPack? = packs.isEmpty ? nil : packs[max(0, min(packs.count - 1, tier - 1))]
-        if let pack, let picture = StoreArt.image(pack.art) {
-            picture.resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true)
-        } else {
-            heap
+        ArtLoaded(source: pack.flatMap { StoreArt.source($0.art) }, size: CGSize(width: 44, height: 44)) { phase in
+            switch phase {
+            case .image(let picture): picture.resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true)
+            case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: 44, height: 44)
+            case .missing: heap
+            }
         }
     }
 
@@ -89,10 +91,12 @@ struct BoxArt: View {
     var size: CGFloat = 84
 
     var body: some View {
-        if let picture = StoreArt.image(BoxPicture.name(kind)) {
-            picture.resizable().scaledToFit().frame(width: size * 1.1, height: size * 1.1).accessibilityHidden(true)
-        } else {
-            BoxDrawing(kind: kind, size: size)
+        ArtLoaded(source: StoreArt.source(BoxPicture.name(kind)), size: CGSize(width: size * 1.1, height: size * 1.1)) { phase in
+            switch phase {
+            case .image(let picture): picture.resizable().scaledToFit().frame(width: size * 1.1, height: size * 1.1).accessibilityHidden(true)
+            case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: size * 1.1, height: size * 1.1)
+            case .missing: BoxDrawing(kind: kind, size: size)
+            }
         }
     }
 }

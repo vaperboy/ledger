@@ -65,10 +65,11 @@ struct ScreenBackdropFill: View {
 
     @ViewBuilder private func picture(_ w: CGFloat, _ h: CGFloat) -> some View {
         #if canImport(UIKit)
-        if let ui = ArtLibrary.catalogueImage(.backdrop, reward.id) {
-            Image(uiImage: ui).resizable().interpolation(.medium).scaledToFill()
-                .frame(width: w, height: h)
-                .clipped()
+        ArtLoaded(source: ArtLibrary.catalogueSource(.backdrop, reward.id), size: CGSize(width: w, height: h)) { phase in
+            switch phase {
+            case .image(let img): img.resizable().interpolation(.medium).scaledToFill().frame(width: w, height: h).clipped()
+            case .loading, .missing: Color.clear
+            }
         }
         #endif
     }

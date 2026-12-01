@@ -155,12 +155,17 @@ struct AtlasApp: View {
     @ViewBuilder private func policyIcon(_ p: InsurancePolicyRow, size: CGFloat, glyphSize: CGFloat, tint: Color) -> some View {
         let key: String = ArtLibrary.itemKey(group: "insurance", familyKey: p.id, seed: p.id) ?? ""
         #if canImport(UIKit)
-        if let ui = ArtLibrary.image(.items, key) {
-            Image(uiImage: ui).resizable().scaledToFill().frame(width: size, height: size).clipped()
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)).accessibilityHidden(true)
-        } else {
-            LedgerGlyph(glyph: Glyph.opsShield, size: glyphSize, tint: tint)
-                .frame(width: size, height: size).background(Circle().fill(tint.opacity(0.12)))
+        ArtLoaded(source: ArtLibrary.cellSource(.items, key), size: CGSize(width: size, height: size)) { phase in
+            switch phase {
+            case .image(let img):
+                img.resizable().scaledToFill().frame(width: size, height: size).clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)).accessibilityHidden(true)
+            case .loading:
+                ArtPlaceholder(shape: .rounded(0.22)).frame(width: size, height: size)
+            case .missing:
+                LedgerGlyph(glyph: Glyph.opsShield, size: glyphSize, tint: tint)
+                    .frame(width: size, height: size).background(Circle().fill(tint.opacity(0.12)))
+            }
         }
         #else
         LedgerGlyph(glyph: Glyph.opsShield, size: glyphSize, tint: tint)

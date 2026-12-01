@@ -128,16 +128,32 @@ struct PopupIconRing: View {
             Circle().fill(tone.color.opacity(0.12))
             Circle().strokeBorder(tone.color.opacity(0.35), lineWidth: 1)
             // "art:<name>" shows a picture from the art folder, such as the chest of the box being bought.
-            if systemName.hasPrefix("art:"), let picture = StoreArt.image(String(systemName.dropFirst(4))) {
-                picture.resizable().scaledToFit().padding(6)
-            } else {
-                Image(systemName: systemName.hasPrefix("art:") ? "shippingbox" : systemName)
-                    .font(.system(size: 28, weight: .semibold))
-                    .foregroundStyle(tone.color)
-            }
+            glyph
         }
         .frame(width: 72, height: 72)
         .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var glyph: some View {
+        #if canImport(UIKit)
+        if systemName.hasPrefix("art:") {
+            ArtLoaded(source: StoreArt.source(String(systemName.dropFirst(4))), size: CGSize(width: 72, height: 72)) { phase in
+                switch phase {
+                case .image(let picture): picture.resizable().scaledToFit().padding(6)
+                case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: 72, height: 72)
+                case .missing: symbol("shippingbox")
+                }
+            }
+        } else {
+            symbol(systemName)
+        }
+        #else
+        symbol(systemName.hasPrefix("art:") ? "shippingbox" : systemName)
+        #endif
+    }
+
+    private func symbol(_ name: String) -> some View {
+        Image(systemName: name).font(.system(size: 28, weight: .semibold)).foregroundStyle(tone.color)
     }
 }
 

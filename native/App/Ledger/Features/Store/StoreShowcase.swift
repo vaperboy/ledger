@@ -102,10 +102,13 @@ struct PackTile: View {
     }
 
     @ViewBuilder private var packArt: some View {
-        if let picture = StoreArt.image(pack.art) {
-            picture.resizable().scaledToFit().frame(width: wide ? 150 : 96, height: wide ? 150 : 96).padding(.top, 10).accessibilityHidden(true)
-        } else {
-            StoreCoin(size: 64).padding(.top, 22)
+        let side: CGFloat = wide ? 150 : 96
+        ArtLoaded(source: StoreArt.source(pack.art), size: CGSize(width: side, height: side)) { phase in
+            switch phase {
+            case .image(let picture): picture.resizable().scaledToFit().frame(width: side, height: side).padding(.top, 10).accessibilityHidden(true)
+            case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: side, height: side).padding(.top, 10)
+            case .missing: StoreCoin(size: 64).padding(.top, 22)
+            }
         }
     }
 

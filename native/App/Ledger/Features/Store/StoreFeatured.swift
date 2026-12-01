@@ -60,12 +60,7 @@ extension GoldPack {
 
 /// Store pictures: banners, offer art, gold and money packs. Nil until the picture exists, so the drawn look stays.
 enum StoreArt {
-    static func image(_ name: String) -> Image? {
-        #if canImport(UIKit)
-        if let ui = ArtAsset.uiImage(name) { return Image(uiImage: ui) }
-        #endif
-        return nil
-    }
+    static func source(_ name: String) -> ArtSource? { ArtAsset.source(name) }
 }
 
 extension StoreSession {
@@ -237,13 +232,13 @@ struct StoreBundlesSection: View {
     private func card(_ b: BoxBundle, wide: Bool) -> some View {
         let limit: ServerStoreInfo.OfferLimit? = session.offerLimit("bundle", b.id)
         let closed: Bool = limit?.soldOut ?? false
-        let scene: Image? = StoreArt.image(b.offerArt)
+        let scene: ArtSource? = StoreArt.source(b.offerArt)
         let fact: String = closed ? (limit?.back ?? "") : "\(b.savingPercent)% off"
         return Button { MBHaptics.play(.tick); ask(.boxBundle(b)) } label: {
             StoreTile(title: "\(b.count) \(b.kind.title)es", fact: fact, inside: [StoreInside(item: .box(b.kind), amount: "x\(b.count)")],
                       left: limit?.bar(wide: wide) ?? "", tint: StoreColors.green, height: wide ? 230 : 190, fills: scene != nil, wide: wide,
                       barHeight: wide ? 44 : 36) {
-                if let scene { StoreFill(picture: scene) } else { BoxPicture(kind: b.kind, size: wide ? 150 : 104).padding(.top, 4) }
+                if let scene { StoreFill(source: scene) } else { BoxPicture(kind: b.kind, size: wide ? 150 : 104).padding(.top, 4) }
             } price: {
                 StorePriceBar(gold: b.price, minHeight: wide ? 44 : 36).opacity(closed ? 0.5 : 1)
             }

@@ -120,10 +120,20 @@ struct StoreScrim: View {
 
 /// A scene picture cropped to fill the space it is given.
 struct StoreFill: View {
-    var picture: Image
+    var source: ArtSource
 
     var body: some View {
-        Color.clear.overlay { picture.resizable().scaledToFill() }.clipped().accessibilityHidden(true)
+        GeometryReader { geo in
+            ArtLoaded(source: source, size: geo.size) { phase in
+                switch phase {
+                case .image(let picture): Color.clear.overlay { picture.resizable().scaledToFill() }
+                case .loading: Color.clear.overlay { ArtPlaceholder(shape: .rounded(0.22)) }
+                case .missing: EmptyView()
+                }
+            }
+        }
+        .clipped()
+        .accessibilityHidden(true)
     }
 }
 
@@ -274,12 +284,33 @@ struct StoreHero<Actions: View>: View {
     var info: (() -> Void)? = nil
     @ViewBuilder var actions: () -> Actions
 
+    @ViewBuilder private func artLayer(_ source: ArtSource?, piece: Bool) -> some View {
+        ArtLoaded(source: source, size: CGSize(width: 430, height: 430)) { phase in
+            switch phase {
+            case .image(let img):
+                if piece {
+                    img.resizable().scaledToFit().frame(height: top + 44)
+                        .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, Theme.Space.m).padding(.top, Theme.Space.xs)
+                } else {
+                    Color.clear.aspectRatio(2, contentMode: .fit).overlay { img.resizable().scaledToFill() }.clipped()
+                }
+            case .loading:
+                if piece {
+                    Color.clear.frame(height: top + 44)
+                } else {
+                    Color.clear.aspectRatio(2, contentMode: .fit).overlay { ArtPlaceholder(shape: .rounded(0.22)) }.clipped()
+                }
+            case .missing: EmptyView()
+            }
+        }
+    }
+
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous)
-        let picture: Image? = StoreArt.image(art)
-        let piece: Image? = picture == nil ? StoreArt.image(item) : nil
+        let source: ArtSource? = StoreArt.source(art) ?? StoreArt.source(item)
+        let isPiece = StoreArt.source(art) == nil
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Color.clear.frame(height: picture == nil && piece == nil ? min(top, 34) : top)
+            Color.clear.frame(height: source == nil ? min(top, 34) : top)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).mbText(.momentTitle, color: .white)
                     .lineLimit(2).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
@@ -296,12 +327,7 @@ struct StoreHero<Actions: View>: View {
         .background(alignment: .top) {
             ZStack(alignment: .top) {
                 StoreTileBack(tint: tint)
-                if let picture {
-                    Color.clear.aspectRatio(2, contentMode: .fit).overlay { picture.resizable().scaledToFill() }.clipped()
-                } else if let piece {
-                    piece.resizable().scaledToFit().frame(height: top + 44)
-                        .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, Theme.Space.m).padding(.top, Theme.Space.xs)
-                }
+                artLayer(source, piece: isPiece)
                 StoreScrim()
             }
             .accessibilityHidden(true)
@@ -340,11 +366,14 @@ struct StoreItemPicture: View {
     var size: CGFloat = 100
 
     var body: some View {
-        if let picture = StoreArt.image(name) {
-            picture.resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
-        } else {
-            Image(systemName: symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.white)
-                .frame(width: size, height: size).accessibilityHidden(true)
+        ArtLoaded(source: StoreArt.source(name), size: CGSize(width: size, height: size)) { phase in
+            switch phase {
+            case .image(let picture): picture.resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
+            case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: size, height: size).accessibilityHidden(true)
+            case .missing:
+                Image(systemName: symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: size, height: size).accessibilityHidden(true)
+            }
         }
     }
 }
@@ -375,12 +404,21 @@ struct OfferPicture: View {
     var name: String
 
     var body: some View {
-        if let picture = StoreArt.image(name) {
-            Color.clear
-                .aspectRatio(2, contentMode: .fit)
-                .overlay { picture.resizable().scaledToFill() }
-                .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card - 4, style: .continuous))
-                .accessibilityHidden(true)
+        ArtLoaded(source: StoreArt.source(name), size: CGSize(width: 430, height: 215)) { phase in
+            switch phase {
+            case .image(let picture):
+                Color.clear
+                    .aspectRatio(2, contentMode: .fit)
+                    .overlay { picture.resizable().scaledToFill() }
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card - 4, style: .continuous))
+                    .accessibilityHidden(true)
+            case .loading:
+                Color.clear
+                    .aspectRatio(2, contentMode: .fit)
+                    .overlay { ArtPlaceholder(shape: .rounded(0.22)) }
+                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card - 4, style: .continuous))
+            case .missing: EmptyView()
+            }
         }
     }
 }

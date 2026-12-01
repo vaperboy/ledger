@@ -203,8 +203,12 @@ struct StartPictures: View {
 
     @ViewBuilder private func picture(_ name: String) -> some View {
         #if canImport(UIKit)
-        if let ui = ArtAsset.uiImage(name) {
-            Image(uiImage: ui).resizable().scaledToFill()
+        ArtLoaded(source: ArtAsset.source(name), size: CGSize(width: 430, height: 430)) { phase in
+            switch phase {
+            case .image(let img): img.resizable().scaledToFill()
+            case .loading: Color.clear.overlay { ArtPlaceholder(shape: .rounded(0)) }
+            case .missing: EmptyView()
+            }
         }
         #endif
     }
