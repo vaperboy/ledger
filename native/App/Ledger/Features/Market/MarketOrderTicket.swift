@@ -773,3 +773,52 @@ struct MarketOrderTicket: View {
         }
     }
 }
+
+struct ExchangeListingSheet: View {
+    @Environment(GameStore.self) private var store
+    @Environment(\.popupClose) private var popupClose
+    var company: Company
+    var live: ExchangeLiveModel
+    @State private var busy: Bool = false
+
+    private var currency: Currency? { store.engine?.currency(for: company) }
+
+    private var value: Double {
+        guard let e = store.engine, let cur = currency else { return 0 }
+        return (Valuation.companyValue(company, state: e.state, trades: e.data.catalog) / max(cur.rate, 0.000001)).rounded()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            Text("All shares are created and you keep them. Other players can buy what you sell, but you keep at least 51%, cannot sell in the first 28 days, and a listing fee goes to the state. The price is set by the trades, never by you.")
+                .mbText(.body, color: MB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let cur = currency {
+                MBMoney(amount: value * cur.rate, currency: cur, role: .bigFigure, kind: .amount)
+            }
+            MBHoldButton(title: "Hold to list", doneTitle: "Listed", tone: .gold, identifier: "exchange-list-confirm") { list() }
+                .disabled(busy)
+        }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.bottom, MB.Space.l)
+    }
+
+    private func list() {
+        guard let cur = currency, !busy else { return }
+        let amount: Double = value
+        let code: String = cur.country.currencyCode
+        let co: Company = company
+        busy = true
+        Task { @MainActor in
+            defer { busy = false }
+            do {
+                try await live.service.list(companyKey: "own.\(co.id)", name: co.name, value: amount, currency: code)
+                store.events.post(MBEvent(id: "listed.\(co.id)", level: .moment, family: .dealSigned, title: "Listed", text: "\(co.name) is on the players' exchange.", amount: amount, currencyCode: code, companyID: co.id, face: nil, crest: nil, layout: .listing, seal: "Listed", painting: "moment.listed", feel: .bell, sound: .closingBell, link: nil, choices: [], messageID: nil))
+                await live.refresh()
+                popupClose?()
+            } catch {
+                store.show(OnlineWords.friendly(error), tone: "warn")
+            }
+        }
+    }
+}
