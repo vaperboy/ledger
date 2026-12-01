@@ -179,7 +179,11 @@ enum MBFeel: Hashable {
     }
 
     private var recipe: [MBHapticEvent] {
-        let t = Self.t, c = Self.c
+        func t(_ t: Double, _ i: Float, _ s: Float) -> MBHapticEvent { Self.t(t, i, s) }
+        func c(_ t: Double, _ d: Double, _ i: Float, _ s: Float,
+               from a: Float? = nil, to b: Float = 0) -> MBHapticEvent {
+            Self.c(t, d, i, s, from: a, to: b)
+        }
         switch self {
         case .tick: return [t(0, 0.35, 0.55)]
         case .select: return [t(0, 0.45, 0.80)]
