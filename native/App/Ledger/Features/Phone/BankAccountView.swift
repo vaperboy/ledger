@@ -16,7 +16,8 @@ struct BankAccountScreen: View {
             let fmt = BankFmt(store: store, company: nil)
             VStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: Theme.Space.m) {
-                    Figure(label: "Balance", value: fmt.full(d.balance), tint: d.balance < 0 ? P.loss : P.ink, size: .display, live: d.balance)
+                    Figure(label: "Balance", value: fmt.full(d.balance), tint: P.ink, size: .display, live: d.balance)
+                        .mbCashTint(rest: P.ink)
                     SegmentedPill(items: BankTab.allCases, title: { (t: BankTab) -> String in t.rawValue }, selection: $tab,
                                   identifier: { (t: BankTab) -> String in "bank-tab-\(t.rawValue)" })
                 }
