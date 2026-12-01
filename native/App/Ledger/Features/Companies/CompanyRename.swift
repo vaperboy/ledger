@@ -20,7 +20,7 @@ struct CompanyRenameHost: ViewModifier {
         content
             .mbConfirm($pending)
             .mbSheet(isPresented: $isPresented, title: "Company name", detent: .fit) { card }
-            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) { ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; showPacks = true }) }
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) { shortCard }
             .navigationDestination(isPresented: $showPacks) { StoreApp() }
             .onChange(of: isPresented) { _, now in if now { name = "" } }
     }
@@ -32,17 +32,40 @@ struct CompanyRenameHost: ViewModifier {
             let cost: Double = e.renameCost(companyID: co.id)
             let clean: String = name.trimmingCharacters(in: .whitespaces)
             if e.chainOf(companyID: co.id) != nil {
-                Text("This store carries its chain's name. Rebranding the whole chain is done from the chain.").textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text("This store carries its chain's name. Rebranding the whole chain is done from the chain.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             } else {
-                RenameCard(placeholder: co.name,
-                           text: $name,
-                           note: left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.tidyDisplay(cost))."
-                                          : "Costs \(cur.tidyDisplay(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks.",
-                           buttonTitle: left > 0 ? "Change now \u{00B7} \(StoreText.gold(Self.skipPrice))" : "Change name",
-                           enabled: clean.count >= 2, capitalization: .words, identifier: "company-name",
-                           onSubmit: { if left > 0 { skipAndRename(clean) } else { confirmRename(clean, cost, cur) } }) { EmptyView() }
+                let note: String = left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.tidyDisplay(cost))."
+                                            : "Costs \(cur.tidyDisplay(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks."
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    MBField(text: $name)
+                        .accessibilityIdentifier("company-name-field")
+                    Text(note).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                .mbSheetFooter {
+                    Button { MBHaptics.play(.tick); if left > 0 { skipAndRename(clean) } else { confirmRename(clean, cost, cur) } } label: {
+                        if left > 0 {
+                            HStack(spacing: MB.Space.xs) {
+                                Text("Change now \u{00B7} \(StoreText.gold(Self.skipPrice))")
+                                MBIconView(.coin, size: MB.Icon.s, color: MB.brass)
+                            }
+                        } else {
+                            Text("Rename")
+                        }
+                    }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .disabled(clean.count < 2)
+                    .accessibilityIdentifier("company-name-save")
+                }
             }
         }
+    }
+
+    private var shortCard: some View {
+        Text("You need \(StoreText.gold(shortNeed)) to change the name now.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            .mbSheetFooter {
+                Button("See gold packs") { shortOfGold = false; showPacks = true }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            }
     }
 
     private func confirmRename(_ name: String, _ cost: Double, _ cur: Currency) {
@@ -66,7 +89,7 @@ struct CompanyRenameHost: ViewModifier {
     private func rename(_ name: String, skip: Bool) {
         let id: Int = companyID
         switch store.act({ $0.renameCompany(companyID: id, to: name, skipCooldown: skip) }) {
-        case .ok?: store.show("Now called \(name).", tone: "good")
+        case .ok?: MBHaptics.play(.outcomeGood); store.show("Now called \(name).", tone: "good")
         case .tooShort?: MBHaptics.play(.refuse); store.show("Choose a different name of at least two letters.", tone: "warn")
         case .nameTaken?: MBHaptics.play(.refuse); store.show("Another company already has that name.", tone: "warn")
         case .notEnoughCash?: MBHaptics.play(.refuse); store.show("The company does not have the cash for new signs.", tone: "warn")
