@@ -16,19 +16,17 @@ extension ArtLibrary {
     #if canImport(UIKit)
     /// The opening clip of a box (box.<kind>.open.mp4); a box without one borrows the cabinet's, a card pack the basic pack's.
     static func openingClip(_ kind: BoxKind) -> OpeningClip? {
-        guard let root = Bundle.main.resourcePath else { return nil }
         let shared: String = kind.isCardPack ? "cardBasic" : "cabinet"
         // An event box opens with its own set's clip (box.event.<set>.open.mp4).
         let own: String? = EventBoxes.box(kind).map { (b: EventBox) -> String in String(b.art.dropFirst(4)) }
         for name in [own, kind.rawValue, shared].compactMap({ (n: String?) -> String? in n }) {
-            let path: String = root + "/Content/art/box." + name + ".open.mp4"
-            guard FileManager.default.fileExists(atPath: path) else { continue }
+            guard let url = ArtIndex.clip("box." + name + ".open.mp4") else { continue }
             // The two paper packs tear open late in their clip; every other clip opens within its first second.
             let late: Bool = name == "cardBasic" || name == "cardPremium"
             let gold: Bool = name == "cabinet" || name == "free" || name == "cardElite" || name == "elite"
             // The Elite chest glows for two seconds before its lid lifts.
-            if name == "elite" { return OpeningClip(url: URL(fileURLWithPath: path), lead: 2.2, peak: 3.1, goldGlow: gold) }
-            return OpeningClip(url: URL(fileURLWithPath: path), lead: late ? 1.6 : 0.6, peak: late ? 3.6 : 2.6, goldGlow: gold)
+            if name == "elite" { return OpeningClip(url: url, lead: 2.2, peak: 3.1, goldGlow: gold) }
+            return OpeningClip(url: url, lead: late ? 1.6 : 0.6, peak: late ? 3.6 : 2.6, goldGlow: gold)
         }
         return nil
     }

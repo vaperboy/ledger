@@ -1,0 +1,257 @@
+import SwiftUI
+import Employees
+#if canImport(UIKit)
+import UIKit
+import ImageIO
+
+/// Where a picture is read from. Whether it exists is known without decoding it.
+enum ArtSource: Hashable, Sendable {
+    case file(URL)
+    case catalogue(String)
+    case face(FaceKey)
+}
+
+/// File names in the bundled art folder, listed once, so a lookup never touches the disk.
+enum ArtIndex {
+    private static let imageExtensions: [String] = ["webp", "png", "jpg", "jpeg"]
+
+    private struct Listing {
+        var images: [String: URL] = [:]
+        var clips: [String: URL] = [:]
+    }
+
+    private static let listing: Listing = {
+        var out = Listing()
+        guard let root = Bundle.main.resourcePath.map({ $0 + "/Content/art" }),
+              let names = try? FileManager.default.contentsOfDirectory(atPath: root) else { return out }
+        var best: [String: Int] = [:]
+        for name in names {
+            let url = URL(fileURLWithPath: root + "/" + name)
+            let ext = url.pathExtension.lowercased()
+            if let rank = imageExtensions.firstIndex(of: ext) {
+                let stem = url.deletingPathExtension().lastPathComponent
+                if let current = best[stem], current <= rank { continue }
+                best[stem] = rank
+                out.images[stem] = url
+            } else {
+                out.clips[name] = url
+            }
+        }
+        return out
+    }()
+
+    static func url(_ stem: String) -> URL? { listing.images[stem] }
+    static func has(_ stem: String) -> Bool { listing.images[stem] != nil }
+    static func clip(_ fileName: String) -> URL? { listing.clips[fileName] }
+}
+
+/// Remembers which asset catalogue names exist, so existence checks do not repeat UIImage(named:).
+enum ArtCatalogue {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var known: [String: Bool] = [:]
+
+    static func has(_ name: String) -> Bool {
+        guard !name.isEmpty else { return false }
+        lock.lock()
+        if let hit = known[name] { lock.unlock(); return hit }
+        lock.unlock()
+        let found = UIImage(named: name) != nil
+        lock.lock()
+        known[name] = found
+        lock.unlock()
+        return found
+    }
+}
+
+enum ArtPhase {
+    case loading, image(Image), missing
+
+    var image: Image? { if case .image(let i) = self { return i }; return nil }
+}
+
+/// Decodes pictures off the main thread at the size they are shown and keeps them within a memory budget.
+final class ArtLoader: @unchecked Sendable {
+    static let shared = ArtLoader()
+    static let fade: Animation = .easeOut(duration: 0.18)
+
+    private let cache = NSCache<NSString, UIImage>()
+    private let queue: OperationQueue
+    private let lock = NSLock()
+    private var inFlight: [String: Task<UIImage?, Never>] = [:]
+
+    private init() {
+        cache.totalCostLimit = 64 * 1024 * 1024
+        cache.countLimit = 800
+        queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 4
+        queue.qualityOfService = .userInitiated
+        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.cache.removeAllObjects()
+            FaceSheet.releaseSheets()
+        }
+    }
+
+    private static func key(_ source: ArtSource, _ pixels: Int) -> String { "\(source)|\(pixels)" }
+
+    func cached(_ source: ArtSource, pixels: Int) -> UIImage? {
+        cache.object(forKey: Self.key(source, pixels) as NSString)
+    }
+
+    func image(_ source: ArtSource, pixels: Int, scale: CGFloat) async -> UIImage? {
+        let key = Self.key(source, pixels)
+        if let hit = cache.object(forKey: key as NSString) { return hit }
+        lock.lock()
+        let task: Task<UIImage?, Never>
+        if let existing = inFlight[key] {
+            task = existing
+        } else {
+            task = Task { [self] in
+                let result = await run(source, pixels: pixels, scale: scale)
+                if let result {
+                    cache.setObject(result, forKey: key as NSString, cost: Self.cost(result))
+                }
+                lock.lock()
+                inFlight[key] = nil
+                lock.unlock()
+                return result
+            }
+            inFlight[key] = task
+        }
+        lock.unlock()
+        return await task.value
+    }
+
+    static func bucket(points: CGSize, scale: CGFloat) -> Int {
+        let raw = Int((max(points.width, points.height) * scale).rounded(.up))
+        return max(32, (raw + 31) / 32 * 32)
+    }
+
+    static func decode(_ url: URL, maxPixel: Int) -> CGImage? {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(src, 0, options as CFDictionary)
+    }
+
+    private static func cost(_ image: UIImage) -> Int {
+        if let cg = image.cgImage { return cg.width * cg.height * 4 }
+        return Int(image.size.width * image.size.height * image.scale * image.scale * 4)
+    }
+
+    private func run(_ source: ArtSource, pixels: Int, scale: CGFloat) async -> UIImage? {
+        await withCheckedContinuation { (continuation: CheckedContinuation<UIImage?, Never>) in
+            queue.addOperation {
+                let state = Perf.begin(.imageDecode)
+                let result = Self.load(source, pixels: pixels, scale: scale)
+                Perf.end(.imageDecode, state)
+                continuation.resume(returning: result)
+            }
+        }
+    }
+
+    private static func load(_ source: ArtSource, pixels: Int, scale: CGFloat) -> UIImage? {
+        switch source {
+        case .file(let url):
+            return decode(url, maxPixel: pixels).map { UIImage(cgImage: $0, scale: scale, orientation: .up) }
+        case .catalogue(let name):
+            guard let image = UIImage(named: name) else { return nil }
+            let longest = max(image.size.width, image.size.height) * image.scale
+            guard longest > 0 else { return nil }
+            let ratio = min(1, CGFloat(pixels) / longest)
+            let fitted = CGSize(width: (image.size.width * image.scale * ratio).rounded(), height: (image.size.height * image.scale * ratio).rounded())
+            return image.preparingThumbnail(of: fitted) ?? image
+        case .face(let key):
+            return FaceSheet.crop(key, maxPixel: pixels).map { UIImage(cgImage: $0, scale: scale, orientation: .up) }
+        }
+    }
+}
+
+/// Shows a picture from `source` at `size` points: the picture if cached, a placeholder while it decodes, `.missing` when there is none.
+struct ArtLoaded<Content: View>: View {
+    var source: ArtSource?
+    var size: CGSize
+    @ViewBuilder var content: (ArtPhase) -> Content
+    @Environment(\.displayScale) private var scale
+    @State private var loaded: UIImage?
+    @State private var failed = false
+
+    private var pixels: Int { ArtLoader.bucket(points: size, scale: scale) }
+
+    private var phase: ArtPhase {
+        guard let source, !failed else { return .missing }
+        if let loaded { return .image(Image(uiImage: loaded)) }
+        if let hit = ArtLoader.shared.cached(source, pixels: pixels) { return .image(Image(uiImage: hit)) }
+        return .loading
+    }
+
+    var body: some View {
+        content(phase)
+            .task(id: "\(String(describing: source))|\(pixels)") {
+                guard let source else { return }
+                if ArtLoader.shared.cached(source, pixels: pixels) != nil && loaded == nil && !failed { return }
+                let img = await ArtLoader.shared.image(source, pixels: pixels, scale: scale)
+                withAnimation(ArtLoader.fade) {
+                    loaded = img
+                    failed = img == nil
+                }
+            }
+    }
+}
+
+/// A soft brass fill with a hairline edge, shown while a picture decodes.
+struct ArtPlaceholder: View {
+    enum Shape: Equatable {
+        case round
+        case rounded(CGFloat)
+    }
+
+    var shape: Shape = .rounded(0.22)
+
+    var body: some View {
+        GeometryReader { geo in
+            let fill = LinearGradient(colors: [Theme.gold.opacity(0.14), Theme.gold.opacity(0.05)], startPoint: .top, endPoint: .bottom)
+            switch shape {
+            case .round:
+                Circle().fill(fill).overlay(Circle().strokeBorder(Theme.gold.opacity(0.22), lineWidth: 1))
+            case .rounded(let factor):
+                let box = RoundedRectangle(cornerRadius: factor * geo.size.height, style: .continuous)
+                box.fill(fill).overlay(box.strokeBorder(Theme.gold.opacity(0.22), lineWidth: 1))
+            }
+        }
+    }
+}
+
+/// The common case: a picture that fills a frame, a brass placeholder while loading, and a fallback when there is none.
+struct ArtImage<Fallback: View>: View {
+    var source: ArtSource?
+    var size: CGSize
+    var contentMode: ContentMode = .fill
+    var shape: ArtPlaceholder.Shape = .rounded(0.22)
+    @ViewBuilder var fallback: () -> Fallback
+
+    var body: some View {
+        ArtLoaded(source: source, size: size) { phase in
+            switch phase {
+            case .image(let img):
+                img.resizable().aspectRatio(contentMode: contentMode).frame(width: size.width, height: size.height).clipped()
+                    .clipShape(clip)
+            case .loading:
+                ArtPlaceholder(shape: shape).frame(width: size.width, height: size.height)
+            case .missing:
+                fallback()
+            }
+        }
+    }
+
+    private var clip: AnyShape {
+        switch shape {
+        case .round: return AnyShape(Circle())
+        case .rounded(let factor): return AnyShape(RoundedRectangle(cornerRadius: factor * size.height, style: .continuous))
+        }
+    }
+}
+#endif

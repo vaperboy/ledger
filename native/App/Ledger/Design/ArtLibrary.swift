@@ -37,6 +37,7 @@ enum ArtLibrary {
     static func caption(_ sheet: Sheet, _ cell: String) -> String { (manifest(sheet)[cell]?["caption"] as? String) ?? "" }
 
     #if canImport(UIKit)
+    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
     static func image(_ sheet: Sheet, _ cell: String) -> UIImage? {
         if let own = droppedImage(sheet.rawValue + "." + cell) { return own }
         guard let file = manifest(sheet)[cell]?["file"] as? String, let root = cellsRoot else { return nil }
@@ -66,6 +67,7 @@ enum ArtLibrary {
     }
 
     #if canImport(UIKit)
+    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
     static func premisesImage(_ key: String) -> UIImage? {
         let parts = key.split(separator: "#", maxSplits: 1).map(String.init)
         let base = parts[0]
@@ -88,6 +90,7 @@ enum ArtLibrary {
     ]
 
     #if canImport(UIKit)
+    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
     static func luxuryImage(itemID: String) -> UIImage? {
         if let own = droppedImage("luxury." + itemID) { return own }
         if let it = Luxury.item(itemID), Luxury.pictureCategories.contains(it.category) {
@@ -97,6 +100,47 @@ enum ArtLibrary {
         }
         guard let m = luxuryCells[itemID] else { return nil }
         return image(m.sheet, m.cell)
+    }
+    #endif
+
+    #if canImport(UIKit)
+    static func cellSource(_ sheet: Sheet, _ cell: String) -> ArtSource? {
+        if let url = ArtIndex.url(sheet.rawValue + "." + cell) { return .file(url) }
+        guard let file = manifest(sheet)[cell]?["file"] as? String, let root = cellsRoot else { return nil }
+        return .file(URL(fileURLWithPath: root + "/" + file))
+    }
+
+    static func premisesSource(_ key: String) -> ArtSource? {
+        let parts = key.split(separator: "#", maxSplits: 1).map(String.init)
+        let base = parts[0]
+        let n = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
+        var pool: [ArtSource] = []
+        if let first = cellSource(.premises, base) { pool.append(first) }
+        var v = 1
+        while let url = ArtIndex.url("premises." + base + "." + String(v)) { pool.append(.file(url)); v += 1 }
+        return pool.isEmpty ? nil : pool[n % pool.count]
+    }
+
+    static func luxurySource(itemID: String) -> ArtSource? {
+        if let url = ArtIndex.url("luxury." + itemID) { return .file(url) }
+        if let it = Luxury.item(itemID), Luxury.pictureCategories.contains(it.category) {
+            let parts: [String] = it.art.split(separator: "/").map { String($0) }
+            guard parts.count == 2, let sheet = Sheet(rawValue: parts[0]) else { return nil }
+            return cellSource(sheet, parts[1])
+        }
+        guard let m = luxuryCells[itemID] else { return nil }
+        return cellSource(m.sheet, m.cell)
+    }
+
+    static func logoSource(_ key: String) -> ArtSource? {
+        if let url = ArtIndex.url("logo." + key) { return .file(url) }
+        return logoKey(for: key).flatMap { cellSource(.logos, $0) }
+    }
+
+    static func trophySource(_ key: String) -> ArtSource? { cellSource(.trophies, key) }
+
+    static func animationURL(_ category: ArtCategory, _ id: String) -> URL? {
+        ArtIndex.clip(artStem(category, id) + ".anim.mp4")
     }
     #endif
 
