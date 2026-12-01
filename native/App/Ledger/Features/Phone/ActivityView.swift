@@ -2,56 +2,36 @@ import SwiftUI
 import GameCore
 import Simulation
 
-struct ActivityView: View {
-    @Environment(GameStore.self) var store
-    @State private var scope: Scope = .all
-    @State private var kind: Kind? = nil
-    @State private var query: String = ""
-    private let shown = 300
+enum ActivityScope: Hashable, Sendable {
+    case you
+    case company(Int)
+}
 
-    private enum Scope: Hashable {
-        case all, you, company(Int)
-    }
-
-    private enum Kind: String, CaseIterable, Hashable, Identifiable {
-        case income, wages, tax, loans, investments, other
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .income: return "Income"
-            case .wages: return "Wages"
-            case .tax: return "Tax"
-            case .loans: return "Loans"
-            case .investments: return "Investments"
-            case .other: return "Bills and costs"
-            }
+enum ActivityKind: String, CaseIterable, Hashable, Identifiable, Sendable {
+    case income, wages, tax, loans, investments, other
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .income: return "Income"
+        case .wages: return "Wages"
+        case .tax: return "Tax"
+        case .loans: return "Loans"
+        case .investments: return "Investments"
+        case .other: return "Bills and costs"
         }
-        var why: String {
-            switch self {
-            case .income: return "Money earned or received"
-            case .wages: return "Paid to the people who work for you"
-            case .tax: return "Paid to or refunded by the tax office"
-            case .loans: return "A loan instalment, interest or overdraft cost"
-            case .investments: return "Shares, funds and savings"
-            case .other: return "A running cost of the business"
-            }
+    }
+    var why: String {
+        switch self {
+        case .income: return "Money earned or received"
+        case .wages: return "Paid to the people who work for you"
+        case .tax: return "Paid to or refunded by the tax office"
+        case .loans: return "A loan instalment, interest or overdraft cost"
+        case .investments: return "Shares, funds and savings"
+        case .other: return "A running cost of the business"
         }
     }
 
-    private struct Row: Identifiable {
-        var id: String
-        var week: Int
-        var day: Int?
-        var label: String
-        var amount: Double
-        var who: String
-        var scope: Scope
-        var kind: Kind
-        var balance: Double?
-        var company: Company?
-    }
-
-    private func classify(_ label: String, amount: Double) -> Kind {
+    static func classify(_ label: String, amount: Double) -> ActivityKind {
         let l: String = label.lowercased()
         func has(_ words: [String]) -> Bool { words.contains { l.contains($0) } }
         if has(["tax"]) { return .tax }
@@ -60,162 +40,264 @@ struct ActivityView: View {
         if has(["bought", "sold ", "dividend", "fund manager", "savings", "deposit", "showcase funds"]) { return .investments }
         return amount > 0 ? .income : .other
     }
+}
 
-    private func rows(_ e: GameEngine) -> [Row] {
-        var out: [Row] = []
+struct ActivityRow: Equatable, Sendable, Identifiable {
+    var id: String
+    var week: Int
+    var day: Int?
+    var label: String
+    var lowerText: String
+    var amount: Double
+    var amountText: String
+    var who: String
+    var scope: ActivityScope
+    var kind: ActivityKind
+    var subtitle: String
+    var currencyCode: String
+}
+
+struct ActivitySummary: ScreenSummary {
+    static let shown = 300
+
+    var rows: [ActivityRow]
+    var scopes: [(String, ActivityScope?)]
+    var currency: Currency
+    var companyCurrencies: [Int: Currency]
+
+    static func == (a: ActivitySummary, b: ActivitySummary) -> Bool {
+        a.rows == b.rows
+            && a.scopes.map { $0.0 } == b.scopes.map { $0.0 }
+            && a.scopes.map { $0.1 } == b.scopes.map { $0.1 }
+            && a.currency.country.currencySymbol == b.currency.country.currencySymbol
+            && a.currency.rate == b.currency.rate
+    }
+
+    func currency(for scope: ActivityScope?) -> Currency {
+        if case .company(let id) = scope, let c = companyCurrencies[id] { return c }
+        return currency
+    }
+
+    static func build(_ e: GameEngine) -> ActivitySummary {
+        let home: Currency = e.homeCurrency
+        var currencies: [Int: Currency] = [:]
+        for co in e.state.companies where co.isOpenOrClosed { currencies[co.id] = e.currency(for: co) }
+        func make(id: String, week: Int, day: Int?, label: String, amount: Double, who: String, scope: ActivityScope,
+                  balance: Double?, currency: Currency) -> ActivityRow {
+            let kind: ActivityKind = ActivityKind.classify(label, amount: amount)
+            var sub: String = who + " \u{00B7} " + kind.why
+            if let balance { sub += " \u{00B7} balance " + home.short(balance).tidyMoney }
+            let sign: String = amount >= 0 ? "+" : "\u{2212}"
+            return ActivityRow(id: id, week: week, day: day, label: label.tidyText,
+                               lowerText: (label.tidyText + " " + who + " " + kind.title).lowercased(),
+                               amount: amount, amountText: sign + currency.short(abs(amount)).tidyMoney, who: who, scope: scope, kind: kind,
+                               subtitle: sub, currencyCode: currency.country.currencySymbol)
+        }
+        var out: [ActivityRow] = []
         for (n, line) in e.state.statement.prefix(shown).enumerated() {
             let place: Company? = line.companyID != 0 ? e.state.company(line.companyID) : nil
-            out.append(Row(id: "me-\(n)", week: line.week, day: line.day, label: line.label, amount: line.amount, who: place.map { "You, for " + $0.name } ?? "You",
-                           scope: .you, kind: classify(line.label, amount: line.amount), balance: line.balanceAfter, company: nil))
+            out.append(make(id: "me-\(n)", week: line.week, day: line.day, label: line.label, amount: line.amount,
+                            who: place.map { "You, for " + $0.name } ?? "You", scope: .you, balance: line.balanceAfter, currency: home))
         }
         for m in e.companyMovements() {
-            out.append(Row(id: "co-" + m.id, week: m.week, day: nil, label: m.label, amount: m.amount, who: m.companyName,
-                           scope: .company(m.companyID), kind: classify(m.label, amount: m.amount), balance: nil, company: e.state.company(m.companyID)))
+            out.append(make(id: "co-" + m.id, week: m.week, day: nil, label: m.label, amount: m.amount, who: m.companyName,
+                            scope: .company(m.companyID), balance: nil, currency: currencies[m.companyID] ?? home))
         }
-        return out.enumerated().sorted { (a, b) -> Bool in
+        let sorted: [ActivityRow] = out.enumerated().sorted { (a, b) -> Bool in
             if a.element.week != b.element.week { return a.element.week > b.element.week }
             if (a.element.day ?? -1) != (b.element.day ?? -1) { return (a.element.day ?? -1) > (b.element.day ?? -1) }
             return a.offset < b.offset
         }.map { $0.element }
+        var scopes: [(String, ActivityScope?)] = [("All accounts", nil), ("You", .you)]
+        for co in e.state.companies where co.isOpenOrClosed { scopes.append((co.name, .company(co.id))) }
+        return ActivitySummary(rows: sorted, scopes: scopes, currency: home, companyCurrencies: currencies)
     }
+}
 
-    private func visible(_ all: [Row]) -> [Row] {
-        let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return all.filter { (r: Row) -> Bool in
-            if scope != .all && r.scope != scope { return false }
-            if let kind, r.kind != kind { return false }
-            if !q.isEmpty && !(r.label.lowercased().contains(q) || r.who.lowercased().contains(q) || r.kind.title.lowercased().contains(q)) { return false }
-            return true
-        }
-    }
+private struct ActivityFilterKey: Equatable {
+    var scope: ActivityScope?
+    var kind: ActivityKind?
+    var applied: String
+    var count: Int
+    var revision: Int
+}
+
+private struct ActivityDay: Identifiable {
+    var id: Int
+    var title: String
+    var start: Int
+    var rows: [ActivityRow]
+}
+
+private struct ActivityTotals: Equatable {
+    var moneyIn: Double = 0
+    var moneyOut: Double = 0
+    var lines: Int = 0
+}
+
+struct ActivityView: View {
+    @Environment(GameStore.self) var store
+    @State private var scope: ActivityScope? = nil
+    @State private var kind: ActivityKind? = nil
+    @State private var query: String = ""
+    @State private var applied: String = ""
+    @State private var visible: [ActivityRow] = []
+    @State private var days: [ActivityDay] = []
+    @State private var totals = ActivityTotals()
+    @State private var filterKey = 0
 
     var body: some View {
-        if let e = store.engine {
-            let all: [Row] = rows(e)
-            let list: [Row] = visible(all)
-            PhonePageScroll(spacing: 14) {
-                if all.isEmpty {
-                    EmptyState(glyph: Glyph.list, title: "Nothing has moved yet", message: "Sales, tax, wages, loans and purchases from you and every company are listed here as they happen.")
+        let summary: ActivitySummary? = store.summary("activity") { ActivitySummary.build($0) }
+        let count: Int = summary?.rows.count ?? 0
+        MBScroll {
+            if let summary {
+                if summary.rows.isEmpty {
+                    MBEmptyState(drawing: .nothingYet, title: "Nothing has moved yet. Sales, tax, wages, loans and purchases are listed here as they happen.", action: nil)
                 } else {
-                    filters(e)
-                    summary(list)
-                    if list.isEmpty {
-                        EmptyState(glyph: Glyph.list, title: "No movement matches", message: "Clear the search or choose another account or kind.", centered: false)
+                    search
+                    chips(summary.scopes.map { ($0.0, $0.1) }, selected: scope, identifier: "activity-account") { scope = $0 }
+                    chips(kindChips, selected: kind, identifier: "activity-kind") { kind = $0 }
+                    totalsCard(summary.currency(for: scope))
+                    if visible.isEmpty {
+                        MBEmptyState(drawing: .nothingFound, title: "No movement matches. Clear the search or choose another account or kind.", action: nil)
                     } else {
-                        feed(Array(list.prefix(shown)))
+                        feed
                     }
-                    Text("Your own account keeps the latest \(shown) lines; each company keeps its latest \(GameEngine.movementsKept).")
-                        .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                    Text("Your own account keeps the latest \(ActivitySummary.shown) lines; each company keeps its latest \(GameEngine.movementsKept).")
+                        .mbText(.caption, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+        }
+        .mbScreen(title: "Where the money went", subtitle: "", accent: PhoneApp.stats.mbAccent, showsBack: true)
+        .task(id: query) {
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            guard !Task.isCancelled else { return }
+            applied = query
+        }
+        .task(id: ActivityFilterKey(scope: scope, kind: kind, applied: applied, count: count, revision: store.revision)) {
+            guard let summary else { return }
+            let next: [ActivityRow] = Self.filter(summary.rows, scope: scope, kind: kind, query: applied)
+            let nextDays: [ActivityDay] = Self.group(next)
+            let nextTotals = ActivityTotals(
+                moneyIn: next.filter { $0.amount > 0 }.reduce(0) { $0 + $1.amount },
+                moneyOut: next.filter { $0.amount < 0 }.reduce(0) { $0 + abs($1.amount) },
+                lines: next.count)
+            withAnimation(MBMotion.enter) {
+                visible = next
+                days = nextDays
+                totals = nextTotals
+                filterKey += 1
             }
         }
     }
 
-    private func filters(_ e: GameEngine) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack(spacing: Theme.Space.s) {
-                GlyphView(glyph: Glyph.list, size: 14, weight: 1.6, tint: Theme.inkFaint)
-                TextField("Search what, who or why", text: $query)
-                    .textFieldStyle(.plain).textStyle(.body).autocorrectionDisabled().textInputAutocapitalization(.never)
+    private var search: some View {
+        HStack(spacing: MB.Space.s) {
+            MBIconView(.magnifier, size: MB.Icon.m, color: MB.inkSoft)
+            ZStack(alignment: .leading) {
+                MBField(text: $query, prefix: "", suffix: "", message: nil, isAmount: false)
                     .accessibilityIdentifier("activity-search")
-            }
-            .padding(.horizontal, Theme.Space.m).frame(minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous).fill(Theme.inset))
-            chips(scopeChips(e), selected: scope, identifier: "activity-account") { (s: Scope) in scope = s }
-            chips(kindChips, selected: kind, identifier: "activity-kind") { (k: Kind?) in kind = k }
-        }
-    }
-
-    private func scopeChips(_ e: GameEngine) -> [(String, Scope)] {
-        var out: [(String, Scope)] = [("All accounts", .all), ("You", .you)]
-        for co in e.state.companies where co.isOpenOrClosed { out.append((co.name, .company(co.id))) }
-        return out
-    }
-
-    private var kindChips: [(String, Kind?)] {
-        var out: [(String, Kind?)] = [("Everything", nil)]
-        for k in Kind.allCases { out.append((k.title, k)) }
-        return out
-    }
-
-    private func chips<T: Hashable>(_ items: [(String, T)], selected: T, identifier: String, pick: @escaping (T) -> Void) -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Theme.Space.s) {
-                ForEach(Array(items.enumerated()), id: \.offset) { (i: Int, item: (String, T)) in
-                    let on: Bool = item.1 == selected
-                    Button { MBHaptics.play(.select); pick(item.1) } label: {
-                        Text(item.0).textStyle(.caption, tint: on ? Theme.page : Theme.ink, weight: .medium).lineLimit(1)
-                            .padding(.horizontal, Theme.Space.m).frame(minHeight: 36)
-                            .background(Capsule().fill(on ? Theme.ink : Theme.inset))
-                            .frame(minHeight: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                    .accessibilityIdentifier("\(identifier)-\(item.0)")
+                if query.isEmpty {
+                    Text("Search what, who or why").mbText(.body, color: MB.inkSoft)
+                        .padding(.leading, 14).allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
         }
     }
 
-    private func summary(_ list: [Row]) -> some View {
-        let moneyIn: Double = list.filter { $0.amount > 0 }.reduce(0) { $0 + $1.amount }
-        let moneyOut: Double = list.filter { $0.amount < 0 }.reduce(0) { $0 + abs($1.amount) }
-        let co: Company? = { if case .company = scope { return list.first?.company }; return nil }()
-        let fmt: (Double) -> String = { (v: Double) -> String in co.map { store.short(v, in: $0) } ?? store.short(v) }
-        return Card(padding: 14, radius: Theme.Radius.hero) {
-            StatStrip(cells: [
-                .init(label: "Came in", value: "+" + fmt(moneyIn), tint: Theme.gain),
-                .init(label: "Went out", value: "\u{2212}" + fmt(moneyOut)),
-                .init(label: "Lines", value: "\(list.count)")
-            ], ruled: false)
+    private var kindChips: [(String, ActivityKind?)] {
+        var out: [(String, ActivityKind?)] = [("Everything", nil)]
+        for k in ActivityKind.allCases { out.append((k.title, k)) }
+        return out
+    }
+
+    private func chips<T: Hashable>(_ items: [(String, T?)], selected: T?, identifier: String, pick: @escaping (T?) -> Void) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: MB.Space.s) {
+                ForEach(items, id: \.0) { (item: (String, T?)) in
+                    MBChip(title: item.0, isSelected: item.1 == selected) { pick(item.1) }
+                        .accessibilityIdentifier("\(identifier)-\(item.0)")
+                }
+            }
         }
     }
 
-    private struct DayGroup: Identifiable {
-        var id: Int
-        var week: Int
-        var day: Int?
-        var rows: [Row]
+    private func totalsCard(_ cur: Currency) -> some View {
+        HStack(alignment: .top, spacing: MB.Space.s) {
+            tile("Came in") { MBRollingFigure(value: totals.moneyIn, currency: cur, role: .cardFigure, kind: .change, feedback: false) }
+            tile("Went out") { MBRollingFigure(value: totals.moneyOut, currency: cur, role: .cardFigure, kind: .cost, feedback: false) }
+            tile("Lines") {
+                Text("\(totals.lines)").mbText(.cardFigure, color: MB.ink)
+                    .contentTransition(.numericText(value: Double(totals.lines)))
+            }
+        }
+        .mbCard()
     }
 
-    private func groups(_ list: [Row]) -> [DayGroup] {
-        var out: [DayGroup] = []
-        for r in list {
-            if let last = out.last, last.week == r.week, last.day == r.day {
+    private func tile<Figure: View>(_ title: String, @ViewBuilder figure: () -> Figure) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(title).mbText(.caption, color: MB.inkSoft)
+            figure()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.m)
+        .mbWell()
+    }
+
+    private var feed: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(days) { (d: ActivityDay) in
+                Text(d.title).mbText(.cardTitle, color: MB.ink)
+                    .padding(.top, MB.Space.l).padding(.bottom, MB.Space.s)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(Array(d.rows.enumerated()), id: \.element.id) { (i: Int, r: ActivityRow) in
+                    if d.start + i < 12 {
+                        row(r).mbStagger(d.start + i)
+                    } else {
+                        row(r)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard(lift: .flat)
+        .id(filterKey)
+        .transition(.opacity)
+    }
+
+    private func row(_ r: ActivityRow) -> some View {
+        let income: Bool = r.amount >= 0
+        return MBRow(title: r.label, subtitle: r.subtitle) {
+            MBIconView(income ? .coinIn : .coinOut, size: MB.Icon.m, color: income ? MB.gain : MB.inkSoft)
+                .frame(width: 36, height: 36)
+                .mbWell(radius: 18)
+        } trailing: {
+            Text(r.amountText).mbText(.rowFigure, color: MB.change(r.amount))
+        }
+    }
+
+    private static func filter(_ rows: [ActivityRow], scope: ActivityScope?, kind: ActivityKind?, query: String) -> [ActivityRow] {
+        let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return rows.filter { (r: ActivityRow) -> Bool in
+            if let scope, r.scope != scope { return false }
+            if let kind, r.kind != kind { return false }
+            return q.isEmpty || r.lowerText.contains(q)
+        }
+    }
+
+    private static func group(_ rows: [ActivityRow]) -> [ActivityDay] {
+        var out: [ActivityDay] = []
+        var last: (Int, Int?)? = nil
+        for (n, r) in rows.enumerated() {
+            if let l = last, l.0 == r.week, l.1 == r.day {
                 out[out.count - 1].rows.append(r)
             } else {
-                out.append(DayGroup(id: out.count, week: r.week, day: r.day, rows: [r]))
+                let text: String = r.day.map { GameCalendar.dateString(week: r.week, dayOffset: $0) } ?? "Week of " + GameCalendar.dateString(week: r.week)
+                out.append(ActivityDay(id: out.count, title: text, start: n, rows: [r]))
+                last = (r.week, r.day)
             }
         }
         return out
-    }
-
-    private func feed(_ list: [Row]) -> some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(groups(list)) { (g: DayGroup) in
-                header(g)
-                ForEach(Array(g.rows.enumerated()), id: \.element.id) { (i: Int, r: Row) in
-                    if i > 0 { Hairline() }
-                    row(r)
-                }
-            }
-        }
-    }
-
-    private func header(_ g: DayGroup) -> some View {
-        let text: String = g.day.map { GameCalendar.dateString(week: g.week, dayOffset: $0) } ?? GameCalendar.dateString(week: g.week)
-        return Text(g.day == nil ? "Week of " + text : text).textStyle(.figure)
-            .padding(.top, 14).padding(.bottom, 6)
-            .accessibilityAddTraits(.isHeader)
-    }
-
-    private func row(_ r: Row) -> some View {
-        let income: Bool = r.amount >= 0
-        let sign: String = income ? "+" : "\u{2212}"
-        let money: String = r.company.map { store.short(abs(r.amount), in: $0) } ?? store.short(abs(r.amount))
-        var sub: String = r.who + " \u{00B7} " + r.kind.why
-        if let b = r.balance { sub += " \u{00B7} balance " + store.short(b) }
-        return LedgerRow(leading: .glyph(income ? Glyph.arrowIn : Glyph.arrowOut), leadingTint: income ? Theme.gain : Theme.inkSoft,
-                         title: r.label.tidyText, subtitle: sub, value: sign + money, valueTint: Theme.change(r.amount), density: .compact, lineLimit: 3)
     }
 }
