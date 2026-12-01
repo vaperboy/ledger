@@ -1,0 +1,40 @@
+import XCTest
+import GameCore
+import Simulation
+@testable import Ledger
+
+@MainActor
+final class RecapSummaryTests: XCTestCase {
+    private func closing(_ kind: ReportKind) throws -> (GameEngine, ReportDigest) {
+        var e = try GameEngine.showcase(wealthy: false)
+        for _ in 0..<420 {
+            _ = e.nextDay()
+            guard let p = e.pendingReportPrompt() else { continue }
+            if p.kind == kind { return (e, e.reportDigest(p)) }
+            e.dismissReportPrompt(p)
+        }
+        throw XCTSkip("no \(kind.rawValue) report closed")
+    }
+
+    func testWeekHasFourToSixCards() throws {
+        let (e, d) = try closing(.week)
+        let s = RecapSummary.make(e, digest: d)
+        XCTAssertTrue((4...6).contains(s.cards.count))
+        XCTAssertTrue(s.chapters.isEmpty)
+    }
+
+    func testMonthAddsChapters() throws {
+        let (e, d) = try closing(.month)
+        let s = RecapSummary.make(e, digest: d)
+        let hasMonth: Bool = s.chapters.contains { if case .month = $0 { return true } else { return false } }
+        let hasDigest: Bool = s.chapters.contains { if case .digest = $0 { return true } else { return false } }
+        XCTAssertTrue(hasMonth)
+        XCTAssertTrue(hasDigest)
+    }
+
+    func testYearHasAnnual() throws {
+        let (e, d) = try closing(.year)
+        let s = RecapSummary.make(e, digest: d)
+        XCTAssertNotNil(s.annual)
+    }
+}

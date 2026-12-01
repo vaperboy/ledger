@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
-
-struct RecapSummary: Equatable, Sendable { }
+import Simulation
 
 struct DayTurnPayload: Sendable {
     var result: DayResult
@@ -9,7 +8,7 @@ struct DayTurnPayload: Sendable {
     var recap: RecapSummary?
 
     static func make(_ r: DayResult, seasonReady: Int) -> DayTurnPayload {
-        DayTurnPayload(result: r, morning: MorningSummary.make(r), recap: nil)
+        DayTurnPayload(result: r, morning: MorningSummary.make(r), recap: r.digest.map { RecapSummary.make(r.engine, digest: $0) })
     }
 }
 
@@ -115,6 +114,12 @@ extension GameStore {
         let day: Int = (engine?.state.day ?? 0) + 1
         let line: String = showsRecap ? "Day \(day) of 7. Week closed." : "Day \(day) of 7. Profit today \(spoken)."
         AccessibilityNotification.Announcement(line).post()
+    }
+
+    func replayRecap(kind: ReportKind, reportID: Int) {
+        guard let e = engine, let d = e.reports(kind).first(where: { $0.id == reportID }).map({ e.reportDigest($0) }) else { return }
+        recap = RecapSummary.make(e, digest: d).replaying()
+        events.setCovered(true)
     }
 
     func dismissMorning() {

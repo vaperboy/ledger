@@ -370,6 +370,13 @@ enum GalleryCatalog {
                 GalleryEntry(id: "gallery-morning-quiet", title: "Morning card: quiet day", note: "Two tiles, no lines.", changesGame: false,
                              run: { s, ent in GalleryMorningPresenter.present(GalleryMorningPresenter.quiet, store: s, ent: ent) }),
             ]),
+            GallerySection(id: "recap", title: "Recap", entries: [
+                GalleryEntry(id: "gallery-recap-replay", title: "Week recap", note: "The last closed week, replayed.", changesGame: false,
+                             run: { s, _ in
+                                 guard let id = s.engine?.reports(.week).last?.id else { return }
+                                 s.replayRecap(kind: .week, reportID: id)
+                             }),
+            ]),
             GallerySection(id: "haptics", title: "Haptics", entries: [], page: .haptics),
             GallerySection(id: "sounds", title: "Sounds", entries: [], page: .sounds),
             GallerySection(id: "motion", title: "Motion", entries: [

@@ -519,4 +519,25 @@ final class FilmTests: XCTestCase {
         app.buttons["gallery-decision-misconduct"].tap()
         hold(4)
     }
+
+    func testS4_J_Month() {
+        launch([])
+        hold(1.5)
+        url("event?name=month")
+        hold(14)
+    }
+
+    func testS4_J_Year() {
+        launch([])
+        hold(1.5)
+        url("event?name=year")
+        hold(16)
+    }
+
+    func testS4_J_WeekReduced() {
+        launch(["-ui-reduce-motion", "YES"])
+        hold(1.5)
+        url("event?name=week")
+        hold(6)
+    }
 }

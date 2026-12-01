@@ -611,16 +611,31 @@ final class GameStore {
             postCelebrations(taken)
         }
         postUnlocks()
+        if recap == nil, !isDayTurning, let d = e.pendingReportDigest() {
+            recap = RecapSummary.make(e, digest: d)
+            events.setCovered(true)
+        }
     }
 
-    func dismissReportSheet() {
-        guard let d = reportSheet else { return }
-        act { e -> Bool in
-            if let r = e.pendingReportPrompt() { e.dismissReportPrompt(r) }
-            return true
+    func finishRecap(ads: AdCoordinator) {
+        guard let r = recap else { return }
+        if !r.isReplay {
+            let week: Int = engine?.state.week ?? 0
+            let m4: Bool = engine.map { (e: GameEngine) -> Bool in PlayerGoals.ladder(e.state)?.first(where: { (g: PlayerGoals.LadderGoal) -> Bool in g.id == "M4" })?.done ?? true } ?? true
+            act { e -> Bool in
+                if let p = e.pendingReportPrompt() { e.dismissReportPrompt(p) }
+                return true
+            }
+            if r.kind == .week {
+                notificationsWaiting = true
+                ratingWaiting = r.headline > 0
+                let blocking: Bool = blockingMessageID != nil
+                Task { await ads.weekReportContinued(reportWeek: week, m4Done: m4, blockingInboxOpen: blocking) }
+            }
         }
-        reportSheet = nil
-        if d.kind == .week { notificationsWaiting = true; requestRatingIfDue() }
+        recap = nil
+        events.setCovered(false)
+        requestRatingIfDue()
     }
 
     func dismissDailySheet() {
