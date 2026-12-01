@@ -14,6 +14,9 @@ public struct SaveSummary: Codable, Equatable, Sendable {
     public var netWorth: Double
     public var companies: Int
     public var savedAt: Date
+    public var day: Int? = nil
+    public var companyName: String? = nil
+    public var trend: [Double]? = nil
 }
 
 public enum SaveError: Error, Equatable {
