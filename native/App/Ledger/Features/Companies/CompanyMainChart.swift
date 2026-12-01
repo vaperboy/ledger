@@ -1,89 +1,80 @@
 import SwiftUI
-import Charts
-import Simulation
 
-/// The one graph on a company overview: revenue, profit or cash by month, with a range switch.
+struct CompanyChartSeries: Equatable {
+    var cash: [Double] = []
+    var revenue: [Double] = []
+    var profit: [Double] = []
+    var labels: [String] = []
+}
+
 struct CompanyMainChart: View {
-    enum Metric: String, CaseIterable, Hashable { case revenue = "Revenue", profit = "Profit", cash = "Cash" }
-    enum Span: String, CaseIterable, Hashable {
-        case half = "6 months", year = "1 year", all = "2 years"
-        var months: Int { self == .half ? 6 : (self == .year ? 12 : 24) }
+    enum Metric: Hashable {
+        case cash, revenue, profit
+        var title: String {
+            switch self {
+            case .cash: return "Cash"
+            case .revenue: return "Revenue"
+            case .profit: return "Profit"
+            }
+        }
     }
 
-    var health: CompanyHealth
+    enum Span: Hashable {
+        case half, year, all
+        var months: Int { self == .half ? 6 : (self == .year ? 12 : 24) }
+        var title: String { self == .half ? "6M" : (self == .year ? "1Y" : "2Y") }
+    }
+
+    var series: CompanyChartSeries
     var format: (Double) -> String
-    @Environment(\.outsidePalette) private var P
     @State private var metric: Metric = .cash
     @State private var span: Span = .year
 
-    private struct Pt: Identifiable { var id: Int; var y: Double }
-
-    private func series(_ m: Metric) -> [Double] {
-        switch m {
-        case .revenue: return health.revenueSeries
-        case .profit: return health.profitSeries
-        case .cash: return health.cashSeries
+    private var points: [Double] {
+        let all: [Double]
+        switch metric {
+        case .cash: all = series.cash
+        case .revenue: all = series.revenue
+        case .profit: all = series.profit
         }
+        return Array(all.suffix(span.months))
     }
 
-    private var values: [Double] { Array(series(metric).suffix(span.months)) }
+    private var labels: [String] { Array(series.labels.suffix(points.count)) }
 
     var body: some View {
-        let v: [Double] = values
-        let pts: [Pt] = v.enumerated().map { (i: Int, y: Double) -> Pt in Pt(id: i, y: y) }
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            SegmentedPill(items: Metric.allCases, title: { (m: Metric) -> String in m.rawValue }, selection: $metric)
+        let v: [Double] = points
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(metric.title).mbText(.cardTitle, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                MBSegmented(selection: $metric, items: [.cash, .revenue, .profit], title: { (m: Metric) -> String in m.title }, style: .range, label: "Chart")
+            }
+            if v.count >= 2 { caption(v) }
+            MBGlowChart(points: v, range: .year, labels: labelMarks(v.count), valueLabels: [],
+                        emptyText: "The chart starts when the first month closes", negativeFill: true)
+                .animation(.easeInOut(duration: 0.25), value: v)
             if v.count >= 2 {
-                caption(v)
-                Chart {
-                    ForEach(pts) { (p: Pt) in
-                        AreaMark(x: .value("Month", p.id), y: .value("Amount", p.y))
-                            .foregroundStyle(tint.opacity(ChartPalette.areaOpacity))
-                            .interpolationMethod(.monotone)
-                        LineMark(x: .value("Month", p.id), y: .value("Amount", p.y))
-                            .foregroundStyle(tint)
-                            .lineStyle(StrokeStyle(lineWidth: ChartPalette.lineWidth, lineCap: .round, lineJoin: .round))
-                            .interpolationMethod(.monotone)
-                    }
-                    RuleMark(y: .value("Zero", 0)).foregroundStyle(ChartPalette.zero).lineStyle(StrokeStyle(lineWidth: 0.5, dash: [2, 3]))
-                }
-                .chartXAxis(.hidden)
-                .chartYAxis {
-                    AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { (axis: AxisValue) in
-                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(ChartPalette.grid)
-                        AxisValueLabel {
-                            if let d = axis.as(Double.self) { Text(format(d)).font(ChartPalette.axisFont).foregroundStyle(ChartPalette.axis) }
-                        }
-                    }
-                }
-                .frame(height: 160)
-                .accessibilityLabel("\(metric.rawValue) by month")
-                SegmentedPill(items: Span.allCases, title: { (s: Span) -> String in s.rawValue }, selection: $span)
-            } else {
-                Text("The graph appears once a month has closed.").textStyle(.caption, tint: P.inkFaint)
-                    .frame(maxWidth: .infinity, minHeight: 80, alignment: .leading)
+                MBSegmented(selection: $span, items: [.half, .year, .all], title: { (s: Span) -> String in s.title }, style: .range, label: "Span")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private var tint: Color {
-        switch metric {
-        case .revenue: return ChartPalette.color(0, in: P)
-        case .profit: return ChartPalette.color(2, in: P)
-        case .cash: return ChartPalette.color(1, in: P)
-        }
+    private func labelMarks(_ n: Int) -> [String] {
+        let l: [String] = labels
+        guard n >= 2, l.count == n else { return ["", "", "", ""] }
+        return [l[0], l[n / 3], l[(2 * n) / 3], l[n - 1]]
     }
 
     private func caption(_ v: [Double]) -> some View {
-        let last: Double = v[v.count - 1]
-        let first: Double = v[0]
-        let change: Double = last - first
+        let change: Double = v[v.count - 1] - v[0]
         let up: Bool = change >= 0
-        return HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-            Text(format(last)).textStyle(.figure, numeric: true)
-            Text((up ? "up " : "down ") + format(abs(change)) + " over " + span.rawValue.lowercased())
-                .textStyle(.caption, tint: up ? P.gain : P.loss)
+        return HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+            Text(format(v[v.count - 1])).mbText(.cardFigure, color: MB.inkBright).monospacedDigit()
+            Text((up ? "up " : "down ") + format(abs(change)) + " over \(v.count) months")
+                .mbText(.caption, color: up ? MB.gain : MB.loss)
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
