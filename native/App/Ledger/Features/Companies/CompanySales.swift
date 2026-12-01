@@ -30,7 +30,7 @@ struct CompanySales: View {
             }
         }
         .mbSheet(isPresented: $showMarketing, title: "Marketing", detent: .fit) { MarketingSheet(companyID: company.id) }
-        .mbSheet(item: Binding(get: { addingService.map { (v: Bool) -> NewItemPick in NewItemPick(id: v) } }, set: { (v: NewItemPick?) in addingService = v?.id }), detent: .fit) { (p: NewItemPick) in
+        .mbSheet(item: Binding(get: { addingService.map { (v: Bool) -> NewItemPick in NewItemPick(id: v) } }, set: { (v: NewItemPick?) in addingService = v?.id }), title: addingService == true ? "Add a service" : "Add a product", detent: .fit) { (p: NewItemPick) in
             NewItemSheet(companyID: company.id, isService: p.id, onClose: { addingService = nil },
                          onHireAdvisor: { addingService = nil; showHire = true },
                          onAdded: { (name: String) in

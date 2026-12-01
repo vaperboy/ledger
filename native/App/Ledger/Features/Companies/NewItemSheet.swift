@@ -18,73 +18,75 @@ struct NewItemSheet: View {
         if let e = store.engine, let co = e.state.company(companyID) {
             content(e, co)
         } else {
-            EmptyState(glyph: Glyph.home, title: "This company no longer exists")
+            MBEmptyState(drawing: .nothingFound, title: "This company no longer exists", actionTitle: "Back", action: onClose)
         }
     }
 
     private func content(_ e: GameEngine, _ co: Company) -> some View {
         let cur: Currency = e.currency(for: co)
         let list: NewItemOptionList = e.newItemOptions(companyID: companyID, isService: isService)
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text(isService ? "Add a service" : "Add a product").popupText(.title)
-            ForEach(list.options) { (o: NewItemOption) -> AnyView in AnyView(optionRow(o, list.hasMarketAdvisor, cur)) }
-            catalogueRows(e, list)
-            if list.options.isEmpty && e.retailAddableItems(companyID: companyID).isEmpty { Text("Nothing new to add right now.").popupText(.subtitle) }
-            if !list.hasMarketAdvisor { lockedLine }
+        let taken: Set<String> = Set(list.options.map { (o: NewItemOption) -> String in o.name.lowercased() })
+        let extra: [RetailItems.Def] = e.retailAddableItems(companyID: companyID)
+            .filter { (d: RetailItems.Def) -> Bool in d.isService == isService && !taken.contains(d.name.lowercased()) }
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBRowStack {
+                ForEach(list.options) { (o: NewItemOption) in optionRow(o, list.hasMarketAdvisor, cur) }
+                ForEach(extra, id: \.id) { (d: RetailItems.Def) in catalogueRow(d) }
+            }
+            if list.options.isEmpty && extra.isEmpty {
+                Text("Nothing new to add right now.").mbText(.caption, color: MB.inkSoft)
+            }
+            if !list.hasMarketAdvisor { lockedRow }
             ownName
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .mbConfirm($pending)
+    }
+
+    private func well(_ icon: MBIcon) -> some View {
+        ZStack {
+            Circle().fill(MB.well)
+            MBIconView(icon, size: 18, color: MB.brass)
+        }
     }
 
     private func optionRow(_ o: NewItemOption, _ advisor: Bool, _ cur: Currency) -> some View {
         Button { ask(o) } label: {
-            HStack(alignment: .center, spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(o.name).popupText(.rowValue).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Text("Ready at once").popupText(.caption).lineLimit(2)
-                }
-                Spacer(minLength: 4)
-                if advisor {
-                    figure("Profit change", o.profitChange, o.profitChange.map { (v: Double) -> String in sign(v) + cur.tidyShort(abs(v)) + "/wk" })
-                    figure("Market change", o.marketChange, o.marketChange.map { (v: Double) -> String in String(format: "%+.1f pts", v) })
-                }
-            }
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
+            MBRow(title: o.name, subtitle: advisor ? figures(o, cur) : nil, leading: { well(.plus) }, trailing: {
+                if !advisor { MBIconView(.lock, size: 14, color: MB.inkFaint) }
+            })
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(MBRowButtonStyle())
     }
 
-    private func figure(_ label: String, _ value: Double?, _ text: String?) -> some View {
-        VStack(alignment: .trailing, spacing: 2) {
-            Text(label).popupText(.caption).lineLimit(1).minimumScaleFactor(0.8)
-            Text(text ?? "-").popupText((value ?? 0) >= 0 ? .effect : .risk)
-                .lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .frame(minWidth: 62, alignment: .trailing)
+    private func figures(_ o: NewItemOption, _ cur: Currency) -> String {
+        let profit: String = o.profitChange.map { (v: Double) -> String in (v >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(v)) + " a week" } ?? "-"
+        let market: String = o.marketChange.map { (v: Double) -> String in String(format: "%+.1f pts", v) } ?? "-"
+        return profit + " \u{00B7} " + market
     }
 
-    private var lockedLine: some View {
+    private func catalogueRow(_ d: RetailItems.Def) -> some View {
+        Button { askCatalogue(d) } label: {
+            MBRow(title: d.name, subtitle: "From the trade's range", leading: { well(.plus) }, trailing: { EmptyView() })
+        }
+        .buttonStyle(MBRowButtonStyle())
+    }
+
+    private var lockedRow: some View {
         Button { onHireAdvisor() } label: {
-            HStack(spacing: 6) {
-                LedgerGlyph(glyph: Glyph.lock, size: 12, tint: Theme.ivoryMuted)
-                Text("Hire a market advisor to see this").popupText(.caption)
-            }
-            .foregroundStyle(Theme.ivoryMuted)
+            MBRow(title: "Hire a market advisor to see this", leading: { well(.lock) }, trailing: { EmptyView() })
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(MBRowButtonStyle())
     }
 
     private var ownName: some View {
-        HStack(spacing: 8) {
-            TextField("Or name your own", text: $own).popupField()
-            Button { addOwn() } label: { Text("Add").popupText(.effect) }
-                .buttonStyle(PressableStyle())
+        HStack(spacing: MB.Space.s) {
+            MBField(text: $own)
+            Button("Add") { addOwn() }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .disabled(own.trimmingCharacters(in: .whitespaces).isEmpty)
         }
     }
-
-    private func sign(_ v: Double) -> String { v >= 0 ? "+" : "-" }
 
     private func ask(_ o: NewItemOption) {
         let id: Int = companyID
@@ -93,29 +95,8 @@ struct NewItemSheet: View {
         pending = PendingAction(title: "Add \(name)?", message: "It goes on sale at once.", button: "Add", alwaysAsk: true,
                                 tone: .info, icon: "plus.circle", run: {
             let r = store.act { $0.addNewItem(companyID: id, optionID: oid) }
-            if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
-            else { store.show("Added \(name).", tone: "good"); onClose(); onAdded?(name) }
+            finish(r, name)
         })
-    }
-
-    @ViewBuilder private func catalogueRows(_ e: GameEngine, _ list: NewItemOptionList) -> some View {
-        let taken: Set<String> = Set(list.options.map { (o: NewItemOption) -> String in o.name.lowercased() })
-        let extra: [RetailItems.Def] = e.retailAddableItems(companyID: companyID)
-            .filter { (d: RetailItems.Def) -> Bool in d.isService == isService && !taken.contains(d.name.lowercased()) }
-        ForEach(extra, id: \.id) { (d: RetailItems.Def) in
-            Button { askCatalogue(d) } label: {
-                HStack(alignment: .center, spacing: 8) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(d.name).popupText(.rowValue).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                        Text("From the trade's range, ready at once").popupText(.caption).lineLimit(2)
-                    }
-                    Spacer(minLength: 4)
-                }
-                .padding(.vertical, 6)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(PressableStyle())
-        }
     }
 
     private func askCatalogue(_ d: RetailItems.Def) {
@@ -124,8 +105,7 @@ struct NewItemSheet: View {
         let name: String = d.name
         pending = PendingAction(title: "Add \(name)?", message: "It goes on sale at once.", button: "Add", alwaysAsk: true, tone: .info, icon: "plus.circle", run: {
             let r = store.act { $0.addRetailItem(companyID: id, defID: did) }
-            if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
-            else { store.show("Added \(name).", tone: "good"); onClose(); onAdded?(name) }
+            finish(r, name)
         })
     }
 
@@ -134,7 +114,17 @@ struct NewItemSheet: View {
         let svc: Bool = isService
         let name: String = own.trimmingCharacters(in: .whitespaces)
         let r = store.act { $0.addSalesItem(companyID: id, name: name, isService: svc) }
-        if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
-        else { store.show("Added \(name).", tone: "good"); onClose(); onAdded?(name) }
+        finish(r, name)
+    }
+
+    private func finish(_ r: SettingResult?, _ name: String) {
+        if case .refused(let why)? = r {
+            MBHaptics.play(.refuse)
+            store.show(why, tone: "warn")
+        } else {
+            MBHaptics.play(.outcomeGood)
+            onClose()
+            onAdded?(name)
+        }
     }
 }
