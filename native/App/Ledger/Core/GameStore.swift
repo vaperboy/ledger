@@ -343,7 +343,7 @@ final class GameStore {
     func money(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).display(v) ?? String(Int(saturating: v))).tidyMoney }
     func short(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).short(v) ?? String(Int(saturating: v))).tidyMoney }
 
-    func loadCurrent() {
+    func loadCurrent() async {
         guard let saves else { return }
         writer?.flush()
         do { try start(with: saves.load()); talks.load(from: saves.directory); loadProblem = nil; resetNavigation(); restoreEvents() }

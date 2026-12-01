@@ -19,75 +19,58 @@ enum Terms {
 
 struct TermsView: View {
     var onAccept: () -> Void
-    @State private var name = ""
-
-    private let P: OutsidePalette = .passport
-
-    private var nameReady: Bool { ProfileRules.problem(with: name) == nil }
-    private var nameProblem: String? { name.isEmpty ? nil : ProfileRules.problem(with: name) }
+    @State private var shown = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.l) {
-                    HStack(spacing: Theme.Space.m) {
-                        LedgerSeal(size: 44)
-                        Text("Terms and conditions").font(.system(size: 24, weight: .medium, design: .serif)).foregroundStyle(P.ink)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                    VStack(alignment: .leading, spacing: Theme.Space.m) {
-                        ForEach(Array(Terms.sections.enumerated()), id: \.offset) { (_: Int, s: (title: String, text: String)) in
-                            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                                Text(s.title).textStyle(.headline, tint: P.ink)
-                                Text(s.text).textStyle(.body, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    .padding(Theme.Space.l)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: Theme.Radius.hero, style: .continuous).fill(P.card))
-                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.hero, style: .continuous).strokeBorder(P.line, lineWidth: 0.8))
-                    HStack(spacing: Theme.Space.l) {
-                        Link("Full terms", destination: LedgerLinks.terms).textStyle(.caption, tint: P.inkSoft)
-                        Link("Privacy", destination: LedgerLinks.privacy).textStyle(.caption, tint: P.inkSoft)
-                    }
-                }
-                .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.xl).padding(.bottom, Theme.Space.l)
-                .frame(maxWidth: 520).frame(maxWidth: .infinity)
+        MBScroll {
+            HStack(spacing: MB.Space.m) {
+                MBIconView(.ledgerMark, size: 28, color: MB.brass)
+                    .frame(width: 44, height: 44)
+                    .mbWell(radius: 22)
+                Text("Before you start").mbText(.screenTitle, color: MB.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            VStack(spacing: Theme.Space.s) {
-                TextField("Choose a username", text: $name)
-                    .textFieldStyle(.plain).textStyle(.headline, tint: P.ink, weight: .regular)
-                    .textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .padding(.horizontal, Theme.Space.m).frame(minHeight: 48)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(P.card))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(P.line, lineWidth: 0.8))
-                    .accessibilityIdentifier("terms-name")
-                if let problem = nameProblem { Text(problem).textStyle(.caption, tint: P.loss).multilineTextAlignment(.center) }
-                else { Text("3 to 16 letters, numbers or _. Usernames are unique.").textStyle(.caption, tint: P.inkSoft).multilineTextAlignment(.center) }
-                Text("By continuing you confirm you are 18 or older.").textStyle(.caption, tint: P.inkSoft).multilineTextAlignment(.center)
-                Button {
-                    MBHaptics.play(.tick)
-                    Terms.accept()
-                    ProfileLocal.shared.setName(ProfileRules.clean(name))
-                    onAccept()
-                } label: {
-                    Text("Accept and continue").font(.system(size: 17, weight: .semibold)).foregroundStyle(P.onAccent)
-                        .frame(maxWidth: .infinity, minHeight: 54)
-                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(P.accent))
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                ForEach(Array(Terms.sections.enumerated()), id: \.offset) { (i: Int, s: (title: String, text: String)) in
+                    if i > 0 { MBHairline() }
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(s.title).mbText(.name, color: MB.ink)
+                        Text(s.text).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-                .buttonStyle(PressableStyle())
-                .disabled(!nameReady)
-                .opacity(nameReady ? 1 : 0.5)
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .cardIn(shown: shown)
+
+            HStack(spacing: MB.Space.l) {
+                Link("Full terms", destination: LedgerLinks.terms).buttonStyle(MBQuietButtonStyle())
+                Link("Privacy", destination: LedgerLinks.privacy).buttonStyle(MBQuietButtonStyle())
+            }
+            .cardIn(shown: shown)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: MB.Space.s) {
+                Text("By continuing you confirm you are 18 or older.")
+                    .mbText(.caption, color: MB.inkSoft)
+                    .multilineTextAlignment(.center)
+                Button("Accept and continue") {
+                    Terms.accept()
+                    onAccept()
+                }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .accessibilityIdentifier("terms-accept")
             }
-            .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.m).padding(.bottom, Theme.Space.s)
-            .frame(maxWidth: 520).frame(maxWidth: .infinity)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.bottom, MB.Space.s)
+            .cardIn(shown: shown, delay: 0.06)
         }
-        .background(P.ground.ignoresSafeArea())
-        .environment(\.outsidePalette, P)
+        .background(MBGround().ignoresSafeArea())
+        .environment(\.mbAccent, MBAccent.passport)
+        .task { shown = true }
     }
 }
