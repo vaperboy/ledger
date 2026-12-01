@@ -267,7 +267,7 @@ struct AnnualReportsScreen: View {
     }
 
     private func share(_ r: AnnualReport, pdf: Bool) {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         let files = AnnualReportExport.files(r, short: { (v: Double) -> String in store.short(v) })
         guard let url = pdf ? files.pdf : files.image else { store.show("The page could not be prepared for sharing.", tone: "warn"); return }
         sharing = ShareFiles(urls: [url])

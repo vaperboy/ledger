@@ -67,7 +67,7 @@ struct ExecutivePosts: View {
     private func askToRelease(_ r: Post) {
         pending = PendingAction(title: "Let \(r.level.title.lowercased()) go?", message: "Severance of about a month's pay plus costs is paid now.", button: "Let go", destructive: true, tone: .danger, icon: "person.fill.xmark") {
             let ok = store.act { $0.releaseExecutive(r.level, chainID: chainID, regionalID: r.regionalID) } ?? false
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.show(ok ? "Let go. Severance is paid." : "They had already left.", tone: ok ? "n" : "warn")
         }
     }
@@ -116,7 +116,7 @@ struct ExecutivePosts: View {
 
     @ViewBuilder private func searchButton(_ p: Post, _ cur: Currency) -> some View {
         Button("Executive search · \(cur.tidyShort(ManagerModel.searchFee(currency: cur)))") {
-            if let list = store.act({ $0.searchExecutive(p.level) }) ?? nil { searching = p.id; candidates = list.map { $0.id }; Haptics.tap() }
+            if let list = store.act({ $0.searchExecutive(p.level) }) ?? nil { searching = p.id; candidates = list.map { $0.id }; MBHaptics.play(.tick) }
             else { store.show("Not enough cash for the search.", tone: "warn") }
         }
         .buttonStyle(TertiaryButtonStyle(size: .compact)).padding(.leading, -Theme.Space.s)
@@ -155,7 +155,7 @@ struct ExecutivePosts: View {
     @State private var regionCity: String?
     private func startRegionSearch(_ cur: Currency) {
         guard let city = regionCity else { return }
-        if let list = store.act({ $0.searchExecutive(.region) }) ?? nil { searching = "rg\(city)"; candidates = list.map { $0.id }; Haptics.tap() }
+        if let list = store.act({ $0.searchExecutive(.region) }) ?? nil { searching = "rg\(city)"; candidates = list.map { $0.id }; MBHaptics.play(.tick) }
         else { store.show("Not enough cash for the search.", tone: "warn") }
     }
 }

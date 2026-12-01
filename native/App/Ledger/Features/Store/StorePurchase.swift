@@ -68,7 +68,7 @@ enum StorePurchase {
         ask(offer: offer(good), pending: pending, onShort: onShort) {
             Task {
                 let done: Bool = await session.buy(good, paidBoxesAllowed: StoreGate.paidBoxesAllowed)
-                if done { Haptics.success() }
+                if done { MBHaptics.play(.rewardRise) }
                 then(done)
             }
         }

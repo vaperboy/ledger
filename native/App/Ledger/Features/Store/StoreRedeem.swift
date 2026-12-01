@@ -55,7 +55,7 @@ struct RedeemCodeCard: View {
             .opacity(canSubmit ? 1 : 0.5)
             .accessibilityIdentifier("redeem-code-submit")
             if let onAppleCode {
-                Button { Haptics.tap(); onAppleCode() } label: {
+                Button { MBHaptics.play(.tick); onAppleCode() } label: {
                     Text("Redeem an App Store offer code").textStyle(.body, tint: Theme.accent, weight: .semibold).frame(minHeight: 44)
                 }
                 .buttonStyle(PressableStyle())
@@ -93,15 +93,15 @@ struct RedeemCodeCard: View {
             result = r
             switch r {
             case .gift(let reward):
-                Haptics.success()
+                MBHaptics.play(.rewardRise)
                 code = ""
                 onGift(reward)
             case .admin, .beta:
-                Haptics.success()
+                MBHaptics.play(.rewardRise)
                 code = ""
                 await online.refreshStatus()
             default:
-                Haptics.warning()
+                MBHaptics.play(.refuse)
             }
         }
     }
@@ -114,7 +114,7 @@ struct RedeemGiftRow: View {
 
     var body: some View {
         HStack(spacing: Theme.Space.s) {
-            Button { Haptics.tap(); open("") } label: {
+            Button { MBHaptics.play(.tick); open("") } label: {
                 HStack(spacing: Theme.Space.s) {
                     Image(systemName: "gift.fill").font(.subheadline.weight(.bold)).foregroundStyle(StoreColors.yellow)
                     Text("Redeem code").font(.subheadline.weight(.heavy)).foregroundStyle(.white)

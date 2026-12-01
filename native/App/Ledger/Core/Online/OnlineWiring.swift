@@ -63,7 +63,7 @@ struct PlayerProfileByCode: View {
             } else if failed {
                 VStack(spacing: Theme.Space.s) {
                     Text("Could not find this player. Check your connection and try again.").textStyle(.body, tint: Theme.inkSoft).multilineTextAlignment(.center)
-                    Button("Try again") { Haptics.tap(); Task { await find() } }
+                    Button("Try again") { MBHaptics.play(.tick); Task { await find() } }
                         .buttonStyle(SecondaryButtonStyle(size: .compact))
                 }
                 .padding(Theme.Space.page).frame(maxWidth: .infinity, maxHeight: .infinity)

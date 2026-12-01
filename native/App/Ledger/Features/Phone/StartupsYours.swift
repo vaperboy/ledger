@@ -322,8 +322,8 @@ struct FoundStartupSheet: View {
                 let r: StartupMarketResult = await market.found(store, online: online, sector: sec.id, product: productID, model: modelID, who: whoNow,
                                                                 seed: seedNow, planFactor: factorNow, pitch: text)
                 switch r {
-                case .done(let words): Haptics.success(); store.tell("Your startup is open", words, tone: "good"); dismiss()
-                case .refused(let why): Haptics.warning(); store.tell("Not opened", why, tone: "warn")
+                case .done(let words): store.tell("Your startup is open", words, tone: "good"); dismiss()
+                case .refused(let why): MBHaptics.play(.refuse); store.tell("Not opened", why, tone: "warn")
                 }
             }
         }
@@ -384,8 +384,8 @@ struct OpenToInvestorsSheet: View {
                                 button: "Open it", alwaysAsk: true, amount: entry, currency: cur, tone: .investment, icon: "lightbulb") {
             Task { @MainActor in
                 switch await market.open(store, online: online, companyID: f.id, planFactor: factorNow, pitch: text) {
-                case .done(let words): Haptics.success(); store.tell("Open to investors", words, tone: "good"); dismiss()
-                case .refused(let why): Haptics.warning(); store.tell("Not opened", why, tone: "warn")
+                case .done(let words): store.tell("Open to investors", words, tone: "good"); dismiss()
+                case .refused(let why): MBHaptics.play(.refuse); store.tell("Not opened", why, tone: "warn")
                 }
             }
         }
@@ -461,7 +461,7 @@ struct StartupLaunchSheet: View {
             return
         }
         switch store.act({ $0.launchStartup(startupID: f.id, price: price, marketingChannel: weekly > 0 ? "google" : nil, marketingWeekly: weekly) }) {
-        case .ok?: Haptics.success(); store.show("\(f.name) is launched. Sales start next week.", tone: "good"); dismiss()
+        case .ok?: store.show("\(f.name) is launched. Sales start next week.", tone: "good"); dismiss()
         case .notReady?: store.show("The product is not finished yet.", tone: "warn")
         default: store.show("That price does not work.", tone: "warn")
         }

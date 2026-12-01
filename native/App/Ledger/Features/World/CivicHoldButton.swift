@@ -36,7 +36,6 @@ struct CivicHoldButton: View {
     private func pressing(_ down: Bool) {
         guard !done else { return }
         if down {
-            Haptics.tap()
             withAnimation(reduceMotion ? nil : .linear(duration: duration)) { progress = 1 }
         } else {
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { progress = 0 }
@@ -47,7 +46,6 @@ struct CivicHoldButton: View {
         guard !done else { return }
         done = true
         progress = 1
-        Haptics.warning()
         action()
     }
 }

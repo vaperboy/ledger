@@ -35,7 +35,7 @@ struct HomeWorldStrip: View {
                 Circle().fill(Theme.gain).frame(width: 6, height: 6).accessibilityHidden(true)
                 Text("Live").textStyle(.caption, tint: Theme.inkFaint)
                 Spacer(minLength: Theme.Space.s)
-                Button { Haptics.tap(); store.openApp(.news, request: .newsPlayers) } label: {
+                Button { MBHaptics.play(.tick); store.openApp(.news, request: .newsPlayers) } label: {
                     HStack(spacing: Theme.Space.xxs) {
                         Text("All").textStyle(.caption, tint: Theme.inkSoft)
                         LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: Theme.inkFaint)
@@ -63,7 +63,7 @@ struct HomeWorldStrip: View {
     }
 
     private var quiet: some View {
-        Button { Haptics.tap(); store.openApp(.news, request: .newsPlayers) } label: {
+        Button { MBHaptics.play(.tick); store.openApp(.news, request: .newsPlayers) } label: {
             HStack(spacing: Theme.Space.s) {
                 LedgerGlyph(glyph: Glyph.world, size: Theme.Icon.small, tint: Theme.inkFaint)
                 Text(loaded ? "Quiet for now. Other players' news, auctions and offers show here." : "Looking around")
@@ -78,15 +78,15 @@ struct HomeWorldStrip: View {
     @ViewBuilder private func chip(_ it: Item) -> some View {
         switch it.target {
         case .world:
-            Button { Haptics.tap(); store.openApp(.news, request: .newsPlayers) } label: { chipBody(it) }.buttonStyle(PressableStyle())
+            Button { MBHaptics.play(.tick); store.openApp(.news, request: .newsPlayers) } label: { chipBody(it) }.buttonStyle(PressableStyle())
         case .market:
-            Button { Haptics.tap(); store.openMarket() } label: { chipBody(it) }.buttonStyle(PressableStyle())
+            Button { MBHaptics.play(.tick); store.openMarket() } label: { chipBody(it) }.buttonStyle(PressableStyle())
         case .auctions:
-            Button { Haptics.tap(); store.openApp(.auctions) } label: { chipBody(it) }.buttonStyle(PressableStyle())
+            Button { MBHaptics.play(.tick); store.openApp(.auctions) } label: { chipBody(it) }.buttonStyle(PressableStyle())
         case .invest:
-            Button { Haptics.tap(); store.openMarket(tab: .invest) } label: { chipBody(it) }.buttonStyle(PressableStyle())
+            Button { MBHaptics.play(.tick); store.openMarket(tab: .invest) } label: { chipBody(it) }.buttonStyle(PressableStyle())
         case .group:
-            Button { Haptics.tap(); store.selectTab(.group) } label: { chipBody(it) }.buttonStyle(PressableStyle())
+            Button { MBHaptics.play(.tick); store.selectTab(.group) } label: { chipBody(it) }.buttonStyle(PressableStyle())
         }
     }
 

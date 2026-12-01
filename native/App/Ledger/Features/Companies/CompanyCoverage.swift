@@ -73,15 +73,15 @@ struct CompanyCoverageScreen: View {
         let name = p.name
         let run: () -> Void = {
             switch store.act({ $0.toggleInsurancePolicy(companyID: id, product: p.id) }) {
-            case .done?: Haptics.success(); store.show(p.isOn ? "\(name) switched off." : "\(name) is on. It costs about \(cur.tidyShort(p.weeklyPremium * 52 / 12)) a month.", tone: p.isOn ? "n" : "good")
-            case .needInsurer?: Haptics.warning(); store.show("Choose an insurer first.", tone: "warn")
-            default: Haptics.warning(); store.show("That policy could not be changed.", tone: "warn")
+            case .done?: store.show(p.isOn ? "\(name) switched off." : "\(name) is on. It costs about \(cur.tidyShort(p.weeklyPremium * 52 / 12)) a month.", tone: p.isOn ? "n" : "good")
+            case .needInsurer?: MBHaptics.play(.refuse); store.show("Choose an insurer first.", tone: "warn")
+            default: MBHaptics.play(.refuse); store.show("That policy could not be changed.", tone: "warn")
             }
         }
         if p.isOn {
             pending = PendingAction(title: "Switch off \(name)?", message: "You save about \(cur.tidyShort(p.weeklyPremium * 52 / 12)) a month, but losses of this kind are no longer covered and come out of your account.", button: "Switch off", tone: .warning, icon: "shield.slash", run: run)
         } else if !hasInsurer {
-            Haptics.warning(); store.show("Choose an insurer first.", tone: "warn")
+            MBHaptics.play(.refuse); store.show("Choose an insurer first.", tone: "warn")
         } else {
             pending = PendingAction(title: "Switch on \(name)?", message: "\(p.blurb) Costs about \(cur.tidyShort(p.weeklyPremium * 52 / 12)) a month from your account, starting this week, until you switch it off.", button: "Switch on", amount: p.weeklyPremium * 52 / 12, currency: cur, tone: .info, icon: "shield", run: run)
         }
@@ -150,8 +150,8 @@ struct CompanyCoverageScreen: View {
                 if let firm = a.ownFirmID { return e.chooseOwnAdviser(companyID: id, kind: a.kind, firmID: firm) }
                 return e.chooseAdviser(companyID: id, kind: a.kind, providerID: a.id)
             }
-            if r == .done { Haptics.success(); store.show("\(a.name) hired.", tone: "good") }
-            else { Haptics.warning(); store.show("That provider is no longer available.", tone: "warn") }
+            if r == .done { store.show("\(a.name) hired.", tone: "good") }
+            else { MBHaptics.play(.refuse); store.show("That provider is no longer available.", tone: "warn") }
         }
     }
 

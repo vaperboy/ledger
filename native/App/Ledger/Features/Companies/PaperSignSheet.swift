@@ -26,7 +26,7 @@ struct SignPopup: View {
                 PopupRow(label: "Fee", value: fee)
                 PopupRow(label: "Answer expected", value: wait)
             }
-            Button { Haptics.choose(); agreed.toggle() } label: {
+            Button { MBHaptics.play(.select); agreed.toggle() } label: {
                 HStack(alignment: .top, spacing: Theme.Space.m) {
                     Image(systemName: agreed ? "checkmark.square.fill" : "square").foregroundStyle(agreed ? P.accent : P.inkFaint).font(.system(size: Theme.Icon.medium)).accessibilityHidden(true)
                     Text("I confirm that the details are true and I accept the terms of this application.").popupText(.body).multilineTextAlignment(.leading)

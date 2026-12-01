@@ -71,7 +71,7 @@ struct DeskApp: View {
                         Text("You chose: \(t.item.options[p].label)").textStyle(.headline)
                         Text("It plays out over the next few days and the result will be in your Inbox. A new question tomorrow.").textStyle(.caption)
                     } else {
-                        Button("Decide") { Haptics.tap(); choosing = true }
+                        Button("Decide") { MBHaptics.play(.tick); choosing = true }
                             .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                             .padding(.top, Theme.Space.xs)
                             .accessibilityIdentifier("desk-decide")
@@ -86,7 +86,7 @@ struct DeskApp: View {
     private func pick(_ index: Int) {
         choosing = false
         guard let c: DeskStories.Choice = store.act({ $0.deskChoose(option: index, realDay: day) }) ?? nil else { return }
-        Haptics.success()
+        MBHaptics.play(.outcomeGood)
         store.tell(c.chosen, c.told, tone: "good")
     }
 
@@ -128,7 +128,7 @@ struct DeskApp: View {
             ForEach(covers, id: \.self) { (c: String) in
                 let on: Bool = coverName == c || (coverName.isEmpty && c == covers.last)
                 Button {
-                    Haptics.tap(); coverName = c
+                    MBHaptics.play(.tick); coverName = c
                 } label: {
                     HStack(spacing: 6) {
                         Circle().fill(NotebookCover.color(c)).frame(width: 12, height: 12)
@@ -149,7 +149,7 @@ struct DeskApp: View {
         let need: Int = p.chapter.need
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 if open { openChapters.remove(p.id) } else { openChapters.insert(p.id) }
             } label: {
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
@@ -231,7 +231,7 @@ struct WeeklyPlanCard: View {
                     }
                     Text(sum.perkText).textStyle(.caption)
                     if let id = sum.openMessageID {
-                        Button("Plan this week") { Haptics.tap(); store.decisionPopup = id }
+                        Button("Plan this week") { MBHaptics.play(.tick); store.decisionPopup = id }
                             .buttonStyle(SecondaryButtonStyle(fullWidth: true))
                     } else {
                         Text("A plan for next week comes with the weekly report. Skipping one takes nothing away.").textStyle(.caption, tint: Theme.inkFaint)

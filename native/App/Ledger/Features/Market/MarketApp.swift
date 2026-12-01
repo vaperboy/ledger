@@ -199,7 +199,7 @@ struct MarketBarRow: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             HStack(spacing: Theme.Space.m) {
@@ -239,7 +239,7 @@ struct MarketSignalTile: View {
         let tint: Color = signal.tone == "bad" ? P.loss : (signal.tone == "gold" ? P.accent : P.inkSoft)
         let opens: Bool = signal.target != MarketUI.Signal.Target.nothing
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             HStack(alignment: .top, spacing: Theme.Space.m) {

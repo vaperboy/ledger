@@ -235,7 +235,7 @@ struct GoalRowView: View {
             HStack(alignment: .center, spacing: Theme.Space.m) {
                 Button {
                     guard opens else { return }
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     _ = store.openLadderLink(line.link)
                 } label: {
                     HStack(alignment: .center, spacing: Theme.Space.m) {
@@ -473,7 +473,7 @@ struct GoalsLongTab: View {
     private func level(_ e: GameEngine) -> some View {
         let info: PlayerLevel.Info = e.playerLevel
         return GoalsGroup(title: "Your level") {
-            Button { Haptics.tap(); showLadder = true } label: {
+            Button { MBHaptics.play(.tick); showLadder = true } label: {
                 GoalsCard {
                     VStack(alignment: .leading, spacing: Theme.Space.s) {
                         HStack(spacing: Theme.Space.s) {

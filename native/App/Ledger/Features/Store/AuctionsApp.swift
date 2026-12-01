@@ -237,7 +237,7 @@ struct LiveAuctionsList: View {
                 } else {
                     LazyVStack(spacing: Theme.Space.l) {
                         ForEach(list) { (a: Auction) in
-                            Button { Haptics.tap(); opened = OpenAuction(id: a.id) } label: { AuctionTile(auction: a, now: now) }
+                            Button { MBHaptics.play(.tick); opened = OpenAuction(id: a.id) } label: { AuctionTile(auction: a, now: now) }
                                 .buttonStyle(PressableStyle())
                                 .accessibilityIdentifier("auction-" + a.id)
                         }
@@ -308,7 +308,7 @@ struct MyAuctionsList: View {
             OnlineGroup(title: title, footer: footer) {
                 ForEach(Array(list.enumerated()), id: \.element.id) { (i: Int, a: Auction) in
                     if i > 0 { Hairline() }
-                    Button { Haptics.tap(); opened = OpenAuction(id: a.id) } label: { AuctionRow(auction: a, now: now) }
+                    Button { MBHaptics.play(.tick); opened = OpenAuction(id: a.id) } label: { AuctionRow(auction: a, now: now) }
                         .buttonStyle(PressableStyle())
                 }
             }
@@ -454,7 +454,7 @@ struct AuctionPopup: View {
                 PopupFooter(cancel: a.canBuyNow(at: Date().timeIntervalSince1970) ? "Buy now" : "Close", action: "Bid \(session.money(max(0, amount)))", onCancel: {
                     if a.canBuyNow(at: Date().timeIntervalSince1970), let price = a.buyNow { askBuyNow(a, price: price) } else { onDone() }
                 }, onAction: {
-                    Task { if await session.bid(a.id, amount: amount) { Haptics.success() } }
+                    Task { if await session.bid(a.id, amount: amount) { MBHaptics.play(.outcomeGood) } }
                 }, actionEnabled: p.allowed && access != .hidden)
             }
         } else {
@@ -474,7 +474,7 @@ struct AuctionPopup: View {
     private func name(_ id: String) -> String { session.name(of: id) }
 
     private func stepButton(_ symbol: String, _ action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { MBHaptics.play(.tick); action() } label: {
             Image(systemName: symbol).frame(width: 44, height: 44).background(Circle().fill(Theme.inset))
         }
         .buttonStyle(.plain)
@@ -484,7 +484,7 @@ struct AuctionPopup: View {
     private func askBuyNow(_ a: Auction, price: Int) {
         pending = PendingAction(title: "Buy it now?", message: "If you buy this, \(session.money(price)) leaves your personal account at once and the piece joins your storage. The auction ends.",
                                 button: "Buy for \(session.money(price))", alwaysAsk: true, tone: .investment, icon: "bag") {
-            Task { if await session.buyNow(a.id) { Haptics.success() } }
+            Task { if await session.buyNow(a.id) { MBHaptics.play(.outcomeGood) } }
         }
     }
 
@@ -546,7 +546,7 @@ struct ListingCard: View {
             PopupFooter(cancel: "Cancel", action: "Put it up for \(duration.title)", onCancel: { finish(false) }, onAction: {
                 Task {
                     if await session.list(itemID: item.id, startPrice: startPrice, reserve: useReserve ? reserve : nil, buyNow: useBuyNow ? buyNow : nil, duration: duration) {
-                        Haptics.success(); finish(true)
+                        MBHaptics.play(.sealThud); finish(true)
                     }
                 }
             }, actionEnabled: preview.problem == nil)

@@ -47,7 +47,7 @@ struct ItemsList: View {
             }
             if company.status == .open && !items.isEmpty {
                 Hairline()
-                Button { Haptics.tap(); onAdd() } label: {
+                Button { MBHaptics.play(.tick); onAdd() } label: {
                     HStack(spacing: Theme.Space.m) {
                         LedgerGlyph(glyph: Glyph.hire, size: Theme.Icon.medium, tint: P.accent).frame(width: 40)
                         Text("Add a \(noun)").textStyle(.headline, tint: P.accent)
@@ -135,7 +135,7 @@ struct ItemPriceSheet: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Set by \(who)").popupText(.caption)
                         Spacer(minLength: PopupSpace.row)
-                        Button("Change") { Haptics.tap(); overriding = true }
+                        Button("Change") { MBHaptics.play(.tick); overriding = true }
                             .buttonStyle(SecondaryButtonStyle(size: .compact))
                             .accessibilityIdentifier("item-price-take-back")
                     }
@@ -194,7 +194,7 @@ struct ItemPriceSheet: View {
         if let helper = e.priceHelper(companyID: companyID), e.state.company(companyID).map(SalesItems.pricesTakenBack) == true {
             let who: String = helper == .advisor ? "your market advisor" : helper.label
             Button("Let \(who) set prices") {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 let id: Int = companyID
                 let r = store.act { $0.handPricesBack(companyID: id) }
                 if r?.didChange == true { overriding = false; store.saved("prices handed back") }
@@ -207,7 +207,7 @@ struct ItemPriceSheet: View {
     private func quickButton(_ title: String, target: Double, _ lo: Double, _ hi: Double, _ price: Double, _ cur: Currency) -> some View {
         let value: Double = roundedToCent(min(max(target, lo), hi), cur, lo, hi)
         let on: Bool = abs(value - price) < 0.005 * cur.rate
-        return Button(title) { Haptics.tap(); draftPrice = value; commitPrice(value) }
+        return Button(title) { MBHaptics.play(.tick); draftPrice = value; commitPrice(value) }
             .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true, tint: on ? P.accent : nil))
             .accessibilityIdentifier("item-price-" + title.lowercased())
     }
@@ -256,14 +256,14 @@ struct ItemPriceSheet: View {
         if co.status == .open {
             let name: String = it.name.tidyText
             Button("Stop selling this") {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 pending = PendingAction(title: "Stop selling \(name)?",
                                         message: "It comes off sale and its customers go to your other items. You can add it again later.",
                                         button: "Stop selling", destructive: true, tone: .danger, icon: "trash") {
                     let id: Int = companyID
                     let item: String = itemID
                     let r = store.act { $0.removeSalesItem(companyID: id, itemID: item) }
-                    if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn"); return }
+                    if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn"); return }
                     store.show("\(name) is off sale.", tone: "n")
                     onClose()
                 }
@@ -276,7 +276,7 @@ struct ItemPriceSheet: View {
     /// Promotion and group listing, folded away until asked for.
     @ViewBuilder private func moreSection(_ co: Company, _ pg: ItemPageData) -> some View {
         if !PriceMoves.discountOptions(co.type).isEmpty || Self.listingTrades.contains(co.type) || pg.item.listedForGroup {
-            Button { Haptics.tap(); Motion.animate(Motion.quickAnimation) { showMore.toggle() } } label: {
+            Button { MBHaptics.play(.tick); Motion.animate(Motion.quickAnimation) { showMore.toggle() } } label: {
                 HStack {
                     Text("More").popupText(.rowLabel)
                     Spacer(minLength: PopupSpace.row)
@@ -297,7 +297,7 @@ struct ItemPriceSheet: View {
     }
 
     private func footer(owner: Bool, current: Double) -> some View {
-        Button("Done") { Haptics.tap(); finish(owner: owner, current: current) }
+        Button("Done") { MBHaptics.play(.tick); finish(owner: owner, current: current) }
             .buttonStyle(PrimaryButtonStyle(fullWidth: true))
             .guideHint(owner && store.tutorialStep == .setPrice, key: "price.\(itemID)")
             .accessibilityIdentifier("item-price-done")
@@ -317,7 +317,7 @@ struct ItemPriceSheet: View {
         let cur: Currency? = store.engine.flatMap { (e: GameEngine) in e.state.company(id).map { e.currency(for: $0) } }
         let r = store.act { $0.setItemPrice(companyID: id, itemID: item, price: price) }
         draftPrice = nil
-        if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn") }
+        if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
         else if r?.didChange == true, let cur { store.saved("price " + itemAmount(price, cur)) }
     }
 
@@ -326,7 +326,7 @@ struct ItemPriceSheet: View {
         if !options.isEmpty {
             let live: Int = Int(it.discountPercent)
             let chosen: Int = draftPercent ?? live
-            let pick = Binding<Int>(get: { chosen }, set: { (v: Int) in Haptics.choose(); draftPercent = v })
+            let pick = Binding<Int>(get: { chosen }, set: { (v: Int) in MBHaptics.play(.select); draftPercent = v })
             let changed: Bool = chosen != live || (chosen > 0 && weeks != it.discountWeeksLeft)
             let title: String = chosen == 0 ? "End promotion" : (live > 0 ? "Change promotion" : "Start \(chosen)% off for \(weeks.weeksText)")
             VStack(alignment: .leading, spacing: PopupSpace.row) {
@@ -341,7 +341,7 @@ struct ItemPriceSheet: View {
                         .frame(minHeight: 44)
                 }
                 if changed && !(chosen == 0 && live == 0) {
-                    Button(title) { Haptics.tap(); commitDiscount(Double(chosen)) }
+                    Button(title) { MBHaptics.play(.tick); commitDiscount(Double(chosen)) }
                         .buttonStyle(SecondaryButtonStyle(fullWidth: true))
                         .accessibilityIdentifier("item-promotion-go")
                 }
@@ -355,10 +355,9 @@ struct ItemPriceSheet: View {
         let item: String = itemID
         let w: Int = weeks
         let r = store.act { $0.setItemDiscount(companyID: id, itemID: item, percent: percent, weeks: w) }
-        if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn"); return }
+        if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn"); return }
         guard r?.didChange == true else { return }
         draftPercent = nil
-        Haptics.success()
         store.show(percent > 0 ? "Promotion: \(Int(percent))% off for \(w.weeksText)" : "Promotion ended")
     }
 
@@ -378,7 +377,7 @@ struct ItemPriceSheet: View {
         let id: Int = companyID
         let item: String = itemID
         let r = store.act { $0.setItemListedForGroup(companyID: id, itemID: item, listed: v) }
-        if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn") }
+        if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
         else if r?.didChange == true { store.saved(v ? "listed for your companies" : "no longer listed") }
     }
 }

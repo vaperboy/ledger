@@ -339,7 +339,7 @@ struct AmountField: View {
                     amount = (Double(cleaned) ?? 0) * currency.rate
                 }
             if focused {
-                Button("Done") { Haptics.play(.tap); focused = false }
+                Button("Done") { MBHaptics.play(.tick); focused = false }
                     .textStyle(.body, tint: P.accent, weight: .semibold)
                     .frame(minWidth: 44, minHeight: 44)
                     .accessibilityIdentifier("amount-done")
@@ -436,7 +436,7 @@ struct SectionTabs<T: Hashable>: View {
 
     private func tabButton(_ item: T, tight: Bool) -> some View {
         let on: Bool = selection == item
-        return Button { selection = item; Haptics.choose() } label: {
+        return Button { selection = item; MBHaptics.play(.select) } label: {
             cell(title(item), count: badge(item), on: on, more: false, tight: tight)
                 .flagMarker(!on && (dots?(item) ?? false), important: urgent, alignment: .topTrailing)
         }
@@ -459,7 +459,7 @@ struct SectionTabs<T: Hashable>: View {
         let inRest = rest.contains(selection)
         return Menu {
             ForEach(rest, id: \.self) { item in
-                Button { selection = item; Haptics.choose() } label: {
+                Button { selection = item; MBHaptics.play(.select) } label: {
                     let n = badge(item)
                     let t = n > 0 ? "\(title(item)) (\(n))" : title(item)
                     if selection == item { Label(t, systemImage: "checkmark") } else { Text(t) }

@@ -8,7 +8,7 @@ struct LinkRewardBanner: View {
     var body: some View {
         Group {
             if let r = online.linkReward {
-                Button { Haptics.tap(); online.dismissLinkReward() } label: {
+                Button { MBHaptics.play(.tick); online.dismissLinkReward() } label: {
                     HStack(spacing: Theme.Space.m) {
                         ZStack {
                             Circle().fill(P.accent.opacity(0.18))

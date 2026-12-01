@@ -65,10 +65,10 @@ struct HostingSection: View {
         pending = PendingAction(title: "Host \(g.title) on \(v.item.name)?", message: effect, button: "Host for \(cur.tidyShort(cost))",
                                 amount: cost, currency: cur, risk: "It does not guarantee a deal, and the effect fades.") {
             switch store.act({ $0.hostDeal(pieceID: v.id, guest: g.guest) }) {
-            case .ok(let title, _)?: Haptics.success(); store.show(title, tone: "good")
+            case .ok(let title, _)?: store.show(title, tone: "good")
             case .away?: store.show("That piece is away.", tone: "warn")
             case .wait?: store.show("You hosted on it a few weeks ago.", tone: "warn")
-            case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash for the evening.", tone: "warn")
+            case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash for the evening.", tone: "warn")
             default: store.show("Not possible.", tone: "warn")
             }
         }
@@ -112,7 +112,6 @@ struct LendPieceSection: View {
     private func lend(_ r: StaffPerks.Reward) {
         switch store.act({ $0.lendPiece(pieceID: piece.id, companyID: r.companyID, staffID: r.staffID) }) {
         case .ok(let name)?:
-            Haptics.success()
             store.show("\(name) has the \(piece.item.name.lowercased()). Away for about \(weeks) week\(weeks == 1 ? "" : "s").", tone: "good")
         default: store.show("Not possible.", tone: "warn")
         }
@@ -164,14 +163,14 @@ struct FundManagerCard: View {
 
     private func addMoney(_ cur: Currency) {
         let a = amount
-        if a > 0, store.act({ $0.addToFundManager(a) }) == true { Haptics.success(); store.show("\(cur.tidyShort(a)) added to what \(engine.fundManager?.name ?? "the manager") invests.", tone: "good"); amount = 0 }
-        else { Haptics.warning(); store.show(a > 0 ? "Not enough cash on the current account." : "Enter an amount first.", tone: "warn") }
+        if a > 0, store.act({ $0.addToFundManager(a) }) == true { store.show("\(cur.tidyShort(a)) added to what \(engine.fundManager?.name ?? "the manager") invests.", tone: "good"); amount = 0 }
+        else { MBHaptics.play(.refuse); store.show(a > 0 ? "Not enough cash on the current account." : "Enter an amount first.", tone: "warn") }
     }
 
     private func takeOut(_ cur: Currency) {
         let a = amount
-        if a > 0, store.act({ $0.withdrawFromFundManager(a) }) == true { Haptics.success(); store.show("\(cur.tidyShort(a)) taken out and back on your account.", tone: "good"); amount = 0 }
-        else { Haptics.warning(); store.show(a > 0 ? "The manager holds less than that." : "Enter an amount first.", tone: "warn") }
+        if a > 0, store.act({ $0.withdrawFromFundManager(a) }) == true { store.show("\(cur.tidyShort(a)) taken out and back on your account.", tone: "good"); amount = 0 }
+        else { MBHaptics.play(.refuse); store.show(a > 0 ? "The manager holds less than that." : "Enter an amount first.", tone: "warn") }
     }
 
     @ViewBuilder private func hireView(_ cur: Currency) -> some View {
@@ -181,7 +180,7 @@ struct FundManagerCard: View {
                 RowLine(glyph: Glyph.person, title: "Let a professional invest for you", subtitle: "They put a sum in the index and charge a yearly fee on the money they manage.")
                 QuietButton(title: "Meet fund managers", fullWidth: true) {
                     let met = store.act { $0.fundManagerCandidates() } ?? []
-                    if met.isEmpty { Haptics.warning(); store.show("No fund manager is available to meet right now.", tone: "warn") } else { Haptics.tap(); store.show("You met \(met.count) fund managers. Choose a mandate and an amount below.", tone: "n") }
+                    if met.isEmpty { MBHaptics.play(.refuse); store.show("No fund manager is available to meet right now.", tone: "warn") } else { MBHaptics.play(.tick); store.show("You met \(met.count) fund managers. Choose a mandate and an amount below.", tone: "n") }
                 }
             }
         } else {
@@ -226,8 +225,8 @@ struct FundManagerCard: View {
         pending = PendingAction(title: "Hand \(cur.tidyShort(sum)) to \(c.name)?", message: effect, button: "Hire, \(chosen.title.lowercased()) mandate",
                                 amount: sum, currency: cur, risk: "It can lose value, more under an aggressive mandate, and the fee is due even in a bad year.") {
             switch store.act({ $0.hireFundManager(personID: c.id, mandate: chosen, amount: sum) }) {
-            case .ok?: Haptics.success(); store.show("\(c.name) now manages your money.", tone: "good"); amount = 0
-            case .notEnoughCash?: Haptics.warning(); store.show("You don't have that much available.", tone: "warn")
+            case .ok?: store.show("\(c.name) now manages your money.", tone: "good"); amount = 0
+            case .notEnoughCash?: MBHaptics.play(.refuse); store.show("You don't have that much available.", tone: "warn")
             case .tooSmall?: store.show("Enter an amount first.", tone: "warn")
             default: store.show("Not possible.", tone: "warn")
             }
@@ -236,7 +235,7 @@ struct FundManagerCard: View {
 
     private func askToLetGo() {
         pending = PendingAction(title: "Let the fund manager go?", message: "All the managed money comes back to your account now. A gain is taxed as a capital gain when it comes back to you.", button: "Let go", destructive: true) {
-            if store.act({ $0.dismissFundManager() }) == true { Haptics.warning(); store.show("The fund manager is gone. The managed money is back in your account.", tone: "n") }
+            if store.act({ $0.dismissFundManager() }) == true { MBHaptics.play(.refuse); store.show("The fund manager is gone. The managed money is back in your account.", tone: "n") }
             else { store.show("You have no fund manager.", tone: "warn") }
         }
     }

@@ -127,8 +127,8 @@ struct FranchiseBrandRow: View {
                                        fee: "None to apply", wait: "in about a week or three", button: "Sign and apply",
                                        onSend: {
                             switch store.act({ $0.applyToFranchiseBrand(b.id) }) {
-                            case .ok?: Haptics.success(); store.show("Application sent. Expect an answer in a week or three.", tone: "good")
-                            case .closed(let why)?: Haptics.warning(); store.show(why, tone: "warn")
+                            case .ok?: store.show("Application sent. Expect an answer in a week or three.", tone: "good")
+                            case .closed(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
                             default: break
                             }
                         }, onClose: { signing = false })
@@ -235,8 +235,8 @@ struct BrandMeetingView: View {
 
     private func sign(_ t: FranchiseBrands.Terms) {
         store.act { $0.signFranchiseTerms(brandID, terms: t) }
-        if store.engine?.franchiseAgreedTerms(brandID) != nil { Haptics.success(); store.show("Terms agreed. Start the company under the brand from the list.", tone: "good"); dismiss() }
-        else { Haptics.warning(); store.show("The brand did not sign. Talk again.", tone: "warn") }
+        if store.engine?.franchiseAgreedTerms(brandID) != nil { store.show("Terms agreed. Start the company under the brand from the list.", tone: "good"); dismiss() }
+        else { MBHaptics.play(.refuse); store.show("The brand did not sign. Talk again.", tone: "warn") }
     }
 
     @ViewBuilder private func termSteppers(_ b: FranchiseBrands.Brand, _ bd: Trade?) -> some View {
@@ -439,12 +439,11 @@ struct StartFranchisedView: View {
             switch r {
             case .success(let out)?:
                 let late = out.premises == .notEnoughCash
-                Haptics.success()
                 store.show(late ? "Started under \(b.name), but the company could not pay for the place you picked. Choose premises in AirStay." : "Started under \(b.name).", tone: late ? "warn" : "good")
                 store.openCompany(out.companyID); dismiss()
-            case .failure(.banned(let why))?: Haptics.failure(); store.show(why, tone: "bad")
-            case .failure(.notEnoughCash)?: Haptics.warning(); store.show("Not enough cash for the registration costs.", tone: "warn")
-            default: Haptics.warning(); store.show("Not possible here.", tone: "warn")
+            case .failure(.banned(let why))?: MBHaptics.play(.refuse); store.show(why, tone: "bad")
+            case .failure(.notEnoughCash)?: MBHaptics.play(.refuse); store.show("Not enough cash for the registration costs.", tone: "warn")
+            default: MBHaptics.play(.refuse); store.show("Not possible here.", tone: "warn")
             }
         }
     }

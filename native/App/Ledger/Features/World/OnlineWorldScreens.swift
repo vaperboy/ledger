@@ -302,7 +302,7 @@ struct OnlineElectionScreen: View {
         return Group {
             if selectable {
                 Button {
-                    Haptics.choose()
+                    MBHaptics.play(.select)
                     pick = marked ? nil : c.id
                 } label: { row }
                 .buttonStyle(PressableStyle())
@@ -341,8 +341,7 @@ struct OnlineElectionScreen: View {
             let why: String? = await world.run(store: store) { (server: SupabaseOnlineService) -> Void in
                 try await server.castBallot(electionID: el.id, candidateID: c.id)
             }
-            if let why { Haptics.warning(); store.tell("", why, tone: "warn"); return }
-            Haptics.success()
+            if let why { MBHaptics.play(.refuse); store.tell("", why, tone: "warn"); return }
             store.outcome(chosen: "Voted for \(c.name)", result: "Your vote is cast. The count shows after voting closes.")
         }
     }
@@ -352,7 +351,7 @@ struct OnlineElectionScreen: View {
             let why: String? = await world.run(store: store) { (server: SupabaseOnlineService) -> Void in
                 try await server.withdrawCandidacy(el.id)
             }
-            if let why { Haptics.warning(); store.tell("", why, tone: "warn") }
+            if let why { MBHaptics.play(.refuse); store.tell("", why, tone: "warn") }
         }
     }
 }
@@ -495,12 +494,11 @@ struct OnlineStandForm: View {
                 try await server.standForElection(id, manifesto: words, promises: promises)
             }
             if let why {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.tell("", why, tone: "warn")
                 confirming = false
                 return
             }
-            Haptics.success()
             store.outcome(chosen: "Stood for president", result: "Your name is on the ballot.")
             done()
         }
@@ -626,10 +624,9 @@ struct OnlinePresidentScreen: View {
             let why: String? = await world.run(store: store) { (server: SupabaseOnlineService) -> Void in
                 try await server.setCountryPolicy(country: code, transferTax: transfer, gainsTax: gains)
             }
-            if let why { Haptics.warning(); store.tell("", why, tone: "warn"); return }
+            if let why { MBHaptics.play(.refuse); store.tell("", why, tone: "warn"); return }
             transferEdit = nil
             gainsEdit = nil
-            Haptics.success()
             store.outcome(chosen: "Set new rates", result: "Transfer tax \(CivicWords.pct1(transfer)), gains tax \(CivicWords.pct1(gains)). They apply now.")
         }
     }

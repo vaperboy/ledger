@@ -154,7 +154,7 @@ struct TeamAction: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             Text(title)
@@ -184,7 +184,7 @@ struct CompanyTeamRoster: View {
                     ForEach(Array(slots.enumerated()), id: \.element.id) { (n: Int, slot: ManagerModel.TeamSlot) in
                         let row: ManagementRow = TeamSlotSheet.row(slot, company: company, engine: engine, cur: cur)
                         if n > 0 { PersonRowRule() }
-                        Button { Haptics.tap(); openSlot = SlotRef(id: slot.id) } label: { PersonCard(row: row) }.buttonStyle(PressableStyle())
+                        Button { MBHaptics.play(.tick); openSlot = SlotRef(id: slot.id) } label: { PersonCard(row: row) }.buttonStyle(PressableStyle())
                     }
                 }
             }
@@ -258,7 +258,7 @@ struct TeamSlotSheet: View {
                                     message: "Cost: about one month of pay (\(cur.tidyShort(slot.monthlyWage))) plus employer costs as severance, paid now. Their work goes back to the manager (or to you).",
                                     button: "Let go", destructive: true, tone: .danger, icon: "person.fill.xmark") {
                 let ok = store.act { $0.releaseTeam(companyID: co.id, key: slot.key, regionalID: slot.regionalID) } ?? false
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show(ok ? "\(p.name) has left. Severance is paid." : "They had already left.", tone: ok ? "n" : "warn")
             }
         }
@@ -275,9 +275,9 @@ struct TeamSlotSheet: View {
                                             message: "Cost: \(cur.tidyShort(fee)), not refunded. Benefit: a shortlist for \(slot.title.lowercased()). Risk: none may suit.",
                                             button: "Search for \(cur.tidyShort(fee))", amount: fee, currency: cur, tone: .info, icon: "magnifyingglass") {
                         if let list = store.act({ $0.searchTeam(companyID: co.id, key: slot.key) }) ?? nil {
-                            candidates = list.map { $0.id }; Haptics.tap()
+                            candidates = list.map { $0.id }; MBHaptics.play(.tick)
                             store.show((list.isEmpty ? "The search found no one." : "\(list.count) candidates found.") + " Search paid: \(cur.tidyShort(fee)).", tone: list.isEmpty ? "warn" : "n")
-                        } else { Haptics.warning(); store.show("Not enough cash for the search (\(cur.tidyShort(fee))).", tone: "warn") }
+                        } else { MBHaptics.play(.refuse); store.show("Not enough cash for the search (\(cur.tidyShort(fee))).", tone: "warn") }
                     }
                 }.buttonStyle(TertiaryButtonStyle(size: .compact))
             }

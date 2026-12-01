@@ -5,7 +5,7 @@ struct LootInfoButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { MBHaptics.play(.tick); action() } label: {
             Image(systemName: "info.circle").font(.system(size: 20, weight: .regular)).foregroundStyle(Theme.inkSoft)
                 .frame(width: 44, height: 44).contentShape(Circle())
         }

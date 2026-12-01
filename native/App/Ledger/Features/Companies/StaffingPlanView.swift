@@ -80,10 +80,10 @@ struct StaffingPlanView: View {
                     Text(r.ownerSet ? "Set by you" : "From the trade and the work").textStyle(.caption, tint: Theme.inkFaint)
                     Spacer(minLength: Theme.Space.s)
                     if r.ownerSet {
-                        Button("Back to the usual") { Haptics.tap(); resetTarget(r) }.buttonStyle(TertiaryButtonStyle(size: .compact))
+                        Button("Back to the usual") { MBHaptics.play(.tick); resetTarget(r) }.buttonStyle(TertiaryButtonStyle(size: .compact))
                     }
                     if let chainID, !r.seasonal {
-                        Button("Every store\u{2026}") { Haptics.tap(); askChain(r, chainID) }.buttonStyle(TertiaryButtonStyle(size: .compact))
+                        Button("Every store\u{2026}") { MBHaptics.play(.tick); askChain(r, chainID) }.buttonStyle(TertiaryButtonStyle(size: .compact))
                     }
                 }
             }
@@ -92,12 +92,12 @@ struct StaffingPlanView: View {
 
     private func setTarget(_ r: StaffingPlan.Row, _ value: Int) {
         let ok: Bool = store.act { $0.setHeadcountTarget(companyID: companyID, role: r.role, target: value, seasonal: r.seasonal) } ?? false
-        if !ok { Haptics.warning(); store.show("That post cannot be set here.", tone: "warn") }
+        if !ok { MBHaptics.play(.refuse); store.show("That post cannot be set here.", tone: "warn") }
     }
 
     private func resetTarget(_ r: StaffingPlan.Row) {
         let ok: Bool = store.act { $0.resetHeadcountTarget(companyID: companyID, role: r.role, seasonal: r.seasonal) } ?? false
-        if !ok { Haptics.warning(); store.show("That post cannot be set here.", tone: "warn") }
+        if !ok { MBHaptics.play(.refuse); store.show("That post cannot be set here.", tone: "warn") }
     }
 
     private func askChain(_ r: StaffingPlan.Row, _ chainID: Int) {

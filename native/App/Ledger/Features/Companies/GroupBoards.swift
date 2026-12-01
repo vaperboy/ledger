@@ -84,7 +84,7 @@ struct BoardDecisions: View {
                 Text("Call a board meeting").textStyle(.label, tint: Theme.inkFaint)
                 Text("\(points.count) \(points.count == 1 ? "question" : "questions"), voted by shares.")
                     .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                Button("Call the meeting") { Haptics.tap(); meetingOpen = true }
+                Button("Call the meeting") { MBHaptics.play(.tick); meetingOpen = true }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("board-call-meeting")
             }
@@ -139,7 +139,6 @@ struct BoardDecisions: View {
                         let meetingID: Int = m.id
                         let r: String? = store.act { $0.pickEmergency(key: key, meetingID: meetingID, option: i) } ?? nil
                         let said: String = r == "hire" ? "Decided. Pick a new manager in the company's Team." : "Decided: \(o)."
-                        Haptics.success()
                         store.outcome(chosen: "Decide: \(o)", result: said)
                     }
                 })

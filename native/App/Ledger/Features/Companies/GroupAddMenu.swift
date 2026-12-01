@@ -24,7 +24,7 @@ struct GroupAddMenu: View {
 
     private func row(_ d: GroupAddDestination, title: String, line: String, id: String) -> some View {
         HStack(spacing: Theme.Space.s) {
-            Button { Haptics.tap(); onPick(d) } label: {
+            Button { MBHaptics.play(.tick); onPick(d) } label: {
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                     Text(title).popupText(.button)
                     Text(line).popupText(.caption)

@@ -26,7 +26,7 @@ struct AdminEventsSection: View {
                     }
                     if ev.forced != nil {
                         Button("Back to the rotation") {
-                            Haptics.tap()
+                            MBHaptics.play(.tick)
                             Task { await model.forceEvent(nil, name: "") }
                         }
                         .buttonStyle(SecondaryButtonStyle(fullWidth: true))
@@ -41,7 +41,7 @@ struct AdminEventsSection: View {
                             ForEach(Array(ev.sets.enumerated()), id: \.element.id) { (i: Int, s: AdminEvents.EventSetRow) in
                                 if i > 0 { Hairline() }
                                 Button {
-                                    Haptics.tap()
+                                    MBHaptics.play(.tick)
                                     pending = PendingAction.online(title: "Force " + s.title + "?", effect: "your Store shows the " + s.title + " event until you go back to the rotation. Other players are not affected. It is logged.",
                                                                    button: "Force", tone: .info, icon: "calendar") {
                                         Task { await model.forceEvent(s.id, name: s.title) }
@@ -85,7 +85,7 @@ struct AdminToolsSection: View {
                         HStack(spacing: Theme.Space.s) {
                             AdminField(title: "Gold", text: $gold, number: true, id: "admin-self-gold")
                             Button("Add gold") {
-                                Haptics.tap()
+                                MBHaptics.play(.tick)
                                 let n: Int = AdminKit.number(gold) ?? 0
                                 Task { await model.selfTool("gold", amount: n, done: StoreText.gold(n) + " added to your account.") }
                             }
@@ -114,7 +114,7 @@ struct AdminToolsSection: View {
                             Stepper(value: $level, in: 1...100) { Text("Level \(level)").textStyle(.body, tint: P.ink) }
                                 .accessibilityIdentifier("admin-self-level")
                             Button("Set") {
-                                Haptics.tap()
+                                MBHaptics.play(.tick)
                                 let l: Int = level
                                 pending = PendingAction.online(title: "Set level \(l)?", effect: "this save starts level \(l) with no XP into it, and level gold counts again from there.",
                                                                button: "Set level", tone: .warning, icon: "chart.bar") {
@@ -133,7 +133,7 @@ struct AdminToolsSection: View {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 AdminHeading(title: "Fake players", note: "Computer-made players fill supplier lists, rankings and the world until real players join.")
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     pending = PendingAction.online(
                         title: "Remove all fake players?",
                         effect: "every computer-made player disappears from supplier lists, rankings and the world for everyone, and their supply deals end. Real players stay. This cannot be undone.",
@@ -160,7 +160,7 @@ struct AdminToolsSection: View {
         HStack(spacing: Theme.Space.s) {
             AdminRow(title: title, detail: detail)
             Button("Run") {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 pending = PendingAction.online(title: title + "?", effect: String(detail.prefix(1)).lowercased() + String(detail.dropFirst()) + " This changes only your account.",
                                                button: title, tone: .warning, icon: "wrench.and.screwdriver") { run() }
             }
@@ -209,7 +209,7 @@ struct AdminLogSection: View {
                     }
                 }
                 if !model.noOlder {
-                    Button { Haptics.tap(); Task { await model.loadOlder() } } label: {
+                    Button { MBHaptics.play(.tick); Task { await model.loadOlder() } } label: {
                         Text("Load older entries").textStyle(.body, tint: P.accent, weight: .medium).frame(maxWidth: .infinity, minHeight: 46)
                     }
                     .buttonStyle(PressableStyle()).disabled(model.busy)

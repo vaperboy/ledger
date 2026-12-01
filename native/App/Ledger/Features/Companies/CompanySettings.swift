@@ -37,9 +37,9 @@ struct CompanySettings: View {
                         .textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
                     Button("Reopen now") {
                         switch store.act({ $0.reopenCompany(companyID: company.id) }) {
-                        case .ok?: Haptics.success(); store.show("\(company.name) is open again.", tone: "good")
+                        case .ok?: store.show("\(company.name) is open again.", tone: "good")
                         case nil: break
-                        default: Haptics.warning(); store.show("It is not closed.", tone: "warn")
+                        default: MBHaptics.play(.refuse); store.show("It is not closed.", tone: "warn")
                         }
                     }.buttonStyle(QuietButtonStyle())
                 }
@@ -78,10 +78,10 @@ struct CompanySettings: View {
         let weeks = closeWeeks, giveUp = giveUpRent && notice != nil
         pending = PendingAction(title: "Close \(company.name) for \(weeks) weeks?", message: "No sales until it reopens; customers drift away the longer it is shut." + (giveUp ? " The lease ends now: \(cur.tidyDisplay(notice?.notice ?? 0)) notice." : ""), button: "Close", destructive: false, tone: .warning, icon: "pause.circle") {
             switch store.act({ $0.closeCompany(companyID: company.id, weeks: weeks, giveUpRent: giveUp, pauseSubscriptions: pauseSubscriptions) }) {
-            case .ok?: Haptics.warning(); giveUpRent = false; store.show("\(company.name) is closed for \(weeks) weeks.", tone: "n")
-            case .notOpen?: Haptics.warning(); store.show("Only an open company can be closed.", tone: "warn")
+            case .ok?: MBHaptics.play(.refuse); giveUpRent = false; store.show("\(company.name) is closed for \(weeks) weeks.", tone: "n")
+            case .notOpen?: MBHaptics.play(.refuse); store.show("Only an open company can be closed.", tone: "warn")
             case nil: break
-            default: Haptics.warning(); store.show("It cannot be closed now.", tone: "warn")
+            default: MBHaptics.play(.refuse); store.show("It cannot be closed now.", tone: "warn")
             }
         }
     }
@@ -124,13 +124,13 @@ struct CompanySettings: View {
                 switch store.act({ $0.closeBranch(storeID: id) }) {
                 case .success?: ok = true
                 case .failure(.votedDown(let pct))?:
-                    Haptics.warning(); store.outcome(chosen: "Close the branch", result: "The co-owners voted it down: \(pct)% of the shares were for it. \(name) stays open.")
+                    MBHaptics.play(.refuse); store.outcome(chosen: "Close the branch", result: "The co-owners voted it down: \(pct)% of the shares were for it. \(name) stays open.")
                     return
                 default: ok = false
                 }
             }
             else { if case .success = store.act({ $0.sellBranch(storeID: id) }) { ok = true } else { ok = false } }
-            Haptics.warning(); store.show(ok ? (close ? "\(name) is closed." : "\(name) is sold.") : "\(name) could not leave the chain.", tone: ok ? "n" : "warn")
+            MBHaptics.play(ok ? .sealThud : .refuse); store.show(ok ? (close ? "\(name) is closed." : "\(name) is sold.") : "\(name) could not leave the chain.", tone: ok ? "n" : "warn")
         }
     }
 

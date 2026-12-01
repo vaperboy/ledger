@@ -55,7 +55,7 @@ struct GameOverView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: Theme.Space.s) {
                 Text("This career starts again from zero.").textStyle(.caption, tint: Theme.inkFaint)
-                Button("Start again") { Haptics.tap(); store.quitToMenu() }
+                Button("Start again") { MBHaptics.play(.tick); store.quitToMenu() }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("game-over-start")
             }

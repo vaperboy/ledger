@@ -58,7 +58,7 @@ struct GroupSupplierDirectory: View {
 
     // Moving to "per company" while a shared supplier is set asks first, then lets every company choose its own again.
     private func choose(_ same: Bool, _ e: GameEngine, _ hasRules: Bool) {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         if same { wantsShared = true; return }
         wantsShared = false
         if !hasRules { return }
@@ -66,7 +66,7 @@ struct GroupSupplierDirectory: View {
             for i in e.groupSupplierInputs() where e.groupSupplierRule(input: i.id) != nil {
                 _ = store.act { $0.releaseGroupSupplier(input: i.id) }
             }
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
         }
     }
 
@@ -85,7 +85,7 @@ struct GroupSupplierDirectory: View {
     private func companyRow(_ e: GameEngine, _ c: Company) -> some View {
         let look: SupplierCompany = SupplierCompany(name: c.name, logoID: e.companyLogoID(companyID: c.id), backdropID: e.companyBackdrop(companyID: c.id))
         return Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             store.push(.ops(c.id, OpsPart.supply.rawValue))
         } label: {
             HStack(alignment: .center, spacing: Theme.Space.m) {

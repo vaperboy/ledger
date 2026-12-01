@@ -35,12 +35,12 @@ struct CompanySecurityCard: View {
                 }
                 CardLine()
                 HStack {
-                    Button(c.status.backups ? "Offline backups: on" : "Offline backups: off") { Haptics.tap(); store.settle(store.act { $0.toggleBackups(companyID: company.id) }, c.status.backups ? "Offline backups switched off." : "Offline backups switched on.") }
+                    Button(c.status.backups ? "Offline backups: on" : "Offline backups: off") { MBHaptics.play(.tick); store.settle(store.act { $0.toggleBackups(companyID: company.id) }, c.status.backups ? "Offline backups switched off." : "Offline backups switched on.") }
                         .buttonStyle(TinyButtonStyle(tint: c.status.backups ? Theme.gold : Theme.ivoryMuted))
                     Spacer()
                     Button((c.status.trainedUntil ?? 0) > engine.state.week ? "Staff trained" : "Train staff · " + cur.tidyShort(c.trainingCost)) {
                         let r = store.act { $0.trainStaff(companyID: company.id) }
-                        if case .refused(let why)? = r { store.show(why, tone: "warn") } else if r != nil { Haptics.success(); store.show("Staff training booked.", tone: "good") }
+                        if case .refused(let why)? = r { store.show(why, tone: "warn") } else if r != nil { store.show("Staff training booked.", tone: "good") }
                     }.buttonStyle(TinyButtonStyle(tint: Theme.ivoryMuted))
                 }
                 if let last = c.status.log.first {
@@ -55,7 +55,7 @@ struct CompanySecurityCard: View {
         let costText: String = i == 0 ? "Free" : cur.tidyShort(c.levelCosts[i]) + "/mo"
         let done: String = "Cyber protection: \(Cyber.levels[i].name)."
         return Button {
-            Haptics.choose()
+            MBHaptics.play(.select)
             store.settle(store.act { $0.setCyberLevel(companyID: company.id, level: i) }, done, same: "That protection level is already in place.")
         } label: {
             HStack(alignment: .top) {

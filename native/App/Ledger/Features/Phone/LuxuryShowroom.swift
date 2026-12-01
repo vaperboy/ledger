@@ -49,7 +49,7 @@ struct LuxuryShowroom: View {
                 ForEach(ids, id: \.self) { (id: String) in
                     let on: Bool = category == id
                     let name: String = id == "all" ? "All" : (Luxury.categories.first { $0.id == id }?.name ?? id)
-                    Button { Haptics.choose(); category = id } label: {
+                    Button { MBHaptics.play(.select); category = id } label: {
                         VStack(spacing: Theme.Space.xs) {
                             Text(name.uppercased()).font(.system(size: 12, weight: on ? .semibold : .medium)).tracking(1.6)
                                 .foregroundStyle(on ? P.ink : P.inkFaint)
@@ -72,7 +72,7 @@ struct LuxuryShowroom: View {
         HStack(alignment: .firstTextBaseline) {
             Text("\(count) pieces").textStyle(.label, tint: P.inkFaint)
             Spacer(minLength: Theme.Space.s)
-            Button(highFirst ? "Highest price first" : "Lowest price first") { Haptics.choose(); highFirst.toggle() }
+            Button(highFirst ? "Highest price first" : "Lowest price first") { MBHaptics.play(.select); highFirst.toggle() }
                 .buttonStyle(TertiaryButtonStyle(size: .compact))
                 .accessibilityLabel("Sort")
                 .accessibilityValue(highFirst ? "Price high to low" : "Price low to high")

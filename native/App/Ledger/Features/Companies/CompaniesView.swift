@@ -106,14 +106,14 @@ struct CompaniesView: View {
                 HomeGroupLabel(title: "Companies") {
                     HStack(spacing: Theme.Space.s) {
                         if e.canStartCompany {
-                            Button("Start a company") { Haptics.tap(); store.push(.newCompany, on: .company) }
+                            Button("Start a company") { MBHaptics.play(.tick); store.push(.newCompany, on: .company) }
                                 .buttonStyle(TertiaryButtonStyle(size: .compact))
                                 .accessibilityIdentifier("home-new-company")
                         }
                         if sizeClass == .regular {
                             sortMenu
                         } else if shown.count < rows.count {
-                            Button("All \(rows.count)") { Haptics.tap(); showAll = true }
+                            Button("All \(rows.count)") { MBHaptics.play(.tick); showAll = true }
                                 .buttonStyle(TertiaryButtonStyle(size: .compact))
                                 .accessibilityLabel("All \(rows.count) companies")
                                 .accessibilityIdentifier("show-all-companies")
@@ -147,7 +147,7 @@ struct CompaniesView: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.co.id) { (i: Int, r: (co: Company, h: CompanyHealth)) in
                     if i > 0 { Hairline().padding(.leading, CompanyRow.textInset) }
-                    Button { Haptics.tap(); store.push(.company(r.co.id), on: .company) } label: { CompanyRow(engine: e, company: r.co, health: r.h) }
+                    Button { MBHaptics.play(.tick); store.push(.company(r.co.id), on: .company) } label: { CompanyRow(engine: e, company: r.co, health: r.h) }
                         .buttonStyle(PressableStyle())
                         .accessibilityHint("Opens the company")
                         .coachAnchor(.homeCompany, enabled: i == 0)
@@ -193,7 +193,7 @@ struct AllCompaniesList: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.element.co.id) { (i: Int, r: (co: Company, h: CompanyHealth)) in
                     if i > 0 { Hairline().padding(.leading, CompanyRow.textInset) }
-                    Button { Haptics.tap(); open(r.co.id) } label: { CompanyRow(engine: engine, company: r.co, health: r.h) }
+                    Button { MBHaptics.play(.tick); open(r.co.id) } label: { CompanyRow(engine: engine, company: r.co, health: r.h) }
                         .buttonStyle(PressableStyle())
                         .accessibilityHint("Opens the company")
                 }
@@ -221,7 +221,7 @@ struct CompanyTable: View {
             ForEach(rows, id: \.co.id) { r in
                 Hairline().gridCellUnsizedAxes(.horizontal)
                 GridRow {
-                    Button { Haptics.tap(); open(r.co.id) } label: {
+                    Button { MBHaptics.play(.tick); open(r.co.id) } label: {
                         HStack(spacing: Theme.Space.s) {
                             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                                 Text(r.co.name).textStyle(.headline, tint: Theme.accent).lineLimit(1)

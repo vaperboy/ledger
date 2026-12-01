@@ -70,7 +70,7 @@ struct AdminPricesSection: View {
         let catalogue: String = p.catalogue.map { (n: Int) -> String in StoreText.gold(n) } ?? "not sold"
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 if open { editing = nil } else { editing = p.key; draft = p.current.map { (n: Int) -> String in String(n) } ?? "" }
             } label: {
                 AdminRow(title: name, detail: p.overridden ? "Catalogue " + catalogue + " \u{00B7} changed" : "Catalogue price",
@@ -89,7 +89,7 @@ struct AdminPricesSection: View {
             AdminField(title: "Gold", text: $draft, number: true, id: "admin-price-field")
             HStack(spacing: Theme.Space.s) {
                 Button("Reset") {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     pending = PendingAction.online(title: "Back to the catalogue price?", effect: name.lowercased() + " costs the catalogue price again for every player from their next store refresh. The change is logged.",
                                                    button: "Reset", tone: .warning, icon: "arrow.uturn.backward") {
                         Task { if await model.setPrice(p, to: nil, name: name) { editing = nil } }
@@ -99,7 +99,7 @@ struct AdminPricesSection: View {
                 .disabled(!p.overridden || model.busy)
                 .accessibilityIdentifier("admin-price-reset")
                 Button("Save") {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     guard let value else { return }
                     pending = PendingAction.online(title: "Change this price?", effect: name.lowercased() + " costs " + StoreText.gold(value) + " for every player from their next store refresh. The change is logged.",
                                                    button: "Change price", tone: .warning, icon: "tag") {
@@ -163,7 +163,7 @@ struct AdminLimitsSection: View {
         let n: String = name(o)
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 if open { editing = nil } else { editing = o.key; cap = o.cap ?? 1; weekly = o.period == "week" }
             } label: {
                 AdminRow(title: n, detail: StoreText.gold(o.price) + (o.featured ? " \u{00B7} featured" : ""), value: limitText(o), valueTint: o.cap == nil ? P.inkFaint : P.ink)
@@ -188,7 +188,7 @@ struct AdminLimitsSection: View {
             .pickerStyle(.segmented)
             HStack(spacing: Theme.Space.s) {
                 Button("No limit") {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     pending = PendingAction.online(title: "Remove this limit?", effect: name.lowercased() + " sells without a limit from now on. The change is logged.",
                                                    button: "Remove limit", tone: .warning, icon: "infinity") {
                         Task { if await model.setLimit(o, cap: nil, period: nil, name: name) { editing = nil } }
@@ -197,7 +197,7 @@ struct AdminLimitsSection: View {
                 .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
                 .disabled(o.cap == nil || o.featured || model.busy)
                 Button("Save") {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     let c: Int = cap
                     pending = PendingAction.online(title: "Change this limit?", effect: name.lowercased() + " sells \(c) times a " + period + " to each player from now on. The change is logged.",
                                                    button: "Save limit", tone: .warning, icon: "number") {

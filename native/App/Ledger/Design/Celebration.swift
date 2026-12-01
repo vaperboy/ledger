@@ -119,7 +119,7 @@ struct ClaimButton: View {
 
     var body: some View {
         Button {
-            Haptics.play(.success)
+            MBHaptics.play(.pressMain)
             action()
         } label: {
             Text(title)
@@ -168,7 +168,6 @@ struct FullScreenCelebration<Badge: View>: View {
         .task {
             Motion.animate(Motion.moveAnimation) { ringShown = true }
             await Motion.sleep(0.45)
-            Haptics.play(.success)
             Motion.animate(Motion.revealAnimation) { textShown = true }
             await Motion.sleep(1.5)
             Motion.animate(Motion.quickAnimation) { claimShown = true }

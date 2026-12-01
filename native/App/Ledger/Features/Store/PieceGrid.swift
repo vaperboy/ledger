@@ -17,7 +17,7 @@ struct PieceGrid: View {
         let def: ArtifactDef? = ArtifactCatalog.def(item.defID)
         let card: CardDef? = CardCatalog.def(forItem: item.id)
         let name: String = card?.name ?? def?.name ?? "Artifact"
-        return Button { Haptics.tap(); onPick(item) } label: {
+        return Button { MBHaptics.play(.tick); onPick(item) } label: {
             VStack(spacing: Theme.Space.xs) {
                 ZStack {
                     if let card { CardThumb(def: card, width: 84) }

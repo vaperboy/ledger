@@ -70,7 +70,7 @@ struct PlayerProfileView: View {
         if let failure {
             VStack(spacing: Theme.Space.s) {
                 Text(failure).textStyle(.body, tint: Theme.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                Button("Try again") { Haptics.tap(); Task { await load() } }
+                Button("Try again") { MBHaptics.play(.tick); Task { await load() } }
                     .buttonStyle(SecondaryButtonStyle(size: .compact))
                     .accessibilityIdentifier("profile-retry")
             }
@@ -230,7 +230,7 @@ struct ReportSheet: View {
         VStack(alignment: .leading, spacing: PopupSpace.block) {
             Text("Why are you reporting \(target.name)?").popupText(.body)
             ForEach(ReportReason.allCases, id: \.self) { (r: ReportReason) in
-                Button { Haptics.tap(); reason = r } label: {
+                Button { MBHaptics.play(.tick); reason = r } label: {
                     HStack {
                         Text(r.title).popupText(.body)
                         Spacer()

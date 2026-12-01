@@ -131,7 +131,7 @@ struct ContractDiscussionView: View {
                 ForEach([0.25, 0.5, 0.75], id: \.self) { share in
                     let v = from + (p.amount - from) * share
                     HireChip(title: p.topic == .payRise ? "+\(String(format: "%.1f", v * 100))%" : p.topic == .hours ? "\(Int(saturating: v.rounded())) h" : cur.tidyShort(cur.roundedStep(v, about: 500)), on: false) {
-                        Haptics.choose()
+                        MBHaptics.play(.select)
                         topic = p.topic
                         switch p.topic {
                         case .payRise: percent = max(0.005, (v * 200).rounded() / 200)
@@ -164,7 +164,7 @@ struct ContractDiscussionView: View {
             VStack(alignment: .leading, spacing: 8) {
                 WrapRow(spacing: Theme.Space.xs) {
                     ForEach(list) { t in
-                        HireChip(title: t.topic.title, on: topic == t.topic) { Haptics.choose(); topic = t.topic }
+                        HireChip(title: t.topic.title, on: topic == t.topic) { MBHaptics.play(.select); topic = t.topic }
                             .disabled(!t.available)
                             .opacity(t.available ? 1 : 0.45)
                     }
@@ -215,7 +215,7 @@ struct ContractDiscussionView: View {
                     Text("Extra weeks of notice on top of the law, owed both ways: they work them if they resign, you pay them if you let them go without cause.").popupText(.caption)
                     WrapRow {
                         ForEach([0] + ContractTalk.noticeExtraChoices, id: \.self) { w in
-                            HireChip(title: w == 0 ? "Law only" : "+\(w) wk", on: weeks == w) { Haptics.choose(); weeks = w }
+                            HireChip(title: w == 0 ? "Law only" : "+\(w) wk", on: weeks == w) { MBHaptics.play(.select); weeks = w }
                         }
                     }
                 case .move:
@@ -228,7 +228,7 @@ struct ContractDiscussionView: View {
     private func steps(_ values: [Double], current: Double, _ set: @escaping (Double) -> Void) -> some View {
         WrapRow {
             ForEach(values, id: \.self) { v in
-                HireChip(title: "\(Int(saturating: (v * 100).rounded()))%", on: abs(current - v) < 0.0001) { Haptics.choose(); set(v) }
+                HireChip(title: "\(Int(saturating: (v * 100).rounded()))%", on: abs(current - v) < 0.0001) { MBHaptics.play(.select); set(v) }
             }
         }
     }
@@ -376,15 +376,15 @@ struct ContractDiscussionView: View {
     private func show(_ r: ContractTalk.Reply?, _ chosen: String) {
         guard let r else { store.show("No game is loaded.", tone: "warn"); return }
         switch r {
-        case .agreed(let t), .settled(let t): Haptics.success(); store.outcome(chosen: chosen, result: t); reply = ""
+        case .agreed(let t), .settled(let t): store.outcome(chosen: chosen, result: t); reply = ""
         case .counter(let amount, _, let t):
-            reply = t; Haptics.tap()
+            reply = t; MBHaptics.play(.tick)
             if topic == .payRise { percent = amount } else if topic == .promotion { pay = amount }
-        case .delayed(_, let t): Haptics.tap(); store.outcome(chosen: chosen, result: t); reply = ""
-        case .declined(let t): Haptics.warning(); store.outcome(chosen: chosen, result: t); reply = ""
-        case .unwilling(let t): Haptics.warning(); reply = t
-        case .resigned(let t): Haptics.warning(); store.outcome(chosen: chosen, result: t); reply = ""
-        case .notPossible(let t): Haptics.warning(); reply = t; store.show(t, tone: "warn")
+        case .delayed(_, let t): MBHaptics.play(.tick); store.outcome(chosen: chosen, result: t); reply = ""
+        case .declined(let t): MBHaptics.play(.refuse); store.outcome(chosen: chosen, result: t); reply = ""
+        case .unwilling(let t): MBHaptics.play(.refuse); reply = t
+        case .resigned(let t): MBHaptics.play(.refuse); store.outcome(chosen: chosen, result: t); reply = ""
+        case .notPossible(let t): MBHaptics.play(.refuse); reply = t; store.show(t, tone: "warn")
         }
         if let e = store.engine, let co = e.state.company(companyID), !isEmployee(co) { dismiss() }
     }
@@ -393,7 +393,7 @@ struct ContractDiscussionView: View {
         VStack(alignment: .leading, spacing: 8) {
             WrapRow {
                 ForEach([20.0, 50.0, 80.0, 100.0], id: \.self) { v in
-                    HireChip(title: "\(Int(v)) percent", on: abs(workPercent - v) < 0.0001) { Haptics.choose(); workPercent = v }
+                    HireChip(title: "\(Int(v)) percent", on: abs(workPercent - v) < 0.0001) { MBHaptics.play(.select); workPercent = v }
                 }
             }
             Stepper("Other: \(HireWords.percentText(workPercent))", value: $workPercent, in: 10...100, step: 5).popupText(.body)

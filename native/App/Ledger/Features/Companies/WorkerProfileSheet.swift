@@ -21,7 +21,7 @@ struct WorkerProfileSheet: View {
     var body: some View {
         if discussing {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Button { Haptics.tap(); discussing = false } label: { Text("\u{2039} Profile") }
+                Button { MBHaptics.play(.tick); discussing = false } label: { Text("\u{2039} Profile") }
                     .buttonStyle(TertiaryButtonStyle(size: .compact))
                     .accessibilityLabel("Back to the profile")
                 ContractDiscussionView(companyID: companyID, personID: employeeID)
@@ -56,7 +56,7 @@ struct WorkerActionBar: View {
         let courses: [StaffProfile.Course] = s?.courses ?? []
         let problem: Bool = s?.problem != nil
         return HStack(spacing: Theme.Space.s) {
-            Button { Haptics.tap(); onDiscuss() } label: { Text("Discuss contract") }
+            Button { MBHaptics.play(.tick); onDiscuss() } label: { Text("Discuss contract") }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .accessibilityIdentifier("worker-discuss")
             Menu {
@@ -95,15 +95,15 @@ struct WorkerActionBar: View {
     private func talk() {
         let cid = companyID, eid = employeeID
         let ok = store.act { $0.talkToStaff(companyID: cid, staffID: eid) } ?? nil
-        Haptics.tap()
+        MBHaptics.play(.tick)
         store.show(ok == true ? "The talk helped: the problem is gone." : "The talk did not help. A warning is noted.", tone: ok == true ? "good" : "warn")
     }
 
     private func warn(_ name: String) {
         let cid = companyID, eid = employeeID
         let worked = store.act { $0.warnStaff(companyID: cid, staffID: eid) } ?? nil
-        if worked == nil { Haptics.warning(); store.show("The warning could not be given now.", tone: "warn"); return }
-        Haptics.tap()
+        if worked == nil { MBHaptics.play(.refuse); store.show("The warning could not be given now.", tone: "warn"); return }
+        MBHaptics.play(.tick)
         store.show(worked == true ? "The warning worked. \(name) has improved." : "Warning on file for \(name).", tone: worked == true ? "good" : "n")
     }
 
@@ -115,18 +115,18 @@ struct WorkerActionBar: View {
         let cid = companyID, eid = employeeID
         let r: StaffProfile.CourseResult? = store.act { $0.sendOnCourse(companyID: cid, staffID: eid, courseID: c.id) }
         switch r {
-        case .done(let msg)?: Haptics.success(); store.show("\(c.name): \(msg).", tone: "good")
-        case .cash?: Haptics.warning(); store.show("Not enough cash for \(c.name).", tone: "warn")
+        case .done(let msg)?: store.show("\(c.name): \(msg).", tone: "good")
+        case .cash?: MBHaptics.play(.refuse); store.show("Not enough cash for \(c.name).", tone: "warn")
         case nil: break
-        default: Haptics.warning(); store.show("That course is not available.", tone: "warn")
+        default: MBHaptics.play(.refuse); store.show("That course is not available.", tone: "warn")
         }
     }
 
     private func setDuty(_ id: String?) {
         let cid = companyID, eid = employeeID
         let ok: Bool = store.act { $0.setDuty(companyID: cid, employeeID: eid, duty: id) } ?? false
-        if ok { Haptics.success(); store.show(id == nil ? "No extra duty now." : "Duty set. They work it from your office where needed.", tone: "good") }
-        else { Haptics.warning(); store.show("That duty cannot be given now: there may be no free place.", tone: "warn") }
+        if ok { store.show(id == nil ? "No extra duty now." : "Duty set. They work it from your office where needed.", tone: "good") }
+        else { MBHaptics.play(.refuse); store.show("That duty cannot be given now: there may be no free place.", tone: "warn") }
     }
 
     private func confirmDismiss(_ p: WorkerProfile, _ s: StaffProfile.Profile?, _ cur: Currency) {
@@ -138,7 +138,7 @@ struct WorkerActionBar: View {
         let gone: () -> Void = onGone
         pending = PendingAction(title: "Let \(name) go?", message: "Notice and severance of \(sev) is paid. \(risk)", button: "Let go", destructive: true, tone: .danger, icon: "person.fill.xmark") {
             guard let r = store.act({ $0.dismissStaff(companyID: cid, staffID: eid) }) ?? nil else { store.show("They no longer work here.", tone: "warn"); gone(); return }
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.show(r.claimedUnfairDismissal ? "\(name) is gone, and claimed unfair dismissal: \(cur.tidyDisplay(r.compensation)) paid on top of \(cur.tidyDisplay(r.severance)) severance." : (r.severance > 0 ? "\(name) has left. Severance paid: \(cur.tidyDisplay(r.severance))." : "\(name) has left."), tone: r.claimedUnfairDismissal ? "bad" : "n")
             gone()
         }
@@ -328,7 +328,7 @@ struct WorkerProfileBody: View {
         VStack(alignment: .leading, spacing: 0) {
             Hairline()
             Button {
-                Haptics.choose()
+                MBHaptics.play(.select)
                 Motion.animate(Motion.quickAnimation) { showDetails.toggle() }
             } label: {
                 HStack(spacing: Theme.Space.m) {
@@ -396,8 +396,8 @@ struct WorkerProfileBody: View {
     private func keep(_ x: WorkerPromise) {
         let eid = employeeID, pid = x.id
         let r: PromiseReminders.Outcome? = store.act { $0.keepPromise(employeeID: eid, promiseID: pid) }
-        if case .notPossible(let why)? = r { Haptics.warning(); store.show(why.isEmpty ? "That cannot be done now." : why, tone: "warn") }
-        else { Haptics.success(); store.show("Promise kept.", tone: "good") }
+        if case .notPossible(let why)? = r { MBHaptics.play(.refuse); store.show(why.isEmpty ? "That cannot be done now." : why, tone: "warn") }
+        else { store.show("Promise kept.", tone: "good") }
     }
 
     private func atRisk(_ x: WorkerPromise) -> Bool {
@@ -409,17 +409,17 @@ struct WorkerProfileBody: View {
         let eid = employeeID, pid = x.id
         let r: StaffPromises.RenegotiateResult? = store.act { $0.renegotiatePromise(personID: eid, promiseID: pid, newDueInWeeks: 4) }
         switch r {
-        case .agreed(let said)?: Haptics.tap(); store.show(said, tone: "n")
-        case .refused(let said)?: Haptics.warning(); store.show(said, tone: "warn")
-        case .notPossible(let why)?: Haptics.warning(); store.show(why.isEmpty ? "That cannot be moved." : why, tone: "warn")
-        case nil: Haptics.warning(); store.show("That cannot be moved.", tone: "warn")
+        case .agreed(let said)?: MBHaptics.play(.tick); store.show(said, tone: "n")
+        case .refused(let said)?: MBHaptics.play(.refuse); store.show(said, tone: "warn")
+        case .notPossible(let why)?: MBHaptics.play(.refuse); store.show(why.isEmpty ? "That cannot be moved." : why, tone: "warn")
+        case nil: MBHaptics.play(.refuse); store.show("That cannot be moved.", tone: "warn")
         }
     }
 
     private func wait(_ x: WorkerPromise) {
         let eid = employeeID, pid = x.id
         let r: PromiseReminders.Outcome? = store.act { $0.askToWait(employeeID: eid, promiseID: pid) }
-        if case .notPossible(let why)? = r { Haptics.warning(); store.show(why.isEmpty ? "They will not wait longer." : why, tone: "warn") }
-        else { Haptics.tap(); store.show("They agree to wait a little.", tone: "n") }
+        if case .notPossible(let why)? = r { MBHaptics.play(.refuse); store.show(why.isEmpty ? "They will not wait longer." : why, tone: "warn") }
+        else { MBHaptics.play(.tick); store.show("They agree to wait a little.", tone: "n") }
     }
 }

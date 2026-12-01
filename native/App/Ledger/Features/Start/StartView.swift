@@ -54,7 +54,7 @@ struct StartView: View {
             VStack(alignment: .leading, spacing: Theme.Space.xxl) {
                 HStack {
                     Spacer()
-                    Button { Haptics.tap(); showSettings = true } label: {
+                    Button { MBHaptics.play(.tick); showSettings = true } label: {
                         GlyphView(glyph: Glyph.settings, size: 22)
                             .frame(width: 44, height: 44).contentShape(Rectangle())
                     }
@@ -89,14 +89,14 @@ struct StartView: View {
     private var primaryButtons: some View {
         VStack(spacing: Theme.Space.xs) {
             if store.hasSavedGame && store.loadProblem == nil {
-                Button("Continue") { Haptics.tap(); store.loadCurrent() }
+                Button("Continue") { MBHaptics.play(.tick); store.loadCurrent() }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("start-continue")
-                Button("New game") { Haptics.tap(); settingUp = true }
+                Button("New game") { MBHaptics.play(.tick); settingUp = true }
                     .buttonStyle(TertiaryButtonStyle(fullWidth: true, tint: Theme.inkSoft))
                     .accessibilityIdentifier("start-new")
             } else {
-                Button("Start") { Haptics.tap(); settingUp = true }
+                Button("Start") { MBHaptics.play(.tick); settingUp = true }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("start-new")
             }
@@ -153,7 +153,7 @@ struct StartView: View {
                 Text("Your save could not be opened").textStyle(.headline)
             }
             Text(problem).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-            Button("Try again") { Haptics.tap(); store.loadCurrent(); summary = store.currentSaveSummary() }
+            Button("Try again") { MBHaptics.play(.tick); store.loadCurrent(); summary = store.currentSaveSummary() }
                 .buttonStyle(TertiaryButtonStyle(size: .compact))
                 .padding(.leading, -Theme.Space.s)
         }

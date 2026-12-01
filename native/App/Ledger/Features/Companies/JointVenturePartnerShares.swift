@@ -340,11 +340,11 @@ struct PartnerOfferSheet: View {
     private func reply(_ o: VentureOffer, _ accept: Bool) {
         Task { @MainActor in
             if let why = await model.answer(o, accept: accept, store: store, online: online) {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.tell(accept ? "Not accepted" : "Not declined", why, tone: "warn")
                 return
             }
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             dismiss()
             if accept {
                 store.tell("You are a partner in \(o.companyName)", "You hold \(PartnerShareText.percent(o.pct)) and paid \(PartnerShareText.money(o.price, o.currency)). Board votes show in Group; your shares show in Market, under Invest.", tone: "good")
@@ -396,11 +396,11 @@ struct PartnerBuybackSheet: View {
         let selling: Bool = b.sellerID == online.accountID
         Task { @MainActor in
             if let why = await model.answer(b, accept: accept, store: store, online: online) {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.tell("Not done", why, tone: "warn")
                 return
             }
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             dismiss()
             if !accept { store.tell("Offer declined", "Nothing has changed.") }
             else if selling { store.tell("Shares sold", "\(PartnerShareText.money(b.price, b.currency)) is in your account and you have left \(b.companyName).", tone: "good") }
@@ -467,11 +467,11 @@ struct PartnerMeetingSheet: View {
         for it in m.items { all[it.id] = picks[it.id] ?? it.myVote ?? "abstain" }
         Task { @MainActor in
             if let why = await model.vote(all, store: store, online: online) {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.tell("Votes not recorded", why, tone: "warn")
                 return
             }
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             dismiss()
             store.tell("Votes recorded", "You can change them until voting closes. What the owners decide is carried out by the game.", tone: "good")
         }
@@ -539,20 +539,19 @@ struct PartnerHoldingSheet: View {
     }
 
     private func ask(_ v: VentureInfo, _ price: Double) {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         Task { @MainActor in
             if let why = await model.askExit(v, price: price, store: store, online: online) {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.tell("Not sent", why, tone: "warn")
                 return
             }
-            Haptics.success()
             store.tell("Request sent", "\(v.chairName ?? "The owner") has your request. Nothing moves until they accept; they may also decline.", tone: "good")
         }
     }
 
     private func withdraw(_ b: VentureBuyback) {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         Task { @MainActor in
             if let why = await model.withdraw(b, online: online) { store.tell("Not taken back", why, tone: "warn") }
             else { store.tell("Request taken back", "You keep your shares. Nothing has changed.") }

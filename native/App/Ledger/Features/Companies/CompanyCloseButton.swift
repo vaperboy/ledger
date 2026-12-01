@@ -40,14 +40,12 @@ struct HoldButton: View {
     private func begin() {
         guard !holding else { return }
         holding = true
-        Haptics.tap()
         withAnimation(.linear(duration: seconds)) { progress = 1 }
         timer = Task { @MainActor in
             try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             if Task.isCancelled { return }
             holding = false
             progress = 0
-            Haptics.warning()
             onDone()
         }
     }
@@ -82,7 +80,7 @@ struct CompanyCloseButton: View {
         if let why = terms?.refusal {
             pending = PendingAction(title: "It cannot be closed", message: why, button: "File for bankruptcy", destructive: true, alwaysAsk: true, tone: .danger, icon: "exclamationmark.triangle") {
                 if store.act({ $0.fileForBankruptcy(companyID: id) }) == true {
-                    Haptics.warning()
+                    MBHaptics.play(.refuse)
                     store.show("\(name) is bankrupt.", tone: "warn")
                 }
             }
@@ -96,10 +94,10 @@ struct CompanyCloseButton: View {
             let alone: Bool = engine.boardVote(kind: "close", companyID: id).pushedThroughAlone
             if store.act({ $0.windUpCompany(companyID: id) }) == true {
                 if alone { store.act { $0.recordPushedThrough(companyID: id) } }
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show("\(name) is closed down, its things sold and its debts paid." + (alone ? " The other owners did not want this." : ""), tone: "n")
             } else {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show("\(name) could not be closed.", tone: "warn")
             }
         }

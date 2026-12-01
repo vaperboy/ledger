@@ -166,7 +166,7 @@ struct MarketExchangePage: View {
                     let name: String = rows.first { (r: ExchangeRow) -> Bool in r.id == o.instrument }?.name ?? o.instrument
                     ExchangeOrderCard(order: o, name: name, cur: cur, day: e.state.day) {
                         let ok: Bool? = store.act { (g: inout GameEngine) -> Bool in g.cancelExchangeOrder(id: o.id) }
-                        if ok == true { Haptics.success(); store.show("Order cancelled.") } else { store.show("That order is already settled.", tone: "warn") }
+                        if ok == true { store.show("Order cancelled.") } else { store.show("That order is already settled.", tone: "warn") }
                     }
                 }
             }
@@ -208,7 +208,7 @@ struct MarketExchangePage: View {
                                 LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.inkFaint)
                             }
                             .contentShape(Rectangle())
-                            .onTapGesture { Haptics.tap(); store.openCompany(Int(r.id.dropFirst(3)) ?? 0, section: .overview) }
+                            .onTapGesture { MBHaptics.play(.tick); store.openCompany(Int(r.id.dropFirst(3)) ?? 0, section: .overview) }
                         }
                     }
                 }
@@ -241,7 +241,7 @@ struct ExchangeShareCard: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             ExchangeCard {
@@ -322,7 +322,7 @@ struct ExchangeOrderCard: View {
             HStack {
                 Spacer()
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     cancel()
                 } label: { Text("Cancel order") }
                     .buttonStyle(SmallOutlineButtonStyle())
@@ -345,7 +345,7 @@ struct ExchangePositionCard: View {
         let result: Double = value - position.cost
         let share: Double? = position.cost > 0.5 ? result / position.cost : nil
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             ExchangeCard {

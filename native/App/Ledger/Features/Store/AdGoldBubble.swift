@@ -93,7 +93,7 @@ private struct AdGoldBubbleBody: View {
     }
 
     private func watch() {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         busy = true
         Task {
             guard await ads.watchForGold() else { busy = false; return }
@@ -101,7 +101,7 @@ private struct AdGoldBubbleBody: View {
             busy = false
             switch out {
             case .paid(let n):
-                Haptics.success()
+                MBHaptics.play(.rewardRise)
                 paid = n
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
                 paid = nil

@@ -113,11 +113,11 @@ struct CoachMarks: View {
                 Text("\(position ?? (step + 1)) of \(total ?? marks.count)").textStyle(.caption, tint: Theme.inkFaint, numeric: true)
                 Spacer(minLength: Theme.Space.s)
                 if mark.skippable {
-                    Button { Haptics.tap(); onSkip() } label: { Text("Skip") }
+                    Button { MBHaptics.play(.tick); onSkip() } label: { Text("Skip") }
                         .buttonStyle(PlainTextButtonStyle()).accessibilityIdentifier("coach-skip")
                 }
                 if !mark.button.isEmpty {
-                    Button { Haptics.tap(); onNext() } label: { Text(mark.button) }
+                    Button { MBHaptics.play(.tick); onNext() } label: { Text(mark.button) }
                         .buttonStyle(PrimaryButtonStyle(size: .compact)).accessibilityIdentifier("coach-next")
                 }
             }

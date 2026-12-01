@@ -13,7 +13,7 @@ struct DecisionAnswerButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { MBHaptics.play(.tick); action() } label: {
             Text(title).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
                 .frame(maxHeight: stretch ? CGFloat.infinity : nil)
         }
@@ -79,7 +79,6 @@ extension GameStore {
             announceAnswer(label: label, effects: [], ok: false)
             return
         }
-        Haptics.success()
         outcome(chosen: label, result: a.lines.joined(separator: "\n"), link: a.link)
     }
 

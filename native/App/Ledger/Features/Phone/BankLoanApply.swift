@@ -121,15 +121,15 @@ struct BankLoanApplyFlow: View {
         })
         switch result {
         case .approved(_, _, let disbursed)?:
-            Haptics.option()
+            MBHaptics.play(.sealThud)
             approved = result
             refusal = nil
             store.show("\(cur.tidyShort(disbursed)) is in the account.", tone: "good")
             burst = MoneyBurst(label: "Loan", amount: disbursed, text: cur.tidyShort(disbursed))
         case .refused(let why)?:
-            Haptics.warning(); refusal = why
+            MBHaptics.play(.refuse); refusal = why
         case nil:
-            Haptics.warning(); refusal = "The bank could not be reached."
+            MBHaptics.play(.refuse); refusal = "The bank could not be reached."
         }
     }
 }
@@ -343,7 +343,7 @@ private struct LoanAmountPanel: View {
 
     private func chip(_ title: String, _ fraction: Double) -> some View {
         Button {
-            Haptics.choose()
+            MBHaptics.play(.select)
             setFraction(fraction)
         } label: {
             Text(title).textStyle(.caption, tint: P.accent, weight: .medium).lineLimit(1).minimumScaleFactor(0.8)
@@ -442,7 +442,7 @@ private struct LoanAgreeBox: View {
     @Binding var agreed: Bool
 
     var body: some View {
-        Button { agreed.toggle(); Haptics.choose() } label: {
+        Button { agreed.toggle(); MBHaptics.play(.select) } label: {
             HStack(alignment: .top, spacing: 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(agreed ? P.accent : P.lineStrong, lineWidth: 1.5)
@@ -560,7 +560,7 @@ private struct LoanStepSummary: View {
     }
 
     @ViewBuilder private var scheduleLink: some View {
-        Button { showSchedule.toggle(); Haptics.choose() } label: {
+        Button { showSchedule.toggle(); MBHaptics.play(.select) } label: {
             HStack {
                 Text(showSchedule ? "Hide repayment schedule" : "View repayment schedule").textStyle(.body, tint: P.accent).underline()
                 Spacer()

@@ -89,7 +89,7 @@ struct AvatarFacePicker: View {
                     ForEach(rows) { (row: PickRow<FaceDef>) in
                         let f: FaceDef = row.item
                         AvatarPickTile(title: f.title, selected: look.face == f.id, locked: !row.owned, note: row.owned ? "" : AvatarOwnership.how(f.itemID), identifier: "avatar-face-\(f.id)", action: {
-                            Haptics.choose()
+                            MBHaptics.play(.select)
                             onPick(pick(f.title, f.itemID, row.owned) { (l: inout AvatarLook) in l.setFace(f.id) })
                         }) { AvatarHead(look: { var l: AvatarLook = look; l.setFace(f.id); return l }(), size: 56) }
                     }
@@ -105,7 +105,7 @@ struct AvatarFacePicker: View {
                 let t: SkinDef = row.item
                 let on: Bool = look.skin == t.id
                 Button {
-                    Haptics.choose()
+                    MBHaptics.play(.select)
                     onPick(pick(t.title, t.itemID, row.owned) { (l: inout AvatarLook) in l.setSkin(t.id) })
                 } label: {
                     Circle().fill(Color(hex: t.colour)).frame(width: 32, height: 32)
@@ -139,7 +139,7 @@ struct AvatarHairPicker: View {
                     ForEach(rows) { (row: PickRow<HairStyleDef>) in
                         let h: HairStyleDef = row.item
                         AvatarPickTile(title: h.title, selected: look.hair == h.id, locked: !row.owned, note: row.owned ? "" : AvatarOwnership.how(h.itemID), identifier: "avatar-hair-" + h.id, action: {
-                            Haptics.choose()
+                            MBHaptics.play(.select)
                             onPick(pick(h.title, h.itemID, row.owned) { (l: inout AvatarLook) in l.hair = h.id })
                         }) { AvatarHead(look: AvatarLook(face: look.face, hair: h.id, hairColour: look.hairColour, outfit: look.outfit), size: 56) }
                     }
@@ -150,7 +150,7 @@ struct AvatarHairPicker: View {
                 HStack(spacing: Theme.Space.s) {
                     ForEach(0..<AvatarParts.hairColours.count, id: \.self) { (i: Int) in
                         Button {
-                            Haptics.choose()
+                            MBHaptics.play(.select)
                             onPick(AvatarPick(title: "Hair colour", owned: true, how: "", apply: { (l: inout AvatarLook) in l.hairColour = i }))
                         } label: {
                             Circle().fill(AvatarParts.hairColour(i)).frame(width: 28, height: 28)
@@ -182,7 +182,7 @@ struct AvatarOutfitPicker: View {
             ForEach(rows) { (row: PickRow<OutfitDef>) in
                 let o: OutfitDef = row.item
                 AvatarPickTile(title: o.title, selected: look.outfit == o.id, locked: !row.owned, note: row.owned ? "" : AvatarOwnership.how(o.itemID), identifier: "avatar-outfit-" + o.id, action: {
-                    Haptics.choose()
+                    MBHaptics.play(.select)
                     onPick(pick(o.title, o.itemID, row.owned) { (l: inout AvatarLook) in l.outfit = o.id })
                 }) {
                     HalfBodyAvatar(look: AvatarLook(face: look.face, hair: look.hair, hairColour: look.hairColour, outfit: o.id), width: 66)

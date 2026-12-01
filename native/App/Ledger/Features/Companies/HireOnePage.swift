@@ -52,7 +52,6 @@ struct HireOnePage: View {
     }
 
     private func go(_ to: Int) {
-        Haptics.tap()
         withAnimation(Motion.move(reduceMotion)) { stage = to }
     }
 
@@ -164,7 +163,7 @@ struct HireOnePage: View {
     }
 
     private func chip(_ title: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
-        HireChip(title: title, on: on) { Haptics.choose(); action() }
+        HireChip(title: title, on: on) { MBHaptics.play(.select); action() }
     }
 
     private func quickStage(_ e: GameEngine, _ s: HirePay, _ cur: Currency, _ terms: Hiring.Terms, _ problem: String?) -> some View {
@@ -258,7 +257,7 @@ struct HireOnePage: View {
                         .buttonStyle(TertiaryButtonStyle(fullWidth: true))
                         .accessibilityIdentifier("hire-next")
                 }
-                Button("Walk away") { Haptics.tap(); dismiss() }
+                Button("Walk away") { MBHaptics.play(.tick); dismiss() }
                     .buttonStyle(TertiaryButtonStyle(fullWidth: true, tint: P.inkSoft)).accessibilityIdentifier("hire-walk-away")
             }
         }
@@ -378,7 +377,7 @@ struct HireOnePage: View {
         return Button {
             let amount: Double? = store.act { $0.hearTheirAsk(post: post, companyID: cid, chainID: chain, personID: pid, terms: terms) } ?? nil
             if let amount {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 model.lines.append(HireLine(mine: false, text: "I would want about \(HireWords.hourly(amount / factor, cur)) an hour for this."))
             }
         } label: {
@@ -388,7 +387,7 @@ struct HireOnePage: View {
     }
 
     private func chipButton(_ title: String, _ on: Bool, _ id: String, _ action: @escaping () -> Void) -> some View {
-        Button { Haptics.choose(); action() } label: {
+        Button { MBHaptics.play(.select); action() } label: {
             Text(title).textStyle(.body, tint: on ? P.ink : P.inkSoft, weight: on ? .semibold : .regular).lineLimit(1).minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 34)
                 .background(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).fill(on ? P.accentWash : P.inset))
@@ -412,10 +411,10 @@ struct HireOnePage: View {
             model.offerSet = true
         })
         return HStack(spacing: Theme.Space.s) {
-            Button { Haptics.choose(); model.offer = max(low, shown - step); model.offerSet = true } label: { LedgerGlyph(glyph: Glyph.minus, size: Theme.Icon.small) }
+            Button { MBHaptics.play(.select); model.offer = max(low, shown - step); model.offerSet = true } label: { LedgerGlyph(glyph: Glyph.minus, size: Theme.Icon.small) }
                 .buttonStyle(SecondaryButtonStyle(size: .compact)).accessibilityLabel("Offer less")
             LedgerSlider(value: binding, in: low...high).tint(P.accent)
-            Button { Haptics.choose(); model.offer = shown + step; model.offerSet = true } label: { LedgerGlyph(glyph: Glyph.hire, size: Theme.Icon.small) }
+            Button { MBHaptics.play(.select); model.offer = shown + step; model.offerSet = true } label: { LedgerGlyph(glyph: Glyph.hire, size: Theme.Icon.small) }
                 .buttonStyle(SecondaryButtonStyle(size: .compact)).accessibilityLabel("Offer more")
         }
     }
@@ -558,7 +557,7 @@ struct HireOnePage: View {
             HStack {
                 Button("Back") { go(1) }
                     .buttonStyle(TertiaryButtonStyle(fullWidth: true)).accessibilityIdentifier("hire-back")
-                Button("Walk away") { Haptics.tap(); dismiss() }
+                Button("Walk away") { MBHaptics.play(.tick); dismiss() }
                     .buttonStyle(TertiaryButtonStyle(fullWidth: true, tint: P.inkSoft)).accessibilityIdentifier("hire-walk-away")
             }
         }
@@ -582,11 +581,11 @@ struct HireOnePage: View {
         switch result {
         case .hired:
             model.hired = true; model.closing = "\(name) has joined as \(request.roleTitle.lowercased())."
-            Haptics.option(); store.outcome(chosen: chosen, result: model.closing); request.onHired()
-        case .countered(let amount, _): model.offer = amount; model.offerSet = true; Haptics.tap(); store.outcome(chosen: chosen, result: said.text)
-        case .refused, .termsRefused, .blocked: Haptics.warning(); store.outcome(chosen: chosen, result: said.text)
+            MBHaptics.play(.personJoin); store.outcome(chosen: chosen, result: model.closing); request.onHired()
+        case .countered(let amount, _): model.offer = amount; model.offerSet = true; MBHaptics.play(.tick); store.outcome(chosen: chosen, result: said.text)
+        case .refused, .termsRefused, .blocked: MBHaptics.play(.refuse); store.outcome(chosen: chosen, result: said.text)
         case .walkedAway, .taken:
-            model.gone = true; model.closing = said.text; Haptics.warning(); store.outcome(chosen: chosen, result: said.text)
+            model.gone = true; model.closing = said.text; MBHaptics.play(.refuse); store.outcome(chosen: chosen, result: said.text)
         }
     }
 

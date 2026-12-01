@@ -28,12 +28,12 @@ struct FirstItemPicker: View {
                     let id: String = it.id
                     LedgerRow(leading: .symbol(on ? "checkmark.circle.fill" : "circle"), leadingTint: on ? P.accent : P.inkFaint,
                               title: it.name, subtitle: it.isService ? "Service" : "Product", value: itemAmount(it.marketPrice, cur),
-                              valueNote: "market price", lineLimit: 1, identifier: "first-item-\(id)") { Haptics.tap(); picked = id }
+                              valueNote: "market price", lineLimit: 1, identifier: "first-item-\(id)") { MBHaptics.play(.tick); picked = id }
                 }
             }
             AcctPrimaryButton(title: "Start with this \(noun)", enabled: selected != nil, identifier: "first-item-confirm") { confirm(selected) }
                 .padding(.top, Theme.Space.m)
-            Button { Haptics.tap(); onAddOwn() } label: {
+            Button { MBHaptics.play(.tick); onAddOwn() } label: {
                 Text("Or add your own \(noun)").textStyle(.headline, tint: P.accent).frame(maxWidth: .infinity, minHeight: 48)
             }
             .buttonStyle(AcctPressStyle())
@@ -46,7 +46,7 @@ struct FirstItemPicker: View {
         guard let itemID else { return }
         let id: Int = company.id
         let r = store.act { $0.chooseFirstItem(companyID: id, itemID: itemID) }
-        if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn") }
-        else { Haptics.success(); onChosen(itemID) }
+        if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
+        else { MBHaptics.play(.outcomeGood); onChosen(itemID) }
     }
 }

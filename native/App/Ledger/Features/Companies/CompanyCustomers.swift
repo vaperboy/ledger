@@ -162,7 +162,7 @@ private struct AccountRow: View {
                     switch r {
                     case .wait?: store.show("You met recently. Give it a few weeks.", tone: "warn")
                     case .cash?: store.show("Not enough cash for the dinner.", tone: "warn")
-                    default: Haptics.success(); store.show("Dinner with \(account.name). The relationship is warmer.", tone: "good")
+                    default: store.show("Dinner with \(account.name). The relationship is warmer.", tone: "good")
                     }
                 }.buttonStyle(TinyButtonStyle(tint: Theme.ivoryMuted))
                 Spacer()
@@ -170,7 +170,7 @@ private struct AccountRow: View {
                     pending = PendingAction(title: "End the contract with \(account.name)?",
                                             message: "Their regular orders stop at once and you would have to win them over again to get them back." + (account.owed > 0 ? " They still owe you \(cur.tidyShort(account.owed)) on invoices." : ""),
                                             button: "End contract", destructive: false, tone: .warning, icon: "xmark.circle") {
-                        if store.act({ $0.dropAccount(companyID: company.id, accountID: account.id) }) == true { Haptics.warning(); store.show("Contract with \(account.name) ended.", tone: "n") }
+                        if store.act({ $0.dropAccount(companyID: company.id, accountID: account.id) }) == true { MBHaptics.play(.refuse); store.show("Contract with \(account.name) ended.", tone: "n") }
                         else { store.show("That contract is already gone.", tone: "warn") }
                     }
                 }.buttonStyle(TinyButtonStyle(tint: Theme.loss))

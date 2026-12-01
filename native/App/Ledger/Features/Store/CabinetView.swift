@@ -61,7 +61,7 @@ struct CabinetView: View {
         let def: ArtifactDef? = ArtifactCatalog.def(item.defID)
         let card: CardDef? = CardCatalog.def(forItem: item.id)
         let rarity: BoxRarity = def?.rarity ?? card?.rarity ?? .common
-        return Button { Haptics.tap(); detail = item } label: {
+        return Button { MBHaptics.play(.tick); detail = item } label: {
             VStack(spacing: Theme.Space.xs) {
                 ZStack {
                     if let card { CardThumb(def: card, width: 84) }
@@ -126,7 +126,7 @@ struct ArtifactDetailCard: View {
         if let note = def?.note, !note.isEmpty { Text(note).textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true) }
         useButtons(card)
         if !item.isBound {
-            Button { Haptics.tap(); mode = .gift; Task { await loadFriends() } } label: { Text("Gift to a friend").frame(maxWidth: .infinity) }
+            Button { MBHaptics.play(.tick); mode = .gift; Task { await loadFriends() } } label: { Text("Gift to a friend").frame(maxWidth: .infinity) }
                 .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
                 .accessibilityIdentifier("artifact-gift")
         }
@@ -136,11 +136,11 @@ struct ArtifactDetailCard: View {
     @ViewBuilder private func useButtons(_ card: CardDef?) -> some View {
         if let card, card.kind == .profile {
             let on: Bool = season.pass.equipped[SeasonPass.profileCardKey] == item.id
-            Button { Haptics.success(); season.equipProfileCardAsking(on ? nil : item.id, pending: $pending) } label: { Text(on ? "Active on your profile" : "Set as profile active").frame(maxWidth: .infinity) }
+            Button { season.equipProfileCardAsking(on ? nil : item.id, pending: $pending) } label: { Text(on ? "Active on your profile" : "Set as profile active").frame(maxWidth: .infinity) }
                 .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
                 .accessibilityIdentifier("artifact-set-active")
         } else if let card, card.kind == .company {
-            Button { Haptics.tap(); mode = .company } label: { Text("Use for a company").frame(maxWidth: .infinity) }
+            Button { MBHaptics.play(.tick); mode = .company } label: { Text("Use for a company").frame(maxWidth: .infinity) }
                 .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
                 .accessibilityIdentifier("artifact-use-company")
         } else {
@@ -155,8 +155,8 @@ struct ArtifactDetailCard: View {
         var list: [String] = local.showcase
         if let i = list.firstIndex(of: item.id) { list.remove(at: i); problem = nil }
         else if list.count < ProfileLocal.showcaseSlots { list.append(item.id); problem = nil }
-        else { Haptics.warning(); problem = "The profile showcase holds \(ProfileLocal.showcaseSlots). Take one off first."; return }
-        Haptics.choose()
+        else { MBHaptics.play(.refuse); problem = "The profile showcase holds \(ProfileLocal.showcaseSlots). Take one off first."; return }
+        MBHaptics.play(.select)
         local.setShowcase(list)
     }
 
@@ -184,7 +184,7 @@ struct ArtifactDetailCard: View {
                     let cabinet: Cabinet = session.state.cabinet
                     let id: String = item.id
                     _ = store.act { (e: inout GameEngine) -> Void in _ = e.applyCompanyCard(itemID: id, companyID: c.id, cabinet: cabinet) }
-                    Haptics.success()
+                    MBHaptics.play(.outcomeGood)
                     onDone()
                 }
             }
@@ -471,7 +471,7 @@ struct CompanyCardView: View {
                 }
             }
             .contentShape(Rectangle())
-            .onTapGesture { if let onBanner { Haptics.tap(); onBanner() } }
+            .onTapGesture { if let onBanner { MBHaptics.play(.tick); onBanner() } }
         }
         .clipShape(shape)
         .accessibilityElement(children: editing ? .contain : .combine)
@@ -491,7 +491,7 @@ struct CompanyCardView: View {
 
     @ViewBuilder private func tap<C: View>(_ action: (() -> Void)?, label: String, @ViewBuilder content: () -> C) -> some View {
         if let action {
-            Button { Haptics.tap(); action() } label: { content().frame(minHeight: 44).contentShape(Rectangle()) }
+            Button { MBHaptics.play(.tick); action() } label: { content().frame(minHeight: 44).contentShape(Rectangle()) }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel(label)
         } else {

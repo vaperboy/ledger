@@ -108,7 +108,7 @@ struct LuxuryItemSheet: View {
     }
 
     private func done(_ it: Luxury.Item) {
-        Haptics.success()
+        MBHaptics.play(.sealThud)
         store.tellLuxury(name: it.name, price: store.money(it.price))
         onBought()
     }

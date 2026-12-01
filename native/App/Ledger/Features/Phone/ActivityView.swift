@@ -143,7 +143,7 @@ struct ActivityView: View {
             HStack(spacing: Theme.Space.s) {
                 ForEach(Array(items.enumerated()), id: \.offset) { (i: Int, item: (String, T)) in
                     let on: Bool = item.1 == selected
-                    Button { Haptics.choose(); pick(item.1) } label: {
+                    Button { MBHaptics.play(.select); pick(item.1) } label: {
                         Text(item.0).textStyle(.caption, tint: on ? Theme.page : Theme.ink, weight: .medium).lineLimit(1)
                             .padding(.horizontal, Theme.Space.m).frame(minHeight: 36)
                             .background(Capsule().fill(on ? Theme.ink : Theme.inset))

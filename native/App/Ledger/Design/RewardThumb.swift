@@ -288,7 +288,7 @@ struct RewardThumb: View {
     var body: some View {
         if opensPreview {
             // Inside a popup the preview has no way out to another screen, so it leaves the links off.
-            Button { Haptics.tap(); store.showReward(item, links: popupClose == nil, lock: lock) } label: { tile }
+            Button { MBHaptics.play(.tick); store.showReward(item, links: popupClose == nil, lock: lock) } label: { tile }
                 .buttonStyle(PressableStyle())
                 .accessibilityLabel(item.title)
                 .accessibilityHint("Shows what it is")
@@ -677,7 +677,7 @@ struct RewardUseBar: View {
 
     /// The look other players see follows, and a short note confirms what changed.
     private func finish(_ text: String) {
-        Haptics.success()
+        MBHaptics.play(.outcomeGood)
         LookSync.push(online)
         Motion.animate(.easeOut(duration: 0.2)) { confirmed = text }
         Task { @MainActor in
@@ -688,7 +688,7 @@ struct RewardUseBar: View {
 
     /// The popup closes first, so the screen is not opened underneath it.
     private func show(_ place: RewardPlace) {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         if let opener { opener(place); return }
         let s: GameStore = store
         popupClose?()
@@ -731,7 +731,7 @@ struct RewardRevealCard: View {
                 ScrollView(.horizontal) {
                     HStack(spacing: Theme.Space.s) {
                         ForEach(Array(items.enumerated()), id: \.offset) { (i: Int, it: Unlockable) in
-                            Button { Haptics.choose(); index = i } label: {
+                            Button { MBHaptics.play(.select); index = i } label: {
                                 RewardThumb(item: it, size: 48, opensPreview: false)
                                     .overlay(RoundedRectangle(cornerRadius: 48 * 0.22, style: .continuous).strokeBorder(i == at ? Theme.ink : Color.clear, lineWidth: 2))
                             }

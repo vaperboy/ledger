@@ -82,7 +82,7 @@ struct SeasonView: View {
         HStack(spacing: 4) {
             ForEach(Tab.allCases) { t in
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     withAnimation(.smooth(duration: 0.3)) { tab = t }
                 } label: {
                     Text(t.rawValue)
@@ -109,7 +109,7 @@ struct SeasonView: View {
     }
 
     private var unlockBar: some View {
-        Button { Haptics.tap(); store.openApp(.store) } label: {
+        Button { MBHaptics.play(.tick); store.openApp(.store) } label: {
             HStack(spacing: 8) {
                 LedgerGlyph(glyph: Glyph.lock, size: 16, tint: Theme.accentInk)
                 Text("Unlock battle pass").textStyle(.headline, tint: Theme.accentInk)
@@ -201,7 +201,7 @@ struct SeasonView: View {
 
     /// What was claimed is shown with its picture, what it is, and a way to use it at once.
     private func announce(_ rewards: [SeasonReward]) {
-        Haptics.success()
+        MBHaptics.play(.rewardRise)
         store.showRewards(rewards.count == 1 ? "Reward claimed" : "\(rewards.count) rewards claimed", rewards.map { (r: SeasonReward) -> Unlockable in Unlockable(r) })
     }
 

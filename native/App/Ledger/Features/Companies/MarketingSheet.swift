@@ -95,7 +95,7 @@ struct MarketingSheet: View {
     }
 
     private func stepButton(_ symbol: String, enabled: Bool, id: String, _ run: @escaping () -> Void) -> some View {
-        Button { Haptics.choose(); run() } label: {
+        Button { MBHaptics.play(.select); run() } label: {
             Image(systemName: symbol).font(.body.weight(.semibold)).frame(width: 44, height: 44).contentShape(Circle())
         }
         .buttonStyle(SecondaryButtonStyle(size: .compact))
@@ -132,7 +132,7 @@ struct MarketingSheet: View {
         let id: Int = companyID
         let channel: String = ch.id
         let r = store.act { $0.setCampaign(companyID: id, channel: channel, weeklyBudget: budget, weeks: nil) }
-        if case .refused(let why)? = r { Haptics.warning(); store.show(why.prefix(1).uppercased() + why.dropFirst(), tone: "warn"); return }
+        if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why.prefix(1).uppercased() + why.dropFirst(), tone: "warn"); return }
         guard r != nil else { return }
         store.show(budget > 0 ? ch.name + " at " + cur.tidyDisplay(budget) + " a week" : ch.name + " stopped")
     }

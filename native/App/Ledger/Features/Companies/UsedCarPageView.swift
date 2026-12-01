@@ -133,7 +133,7 @@ struct UsedCarPageView: View {
 
     private func commit(_ price: Double) {
         let r: SettingResult? = store.act { (e: inout GameEngine) -> SettingResult in e.setUsedCarPrice(companyID: companyID, carID: carID, price: price) }
-        if let why = r?.reason { Haptics.warning(); store.show(why, tone: "warn") }
+        if let why = r?.reason { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
         draft = nil
     }
 
@@ -166,9 +166,9 @@ struct UsedCarPageView: View {
             VStack(alignment: .leading, spacing: 0) {
                 FlatRow(label: "Repair quote", value: usedCarMoney(car.repairQuote, cur), sub: "What the faults cost at market price.", rule: false)
                 FlatRow(label: who, value: usedCarMoney(price, cur), sub: own + " About \(weeks) \(weeks == 1 ? "week" : "weeks").")
-                Button { Haptics.tap(); askRepair(who, price, weeks, cur) } label: { Text("Send to repair").frame(maxWidth: .infinity) }
+                Button { MBHaptics.play(.tick); askRepair(who, price, weeks, cur) } label: { Text("Send to repair").frame(maxWidth: .infinity) }
                     .buttonStyle(GoldButtonStyle()).padding(.top, 10)
-                Button { Haptics.tap(); askAsIs(car, cur) } label: { Text("Sell as it is").frame(maxWidth: .infinity) }
+                Button { MBHaptics.play(.tick); askAsIs(car, cur) } label: { Text("Sell as it is").frame(maxWidth: .infinity) }
                     .buttonStyle(GreyOutlineButtonStyle()).padding(.top, 8)
             }
         }
@@ -200,9 +200,9 @@ struct UsedCarPageView: View {
             PageGroup("Wholesaler offer") {
                 VStack(alignment: .leading, spacing: 0) {
                     FlatRow(label: "A wholesaler offers", value: usedCarMoney(offer, cur), sub: note, tint: diff >= 0 ? Theme.gain : Theme.loss, rule: false)
-                    Button { Haptics.tap(); accept(m) } label: { Text("Sell to the wholesaler").frame(maxWidth: .infinity) }
+                    Button { MBHaptics.play(.tick); accept(m) } label: { Text("Sell to the wholesaler").frame(maxWidth: .infinity) }
                         .buttonStyle(GoldButtonStyle()).padding(.top, 10)
-                    Button { Haptics.tap(); store.answer(m, option: 1) } label: { Text("Keep the car").frame(maxWidth: .infinity) }
+                    Button { MBHaptics.play(.tick); store.answer(m, option: 1) } label: { Text("Keep the car").frame(maxWidth: .infinity) }
                         .buttonStyle(GreyOutlineButtonStyle()).padding(.top, 8)
                 }
             }

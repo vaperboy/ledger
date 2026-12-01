@@ -105,7 +105,7 @@ struct GroupEntityOwnership: View {
         let mid: Int = m.id
         let run: () -> Void = {
             let ok: Bool = store.act { $0.answer(messageID: mid, option: i) } ?? false
-            if ok { Haptics.success(); store.show(label + ".", tone: "good") } else { Haptics.warning(); store.show("That offer has already gone.", tone: "warn") }
+            if ok { store.show(label + ".", tone: "good") } else { MBHaptics.play(.refuse); store.show("That offer has already gone.", tone: "warn") }
         }
         if need.needsQuestion {
             pending = PendingAction(title: label, message: engine.displayText(m.title, companyID: m.companyID), button: label, destructive: need.irreversible, run: run)

@@ -91,7 +91,7 @@ struct PlayerCard: View {
             ZStack {
                 backdropFill
                     .contentShape(Rectangle())
-                    .onTapGesture { if let onPart { Haptics.tap(); onPart(.backdrop) } }
+                    .onTapGesture { if let onPart { MBHaptics.play(.tick); onPart(.backdrop) } }
                     .accessibilityHidden(true)
                 scrim.allowsHitTesting(false)
             }
@@ -141,7 +141,7 @@ struct PlayerCard: View {
     @ViewBuilder private var avatarView: some View {
         let art = AvatarPortrait(look: data.avatar, width: Self.avatarWidth, height: Self.pictureHeight - 2)
         if let onPart {
-            Button { Haptics.tap(); onPart(.character) } label: { art.contentShape(Rectangle()) }
+            Button { MBHaptics.play(.tick); onPart(.character) } label: { art.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Character")
                 .accessibilityIdentifier("card-part-character")
@@ -197,7 +197,7 @@ struct PlayerCard: View {
         if let flair {
             let art = ItemArt(reward: flair, rarity: GoldCosmetics.cosmetic(flair.id)?.rarity, size: 28)
             if let onPart {
-                Button { Haptics.tap(); onPart(.flair) } label: { art.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                Button { MBHaptics.play(.tick); onPart(.flair) } label: { art.frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
                     .buttonStyle(PressableStyle())
                     .accessibilityLabel("Flair")
                     .accessibilityIdentifier("card-part-flair")
@@ -233,7 +233,7 @@ struct AddChip: View {
     var action: () -> Void
 
     var body: some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { MBHaptics.play(.tick); action() } label: {
             HStack(spacing: Theme.Space.xs) {
                 Image(systemName: "plus").font(.system(size: 11, weight: .bold))
                 Text(title).textStyle(.caption, tint: Theme.ink, weight: .semibold)

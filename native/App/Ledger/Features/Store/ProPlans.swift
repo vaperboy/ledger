@@ -107,7 +107,7 @@ struct ProPlansView: View {
 
     private func tile(_ p: Plan, wide: Bool) -> some View {
         let picture: Image? = StoreArt.image(art(p))
-        return Button { Haptics.tap(); pick = p } label: {
+        return Button { MBHaptics.play(.tick); pick = p } label: {
             StoreTile(title: title(p), fact: fact(p), tag: owned(p), tagTint: StoreColors.green, tint: tint(p), height: wide ? 210 : 190,
                       fills: picture != nil, ring: wide && owned(p) == nil, wide: wide, barHeight: wide ? 44 : 36) {
                 if let picture { StoreFill(picture: picture) }
@@ -213,7 +213,7 @@ struct ProPlansView: View {
     }
 
     @ViewBuilder private var plusManage: some View {
-        Button { Haptics.tap(); Task { await ent.manageSubscription() } } label: {
+        Button { MBHaptics.play(.tick); Task { await ent.manageSubscription() } } label: {
             Text(ent.plusRenews.map { "Renews \($0.formatted(date: .abbreviated, time: .omitted)). Manage or cancel" } ?? "Manage or cancel")
                 .textStyle(.caption, tint: Theme.accent, weight: .semibold).frame(minHeight: 44, alignment: .leading)
         }

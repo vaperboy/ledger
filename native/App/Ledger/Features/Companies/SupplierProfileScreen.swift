@@ -169,7 +169,7 @@ struct SupplierListRow: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             HStack(alignment: .center, spacing: Theme.Space.m) {
@@ -339,8 +339,7 @@ struct SupplierProfileScreen: View {
             case .line(let line):
                 why = market.end(store, companyID: cid, lineID: line)
             }
-            if let why { Haptics.warning(); store.show(why, tone: "warn"); return }
-            Haptics.success()
+            if let why { MBHaptics.play(.refuse); store.show(why, tone: "warn"); return }
             store.saved("supply ended")
         }
     }
@@ -395,16 +394,15 @@ struct SupplierNegotiateSheet: View {
         let reply: SupplyDeals.Talk? = store.act { (g: inout GameEngine) -> SupplyDeals.Talk in g.negotiateSupplier(companyID: id, input: inputID, vendorID: vendor, ask: share) }
         switch reply {
         case .agreed(let extra)?:
-            Haptics.success()
             store.saved(String(format: "%.1f%% extra off", extra * 100))
             onClose()
         case .countered(let c)?:
             counter = c.amount * 100
             message = c.isFinal ? "That is their last word." : "They will not go that far."
         case .refused?:
-            Haptics.warning(); message = "They said no. Try a smaller ask."
+            MBHaptics.play(.refuse); message = "They said no. Try a smaller ask."
         case .walkedAway(let until)?:
-            Haptics.warning(); store.show("\(vendorName) ended the talks until week \(until).", tone: "warn"); onClose()
+            MBHaptics.play(.refuse); store.show("\(vendorName) ended the talks until week \(until).", tone: "warn"); onClose()
         case .cooling(let until)?:
             message = "They will talk again in week \(until)."
         case .notAllowed?:

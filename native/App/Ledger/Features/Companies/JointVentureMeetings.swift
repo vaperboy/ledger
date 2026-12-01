@@ -35,7 +35,7 @@ struct JointVentureMeetingsView: View {
                                 case .history: history(e, co, st)
                                 }
                                 if p != .history && st.members.count > 1 {
-                                    Button { Haptics.tap(); callOpen = true } label: { Text("Put something to the board").frame(maxWidth: .infinity) }
+                                    Button { MBHaptics.play(.tick); callOpen = true } label: { Text("Put something to the board").frame(maxWidth: .infinity) }
                                         .buttonStyle(SecondaryButtonStyle(fullWidth: true))
                                         .accessibilityIdentifier("jv-call")
                                 }
@@ -98,11 +98,11 @@ struct JointVentureMeetingsView: View {
                 if m.items.isEmpty { Text("Nothing to decide this time.").textStyle(.body, tint: Theme.inkSoft) }
                 ForEach(m.items) { (it: JointVenture.Item) in itemBlock(e, co, m, it, names) }
                 if canVote && m.items.contains(where: { $0.votes[JointVenture.Member.me] == nil }) {
-                    Button { Haptics.tap(); voteTarget = Target(id: m.id) } label: { Text("Vote").frame(maxWidth: .infinity) }
+                    Button { MBHaptics.play(.tick); voteTarget = Target(id: m.id) } label: { Text("Vote").frame(maxWidth: .infinity) }
                         .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                         .accessibilityIdentifier("jv-vote")
                 } else if canVote && !m.items.isEmpty {
-                    Button { Haptics.tap(); voteTarget = Target(id: m.id) } label: { Text("Change my vote").frame(maxWidth: .infinity) }
+                    Button { MBHaptics.play(.tick); voteTarget = Target(id: m.id) } label: { Text("Change my vote").frame(maxWidth: .infinity) }
                         .buttonStyle(SecondaryButtonStyle(fullWidth: true))
                 }
             }
@@ -214,7 +214,7 @@ struct JVVoteSheet: View {
             store.act { (g: inout GameEngine) -> Bool in g.jvVote(companyID: id, meetingID: mid, itemID: it.id, choice: c) }
             lines.append("\(it.title): \(title(c).lowercased())")
         }
-        Haptics.success()
+        MBHaptics.play(.outcomeGood)
         dismiss()
         Task { @MainActor in await JointVentureCoordinator.shared.sync(store) }
         store.tell("Votes recorded", lines.joined(separator: "\n") + "\nVoting closes \(JVClock.closes(m))" + (m.urgent ? ", or as soon as more than half of all shares have voted yes" : "") + ". What passes is carried out by the game.", tone: "good")
@@ -266,11 +266,11 @@ struct JVCallSheet: View {
         let id: Int = companyID
         let k: JVRules.Kind = kind, a: Double = amount, d: Bool = down, r: String = reason
         guard let made = store.act({ (g: inout GameEngine) -> (item: JointVenture.Item?, problem: String?) in g.jvMakeItem(companyID: id, kind: k, amount: a, steps: d ? -1 : 1) }) else { return }
-        guard let item = made.item else { Haptics.warning(); store.tell("Cannot be put", made.problem ?? "That cannot be put to a vote now.", tone: "warn"); return }
+        guard let item = made.item else { MBHaptics.play(.refuse); store.tell("Cannot be put", made.problem ?? "That cannot be put to a vote now.", tone: "warn"); return }
         if !urgent {
             let ok: Bool = store.act({ (g: inout GameEngine) -> Bool in g.jvQueue(companyID: id, item: item) }) ?? false
-            guard ok else { Haptics.warning(); store.tell("Not added", "There is no board to put it to.", tone: "warn"); return }
-            Haptics.success()
+            guard ok else { MBHaptics.play(.refuse); store.tell("Not added", "There is no board to put it to.", tone: "warn"); return }
+            MBHaptics.play(.outcomeGood)
             dismiss()
             Task { @MainActor in await JointVentureCoordinator.shared.sync(store) }
             store.tell("Added to the next board meeting", "\"\(item.title)\" is on the agenda. It passes with yes votes from more than half of all shares; your own shares already count for it.", tone: "good")
@@ -279,12 +279,12 @@ struct JVCallSheet: View {
         let result = store.act { (g: inout GameEngine) -> JointVenture.CallResult in g.jvCallUrgent(companyID: id, reason: r, items: [item]) }
         switch result {
         case .called?:
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             dismiss()
             Task { @MainActor in await JointVentureCoordinator.shared.sync(store) }
             store.tell("Emergency meeting called", "The other owners have been notified and have 24 hours to vote. It passes with yes votes from more than half of all shares; a vote not cast counts as an abstention.", tone: "good")
         case .refused(let why)?:
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.tell("Not called", why, tone: "warn")
         case nil: break
         }
@@ -320,10 +320,10 @@ struct BoardChoiceFooter: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Button(action: { Haptics.tap(); onMeeting() }) { Text("Add to next board meeting").lineLimit(1).minimumScaleFactor(0.8) }
+            Button(action: { MBHaptics.play(.tick); onMeeting() }) { Text("Add to next board meeting").lineLimit(1).minimumScaleFactor(0.8) }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .accessibilityIdentifier("board-add")
-            Button(action: { Haptics.tap(); onNow() }) { Text("Decide now").lineLimit(1).minimumScaleFactor(0.8) }
+            Button(action: { MBHaptics.play(.tick); onNow() }) { Text("Decide now").lineLimit(1).minimumScaleFactor(0.8) }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true, tint: P.loss))
                 .accessibilityIdentifier("board-now")
             Text("Next board meeting: \(JVClock.text(nextMeeting)). Decide now notifies every other owner and gives them 24 hours.")
@@ -372,21 +372,21 @@ struct BoardProposalSheet: View {
         let result = store.act { (g: inout GameEngine) -> JointVenture.ProposeResult in g.jvPropose(companyID: p.companyID, change: p.change, urgent: urgent) }
         switch result {
         case .applied?:
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             dismiss(); onDone()
             store.show(p.title + ".", tone: "good")
         case .added?:
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             dismiss(); onDone()
             store.tell("Added to the next board meeting", "\"\(p.title)\" is on the agenda of \(p.boardName). Nothing changes unless more than half of all shares vote yes.", tone: "good")
             Task { @MainActor in await JointVentureCoordinator.shared.sync(store) }
         case .called?:
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             dismiss(); onDone()
             store.tell("Emergency meeting called", "The other owners of \(p.boardName) have been notified and have 24 hours to vote on \"\(p.title)\". Nothing changes unless more than half of all shares vote yes.", tone: "good")
             Task { @MainActor in await JointVentureCoordinator.shared.sync(store) }
         case .refused(let why)?:
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.tell("Not put to the board", why, tone: "warn")
         case nil: break
         }

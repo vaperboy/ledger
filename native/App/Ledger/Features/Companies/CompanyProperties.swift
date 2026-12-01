@@ -199,37 +199,37 @@ struct CompanyProperties: View {
 
     private func buy(_ L: PropertyListing) {
         switch store.act({ $0.buyProperty(companyID: company.id, listingIndex: L.index, loanToValue: loanToValue) }) {
-        case .ok?: Haptics.success(); store.show("Property bought.", tone: "good")
-        case .notEnoughCash?: Haptics.warning(); store.show("The company needs more cash for the deposit and costs. Put money in under Finances.", tone: "warn")
-        case .loanDeclined?: Haptics.warning(); store.show("The bank will not lend that much.", tone: "warn")
-        default: Haptics.warning(); store.show("The property could not be bought now.", tone: "warn")
+        case .ok?: store.show("Property bought.", tone: "good")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("The company needs more cash for the deposit and costs. Put money in under Finances.", tone: "warn")
+        case .loanDeclined?: MBHaptics.play(.refuse); store.show("The bank will not lend that much.", tone: "warn")
+        default: MBHaptics.play(.refuse); store.show("The property could not be bought now.", tone: "warn")
         }
     }
 
     private func sell(_ p: PropertyRow) {
         if let net = store.act({ $0.sellProperty(companyID: company.id, propertyID: p.id) }), net > 0 {
-            Haptics.success(); store.show("Sold for \(engine.currency(for: company).tidyShort(net)) after costs.", tone: "good")
+            store.show("Sold for \(engine.currency(for: company).tidyShort(net)) after costs.", tone: "good")
             if net >= engine.currency(for: company).scaledPrice(50_000) { burst = MoneyBurst(label: "Sold", amount: net, text: engine.currency(for: company).tidyShort(net)) }
         }
-        else { Haptics.warning(); store.show("The property could not be sold.", tone: "warn") }
+        else { MBHaptics.play(.refuse); store.show("The property could not be sold.", tone: "warn") }
     }
 
     private func renovate(_ p: PropertyRow) {
         switch store.act({ $0.renovateProperty(companyID: company.id, propertyID: p.id) }) {
-        case .ok?: Haptics.success(); store.show("Renovated: better condition, higher value.", tone: "good")
-        case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash in the company.", tone: "warn")
+        case .ok?: store.show("Renovated: better condition, higher value.", tone: "good")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in the company.", tone: "warn")
         default: store.show("It cannot be renovated now.", tone: "warn")
         }
     }
 
     private func lease(_ p: PropertyRow, _ o: TenantOffer) {
-        if store.act({ $0.leaseSpace(companyID: company.id, propertyID: p.id, offerIndex: o.index) }) == true { Haptics.success(); store.show("Leased.", tone: "good") }
-        else { Haptics.warning(); store.show("That tenant is no longer interested.", tone: "warn") }
+        if store.act({ $0.leaseSpace(companyID: company.id, propertyID: p.id, offerIndex: o.index) }) == true { store.show("Leased.", tone: "good") }
+        else { MBHaptics.play(.refuse); store.show("That tenant is no longer interested.", tone: "warn") }
     }
 
     private func sellBuilding(_ p: PropertyRow, _ o: TenantOffer) {
         if let net = store.act({ $0.sellBuilding(companyID: company.id, propertyID: p.id, offerIndex: o.index) }), net > 0 {
-            openTenants = nil; Haptics.success(); store.show("Sold.", tone: "good")
+            openTenants = nil; store.show("Sold.", tone: "good")
         } else { store.show("A company of yours rents space there. End that first.", tone: "warn") }
     }
 

@@ -134,12 +134,12 @@ struct FixFirstCard: View {
                     }
                     Spacer(minLength: 0)
                 }
-                Button { Haptics.tap(); first.run() } label: { Text(first.action) }
+                Button { MBHaptics.play(.tick); first.run() } label: { Text(first.action) }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("company-fix-first")
                 if issues.count > 1 {
                     Button {
-                        Haptics.choose()
+                        MBHaptics.play(.select)
                         Motion.animate(Motion.quickAnimation) { showAll.toggle() }
                     } label: {
                         HStack {
@@ -227,7 +227,7 @@ struct CompanyOverview: View {
 
     private func go(_ target: CompanySection) {
         guard CompanyDetailView.availableSections(company, engine).contains(target) else { return }
-        Haptics.choose()
+        MBHaptics.play(.select)
         switch target {
         case .staff: openTab(.team)
         case .operations: openPage(.run)
@@ -238,7 +238,7 @@ struct CompanyOverview: View {
         }
     }
 
-    private func goMoney(_ part: CompanyMoneyPart) { Haptics.choose(); openMoney(part) }
+    private func goMoney(_ part: CompanyMoneyPart) { MBHaptics.play(.select); openMoney(part) }
 
     private func hero(_ co: Company, _ h: CompanyHealth) -> some View {
         let worth: Double = CompanySale.estimatedValue(engine.state, companyID: co.id, data: engine.data)

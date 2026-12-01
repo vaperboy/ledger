@@ -522,17 +522,17 @@ final class GameStore: ObservableObject {
         let today: Int = GameStore.calendarDay()
         e.update { s, _, _ in PlayStreak.record(&s, today: today) }
         let celebrations: [Celebration] = e.takeCelebrations()
-        if !celebrations.isEmpty { Haptics.goalDone(); SoundCues.play(.goal) }
-        if !tightBefore && e.cashIsTight && !out.gameOver { Haptics.cashWarning(); SoundCues.play(.warning) }
+        if !celebrations.isEmpty { SoundCues.play(.goal) }
+        if !tightBefore && e.cashIsTight && !out.gameOver { MBHaptics.play(.cashLow); SoundCues.play(.warning) }
         let digest: ReportDigest? = e.pendingReportDigest()
         engine = e
         SeasonModel.shared.observe(e.state)
         StoreSession.shared.receiveLevel(e.playerLevel.level)
-        Haptics.nextDay()
+        MBHaptics.play(.dayTurn)
         SoundCues.play(out.completedWeek ? .weekReport : .dayClose)
         report(out.newMessages)
         if out.completedWeek { save(backup: e.state.week % 4 == 0) } else { save() }
-        if out.gameOver { Haptics.failure() }
+        if out.gameOver { MBHaptics.play(.alarm) }
         celebrationQueue.append(contentsOf: celebrations)
         queueNotices()
         if out.completedWeek { queueUnlocks() }
@@ -640,9 +640,8 @@ final class GameStore: ObservableObject {
     }
 
     private func report(_ fresh: [Message]) {
-        if fresh.contains(where: { $0.isOwnerAddressed && ($0.status == "open" || $0.severity >= 3) }) { Haptics.warning() }
         let alerts: [Message] = fresh.filter { (m: Message) -> Bool in m.isAlert && !redAlerts.contains(where: { (a: Message) -> Bool in a.id == m.id }) }
-        if !alerts.isEmpty { Haptics.failure(); redAlerts.append(contentsOf: alerts) }
+        if !alerts.isEmpty { redAlerts.append(contentsOf: alerts) }
     }
 
     @discardableResult
@@ -672,7 +671,7 @@ final class GameStore: ObservableObject {
 
     func claimGoal(_ kind: GoalClaims.Kind, id: String) {
         guard case .claimed(let title, let reward, let cash)? = act({ $0.claimGoal(kind: kind, id: id) }) else { return }
-        Haptics.success()
+        MBHaptics.play(.rewardRise)
         // A goal that gives an outfit shows it with its picture, ready to put on.
         let prize: Unlockable = Unlockable.goalReward(reward)
         if case .reward = prize {
@@ -689,7 +688,7 @@ final class GameStore: ObservableObject {
 
     func answer(_ message: Message, option: Int) {
         act { $0.answer(messageID: message.id, option: option) }
-        Haptics.success()
+        MBHaptics.play(.outcomeGood)
     }
 
     func markRead(_ id: Int) {
@@ -704,7 +703,7 @@ final class GameStore: ObservableObject {
         switch result {
         case .applied?: show(done, tone: tone); return true
         case .unchanged?: show(same, tone: "n"); return true
-        case .refused(let why)?: Haptics.warning(); show(why, tone: "warn"); return false
+        case .refused(let why)?: MBHaptics.play(.refuse); show(why, tone: "warn"); return false
         case nil: return false
         }
     }
@@ -763,8 +762,7 @@ final class GameStore: ObservableObject {
     }
 
     func announceAnswer(label: String, effects: [String], ok: Bool, messageTitle: String = "", companyID: Int = 0) {
-        guard ok else { Haptics.warning(); tell("Not applied", "That answer could not be applied: the message is no longer open.", tone: "warn"); return }
-        Haptics.success()
+        guard ok else { MBHaptics.play(.refuse); tell("Not applied", "That answer could not be applied: the message is no longer open.", tone: "warn"); return }
         outcome(chosen: label, result: effects.joined(separator: "\n"))
     }
 
@@ -772,7 +770,7 @@ final class GameStore: ObservableObject {
         let c: String = chosen.tidyText
         let r: String = result.tidyText
         outcomeCapture?.told = true
-        if r.isEmpty { Haptics.success(); return }
+        if r.isEmpty { MBHaptics.play(.outcomeGood); return }
         outcomes.append(OutcomeNote(chosen: c, result: r.isEmpty ? "Done: " + c : r, link: link))
     }
 
@@ -798,7 +796,7 @@ final class GameStore: ObservableObject {
 
     func go(popup action: Suggestion.Action) {
         if case .openMessage(let id) = action, engine?.state.inbox.contains(where: { $0.id == id && $0.status == "open" }) == true {
-            Haptics.tap(); decisionPopup = id
+            MBHaptics.play(.tick); decisionPopup = id
         } else { go(action) }
     }
 
@@ -851,7 +849,7 @@ final class GameStore: ObservableObject {
         guard !base.isEmpty else { push(route, on: t); return }
         base.removeLast()
         if let i = base.lastIndex(where: { $0.key == route.key }) { base = Array(base.prefix(i)) }
-        Haptics.choose()
+        MBHaptics.play(.select)
         stacks[t] = base + [route]
     }
 
@@ -868,7 +866,7 @@ final class GameStore: ObservableObject {
         let list: [GroupEntity] = GroupEntities.cached(self) ?? GroupEntities.build(e)
         guard let g = GroupEntities.find(list, companyID: companyID) else { openCompany(companyID); return }
         let s: GroupSection = GroupSection.from(key: section)
-        Haptics.tap()
+        MBHaptics.play(.tick)
         push(.entity(g.id, s))
     }
 
@@ -883,7 +881,7 @@ final class GameStore: ObservableObject {
     private func clearStack(_ tab: AppTab) { stacks[tab] = [] }
 
     func selectTab(_ t: AppTab, resetRoot: Bool = true) {
-        if let reason = tabLockReason(t) { Haptics.warning(); tellTabLocked(t, reason: reason); return }
+        if let reason = tabLockReason(t) { MBHaptics.play(.refuse); tellTabLocked(t, reason: reason); return }
         if t == tab {
             popToRoot(t)
         } else {
@@ -910,7 +908,7 @@ final class GameStore: ObservableObject {
     }
 
     func openVentures() {
-        if let reason = tabLockReason(.projects) { Haptics.warning(); tellTabLocked(.projects, reason: reason); return }
+        if let reason = tabLockReason(.projects) { MBHaptics.play(.refuse); tellTabLocked(.projects, reason: reason); return }
         if tab != .projects { selectTab(.projects, resetRoot: false) }
         clearStack(.projects)
         appRequest = .ventures
@@ -998,7 +996,7 @@ final class GameStore: ObservableObject {
     }
 
     func go(_ action: Suggestion.Action) {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         switch action {
         case .openMessage(let id): openMessage(id)
         case .openCompany(let id, let key): openCompany(id, section: key.flatMap { CompanySection(key: $0) })

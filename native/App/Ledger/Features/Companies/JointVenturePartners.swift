@@ -48,7 +48,7 @@ struct JointVenturePartnersCard: View {
                         .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
                 }
                 if stakes.count - 1 + (st?.invites.filter { $0.status == "sent" }.count ?? 0) < JVRules.maxPartners {
-                    Button { Haptics.tap(); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
+                    Button { MBHaptics.play(.tick); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
                         .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                         .accessibilityIdentifier("jv-invite")
                 }
@@ -76,7 +76,7 @@ struct JointVenturePartnersCard: View {
                 Text("You offered \(cur.tidyDisplay(offer.price)) for their shares. Waiting for their answer until \(JVClock.text(Date(timeIntervalSince1970: offer.expiresAt))).")
                     .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     Task { @MainActor in
                         if let why = await JointVentureCoordinator.shared.withdraw(store, companyID: id, offer: offer) {
                             store.tell("Not withdrawn", why, tone: "warn")
@@ -107,14 +107,14 @@ struct JointVenturePartnersCard: View {
 
     private func askBuyOut(_ s: JointVenture.Stake) {
         guard let terms: JointVenture.ExitTerms = engine.jvExitTerms(companyID: company.id, memberID: s.id) else { return }
-        if let why = terms.problem { Haptics.warning(); store.tell("Not now", why, tone: "warn"); return }
-        Haptics.tap()
+        if let why = terms.problem { MBHaptics.play(.refuse); store.tell("Not now", why, tone: "warn"); return }
+        MBHaptics.play(.tick)
         buyTarget = BuyTarget(id: s.id)
     }
 
     private func meetingsRow(_ st: JointVenture.State, waiting: Int) -> some View {
         let next: String = st.members.count > 1 ? "Next board meeting \(JVClock.text(engine.jvNextMeeting()))" : "The board meets weekly once a partner has joined"
-        return Button { Haptics.tap(); meetingsOpen = true } label: {
+        return Button { MBHaptics.play(.tick); meetingsOpen = true } label: {
             ListRow(symbol: "calendar", tint: waiting > 0 ? Theme.warn : Theme.accent, title: "Meetings", subtitle: waiting > 0 ? "\(waiting) waiting for your vote" : next,
                     trailing: waiting > 0 ? "Vote" : "", chevron: true)
         }
@@ -266,7 +266,7 @@ struct JVInviteSheet: View {
 
     private func friendChip(_ p: PlayerProfile) -> some View {
         let on: Bool = picked?.id == p.id
-        return Button { Haptics.tap(); picked = p } label: {
+        return Button { MBHaptics.play(.tick); picked = p } label: {
             VStack(spacing: Theme.Space.xs) {
                 PlayerAvatar(player: p, size: 46)
                     .padding(3)
@@ -342,7 +342,7 @@ struct JVInviteSheet: View {
         }
         switch result {
         case .sent(let inviteID)?:
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             if !sample {
                 Task { @MainActor in await JointVentureCoordinator.shared.sync(store) }
             } else if let g = store.engine, let offer = JointVentureCoordinator.shared.offer(engine: g, companyID: id, inviteID: inviteID, friendName: friend.displayName, friendID: friend.id, pct: p, price: price) {
@@ -351,13 +351,13 @@ struct JVInviteSheet: View {
             dismiss()
             store.tell("Invitation sent", "\(friend.displayName) has the offer: \(Int(p))% of the company for the price you set. They have \(JVRules.inviteWeeks) weeks to answer. Once they accept they pay, and cannot sell for \(JVRules.lockUpWeeks) weeks.", tone: "good")
         case .needsVote(let meetingID)?:
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             _ = meetingID
             Task { @MainActor in await JointVentureCoordinator.shared.sync(store) }
             dismiss()
             store.tell("Put to the partners", "You already have partners, so \(friend.displayName) is invited only if the vote passes. An emergency meeting is open; your partners have 24 hours to vote.")
         case .refused(let why)?:
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.tell("Not sent", why, tone: "warn")
         case nil:
             break
@@ -405,8 +405,8 @@ struct JVBuybackSheet: View {
         let id: Int = companyID
         let member: String = memberID
         let problem: String? = store.act { (g: inout GameEngine) -> String? in g.jvOfferBuyBack(companyID: id, memberID: member, price: price) } ?? nil
-        if let problem { Haptics.warning(); store.tell("Not sent", problem, tone: "warn"); return }
-        Haptics.success()
+        if let problem { MBHaptics.play(.refuse); store.tell("Not sent", problem, tone: "warn"); return }
+        MBHaptics.play(.outcomeGood)
         dismiss()
         store.tell("Offer sent", "\(name) has your offer. Nothing moves until they accept; they may also decline.", tone: "good")
         Task { @MainActor in await JointVentureCoordinator.shared.sync(store) }
@@ -483,7 +483,7 @@ private struct TapToTypeValue: View {
                 .background(Capsule().fill(P.page))
                 .overlay(Capsule().strokeBorder(P.focus, lineWidth: 1))
             } else {
-                Button { Haptics.tap(); onBegin(); typing = true } label: {
+                Button { MBHaptics.play(.tick); onBegin(); typing = true } label: {
                     Text(shown)
                         .textStyle(.headline, numeric: true)
                         .padding(.horizontal, Theme.Space.m)

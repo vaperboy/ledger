@@ -9,7 +9,7 @@ struct CompanyCustomiseButton: View {
     @State private var open = false
 
     var body: some View {
-        Button { Haptics.tap(); open = true } label: {
+        Button { MBHaptics.play(.tick); open = true } label: {
             Image(systemName: "wrench.and.screwdriver.fill")
                 .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.gold)
                 .frame(width: 40, height: 40)
@@ -150,7 +150,7 @@ struct CompanyCustomiseView: View {
                 Text(left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.tidyDisplay(cost))."
                               : "Costs \(cur.tidyDisplay(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks.")
                     .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                Button("Rename") { Haptics.tap(); renaming = true }
+                Button("Rename") { MBHaptics.play(.tick); renaming = true }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("company-rename")
             }
@@ -174,8 +174,8 @@ struct CompanyCustomiseView: View {
                     let how: String = CustomiseView.how(r)
                     LookTile(title: r.title, note: isOpen ? "" : how, worn: current == r.id, wornText: "On this company", locked: !isOpen, id: "company-banner-" + r.id,
                              art: ItemArt(reward: r, rarity: GoldCosmetics.cosmetic(r.id)?.rarity, size: 48, wide: true)) {
-                        if !isOpen { Haptics.warning(); note = r.title + ": " + how; return }
-                        Haptics.success()
+                        if !isOpen { MBHaptics.play(.refuse); note = r.title + ": " + how; return }
+                        MBHaptics.play(.outcomeGood)
                         note = ""
                         let next: String = current == r.id ? "" : r.id
                         _ = store.act { (g: inout GameEngine) -> Void in _ = g.setCompanyBackdrop(companyID: id, id: next) }
@@ -200,14 +200,14 @@ struct CompanyCustomiseView: View {
         let id: Int = companyID
         let logoID: String = c.id
         let perks: Set<String> = planPerks
-        guard c.unlocked else { Haptics.warning(); note = c.logo.name + ": " + c.how; return }
+        guard c.unlocked else { MBHaptics.play(.refuse); note = c.logo.name + ": " + c.how; return }
         let apply: () -> Void = {
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             _ = store.act { (e: inout GameEngine) -> Void in _ = e.setCompanyLogo(companyID: id, logoID: logoID, perks: perks) }
             note = ""
         }
         if c.id == current {
-            Haptics.choose()
+            MBHaptics.play(.select)
             _ = store.act { (e: inout GameEngine) -> Void in e.clearCompanyLogo(companyID: id) }
         } else if let other = elsewhere {
             replace(c.logo.name, on: other, then: apply)

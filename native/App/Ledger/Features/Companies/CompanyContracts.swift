@@ -156,7 +156,7 @@ struct CompanyContracts: View {
             VStack(alignment: .leading, spacing: 10) {
                 Button {
                     Motion.animate(Motion.quickAnimation) { openContract = isOpen ? nil : c.id; ending = nil }
-                    Haptics.choose()
+                    MBHaptics.play(.select)
                 } label: {
                     HStack(spacing: 12) {
                         IconCircle(glyph: warned ? Glyph.warning : Glyph.reports, size: 38, tint: iconTint)
@@ -201,8 +201,8 @@ struct CompanyContracts: View {
                     Spacer()
                     QuietButton(title: "End the contract", tint: Theme.loss) {
                         let ok = store.act { $0.endContract(companyID: company.id, contractID: c.id) }
-                        if ok == true { Haptics.warning(); openContract = nil; store.show("Contract with \(c.customer) ended. Penalty about \(store.short(0.4 * d.price * c.units, in: company)).", tone: "n") }
-                        else { Haptics.warning(); store.show("The contract could not be ended.", tone: "warn") }
+                        if ok == true { MBHaptics.play(.refuse); openContract = nil; store.show("Contract with \(c.customer) ended. Penalty about \(store.short(0.4 * d.price * c.units, in: company)).", tone: "n") }
+                        else { MBHaptics.play(.refuse); store.show("The contract could not be ended.", tone: "warn") }
                         ending = nil
                     }
                 }
@@ -232,7 +232,7 @@ struct CompanyContracts: View {
             VStack(alignment: .leading, spacing: 10) {
                 Button {
                     Motion.animate(Motion.quickAnimation) { openTender = isOpen ? nil : t.id }
-                    Haptics.choose()
+                    MBHaptics.play(.select)
                 } label: {
                     HStack(spacing: 12) {
                         IconCircle(glyph: Glyph.clock, size: 38)
@@ -298,11 +298,11 @@ struct CompanyContracts: View {
                                             button: "Send for \(store.short(t.bidCost, in: company))", amount: t.bidCost, currency: engine.currency(for: company), tone: .warning, icon: "doc.text") {
                         let r = store.act { $0.bidOnTender(companyID: company.id, tenderID: t.id, priceFactor: pf, higherQuality: hq) }
                         switch r {
-                        case .sent?: Haptics.success(); store.show("Bid sent at \(Int(saturating: (pf * 100).rounded()))% of list. The result comes on \(GameCalendar.dateString(week: t.awardWeek)).", tone: "good"); openTender = nil
-                        case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash in the company to write the bid (\(store.short(t.bidCost, in: company))).", tone: "warn")
-                        case .notQualified(let why)?: Haptics.warning(); store.show(why, tone: "warn")
+                        case .sent?: store.show("Bid sent at \(Int(saturating: (pf * 100).rounded()))% of list. The result comes on \(GameCalendar.dateString(week: t.awardWeek)).", tone: "good"); openTender = nil
+                        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in the company to write the bid (\(store.short(t.bidCost, in: company))).", tone: "warn")
+                        case .notQualified(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
                         case nil: break
-                        default: Haptics.warning(); store.show("This tender has closed.", tone: "warn")
+                        default: MBHaptics.play(.refuse); store.show("This tender has closed.", tone: "warn")
                         }
                     }
                 }

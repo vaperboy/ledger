@@ -94,7 +94,7 @@ struct StructureRow: View {
 
     var body: some View {
         HStack(spacing: Theme.Space.xxs) {
-            Button { Haptics.tap(); onOpen() } label: {
+            Button { MBHaptics.play(.tick); onOpen() } label: {
                 HStack(spacing: Theme.Space.s) {
                     mark
                         .accessibilityHidden(true)
@@ -117,7 +117,7 @@ struct StructureRow: View {
             .accessibilityHint(StructureWords.actionTitle(node.primaryAction))
             .accessibilityIdentifier(actionID.isEmpty ? "structure-action-\(node.id)" : actionID)
             if hasKids {
-                Button { Haptics.choose(); onToggle() } label: {
+                Button { MBHaptics.play(.select); onToggle() } label: {
                     LedgerGlyph(glyph: expanded ? Glyph.chevronUp : Glyph.chevronDown, size: 12, tint: P.inkFaint)
                         .frame(width: 32, height: 44)
                         .contentShape(Rectangle())
@@ -172,7 +172,7 @@ struct StructureCrumbs: View {
 
     @ViewBuilder private func crumb(_ c: StructureCrumb) -> some View {
         if let action = c.action {
-            Button { Haptics.tap(); action() } label: {
+            Button { MBHaptics.play(.tick); action() } label: {
                 Text(c.title).textStyle(.body, tint: P.accent).lineLimit(1)
                     .frame(minHeight: 44)
                     .contentShape(Rectangle())

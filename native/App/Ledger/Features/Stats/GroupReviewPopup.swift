@@ -13,7 +13,6 @@ extension GameStore {
     func setGroupReview(_ kinds: [TargetKind]) {
         let r: ReviewChoice? = act { (e: inout GameEngine) -> ReviewChoice? in e.setReviewTargets(kinds) } ?? nil
         guard let r else { return }
-        Haptics.success()
         outcome(chosen: r.chosen, result: r.result)
     }
 
@@ -168,7 +167,7 @@ struct GroupReviewPopup: View {
     }
 
     private func toggle(_ k: TargetKind) {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         if let i = picked.firstIndex(of: k) { picked.remove(at: i); return }
         picked.append(k)
         if picked.count > 2 { picked.removeFirst() }

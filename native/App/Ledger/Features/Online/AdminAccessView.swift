@@ -40,7 +40,7 @@ struct AdminAccessView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Button { Haptics.tap(); store.openApp(.admin) } label: {
+            Button { MBHaptics.play(.tick); store.openApp(.admin) } label: {
                 Text("Open the Admin app").font(.system(size: 17, weight: .semibold)).foregroundStyle(P.onAccent)
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(P.accent))

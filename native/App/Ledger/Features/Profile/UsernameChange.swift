@@ -61,7 +61,7 @@ private struct UsernameChange: ViewModifier {
             }
         }
         if price > 0, !(await StoreSession.shared.buy(.username(price), paidBoxesAllowed: true)) { return }
-        Haptics.success()
+        MBHaptics.play(.outcomeGood)
         local.setName(name)
     }
 }

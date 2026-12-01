@@ -278,7 +278,7 @@ struct SupplierOwnerLine: View {
     var body: some View {
         if let onOpen {
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 onOpen()
             } label: { line(chevron: true) }
                 .buttonStyle(PressableStyle())
@@ -346,7 +346,7 @@ struct SupplierFriendButton: View {
     private func send() async {
         if fillIn {
             FillInFriends.set(player.id, .requestSent)
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             sentHere = true
             return
         }
@@ -355,7 +355,7 @@ struct SupplierFriendButton: View {
         defer { busy = false }
         do {
             try await online.service.sendFriendRequest(to: player.id)
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
         } catch OnlineError.requestPending {
             // already asked; show it as sent
         } catch {

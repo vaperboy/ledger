@@ -125,7 +125,7 @@ struct PresidentScreen: View {
                 _ = try gov.proposePolicy(by: acct, transferTax: t, gainsTax: g, week: wk)
             }
         }
-        if ok { Haptics.success(); store.outcome(chosen: "Set new rates", result: "Transfer tax \(CivicWords.pct1(t)), gains tax \(CivicWords.pct1(g)). They apply now.") }
+        if ok { store.outcome(chosen: "Set new rates", result: "Transfer tax \(CivicWords.pct1(t)), gains tax \(CivicWords.pct1(g)). They apply now.") }
     }
 
     private var supportDesk: some View {
@@ -181,7 +181,7 @@ struct PresidentScreen: View {
             }
         }
         if ok {
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             budgetText = ""
             store.outcome(chosen: "Started price support", result: "\(tradeName(trade)): \(CivicWords.pct(pct)) of sales for \(CivicWords.weeks(weeks)). It runs now.")
         }

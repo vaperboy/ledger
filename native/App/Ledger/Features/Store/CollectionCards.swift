@@ -51,7 +51,7 @@ struct CollectionCard: View {
                 }
             }
             if done && !claimed {
-                Button { Haptics.success(); season.grantOwned(collection.rewardID); store.showRewards("Reward claimed", [Unlockable(reward)]) } label: { Text("Claim reward") }
+                Button { MBHaptics.play(.rewardRise); season.grantOwned(collection.rewardID); store.showRewards("Reward claimed", [Unlockable(reward)]) } label: { Text("Claim reward") }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("collection-claim-" + collection.id)
             }

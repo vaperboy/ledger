@@ -33,7 +33,7 @@ struct ShopBand<Trailing: View>: View {
         HStack(spacing: Theme.Space.xs) {
             if let onBack {
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     onBack()
                 } label: {
                     LedgerGlyph(glyph: Glyph.back, size: Theme.Icon.medium, tint: P.ink)
@@ -207,7 +207,7 @@ struct ShopNote: View {
             Text(title.tidyText).textStyle(.headline)
             Text(text.tidyText).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
             if let actionTitle {
-                Button(actionTitle) { Haptics.tap(); action() }
+                Button(actionTitle) { MBHaptics.play(.tick); action() }
                     .buttonStyle(TertiaryButtonStyle(size: .compact))
                     .modifier(OptionalIdentifier(identifier: identifier))
                     .padding(.leading, -Theme.Space.s)
@@ -228,7 +228,7 @@ struct ShopEmptyNote: View {
         VStack(spacing: Theme.Space.s) {
             EmptyState(glyph: glyph, title: text)
             if let buttonTitle {
-                Button(buttonTitle) { Haptics.tap(); action() }
+                Button(buttonTitle) { MBHaptics.play(.tick); action() }
                     .buttonStyle(TertiaryButtonStyle(size: .compact))
                     .accessibilityIdentifier("shop-empty-action")
             }
@@ -362,7 +362,7 @@ struct ShopChip: View {
     var body: some View {
         let ink: Color = selected ? P.page : P.ink
         Button {
-            Haptics.choose()
+            MBHaptics.play(.select)
             action()
         } label: {
             HStack(spacing: Theme.Space.xs) {
@@ -444,7 +444,7 @@ struct ShopSearchField: View {
                 .accessibilityIdentifier(identifier)
             if !text.isEmpty {
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     text = ""
                 } label: {
                     LedgerGlyph(glyph: Glyph.close, size: Theme.Icon.small, tint: P.inkFaint).frame(width: 44, height: 44).contentShape(Rectangle())
@@ -472,7 +472,7 @@ struct ShopChoiceRow: View {
 
     var body: some View {
         Button {
-            Haptics.choose()
+            MBHaptics.play(.select)
             action()
         } label: {
             HStack(alignment: .center, spacing: Theme.Space.m) {
@@ -516,7 +516,7 @@ struct ShopCompanyMenu: View {
             if choices.count > 1 {
                 Menu {
                     ForEach(choices) { (c: Choice) in
-                        Button { Haptics.choose(); onPick(c.id) } label: {
+                        Button { MBHaptics.play(.select); onPick(c.id) } label: {
                             if c.id == chosen?.id { Label(c.name, systemImage: "checkmark") } else { Text(c.name) }
                         }
                         .accessibilityIdentifier("\(idPrefix)-\(c.id)")
@@ -646,8 +646,8 @@ struct ShopSuccess<Extra: View>: View {
             extra()
             ShopFacts(facts: facts)
             VStack(spacing: Theme.Space.xs) {
-                Button(primary) { Haptics.tap(); onPrimary() }.buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("shop-primary")
-                Button(secondary) { Haptics.tap(); onSecondary() }.buttonStyle(TertiaryButtonStyle(fullWidth: true)).accessibilityIdentifier("shop-secondary")
+                Button(primary) { MBHaptics.play(.tick); onPrimary() }.buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("shop-primary")
+                Button(secondary) { MBHaptics.play(.tick); onSecondary() }.buttonStyle(TertiaryButtonStyle(fullWidth: true)).accessibilityIdentifier("shop-secondary")
             }
         }
     }

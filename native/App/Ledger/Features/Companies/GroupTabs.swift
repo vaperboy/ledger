@@ -52,7 +52,7 @@ struct GroupSectionBar<Tab: Hashable & RawRepresentable>: View where Tab.RawValu
 
     private func cells(equal: Bool) -> some View {
         ForEach(sections, id: \.self) { (t: Tab) in
-            Button { tab = t; Haptics.choose() } label: { cell(t.rawValue, on: tab == t, badge: badges[t] ?? 0, equal: equal) }
+            Button { tab = t; MBHaptics.play(.select) } label: { cell(t.rawValue, on: tab == t, badge: badges[t] ?? 0, equal: equal) }
                 .buttonStyle(PressableStyle())
                 .coachAnchor(anchors[t] ?? .groupStructure, enabled: anchors[t] != nil)
                 .accessibilityAddTraits(tab == t ? [.isButton, .isSelected] : [.isButton])

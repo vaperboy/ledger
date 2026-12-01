@@ -151,7 +151,7 @@ struct PositionPage: View {
                 PrimaryAction(title: "Sell", identifier: "position-sell") { next = .sell(p.id) }
             }
             if let a = p.assetID {
-                Button("Buy more") { Haptics.tap(); next = .buy(assetID: a, owner: p.owner) }
+                Button("Buy more") { MBHaptics.play(.tick); next = .buy(assetID: a, owner: p.owner) }
                     .buttonStyle(TertiaryButtonStyle())
                     .accessibilityIdentifier("position-buy-more")
             }

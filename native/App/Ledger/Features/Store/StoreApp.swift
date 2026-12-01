@@ -83,7 +83,7 @@ struct StoreApp: View {
     /// The rarely used rows (gift codes, the daily shelf, free gold) wait behind one row so a first visit stays short.
     private var moreRow: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             withAnimation(Motion.quick(false)) { moreOpen.toggle() }
         } label: {
             HStack {

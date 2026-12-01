@@ -112,7 +112,7 @@ struct AcctPrimaryButton: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             Text(title)
@@ -132,7 +132,7 @@ struct AcctSecondaryButton: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             Text(title)

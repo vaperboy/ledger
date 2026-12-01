@@ -32,7 +32,7 @@ struct PriceStepperField: View {
                             .onSubmit { finish() }
                             .accessibilityIdentifier("item-price-field")
                     } else {
-                        Button { Haptics.tap(); text = PriceInput.text(price, currency: cur); typing = true } label: {
+                        Button { MBHaptics.play(.tick); text = PriceInput.text(price, currency: cur); typing = true } label: {
                             Text(itemAmount(price, cur)).popupText(.figure).lineLimit(1).minimumScaleFactor(0.6)
                                 .frame(maxWidth: .infinity, minHeight: 48)
                                 .contentShape(Rectangle())
@@ -58,7 +58,7 @@ struct PriceStepperField: View {
     private func stepButton(symbol: String, label: String, delta: Double) -> some View {
         let next: Double = min(max(price + delta, range.lowerBound), range.upperBound)
         let blocked: Bool = abs(next - price) < 1e-9
-        return Button { Haptics.tap(); onSet(next) } label: {
+        return Button { MBHaptics.play(.tick); onSet(next) } label: {
             Image(systemName: symbol).font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(blocked ? P.inkFaint : P.accent)
                 .frame(width: 48, height: 48)

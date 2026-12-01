@@ -114,7 +114,7 @@ struct TechProApp: View {
     @ViewBuilder private var cartButton: some View {
         if step != .placed && step != .payment {
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 openBasket()
             } label: {
                 LedgerGlyph(glyph: Glyph.cart, size: Theme.Icon.medium, tint: P.ink)
@@ -280,7 +280,7 @@ struct TechProApp: View {
         let note: String = "Cash \(store.short(co.cash, in: co))" + (onSale > 0 ? " \u{00B7} \(onSale) on sale this week" : "")
         return ShopHero(value: value, note: note) {
             Button(missing == 0 ? "Browse the store" : "Shop what you need") {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 shelf = .all
                 sort = .needs
                 step = .category
@@ -295,7 +295,7 @@ struct TechProApp: View {
         return ShopChipRow {
             ForEach(shown, id: \.self) { (c: TechCategory) in
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     shelf = .dept(c)
                     step = .category
                 } label: {
@@ -362,7 +362,7 @@ struct TechProApp: View {
         let from: String = n.subscription ? "from " + money(n.fromPrice / max(1, n.lifeYears) / 12) + "/mo" : "from " + money(n.fromPrice)
         let st = status(n)
         return Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             showItem(n.equipmentID)
         } label: {
             TechTile(photo: n.isVehicle ? vehiclePhoto(e, co, n) : ArtAsset.equipment(n.equipmentID, trade: co.type), glyph: TechCategory.of(n).glyph, title: n.name, from: from, deal: n.dealPercent,
@@ -459,7 +459,7 @@ struct TechProApp: View {
     private var sortMenu: some View {
         Menu {
             ForEach(PriceSort.allCases, id: \.self) { (s: PriceSort) in
-                Button { Haptics.choose(); sort = s } label: {
+                Button { MBHaptics.play(.select); sort = s } label: {
                     if s == sort { Label(s.rawValue, systemImage: "checkmark") } else { Text(s.rawValue) }
                 }
                 .accessibilityIdentifier("tp-sort-\(s.rawValue)")
@@ -568,7 +568,7 @@ struct TechProApp: View {
             Spacer(minLength: Theme.Space.s)
             if let lq { Text(linePrice(lq)).textStyle(.headline, numeric: true).lineLimit(1) }
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 basket.removeAll { (x: StoreOrders.Line) -> Bool in x.id == l.id }
                 store.show("Removed from your basket.", tone: "n")
             } label: {
@@ -668,7 +668,7 @@ struct TechProApp: View {
                 ShopSection(title: "Saved account") {
                     savedAccount(d)
                     Button("Autofill from Bank") {
-                        Haptics.tap()
+                        MBHaptics.play(.tick)
                         holder = d.holder
                         number = d.accountNumber
                         payError = ""
@@ -732,7 +732,7 @@ struct TechProApp: View {
     private func checkPayment(_ e: GameEngine, _ d: BankPaymentDetails?) {
         guard let d else { return }
         if normalised(holder) != normalised(d.holder) || normalised(number) != normalised(d.accountNumber) {
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             payError = "These details do not match your account. Use Autofill from Bank."
             return
         }
@@ -758,7 +758,7 @@ struct TechProApp: View {
         let r: StoreOrders.PlaceOutcome? = store.act { $0.placeStoreOrder(companyID: id, lines: lines, delivery: how, receiptCompanyID: rid) }
         switch r {
         case .placed(let no, let date, let total)?:
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             placedNumber = no
             placedDate = date
             placedTotal = cur.tidyShort(total)
@@ -769,11 +769,11 @@ struct TechProApp: View {
             basket = []
             step = .placed
         case .notEnoughCash(let missing)?:
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.show("Your account is short by \(cur.tidyShort(missing)).", tone: "warn")
             step = .checkout
         default:
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.show("The order could not be placed. Something in it is not on offer any more.", tone: "warn")
             step = .basket
         }

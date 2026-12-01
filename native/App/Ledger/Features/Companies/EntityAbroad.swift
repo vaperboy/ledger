@@ -36,7 +36,7 @@ struct EntityAbroadSection: View {
                 } else {
                     table(e, options)
                     if options.count > limit {
-                        Button { Haptics.tap(); Motion.animate(Motion.quickAnimation) { all.toggle() } } label: {
+                        Button { MBHaptics.play(.tick); Motion.animate(Motion.quickAnimation) { all.toggle() } } label: {
                             Text(all ? "Show fewer" : "Show all \(options.count) countries \u{203A}")
                                 .textStyle(.caption, tint: Theme.accent).frame(maxWidth: .infinity, alignment: .trailing).frame(minHeight: 32)
                         }.buttonStyle(PressableStyle())

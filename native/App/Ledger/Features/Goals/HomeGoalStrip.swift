@@ -33,7 +33,7 @@ struct HomeGoalStrip: View {
 
     private func readyStrip(_ n: GoalsFeed.Next) -> some View {
         HStack(alignment: .center, spacing: Theme.Space.m) {
-            Button { Haptics.tap(); store.openClaimableGoals() } label: {
+            Button { MBHaptics.play(.tick); store.openClaimableGoals() } label: {
                 HStack(alignment: .center, spacing: Theme.Space.m) {
                     LedgerGlyph(glyph: Glyph.goals, size: Theme.Icon.medium, tint: Theme.gain)
                     Text("Rewards ready (\(n.count))").textStyle(.body, tint: Theme.gain, weight: .semibold).lineLimit(1)
@@ -71,7 +71,7 @@ struct HomeGoalStrip: View {
     }
 
     private func strip(_ n: GoalsFeed.Next) -> some View {
-        Button { Haptics.tap(); store.openGoals(tab: n.tab, focus: n.focus) } label: {
+        Button { MBHaptics.play(.tick); store.openGoals(tab: n.tab, focus: n.focus) } label: {
             HStack(alignment: .center, spacing: Theme.Space.m) {
                 LedgerGlyph(glyph: Glyph.goals, size: Theme.Icon.medium, tint: Theme.inkSoft)
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {

@@ -46,7 +46,7 @@ struct LuxuryGateView: View {
     }
 
     private func apply() {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         _ = store.act { $0.applyForLuxuryAccess() }
     }
 }

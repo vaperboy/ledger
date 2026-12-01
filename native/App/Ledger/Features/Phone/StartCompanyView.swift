@@ -68,7 +68,7 @@ struct StartChip: View {
 
     var body: some View {
         Button {
-            Haptics.choose()
+            MBHaptics.play(.select)
             action()
         } label: {
             Text(title).textStyle(.caption, tint: on ? P.ink : P.inkSoft, weight: .medium)

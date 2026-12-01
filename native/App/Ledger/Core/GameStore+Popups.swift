@@ -24,7 +24,7 @@ extension GameStore {
 
     /// "Later": the decision leaves Home and waits in the inbox.
     func laterDecision(_ m: Message) {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         act { (e: inout GameEngine) -> Void in e.deferDecision(messageID: m.id) }
     }
 

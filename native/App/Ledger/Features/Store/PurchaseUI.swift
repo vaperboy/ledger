@@ -17,7 +17,7 @@ struct PurchaseButton: View {
         let target: PurchaseItem = item
         let closer: (() -> Void)? = leave
         return Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             if let closer {
                 closer()
                 StorePurchase.afterPopup { manager.request(target) }

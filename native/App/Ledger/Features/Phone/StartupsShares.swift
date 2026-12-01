@@ -155,9 +155,9 @@ struct SellStakeSheet: View {
             e.sellStartupStake(stakeID: id, fraction: f, askingMultiplier: m)
         } ?? .unavailable("That stake could not be sold.")
         if case .sold(let v) = out {
-            Haptics.success(); store.show("Sold for \(cur.tidyShort(v)).", tone: "good"); dismiss()
+            store.show("Sold for \(cur.tidyShort(v)).", tone: "good"); dismiss()
         } else {
-            Haptics.warning(); reply = out
+            MBHaptics.play(.refuse); reply = out
         }
     }
 }

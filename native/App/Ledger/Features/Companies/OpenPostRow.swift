@@ -47,7 +47,7 @@ struct OpenPostRow: View {
         let fee: String = cur.tidyShort(route.searchFee)
         let people: [Person] = candidates.compactMap { (id: Int) -> Person? in engine.state.people[id] }.filter { (p: Person) -> Bool in p.employerID == 0 }
         if candidates.isEmpty {
-            Button((vacancy.hirerName == nil ? "Find candidates" : "Search yourself") + " · \(fee)…") { Haptics.tap(); askToSearch(route, cur) }
+            Button((vacancy.hirerName == nil ? "Find candidates" : "Search yourself") + " · \(fee)…") { MBHaptics.play(.tick); askToSearch(route, cur) }
                 .buttonStyle(TertiaryButtonStyle(size: .compact)).padding(.leading, -Theme.Space.s)
         } else {
             CandidateHireList(people: people, emptyText: "Everyone on the list has taken another job. Search again.") { (p: Person) in
@@ -66,10 +66,9 @@ struct OpenPostRow: View {
                                 button: "Pay \(fee) and search", amount: route.searchFee, currency: cur, risk: "None may suit, and the fee is not refunded.", tone: .info, icon: "magnifyingglass") {
             if let list = store.act({ $0.searchVacancy(v) }) ?? nil, !list.isEmpty {
                 candidates = list.map { (p: Person) -> Int in p.id }
-                Haptics.success()
                 store.show("\(list.count) \(list.count == 1 ? "candidate" : "candidates") found. Search paid: \(fee).", tone: "good")
             } else {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show("The search found no one, or the cash is not there for \(fee).", tone: "warn")
             }
         }

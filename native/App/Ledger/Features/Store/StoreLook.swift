@@ -317,7 +317,7 @@ struct StoreHero<Actions: View>: View {
         }
         .overlay(alignment: .topTrailing) {
             if let info {
-                Button { Haptics.tap(); info() } label: {
+                Button { MBHaptics.play(.tick); info() } label: {
                     Image(systemName: "info.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, Color.black.opacity(0.45))
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }

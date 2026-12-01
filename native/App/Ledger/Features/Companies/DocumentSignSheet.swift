@@ -52,9 +52,9 @@ struct DocumentSignSheet: View {
     private func send(_ f: DocumentForm, _ co: Company) {
         let r = store.act { $0.applyForDocument(companyID: companyID, documentID: documentID) }
         switch r {
-        case .ok?: Haptics.success(); store.show("\(f.name): approved.", tone: "good")
-        case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash in \(co.name) for the \(store.short(f.fee, in: co)) fee.", tone: "warn")
-        default: Haptics.warning(); store.show("That application is already in.", tone: "warn")
+        case .ok?: store.show("\(f.name): approved.", tone: "good")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in \(co.name) for the \(store.short(f.fee, in: co)) fee.", tone: "warn")
+        default: MBHaptics.play(.refuse); store.show("That application is already in.", tone: "warn")
         }
         onClose()
     }
@@ -113,7 +113,7 @@ struct CompanyLicences: View {
                 Text(s.0).textStyle(.caption, tint: s.1, weight: .medium)
                 Spacer(minLength: Theme.Space.s)
                 if ["", "rejected", "lapsed"].contains(l.form.status) {
-                    Button(l.form.status == "" ? "Fill in and apply" : "Apply again") { Haptics.tap(); signing = l.id }.buttonStyle(TertiaryButtonStyle(size: .compact))
+                    Button(l.form.status == "" ? "Fill in and apply" : "Apply again") { MBHaptics.play(.tick); signing = l.id }.buttonStyle(TertiaryButtonStyle(size: .compact))
                 }
             }
         }

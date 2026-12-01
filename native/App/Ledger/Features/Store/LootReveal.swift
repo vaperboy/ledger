@@ -58,29 +58,13 @@ enum LootHaptics {
             if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
             if Task.isCancelled || stopped() { return false }
             if at >= total { break }
-            if at >= lead * 0.6 { Haptics.countDone() } else { Haptics.tap() }
+            MBHaptics.play(at >= lead * 0.6 ? .press : .step)
         }
         return true
     }
 
-    /// One pulse for a plain card, more for the rare ones, a long run for ultra-rare.
     static func flip(_ r: BoxRarity) async {
-        switch r {
-        case .common:
-            Haptics.tap()
-        case .rare:
-            Haptics.success()
-        case .epic:
-            Haptics.success()
-            try? await Task.sleep(nanoseconds: 180_000_000)
-            Haptics.success()
-        case .legendary:
-            Haptics.countDone()
-            for _ in 0..<3 {
-                try? await Task.sleep(nanoseconds: 140_000_000)
-                Haptics.success()
-            }
-        }
+        MBHaptics.play(.boxBurst(MBRarity(r)))
     }
 }
 

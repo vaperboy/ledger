@@ -62,7 +62,7 @@ struct LedgerSlider: View {
         let atEnd: Bool = v == range.lowerBound || v == range.upperBound
         if (step != nil || !stops.isEmpty || atEnd) && v != lastTick {
             lastTick = v
-            Haptics.choose()
+            MBHaptics.play(.step)
         }
     }
 
@@ -157,7 +157,7 @@ struct LedgerSwitch: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             isOn.toggle()
         } label: {
             ZStack(alignment: isOn ? .trailing : .leading) {

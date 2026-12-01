@@ -75,7 +75,7 @@ struct CompanyInMarketPage: View {
             Menu {
                 Button("Ask your analyst for a report") {
                     let r = store.act { $0.orderMarketReport(marketKey: key) }
-                    if case .refused(let why)? = r { store.show(why, tone: "warn") } else { Haptics.success(); store.show("Report sent to your inbox.", tone: "good") }
+                    if case .refused(let why)? = r { store.show(why, tone: "warn") } else { store.show("Report sent to your inbox.", tone: "good") }
                 }
             } label: {
                 Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(P.ink).frame(width: 44, height: 44)

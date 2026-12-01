@@ -116,11 +116,11 @@ struct StockOrderPopup: View {
 
     private func place(_ l: SupplyListing, _ units: Int) {
         if let why = market.order(store, companyID: companyID, listing: l, units: units) {
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             message = why
             return
         }
-        Haptics.success()
+        MBHaptics.play(.outcomeGood)
         let who: String = l.companyName.isEmpty ? l.ownerName : l.companyName
         store.outcome(chosen: "Order from \(who)", result: "\(units) units ordered from \(who). They are on the way and join the shelves when they arrive.")
         onDone()

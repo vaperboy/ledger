@@ -87,7 +87,7 @@ struct TechProSuppliers: View {
     private var sortMenu: some View {
         Menu {
             ForEach(Order.allCases, id: \.self) { (o: Order) in
-                Button { Haptics.choose(); order = o } label: {
+                Button { MBHaptics.play(.select); order = o } label: {
                     if o == order { Label(o.rawValue, systemImage: "checkmark") } else { Text(o.rawValue) }
                 }
                 .accessibilityIdentifier("tp-supsort-\(o.rawValue)")
@@ -100,7 +100,7 @@ struct TechProSuppliers: View {
 
     private func box(_ r: Row) -> some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             onPick(r.key)
         } label: {
             HStack(alignment: .center, spacing: Theme.Space.m) {

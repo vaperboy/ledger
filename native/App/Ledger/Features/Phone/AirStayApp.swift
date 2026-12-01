@@ -172,7 +172,7 @@ struct AirStayApp: View {
         HStack(spacing: 0) {
             ForEach(present, id: \.self) { (c: PlaceMarket.Category) in
                 let on: Bool = chosen == c
-                Button { Haptics.choose(); category = c } label: {
+                Button { MBHaptics.play(.select); category = c } label: {
                     VStack(spacing: Theme.Space.xs) {
                         LedgerGlyph(glyph: chipGlyph(c), size: Theme.Icon.medium, tint: on ? P.ink : P.inkFaint)
                         Text(chipTitle(c)).textStyle(.caption, tint: on ? P.ink : P.inkFaint, weight: on ? .semibold : .medium)
@@ -239,7 +239,7 @@ struct AirStayApp: View {
     private func listingCard(_ e: GameEngine, _ o: PlaceMarket.Offer) -> some View {
         let rent: Double = e.premisesTerms(companyID: o.originCompanyID, listing: o.listing)?.monthlyRent ?? 0
         return Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             offer = o
             buy = false
             step = .info
@@ -326,7 +326,7 @@ struct AirStayApp: View {
     private func goCompany(_ e: GameEngine, _ o: PlaceMarket.Offer, buying: Bool) {
         let cands: [PlaceMarket.Candidate] = e.placeCandidates(for: o)
         guard !cands.isEmpty else {
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.show("None of your companies can take this place.", tone: "warn")
             return
         }
@@ -400,14 +400,14 @@ struct AirStayApp: View {
             let r: PlaceMarket.RentOutcome? = store.act { $0.takePlace(companyID: id, offer: place, buy: isBuy, receiptCompanyID: rid) }
             switch r?.result {
             case .ok?:
-                Haptics.success()
+                MBHaptics.play(.outcomeGood)
                 reference = r?.reference ?? ""
                 step = .confirmed
             case .notEnoughCash?:
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show("The company does not have enough cash for that.", tone: "warn")
             default:
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show("Not possible.", tone: "warn")
             }
         }
@@ -515,10 +515,9 @@ struct AirStayApp: View {
         pending = PendingAction(title: "Work from home again?", message: msg + " Everyone works from home; a team of four or more loses morale and quality every week.",
                                 button: "Move home", destructive: false, tone: .warning, icon: "house") {
             if store.act({ $0.giveUpPremises(companyID: id) }) == true {
-                Haptics.success()
                 store.show("Everyone works from home again.", tone: "n")
             } else {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show("It could not be given up.", tone: "warn")
             }
         }
@@ -563,15 +562,14 @@ struct AirStayApp: View {
                                 risk: "\(from.name) has no place to work in until you rent another one.", tone: .investment, icon: "arrow.left.arrow.right") {
             switch store.act({ $0.reassignPlace(from: a, to: b) }) {
             case .ok?:
-                Haptics.success()
                 store.show("\(to.name) took over the lease.", tone: "good")
                 tab = .rented
                 step = .explore
             case .notEnoughCash?:
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show("\(to.name) does not have enough cash for the deposit.", tone: "warn")
             default:
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show("The lease could not be moved.", tone: "warn")
             }
         }

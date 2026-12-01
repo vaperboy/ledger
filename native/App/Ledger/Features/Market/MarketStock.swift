@@ -104,7 +104,7 @@ struct MarketStockPage: View {
         return HStack(spacing: Theme.Space.s) {
             ForEach(lots, id: \.self) { (n: Int) in
                 Button {
-                    Haptics.choose()
+                    MBHaptics.play(.select)
                     sharesText = String(n)
                 } label: { Text(n.formatted()) }
                     .buttonStyle(SmallOutlineButtonStyle())
@@ -133,7 +133,7 @@ struct MarketStockPage: View {
 
     private func priceChip(_ title: String, _ v: Double, _ cur: Currency, _ rule: FloatingPointRoundingRule) -> some View {
         Button {
-            Haptics.choose()
+            MBHaptics.play(.select)
             limitText = Self.plain(v, cur, rule)
         } label: { Text(title) }
             .buttonStyle(SmallOutlineButtonStyle())
@@ -221,11 +221,10 @@ struct MarketStockPage: View {
             }
             switch r {
             case .placed?:
-                Haptics.success()
                 store.show("Order placed. It is settled at \(ExchangeUI.closeWord(day: e.state.day)).")
                 dismiss()
             case .refused(let why)?:
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show(why.words, tone: "warn")
             case nil: break
             }
@@ -242,7 +241,7 @@ struct MarketStockPage: View {
                 ForEach(mine) { (o: ExchangeOpenOrder) in
                     ExchangeOrderCard(order: o, name: row.name, cur: cur, day: e.state.day) {
                         let ok: Bool? = store.act { (g: inout GameEngine) -> Bool in g.cancelExchangeOrder(id: o.id) }
-                        if ok == true { Haptics.success(); store.show("Order cancelled.") }
+                        if ok == true { store.show("Order cancelled.") }
                     }
                 }
             }

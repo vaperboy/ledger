@@ -115,7 +115,6 @@ struct CenterSheetFrame<Content: View>: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { (_: Notification) in keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { (_: Notification) in keyboardUp = false }
         .onAppear {
-            Haptics.play(variant.appearCue)
             Motion.animate(reduceMotion ? nil : entrance.animation) { shown = true }
         }
         .accessibilityElement(children: .contain)

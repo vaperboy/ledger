@@ -39,8 +39,8 @@ struct FranchiseeCard: View {
     private func askToLeave(_ buyout: Double, _ cur: Currency) {
         let message: String = "You pay \(cur.tidyShort(buyout)) to buy out the contract (including any royalties you owe), put up new signs, and lose much of the brand awareness. No more royalties after that."
         pending = PendingAction(title: "Leave the franchise?", message: message, button: "Pay \(cur.tidyShort(buyout)) and leave", destructive: true) {
-            if store.act({ $0.leaveFranchise(companyID: company.id) }) == true { Haptics.success(); store.show("\(company.name) is now independent.", tone: "good") }
-            else { Haptics.warning(); store.show("The franchise could not be left now. The company may not have the cash for the buyout.", tone: "warn") }
+            if store.act({ $0.leaveFranchise(companyID: company.id) }) == true { store.show("\(company.name) is now independent.", tone: "good") }
+            else { MBHaptics.play(.refuse); store.show("The franchise could not be left now. The company may not have the cash for the buyout.", tone: "warn") }
         }
     }
 }
@@ -101,8 +101,8 @@ struct FranchisingScreen: View {
 
     private func launch(_ co: Company) {
         let result: Franchising.LaunchResult? = store.act({ $0.startFranchise(companyID: co.id) }) ?? nil
-        if result == .ok { Haptics.success(); store.show("Franchise launched.", tone: "good") }
-        else { Haptics.warning(); store.show("The franchise could not be launched now.", tone: "warn") }
+        if result == .ok { store.show("Franchise launched.", tone: "good") }
+        else { MBHaptics.play(.refuse); store.show("The franchise could not be launched now.", tone: "warn") }
     }
 }
 
@@ -145,13 +145,13 @@ struct FranchisingBody: View {
     }
 
     private func setOpen(_ open: Bool) {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         store.act { $0.setFranchiseApplications(companyID: company.id, open: open) }
         deals.sync(store)
     }
 
     private func setTerms(royalty: Double, help: Int) {
-        Haptics.tap()
+        MBHaptics.play(.tick)
         store.act { $0.setFranchiseTerms(companyID: company.id, royalty: royalty, support: help) }
         deals.sync(store)
     }
@@ -186,8 +186,8 @@ struct FranchisingBody: View {
     private func askToEnd(_ unitID: Int, _ cur: Currency) {
         let message: String = "The unit loses your brand and stops paying royalties. A lawyer costs \(cur.tidyShort(cur.scaledPrice(15000))) and may recover part of any arrears."
         pending = PendingAction(title: "End this contract?", message: message, button: "End contract", destructive: true) {
-            if store.act({ $0.terminateFranchiseUnit(companyID: company.id, unitID: unitID) }) == true { Haptics.warning(); store.show("The contract is ended. The unit loses your brand.", tone: "n") }
-            else { Haptics.warning(); store.show("The contract could not be ended.", tone: "warn") }
+            if store.act({ $0.terminateFranchiseUnit(companyID: company.id, unitID: unitID) }) == true { MBHaptics.play(.refuse); store.show("The contract is ended. The unit loses your brand.", tone: "n") }
+            else { MBHaptics.play(.refuse); store.show("The contract could not be ended.", tone: "warn") }
         }
     }
 
@@ -415,7 +415,7 @@ struct FranchiseTalkView: View {
                                 }
                                 Text("Seems " + PatienceWords.feeling(left: patience, of: Franchising.patienceDots(for: a.personality)).text.lowercased() + ".")
                                     .textStyle(.caption, tint: Theme.inkFaint)
-                                Button("Send offer") { Haptics.tap(); send(a, co: co, cur: cur) }
+                                Button("Send offer") { MBHaptics.play(.tick); send(a, co: co, cur: cur) }
                                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                                     .padding(.top, Theme.Space.s)
                             }
@@ -469,11 +469,11 @@ struct FranchiseTalkView: View {
         if a.isPlayer, r.signed || r.walkedAway {
             PlayerDealsStore.shared.service.answer(applicant: a.profileCode, companyID: companyID, accepted: r.signed)
         }
-        if r.signed { finished = true; Haptics.success(); store.show("\(a.name) signed. The unit opens.", tone: "good") }
+        if r.signed { finished = true; store.show("\(a.name) signed. The unit opens.", tone: "good") }
         else {
             patience -= 1
             if let hint = r.answer.hint { terms.help = hint }
-            if r.walkedAway { finished = true; Haptics.warning() }
+            if r.walkedAway { finished = true; MBHaptics.play(.refuse) }
         }
     }
 }

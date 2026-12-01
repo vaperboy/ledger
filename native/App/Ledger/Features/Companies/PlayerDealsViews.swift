@@ -77,7 +77,7 @@ struct PlayerFranchiseShelf: View {
                 try await deals.service.apply(franchise: l, applicant: figures)
                 applyHere(l)
             } catch {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show((error as? OnlineError)?.errorDescription ?? "The application could not be sent. Check your connection and try again.", tone: "warn")
             }
         }
@@ -89,10 +89,10 @@ struct PlayerFranchiseShelf: View {
             return e.applyToFranchiseBrand(id)
         }) ?? nil
         switch result {
-        case .ok?: Haptics.success(); store.show("Application sent to \(l.brandName).", tone: "good")
+        case .ok?: store.show("Application sent to \(l.brandName).", tone: "good")
         case .already?: store.show("You have already applied to \(l.brandName).", tone: "n")
-        case .closed(let why)?: Haptics.warning(); store.show(why, tone: "warn")
-        case nil: Haptics.warning(); store.show("This brand is not taking applications now.", tone: "warn")
+        case .closed(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
+        case nil: MBHaptics.play(.refuse); store.show("This brand is not taking applications now.", tone: "warn")
         }
     }
 }
@@ -136,11 +136,10 @@ struct SaleToPlayersCard: View {
     private func show() {
         let n: Int = days
         if store.act({ $0.startSaleToPlayers(companyID: companyID, days: n) }) == true {
-            Haptics.success()
             store.show("Your company is shown to other players for \(PlayerDeals.daysText(n)).", tone: "good")
             deals.sync(store)
         } else {
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.show("It could not be shown to players now.", tone: "warn")
         }
     }
@@ -287,10 +286,9 @@ struct PlayerCompanyOfferSheet: View {
             do {
                 try await deals.sendOffer(e, listing: l, price: price)
                 sentOffer = true
-                Haptics.success()
                 store.show("Offer sent to \(l.ownerName).", tone: "good")
             } catch {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 message = (error as? OnlineError)?.errorDescription ?? "The offer could not be sent. Check your connection and try again."
             }
         }
@@ -349,14 +347,14 @@ struct PlayerCompanyOfferSheet: View {
         message = nil
         switch r {
         case .accept:
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             agreed = price
         case .counter(let c):
-            Haptics.tap()
+            MBHaptics.play(.tick)
             reply = "\(l.ownerName) will do it for \(cur.tidyShort(c)), no less."
             counter = c
         case .refuse:
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             reply = round >= 3 ? "\(l.ownerName) has stopped bargaining." : "That is far below what it is worth to them."
         }
     }
@@ -366,15 +364,14 @@ struct PlayerCompanyOfferSheet: View {
         switch store.act({ $0.buyPlayerCompany(l, price: price, buyerLinkKeys: keys) }) {
         case .ok(let id)?:
             deals.service.soldToPlayer(listingID: l.id)
-            Haptics.success()
             store.show("You bought \(l.companyName). It opens as a new company of yours.", tone: "good")
             store.openCompany(id)
             onClose()
         case .notEnoughCash?:
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             message = "Not enough cash for the price and the set-up."
         case .notAllowed(let why)?:
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             message = why
         case nil:
             break

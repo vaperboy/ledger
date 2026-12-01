@@ -196,7 +196,7 @@ struct AtlasApp: View {
                 content
             } else {
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     quote(p.id)
                 } label: { content }
                     .buttonStyle(PressableStyle())
@@ -212,8 +212,8 @@ struct AtlasApp: View {
         pending = PendingAction(title: "Cancel \(name)?", message: "You save about \(saving) a month, but losses of this kind are no longer covered and come out of your account.",
                                 button: "Cancel policy", destructive: false, tone: .warning, icon: "shield.slash") {
             switch store.act({ $0.toggleInsurancePolicy(companyID: id, product: p.id) }) {
-            case .done?: Haptics.success(); store.show("\(name) cancelled.", tone: "n")
-            default: Haptics.warning(); store.show("That policy could not be cancelled.", tone: "warn")
+            case .done?: store.show("\(name) cancelled.", tone: "n")
+            default: MBHaptics.play(.refuse); store.show("That policy could not be cancelled.", tone: "warn")
             }
         }
     }
@@ -284,14 +284,14 @@ struct AtlasApp: View {
         pending = PendingAction(title: "Buy \(p.name)?", message: message.tidyMoney, button: "Buy cover", amount: yearly, currency: cur, tone: .info, icon: "checkmark.shield") {
             let r: InsuranceOutcome? = store.act { $0.buyInsurance(companyID: id, product: product, receiptCompanyID: rid) }
             if let r, r.result == .done {
-                Haptics.success()
+                MBHaptics.play(.outcomeGood)
                 outcome = r
                 step = .activated
             } else if r?.result == .needInsurer {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show("Choose an insurer first.", tone: "warn")
             } else {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show("That cover could not be bought.", tone: "warn")
             }
         }

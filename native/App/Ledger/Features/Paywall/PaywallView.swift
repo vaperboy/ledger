@@ -17,7 +17,7 @@ struct PaywallView: View {
             Text("This extra is part of Ledger Pro and Ledger Plus. It adds comfort and looks, never game progress. Every plan and price is in the Store.").textStyle(.body, tint: Theme.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 ent.paywall = nil
                 StorePurchase.afterPopup { store.openApp(.store) }
             } label: { Text("Open the Store") }

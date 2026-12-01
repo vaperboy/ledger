@@ -73,7 +73,7 @@ struct GroupRewardMenu: View {
         case .betterConditions, .futureBenefits: ok = store.act { $0.groupSetExpense(personID: pid, item: r.expense, on: true) }
         case .percentageChange: ok = store.act { $0.groupSetPercent(personID: pid, percent: r.workingPercent) }
         }
-        if ok == true { Haptics.success(); store.show("\(r.title): done for \(name).", tone: "good") }
-        else { Haptics.warning(); store.show("That could not be done now: it may already be the case, or the cash is short.", tone: "warn") }
+        if ok == true { store.show("\(r.title): done for \(name).", tone: "good") }
+        else { MBHaptics.play(.refuse); store.show("That could not be done now: it may already be the case, or the cash is short.", tone: "warn") }
     }
 }
