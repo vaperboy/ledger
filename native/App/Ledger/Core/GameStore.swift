@@ -283,6 +283,11 @@ final class GameStore {
         let store: SaveStore? = try? SaveStore(directory: base)
         saves = store
         writer = store.map { SaveWriter(store: $0) }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-seedSave"), !isShowcase, let saves, let e = try? GameEngine.showcase(wealthy: true) {
+            try? saves.save(e.state, summary: saves.summary(of: e.state, trades: e.data.catalog))
+        }
+        #endif
         if isShowcase, let e = Self.makeShowcase() { engine = e }
         else if let saves, saves.hasSave() { isLoadingSave = true }
         writer?.onFailure = { [weak self] (message: String) -> Void in self?.errorText = message }
@@ -363,13 +368,19 @@ final class GameStore {
     /// Reads the saved game off the main thread, after the first frame is on screen.
     func loadInitialSave() async {
         guard isLoadingSave, let saves else { isLoadingSave = false; return }
-        let result: Result<GameState, Error> = await Task.detached { () -> Result<GameState, Error> in
-            Result { try saves.load() }
+        let result: Result<GameEngine, Error> = await Task.detached(priority: .userInitiated) { () -> Result<GameEngine, Error> in
+            Result {
+                let state: GameState = try saves.load()
+                let (data, events, marketing) = try GameEngine.loadResources()
+                var e = GameEngine(state: state, data: data, events: events, marketing: marketing)
+                if e.state.rest["dayHist"] == nil { e.recordDay() }
+                return e
+            }
         }.value
         switch result {
-        case .success(let state):
-            do { try start(with: state); loadProblem = nil; resetNavigation() }
-            catch { noteLoadFailure(error, saves: saves) }
+        case .success(var e):
+            if !isShowcase { ProfileStore.adopt(into: &e) }
+            engine = e; loadProblem = nil; resetNavigation()
         case .failure(let error):
             noteLoadFailure(error, saves: saves)
         }
@@ -415,6 +426,15 @@ final class GameStore {
     func saveNow() {
         save()
         writer?.flush()
+    }
+
+    func saveForBackground() {
+        save()
+        guard let writer else { return }
+        var task: UIBackgroundTaskIdentifier = .invalid
+        task = UIApplication.shared.beginBackgroundTask(withName: "ledger.save") { UIApplication.shared.endBackgroundTask(task); task = .invalid }
+        let span = Perf.begin(.saveFlush)
+        writer.flushInBackground { Perf.end(.saveFlush, span); if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid } }
     }
 
     func slotList() -> [(slot: String, summary: SaveSummary?)] { saves?.slots() ?? [] }
@@ -550,7 +570,7 @@ final class GameStore {
         MBHaptics.play(.dayTurn)
         SoundCues.play(r.outcome.completedWeek ? .weekReport : .dayClose)
         report(r.outcome.newMessages)
-        if UIApplication.shared.applicationState == .background { saveNow() } else if r.outcome.completedWeek { save(backup: r.engine.state.week % 4 == 0) } else { save() }
+        if UIApplication.shared.applicationState == .background { saveForBackground() } else if r.outcome.completedWeek { save(backup: r.engine.state.week % 4 == 0) } else { save() }
         if r.outcome.gameOver { MBHaptics.play(.alarm) }
         celebrationQueue.append(contentsOf: r.celebrations)
         queueNotices()
