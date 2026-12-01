@@ -40,6 +40,10 @@ struct CompanyRouteDestination: View {
                 SupplierProfileScreen(companyID: id, subject: SupplierSubject(id: subject) ?? .line(subject))
             case .supplierOwner(let ref):
                 SupplierOwnerProfile(ref: ref)
+            case .chain(let id): ChainView(chainID: id)
+            case .franchising(let id): FranchisingScreen(companyID: id)
+            case .startup(let id): StartupPageView(startupID: id)
+            case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)
             case .cabinet: CabinetView()
             case .customise: CustomiseView()
             case .seasonPass: SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")

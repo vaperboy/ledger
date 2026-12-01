@@ -15,6 +15,7 @@ final class TestHooks {
     let calm: Bool
     var showGameOver: Bool
     var gallerySection: String?
+    var startupsPart: String?
     let urlsAllowed: Bool
 
     /// The gallery is available in debug builds and in TestFlight builds, never in the App Store build.
@@ -47,6 +48,7 @@ final class TestHooks {
         calm = a.contains("-ui-calm")
         showGameOver = a.contains("-showcase-gameover")
         gallerySection = nil
+        startupsPart = nil
         urlsAllowed = a.contains("-showcase")
     }
 

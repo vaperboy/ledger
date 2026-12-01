@@ -1,5 +1,6 @@
 import SwiftUI
 import QuartzCore
+import UIKit
 
 /// A named position on a slider track, such as a cost or the market price.
 struct MBSliderMark: Equatable {
@@ -55,7 +56,7 @@ struct MBSlider: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(value.formatted())
+        .accessibilityValue(shown)
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: move(to: value + step)
@@ -147,20 +148,25 @@ struct MBSwitch: View {
 struct MBStepper: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
+    var step: Double = 1
+    var unit: String = ""
+    var decimals: Int = 0
     var label: String = ""
+    var format: ((Double) -> String)? = nil
 
     @State private var repeating: Task<Void, Never>?
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
-            button(.minus, delta: -1)
-            Text(value, format: .number)
+            button(.minus, delta: -step)
+            Text(shown)
                 .mbText(.rowFigure)
                 .contentTransition(.numericText(value: value))
                 .animation(MBMotion.roll, value: value)
                 .frame(minWidth: 36)
                 .lineLimit(1)
-            button(.plus, delta: 1)
+                .minimumScaleFactor(0.7)
+            button(.plus, delta: step)
         }
         .padding(.horizontal, 3)
         .frame(height: 40)
@@ -171,11 +177,17 @@ struct MBStepper: View {
         .accessibilityValue(value.formatted())
         .accessibilityAdjustableAction { direction in
             switch direction {
-            case .increment: change(1)
-            case .decrement: change(-1)
+            case .increment: change(step)
+            case .decrement: change(-step)
             @unknown default: break
             }
         }
+    }
+
+    private var shown: String {
+        if let format { return format(value) }
+        let text = value.formatted(.number.precision(.fractionLength(decimals)))
+        return unit.isEmpty ? text : text + " " + unit
     }
 
     private func button(_ icon: MBIcon, delta: Double) -> some View {
@@ -226,10 +238,14 @@ struct MBStepper: View {
 /// A text field on a well: a prefix and suffix, a focus ring in the screen's accent and a shaking invalid state.
 struct MBField: View {
     @Binding var text: String
+    var placeholder: String = ""
     var prefix: String = ""
     var suffix: String = ""
     var message: String? = nil
+    var keyboard: UIKeyboardType = .default
     var isAmount = false
+    var lines: ClosedRange<Int> = 1...1
+    var limit: Int? = nil
 
     @FocusState private var focused: Bool
     @State private var shakes = 0
@@ -246,15 +262,18 @@ struct MBField: View {
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 if !prefix.isEmpty { Text(prefix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
-                TextField("", text: $text)
+                TextField(placeholder, text: $text, axis: lines.upperBound > 1 ? .vertical : .horizontal)
+                    .lineLimit(lines)
                     .textFieldStyle(.plain)
-                    .keyboardType(isAmount ? .decimalPad : .default)
+                    .keyboardType(isAmount ? .decimalPad : keyboard)
                     .focused($focused)
                     .mbText(isAmount ? .rowFigure : .body, color: MB.ink)
                 if !suffix.isEmpty { Text(suffix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
             }
             .padding(.horizontal, 14)
-            .frame(height: 44)
+            .padding(.vertical, lines.upperBound > 1 ? 12 : 0)
+            .frame(minHeight: lines.upperBound > 1 ? 48 : 44)
+            .frame(height: lines.upperBound > 1 ? nil : 44)
             .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(MB.well))
             .overlay {
                 RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)
@@ -264,6 +283,11 @@ struct MBField: View {
             .onTapGesture { focused = true }
             if let message {
                 Text(message).mbText(.caption, color: MB.loss)
+            }
+            if let limit {
+                Text("\(text.count)/\(limit)")
+                    .mbText(.micro, color: MB.inkFaint)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
         .keyframeAnimator(initialValue: Frame(), trigger: shakes) { view, f in
@@ -279,6 +303,9 @@ struct MBField: View {
                 LinearKeyframe(reduce ? 0.5 : 1, duration: 0.15)
                 LinearKeyframe(1, duration: 0.15)
             }
+        }
+        .onChange(of: text) { _, new in
+            if let limit, new.count > limit { text = String(new.prefix(limit)) }
         }
         .onChange(of: message) { old, new in
             if new != nil, new != old { shakes += 1 }
