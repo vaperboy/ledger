@@ -45,7 +45,7 @@ struct CompanySetupScreen: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .centerSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), category: .detail, tone: .investment) {
+        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), detent: .fit) {
             if let id = signing { DocumentSignSheet(companyID: company.id, documentID: id) { signing = nil }.environment(\.outsidePalette, OutsidePalette.game).presentationBackground(.clear) }
         }
     }
@@ -59,7 +59,7 @@ struct CompanySetupScreen: View {
                           subtitle: "The manager hires, orders stock and keeps to your budget (tight, normal or free). Without one, you do it all by hand.",
                           valueNote: has ? "Open orders" : "Choose", valueNoteTint: P.accent) { appointing = true }
             }
-            .centerSheet(isPresented: $appointing, category: .detail, tone: .info) {
+            .mbSheet(isPresented: $appointing, detent: .fit) {
                 ManagerSheet(companyID: company.id, candidates: $managerCands).environmentObject(store)
                     .environment(\.outsidePalette, OutsidePalette.game).presentationBackground(.clear)
             }

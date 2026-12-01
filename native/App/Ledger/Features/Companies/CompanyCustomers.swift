@@ -176,6 +176,6 @@ private struct AccountRow: View {
                 }.buttonStyle(TinyButtonStyle(tint: Theme.loss))
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 }

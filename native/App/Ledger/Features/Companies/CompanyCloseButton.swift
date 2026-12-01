@@ -26,7 +26,7 @@ struct CompanyCloseButton: View {
     var body: some View {
         if company.status.isLive && !engine.isBranch(companyID: company.id) {
             HoldButton(title: "Close company", seconds: 3, tint: Theme.loss, identifier: "company-close") { ask() }
-                .confirmAction($pending)
+                .mbConfirm($pending)
         }
     }
 

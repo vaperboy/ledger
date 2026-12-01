@@ -26,8 +26,8 @@ struct CompanyOwnershipSection: View {
             control
             owners(cur)
         }
-        .confirmAction($pending)
-        .centerSheet(isPresented: $policyOpen) { DividendPolicySheet(companyID: company.id).environmentObject(store) }
+        .mbConfirm($pending)
+        .mbSheet(isPresented: $policyOpen, detent: .fit) { DividendPolicySheet(companyID: company.id).environmentObject(store) }
     }
 
     private func pieces(_ owners: [Shareholders.Holder]) -> [Piece] {

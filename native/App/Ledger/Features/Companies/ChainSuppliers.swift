@@ -72,7 +72,7 @@ struct ChainSupplyOverview: View {
                     }
                 }
             }
-            .confirmAction($pending)
+            .mbConfirm($pending)
         }
     }
 

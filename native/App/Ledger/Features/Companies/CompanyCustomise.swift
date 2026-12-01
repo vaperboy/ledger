@@ -74,7 +74,7 @@ struct CompanyCustomiseView: View {
             }
         }
         .appScreen(title: "Customise", subtitle: store.engine?.state.company(companyID)?.name ?? "", backdrop: store.engine.flatMap { (e: GameEngine) -> SeasonReward? in LookKit.companyBackdrop(e, companyID) })
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .companyRename(companyID: companyID, isPresented: $renaming)
         .task { await session.load() }
     }

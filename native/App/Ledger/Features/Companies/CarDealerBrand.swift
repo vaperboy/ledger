@@ -97,7 +97,7 @@ struct CarBrandTermsView: View {
         .ledgerBackground()
         .scrollIndicators(.hidden)
         .appScreen(title: CarBrands.brand(brandID)?.name ?? "Brand", subtitle: "Brand contract", tab: .company)
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     @ViewBuilder private func content(_ t: CarBrandContract.Terms, _ cur: Currency) -> some View {
@@ -166,7 +166,7 @@ struct CarContractView: View {
             }
             Button("Leave the contract · penalty \(currency.tidyShort(a.exitPenalty))") { askToLeave(a) }.buttonStyle(TinyButtonStyle(tint: Theme.loss))
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func results(_ a: CarBrandContract.Active) -> some View {

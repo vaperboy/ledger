@@ -28,7 +28,7 @@ struct CompanyManagement: View {
 
     var body: some View {
         thinList
-        .centerSheet(item: $sheet, category: .detail, tone: .info) { s in
+        .mbSheet(item: $sheet, detent: .fit) { s in
             Group {
                 switch s {
                 case .manager: ManagerSheet(companyID: company.id, candidates: $managerCands)
@@ -285,7 +285,7 @@ struct AssistantSheet: View {
                 Text("This company no longer exists.").popupText(.body)
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     @ViewBuilder private func manage(_ co: Company, _ a: JSONValue, _ n: Person, _ cur: Currency) -> some View {

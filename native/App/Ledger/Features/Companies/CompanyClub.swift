@@ -28,7 +28,7 @@ struct CompanyClub: View {
                 Text("This club has no league data yet.").font(.caption).foregroundStyle(Theme.ivoryFaint)
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .navigationDestination(item: $part) { (p: Part) in
             SettingsPage(title: p.rawValue, subtitle: company.name) { clubPage(p) }
         }
@@ -397,8 +397,8 @@ struct ClubMarketView: View {
             }
             .ledgerBackground()
             .appScreen(title: "Football clubs", subtitle: "Buy a club or found a new one.")
-            .centerSheet(item: $offerFor, category: .medium, tone: .investment) { c in offerSheet(c, cur) }
-            .confirmAction($pending)
+            .mbSheet(item: $offerFor, detent: .fit) { c in offerSheet(c, cur) }
+            .mbConfirm($pending)
         }
     }
 
@@ -462,6 +462,6 @@ struct ClubMarketView: View {
                 }
             }
         }
-        .centerSheetTitle(c.name)
+        .mbSheetTitle(c.name)
     }
 }

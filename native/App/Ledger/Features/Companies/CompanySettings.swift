@@ -23,7 +23,7 @@ struct CompanySettings: View {
             windUp(cur)
             documents(cur)
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     @ViewBuilder private func closing(_ cur: Currency) -> some View {

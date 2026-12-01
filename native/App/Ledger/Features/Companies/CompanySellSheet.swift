@@ -23,8 +23,8 @@ struct CompanySellSheet: View {
                 Text("This company is no longer yours.").popupText(.body)
             }
         }
-        .confirmAction($pending)
-        .centerSheetTitle("Sell or go public")
+        .mbConfirm($pending)
+        .mbSheetTitle("Sell or go public")
     }
 
     private static func title(_ m: CompanySale.Method) -> String {

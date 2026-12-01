@@ -75,7 +75,7 @@ struct CompanyPerksPopup: View {
                     .popupText(.subtitle)
                 VStack(spacing: 0) { perkRows(e, co, cur) }
             }
-            .centerSheetTitle("Perks")
+            .mbSheetTitle("Perks")
         } else {
             Color.clear.onAppear { onClose() }
         }
@@ -157,7 +157,7 @@ struct SuccessorSection: View {
                 }
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func askToSearch(_ cur: Currency) {

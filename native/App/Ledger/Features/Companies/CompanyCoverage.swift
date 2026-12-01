@@ -30,7 +30,7 @@ struct CompanyCoverageScreen: View {
             }
             .ledgerBackground()
             .appScreen(title: "Insurance", subtitle: "Policies, insurer and law firm", tab: .company, backdrop: LookKit.companyBackdrop(e, co.id))
-            .confirmAction($pending)
+            .mbConfirm($pending)
             .task { store.act { $0.prepareAdvisers(companyID: companyID) } }
         } else {
             EmptyState(glyph: Glyph.home, title: "This company no longer exists").frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()

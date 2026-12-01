@@ -18,9 +18,9 @@ struct CompanyRenameHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .confirmAction($pending)
-            .centerSheet(isPresented: $isPresented, title: "Company name") { card }
-            .centerSheet(isPresented: $shortOfGold, title: "Not enough gold") { ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; showPacks = true }) }
+            .mbConfirm($pending)
+            .mbSheet(isPresented: $isPresented, title: "Company name", detent: .fit) { card }
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) { ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; showPacks = true }) }
             .navigationDestination(isPresented: $showPacks) { StoreApp() }
             .onChange(of: isPresented) { _, now in if now { name = "" } }
     }

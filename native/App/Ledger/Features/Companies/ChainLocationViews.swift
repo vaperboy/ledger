@@ -234,7 +234,7 @@ struct ChainAddLocation: View {
                 }
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func open(_ q: ChainLocations.Quote) {

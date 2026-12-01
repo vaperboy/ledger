@@ -65,8 +65,8 @@ struct CompanyProperties: View {
                 }
             }
         }
-        .confirmAction($pending)
-        .centerSheet(isPresented: Binding(get: { detailID != nil }, set: { if !$0 { detailID = nil } }), category: .medium, tone: .investment) {
+        .mbConfirm($pending)
+        .mbSheet(isPresented: Binding(get: { detailID != nil }, set: { if !$0 { detailID = nil } }), detent: .fit) {
             propertySheet(cur)
         }
     }

@@ -21,7 +21,7 @@ struct CompanyTeam: View {
             }
         }
         .navigationDestination(isPresented: $hiring) { HireWorkersView(companyID: company.id) }
-        .centerSheet(isPresented: $showPerks, category: .medium, tone: .info) { CompanyPerksPopup(companyID: company.id, onClose: { showPerks = false }).environmentObject(store) }
+        .mbSheet(isPresented: $showPerks, detent: .fit) { CompanyPerksPopup(companyID: company.id, onClose: { showPerks = false }).environmentObject(store) }
     }
 
     private var metrics: TeamMetrics? { engine.teamMetrics(companyID: company.id) }

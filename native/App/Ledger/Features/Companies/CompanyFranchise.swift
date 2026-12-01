@@ -33,7 +33,7 @@ struct FranchiseeCard: View {
                 }.padding(.top, Theme.Space.m)
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func askToLeave(_ buyout: Double, _ cur: Currency) {
@@ -76,7 +76,7 @@ struct FranchisingScreen: View {
             SettingsPage(title: "Franchising", subtitle: co.name, tab: .group) {
                 content(e, co)
             }
-            .confirmAction($pending)
+            .mbConfirm($pending)
             .task { deals.sync(store) }
         } else {
             Text("This company no longer exists.").foregroundStyle(Theme.ivoryMuted).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
