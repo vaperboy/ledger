@@ -5,6 +5,8 @@ import GameCore
 import Events
 import Simulation
 import Businesses
+import Finance
+import OnlineLogic
 
 enum OnlineBackend {
     private static var standInOnly: Bool {
@@ -432,9 +434,37 @@ final class OnlineSession {
     }
 
     func runPresence(store: GameStore) async {
+        let live = OnlineLive.shared
+        guard isSignedIn, live.environment.foreground else { return }
+        var topics: Set<LiveTopic> = [.world]
+        if let id = accountID { topics.insert(.user(id)) }
+        let ticket = live.subscribe(topics, screen: .other, owner: "presence") { [weak self] event in
+            guard let self, Self.worldKinds.contains(event.kind) || event.topic == .world else { return }
+            Task { await self.syncWorld(store: store) }
+        }
+        defer { live.unsubscribe(ticket) }
         while !Task.isCancelled {
             await syncWorld(store: store)
-            try? await Task.sleep(nanoseconds: 120 * 1_000_000_000)
+            let seconds: UInt64 = ProcessInfo.processInfo.isLowPowerModeEnabled ? 120 : 60
+            try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
+        }
+    }
+
+    private static let worldKinds: Set<String> = ["settlement", "friends", "gift", "deal", "venture", "supply", "vote"]
+
+    private func reportListedValues(_ e: GameEngine) async {
+        let service = OnlineBackend.exchangeLive
+        guard service.isLive, let board = try? await service.board() else { return }
+        var values: [String: Double] = [:]
+        for co in e.state.companies where co.status == .open {
+            let cur: Currency = e.currency(for: co)
+            values["own.\(co.id)"] = Valuation.companyValue(co, state: e.state, trades: e.data.catalog) / max(cur.rate, 0.000001)
+        }
+        for l in board where l.mine {
+            guard let v = values[l.companyKey], v > 0 else { continue }
+            let current: Double = l.navPerShare * Double(l.totalShares)
+            let target: Double = min(current * 1.1, max(current * 0.9, v))
+            if current > 0, abs(target / current - 1) >= 0.01 { try? await service.reportValue(listingID: l.id, value: target.rounded()) }
         }
     }
 
@@ -464,6 +494,7 @@ final class OnlineSession {
         if let e = store.engine, sharedWeek != e.state.week {
             sharedWeek = e.state.week
             await shareProgress(from: e)
+            await reportListedValues(e)
         }
         if let a = try? await service.friendActivity() { friendActivity = a }
         await syncFriendPlay(store: store)

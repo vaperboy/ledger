@@ -53,7 +53,7 @@ struct LedgerApp: App {
                 .task { purchases.start() }
                 .task { OnlineWiring.install(); await online.start(); await OnlineDirectoryCache.refresh(from: online.service); store.syncPlayerCompanies() }
                 .task(id: online.isSignedIn && scenePhase == .active) {
-                    if online.isSignedIn && scenePhase == .active { await online.runPresence(store: store) }
+                    await online.runPresence(store: store)
                 }
                 .task(id: online.isSignedIn) { PushAlerts.registerIfAllowed(); await PushAlerts.sync(service: online.service, signedIn: online.isSignedIn) }
                 .onReceive(NotificationCenter.default.publisher(for: PushAlerts.tokenArrived)) { (_: Notification) in
@@ -64,6 +64,7 @@ struct LedgerApp: App {
                 .tint(Theme.gold)
                 .toggleStyle(LedgerToggleStyle())
                 .onChange(of: scenePhase) { _, phase in
+                    OnlineLive.shared.setScene(phase)
                     if phase == .background { store.scheduleReminders(); store.noteLeaving(); store.saveForBackground(); Task { await online.shareProgress(from: store.engine) } }
                     if phase == .active { store.syncPlayerCompanies(); store.syncMissions(); Reminders.cancelAll(); store.prepareWelcomeBack(); Task { await purchases.refreshEntitlements() } }
                 }
