@@ -96,6 +96,41 @@ extension EnvironmentValues {
     }
 }
 
+@Observable final class PopupContentBox {
+    @ObservationIgnored var make: () -> AnyView = { AnyView(EmptyView()) }
+    @ObservationIgnored var close: () -> Void = {}
+    var revision: Int = 0
+    @ObservationIgnored private var refreshQueued = false
+
+    func queueRefresh() {
+        guard !refreshQueued else { return }
+        refreshQueued = true
+        DispatchQueue.main.async { self.refreshQueued = false; self.revision &+= 1 }
+    }
+}
+
+struct PopupBoxView: View {
+    let box: PopupContentBox
+    var body: some View { let _ = box.revision; box.make() }
+}
+
+struct PopupSignature: Equatable {
+    var key: String
+    var active: Bool
+    var priority: PopupPriority
+    var draw: String
+}
+
+extension PopupDraw {
+    var signature: String {
+        switch self {
+        case .raw: return "raw"
+        case .card(let t, let sz, let c, let tn, let p): return "card|\(t)|\(sz)|\(String(describing: c))|\(String(describing: tn))|\(String(describing: p))"
+        case .sheet(let t, let d, let bleed): return "sheet|\(t)|\(d)|\(bleed)"
+        }
+    }
+}
+
 struct PopupHostLayer: View {
     @ObservedObject var host: PopupHost
 
@@ -180,49 +215,20 @@ struct PopupHostLayer: View {
     }
 }
 
+final class PopupRegistrationRef {
+    weak var host: PopupHost?
+    var key: String?
+}
+
 struct PopupRegistration: UIViewRepresentable {
-    var host: PopupHost?
-    var key: String
-    var priority: PopupPriority
-    var active: Bool
-    var draw: PopupDraw
-    var content: () -> AnyView
-    var onClose: () -> Void
-    var onDismiss: (() -> Void)?
+    let ref: PopupRegistrationRef
 
     final class Coordinator {
-        let uid: String = UUID().uuidString
-        var host: PopupHost?
-        var current: String?
-        var wasActive = false
-        var gone = false
-
-        func sync(_ r: PopupRegistration) {
-            guard !gone, let host = r.host else { return }
-            self.host = host
-            if r.active {
-                let full: String = uid + "|" + r.key
-                if let old = current, old != full { host.remove(old) }
-                current = full
-                wasActive = true
-                host.upsert(key: full, priority: r.priority, draw: r.draw, content: r.content, onClose: r.onClose)
-            } else {
-                if let old = current { host.remove(old); current = nil }
-                if wasActive {
-                    wasActive = false
-                    r.onDismiss?()
-                }
-            }
-        }
-
-        func teardown() {
-            gone = true
-            if let k = current { host?.remove(k) }
-            current = nil
-        }
+        let ref: PopupRegistrationRef
+        init(ref: PopupRegistrationRef) { self.ref = ref }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeCoordinator() -> Coordinator { Coordinator(ref: ref) }
 
     func makeUIView(context: Context) -> UIView {
         let v = UIView(frame: .zero)
@@ -231,14 +237,11 @@ struct PopupRegistration: UIViewRepresentable {
         return v
     }
 
-    func updateUIView(_ uiView: UIView, context: Context) {
-        let c: Coordinator = context.coordinator
-        let snapshot: PopupRegistration = self
-        DispatchQueue.main.async { c.sync(snapshot) }
-    }
+    func updateUIView(_ uiView: UIView, context: Context) {}
 
     static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
-        coordinator.teardown()
+        if let k = coordinator.ref.key { coordinator.ref.host?.remove(k) }
+        coordinator.ref.key = nil
     }
 }
 
@@ -283,6 +286,10 @@ struct HostedPopupModifier<Card: View>: ViewModifier {
     @Environment(\.tabBarClearance) private var tabBarClearance
     @Environment(\.openHire) private var openHire
     @Environment(\.hidesRootBack) private var hidesRootBack
+    @State private var box = PopupContentBox()
+    @State private var registered: String?
+    @State private var uid = UUID().uuidString
+    @State private var ref = PopupRegistrationRef()
     var key: String
     var priority: PopupPriority
     var active: Bool
@@ -308,11 +315,24 @@ struct HostedPopupModifier<Card: View>: ViewModifier {
                                                                        tabBarClearance: tabBarClearance, openHire: openHire, hidesRootBack: hidesRootBack)
         var drawn: PopupDraw = draw
         if case .card(let t, let s, let c, let tn, _) = draw { drawn = .card(title: t, size: s, category: c, tone: tn, palette: p) }
-        return view.background(
-            PopupRegistration(host: host, key: key, priority: priority, active: active, draw: drawn,
-                              content: { AnyView(make().environment(\.outsidePalette, p).modifier(carried)) },
-                              onClose: onClose, onDismiss: onDismiss)
-        )
+        box.make = { AnyView(make().environment(\.outsidePalette, p).modifier(carried)) }
+        box.close = onClose
+        if registered != nil { box.queueRefresh() }
+        return view
+            .background(PopupRegistration(ref: ref))
+            .onChange(of: PopupSignature(key: key, active: active, priority: priority, draw: drawn.signature), initial: true) { old, new in
+                guard let host else { return }
+                ref.host = host
+                let full: String = uid + "|" + new.key
+                if let r = registered, r != full || !new.active { host.remove(r); registered = nil; ref.key = nil }
+                if new.active {
+                    let begin = Perf.begin(.popupShow)
+                    host.upsert(key: full, priority: new.priority, draw: drawn, content: { [box] in AnyView(PopupBoxView(box: box)) }, onClose: { [box] in box.close() })
+                    registered = full
+                    ref.key = full
+                    DispatchQueue.main.async { Perf.end(.popupShow, begin) }
+                } else if old.active { onDismiss?() }
+            }
     }
 }
 
