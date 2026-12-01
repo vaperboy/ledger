@@ -5,7 +5,7 @@ import Employees
 import Businesses
 import Simulation
 
-private func roleLabel(_ id: String) -> String { id.prefix(1).uppercased() + id.dropFirst() }
+func roleLabel(_ id: String) -> String { id.prefix(1).uppercased() + id.dropFirst() }
 
 enum StaffIssue {
     static func list(_ m: StaffMember) -> [String] {
@@ -17,148 +17,102 @@ enum StaffIssue {
         if m.int("warn") > 0 { out.append("\(m.int("warn")) warning\(m.int("warn") == 1 ? "" : "s")") }
         return out
     }
-    static func needsAttention(_ m: StaffMember) -> Bool { list(m).contains { !$0.hasSuffix("warning") && !$0.hasSuffix("warnings") } }
+    static func firstProblem(_ m: StaffMember) -> String? { list(m).first { !$0.hasSuffix("warning") && !$0.hasSuffix("warnings") } }
 }
 
-struct CompanyStaffRoster: View {
-    @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
-    var engine: GameEngine
-    var company: Company
-    @State private var query = ""
-    @State private var expanded: Set<String> = []
-    @State private var pending: PendingAction?
-
-    private var moods: [Int: String] {
-        let cid: Int = company.id
-        return store.memo("team-moods-\(cid)") { (e: GameEngine) -> [Int: String] in
-            var out: [Int: String] = [:]
-            for m in e.state.company(cid)?.staff ?? [] { if let w = e.workerProfile(companyID: cid, employeeID: m.id) { out[m.id] = w.mood } }
-            return out
-        } ?? [:]
-    }
-
-    var body: some View {
-        let cur = engine.currency(for: company)
-        let staff = company.staff
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        let shown = staff.filter { q.isEmpty || name($0).lowercased().contains(q) || roleLabel($0.role).lowercased().contains(q) }
-        let attention = shown.filter(StaffIssue.needsAttention)
-        let rest = shown.filter { !StaffIssue.needsAttention($0) }
-        let big = staff.count > 8
-        let mood: [Int: String] = moods
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
-            if staff.count > 12 { LedgerField(placeholder: "Search by name or role", text: $query) }
-            if !attention.isEmpty {
-                group("To check \u{00B7} \(attention.count)", tint: P.caution) { rows(attention, cur, mood) }
-            }
-            if big {
-                group(attention.isEmpty ? "People" : "Everyone else") {
-                    let groups = Dictionary(grouping: rest, by: { $0.role }).sorted { $0.value.count > $1.value.count }
-                    VStack(spacing: 0) {
-                        ForEach(Array(groups.enumerated()), id: \.element.key) { (n: Int, g: (key: String, value: [StaffMember])) in
-                            if n > 0 { Hairline() }
-                            roleGroup(g.key, g.value, cur, mood, open: expanded.contains(g.key) || !q.isEmpty)
-                        }
-                    }
-                }
-            } else if !rest.isEmpty {
-                group(attention.isEmpty ? "People" : "Everyone else") { rows(rest, cur, mood) }
-            }
-            if !q.isEmpty && shown.isEmpty { EmptyState(glyph: Glyph.search, title: "No one matches \"\(query)\"", centered: false) }
-            layOffRow(cur)
-        }
-        .mbConfirm($pending)
-    }
-
-    private func group<C: View>(_ title: String, tint: Color? = nil, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text(title).textStyle(.label, tint: tint ?? P.inkFaint)
-            content()
-        }
-    }
-
-    private func rows(_ list: [StaffMember], _ cur: Currency, _ mood: [Int: String]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(list.enumerated()), id: \.element.id) { (n: Int, m: StaffMember) in
-                if n > 0 { PersonRowRule() }
-                row(m, cur, mood[m.id])
-            }
-        }
-    }
-
-    @ViewBuilder private func roleGroup(_ role: String, _ members: [StaffMember], _ cur: Currency, _ mood: [Int: String], open: Bool) -> some View {
-        let pay: String = cur.tidyShort(members.reduce(0) { $0 + $1.monthlyWage })
-        Button {
-            MBHaptics.play(.select)
-            Motion.animate(Motion.quickAnimation) { if open { expanded.remove(role) } else { expanded.insert(role) } }
-        } label: {
-            CardRowLabel(title: roleLabel(role), subtitle: "\(members.count) \(members.count == 1 ? "person" : "people")", value: pay, open: open)
-        }.buttonStyle(PressableStyle())
-        if open {
-            rows(members, cur, mood).padding(.leading, Theme.Space.l)
-        }
-    }
-
-    private func name(_ m: StaffMember) -> String { engine.state.people[m.id]?.name ?? roleLabel(m.role) }
-
-    private func row(_ m: StaffMember, _ cur: Currency, _ mood: String?) -> some View {
-        let attention: Bool = StaffIssue.needsAttention(m)
-        let wage: String = cur.tidyShort(m.monthlyWage)
-        let id: Int = m.id
-        let cid: Int = company.id
-        return Button { MBHaptics.play(.tick); store.workerPopup = WorkerPopupRef(id: id, companyID: cid) } label: {
-            SlimWorkerRow(name: name(m), role: roleLabel(m.role), wage: wage, face: engine.state.people[m.id]?.faceKey, roleKey: m.role,
-                          mood: mood, attention: attention, onNotice: m.noticeWeeks > 0)
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("team-worker-\(id)")
-    }
-
-    @ViewBuilder private func layOffRow(_ cur: Currency) -> some View {
-        let staff = company.staff
-        if staff.count > 1 {
-            Menu {
-                ForEach([1, 2, 3, 5].filter { $0 < staff.count }, id: \.self) { n in
-                    let p = engine.layoffPreview(companyID: company.id, count: n)
-                    Button("\(n) \u{00B7} saves \(cur.tidyShort(p.savesPerMonth)) a month") { confirmLayOff(n, p, cur) }
-                }
-            } label: {
-                LedgerRow(leading: .symbol("person.fill.badge.minus"), leadingTint: P.loss, title: "Lay off the weakest",
-                          subtitle: "Cuts the wage bill; severance is paid now", chevron: true)
-            }
-        }
-    }
-
-    private func confirmLayOff(_ n: Int, _ p: (names: [String], savesPerMonth: Double, severance: Double), _ cur: Currency) {
-        pending = PendingAction(title: "Lay off \(n) \(n == 1 ? "person" : "people")?", message: "\(p.names.joined(separator: ", ")). Saves \(cur.tidyDisplay(p.savesPerMonth)) a month; severance of \(cur.tidyDisplay(p.severance)) is paid now and the mood of the rest drops.", button: "Lay off", destructive: true, tone: .danger, icon: "person.fill.badge.minus") {
-            let ids = store.act { $0.layOffStaff(companyID: company.id, count: n) } ?? []
-            MBHaptics.play(.refuse)
-            store.show(ids.isEmpty ? "No one was let go." : "\(ids.count) \(ids.count == 1 ? "person" : "people") let go: \(cur.tidyDisplay(p.savesPerMonth)) a month saved, severance \(cur.tidyDisplay(p.severance)) paid. The rest are shaken.", tone: ids.isEmpty ? "warn" : "n")
+enum MoodScale {
+    static func value(_ word: String) -> Double? {
+        switch word {
+        case "Happy": return 0.9
+        case "Content": return 0.7
+        case "Mixed": return 0.45
+        case "Unhappy": return 0.2
+        case "Leaving": return 0.1
+        default: return nil
         }
     }
 }
 
-struct CardRowLabel: View {
-    @Environment(\.outsidePalette) private var P
-    var title: String
-    var subtitle: String
-    var value: String
-    var open: Bool
+struct TeamWallSummary: ScreenSummary {
+    struct Face: Equatable, Sendable, Identifiable {
+        let id: Int
+        var name: String
+        var firstName: String
+        var role: String
+        var roleName: String
+        var face: String?
+        var mood: Double?
+        var moodWord: String
+        var monthlyWage: Double
+        var onNotice: Bool
+        var issue: String?
+    }
 
-    var body: some View {
-        HStack(spacing: Theme.Space.m) {
-            LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.accent).rotationEffect(.degrees(open ? 90 : 0))
-            VStack(alignment: .leading, spacing: 0) {
-                Text(title.tidyText).textStyle(.headline)
-                Text(subtitle.tidyText).textStyle(.caption)
-            }
-            Spacer(minLength: Theme.Space.s)
-            Text(value).textStyle(.body, tint: P.inkSoft, numeric: true).lineLimit(1)
+    struct RoleGroup: Equatable, Sendable, Identifiable {
+        let id: String
+        var name: String
+        var members: [Face]
+        var monthlyWage: Double
+    }
+
+    var companyID: Int
+    var currencyCode: String
+    var headcount: Int
+    var monthlyCost: Double
+    var wagesLine: String
+    var manager: Face?
+    var toCheck: [Face]
+    var everyone: [Face]
+    var groups: [RoleGroup]
+    var hireBlock: String?
+    var placesLine: String
+    var perksOn: Int
+    var perksMonthly: Double
+    var canLayOff: Bool
+    var layoffCounts: [Int]
+
+    static func make(_ e: GameEngine, companyID: Int) -> TeamWallSummary? {
+        guard let co = e.state.company(companyID) else { return nil }
+        let cur = e.currency(for: co)
+        let metrics = e.teamMetrics(companyID: companyID)
+        let faces: [Face] = co.staff.map { m in
+            let person = e.state.people[m.id]
+            let name = person?.name ?? roleLabel(m.role)
+            let profile = e.workerProfile(companyID: companyID, employeeID: m.id)
+            return Face(id: m.id, name: name, firstName: name.split(separator: " ").first.map(String.init) ?? name, role: m.role,
+                        roleName: profile?.roleName ?? roleLabel(m.role), face: person?.faceKey, mood: MoodScale.value(profile?.mood ?? ""),
+                        moodWord: profile?.mood ?? "", monthlyWage: m.monthlyWage, onNotice: m.noticeWeeks > 0, issue: StaffIssue.firstProblem(m))
         }
-        .padding(.vertical, Theme.Space.m)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        let ordered = faces.sorted { ($0.role, $0.name) < ($1.role, $1.name) }
+        let everyone = ordered.filter { $0.issue == nil }
+        var groups: [RoleGroup] = []
+        if co.staff.count > 12 {
+            groups = Dictionary(grouping: everyone, by: { $0.role }).map { key, members in
+                RoleGroup(id: key, name: members.first?.roleName ?? roleLabel(key), members: members, monthlyWage: members.reduce(0) { $0 + $1.monthlyWage })
+            }.sorted { $0.members.count != $1.members.count ? $0.members.count > $1.members.count : $0.name < $1.name }
+        }
+        var manager: Face?
+        if let mid = co.managerID {
+            let person = e.state.people[mid]
+            let name = person?.name ?? "Manager"
+            manager = Face(id: mid, name: name, firstName: name.split(separator: " ").first.map(String.init) ?? name, role: "manager", roleName: "Manager",
+                           face: person?.faceKey, mood: nil, moodWord: "", monthlyWage: co.managerMonthlyWage, onNotice: false, issue: nil)
+        }
+        var wages = ""
+        if let t = metrics, t.workers > 0 {
+            wages = "Wages \(cur.tidyShort(t.grossMonthlyWages)) plus taxes and cover \u{00B7} \(Int(saturating: t.totalHoursPerWeek.rounded())) h a week"
+        }
+        var places = ""
+        if let w = e.workplaces(companyID: companyID), let cap = w.capacity, let free = w.free {
+            let taken = co.staff.isEmpty && co.managerID == nil && co.ownerHours > 0 && free < cap ? ", you work in one" : ""
+            places = (free == 1 ? "1 of \(cap) places is free" : "\(free) of \(cap) places are free") + taken
+        }
+        let perksOn = e.staffPerkOptions.filter { e.staffPerkIsOn(companyID: companyID, perk: $0.id) }.count
+        return TeamWallSummary(
+            companyID: companyID, currencyCode: cur.country.currencyCode, headcount: co.staff.count, monthlyCost: metrics?.totalMonthlyCost ?? 0,
+            wagesLine: wages, manager: manager, toCheck: ordered.filter { $0.issue != nil }, everyone: everyone, groups: groups,
+            hireBlock: e.hireBlock(companyID: companyID), placesLine: places, perksOn: perksOn,
+            perksMonthly: e.staffPerksMonthlyTotal(companyID: companyID), canLayOff: co.staff.count > 1,
+            layoffCounts: [1, 2, 3, 5].filter { $0 < co.staff.count })
     }
 }
