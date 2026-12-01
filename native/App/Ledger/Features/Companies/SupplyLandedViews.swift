@@ -24,35 +24,65 @@ struct LandedCostLines: View {
     var row: SupplyLanded.Row
     var currency: Currency
     var priced: Bool
-    var popup = false
+
+    private struct Part: Identifiable {
+        var id: String
+        var colour: Color
+        var amount: Double
+    }
+
+    private var parts: [Part] {
+        [Part(id: "Price", colour: MB.brass, amount: row.unitPrice),
+         Part(id: "Freight", colour: MB.info, amount: row.freightPerUnit),
+         Part(id: "Customs", colour: MB.series4, amount: row.crossesBorder ? row.customsPerUnit : 0)]
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             if row.mode == nil {
-                line(priced ? "\(currency.tidyShort(row.unitPrice)) a unit. Delivered as a service: no freight or customs." : "Delivered as a service: no freight or customs.")
+                Text(priced ? "\(currency.tidyShort(row.unitPrice)) a unit. Delivered as a service: no freight or customs." : "Delivered as a service: no freight or customs.")
+                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             } else if priced {
-                line("Landed cost \(currency.tidyShort(row.landedPerUnit)) a unit: price \(currency.tidyShort(row.unitPrice)) + freight \(currency.tidyShort(row.freightPerUnit))"
-                     + (row.crossesBorder ? " + customs \(currency.tidyShort(row.customsPerUnit))" : ""), strong: true)
-                line(SupplyLanded.transitText(row))
+                bar
+                HStack(spacing: MB.Space.m) {
+                    ForEach(parts) { (p: Part) in
+                        HStack(spacing: MB.Space.xs) {
+                            Circle().fill(p.colour).frame(width: 6, height: 6)
+                            Text(p.id).mbText(.caption, color: MB.inkSoft)
+                            Text(currency.tidyShort(p.amount)).mbText(.smallFigure, color: MB.ink)
+                        }
+                    }
+                }
+                HStack(spacing: MB.Space.xs) {
+                    Text("Landed").mbText(.caption, color: MB.inkSoft)
+                    Text(currency.tidyShort(row.landedPerUnit)).mbText(.rowFigure, color: MB.inkBright)
+                    Text("a unit").mbText(.caption, color: MB.inkSoft)
+                }
+                Text(SupplyLanded.transitText(row)).mbText(.caption, color: MB.inkFaint)
             } else {
                 let extra: Int = Int(((row.landedFactor - 1) * 100).rounded())
-                line("Freight" + (row.crossesBorder ? " and customs" : "") + " add about \(max(0, extra))% to the price.", strong: true)
-                line(SupplyLanded.transitText(row))
+                Text("Freight" + (row.crossesBorder ? " and customs" : "") + " add about \(max(0, extra))% to the price.")
+                    .mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                Text(SupplyLanded.transitText(row)).mbText(.caption, color: MB.inkFaint)
             }
         }
         .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder private func line(_ text: String, strong: Bool = false) -> some View {
-        if popup {
-            Text(text).popupText(.caption)
-        } else {
-            Text(text).textStyle(.caption, tint: strong ? Theme.ink : Theme.inkSoft).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+    private var bar: some View {
+        let total: Double = max(0.0001, parts.reduce(0) { (acc: Double, p: Part) -> Double in acc + p.amount })
+        return GeometryReader { (g: GeometryProxy) in
+            HStack(spacing: 2) {
+                ForEach(parts.filter { (p: Part) -> Bool in p.amount > 0 }) { (p: Part) in
+                    Capsule().fill(p.colour).frame(width: max(3, (g.size.width - 4) * p.amount / total))
+                }
+            }
         }
+        .frame(height: 6)
+        .accessibilityHidden(true)
     }
 }
 
-// A one-off stock order: the game orders what brings the shelves back to target; the player picks who from.
 struct StockOrderPopup: View {
     @Environment(GameStore.self) var store
     @ObservedObject private var market: SupplyMarketStore = SupplyMarketStore.shared
@@ -65,7 +95,7 @@ struct StockOrderPopup: View {
         if let e = store.engine, let co = e.state.company(companyID), let basis = e.stockOrderBasis(companyID: companyID) {
             content(e, co, basis)
         } else {
-            Text("This company holds no stock to order.").popupText(.caption)
+            MBEmptyState(drawing: .nothingFound, title: "This company holds no stock to order.", action: nil)
         }
     }
 
@@ -82,89 +112,143 @@ struct StockOrderPopup: View {
         let rows: [SupplyLanded.Row] = e.playerSupplyLanded(companyID: companyID, listings: all, weeklyMarketSpend: basis.unitCost * Double(units), units: units)
         let byID: [String: SupplyListing] = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let known: Set<String> = market.service.knownSuppliers()
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("On the shelves: \(Int(basis.held)) units" + (basis.target.map { " of about \(Int($0)) wanted" } ?? "") + ". This order brings in \(units) units at about \(cur.tidyShort(basis.unitCost)) a unit.").popupText(.caption)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            shelf(basis, units: units, cur: cur)
             if rows.isEmpty {
-                Text("No player offers stock your trade uses right now.").popupText(.caption)
+                MBEmptyState(drawing: .nothingFound, title: "No player offers stock your trade uses right now.", action: nil)
             }
-            ForEach(Array(rows.prefix(6).enumerated()), id: \.element.id) { (n: Int, r: SupplyLanded.Row) in
-                if let l = byID[r.id] {
-                    if n > 0 { Hairline() }
-                    offer(l, r, cur, today, known, units)
+            LazyVStack(spacing: MB.Space.m) {
+                ForEach(Array(rows.prefix(6)), id: \.id) { (r: SupplyLanded.Row) in
+                    if let l = byID[r.id] { offer(l, r, cur, today, known, units) }
                 }
             }
-            if let message { Text(message).popupText(.risk) }
+            if let message { Text(message).mbText(.caption, color: MB.loss) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .centerSheetTitle("Order stock")
+    }
+
+    @ViewBuilder private func shelf(_ basis: StockOrderBasis, units: Int, cur: Currency) -> some View {
+        let target: Double = max(basis.target ?? 0, 1)
+        let picked: Bool = pickedID != nil
+        let after: Double = basis.held + Double(units)
+        let shown: Double = picked ? after : basis.held
+        HStack(spacing: MB.Space.l) {
+            ZStack {
+                MBRingGauge(value: basis.held / target, label: "On the shelf", tone: .brass, size: .s64)
+                Circle()
+                    .trim(from: 0, to: picked ? min(1, after / target) : 0)
+                    .stroke(MB.brassHi.opacity(0.5), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: 50, height: 50)
+                    .animation(MBMotion.gauge, value: picked)
+                MBRollingFigure(value: shown, format: { (v: Double) -> String in "\(Int(v.rounded()))" }, feedback: false)
+            }
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text("On the shelf").mbText(.cardTitle, color: MB.ink)
+                Text("\(Int(basis.held)) units" + (basis.target.map { " of about \(Int($0)) wanted" } ?? "") + ". This order brings in \(units) units at about \(cur.tidyShort(basis.unitCost)) a unit.")
+                    .mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder private func offer(_ l: SupplyListing, _ r: SupplyLanded.Row, _ cur: Currency, _ today: Int, _ known: Set<String>, _ units: Int) -> some View {
         let room: Int = SupplyGuards.effectiveCapacity(l) - l.committedUnits
         let fit: SupplyFit = SupplyFit.of(free: Double(max(0, room)), need: Double(units))
         let availability: SupplyAvailability = SupplyGuards.availability(l, buyerLinkKeys: market.service.buyerLinkKeys, units: max(l.minOrder, units), today: today)
-        SupplyListingCard(listing: l, known: known.contains(l.ownerID), availability: availability, landed: r, currency: cur, landedPriced: true) {
-            pickedID = pickedID == l.id ? nil : l.id
-            message = nil
-        }
-        FitMark(fit: fit)
-        if pickedID == l.id && availability == .available && fit != .cannot {
-            Text("About \(cur.tidyShort(r.landedPerUnit * Double(units))) with freight and customs, paid now.").popupText(.body)
-            PopupOptionButton(title: "Order from \(l.companyName.isEmpty ? l.ownerName : l.companyName)", highlighted: true) { place(l, units) }
+        let who: String = l.companyName.isEmpty ? l.ownerName : l.companyName
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            SupplyListingCard(listing: l, known: known.contains(l.ownerID), availability: availability, landed: r, currency: cur, landedPriced: true, selected: pickedID == l.id) {
+                pickedID = pickedID == l.id ? nil : l.id
+                message = nil
+            }
+            FitMark(fit: fit)
+            if pickedID == l.id && availability == .available && fit != .cannot {
+                Text("About \(cur.tidyShort(r.landedPerUnit * Double(units))) with freight and customs, paid now.").mbText(.caption, color: MB.inkSoft)
+                MBHoldButton(title: "Hold to order from \(who)", doneTitle: "Ordered", tone: .gold, identifier: "stock-order-go") { place(l, units, who) }
+            }
         }
     }
 
-    private func place(_ l: SupplyListing, _ units: Int) {
+    private func place(_ l: SupplyListing, _ units: Int, _ who: String) {
         if let why = market.order(store, companyID: companyID, listing: l, units: units) {
             MBHaptics.play(.refuse)
             message = why
             return
         }
-        MBHaptics.play(.outcomeGood)
-        let who: String = l.companyName.isEmpty ? l.ownerName : l.companyName
-        store.outcome(chosen: "Order from \(who)", result: "\(units) units ordered from \(who). They are on the way and join the shelves when they arrive.")
-        onDone()
+        store.show("\(units) units ordered from \(who). They join the shelves when they arrive.", tone: "good")
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(150))
+            onDone()
+        }
     }
 }
 
 struct InTransitSection: View {
-    var rows: [Shipments.Row]
-    var currency: Currency
+    struct Ship: Equatable, Identifiable {
+        var row: Shipments.Row
+        var goods: String
+        var id: Int { row.id }
+    }
+
+    var rows: [Ship]
 
     var body: some View {
         if !rows.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("On the way").capsLabel(Theme.ivoryFaint).padding(.horizontal, 2)
-                VStack(spacing: 0) {
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { (n: Int, r: Shipments.Row) in
-                        if n > 0 { Hairline() }
-                        row(r)
-                    }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("On the way").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.s).accessibilityAddTraits(.isHeader)
+                ForEach(rows) { (s: Ship) in
+                    row(s)
+                        .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
                 }
-                .padding(.horizontal, Theme.Space.m)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .glassSurface()
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .animation(MBMotion.enter, value: rows.map { (s: Ship) -> Int in s.id })
         }
     }
 
     private func arrival(_ r: Shipments.Row) -> String {
         let base: String = r.weeksLeft == 0 ? "Arrives this week" : r.weeksLeft == 1 ? "Arrives next week" : "Arrives in \(r.weeksLeft) weeks"
-        return r.delayedWeeks > 0 ? base + ", held \(r.delayedWeeks) \(r.delayedWeeks == 1 ? "week" : "weeks") at the border" : base
+        return r.from.isEmpty ? base : base + " \u{00B7} from \(r.from)"
     }
 
-    private func row(_ r: Shipments.Row) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func row(_ s: Ship) -> some View {
+        let r: Shipments.Row = s.row
+        let held: Bool = r.delayedWeeks > 0
+        let fraction: Double = 1 / Double(r.weeksLeft + 1)
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline) {
-                Text(r.supplier).textStyle(.headline).lineLimit(1)
-                Spacer(minLength: Theme.Space.s)
-                Text(currency.tidyShort(r.goods)).textStyle(.body, numeric: true)
+                Text(r.supplier.tidyText).mbText(.name, color: MB.ink).lineLimit(1)
+                Spacer(minLength: MB.Space.s)
+                Text(s.goods).mbText(.rowFigure, color: MB.ink)
             }
-            Text(arrival(r) + (r.from.isEmpty ? "" : " · from \(r.from)")).textStyle(.caption, tint: r.delayedWeeks > 0 ? Theme.caution : Theme.inkSoft)
-            if r.perishable { Text("Perishable: it spoils if it waits too long.").textStyle(.caption, tint: Theme.inkFaint) }
+            route(fraction: fraction, held: held)
+            Text(arrival(r)).mbText(.caption, color: held ? MB.caution : MB.inkSoft)
+            HStack(spacing: MB.Space.xs) {
+                if held { MBStatusPill(text: "Held \(r.delayedWeeks) \(r.delayedWeeks == 1 ? "week" : "weeks") at the border", state: .tight) }
+                if r.perishable { MBStatusPill(text: "Perishable", state: .tight) }
+            }
         }
-        .padding(.vertical, Theme.Space.m)
+        .padding(.vertical, MB.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+    }
+
+    private func route(fraction: Double, held: Bool) -> some View {
+        HStack(spacing: MB.Space.s) {
+            GeometryReader { (g: GeometryProxy) in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(MB.well).frame(height: 4)
+                    Circle().fill(held ? MB.caution : MB.brassSpark).frame(width: 6, height: 6)
+                        .offset(x: max(0, (g.size.width - 6) * fraction))
+                }
+                .frame(maxHeight: .infinity)
+            }
+            .frame(height: 8)
+            MBIconView(.cart, size: 12, color: MB.inkSoft)
+        }
+        .accessibilityHidden(true)
     }
 }

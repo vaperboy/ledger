@@ -3,6 +3,41 @@ import GameCore
 import Countries
 import Simulation
 
+struct SupplierRecordsSummary: ScreenSummary {
+    struct Line: Equatable, Identifiable {
+        var id: String
+        var name: String
+        var detail: String
+        var value: String
+        var note: String
+        var current: Bool
+    }
+
+    var lines: [Line]
+    var total: Int
+    var matches: Int
+
+    @MainActor static func build(_ e: GameEngine, _ co: Company, store: GameStore, search: String) -> SupplierRecordsSummary {
+        let all: [SupplierRecord] = e.supplierRecords(companyID: co.id) ?? []
+        let query: String = search.trimmingCharacters(in: .whitespaces).lowercased()
+        let records: [SupplierRecord] = query.isEmpty ? all : all.filter { (s: SupplierRecord) -> Bool in
+            s.name.lowercased().contains(query) || s.owner.lowercased().contains(query)
+        }
+        let fmt = BankFmt(store: store, company: co)
+        let lines: [Line] = records.map { (s: SupplierRecord) -> Line in
+            var sub: String = s.relationship
+            if s.discount > 0.0001 { sub += " \u{00B7} " + Currency.percent(s.discount, decimals: 0) + " discount" }
+            if s.isCurrentGoodsSupplier { sub += " \u{00B7} goods" }
+            if s.isCurrentRepairSupplier { sub += " \u{00B7} repairs" }
+            let open: Bool = s.openInvoices > 0.5
+            return Line(id: s.id, name: s.name, detail: sub, value: open ? fmt.short(s.openInvoices) : "",
+                        note: open ? "open bills" : (s.purchasesTotal > 0.5 ? fmt.short(s.purchasesTotal) + " bought" : ""),
+                        current: s.isCurrentGoodsSupplier || s.isCurrentRepairSupplier)
+        }
+        return SupplierRecordsSummary(lines: lines, total: all.count, matches: records.count)
+    }
+}
+
 struct CompanySupplierRecords: View {
     @Environment(GameStore.self) var store
     var companyID: Int
@@ -13,88 +48,84 @@ struct CompanySupplierRecords: View {
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
-            let records: [SupplierRecord] = e.supplierRecords(companyID: co.id, search: search) ?? []
-            let all: [SupplierRecord] = search.isEmpty ? (e.supplierRecords(companyID: co.id) ?? []) : records
-            if !all.isEmpty || !search.isEmpty {
-                let shown: [SupplierRecord] = showAll || !search.isEmpty ? records : Array(records.prefix(Self.collapsed))
-                CardSection("Supplier records") {
-                    VStack(alignment: .leading, spacing: Theme.Space.s) {
-                        if all.count > Self.collapsed || !search.isEmpty {
-                            AcctSearchField(text: $search, prompt: "Search suppliers", identifier: "supplier-record-search")
-                        }
-                        if shown.isEmpty {
-                            Text("No supplier matches.").textStyle(.caption, tint: Theme.inkFaint)
-                        }
-                        ForEach(Array(shown.enumerated()), id: \.element.id) { n, s in
-                            if n > 0 { Hairline() }
+            let week: Int = e.state.week
+            let s: SupplierRecordsSummary? = store.summary("supplier.records.\(co.id).\(week).\(search)") { (g: GameEngine) -> SupplierRecordsSummary in
+                SupplierRecordsSummary.build(g, co, store: store, search: search)
+            }
+            if let s, s.total > 0 {
+                let shown: [SupplierRecordsSummary.Line] = showAll || !search.isEmpty ? s.lines : Array(s.lines.prefix(Self.collapsed))
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("Supplier records").mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
+                    if s.total > Self.collapsed || !search.isEmpty {
+                        AcctSearchField(text: $search, prompt: "Search suppliers", identifier: "supplier-record-search")
+                    }
+                    if shown.isEmpty {
+                        Text("No supplier matches.").mbText(.caption, color: MB.inkFaint)
+                    }
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(shown.enumerated()), id: \.element.id) { (n: Int, l: SupplierRecordsSummary.Line) in
+                            if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
                             NavigationLink {
-                                CompanySupplierRecordPage(companyID: co.id, supplierID: s.id)
+                                CompanySupplierRecordPage(companyID: co.id, supplierID: l.id)
                             } label: {
-                                row(s, BankFmt(store: store, company: co))
+                                SupplierRow(name: l.name, detail: l.detail, value: l.value, valueNote: l.note, current: l.current, identifier: "supplier-record-row")
                             }
-                            .buttonStyle(AcctPressStyle())
-                        }
-                        if search.isEmpty && records.count > Self.collapsed {
-                            Button(showAll ? "Show fewer" : "Show all \(records.count)") { showAll.toggle(); MBHaptics.play(.tick) }
-                                .buttonStyle(QuietButtonStyle())
+                            .buttonStyle(MBPressStyle())
+                            .mbStagger(showAll && n >= Self.collapsed ? n - Self.collapsed : 0)
                         }
                     }
+                    if search.isEmpty && s.lines.count > Self.collapsed {
+                        Button(showAll ? "Show fewer" : "Show all \(s.lines.count)") {
+                            withAnimation(MBMotion.enter) { showAll.toggle() }
+                        }
+                        .buttonStyle(MBQuietButtonStyle())
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
             }
         }
-    }
-
-    private func row(_ s: SupplierRecord, _ fmt: BankFmt) -> some View {
-        var sub: String = s.relationship
-        if s.discount > 0.0001 { sub += " \u{00B7} " + Currency.percent(s.discount, decimals: 0) + " discount" }
-        if s.isCurrentGoodsSupplier { sub += " \u{00B7} goods" }
-        if s.isCurrentRepairSupplier { sub += " \u{00B7} repairs" }
-        let value: String = s.openInvoices > 0.5 ? fmt.short(s.openInvoices) : ""
-        let note: String = s.openInvoices > 0.5 ? "open bills" : (s.purchasesTotal > 0.5 ? fmt.short(s.purchasesTotal) + " bought" : "")
-        return SupplierRow(name: s.name, detail: sub, value: value, valueTint: Theme.caution, valueNote: note,
-                           current: s.isCurrentGoodsSupplier || s.isCurrentRepairSupplier, identifier: "supplier-record-row", action: nil)
     }
 }
 
 struct CompanySupplierRecordPage: View {
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
     var companyID: Int
     var supplierID: String
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
             let fmt = BankFmt(store: store, company: co)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    if let s = (e.supplierRecords(companyID: co.id) ?? []).first(where: { $0.id == supplierID }) {
+            Group {
+                if let s = (e.supplierRecords(companyID: co.id) ?? []).first(where: { $0.id == supplierID }) {
+                    MBScroll {
                         header(s)
                         terms(s, fmt)
                         purchases(s, co, fmt)
-                    } else {
-                        AcctNotice(glyph: Glyph.info, title: "This supplier is no longer on record", message: "Go back to the list.")
                     }
+                } else {
+                    MBEmptyState(drawing: .nothingFound, title: "This supplier is no longer on record.", action: nil)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 20)
-                .frame(maxWidth: 560).frame(maxWidth: .infinity)
             }
-            .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
-            .appScreen(title: "Supplier", subtitle: co.name, backdrop: LookKit.companyBackdrop(e, co.id))
+            .mbScreen(title: (e.supplierRecords(companyID: co.id) ?? []).first(where: { $0.id == supplierID })?.name ?? "Supplier", subtitle: "Supplier record", showsBack: true)
         }
     }
 
     private func header(_ s: SupplierRecord) -> some View {
-        AcctPanel(padding: 16) {
-            HStack(spacing: 12) {
-                Text(AcctRow.initials(s.name)).textStyle(.body, tint: P.onAccent, weight: .semibold)
-                    .frame(width: 44, height: 44).background(Circle().fill(P.accent))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(s.name).textStyle(.headline).lineLimit(2)
-                    Text(s.owner.isEmpty ? s.relationship : s.owner + " \u{00B7} " + s.relationship).textStyle(.caption, tint: P.inkFaint).lineLimit(2)
-                }
-                Spacer(minLength: 8)
+        MBRow(title: s.name, subtitle: s.owner.isEmpty ? s.relationship : s.owner + " \u{00B7} " + s.relationship, leading: {
+            ZStack {
+                Circle().fill(MB.well).overlay(Circle().strokeBorder(MB.brass, lineWidth: MB.Stroke.hair))
+                Text(initials(s.name)).mbText(.name, color: MB.brass)
             }
-        }
+            .frame(width: 36, height: 36)
+        })
+        .mbCard()
+    }
+
+    private func initials(_ name: String) -> String {
+        let letters: [String] = name.split(separator: " ").prefix(2).compactMap { (w: Substring) -> String? in w.first.map { String($0).uppercased() } }
+        return letters.joined()
     }
 
     private func terms(_ s: SupplierRecord, _ fmt: BankFmt) -> some View {
@@ -103,40 +134,57 @@ struct CompanySupplierRecordPage: View {
         if s.isCurrentRepairSupplier { roles.append("Services your equipment") }
         let role: String = roles.isEmpty ? "No standing arrangement" : roles.joined(separator: ", ")
         let discount: String = s.discount > 0.0001 ? Currency.percent(s.discount, decimals: 1) : "None"
-        return VStack(alignment: .leading, spacing: 8) {
-            AcctLabel(text: "Agreement and terms")
-            AcctPanel(padding: 14) {
-                FlatRow(label: "Arrangement", value: role, rule: false)
-                FlatRow(label: "Agreement", value: s.agreement ?? "No written agreement")
-                FlatRow(label: "Discount", value: discount)
-                FlatRow(label: "Rating", value: String(format: "%.1f", s.rating))
-                FlatRow(label: "Bought in total", value: fmt.full(s.purchasesTotal))
-                FlatRow(label: "Open bills", value: fmt.full(s.openInvoices), tint: s.openInvoices > 0.5 ? P.caution : nil)
-            }
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("Agreement and terms").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.s)
+            SupplierFact(label: "Arrangement", value: role)
+            SupplierFact(label: "Agreement", value: s.agreement ?? "No written agreement")
+            SupplierFact(label: "Discount", value: discount)
+            SupplierFact(label: "Rating", value: String(format: "%.1f", s.rating))
+            SupplierFact(label: "Bought in total", value: fmt.full(s.purchasesTotal))
+            SupplierFact(label: "Open bills", value: fmt.full(s.openInvoices), tint: s.openInvoices > 0.5 ? MB.caution : nil)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
     @ViewBuilder private func purchases(_ s: SupplierRecord, _ co: Company, _ fmt: BankFmt) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            AcctLabel(text: "Purchases and deliveries")
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Purchases and deliveries").mbText(.cardTitle, color: MB.ink)
             if s.recentPurchases.isEmpty {
-                AcctNotice(glyph: Glyph.list, title: "No purchases booked yet", message: "Each delivery you pay for is booked in the ledger and listed here.")
+                Text("No purchases booked yet. Each delivery you pay for is booked in the ledger and listed here.").mbText(.caption, color: MB.inkSoft)
             } else {
-                AcctPanel {
-                    ForEach(Array(s.recentPurchases.enumerated()), id: \.element.id) { n, t in
-                        VStack(spacing: 0) {
-                            if n > 0 { AcctDivider() }
-                            NavigationLink {
-                                BankTransactionDetailScreen(companyID: co.id, transactionID: t.id).environment(\.outsidePalette, P)
-                            } label: {
-                                AcctRow(glyph: BankGlyph.bill, title: t.label, subtitle: t.category, value: fmt.signed(t.amount), valueNote: t.dateText, identifier: "supplier-record-purchase")
-                            }
-                            .buttonStyle(AcctPressStyle())
+                let balances: [String: String] = Self.runningBalances(s.recentPurchases, fmt)
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(s.recentPurchases.enumerated()), id: \.element.id) { (n: Int, t: LedgerTransaction) in
+                        if n > 0 { MBHairline().padding(.leading, MB.Space.xs) }
+                        NavigationLink {
+                            BankTransactionDetailScreen(companyID: co.id, transactionID: t.id)
+                        } label: {
+                            MBRow(title: t.label, subtitle: [t.category, t.dateText, balances[t.id] ?? ""].filter { (x: String) -> Bool in !x.isEmpty }.joined(separator: " \u{00B7} "), trailing: {
+                                HStack(spacing: MB.Space.s) {
+                                    Text(fmt.signed(t.amount)).mbText(.rowFigure, color: MB.ink)
+                                    MBSeal(text: "Paid", feel: nil, cue: nil)
+                                }
+                            })
                         }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityIdentifier("supplier-record-purchase")
                     }
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private static func runningBalances(_ list: [LedgerTransaction], _ fmt: BankFmt) -> [String: String] {
+        var total: Double = 0
+        var out: [String: String] = [:]
+        for t in list.reversed() {
+            total += abs(t.amount)
+            out[t.id] = "total " + fmt.short(total)
+        }
+        return out
     }
 }
 
@@ -146,18 +194,23 @@ struct SupplierRow: View {
     var value: String = ""
     var valueTint: Color? = nil
     var valueNote: String = ""
-    var badge: String? = nil
-    var badgeTone: AcctPill.Tone = .neutral
     var current: Bool = false
-    var warning: Bool = false
     var identifier: String = ""
-    var action: (() -> Void)? = nil
-    @Environment(\.outsidePalette) private var P
 
     var body: some View {
-        LedgerRow(leading: .glyph(current ? Glyph.check : Glyph.suppliers), leadingTint: current ? P.accent : P.inkFaint,
-                  title: name, subtitle: detail, value: value, valueTint: valueTint, valueNote: valueNote, pill: current ? "In use" : badge, pillTone: current ? .good : badgeTone,
-                  lineLimit: 3, identifier: identifier, action: action)
-            .overlay(alignment: .bottomLeading) { if warning { Rectangle().fill(P.warn).frame(width: 2).padding(.vertical, Theme.Space.s) } }
+        MBRow(title: name, subtitle: detail, leading: {
+            ZStack {
+                Circle().fill(MB.well).overlay(Circle().strokeBorder(current ? MB.brass : MB.hair, lineWidth: MB.Stroke.hair))
+                MBIconView(current ? .check : .cart, size: MB.Icon.s, color: current ? MB.brass : MB.inkFaint)
+            }
+            .frame(width: 36, height: 36)
+        }, trailing: {
+            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                if !value.isEmpty { Text(value).mbText(.rowFigure, color: valueTint ?? MB.caution) }
+                if !valueNote.isEmpty { Text(valueNote).mbText(.caption, color: MB.inkFaint) }
+                if current { MBStatusPill(text: "In use", state: .live) }
+            }
+        })
+        .modifier(OptionalIdentifier(identifier: identifier))
     }
 }

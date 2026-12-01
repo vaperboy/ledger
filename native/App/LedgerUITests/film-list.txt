@@ -82,3 +82,5 @@ testF8A_13_WeatherSkyReduced 2 1
 testF8A_14_RankClimb 4 4
 testF8A_15_RankClimbReduced 3 4
 testF8A_16_ReviewStars 3 4
+testF7CI01_Suppliers 3 1
+testF7CI02_StockOrder 5 1
