@@ -1,10 +1,6 @@
 import SwiftUI
-import GameCore
-import Businesses
-import Simulation
 
 struct SignPopup: View {
-    @Environment(\.outsidePalette) private var P
     var title: String
     var to: String
     var note: String
@@ -15,33 +11,27 @@ struct SignPopup: View {
     var closesFirst: Bool = true
     var onSend: () -> Void
     var onClose: () -> Void
-    @State private var agreed = false
-    @State private var strokes: [[CGPoint]] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PopupSpace.block) {
-            Text("To: " + to).popupText(.subtitle)
-            if !note.isEmpty { Text(note).popupText(.body) }
-            PopupSection {
-                PopupRow(label: "Fee", value: fee)
-                PopupRow(label: "Answer expected", value: wait)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(spacing: MB.Space.m) {
+                MBIconView(.licence, size: MB.Icon.l, color: MB.brass)
+                    .frame(width: 44, height: 44)
+                    .mbWell(radius: 22)
+                Text("To: \(to)").mbText(.caption)
             }
-            Button { MBHaptics.play(.select); agreed.toggle() } label: {
-                HStack(alignment: .top, spacing: Theme.Space.m) {
-                    Image(systemName: agreed ? "checkmark.square.fill" : "square").foregroundStyle(agreed ? P.accent : P.inkFaint).font(.system(size: Theme.Icon.medium)).accessibilityHidden(true)
-                    Text("I confirm that the details are true and I accept the terms of this application.").popupText(.body).multilineTextAlignment(.leading)
-                }
-                .frame(minHeight: 44, alignment: .topLeading).contentShape(Rectangle())
-            }.buttonStyle(PressableStyle()).accessibilityValue(agreed ? "Checked" : "Unchecked")
-            SignaturePad(strokes: $strokes)
-            if !caption.isEmpty { Text(caption).popupText(.caption) }
+            if !note.isEmpty { Text(note).mbText(.body, color: MB.inkSoft) }
+            VStack(spacing: 0) {
+                MBRow(title: "Fee") { Text(fee).mbText(.bodyStrong) }
+                MBRow(title: "Answer expected") { Text(wait).mbText(.bodyStrong) }
+            }
+            if !caption.isEmpty { Text(caption).mbText(.caption) }
+            MBHoldButton(title: button.hasPrefix("Hold") ? button : "Hold to " + button.prefix(1).lowercased() + String(button.dropFirst()),
+                         doneTitle: "Sent", tone: .gold, duration: 0.8, identifier: "licence-sign") { send() }
         }
         .centerSheetTitle(title)
         .centerSheetLocked()
-        .popupFooter {
-            PopupFooter(cancel: "Clear", action: button, onCancel: { strokes = [] }, onAction: { send() },
-                        cancelEnabled: !strokes.isEmpty, actionEnabled: agreed && !strokes.isEmpty)
-        }
+        .mbSheetLocked()
     }
 
     private func send() {
