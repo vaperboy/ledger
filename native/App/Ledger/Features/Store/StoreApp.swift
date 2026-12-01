@@ -14,7 +14,7 @@ struct StoreApp: View {
     @State private var pending: PendingAction?
     @State private var shortOfGold = false
     @State private var shortNeed = 0
-    @State private var bundleRun: BundleRun?
+    @State private var stageRequest: BoxStageRequest?
     @State private var moreOpen = false
 
     var body: some View {
@@ -46,7 +46,7 @@ struct StoreApp: View {
             ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false })
         }
         .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) { LootBoxInfoSheet(kind: .cabinet, others: [.grand, .elite] + BoxKind.cardPacks) }
-        .mbSheet(item: $bundleRun, title: "Opening your bundle", detent: .full, bleed: true) { (r: BundleRun) in BundleOpenSequence(run: r) }
+        .boxStage($stageRequest)
         .mbSheet(isPresented: $showRedeem, title: "Redeem a code", detent: .fit) {
             RedeemCodeCard(startCode: redeemStart,
                            onGift: { (reward: ServerGiftReward) in showRedeem = false; StorePurchase.afterPopup { store.showRewards("Gift received", reward.unlockables) } },
@@ -60,7 +60,11 @@ struct StoreApp: View {
     private func ask(_ good: GoldGood) {
         StorePurchase.ask(good, pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }, then: { (ok: Bool) in
             guard ok, case .boxBundle(let b) = good else { return }
-            StorePurchase.afterPopup { bundleRun = BundleRun(kind: b.kind, total: b.count) }
+            StorePurchase.afterPopup {
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { stageRequest = .bundle(b.kind, total: b.count) }
+            }
         })
     }
 
@@ -72,7 +76,7 @@ struct StoreApp: View {
     private func boxRow(_ kinds: [BoxKind], paid: Bool) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3), spacing: Theme.Space.s) {
             ForEach(kinds, id: \.self) { (kind: BoxKind) in
-                NavigationLink { BoxView(kind: kind, paidBoxesAllowed: paid) } label: { BoxTile(kind: kind) }
+                NavigationLink { BoxView(kind: kind) } label: { BoxTile(kind: kind) }
                     .buttonStyle(PressableStyle())
                     .accessibilityIdentifier("store-box-" + kind.rawValue)
             }
@@ -120,7 +124,7 @@ struct StoreApp: View {
                 StoreBand(title: "Your boxes", tint: StoreColors.cyan).padding(.top, Theme.Space.s)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3), spacing: Theme.Space.s) {
                     ForEach(stock, id: \.self) { (kind: BoxKind) in
-                        NavigationLink { BoxView(kind: kind, paidBoxesAllowed: paid) } label: { StockBoxTile(kind: kind, count: session.state.count(kind)) }
+                        NavigationLink { BoxView(kind: kind) } label: { StockBoxTile(kind: kind, count: session.state.count(kind)) }
                             .buttonStyle(PressableStyle())
                             .accessibilityIdentifier("store-stock-" + kind.rawValue)
                     }
