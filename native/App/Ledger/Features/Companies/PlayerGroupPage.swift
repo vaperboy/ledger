@@ -41,7 +41,7 @@ struct PlayerGroupPage: View {
         }
         .task(id: tab) { await reload() }
         .appScreen(title: c.name, subtitle: c.ownerName.map { "Led by \($0)" } ?? "Founding group")
-        .centerSheet(item: $consequence, category: .medium, tone: .info) { (ch: AssociationChoice) in
+        .mbSheet(item: $consequence) { (ch: AssociationChoice) in
             AssociationConsequencePopup(choice: ch) { (why: String?) in
                 consequence = nil
                 problem = why

@@ -23,7 +23,7 @@ struct GroupSupplierDirectory: View {
                     ScrollScreen(spacing: Theme.Space.l) { content(e) }
                 }
             }
-            .confirmAction($pending)
+            .mbConfirm($pending)
         }
     }
 

@@ -237,7 +237,7 @@ struct ProjectsBidsTab: View {
                 ProjectList(data: sent) { (x: Tender) in sentCard(x) }
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func tenderCard(_ x: Tender) -> some View {

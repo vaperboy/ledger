@@ -47,7 +47,7 @@ struct HireOnePage: View {
         }
         .modifier(HireFrame(embedded: embedded, title: "Hire \(HireWords.first(store.engine?.state.people[request.personID]?.name ?? "worker"))",
                             subtitle: request.roleTitle + (stage == 1 ? "" : " \u{00B7} offer")))
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .onChange(of: model.finished) { _, done in if done { dismiss() } }
     }
 
@@ -611,7 +611,7 @@ private struct HireFrame: ViewModifier {
 
     @ViewBuilder func body(content: Content) -> some View {
         if embedded {
-            content.centerSheetTitle(title)
+            content.mbSheetTitle(title)
         } else {
             content.appScreen(title: title, subtitle: subtitle, tab: store.tab)
         }

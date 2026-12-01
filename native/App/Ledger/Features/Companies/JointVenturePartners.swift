@@ -54,13 +54,13 @@ struct JointVenturePartnersCard: View {
                 }
             }
         }
-        .centerSheet(isPresented: $inviteOpen, title: "Invite a friend", size: .tall, category: .medium) {
+        .mbSheet(isPresented: $inviteOpen, title: "Invite a friend", detent: .full) {
             JVInviteSheet(companyID: company.id, onFindFriends: { friendsOpen = true }).environmentObject(store).environment(online)
         }
         .navigationDestination(isPresented: $meetingsOpen) { JointVentureMeetingsView(companyID: company.id) }
         .navigationDestination(isPresented: $friendsOpen) { FriendsScreen().environmentObject(store).environment(online) }
         .task { JointVentureCoordinator.shared.attach(online.service); await JointVentureCoordinator.shared.sync(store) }
-        .centerSheet(item: $buyTarget, title: "Offer for their shares") { (t: BuyTarget) in JVBuybackSheet(companyID: company.id, memberID: t.id).environmentObject(store) }
+        .mbSheet(item: $buyTarget, title: "Offer for their shares") { (t: BuyTarget) in JVBuybackSheet(companyID: company.id, memberID: t.id).environmentObject(store) }
     }
 
     private func stakeRow(_ s: JointVenture.Stake, offer: JointVenture.Buyback?, cur: Currency) -> some View {
@@ -162,7 +162,7 @@ struct JVInviteSheet: View {
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
-        .popupFooter { footer }
+        .mbSheetFooter { footer }
         .onChange(of: pct) { _, v in
             if !editingPct { pctText = Self.pctString(v) }
             syncPriceText()
@@ -388,7 +388,7 @@ struct JVBuybackSheet: View {
                 Text("Their shares are worth \(cur.tidyDisplay(terms.price)) now. A higher offer is more likely to be accepted. The offer stays open for a week unless you withdraw it.")
                     .popupText(.caption)
                 Color.clear.frame(height: 0)
-                    .popupFooter {
+                    .mbSheetFooter {
                         PopupFooter(cancel: "Cancel", action: "Send offer of \(cur.tidyDisplay(price))", onCancel: { dismiss() }, onAction: { send(price, terms.name) }, actionID: "jv-buyback-send")
                     }
             } else {

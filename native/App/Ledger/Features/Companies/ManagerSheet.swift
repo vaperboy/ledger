@@ -29,7 +29,7 @@ struct ManagerSheet: View {
                     Text("This company no longer exists.").popupText(.body)
                 }
             }
-            .confirmAction($pending)
+            .mbConfirm($pending)
         case .pay:
             if let mid = store.engine?.state.company(companyID)?.managerID {
                 subpage {

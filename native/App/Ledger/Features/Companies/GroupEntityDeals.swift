@@ -95,7 +95,7 @@ struct GroupEntityOwnership: View {
                 }
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func ask(_ m: Message, _ i: Int) {

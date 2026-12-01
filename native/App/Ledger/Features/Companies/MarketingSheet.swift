@@ -13,7 +13,7 @@ struct MarketingSheet: View {
         if !store.levelOpen(.marketing) {
             LevelLockCard(feature: .marketing)
         } else if let e = store.engine, let co = e.state.company(companyID) {
-            content(e, co).confirmAction($pending)
+            content(e, co).mbConfirm($pending)
         } else {
             EmptyState(glyph: Glyph.opsMega, title: "This company no longer exists")
         }

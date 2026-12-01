@@ -27,7 +27,7 @@ struct PlayerFranchiseShelf: View {
                 }
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .task { deals.sync(store) }
     }
 
@@ -169,7 +169,7 @@ struct PlayerCompanyOffers: View {
             }
         }
         .task { deals.sync(store) }
-        .centerSheet(item: $opened, category: .medium, tone: .investment) { (p: Pick) in
+        .mbSheet(item: $opened) { (p: Pick) in
             PlayerCompanyOfferSheet(listingID: p.id, onClose: { opened = nil }).environmentObject(store)
         }
     }
@@ -236,7 +236,7 @@ struct PlayerCompanyOfferSheet: View {
             if let message { Text(message).popupText(.risk) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .centerSheetTitle(l.companyName)
+        .mbSheetTitle(l.companyName)
     }
 
     // The seller answers later, so the offer is only sent; the price must stay near the value the seller reported.

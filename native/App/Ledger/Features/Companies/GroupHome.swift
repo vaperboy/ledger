@@ -201,7 +201,7 @@ struct GroupPeopleTab: View {
             }
             ForEach(list) { (g: GroupEntity) in entityBlock(g, ov) }
         }
-        .centerSheet(item: $sheet, category: .detail, tone: .info) { (s: StaffSheet) in
+        .mbSheet(item: $sheet) { (s: StaffSheet) in
             Group {
                 switch s {
                 case .manager(let c):

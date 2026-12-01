@@ -51,8 +51,8 @@ struct JointVentureMeetingsView: View {
                 EmptyState(glyph: Glyph.group, title: "No board yet", message: "Invite a friend to this company first.").frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
             }
         }
-        .centerSheet(item: $voteTarget, title: "Your vote") { (t: Target) in JVVoteSheet(companyID: companyID, meetingID: t.id).environmentObject(store) }
-        .centerSheet(isPresented: $callOpen, title: "Put to the board", size: .tall) { JVCallSheet(companyID: companyID).environmentObject(store) }
+        .mbSheet(item: $voteTarget, title: "Your vote") { (t: Target) in JVVoteSheet(companyID: companyID, meetingID: t.id).environmentObject(store) }
+        .mbSheet(isPresented: $callOpen, title: "Put to the board", detent: .full) { JVCallSheet(companyID: companyID).environmentObject(store) }
         .task { JointVentureCoordinator.shared.attach(online.service); await JointVentureCoordinator.shared.sync(store) }
     }
 
@@ -188,7 +188,7 @@ struct JVVoteSheet: View {
                     .padding(.vertical, 4)
                 }
                 Color.clear.frame(height: 0)
-                    .popupFooter {
+                    .mbSheetFooter {
                         PopupFooter(cancel: "Later", action: "Cast my votes", onCancel: { dismiss() }, onAction: { cast(m) }, actionID: "jv-cast")
                     }
             }
@@ -255,7 +255,7 @@ struct JVCallSheet: View {
                 TextField("A line for the other owners", text: $reason).textFieldStyle(.roundedBorder)
                 Text("The dividend policy and group rules are put to the board from where they are set.").popupText(.caption)
                 Color.clear.frame(height: 0)
-                    .popupFooter {
+                    .mbSheetFooter {
                         BoardChoiceFooter(nextMeeting: e.jvNextMeeting(), onMeeting: { put(urgent: false) }, onNow: { put(urgent: true) }, onCancel: { dismiss() })
                     }
             }
@@ -361,7 +361,7 @@ struct BoardProposalSheet: View {
             Text("\(proposal.boardName) has co-owners, so this is a proposal, not a setting. It passes only with yes votes from more than half of all shares. An owner who does not vote abstains.")
                 .popupText(.caption)
             Color.clear.frame(height: 0)
-                .popupFooter {
+                .mbSheetFooter {
                     BoardChoiceFooter(nextMeeting: store.engine?.jvNextMeeting() ?? Date(), onMeeting: { send(urgent: false) }, onNow: { send(urgent: true) }, onCancel: { dismiss() })
                 }
         }

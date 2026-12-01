@@ -46,7 +46,7 @@ struct ContractDiscussionView: View {
                 Text("This person no longer works here.").foregroundStyle(Theme.ivoryMuted)
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .onAppear { seed() }
         .onChange(of: topic) { _, _ in resetChoice() }
     }
@@ -333,7 +333,7 @@ struct ContractDiscussionView: View {
         let answering = talk?.isRequest == true && talk?.proposal.topic == topic
         let sendable: Bool = pv.blocked.isEmpty
         Color.clear.frame(height: 0)
-            .popupFooter {
+            .mbSheetFooter {
                 VStack(spacing: Theme.Space.xs) {
                 PopupOptionButton(title: answering ? "Answer with this offer" : "Put it to \(first(n))", highlighted: true) {
                     pending = PendingAction(

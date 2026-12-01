@@ -29,7 +29,7 @@ struct OpenPostRow: View {
         }
         .padding(.vertical, Theme.Space.m)
         .overlay(alignment: .top) { if !first { Hairline() } }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private var header: some View {

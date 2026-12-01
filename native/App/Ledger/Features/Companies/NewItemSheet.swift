@@ -33,7 +33,7 @@ struct NewItemSheet: View {
             if !list.hasMarketAdvisor { lockedLine }
             ownName
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func optionRow(_ o: NewItemOption, _ advisor: Bool, _ cur: Currency) -> some View {

@@ -21,7 +21,7 @@ struct GroupView: View {
             .toolbar(.hidden, for: .navigationBar)
             .companyRouteDestinations()
             .navigationDestination(item: $addDestination) { (d: GroupAddDestination) in addScreen(d) }
-            .centerSheet(isPresented: $showAddMenu) {
+            .mbSheet(isPresented: $showAddMenu) {
                 GroupAddMenu(onPick: { (d: GroupAddDestination) in
                     showAddMenu = false
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { addDestination = d }

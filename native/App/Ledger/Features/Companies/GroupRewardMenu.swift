@@ -46,7 +46,7 @@ struct GroupRewardMenu: View {
         .menuStyle(.button)
         .buttonStyle(SecondaryButtonStyle(size: .compact, tint: Theme.accent))
         .accessibilityIdentifier("group-reward")
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func confirm(_ r: Reward) {

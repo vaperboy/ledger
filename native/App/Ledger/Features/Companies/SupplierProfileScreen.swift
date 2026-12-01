@@ -257,14 +257,14 @@ struct SupplierProfileScreen: View {
         }
         .scrollIndicators(.hidden)
         .ledgerBackground()
-        .confirmAction($pending)
-        .centerSheet(item: $choosing, category: .detail, tone: .info) { (s: SupplierSubject) in
+        .mbConfirm($pending)
+        .mbSheet(item: $choosing) { (s: SupplierSubject) in
             SupplierPopup(companyID: companyID, subject: s, onClose: { choosing = nil }, onOpenOwner: { (ref: SupplierOwnerRef) in
                 choosing = nil
                 store.push(.supplierOwner(ref))
             }).environmentObject(store)
         }
-        .centerSheet(item: $talk, category: .detail, tone: .info) { (t: SupplierTalk) in
+        .mbSheet(item: $talk) { (t: SupplierTalk) in
             SupplierNegotiateSheet(companyID: companyID, input: t.input, vendorID: t.vendor, vendorName: f.supplier, onClose: { talk = nil }).environmentObject(store)
         }
         .task { market.sync(store) }
@@ -378,8 +378,8 @@ struct SupplierNegotiateSheet: View {
             if let message { Text(message).popupText(.risk) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .centerSheetTitle("Negotiate")
-        .popupFooter {
+        .mbSheetTitle("Negotiate")
+        .mbSheetFooter {
             PopupFooter(cancel: "Close", action: counter == nil ? "Ask" : "Take it", onCancel: { onClose() }, onAction: { go() },
                         cancelID: "supplier-talk-close", actionID: "supplier-talk-go")
         }

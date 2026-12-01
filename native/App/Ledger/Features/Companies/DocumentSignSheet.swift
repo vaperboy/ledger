@@ -43,8 +43,8 @@ struct DocumentSignSheet: View {
                           closesFirst: false, onSend: { send(f, co) }, onClose: onClose)
             }
         }
-        .centerSheetTitle(form?.name ?? "Application")
-        .centerSheetLocked()
+        .mbSheetTitle(form?.name ?? "Application")
+        .mbSheetLocked()
     }
 
     private var form: DocumentForm? { store.engine?.documentForm(companyID: companyID, documentID: documentID) }
@@ -83,7 +83,7 @@ struct CompanyLicences: View {
                 }
             }
         }
-        .centerSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), category: .detail, tone: .investment) {
+        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } })) {
             if let id = signing { DocumentSignSheet(companyID: company.id, documentID: id) { signing = nil }.environment(\.outsidePalette, OutsidePalette.game).presentationBackground(.clear) }
         }
     }

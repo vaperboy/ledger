@@ -28,7 +28,7 @@ struct GroupEntityMoney: View {
                 }
             }
         }
-        .centerSheet(item: $policyFor) { (t: PolicyTarget) in DividendPolicySheet(companyID: t.id).environmentObject(store) }
+        .mbSheet(item: $policyFor) { (t: PolicyTarget) in DividendPolicySheet(companyID: t.id).environmentObject(store) }
     }
 
     private var profitBox: some View {
@@ -91,7 +91,7 @@ struct DividendPolicySheet: View {
                 }
             }
         }
-        .centerSheetTitle("Dividend policy")
+        .mbSheetTitle("Dividend policy")
     }
 
     private func blurb(_ p: String) -> String {
