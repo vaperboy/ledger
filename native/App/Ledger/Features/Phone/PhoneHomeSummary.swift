@@ -1,0 +1,85 @@
+import Countries
+import GameCore
+import Simulation
+import Businesses
+
+struct PhoneBillLine: Equatable, Sendable {
+    var title: String
+    var amount: Double
+    var whenText: String
+    var isDue: Bool
+}
+
+struct PhoneMoverLine: Equatable, Sendable {
+    var title: String
+    var detail: String
+    var text: String
+    var isGain: Bool
+}
+
+struct PhoneHomeSummary: ScreenSummary {
+    var dayTitle: String
+    var dayLine: String
+    var daySpoken: String
+    var currency: Currency
+    var balance: Double
+    var balanceSpark: [Double]
+    var bill: PhoneBillLine?
+    var mover: PhoneMoverLine?
+    var gates: [PhoneApp: GateVisibility]
+    var deskWaiting: Bool
+
+    static func make(_ e: GameEngine) -> PhoneHomeSummary {
+        let d = GameCalendar.date(week: e.state.week, dayOffset: e.state.day)
+        let shortDays: [String] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+        let longDays: [String] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+        let shortMonths: [String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        let longMonths: [String] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+
+        var days: [Int] = []
+        var byDay: [Int: Double] = [:]
+        for line in e.state.statement {
+            let key: Int = line.week * 7 + line.day
+            if byDay[key] == nil {
+                if days.count >= 14 { break }
+                byDay[key] = line.balanceAfter
+                days.append(key)
+            }
+        }
+        let spark: [Double] = days.reversed().compactMap { (k: Int) -> Double? in byDay[k] }
+
+        let bill: PhoneBillLine? = e.financeOverview().upcoming.first.map { (o) -> PhoneBillLine in
+            let when: String = o.daysAway <= 0 ? "today" : (o.daysAway == 1 ? "tomorrow" : "in \(o.daysAway) days")
+            return PhoneBillLine(title: o.title.tidyText, amount: o.amount, whenText: when, isDue: o.daysAway <= 1)
+        }
+
+        var gates: [PhoneApp: GateVisibility] = [:]
+        for app in PhoneApp.launcher { gates[app] = app.launcherState(e, waiting: false) }
+
+        var mover: PhoneMoverLine?
+        if gates[.market] == .open, let m = e.marketMovers(limit: 1).first {
+            let text: String
+            switch m.kind {
+            case .marketShare:
+                text = String(format: "%+.1f pts", m.change * 100)
+            case .investment:
+                text = String(format: "%+.1f%%", m.relativeChange * 100)
+            }
+            let signed: String = text.hasPrefix("-") ? "\u{2212}" + text.dropFirst() : text
+            mover = PhoneMoverLine(title: m.title.tidyText, detail: m.detail.tidyText, text: signed, isGain: m.isGain)
+        }
+
+        return PhoneHomeSummary(
+            dayTitle: "\(shortDays[d.weekday % 7]) \(d.day) \(shortMonths[d.month % 12])",
+            dayLine: "Day \(e.state.day + 1) of 7 · \(d.year)",
+            daySpoken: "\(longDays[d.weekday % 7]) \(d.day) \(longMonths[d.month % 12]), day \(e.state.day + 1) of 7",
+            currency: e.homeCurrency,
+            balance: e.state.accountBalance,
+            balanceSpark: spark,
+            bill: bill,
+            mover: mover,
+            gates: gates,
+            deskWaiting: e.deskWaiting(realDay: GameStore.calendarDay())
+        )
+    }
+}
