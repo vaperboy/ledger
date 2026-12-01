@@ -1,0 +1,125 @@
+import SwiftUI
+import GameCore
+import Countries
+import Businesses
+import Finance
+import Simulation
+
+struct NewCompanyDraft: Equatable {
+    var tradeID: String
+    var cityID: String
+    var name: String
+    var pick: NewCompanyPlan.Pick?
+    var choices = SetupChoices()
+
+    func size(_ e: GameEngine) -> Double? {
+        guard let t = e.data.catalog[tradeID] else { return nil }
+        let country = e.homeCountry
+        let city: Country.City = country.cities.first { $0.id == cityID } ?? country.cities[0]
+        return e.affordableStartSize(tradeID: tradeID, cityID: cityID) ?? CompanySetup.recommendedSize(t, city: city)
+    }
+    func plan(_ e: GameEngine) -> NewCompanyPlan? {
+        guard let s = size(e) else { return nil }
+        return e.newCompanyPlan(tradeID: tradeID, cityID: cityID, size: s, pick: pick, choices: choices)
+    }
+    func costs(_ e: GameEngine) -> StartUpCostBreakdown? {
+        e.startUpCostBreakdown(tradeID: tradeID, cityID: cityID, premises: pick)
+    }
+    func monthly(_ e: GameEngine) -> MonthlyFixedCostEstimate? {
+        e.monthlyFixedCostEstimate(tradeID: tradeID, cityID: cityID, premises: pick)
+    }
+}
+
+extension NewCompanyPlan {
+    var payToday: Double { intoCompany + estimate.shareCapital + estimate.registration + estimate.abroad }
+}
+
+struct CityChoice: Equatable, Identifiable, Sendable {
+    var id: String
+    var name: String
+}
+
+struct TradeChoice: Equatable, Identifiable, Sendable {
+    var id: String
+    var name: String
+    var sector: String
+    var cost: Double?
+    var choosable: Bool
+    var reason: String?
+    var demand: DemandLevel
+    var payback: String?
+    var paybackHigh: Int?
+    var pill: StartEstimate.Pill?
+    var handsOff: Bool
+    var needsSkill: Bool
+    var lowCost: Bool
+    var premisesKey: String
+}
+
+struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
+    var cash: Double
+    var currency: Currency
+    var cities: [CityChoice]
+    var cityName: String
+    var trades: [TradeChoice]
+    var suggested: [String]
+    var sectors: [String]
+    var plan: NewCompanyPlan?
+    var monthly: MonthlyFixedCostEstimate?
+    var costs: StartUpCostBreakdown?
+    var brands: Int
+    var taxNote: String
+
+    static func == (a: FoundCompanySummary, b: FoundCompanySummary) -> Bool {
+        a.cash == b.cash && a.cities == b.cities && a.cityName == b.cityName && a.trades == b.trades && a.suggested == b.suggested
+            && a.sectors == b.sectors && a.plan == b.plan && a.monthly == b.monthly && a.costs == b.costs && a.brands == b.brands && a.taxNote == b.taxNote
+    }
+
+    static func make(_ e: GameEngine, draft: NewCompanyDraft, estimates: [String: StartEstimate]) -> FoundCompanySummary {
+        let cash: Double = Payments.liquid(e.state)
+        let currency: Currency = e.homeCurrency
+        let country = e.homeCountry
+        let cities: [CityChoice] = country.cities.map { CityChoice(id: $0.id, name: $0.name) }
+        let rows: [TradePickerRow] = e.tradePickerRows(cityID: draft.cityID)
+        let tiers: StartCostTiers = e.startCostTiers(cityID: draft.cityID)
+        var trades: [TradeChoice] = []
+        var sectors: [String] = []
+        var ranked: [StartEstimate] = []
+        for r in rows {
+            let bd = e.data.catalog[r.tradeID]
+            let choosable: Bool = r.blocked == nil && r.isFunded && r.startUpCost != nil
+            let est: StartEstimate? = r.isFunded ? estimates[StartEstimator.key(e, r.tradeID, draft.cityID)] : nil
+            if choosable, let est { ranked.append(est) }
+            if !sectors.contains(r.sector) { sectors.append(r.sector) }
+            trades.append(TradeChoice(
+                id: r.tradeID, name: r.name, sector: r.sector, cost: r.startUpCost, choosable: choosable,
+                reason: reason(r, cash: cash, currency: currency), demand: r.demand,
+                payback: est.map { StartText.weeks($0.paybackLow, $0.paybackHigh) }, paybackHigh: est?.paybackHigh,
+                pill: est?.pill, handsOff: bd?.isHandsOff ?? false, needsSkill: bd?.needsOwnerSkill ?? false,
+                lowCost: r.startUpCost.map { tiers.budget(for: $0) == .small } ?? false,
+                premisesKey: ArtLibrary.premisesKey(kind: bd?.premisesKind, squareMetres: bd?.premisesM2, variant: 0)))
+        }
+        let suggested: [String] = ranked.count >= 3 ? StartEstimate.ranked(ranked).prefix(3).map { $0.facts.tradeID } : []
+        let plan: NewCompanyPlan? = draft.plan(e)
+        let costs: StartUpCostBreakdown? = draft.costs(e)
+        let pct = Int(saturating: (country.corporateTax * 100).rounded())
+        let capital: String = (costs?.shareCapital ?? 0) > 0 ? " Share capital of \(currency.display(costs?.shareCapital ?? 0).tidyMoney) is locked in the company." : ""
+        return FoundCompanySummary(
+            cash: cash, currency: currency, cities: cities,
+            cityName: cities.first { $0.id == draft.cityID }?.name ?? "Home city",
+            trades: trades, suggested: suggested, sectors: sectors, plan: plan, monthly: draft.monthly(e), costs: costs,
+            brands: e.franchiseBrands().filter { $0.tradeID == draft.tradeID }.count,
+            taxNote: "The company pays \(pct)% corporation tax on profit." + capital)
+    }
+
+    private static func reason(_ r: TradePickerRow, cash: Double, currency: Currency) -> String? {
+        if let b = r.blocked { return b }
+        guard let c = r.startUpCost else { return "Cannot be priced here." }
+        if !r.isFunded {
+            let short: Double = max(0, (r.minimumCost ?? c) - cash)
+            return "Needs \(currency.display(short).tidyMoney) more than you have to start"
+        }
+        if cash < c { return "Recommended \(currency.display(c).tidyMoney); you can start with less" }
+        return nil
+    }
+}

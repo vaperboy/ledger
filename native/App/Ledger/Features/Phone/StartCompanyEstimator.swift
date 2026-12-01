@@ -3,13 +3,13 @@ import GameCore
 import Finance
 import Simulation
 
-@MainActor final class StartEstimator: ObservableObject {
-    @Published private(set) var done: [String: StartEstimate] = [:]
+@MainActor @Observable final class StartEstimator {
+    private(set) var done: [String: StartEstimate] = [:]
     private var running: [String: Task<StartEstimate?, Never>] = [:]
     private var warmTask: Task<Void, Never>?
     private var warmedKey = ""
 
-    static func key(_ e: GameEngine, _ tradeID: String, _ cityID: String) -> String {
+    nonisolated static func key(_ e: GameEngine, _ tradeID: String, _ cityID: String) -> String {
         "\(tradeID)|\(cityID)|\(e.state.week)|\(Int(Payments.liquid(e.state)))"
     }
 
@@ -33,6 +33,12 @@ import Simulation
         let v = await t.value
         running[k] = nil
         return v
+    }
+
+    func cancelWarm() {
+        warmTask?.cancel()
+        warmTask = nil
+        warmedKey = ""
     }
 
     func warm(_ e: GameEngine, cityID: String) {

@@ -1,0 +1,78 @@
+import SwiftUI
+import Countries
+import Simulation
+
+struct TradeChoiceCard: View, Equatable {
+    var choice: TradeChoice
+    var selected: Bool
+    var currency: Currency
+    var action: () -> Void
+
+    static func == (a: TradeChoiceCard, b: TradeChoiceCard) -> Bool {
+        a.choice == b.choice && a.selected == b.selected
+    }
+
+    private var status: (text: String, state: MBStatusPill.State)? {
+        switch choice.pill {
+        case .easier?: return ("Easier start", .ok)
+        case .care?: return ("Needs care", .tight)
+        case .lowCost?: return ("Low cost", .ok)
+        case nil: return nil
+        }
+    }
+
+    private var spokenCost: String { currency.display(choice.cost ?? 0).tidyMoney }
+
+    private var spoken: String {
+        var s = "\(choice.name), \(choice.sector), start-up cost \(spokenCost)"
+        if let p = choice.payback { s += ", payback \(p)" }
+        if !choice.choosable, let r = choice.reason { s += ", not available: \(r)" }
+        return s
+    }
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 0) {
+                MBPictureBand(art: .cell(sheet: "premises", cell: choice.premisesKey), kind: choice.sector,
+                              status: choice.choosable ? status : nil, height: 66)
+                    .overlay(alignment: .bottomLeading) {
+                        MBCrestWell(art: .file("trade.\(choice.id)"), size: .s44, label: choice.name)
+                            .offset(x: MB.Space.l, y: 22)
+                    }
+                    .padding(.horizontal, -MB.Space.l)
+                    .padding(.top, -MB.Space.l)
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(choice.name).mbText(.name, color: MB.ink).lineLimit(1)
+                    MBRollingFigure(value: choice.cost ?? 0, currency: currency, role: .rowFigure, kind: .cost)
+                    caption
+                }
+                .padding(.top, 26)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: 0)
+            }
+            .mbCard(lift: .card)
+            .frame(height: 188)
+            .overlay {
+                if selected {
+                    RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.selectedEdge, lineWidth: 1.5)
+                }
+            }
+            .opacity(choice.choosable ? 1 : 0.4)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("trade-\(choice.id)")
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    @ViewBuilder private var caption: some View {
+        if !choice.choosable, let r = choice.reason {
+            Text(r).mbText(.caption, color: MB.caution).lineLimit(2)
+        } else if let p = choice.payback {
+            Text("Payback \(p)").mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                .transition(.opacity)
+        } else {
+            Text("Working out payback").mbText(.caption, color: MB.inkFaint).lineLimit(1)
+        }
+    }
+}
