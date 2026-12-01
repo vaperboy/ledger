@@ -166,6 +166,37 @@ final class MBGridPacer {
     }
 }
 
+/// True while the launch line hands over: the grid's cards arrive one after another instead of all at once.
+private struct MBArrivalKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var mbArrival: Bool {
+        get { self[MBArrivalKey.self] }
+        set { self[MBArrivalKey.self] = newValue }
+    }
+}
+
+private struct MBArrivalStep: ViewModifier {
+    let index: Int
+    let active: Bool
+    let reduceMotion: Bool
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(!active || shown ? 1 : 0)
+            .offset(y: !active || shown || reduceMotion ? 0 : 24)
+            .scaleEffect(!active || shown || reduceMotion ? 1 : 0.96)
+            .task {
+                guard active else { return }
+                await Motion.sleep(reduceMotion ? 0 : 0.06 * Double(min(index, 7)))
+                withAnimation(reduceMotion ? .easeOut(duration: 0.15).speed(MBMotion.speed) : MBMotion.enter) { shown = true }
+            }
+    }
+}
+
 struct MBCardGrid<Cell: View>: View {
     let items: [MBGridItem]
     let cell: (MBGridItem) -> Cell
@@ -175,6 +206,8 @@ struct MBCardGrid<Cell: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.mbMotion) private var motion
     @Environment(MBEventCenter.self) private var center
+    @Environment(\.mbArrival) private var arriving
+    @State private var arrived = false
 
     init(items: [MBGridItem], @ViewBuilder cell: @escaping (MBGridItem) -> Cell) {
         #if DEBUG
@@ -195,6 +228,7 @@ struct MBCardGrid<Cell: View>: View {
                     .layoutValue(key: MBGridItemKey.self, value: item)
                     .matchedGeometryEffect(id: item.id, in: namespace)
                     .transition(.mbCard)
+                    .modifier(MBArrivalStep(index: offset, active: arriving && !arrived, reduceMotion: motion.reduceMotion))
                     .modifier(MBGridEffectModifier(
                         itemID: item.id,
                         rank: shown.count - 1 - offset,
@@ -217,6 +251,7 @@ struct MBCardGrid<Cell: View>: View {
         .onChange(of: items) { _, next in
             pacer.propose(next)
         }
+        .task { if arriving { await Motion.sleep(1.2); arrived = true } }
     }
 }
 
