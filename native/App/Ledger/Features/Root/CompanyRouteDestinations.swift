@@ -45,6 +45,7 @@ struct CompanyRouteDestination: View {
             case .seasonPass: SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")
             case .gallery: GalleryScreen()
             case .decisionChat(let id): DecisionChatHost(id: id)
+            case .loanTalk(let prefill): BankLoanApplyFlow(prefill: prefill)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

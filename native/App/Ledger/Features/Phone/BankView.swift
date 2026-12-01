@@ -10,16 +10,12 @@ struct BankLoansTab: View {
     var account: BankAccountID
     var loans: [BankLoan]
 
-    @State private var applying = false
-    @State private var prefill: Double?
-
     var body: some View {
         if let e = store.engine {
             VStack(alignment: .leading, spacing: 12) {
                 if account != .investments { applyCard(e) }
                 loansFor(e)
             }
-            .mbSheet(isPresented: $applying, detent: .full, bleed: true) { BankLoanApplyFlow(prefill: prefill) }
             .onAppear { openWithAmount() }
             .onChange(of: store.pendingLoanApply) { _, _ in openWithAmount() }
         }
@@ -28,8 +24,7 @@ struct BankLoansTab: View {
     private func openWithAmount() {
         guard let amount = store.pendingLoanApply, account != .investments else { return }
         store.pendingLoanApply = nil
-        prefill = amount
-        applying = true
+        store.push(.loanTalk(amount))
     }
 
     @ViewBuilder private func loansFor(_ e: GameEngine) -> some View {
@@ -41,7 +36,7 @@ struct BankLoansTab: View {
 
     private func applyCard(_ e: GameEngine) -> some View {
         let sub: String = "Ask the bank, see its offer, then choose how much"
-        return Button { MBHaptics.play(.tick); prefill = nil; applying = true } label: {
+        return Button { MBHaptics.play(.tick); store.push(.loanTalk(nil)) } label: {
             CardRow(glyph: BankGlyph.transfer, title: "Apply for a loan", subtitle: sub)
         }
         .buttonStyle(PressableStyle())
