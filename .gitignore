@@ -17,3 +17,4 @@ native/App/*.xcodeproj/
 *.dSYM/
 native/App/InfoPlists/
 native/App/Entitlements/
+native/tools/out/
