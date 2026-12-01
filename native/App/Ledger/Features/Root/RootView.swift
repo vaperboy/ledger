@@ -9,22 +9,26 @@ struct RootView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.mbMotion) private var motion
     @StateObject private var popups = PopupHost()
-    @AppStorage(Terms.key) private var termsAccepted = false
-    private static let showcase: Bool = ProcessInfo.processInfo.arguments.contains("-showcase")
 
     var body: some View {
         @Bindable var store = store
-        return Group {
-            if !termsAccepted && !Self.showcase {
-                TermsView { termsAccepted = true }
-            } else if store.isLoadingSave {
-                LaunchHold().transition(.opacity)
-            } else if let e = store.engine {
-                if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
-            } else { StartView().onAppear { Perf.launchEnded() } }
+        return ZStack {
+            Group {
+                if let e = store.engine, !store.isLoadingSave {
+                    if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
+                } else if !store.isLoadingSave {
+                    StartView().onAppear { Perf.launchEnded() }
+                }
+            }
+            .environment(\.mbArrival, LaunchState.shared.arrivalPending)
+            if LaunchState.shared.phase != .done || store.isLoadingSave { LaunchLine().transition(.opacity) }
         }
-        .animation(.easeOut(duration: 0.24), value: store.isLoadingSave)
+        .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
+        .onChange(of: store.isLoadingSave) { _, loading in
+            if loading { LaunchState.shared.phase = .drawing; LaunchState.shared.arrivalPending = true }
+        }
         .background(Theme.page.ignoresSafeArea())
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)

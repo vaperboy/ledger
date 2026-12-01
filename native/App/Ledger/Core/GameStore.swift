@@ -372,6 +372,11 @@ final class GameStore {
         isLoadingSave = false
         syncPlayerCompanies()
         refreshPending(); syncAdminLevels(); syncMissions()
+        showReturnRecap()
+    }
+
+    func showReturnRecap() {
+        prepareWelcomeBack()
     }
 
     private func noteLoadFailure(_ error: Error, saves: SaveStore) {
