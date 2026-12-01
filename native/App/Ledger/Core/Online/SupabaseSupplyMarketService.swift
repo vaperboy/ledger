@@ -5,7 +5,7 @@ import Simulation
 
 // Supply between players through the server: every supplier is a player's company, and the player's own companies are
 // offered there for the lines their trades produce. Until the server has answered, and for deals made on the device
-// market, the device market answers instead, with the same shapes.
+// market, the device market answers instead, with the same shapes; a signed-in player never sees device listings.
 final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendable {
     var onChange: (() -> Void)?
 
@@ -14,6 +14,7 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
     private let lock = NSLock()
 
     private var live = false
+    private var signedIn = false
     private var me = ""
     private var rows: [SupplyListing] = []
     private var currencyOf: [String: String] = [:]
@@ -28,6 +29,8 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
     private var lastSync: Date = .distantPast
     private var running = false
     private var dirty = false
+
+    var serverAuthoritative: Bool { lock.withLock { signedIn } }
 
     let buyerLinkKeys: Set<String> = [SupabaseSupply.ownLinkKey]
 
@@ -44,7 +47,7 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
 
     var ownerID: String {
         let mine: String? = lock.withLock { () -> String? in live && !me.isEmpty ? me : nil }
-        return mine ?? device.ownerID
+        return mine ?? (serverAuthoritative ? "" : device.ownerID)
     }
 
     // MARK: Reading
@@ -53,13 +56,13 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         let found: [SupplyListing]? = lock.withLock { () -> [SupplyListing]? in
             live ? rows.filter { (l: SupplyListing) -> Bool in l.lineID == lineID && !l.stopped } : nil
         }
-        guard let list = found else { return device.listings(lineID: lineID) }
+        guard let list = found else { return serverAuthoritative ? [] : device.listings(lineID: lineID) }
         return SupabaseSupply.ordered(list)
     }
 
     func listing(_ id: String) -> SupplyListing? {
         let found: SupplyListing? = lock.withLock { () -> SupplyListing? in rows.first { (l: SupplyListing) -> Bool in l.id == id } }
-        return found ?? device.listing(id)
+        return found ?? (serverAuthoritative ? nil : device.listing(id))
     }
 
     func profile(ownerID: String) -> SupplierProfile? {
@@ -68,7 +71,7 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
             let theirs: [SupplyListing] = rows.filter { (l: SupplyListing) -> Bool in l.ownerID == ownerID && !l.stopped }
             return SupplierProfile(ownerID: ownerID, ownerName: first.ownerName, profileCode: first.profileCode, isFriend: first.isFriend, listings: theirs)
         }
-        return found ?? device.profile(ownerID: ownerID)
+        return found ?? (serverAuthoritative ? nil : device.profile(ownerID: ownerID))
     }
 
     func knownSuppliers() -> Set<String> { device.knownSuppliers() }
@@ -91,7 +94,7 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
 
     func openContractsAsSupplier(ownerID: String) -> Int {
         let mine: Int? = lock.withLock { () -> Int? in live && SupabaseSupply.same(ownerID, me) ? buyersOfMine : nil }
-        return mine ?? device.openContractsAsSupplier(ownerID: ownerID)
+        return mine ?? (serverAuthoritative ? 0 : device.openContractsAsSupplier(ownerID: ownerID))
     }
 
     func demandPosts(today: Int) -> [DemandPost] { device.demandPosts(today: today) }
@@ -287,7 +290,11 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
 
     // One round with the server: own offers up, the market and the deals down, then both sides are made to agree.
     private func exchange() async -> Bool {
-        guard let uid = await online.signedInUserID() else { return false }
+        guard let uid = await online.signedInUserID() else {
+            lock.withLock { signedIn = false }
+            return false
+        }
+        lock.withLock { signedIn = true }
         let asked: (offers: [OwnSupplyOffer], currencies: [String])? = lock.withLock { wanted }
         guard let plan = asked else { return false }
         do {
