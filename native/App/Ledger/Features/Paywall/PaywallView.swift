@@ -7,33 +7,109 @@ struct PaywallView: View {
     @Environment(Entitlements.self) private var ent
     @Environment(PurchaseManager.self) private var purchases
     @Environment(AdCoordinator.self) private var ads
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @ObservedObject private var profile = ProfileLocal.shared
+    @State private var risen = false
+    @State private var sheen: CGFloat = -0.4
+
+    private static let perks: [String] = [
+        "3 career slots instead of 1",
+        "Cloud backup of your careers",
+        "No adverts",
+        "+\(GoldPrices.proBundleGold.formatted()) gold, once"
+    ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            VStack(alignment: .leading, spacing: 4) {
-                if !request.lead.isEmpty { Text(request.lead).textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true) }
-                Text(request.title).textStyle(.title).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if !request.lead.isEmpty {
+                Text(request.lead).mbText(.body, color: MB.inkSoft)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text("This extra is part of Ledger Pro and Ledger Plus. It adds comfort and looks, never game progress. Every plan and price is in the Store.").textStyle(.body, tint: Theme.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-            Button {
-                MBHaptics.play(.tick)
+            card
+                .opacity(risen ? 1 : 0)
+                .offset(y: risen || reduceMotion ? 0 : 16)
+            Text(request.title).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                ForEach(Self.perks, id: \.self) { perk in
+                    MBRow(title: perk) {
+                        MBIconView(.check, size: 16, color: MB.gain)
+                    } trailing: {
+                        EmptyView()
+                    }
+                }
+            }
+            Text("Comfort and looks, never game progress.").mbText(.caption, color: MB.inkSoft)
+            Button("Open the Store") {
                 ent.paywall = nil
                 StorePurchase.afterPopup { store.openApp(.store) }
-            } label: { Text("Open the Store") }
-                .buttonStyle(PopupPrimaryCapsuleStyle(tone: .prestige))
-                .accessibilityIdentifier("paywall-store")
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("paywall-store")
             passLink
+            Button("Restore purchases") { Task { await purchases.restore() } }
+                .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                .frame(maxWidth: .infinity)
         }
+        .padding(.horizontal, MB.Space.page)
+        .task { await enter() }
         .onChange(of: ent.isPro) { _, now in if now && request.feature != nil { ent.paywall = nil } }
+    }
+
+    private var card: some View {
+        ZStack {
+            VStack {
+                HStack(alignment: .top) {
+                    Text("Ledger Pro").mbText(.overline, color: MB.brassInk)
+                    Spacer()
+                    if let price = purchases.price(.plan(.pro)) {
+                        Text(price).mbText(.bigFigure, color: MB.brassInk)
+                    } else {
+                        Text("Price in the Store").mbText(.caption, color: MB.brassInkSoft)
+                    }
+                }
+                Spacer()
+                HStack(alignment: .bottom) {
+                    Text("Member card").mbText(.caption, color: MB.brassInkSoft)
+                    Spacer()
+                    MBIconView(.ledgerMark, size: 28, color: MB.brassInk.opacity(0.6))
+                }
+            }
+            Text(profile.name)
+                .mbText(.screenTitle, color: MB.brassInk)
+                .background(alignment: .leading) {
+                    Text(profile.name)
+                        .mbText(.screenTitle, color: Color(hex: 0xFFF6DE, opacity: 0.55))
+                        .offset(y: 1)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .mbFeatureCard(sheenPhase: sheen)
+        .aspectRatio(1.586, contentMode: .fit)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ledger Pro member card, \(profile.name)")
+    }
+
+    private func enter() async {
+        try? await Task.sleep(for: .milliseconds(150))
+        withAnimation(MBMotion.resolved(.enter)) { risen = true }
+        guard !reduceMotion else { return }
+        try? await Task.sleep(for: .milliseconds(400))
+        withAnimation(.easeInOut(duration: 1.2)) { sheen = 1.4 }
     }
 
     @ViewBuilder private var passLink: some View {
         if ads.canOfferPass {
-            Button { Task { if await ads.watchForPass() { ent.paywall = nil } } } label: {
-                Text("Try Pro for a day: watch an ad")
+            Button("Try Pro for a day: watch an ad") {
+                Task { if await ads.watchForPass() { ent.paywall = nil } }
             }
-            .buttonStyle(PopupTextActionStyle(tint: PopupTone.prestige.color))
+            .buttonStyle(MBQuietButtonStyle())
+            .frame(maxWidth: .infinity)
             .disabled(ads.isShowing || purchases.isBusy)
             .accessibilityIdentifier("paywall-pass")
         }
@@ -61,6 +137,7 @@ struct PostM7Paywall: ViewModifier {
     @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @State private var armed = false
+    @State private var armedAt: Int?
     private static let shownKey = "ledger.paywallAfterM7Shown"
 
     private var m7Done: Bool {
@@ -70,11 +147,15 @@ struct PostM7Paywall: ViewModifier {
 
     private var shownBefore: Bool { UserDefaults.standard.bool(forKey: Self.shownKey) }
 
-    private var ready: Bool { armed && !store.holdsHomeFigures && !store.popupOpen && ent.paywall == nil }
+    private var today: Int { store.engine.map { $0.state.week * 7 + $0.state.day } ?? 0 }
+
+    private var ready: Bool {
+        armed && today > (armedAt ?? Int.max) && !store.holdsHomeFigures && !store.popupOpen && store.events.stage == nil && ent.paywall == nil
+    }
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: m7Done) { old, now in if now && !old && !shownBefore && !ent.isPro { armed = true } }
+            .onChange(of: m7Done) { old, now in if now && !old && !shownBefore && !ent.isPro { armed = true; armedAt = today } }
             .onChange(of: ready) { _, now in if now { show() } }
     }
 

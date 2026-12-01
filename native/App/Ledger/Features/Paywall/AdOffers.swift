@@ -4,24 +4,27 @@ import Simulation
 struct DoubleGrantLink: View {
     @Environment(GameStore.self) private var store
     @Environment(AdCoordinator.self) private var ads
-    @State private var paidLine: String?
+    @State private var paid: Double?
 
     var body: some View {
-        if let extra = ads.doubleOffer(store) {
-            Button {
-                MBHaptics.play(.tick)
-                Task {
-                    let paid: Double = await ads.watchForDouble(store)
-                    if paid > 0 { paidLine = "Paid \(store.money(paid)) into your account." }
+        if let extra = ads.doubleOffer(store), let currency = store.engine?.homeCurrency {
+            HStack(spacing: MB.Space.s) {
+                Button("Watch an ad: double this week's grant") {
+                    Task {
+                        let amount: Double = await ads.watchForDouble(store)
+                        if amount > 0 { paid = amount } else { store.tell("", "The ad did not finish. Nothing was paid.", tone: "n") }
+                    }
                 }
-            } label: {
-                Text("Watch an ad: double this week's grant, +\(store.money(extra))")
+                .buttonStyle(MBQuietButtonStyle())
+                .disabled(ads.isShowing)
+                .accessibilityIdentifier("report-double-grant")
+                MBMoney(amount: extra, currency: currency, role: .smallFigure, kind: .change)
             }
-            .buttonStyle(PopupTextActionStyle(tint: PopupTone.prestige.color))
-            .disabled(ads.isShowing)
-            .accessibilityIdentifier("report-double-grant")
-        } else if let line = paidLine {
-            Text(line).textStyle(.caption, tint: Theme.gain)
+        } else if let paid, let currency = store.engine?.homeCurrency {
+            HStack(spacing: MB.Space.s) {
+                MBMoney(amount: paid, currency: currency, role: .rowFigure, kind: .change)
+                Text("paid into your account").mbText(.caption, color: MB.inkSoft)
+            }
         }
     }
 }
