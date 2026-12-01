@@ -73,7 +73,7 @@ struct MarketingSheet: View {
             HStack(spacing: Theme.Space.xs) {
                 Text(ch.name).popupText(.rowValue)
                     .lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
-                InfoPopoverButton(title: ch.name, text: ch.note.tidyMoney)
+                InfoSheetButton(title: ch.name, text: ch.note.tidyMoney)
                 Spacer(minLength: Theme.Space.xs)
                 LedgerSwitch(isOn: on).disabled(reason != nil)
             }

@@ -135,6 +135,6 @@ struct LevelLadderView: View {
 
 extension View {
     func levelLadderPopup(isPresented: Binding<Bool>, engine: GameEngine) -> some View {
-        centerSheet(isPresented: isPresented, title: "Level map", size: .tall, category: .detail, tone: .info) { LevelLadderView(engine: engine) }
+        mbSheet(isPresented: isPresented, title: "Level map", detent: .full) { LevelLadderView(engine: engine) }
     }
 }

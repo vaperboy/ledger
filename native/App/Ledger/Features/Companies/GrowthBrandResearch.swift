@@ -138,7 +138,7 @@ struct GroupBrandLine: View {
             Text("Brand").textStyle(.caption)
             Text(BrandWords.label(score: b.score)).textStyle(.caption, tint: Theme.accent, weight: .semibold)
             BrandBar(score: b.score)
-            InfoPopoverButton(title: "Brand", text: help)
+            InfoSheetButton(title: "Brand", text: help)
             Spacer(minLength: 0)
         }
         .frame(minHeight: 28)
