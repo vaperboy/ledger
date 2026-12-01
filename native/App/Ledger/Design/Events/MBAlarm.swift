@@ -1,0 +1,284 @@
+import SwiftUI
+import Countries
+
+struct MBAlarmStage: View {
+    @Environment(MBEventCenter.self) private var center
+    @Environment(\.mbMotion) private var motion
+    @State private var shownID: String?
+
+    private var event: MBEvent? {
+        guard let e = center.stage, e.level == .alarm else { return nil }
+        return e
+    }
+
+    var body: some View {
+        ZStack {
+            if let e = event, shownID == e.id {
+                ground(e)
+                    .transition(.opacity)
+                MBAlarmCard(event: e)
+                    .padding(.horizontal, MB.Space.l)
+                    .transition(.mbCard)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .animation(MBMotion.fade, value: shownID)
+        .task(id: event?.id) {
+            guard let e = event else {
+                shownID = nil
+                return
+            }
+            await Motion.sleep(motion.reduceMotion ? 0.15 : 0.7)
+            guard !Task.isCancelled else { return }
+            shownID = e.id
+        }
+        .accessibilityAddTraits(.isModal)
+    }
+
+    private func ground(_ e: MBEvent) -> some View {
+        ZStack {
+            MB.alarmGround
+            if let p = e.painting {
+                MBArt(.painting(p))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .clipped()
+                    .saturation(0.8)
+                    .opacity(0.45)
+                    .mask(
+                        LinearGradient(
+                            stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.5), .init(color: .clear, location: 0.8)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+            }
+            RadialGradient(colors: [MB.alarm.opacity(0.22), .clear], center: .center, startRadius: 0, endRadius: 360)
+            MBGoldDust(layer: .far).opacity(0.4)
+        }
+        .ignoresSafeArea()
+        .contentShape(Rectangle())
+        .onTapGesture {}
+    }
+}
+
+struct MBAlarmCard: View {
+    let event: MBEvent
+
+    @Environment(GameStore.self) private var store
+    @Environment(MBEventCenter.self) private var center
+    @Environment(\.mbMotion) private var motion
+    @State private var settled = false
+    @State private var revealed = false
+    @State private var sealed = false
+
+    private var alarm: MBAlarmContent {
+        event.alarm ?? MBAlarmContent(glyph: event.family.glyph, paragraph: event.text)
+    }
+
+    private var currency: Currency? { store.engine?.homeCurrency }
+
+    private var companyName: String? {
+        guard let id = event.companyID else { return nil }
+        return store.engine?.state.company(id)?.name
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if let picture = alarm.picture {
+                MBPictureBand(art: picture, kind: "alarm", height: 84)
+            }
+            header
+            if let seal = alarm.seal {
+                MBSeal(text: seal, tone: .alarm, feel: nil, cue: nil)
+                    .opacity(sealed ? 1 : 0)
+                    .mbSealLand(sealed)
+            }
+            if let name = companyName {
+                HStack(spacing: MB.Space.s) {
+                    MBCrestWell(art: event.crest, size: .s44, label: name)
+                    Text(name).mbText(.name, color: MB.ink).lineLimit(2)
+                }
+            }
+            costRow
+            Text(alarm.paragraph).mbText(.body, color: MB.alarmInk).fixedSize(horizontal: false, vertical: true)
+            if !alarm.portraits.isEmpty { portraits }
+            if let tally = alarm.tally { tallyBar(tally) }
+            choices
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbGlassCard(edge: .alarm)
+        .shadow(color: MB.alarmGlow, radius: 13)
+        .accessibilityElement(children: .contain)
+        .onAppear {
+            AccessibilityNotification.Announcement("Alarm: " + event.title).post()
+        }
+        .task {
+            if motion.reduceMotion {
+                settled = true
+                revealed = true
+                sealed = true
+                MBHaptics.play(.alarm)
+                MBSound.play(.alarm)
+                return
+            }
+            await Motion.sleep(0.25)
+            settled = true
+            MBHaptics.play(.alarm)
+            MBSound.play(.alarm)
+            await Motion.sleep(0.15)
+            revealed = true
+            await Motion.sleep(0.7)
+            sealed = true
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: MB.Space.gutter) {
+            MBIconView(alarm.glyph, size: 30, color: MB.alarmHi)
+                .frame(width: 64, height: 64)
+                .background(Circle().fill(MB.alarmLo.opacity(0.5)))
+                .overlay(Circle().strokeBorder(MB.alarm, lineWidth: 1))
+                .accessibilityHidden(true)
+            Text(event.title)
+                .mbText(.momentTitle, color: MB.alarmInk)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private var costRow: some View {
+        HStack(alignment: .center, spacing: MB.Space.gutter) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(alarm.costLabel).mbText(.overline, color: MB.alarmInk)
+                if let cost = alarm.cost, let cur = currency {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+                        MBRollingFigure(
+                            value: -cost,
+                            format: { Self.text($0, cur) },
+                            tint: MB.loss,
+                            start: motion.reduceMotion ? .previous : .zero,
+                            duration: 0.7,
+                            feedback: false
+                        )
+                        if let suffix = alarm.costSuffix {
+                            Text(suffix).mbText(.caption, color: MB.alarmInk)
+                        }
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(alarm.costLabel + ", " + MBMoneyFormat.parts(-cost, currency: cur, signed: false, short: false).spoken + (alarm.costSuffix ?? ""))
+                }
+            }
+            Spacer(minLength: 0)
+            if let ring = alarm.ring {
+                VStack(spacing: MB.Space.xxs) {
+                    MBRingGauge(value: revealed ? ring.fraction : 0, label: ring.label, tone: .caution, size: .s44)
+                    Text(ring.label).mbText(.micro, color: MB.alarmInk)
+                }
+            }
+        }
+    }
+
+    private var portraits: some View {
+        let shown = Array(alarm.portraits.prefix(6))
+        let rest = alarm.portraits.count - shown.count
+        return HStack(spacing: -10) {
+            ForEach(Array(shown.enumerated()), id: \.offset) { i, key in
+                MBPortrait(face: key, mood: nil, size: .s, label: "", ring: .none, state: .leaving)
+                    .opacity(revealed ? 1 : 0)
+                    .offset(y: revealed ? 0 : 8)
+                    .animation(MBMotion.enter.delay(Double(min(i, 12)) * MBMotion.stagger), value: revealed)
+            }
+            if rest > 0 {
+                Text("+\(rest)").mbText(.caption, color: MB.alarmInk).padding(.leading, MB.Space.l)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func tallyBar(_ t: MBAlarmContent.Tally) -> some View {
+        let total = max(t.yes + t.no, 0.0001)
+        let yes = revealed ? t.yes / total : 0
+        let no = revealed ? t.no / total : 0
+        return VStack(spacing: MB.Space.xs) {
+            GeometryReader { proxy in
+                let w = proxy.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(MB.well)
+                    Capsule().fill(MB.litBrass).frame(width: w * yes)
+                    Capsule().fill(MB.inkFaint).frame(width: w * no).frame(maxWidth: .infinity, alignment: .trailing)
+                    Rectangle().fill(MB.ink).frame(width: 2).position(x: w / 2, y: proxy.size.height / 2)
+                }
+                .clipShape(Capsule())
+                .animation(MBMotion.gauge, value: revealed)
+            }
+            .frame(height: 8)
+            Text("50%").mbText(.micro, color: MB.alarmInk)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Votes, \(Int((t.yes / total * 100).rounded())) percent in favour")
+    }
+
+    private var choices: some View {
+        VStack(spacing: MB.Space.s) {
+            if event.choices.isEmpty {
+                Button { run(.dismiss) } label: {
+                    Text("Understood").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("alert-continue")
+            } else {
+                ForEach(Array(event.choices.enumerated()), id: \.offset) { i, choice in
+                    choiceButton(choice, index: i)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func choiceButton(_ choice: MBEventChoice, index: Int) -> some View {
+        let identifier = choice.action == .dismiss ? "alert-continue" : "alarm-choice-\(index)"
+        switch choice.style {
+        case .hold:
+            MBHoldButton(title: "Hold to " + choice.title.lowercased(), doneTitle: choice.title, tone: .danger, identifier: identifier) {
+                run(choice.action)
+            }
+        case .primary:
+            Button { run(choice.action) } label: { label(choice) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .accessibilityIdentifier(identifier)
+                .accessibilityLabel(spoken(choice))
+        case .secondary:
+            Button { run(choice.action) } label: { label(choice) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier(identifier)
+                .accessibilityLabel(spoken(choice))
+        }
+    }
+
+    private func label(_ choice: MBEventChoice) -> some View {
+        HStack(spacing: MB.Space.s) {
+            Text(choice.title)
+            Spacer(minLength: 0)
+            if let amount = choice.amount, let cur = currency {
+                MBMoney(amount: amount, currency: cur, role: .smallFigure, kind: .amount)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func spoken(_ choice: MBEventChoice) -> String {
+        guard let amount = choice.amount, let cur = currency else { return choice.title }
+        return choice.title + ", " + MBMoneyFormat.parts(amount, currency: cur, signed: false, short: false).spoken
+    }
+
+    private func run(_ action: MBEventAction) {
+        store.perform(action, alarm: event)
+        center.resolve(event.id)
+    }
+
+    private static func text(_ value: Double, _ cur: Currency) -> String {
+        let p = MBMoneyFormat.parts(value, currency: cur, signed: false, short: false)
+        return p.symbolTrails ? p.sign + p.digits + " " + p.symbol : p.sign + p.symbol + p.digits
+    }
+}
