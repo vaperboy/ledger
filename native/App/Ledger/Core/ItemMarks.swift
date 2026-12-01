@@ -102,7 +102,7 @@ extension GameStore {
         var s: UpdateMarks = seenMarks
         for k in pendingSeen { s.texts[k] = "1" }
         pendingSeen.removeAll()
-        Motion.animate(Motion.quickAnimation) { seenMarks = s }
+        seenMarks = s
         s.save("seen")
     }
 }

@@ -365,6 +365,7 @@ final class GameStore {
         }
         isLoadingSave = false
         syncPlayerCompanies()
+        refreshPending(); syncAdminLevels(); syncMissions()
     }
 
     private func noteLoadFailure(_ error: Error, saves: SaveStore) {
@@ -416,6 +417,7 @@ final class GameStore {
             if saves.hasSave() { guard try saves.park(as: careerName) != nil else { errorText = "Your career could not be put aside."; return } }
             guard try saves.unpark(slot) else { errorText = "That career could not be opened."; return }
             try start(with: saves.load()); loadProblem = nil; resetNavigation(); save()
+            refreshPending()
         } catch { errorText = "That career could not be opened. " + Self.describe(error) }
     }
 
@@ -451,6 +453,7 @@ final class GameStore {
             loadProblem = nil
             resetNavigation()
             save()
+            refreshPending()
         } catch { errorText = "Could not start a game: \(error)" }
     }
 
@@ -476,6 +479,7 @@ final class GameStore {
                 }
             }
             try start(with: state); loadProblem = nil; resetNavigation(); save()
+            refreshPending()
             return nil
         } catch { return "That backup could not be restored. " + Self.describe(error) }
     }
@@ -638,15 +642,24 @@ final class GameStore {
         if !alerts.isEmpty { redAlerts.append(contentsOf: alerts) }
     }
 
-    @discardableResult
-    func act<T>(_ body: (inout GameEngine) -> T) -> T? {
-        guard var e = engine else { return nil }
-        let r = body(&e)
+    func commit(_ next: GameEngine) {
+        guard let old = engine, next.state != old.state else { return }
+        var e = next
+        let taken: [Celebration] = e.takeCelebrations()
         engine = e
         save()
         SeasonModel.shared.observe(e.state)
         StoreSession.shared.receiveLevel(e.playerLevel.level)
+        if !taken.isEmpty { celebrationQueue.append(contentsOf: taken) }
         queueNotices()
+        queueUnlocks()
+    }
+
+    @discardableResult
+    func act<T>(_ body: (inout GameEngine) -> T) -> T? {
+        guard var e = engine else { return nil }
+        let r = body(&e)
+        commit(e)
         return r
     }
 
@@ -864,13 +877,8 @@ final class GameStore {
         push(.entity(g.id, s))
     }
 
-    @available(*, deprecated, message: "Links never change tab: use push(_:)")
-    func open(_ route: NavRoute, on dest: AppTab) { push(route) }
-
     func setPhonePath(_ new: [NavRoute]) { setPath(new, for: .phone) }
     func setCustomPath(_ new: [NavRoute]) { setPath(new, for: .custom) }
-
-    @available(*, deprecated, message: "Links never change tab: use openApp(_:) or push(_:)")
 
     private func clearStack(_ tab: AppTab) { stacks[tab] = [] }
 
@@ -884,21 +892,21 @@ final class GameStore {
             TabSwitchTimer.begin(t)
             tab = t
         }
-        appRequest = nil
+        if appRequest != nil { appRequest = nil }
     }
 
     func popToRoot(_ t: AppTab) {
         let deep: Bool = !(stacks[t] ?? []).isEmpty
         clearStack(t)
         if deep || t != tab { rootTokens[t] = rootToken(t) + 1 }
-        appRequest = nil
+        if appRequest != nil { appRequest = nil }
     }
 
     func openApp(_ app: PhoneApp, request: AppRequest? = nil) {
-        if var e = engine, e.noteVisit(app: app.rawValue) { engine = e }
         appRequest = request
-        if app == .store { selectTab(.custom); return }
+        if app == .store { selectTab(.custom); noteVisit(app.rawValue); return }
         push(.app(app))
+        Task { @MainActor [weak self] in try? await Task.sleep(for: .milliseconds(450)); self?.noteVisit(app.rawValue) }
     }
 
     func openVentures() {

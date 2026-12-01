@@ -18,10 +18,7 @@ struct CompaniesView: View {
         NavigationStack(path: Binding(get: { store.path(for: .company) }, set: { store.setPath($0, for: .company) })) {
             Group {
                 if let e = store.engine {
-                    let healths: [(co: Company, h: CompanyHealth)] = store.memo("homeRows") { (g: GameEngine) -> [(co: Company, h: CompanyHealth)] in
-                        g.state.companies.filter { $0.status.isLive }.map { (co: $0, h: g.companyHealth($0)) }
-                    } ?? []
-                    let rows = healths.sorted(by: order)
+                    let rows: [(co: Company, h: CompanyHealth)] = store.memo("homeRows." + sort.rawValue) { (g: GameEngine) in g.state.companies.filter { $0.status.isLive }.map { (co: $0, h: g.companyHealth($0)) }.sorted(by: order) } ?? []
                     homeScreen(e, rows: rows)
                     .id(store.rootToken(.company))
                     .mbSheet(isPresented: $showAll, title: "All companies", detent: .full, bleed: true) {
@@ -48,7 +45,7 @@ struct CompaniesView: View {
                     .onAppear { ownInsets = g.safeAreaInsets }
                     .onChange(of: g.safeAreaInsets) { _, v in ownInsets = v }
             })
-            .onAppear { store.refreshPending(); store.endVisits(); store.syncAdminLevels() }
+            .onAppear { store.endVisits() }
             .navigationTitle("Home")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)

@@ -55,7 +55,7 @@ struct PhoneAppScreen: View {
                 .overlay(alignment: .top) {
                     Color.clear.frame(height: 88).allowsHitTesting(false).coachAnchor(.appHeader, enabled: store.showsApp(app))
                 }
-                .onAppear { store.markSeen(app) }
+                .task { try? await Task.sleep(for: .milliseconds(450)); store.markSeen(app) }
                 .onChange(of: store.engine?.state.day) { _, _ in store.markSeen(app) }
         }
     }

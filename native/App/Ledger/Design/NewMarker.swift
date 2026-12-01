@@ -83,18 +83,21 @@ struct NewMarker: View {
     @Environment(GameStore.self) var store
     @Environment(\.markerBudget) var budget: MarkerBudget?
     @Environment(\.markerPageActive) var pageActive: Bool
+    @State private var fading = false
 
     private var key: String { app.rawValue + "." + id }
 
     var body: some View {
         if store.isNew(app, id) && (budget?.allows(key, rank: rank) ?? true) {
             NewMarkerShape(style: style, important: important)
-                .transition(.opacity)
+                .opacity(fading ? 0 : 1)
                 .task(id: pageActive) {
                     guard pageActive else { return }
                     try? await Task.sleep(nanoseconds: 1_200_000_000)
                     if !Task.isCancelled {
-                        Motion.animate(Motion.quickAnimation) { store.markItemSeen(app, id) }
+                        withAnimation(Motion.quickAnimation) { fading = true }
+                        try? await Task.sleep(for: .milliseconds(220))
+                        store.markItemSeen(app, id)
                         budget?.release(key)
                     }
                 }
@@ -111,18 +114,21 @@ struct NewGroupMarker: View {
     @Environment(GameStore.self) var store
     @Environment(\.markerBudget) var budget: MarkerBudget?
     @Environment(\.markerPageActive) var pageActive: Bool
+    @State private var fading = false
 
     var body: some View {
         let live: [String] = ids.filter { (id: String) -> Bool in store.isNew(app, id) }
         let key: String = app.rawValue + ".g." + (live.first ?? "")
         if !live.isEmpty && (budget?.allows(key, rank: rank) ?? true) {
             NewMarkerShape(style: style, important: important)
-                .transition(.opacity)
+                .opacity(fading ? 0 : 1)
                 .task(id: pageActive) {
                     guard pageActive else { return }
                     try? await Task.sleep(nanoseconds: 1_200_000_000)
                     if !Task.isCancelled {
-                        Motion.animate(Motion.quickAnimation) { for id in live { store.markItemSeen(app, id) } }
+                        withAnimation(Motion.quickAnimation) { fading = true }
+                        try? await Task.sleep(for: .milliseconds(220))
+                        for id in live { store.markItemSeen(app, id) }
                         budget?.release(key)
                     }
                 }
