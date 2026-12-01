@@ -20,6 +20,10 @@ enum MBMoneyFormat {
         "MXN": "pesos", "BRL": "reais", "AED": "dirhams"
     ]
 
+    static func priceDecimals(_ value: Double, _ cur: Currency) -> Int {
+        abs(value / cur.rate) < 100 ? 2 : 0
+    }
+
     static func parts(_ amount: Double, currency: Currency, signed: Bool, short: Bool) -> MBMoneyParts {
         let magnitude = abs(amount)
         var text = short ? currency.tidyShort(magnitude) : currency.tidyDisplay(magnitude)

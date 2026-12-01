@@ -255,7 +255,7 @@ struct MBScroll<Content: View>: View {
     }
 }
 
-private struct MBScreenModifier<Trailing: View>: ViewModifier {
+private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     let title: String
     let subtitle: String
     let accent: MBAccent
@@ -264,6 +264,7 @@ private struct MBScreenModifier<Trailing: View>: ViewModifier {
     let loading: Bool
     let error: (() -> Void)?
     let trailing: Trailing
+    let pinned: Pinned
     @State private var scrolled = false
 
     func body(content: Content) -> some View {
@@ -286,7 +287,10 @@ private struct MBScreenModifier<Trailing: View>: ViewModifier {
         .navigationBarBackButtonHidden(true)
         .swipeBackEnabled()
         .safeAreaInset(edge: .top, spacing: 0) {
-            MBHeader(title: title, subtitle: subtitle, showsBack: showsBack, scrolled: scrolled, accent: accent) { trailing }
+            VStack(spacing: 0) {
+                MBHeader(title: title, subtitle: subtitle, showsBack: showsBack, scrolled: scrolled, accent: accent) { trailing }
+                pinned
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Color.clear.frame(height: isTabRoot ? MB.Space.tabBarClearance : 0)
@@ -300,7 +304,14 @@ extension View {
                                   isTabRoot: Bool = false, loading: Bool = false, error: (() -> Void)? = nil,
                                   @ViewBuilder trailing: () -> Trailing) -> some View {
         modifier(MBScreenModifier(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, isTabRoot: isTabRoot,
-                                  loading: loading, error: error, trailing: trailing()))
+                                  loading: loading, error: error, trailing: trailing(), pinned: EmptyView()))
+    }
+
+    func mbScreen<Pinned: View>(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
+                                isTabRoot: Bool = false, loading: Bool = false, error: (() -> Void)? = nil,
+                                @ViewBuilder pinned: () -> Pinned) -> some View {
+        modifier(MBScreenModifier(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, isTabRoot: isTabRoot,
+                                  loading: loading, error: error, trailing: EmptyView(), pinned: pinned()))
     }
 
     func mbScreen(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
