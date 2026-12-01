@@ -5,94 +5,201 @@ import Businesses
 import Finance
 import Simulation
 
+struct AbroadSummary: ScreenSummary {
+    struct OptionLine: Equatable, Sendable, Identifiable {
+        var code: String
+        var name: String
+        var costText: String
+        var cost: Double
+        var weeks: Int
+        var note: String
+        var affordable: Bool
+        var hasDesk: Bool
+        var currencyCode: String
+        var id: String { code }
+    }
+
+    var found: Bool
+    var companyName: String
+    var weakBrand: Bool
+    var liquid: Double
+    var homeCurrencyCode: String
+    var options: [OptionLine]
+
+    static func make(_ e: GameEngine, companyID: Int) -> AbroadSummary {
+        guard let co = e.state.company(companyID), co.status == .open else {
+            return AbroadSummary(found: false, companyName: "", weakBrand: false, liquid: 0, homeCurrencyCode: "", options: [])
+        }
+        let liquid = Payments.liquid(e.state)
+        let have = Set(Abroad.foreignCountries(e.state))
+        let options = e.abroadOptions(companyID: companyID).map { (o: Abroad.Option) -> OptionLine in
+            let cur = e.context.currency(o.countryCode, e.state)
+            return OptionLine(
+                code: o.countryCode,
+                name: o.name,
+                costText: cur.tidyShort(o.estimatedStartCost),
+                cost: o.estimatedStartCost,
+                weeks: Int(o.registrationWeeks),
+                note: have.contains(o.countryCode) ? "You operate here" : (o.hasDesk ? "Head-office desk" : ""),
+                affordable: o.estimatedStartCost <= liquid,
+                hasDesk: o.hasDesk,
+                currencyCode: cur.country.code
+            )
+        }
+        return AbroadSummary(
+            found: true,
+            companyName: co.name,
+            weakBrand: co.reputation < 35,
+            liquid: liquid,
+            homeCurrencyCode: e.homeCurrency.country.code,
+            options: options
+        )
+    }
+}
+
 struct AbroadOptionsView: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var chosen: String?
     @State private var pending: PendingAction?
+    @State private var showsInfo = false
 
     init(companyID: Int, country: String? = nil) {
         self.companyID = companyID
         _chosen = State(initialValue: country)
     }
 
-    private let columns: [TableColumn] = [
-        TableColumn(title: "Country"), TableColumn(title: "Start-up", width: 84), TableColumn(title: "Weeks", width: 46)
-    ]
+    private var summary: AbroadSummary? {
+        store.summary("abroad.\(companyID)") { (e: GameEngine) -> AbroadSummary in AbroadSummary.make(e, companyID: companyID) }
+    }
 
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID) {
-            let options = e.abroadOptions(companyID: companyID)
-            let have = Set(Abroad.foreignCountries(e.state))
-            let weak = co.reputation < 35
-            let liquid = Payments.liquid(e.state)
-            let pick: Abroad.Option? = options.first { $0.countryCode == chosen }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    HeroFigure(label: "Cash and savings", value: e.homeCurrency.tidyDisplay(liquid), note: "Registration and share capital come from this.")
-                    if weak {
-                        InfoLine("The brand is too weak to start abroad yet.", title: "Brand too weak",
-                                 full: "Build \(co.name)'s reputation at home first. A new company starts low, so this usually clears after its first weeks of trading.", tint: Theme.caution)
+        MBScroll {
+            if let s = summary, s.found, let e = store.engine {
+                content(s, e)
+            } else {
+                MBEmptyState(drawing: .nothingFound, title: "This company is no longer open, so it cannot expand.")
+            }
+        }
+        .mbScreen(title: "Where to?", subtitle: summary.map { "Pick the country for \($0.companyName)" } ?? "", accent: MBAccent.brass, showsBack: true)
+        .mbConfirm($pending)
+        .mbSheet(isPresented: $showsInfo, title: "Expanding abroad") {
+            Text("\(summary?.companyName ?? "")'s brand carries over in part. Each country sets new rules from time to time; a head-office desk for that country handles them. Without one, a late change is fined.")
+                .mbText(.body, color: MB.inkSoft)
+                .padding(MB.Space.m)
+        }
+    }
+
+    private func content(_ s: AbroadSummary, _ e: GameEngine) -> some View {
+        let cur = e.homeCurrency
+        let picked = s.options.first { $0.code == chosen }
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBHeroFigure(label: "Cash and savings", amount: s.liquid, currency: cur, unit: s.homeCurrencyCode, delta: nil,
+                         deltaCaption: "Registration and share capital come from this.")
+                .padding(MB.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
+
+            if s.weakBrand {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    MBStatusPill(text: "Brand too weak", state: .tight)
+                    Text("Build \(s.companyName)'s reputation at home first. A new company starts low, so this usually clears after its first weeks of trading.")
+                        .mbText(.body, color: MB.inkSoft)
+                }
+                .padding(MB.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
+            }
+
+            VStack(alignment: .leading, spacing: 0) {
+                if s.options.isEmpty {
+                    MBEmptyState(drawing: .nothingYet, title: "This trade cannot be opened in any other country.")
+                } else {
+                    ForEach(s.options) { o in
+                        countryRow(o, selected: chosen == o.code)
                     }
-                    countryTable(e, options, have, liquid)
-                    if let pick { detail(e, co, pick, liquid: liquid, weak: weak) }
-                    InfoLine("Brand carried over: about 55% of reputation, 40% of awareness.", title: "Expanding abroad",
-                             full: "\(co.name)'s brand carries over in part. Each country sets new rules from time to time; a head-office desk for that country handles them. Without one, a late change is fined.")
-                }
-                .padding(.horizontal, 18).padding(.top, 4).padding(.bottom, 20)
-                .frame(maxWidth: 760).frame(maxWidth: .infinity)
-            }
-            .scrollIndicators(.hidden)
-            .appScreen(title: "Where to?", subtitle: "Pick the country for \(co.name)", tab: .company)
-            .mbConfirm($pending)
-        } else {
-            EmptyState(glyph: Glyph.world, title: "Nothing to expand yet", message: "Your first week's data arrives on Monday. Then you can pick a country here.")
-                .padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
-        }
-    }
-
-    @ViewBuilder private func countryTable(_ e: GameEngine, _ options: [Abroad.Option], _ have: Set<String>, _ liquid: Double) -> some View {
-        if options.isEmpty {
-            EmptyState(glyph: Glyph.world, title: "This trade cannot be opened in any other country.", centered: false)
-        } else {
-            SharpTable {
-                TableHeader(columns: columns)
-                ForEach(options, id: \.countryCode) { o in
-                    let cur = e.context.currency(o.countryCode, e.state)
-                    let short: Bool = o.estimatedStartCost > liquid
-                    TableRow(columns: columns, title: o.name, note: have.contains(o.countryCode) ? "You operate here" : (o.hasDesk ? "Head-office desk" : ""),
-                             values: [cur.tidyShort(o.estimatedStartCost), "\(Int(o.registrationWeeks))"],
-                             valueTints: [short ? Theme.caution : Theme.ivory, Theme.ivoryMuted],
-                             selected: chosen == o.countryCode) { chosen = o.countryCode }
                 }
             }
+            .padding(MB.Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+
+            if let p = picked {
+                detail(s, e, p)
+                    .id(p.code)
+                    .transition(.mbCard)
+            }
+
+            HStack(alignment: .center, spacing: MB.Space.s) {
+                Text("Brand carried over: about 55% of reputation, 40% of awareness.")
+                    .mbText(.caption, color: MB.inkSoft)
+                Spacer(minLength: 0)
+                MBRoundButton(icon: .info, label: "Expanding abroad") { showsInfo = true }
+            }
         }
+        .padding(.horizontal, MB.Space.m)
+        .padding(.bottom, MB.Space.m)
     }
 
-    private func detail(_ e: GameEngine, _ co: Company, _ o: Abroad.Option, liquid: Double, weak: Bool) -> some View {
-        let cur = e.context.currency(o.countryCode, e.state)
-        let affordable = o.estimatedStartCost <= liquid
-        let deskNote = o.hasDesk ? "Your head-office desk there speeds registration up." : "Slower without a head-office desk there."
-        return CardSection("Open in \(o.name)") {
-            RowLine(glyph: Glyph.clock, title: "Registration about \(Int(o.registrationWeeks)) weeks", subtitle: deskNote)
-            CardLine()
-            RowLine(glyph: affordable ? Glyph.check : Glyph.warning, tint: affordable ? Theme.gain : Theme.caution,
-                    title: affordable ? "Covered by cash and savings" : "More than your cash and savings today",
-                    subtitle: affordable ? "" : "Registration would fail until you have the money.")
-            PrimaryAction(title: "Register in \(o.name) for about \(cur.tidyShort(o.estimatedStartCost))",
-                          blockedReason: weak ? "Build the brand's reputation at home first." : nil) { register(co, o, cur) }
+    private func countryRow(_ o: AbroadSummary.OptionLine, selected: Bool) -> some View {
+        Button {
+            withAnimation(MBMotion.enter) { chosen = o.code }
+            MBHaptics.play(.select)
+            MBSound.play(.select)
+        } label: {
+            MBRow(title: o.name, subtitle: "\(o.weeks) weeks to register" + (o.note.isEmpty ? "" : " · " + o.note)) {
+                Text(o.costText).mbText(.rowFigure, color: o.affordable ? MB.ink : MB.caution)
+            }
+            .padding(MB.Space.s)
+            .contentShape(Rectangle())
+            .background {
+                RoundedRectangle(cornerRadius: MB.Radius.card)
+                    .fill(selected ? MB.selectedTop : Color.clear)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: MB.Radius.card)
+                            .strokeBorder(selected ? MB.selectedEdge : Color.clear, lineWidth: MB.Stroke.hair)
+                    }
+            }
+            .animation(MBMotion.enter, value: selected)
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("abroad-country-\(o.code)")
     }
 
-    private func register(_ co: Company, _ o: Abroad.Option, _ cur: Currency) {
-        pending = PendingAction(title: "Register \(co.name) in \(o.name)?",
-                                message: "Start-up cost about \(cur.tidyDisplay(o.estimatedStartCost)), taken from your own cash and savings once the company is registered. It is a separate limited company that must finish the foreign registration (about \(Int(o.registrationWeeks)) weeks) and get local permits before it opens. " + (o.hasDesk ? "" : "Without a head-office desk for \(o.name), new local rules can bring fines. ") + "Most new foreign operations run at a loss for a while.",
-                                button: "Register", amount: o.estimatedStartCost, currency: cur) {
-            switch store.act({ $0.expandAbroad(companyID: co.id, countryCode: o.countryCode) }) {
+    private func detail(_ s: AbroadSummary, _ e: GameEngine, _ o: AbroadSummary.OptionLine) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Open in \(o.name)").mbText(.cardTitle, color: MB.ink)
+            MBRow(title: "Registration about \(o.weeks) weeks",
+                  subtitle: o.hasDesk ? "Your head-office desk there speeds registration up." : "Slower without a head-office desk there.") {
+                MBIconView(.hourglass, size: 20, color: MB.inkSoft)
+            }
+            MBRow(title: o.affordable ? "Covered by cash and savings" : "More than your cash and savings today",
+                  subtitle: o.affordable ? nil : "Registration would fail until you have the money.") {
+                MBIconView(o.affordable ? .check : .warning, size: 20, color: o.affordable ? MB.gain : MB.caution)
+            }
+            Button("Register in \(o.name) for about \(o.costText)") { register(s, e, o) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .disabled(s.weakBrand)
+                .accessibilityIdentifier("abroad-register")
+            if s.weakBrand {
+                Text("Build the brand's reputation at home first.").mbText(.caption, color: MB.inkSoft)
+            }
+        }
+        .padding(MB.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func register(_ s: AbroadSummary, _ e: GameEngine, _ o: AbroadSummary.OptionLine) {
+        let cur = e.context.currency(o.code, e.state)
+        pending = PendingAction(title: "Register \(s.companyName) in \(o.name)?",
+                                message: "Start-up cost about \(cur.tidyDisplay(o.cost)), taken from your own cash and savings once the company is registered. It is a separate limited company that must finish the foreign registration (about \(o.weeks) weeks) and get local permits before it opens. " + (o.hasDesk ? "" : "Without a head-office desk for \(o.name), new local rules can bring fines. ") + "Most new foreign operations run at a loss for a while.",
+                                button: "Register", amount: o.cost, currency: cur) {
+            switch store.act({ $0.expandAbroad(companyID: companyID, countryCode: o.code) }) {
             case .success(let id)?: store.show("Registered in \(o.name). Complete the registration, then open.", tone: "good"); store.openCompany(id)
-            case .failure(.brandTooWeak)?: MBHaptics.play(.refuse); store.show("The brand is too weak to go abroad yet.", tone: "warn")
+            case .failure(.brandTooWeak)?: store.show("The brand is too weak to go abroad yet.", tone: "warn")
             case .failure(.banned(let why))?: store.show(why, tone: "bad")
-            case .failure(.cannotStart(_))?: MBHaptics.play(.refuse); store.show("It could not be started: check your cash for the registration costs.", tone: "warn")
+            case .failure(.cannotStart(_))?: store.show("It could not be started: check your cash for the registration costs.", tone: "warn")
             case .failure(.notOpen)?: store.show("The company must be open to expand.", tone: "warn")
             default: store.show("Not possible there.", tone: "warn")
             }
