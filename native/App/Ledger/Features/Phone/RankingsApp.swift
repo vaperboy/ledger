@@ -68,7 +68,7 @@ struct RankingsBoards: View {
                     .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
                 RankingRecords()
             } else {
-                OnlineWaiting { Task { await load(me, e) } }
+                OnlineSkeletonList(kind: .strip)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {

@@ -99,22 +99,6 @@ struct OnlineLine: View {
     }
 }
 
-struct OfflineNote: View {
-    @Environment(OnlineSession.self) private var online
-
-    var body: some View {
-        if online.offline && online.isSignedIn {
-            HStack(spacing: Theme.Space.xs) {
-                LedgerGlyph(glyph: Glyph.cloud, size: Theme.Icon.small, tint: Theme.inkFaint)
-                Text("Offline. It reconnects by itself.").textStyle(.caption)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Theme.Space.m)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("online-offline")
-        }
-    }
-}
-
 struct OnlineGroup<Content: View>: View {
     var title: String
     var footer: String = ""

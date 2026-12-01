@@ -35,7 +35,7 @@ struct PlayerCompetitorsSection: View {
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 MarketLabel(title: "Competing players", note: fromCache ? "Last seen online" : "")
                 if !loaded {
-                    OnlineWaiting { Task { await load() } }
+                    OnlineSkeletonList(kind: .strip)
                 } else if lists.values.allSatisfy({ (l: [PlayerCompetitor]) -> Bool in l.isEmpty }) {
                     EmptyState(glyph: Glyph.market, title: emptyTitle, actionTitle: fromCache || !online.isSignedIn ? "Try again" : nil,
                                action: fromCache || !online.isSignedIn ? { Task { await load() } } : nil, centered: false)

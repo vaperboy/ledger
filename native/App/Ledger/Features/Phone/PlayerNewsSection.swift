@@ -37,7 +37,7 @@ struct PlayerNewsSection: View {
             filterBar
             let list = rows
             if list.isEmpty && !loaded {
-                OnlineWaiting { Task { await load() } }.padding(.vertical, 24)
+                OnlineSkeletonList(kind: .strip)
             } else if list.isEmpty {
                 Text(emptyText).textStyle(.body, tint: P.inkSoft)
                     .frame(maxWidth: .infinity).padding(.vertical, 36)

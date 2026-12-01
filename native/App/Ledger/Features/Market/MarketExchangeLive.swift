@@ -71,7 +71,7 @@ struct ExchangeLivePage: View {
                     EmptyState(glyph: Glyph.stats, title: "The players' exchange is offline",
                                message: "Connect and sign in to buy and sell shares of other players' companies. Your own shares are under Positions.")
                 } else if !model.loaded {
-                    ProgressView().frame(maxWidth: .infinity).padding(Theme.Space.l)
+                    OnlineSkeletonList(kind: .strip)
                 } else if model.failed && model.board.isEmpty {
                     EmptyState(glyph: Glyph.stats, title: "Could not reach the exchange", message: "Check your connection. This page tries again by itself.")
                 } else {

@@ -16,7 +16,6 @@ struct PlayerProfileView: View {
     @State private var reportSent = false
 
     /// Longest a profile may take to load before the player is offered a retry.
-    private static let loadLimit: UInt64 = 12_000_000_000
 
     init(playerID: String, preset: PlayerProfile? = nil, knownName: String? = nil) {
         self.playerID = playerID
@@ -41,7 +40,7 @@ struct PlayerProfileView: View {
             } else if failure != nil {
                 loadStatus.padding(.top, Theme.Space.xl)
             } else {
-                ProgressView().frame(maxWidth: .infinity).padding(.top, Theme.Space.xl)
+                OnlineSkeletonList(kind: .strip).padding(.top, Theme.Space.xl)
             }
         }
         .appScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline ?? "")
@@ -76,11 +75,7 @@ struct PlayerProfileView: View {
             }
             .frame(maxWidth: .infinity)
         } else if loading {
-            HStack(spacing: Theme.Space.s) {
-                ProgressView()
-                Text("Loading the rest of the profile").textStyle(.caption, tint: Theme.inkSoft)
-            }
-            .frame(maxWidth: .infinity)
+            OnlineSkeletonList(kind: .strip, count: 2)
         }
     }
 
@@ -182,19 +177,11 @@ struct PlayerProfileView: View {
         .disabled(busy)
     }
 
-    /// Loads the profile. A request that never answers is cut off after `loadLimit` so the screen never spins forever.
     private func load() async {
         let mine: UUID = UUID()
         attempt = mine
         loading = true
         failure = nil
-        Task {
-            try? await Task.sleep(nanoseconds: Self.loadLimit)
-            if attempt == mine && loading {
-                loading = false
-                if profile == nil { failure = "This is taking too long. Check your connection and try again." }
-            }
-        }
         do {
             let loaded: PlayerProfile = try await online.service.profile(id: playerID)
             guard attempt == mine else { return }
