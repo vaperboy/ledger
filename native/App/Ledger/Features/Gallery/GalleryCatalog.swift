@@ -491,6 +491,18 @@ enum GalleryCatalog {
                                  GalleryViewPresenter.present(GroupReviewSheet(offer: offer), store: s, ent: ent)
                              }),
             ]),
+            GallerySection(id: "s9", title: "Rewards and store", entries: [
+                GalleryEntry(id: "gallery-s9-pill", title: "Gold pill", note: "Gold arrives, then is spent.", changesGame: true, run: { _, _ in
+                    StoreSession.shared.receiveDaily(boxes: 0, gold: 120)
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 1_500_000_000)
+                        _ = await StoreSession.shared.buy(.service("Test", 120), paidBoxesAllowed: false)
+                    }
+                }),
+                GalleryEntry(id: "gallery-s9-preview", title: "Reward preview", note: "One reward on its own.", changesGame: true, run: { s, _ in s.showReward(.gold(55)) }),
+                GalleryEntry(id: "gallery-s9-claim", title: "Reward claim", note: "A received gift.", changesGame: true, run: { s, _ in s.showRewards("Gift received", [.gold(55)]) }),
+                GalleryEntry(id: "gallery-s9-collection", title: "Collection", note: "Opens the cabinet.", changesGame: true, run: { s, _ in s.push(.cabinet) }),
+            ]),
             GallerySection(id: "eventRows", title: "Event rows", entries: eventRows),
         ]
     }

@@ -661,4 +661,95 @@ final class FilmTests: XCTestCase {
         launch(["-ui-open", "app:competition", "-ui-slow", "4"])
         hold(3)
     }
+
+    func testF90_HomeClaimAll() {
+        launch(["-ui-event", "mission.ready", "-ui-slow", "1"])
+        hold(2)
+        app.buttons["home-claim"].tap()
+        hold(3)
+    }
+
+    func testF91_BoxFull() {
+        launch(["-ui-slow", "1"])
+        url("open?route=box:cabinet")
+        hold(1.5)
+        app.buttons["box-open"].tap()
+        hold(0.6)
+        app.buttons["box-hold"].press(forDuration: 1.6)
+        hold(6)
+    }
+
+    func testF92_BoxRepeat() {
+        launch(["-ui-slow", "1"])
+        url("open?route=box:cabinet")
+        hold(1.5)
+        app.buttons["box-open"].tap()
+        hold(0.6)
+        app.buttons["box-hold"].press(forDuration: 1.6)
+        hold(5)
+        app.buttons["box-hold"].press(forDuration: 0.7)
+        hold(2)
+    }
+
+    func testF93_BoxTen() {
+        launch(["-ui-slow", "1"])
+        url("open?route=box:cabinet")
+        hold(1.5)
+        app.buttons["box-open-ten"].tap()
+        hold(0.6)
+        app.buttons["box-hold"].press(forDuration: 1.6)
+        hold(6)
+    }
+
+    func testF94_BoxReduced() {
+        launch(["-ui-slow", "1", "-ui-reduce-motion", "YES"])
+        url("open?route=box:cabinet")
+        hold(1.5)
+        app.buttons["box-open"].tap()
+        hold(0.6)
+        app.buttons["box-hold"].press(forDuration: 1.6)
+        hold(3)
+    }
+
+    func testF95_SeasonClaimAll() {
+        launch(["-ui-event", "season.ready", "-ui-slow", "1"])
+        url("open?route=seasonPass")
+        hold(1.5)
+        app.buttons["season-claim-all"].tap()
+        hold(2)
+    }
+
+    func testF96_ProfileOpen() {
+        launch(["-ui-slow", "1"])
+        hold(1)
+        app.buttons["home-profile"].tap()
+        hold(2)
+    }
+
+    func testF97_Wardrobe() {
+        launch(["-ui-slow", "1"])
+        url("open?route=customise")
+        hold(1.5)
+        let carousel = app.otherElements["wardrobe-carousel"]
+        carousel.swipeLeft()
+        hold(1.2)
+        carousel.swipeLeft()
+        hold(1.5)
+    }
+
+    func testF98_StoreOpen() {
+        launch(["-ui-slow", "1"])
+        app.buttons["tab-Store"].tap()
+        hold(1.5)
+        app.buttons["store-box-cabinet"].tap()
+        hold(1.5)
+    }
+
+    func testF99_MissionClaim() {
+        launch(["-ui-event", "mission.ready", "-ui-slow", "1"])
+        url("open?route=app:season")
+        hold(1.5)
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "claim-mission-")).firstMatch.tap()
+        hold(2)
+    }
 }
