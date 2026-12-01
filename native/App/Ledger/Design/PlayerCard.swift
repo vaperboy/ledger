@@ -44,7 +44,7 @@ extension PlayerCardData {
         let texts: [String] = p.badges.filter { (b: String) -> Bool in b != HallOfFameBadge.name && b != SupporterBadge.name && ProfileBadge(rawValue: b) == nil }
         self.init(name: p.displayName,
                   levelText: p.level.map { (l: Int) -> String in "Level \(l)" } ?? "",
-                  detail: hidden ? "" : p.subline,
+                  detail: hidden ? "" : p.subline(),
                   avatar: shared?.avatar ?? AvatarLook.generated(for: p.displayName),
                   worn: hidden ? [:] : (shared?.worn ?? [:]),
                   badgeIcons: hidden ? [] : (shared?.badges ?? []),

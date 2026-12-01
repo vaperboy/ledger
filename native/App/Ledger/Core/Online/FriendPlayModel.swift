@@ -3,6 +3,12 @@ import Observation
 import Businesses
 import Simulation
 
+enum ChatThreadKey {
+    static func friend(_ a: String, _ b: String) -> String { a < b ? "friend:\(a):\(b)" : "friend:\(b):\(a)" }
+    static func deal(_ id: String) -> String { "deal:\(id)" }
+    static func venture(_ id: String) -> String { "venture:\(id)" }
+}
+
 @MainActor @Observable
 final class FriendPlayModel {
     static let shared = FriendPlayModel()

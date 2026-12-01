@@ -44,7 +44,7 @@ struct PlayerProfileView: View {
                 ProgressView().frame(maxWidth: .infinity).padding(.top, Theme.Space.xl)
             }
         }
-        .appScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline ?? "")
+        .appScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "")
         .task { if preset == nil { await load() } }
         .mbConfirm($pending)
         .mbSheet(item: $reporting, title: "Report player", detent: .fit) { (t: ReportTarget) in
