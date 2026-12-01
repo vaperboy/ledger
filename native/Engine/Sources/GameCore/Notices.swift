@@ -39,6 +39,23 @@ public struct FeedLine: Equatable, Sendable {
     public var companyID: Int
 }
 
+public struct JournalEntry: Equatable, Sendable {
+    public enum Kind: String, Sendable { case message, note }
+    public var kind: Kind
+    public var messageID: Int
+    public var from: String
+    public var title: String
+    public var body: String
+    public var tone: String
+    public var companyID: Int
+    public var route: MessageRoute
+    public var week: Int
+    public init(kind: Kind, messageID: Int, from: String, title: String, body: String, tone: String, companyID: Int, route: MessageRoute, week: Int) {
+        self.kind = kind; self.messageID = messageID; self.from = from; self.title = title; self.body = body
+        self.tone = tone; self.companyID = companyID; self.route = route; self.week = week
+    }
+}
+
 public enum MessageRoutes {
     /// Senders whose bad news is always serious enough for a popup.
     static let alertSenders: Set<String> = ["Bank", "Creditors", "Your lenders", "Tax office", "Lawyer for the staff",
@@ -94,10 +111,35 @@ public enum NewsText {
 }
 
 extension GameState {
+    static let journalKey = "evj"
+    static let journalKeep = 200
+
+    private mutating func journal(_ e: JournalEntry) {
+        var list: [JSONValue] = rest[Self.journalKey]?.array ?? []
+        list.append(.object(["k": .string(e.kind.rawValue), "id": .number(Double(e.messageID)), "f": .string(e.from), "t": .string(e.title),
+                             "b": .string(e.body), "tone": .string(e.tone), "co": .number(Double(e.companyID)), "rt": .string(e.route.rawValue),
+                             "w": .number(Double(e.week))]))
+        if list.count > Self.journalKeep { list.removeFirst(list.count - Self.journalKeep) }
+        rest[Self.journalKey] = .array(list)
+    }
+
+    public var journalIsEmpty: Bool { rest[Self.journalKey] == nil }
+
+    public mutating func takeJournal() -> [JournalEntry] {
+        let list: [JSONValue] = rest[Self.journalKey]?.array ?? []
+        rest[Self.journalKey] = nil
+        return list.map { (x: JSONValue) -> JournalEntry in
+            JournalEntry(kind: JournalEntry.Kind(rawValue: x["k"].string) ?? .note, messageID: x["id"].int, from: x["f"].string, title: x["t"].string,
+                         body: x["b"].string, tone: x["tone"].string, companyID: x["co"].int, route: MessageRoute(rawValue: x["rt"].string) ?? .report,
+                         week: x["w"].int)
+        }
+    }
+
     public mutating func note(_ text: String, tone: String = "n", companyID: Int = 0) {
         var rep = rest["rep"] ?? .object(["ev": .array([]), "w": .number(Double(week))])
         var ev = rep["ev"].array
         if ev.contains(where: { (x: JSONValue) -> Bool in x["t"].string == text }) { return }
+        journal(JournalEntry(kind: .note, messageID: 0, from: "", title: text, body: "", tone: tone, companyID: companyID, route: .report, week: week))
         if ev.count < 300 {
             ev.append(.object(["t": .string(text), "tone": .string(tone), "co": .number(Double(companyID))]))
             rep["ev"] = .array(ev)
@@ -155,6 +197,7 @@ extension GameState {
         case .report:
             note(title, tone: tone, companyID: companyID)
             feedLine(title, tone: tone, companyID: companyID)
+            journal(JournalEntry(kind: .message, messageID: id, from: from, title: title, body: body, tone: tone, companyID: companyID, route: .report, week: week))
             return id
         case .decision, .alert, .inbox:
             break
@@ -181,6 +224,7 @@ extension GameState {
         let link: String = app ?? (companyID == 0 ? Self.senderApp(from) : "")
         if !link.isEmpty { m.appLink = link }
         inbox.insert(m, at: 0)
+        journal(JournalEntry(kind: .message, messageID: m.id, from: from, title: title, body: body, tone: tone, companyID: companyID, route: r, week: week))
         return m.id
     }
 
