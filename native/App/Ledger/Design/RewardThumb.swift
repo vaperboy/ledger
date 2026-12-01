@@ -185,11 +185,12 @@ enum Wearing {
 struct RewardPicture: View {
     var item: Unlockable
     var size: CGFloat
-    @ObservedObject private var local = ProfileLocal.shared
+    @State private var look: AvatarLook = ProfileLocal.shared.avatar
 
     var body: some View {
         content
             .frame(width: size, height: size)
+            .onAppear { look = ProfileLocal.shared.avatar }
             .accessibilityHidden(true)
     }
 
@@ -199,20 +200,20 @@ struct RewardPicture: View {
             if r.kind == .box {
                 // Pass boxes are opened as free boxes, so they show the free box's chest.
                 BoxArt(kind: .free, size: size / 1.1)
-            } else if let look = Wearing.look(local.avatar, wearing: r) {
-                worn(look, whole: r.kind == .outfit)
+            } else if let dressed = Wearing.look(look, wearing: r) {
+                worn(dressed, whole: r.kind == .outfit)
             } else if let d = item.asCard {
                 CardThumb(def: d, width: size)
             } else {
                 pictured(RewardPicture.catalogueSource(ItemArt.category(of: r), r.id), fill: r.kind == .backdrop) {
                     let art: ItemArt = ItemArt(reward: r, rarity: rarity, size: size * 0.8)
-                    if art.hasArt { art } else { symbol("gift.fill") }
+                    if art.hasArt { art } else { symbol(.gift) }
                 }
             }
         case .piece(let i):
             if let d = CardCatalog.def(forItem: i.id) { CardThumb(def: d, width: size) }
             else if let def = ArtifactCatalog.def(i.defID) { piece(def) }
-            else { symbol("shippingbox.fill") }
+            else { symbol(.gift) }
         case .pieceDef(let def):
             piece(def)
         case .card(let d):
@@ -223,11 +224,11 @@ struct RewardPicture: View {
         case .gold(let n):
             pictured(RewardPicture.fileSource("reward.gold.\(RewardPicture.goldTier(n))")) { StoreCoin(size: size * 0.62) }
         case .cash:
-            pictured(RewardPicture.fileSource("moneypack.handful")) { symbol("banknote.fill") }
+            pictured(RewardPicture.fileSource("moneypack.handful")) { symbol(.coin) }
         case .xp(let n):
-            pictured(RewardPicture.fileSource("reward.xp." + (n >= 250 ? "250" : "200")) ?? RewardPicture.fileSource("icon.xpstar")) { symbol("star.fill") }
+            pictured(RewardPicture.fileSource("reward.xp." + (n >= 250 ? "250" : "200")) ?? RewardPicture.fileSource("icon.xpstar")) { symbol(.star) }
         case .other:
-            pictured(RewardPicture.fileSource("icon.gift")) { symbol("gift.fill") }
+            pictured(RewardPicture.fileSource("icon.gift")) { symbol(.gift) }
         }
     }
 
@@ -257,8 +258,8 @@ struct RewardPicture: View {
         }
     }
 
-    private func symbol(_ name: String) -> some View {
-        Image(systemName: name).font(.system(size: size * 0.44, weight: .semibold)).foregroundStyle(item.tint)
+    private func symbol(_ icon: MBIcon) -> some View {
+        MBIconView(icon, size: size * 0.44, color: item.tint)
     }
 
     static func catalogueSource(_ c: ArtCategory, _ id: String) -> ArtSource? { ArtLibrary.catalogueSource(c, id) }
@@ -284,12 +285,12 @@ struct RewardThumb: View {
     var lock: String? = nil
     @Environment(GameStore.self) var store
     @Environment(\.popupClose) private var popupClose
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         if opensPreview {
-            // Inside a popup the preview has no way out to another screen, so it leaves the links off.
             Button { MBHaptics.play(.tick); store.showReward(item, links: popupClose == nil, lock: lock) } label: { tile }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(MBPressStyle())
                 .accessibilityLabel(item.title)
                 .accessibilityHint("Shows what it is")
         } else {
@@ -297,16 +298,23 @@ struct RewardThumb: View {
         }
     }
 
+    private var rarity: MBRarity? { item.rarity.map { (r: BoxRarity) -> MBRarity in MBRarity(r) } }
+
+    private var edge: Color {
+        guard let rarity else { return MB.hairStrong }
+        return accent == PhoneApp.store.mbAccent ? rarity.vivid : rarity.color
+    }
+
     private var tile: some View {
         let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
-        let tint: Color = item.tint
         return RewardPicture(item: item, size: size * 0.88)
             .frame(width: size, height: size)
-            .background(shape.fill(LinearGradient(colors: [tint.opacity(0.3), Color(hex: 0x15161A)], startPoint: .top, endPoint: .bottom)))
+            .background(shape.fill(MB.well))
             .clipShape(shape)
-            .overlay(shape.strokeBorder(tint.opacity(0.9), lineWidth: max(1, size * 0.035)))
-            .saturation(dimmed ? 0.15 : 1)
-            .opacity(dimmed ? 0.6 : 1)
+            .overlay(shape.strokeBorder(edge, lineWidth: rarity == nil ? 1 : 1.5))
+            .shadow(color: (rarity?.color ?? .clear).opacity((rarity?.glowOpacity ?? 0) / 2), radius: rarity?.glowRadius ?? 0)
+            .saturation(dimmed ? 0 : 1)
+            .opacity(dimmed ? 0.5 : 1)
     }
 }
 
@@ -318,9 +326,9 @@ struct RewardChip: View {
     var dimmed: Bool = false
 
     var body: some View {
-        HStack(spacing: Theme.Space.xs) {
+        HStack(spacing: MB.Space.xs) {
             RewardThumb(item: item, size: size, dimmed: dimmed)
-            Text(text).textStyle(.caption, tint: dimmed ? Theme.inkFaint : Theme.ink, numeric: true, weight: .semibold).lineLimit(1).minimumScaleFactor(0.7)
+            Text(text).mbText(.smallFigure, color: dimmed ? MB.inkFaint : MB.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
         .accessibilityElement(children: .combine)
     }
@@ -373,7 +381,8 @@ struct RewardStage: View {
 
     /// The character in front of the backdrop: the new one when the reward is a backdrop or card, else the one worn now.
     private func onPlayer(look: AvatarLook, card: CardDef?) -> some View {
-        let shape = RoundedRectangle(cornerRadius: framed ? Theme.Radius.card : 0, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: framed ? MB.Radius.card : 0, style: .continuous)
+        let frameColor: Color = item.rarity.map { (r: BoxRarity) -> Color in MBRarity(r).color } ?? MB.hairStrong
         let own: SeasonReward? = card == nil ? LookKit.item(season.pass.equipped[SeasonReward.Kind.backdrop.rawValue] ?? "") : nil
         let behind: SeasonReward? = backdrop ?? own
         let figure: CGFloat = min(size.width * 0.96, size.height * 0.86)
@@ -385,7 +394,7 @@ struct RewardStage: View {
         }
         .frame(width: size.width, height: size.height)
         .clipShape(shape)
-        .overlay(shape.strokeBorder(item.tint.opacity(framed ? 0.9 : 0), lineWidth: 1.5))
+        .overlay(shape.strokeBorder(frameColor.opacity(framed ? 1 : 0), lineWidth: 1.5))
     }
 }
 
@@ -524,26 +533,24 @@ struct RewardUseBar: View {
     private let session = StoreSession.shared
     @State private var pending: PendingAction?
     @State private var choosing: Bool = false
-    @State private var confirmed: String?
+    @State private var use: RewardUse = .kept("", nil)
 
     private var companies: [Company] { store.engine?.state.companies.filter { (c: Company) -> Bool in c.status.isLive } ?? [] }
 
     var body: some View {
-        let use: RewardUse = RewardUse.of(item)
         Group {
             if let lock {
-                Text(lock).textStyle(.caption, tint: Theme.inkSoft, weight: .semibold).multilineTextAlignment(.center)
+                Text(lock).mbText(.caption, color: MB.inkSoft).fontWeight(.semibold).multilineTextAlignment(.center)
             } else if choosing {
                 companyList(use)
             } else {
                 switch use {
                 case .wear(let r):
-                    HStack(spacing: Theme.Space.s) {
-                        // A profile backdrop goes on the card only, a company backdrop on a company only.
+                    HStack(spacing: MB.Space.s) {
                         if r.fitsPlayerCard {
                             useButton(inUse: season.pass.equipped[r.kind.rawValue] == r.id) { wear(r) }
                         } else if companies.isEmpty {
-                            Text("Start a company to use it.").textStyle(.caption).multilineTextAlignment(.center)
+                            Text("Start a company to use it.").mbText(.caption).multilineTextAlignment(.center)
                         } else {
                             useButton(inUse: false) { onCompany(use) }
                         }
@@ -553,65 +560,54 @@ struct RewardUseBar: View {
                 case .profileCard(let i):
                     useButton(inUse: season.pass.equipped[SeasonPass.profileCardKey] == i.id) { useProfileCard(i) }
                 case .companyCard:
-                    if companies.isEmpty { Text("Start a company to use it.").textStyle(.caption).multilineTextAlignment(.center) }
+                    if companies.isEmpty { Text("Start a company to use it.").mbText(.caption).multilineTextAlignment(.center) }
                     else { useButton(inUse: false) { onCompany(use) } }
                 case .kept(let text, let place):
                     if showsPlace && !text.isEmpty { keptLine(text, place) }
                 case .later(let text):
-                    Text(text).textStyle(.caption).multilineTextAlignment(.center)
+                    Text(text).mbText(.caption).multilineTextAlignment(.center)
                 }
             }
         }
         .frame(maxWidth: .infinity)
-        .overlay {
-            if let confirmed {
-                Text(confirmed).textStyle(.caption, tint: Theme.accentInk, weight: .semibold).lineLimit(1).minimumScaleFactor(0.7)
-                    .padding(.horizontal, Theme.Space.m).frame(minHeight: 30)
-                    .background(Capsule().fill(Theme.gain))
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                    .allowsHitTesting(false)
-                    .accessibilityAddTraits(.isStaticText)
-            }
-        }
+        .onAppear { use = RewardUse.of(item) }
+        .onChange(of: item.title) { use = RewardUse.of(item) }
         .mbConfirm($pending)
     }
 
     private func useButton(inUse: Bool, _ action: @escaping () -> Void) -> some View {
         Group {
             if inUse {
-                Button {} label: { Text("In use").frame(maxWidth: .infinity) }
-                    .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true, passive: true))
-                    .disabled(true)
+                MBStatusPill(text: "In use", state: .ok)
             } else {
                 Button { action() } label: { Text("Use now").frame(maxWidth: .infinity) }
-                    .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
+                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
                     .accessibilityIdentifier("reward-use-now")
             }
         }
     }
 
     private func keptLine(_ text: String, _ place: RewardPlace?) -> some View {
-        HStack(spacing: Theme.Space.s) {
-            Text(text).textStyle(.caption, tint: Theme.gain).lineLimit(1).minimumScaleFactor(0.7)
+        HStack(spacing: MB.Space.s) {
+            Text(text).mbText(.caption, color: MB.gain).lineLimit(1).minimumScaleFactor(0.7)
             if let place, links {
-                Button { show(place) } label: { Text("Show me").textStyle(.caption, tint: Theme.accent, weight: .semibold).frame(minHeight: 30).contentShape(Rectangle()) }
-                    .buttonStyle(PressableStyle())
+                Button { show(place) } label: { Text("Show me").mbText(.caption, color: MB.inkSoft).fontWeight(.semibold).frame(minHeight: 30).contentShape(Rectangle()) }
+                    .buttonStyle(MBPressStyle())
                     .accessibilityIdentifier("reward-show-me")
             }
         }
     }
 
     private func companyList(_ use: RewardUse) -> some View {
-        VStack(spacing: Theme.Space.xs) {
-            Text("Which company?").textStyle(.caption)
+        VStack(spacing: MB.Space.xs) {
+            Text("Which company?").mbText(.caption)
             ScrollView(.horizontal) {
-                HStack(spacing: Theme.Space.s) {
+                HStack(spacing: MB.Space.s) {
                     ForEach(companies) { (c: Company) in
-                        Button { apply(use, to: c) } label: { Text(c.name).lineLimit(1) }
-                            .buttonStyle(SecondaryButtonStyle(size: .compact))
+                        MBChip(title: c.name) { apply(use, to: c) }
                     }
-                    Button { choosing = false } label: { Text("Cancel") }
-                        .buttonStyle(TertiaryButtonStyle(size: .compact))
+                    Button { choosing = false } label: { Text("Cancel").mbText(.caption, color: MB.inkSoft).frame(minHeight: 40) }
+                        .buttonStyle(MBPressStyle())
                 }
             }
             .scrollIndicators(.hidden)
@@ -675,15 +671,11 @@ struct RewardUseBar: View {
         }
     }
 
-    /// The look other players see follows, and a short note confirms what changed.
+    /// The look other players see follows, and a toast confirms what changed.
     private func finish(_ text: String) {
-        MBHaptics.play(.outcomeGood)
         LookSync.push(online)
-        Motion.animate(.easeOut(duration: 0.2)) { confirmed = text }
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_800_000_000)
-            Motion.animate(.easeIn(duration: 0.25)) { confirmed = nil }
-        }
+        store.tell("", text, tone: "good")
+        use = RewardUse.of(item)
     }
 
     /// The popup closes first, so the screen is not opened underneath it.
@@ -699,43 +691,51 @@ struct RewardUseBar: View {
 /// Name, what it is and what it does, for a reward shown big.
 struct RewardFacts: View {
     var item: Unlockable
-    /// Shown after the rarity, for example "8 of 100" or "New".
     var extra: String = ""
-    /// The rarity a prize was drawn at, for gold and cash that have none of their own.
     var rarity: BoxRarity? = nil
 
     var body: some View {
-        VStack(spacing: Theme.Space.xxs) {
-            HStack(spacing: Theme.Space.s) {
-                if let r = rarity ?? item.rarity { RarityTag(rarity: r) }
-                if !extra.isEmpty { Text(extra).textStyle(.caption, tint: item.tint, numeric: true, weight: .semibold) }
+        VStack(spacing: MB.Space.xxs) {
+            HStack(spacing: MB.Space.s) {
+                if let r = rarity ?? item.rarity {
+                    let tone: MBRarity = MBRarity(r)
+                    Text(r.title).mbText(.pill, color: tone.ink)
+                        .padding(.horizontal, 8).frame(minHeight: 20)
+                        .background(Capsule().fill(tone.color))
+                }
+                if !extra.isEmpty { Text(extra).mbText(.caption, color: item.tint).fontWeight(.semibold) }
             }
-            Text(item.title).textStyle(.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
-            Text(item.kindLine).textStyle(.caption, tint: Theme.inkSoft).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.7)
+            Text(item.title).mbText(.screenTitle).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+            Text(item.kindLine).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
     }
 }
 
-/// The shared reward popup: one reward shown big with what it is and "Use now", or the rewards of a claim to step through.
+/// The shared reward popup: a plain preview of one reward, or a claim that lands with a lift and its sound.
 struct RewardRevealCard: View {
     var reveal: RewardReveal
     @State private var index: Int = 0
+    @State private var direction: CGFloat = 0
+    @State private var landed: Bool = false
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+
+    private var isClaim: Bool { !reveal.title.isEmpty }
 
     var body: some View {
         let items: [Unlockable] = reveal.items
         let at: Int = min(max(0, index), max(0, items.count - 1))
-        VStack(spacing: Theme.Space.m) {
+        VStack(spacing: MB.Space.m) {
             if items.count > 1 {
                 ScrollView(.horizontal) {
-                    HStack(spacing: Theme.Space.s) {
+                    HStack(spacing: MB.Space.s) {
                         ForEach(Array(items.enumerated()), id: \.offset) { (i: Int, it: Unlockable) in
-                            Button { MBHaptics.play(.select); index = i } label: {
+                            Button { step(to: i, from: at) } label: {
                                 RewardThumb(item: it, size: 48, opensPreview: false)
-                                    .overlay(RoundedRectangle(cornerRadius: 48 * 0.22, style: .continuous).strokeBorder(i == at ? Theme.ink : Color.clear, lineWidth: 2))
+                                    .overlay(RoundedRectangle(cornerRadius: 48 * 0.22, style: .continuous).strokeBorder(i == at ? MB.ink : Color.clear, lineWidth: 2))
                             }
-                            .buttonStyle(PressableStyle())
+                            .buttonStyle(MBPressStyle())
                             .accessibilityLabel(it.title)
                             .accessibilityAddTraits(i == at ? .isSelected : [])
                         }
@@ -746,23 +746,51 @@ struct RewardRevealCard: View {
             }
             if !items.isEmpty {
                 let item: Unlockable = items[at]
-                RewardStage(item: item, size: CGSize(width: 236, height: 200))
-                    .background(RadialGradient(colors: [item.tint.opacity(0.35), item.tint.opacity(0)], center: .center, startRadius: 4, endRadius: 150).frame(width: 300, height: 300))
-                    .id(at)
-                RewardFacts(item: item)
-                if !item.note.isEmpty {
-                    Text(item.note).textStyle(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                let lifted: Bool = !isClaim || landed
+                let tone: Color = item.rarity.map { (r: BoxRarity) -> Color in MBRarity(r).color } ?? item.tint
+                VStack(spacing: MB.Space.m) {
+                    RewardStage(item: item, size: CGSize(width: 236, height: 200))
+                        .background(
+                            RadialGradient(colors: [(isClaim ? tone : item.tint).opacity(0.35), Color.clear], center: .center, startRadius: 4, endRadius: 150)
+                                .frame(width: 300, height: 300)
+                                .opacity(lifted ? 1 : 0)
+                                .animation(.easeOut(duration: 0.25), value: landed)
+                        )
+                        .scaleEffect(lifted || reduceMotion ? 1 : 0.6)
+                        .opacity(lifted ? 1 : 0)
+                    RewardFacts(item: item)
+                    if !item.note.isEmpty {
+                        Text(item.note).mbText(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                    }
+                    RewardUseBar(item: item, links: reveal.links, lock: reveal.lock).frame(maxWidth: 320)
                 }
-                RewardUseBar(item: item, links: reveal.links, lock: reveal.lock).frame(maxWidth: 320).id(at)
+                .id(at)
+                .transition(reduceMotion ? .opacity : .asymmetric(
+                    insertion: .offset(x: 12 * direction).combined(with: .opacity),
+                    removal: .opacity))
             }
         }
         .frame(maxWidth: .infinity)
-        .mbSheetTitle(reveal.title.isEmpty ? (items.count == 1 ? "" : "Rewards") : reveal.title)
+        .animation(reduceMotion ? MBMotion.fade : MBMotion.enter, value: at)
+        .mbSheetTitle(isClaim ? reveal.title : (items.count == 1 ? "" : "Rewards"))
+        .task {
+            guard isClaim, !landed else { return }
+            try? await Task.sleep(nanoseconds: 120_000_000)
+            withAnimation(reduceMotion ? MBMotion.fade : MBMotion.reward) { landed = true }
+            MBHaptics.play(.rewardRise)
+            MBSound.play(.reward)
+        }
+    }
+
+    private func step(to i: Int, from at: Int) {
+        guard i != at else { return }
+        MBHaptics.play(.select)
+        direction = i > at ? 1 : -1
+        index = i
     }
 }
 
 extension View {
-    /// The one home of the reward preview and the claim popup.
     func rewardRevealPopup(_ store: GameStore) -> some View {
         mbSheet(item: Binding<RewardReveal?>(get: { store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } })) { (r: RewardReveal) -> AnyView in
             AnyView(RewardRevealCard(reveal: r).environment(store))
