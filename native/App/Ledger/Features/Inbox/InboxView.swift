@@ -62,10 +62,11 @@ struct InboxView: View {
     }
 
     private func payDue(_ message: Message, _ index: Int, _ label: String) {
+        let before: Set<Int> = Set(store.engine?.volumeContracts(companyID: message.companyID).map(\.id) ?? [])
         let result: DecisionAnswer? = store.act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: message.id, option: index) }
         if result?.applied ?? false {
             MBHaptics.play(.moneyOut(.m))
-            store.announceDecision(label: label, answer: result)
+            store.announceDecision(label: label, answer: result, message: message, contractsBefore: before)
         } else {
             MBHaptics.play(.refuse)
             store.tell("Not applied", "That way of paying could not cover the bill, so it is still open. Choose another way.", tone: "warn")

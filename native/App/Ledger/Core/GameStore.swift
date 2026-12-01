@@ -102,8 +102,10 @@ struct HomeEvent: Equatable, Identifiable {
 @Observable
 final class GameStore {
     let events = MBEventCenter()
+    @ObservationIgnored var postedWeather: Set<String> = []
+    @ObservationIgnored var errorIsSave = false
 
-    private(set) var engine: GameEngine? {
+    var engine: GameEngine? {
         didSet {
             memoBox.removeAll(keepingCapacity: true)
             revision &+= 1
@@ -196,12 +198,10 @@ final class GameStore {
             let left: Double = UserDefaults.standard.double(forKey: GameStore.leftAtKey)
             guard left > 0, Date().timeIntervalSince1970 - left >= GameStore.recapAfterAway else { return }
             // Kept until a game is loaded and the recap can show, so a launch before the save loads does not lose it.
-            guard var e = self.engine, self.reportSheet == nil, self.notices.isEmpty, self.outcomes.isEmpty, let seen: Int = e.lastSeenDay else { return }
+            guard var e = self.engine, self.reportSheet == nil, self.events.stage == nil, self.recap == nil, let seen: Int = e.lastSeenDay else { return }
             UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey)
             if let recap: ReturnRecap = e.sinceYouLeft(lastSeenDay: seen) {
-                var t = Toast(title: recap.title, text: recap.lines.joined(separator: "\n"), tone: "n")
-                t.style = "recap"
-                self.notices.append(t)
+                self.postSource(.recap(title: recap.title, lines: recap.lines))
             }
             e.markSeen()
             self.engine = e
@@ -306,7 +306,7 @@ final class GameStore {
         #endif
         if isShowcase, let e = Self.makeShowcase() { engine = e }
         else if let saves, saves.hasSave() { isLoadingSave = true }
-        writer?.onFailure = { [weak self] (message: String) -> Void in self?.errorText = message }
+        writer?.onFailure = { [weak self] (message: String) -> Void in self?.errorIsSave = true; self?.errorText = message }
         ConfirmThreshold.delegated = { [weak self] () -> (limit: Double, rate: Double) in self?.engine?.delegatedSpendLimit() ?? (limit: 0, rate: 0) }
         StoreSession.shared.moneyPrizeHandler = { [weak self] (amount: Int, id: String) -> Void in self?.whenIdle { self?.claimBoxMoney(amount, claimID: id) } }
         StoreSession.shared.moneyPackHandler = { [weak self] (pack: String, id: String) -> Double? in
@@ -354,17 +354,19 @@ final class GameStore {
     func calmDown() {
         if var e = engine {
             _ = e.takeCelebrations()
+            _ = e.takeJournal()
             if let r = e.pendingReportPrompt() { e.dismissReportPrompt(r) }
             engine = e
         }
-        celebrationQueue = []; unlockQueue = []; rewardReveal = nil; rewardQueue = []; reportSheet = nil; dailySheet = nil; redAlerts = []; notices = []; outcomes = []; dayChip = nil
+        events.resetAll()
+        rewardReveal = nil; rewardQueue = []; reportSheet = nil; dailySheet = nil; outcomes = []; dayChip = nil
     }
 
-    func debugCelebrate(_ c: Celebration) { celebrationQueue.append(c) }
+    func debugCelebrate(_ c: Celebration) { postCelebrations([c]) }
 
     func debugAlert() -> Bool {
         guard let m = engine?.state.inbox.last(where: { $0.isAlert }) else { return false }
-        redAlerts.append(m)
+        postSource(.message(m))
         return true
     }
     var hasSavedGame: Bool { saves?.hasSave() ?? false }
@@ -377,7 +379,7 @@ final class GameStore {
     func loadCurrent() {
         guard let saves else { return }
         writer?.flush()
-        do { try start(with: saves.load()); talks.load(from: saves.directory); loadProblem = nil; resetNavigation() }
+        do { try start(with: saves.load()); talks.load(from: saves.directory); loadProblem = nil; resetNavigation(); restoreEvents() }
         catch { noteLoadFailure(error, saves: saves) }
     }
 
@@ -396,7 +398,7 @@ final class GameStore {
         switch result {
         case .success(var e):
             if !isShowcase { ProfileStore.adopt(into: &e) }
-            engine = e; talks.load(from: saves.directory); loadProblem = nil; resetNavigation()
+            engine = e; talks.load(from: saves.directory); loadProblem = nil; resetNavigation(); restoreEvents()
         case .failure(let error):
             noteLoadFailure(error, saves: saves)
         }
@@ -461,11 +463,11 @@ final class GameStore {
         guard !isShowcase, let saves, slot != "current", saves.hasSave(slot: slot) else { return }
         saveNow()
         do {
-            if saves.hasSave() { guard try saves.park(as: careerName) != nil else { errorText = "Your career could not be put aside."; return } }
-            guard try saves.unpark(slot) else { errorText = "That career could not be opened."; return }
-            try start(with: saves.load()); loadProblem = nil; resetNavigation(); save()
+            if saves.hasSave() { guard try saves.park(as: careerName) != nil else { errorIsSave = false; errorText = "Your career could not be put aside."; return } }
+            guard try saves.unpark(slot) else { errorIsSave = false; errorText = "That career could not be opened."; return }
+            try start(with: saves.load()); loadProblem = nil; resetNavigation(); restoreEvents(); save()
             refreshPending()
-        } catch { errorText = "That career could not be opened. " + Self.describe(error) }
+        } catch { errorIsSave = false; errorText = "That career could not be opened. " + Self.describe(error) }
     }
 
     /// Puts the current career aside in its own slot and returns to the start screen for a new one.
@@ -477,7 +479,7 @@ final class GameStore {
             guard try saves.park(as: careerName) != nil else { return false }
             resetNavigation(); engine = nil
             return true
-        } catch { errorText = "Your career could not be put aside. " + Self.describe(error); return false }
+        } catch { errorIsSave = false; errorText = "Your career could not be put aside. " + Self.describe(error); return false }
     }
 
     private var careerName: String {
@@ -499,9 +501,10 @@ final class GameStore {
             engine = e
             loadProblem = nil
             resetNavigation()
+            restoreEvents()
             save()
             refreshPending()
-        } catch { errorText = "Could not start a game: \(error)" }
+        } catch { errorIsSave = false; errorText = "Could not start a game: \(error)" }
     }
 
     /// Restores the cloud copy only when it is newer than every copy of that career on this phone, so a backup never rolls a career back.
@@ -525,7 +528,7 @@ final class GameStore {
                     guard try saves.park(as: name) != nil else { return "Your career could not be put aside." }
                 }
             }
-            try start(with: state); loadProblem = nil; resetNavigation(); save()
+            try start(with: state); loadProblem = nil; resetNavigation(); restoreEvents(); save()
             refreshPending()
             return nil
         } catch { return "That backup could not be restored. " + Self.describe(error) }
@@ -536,7 +539,7 @@ final class GameStore {
         return String(data: d, encoding: .utf8)
     }
 
-    func quitToMenu() { saveNow(); resetNavigation(); engine = nil }
+    func quitToMenu() { saveNow(); resetNavigation(); events.resetAll(); engine = nil }
 
     // Set by the day turn in GameStore+DayTurn.swift.
     @ObservationIgnored var idleWork: [() -> Void] = []
@@ -548,7 +551,7 @@ final class GameStore {
     }
 
     func nextDay() {
-        guard !isAdvancing, blockingMessageID == nil, !isDayTurning, morning == nil, recap == nil, celebrationQueue.isEmpty, unlockQueue.isEmpty, let start = engine else { return }
+        guard !isAdvancing, blockingMessageID == nil, !isDayTurning, morning == nil, recap == nil, !events.alarmPending, events.stage == nil, let start = engine else { return }
         isAdvancing = true
         beginDayTurn()
         seedUpdateMarks()
@@ -586,11 +589,12 @@ final class GameStore {
         engine = r.engine
         SeasonModel.shared.observe(r.engine.state)
         StoreSession.shared.receiveLevel(r.engine.playerLevel.level)
-        report(r.outcome.newMessages)
+        drainJournal(.day, netWorthBefore: r.nwBefore ?? 0)
+        postUnlocks()
         if UIApplication.shared.applicationState == .background { saveForBackground() } else if r.outcome.completedWeek { save(backup: r.engine.state.week % 4 == 0) } else { save() }
-        celebrationQueue.append(contentsOf: r.celebrations)
-        queueNotices()
-        if r.outcome.completedWeek { queueUnlocks() }
+        postCelebrations(r.celebrations)
+        postWeatherWarnings()
+        refreshCashStage(posting: true)
         let weekClosed: Bool = r.outcome.completedWeek
         Task { @MainActor in
             await JointVentureCoordinator.shared.sync(self)
@@ -622,10 +626,9 @@ final class GameStore {
         if !taken.isEmpty {
             engine = e
             save()
-            celebrationQueue.append(contentsOf: taken)
+            postCelebrations(taken)
         }
-        queueNotices()
-        queueUnlocks()
+        postUnlocks()
     }
 
     func dismissReportSheet() {
@@ -648,7 +651,7 @@ final class GameStore {
     @ObservationIgnored private var ratingWaiting = false
 
     /// True when no popup, celebration, unlock or reward is on screen or queued.
-    private var calmMoment: Bool { !popupOpen && unlockQueue.isEmpty && rewardReveal == nil && rewardQueue.isEmpty }
+    private var calmMoment: Bool { !popupOpen && events.stage == nil && rewardReveal == nil && rewardQueue.isEmpty }
 
     /// True while the notification permission ask waits for a calm moment.
     @ObservationIgnored private var notificationsWaiting = false
@@ -677,22 +680,19 @@ final class GameStore {
         requestRatingIfDue()
     }
 
-    private func report(_ fresh: [Message]) {
-        let alerts: [Message] = fresh.filter { (m: Message) -> Bool in m.isAlert && !redAlerts.contains(where: { (a: Message) -> Bool in a.id == m.id }) }
-        if !alerts.isEmpty { redAlerts.append(contentsOf: alerts) }
-    }
-
     func commit(_ next: GameEngine) {
         guard !isAdvancing, let old = engine, next.state != old.state else { return }
         var e = next
         let taken: [Celebration] = e.takeCelebrations()
+        let before: Double = old.dayHistory.netWorth.last ?? 0
         engine = e
+        drainJournal(.action, netWorthBefore: before)
+        postUnlocks()
         save()
         SeasonModel.shared.observe(e.state)
         StoreSession.shared.receiveLevel(e.playerLevel.level)
-        if !taken.isEmpty { celebrationQueue.append(contentsOf: taken) }
-        queueNotices()
-        queueUnlocks()
+        postCelebrations(taken)
+        refreshCashStage(posting: true)
     }
 
     @discardableResult
@@ -736,7 +736,6 @@ final class GameStore {
 
     func answer(_ message: Message, option: Int) {
         act { $0.answer(messageID: message.id, option: option) }
-        MBHaptics.play(.outcomeGood)
     }
 
     func markRead(_ id: Int) {
@@ -766,13 +765,19 @@ final class GameStore {
             tell("", text, tone: tone)
         default:
             outcomeCapture?.lines.append(text.tidyText)
-            if outcomeCapture == nil { events.post(.toast(text.tidyText, tone: MBEvent.Tone(store: tone))) }
+            if outcomeCapture == nil {
+                var e = MBEvent.toast(text.tidyText, tone: MBEvent.Tone(store: tone))
+                e.row = .playerNotice
+                post(e)
+            }
         }
     }
 
     func tell(_ title: String, _ text: String, tone: String = "n") {
         outcomeCapture?.refused = true
-        events.post(.toast(text.tidyText, title: title, tone: MBEvent.Tone(store: tone)))
+        var e = MBEvent.toast(text.tidyText, title: title, tone: MBEvent.Tone(store: tone))
+        e.row = tone == "bad" || tone == "warn" ? .actionRefused : .playerNotice
+        post(e)
     }
 
     func tellLocked(_ app: PhoneApp, reason: String) {
@@ -780,9 +785,7 @@ final class GameStore {
         if let g = app.gate, let item = engine?.unlockRoadmap().first(where: { (i: UnlockRoadmapItem) -> Bool in i.id == "gate." + g.rawValue }), !item.detail.isEmpty {
             text += "\n" + item.detail
         }
-        var t = Toast(title: app.title + " is locked", text: text, tone: "n")
-        t.style = "locked"
-        notices.append(t)
+        postSource(.locked(title: app.title + " is locked", text: text))
     }
 
     func tabLockReason(_ t: AppTab) -> String? {
@@ -797,17 +800,11 @@ final class GameStore {
         if !reason.hasPrefix("Unlocks at level"), let item = engine?.unlockRoadmap().first(where: { (i: UnlockRoadmapItem) -> Bool in i.id == "gate." + Gate.ventures.rawValue }), !item.detail.isEmpty {
             text += "\n" + item.detail
         }
-        var n = Toast(title: t.title + " is locked", text: text, tone: "n")
-        n.style = "locked"
-        notices.append(n)
+        postSource(.locked(title: t.title + " is locked", text: text))
     }
 
-    func tellLuxury(name: String, price: String) {
-        var t = Toast(title: name, text: "", tone: "good")
-        t.style = "luxury"
-        t.subtitle = "Now in your vault"
-        t.rows = [price]
-        notices.append(t)
+    func tellLuxury(name: String, price: String, itemID: String? = nil) {
+        postSource(.luxury(name: name, price: price, itemID: itemID))
     }
 
     func announceAnswer(label: String, effects: [String], ok: Bool, messageTitle: String = "", companyID: Int = 0) {
@@ -1038,7 +1035,7 @@ final class GameStore {
     private func resetNavigation() {
         tab = .company
         stacks = [:]; rootTokens = [:]; appRequest = nil
-        reportSheet = nil; dailySheet = nil; decisionPopup = nil; workerPopup = nil; seedUpdateMarks(); outcomes = []; notices = []; redAlerts = []; celebrationQueue = []; unlockQueue = []; dayChip = nil
+        reportSheet = nil; dailySheet = nil; decisionPopup = nil; workerPopup = nil; seedUpdateMarks(); outcomes = []; dayChip = nil; events.resetAll()
     }
 
     func go(_ action: Suggestion.Action) {

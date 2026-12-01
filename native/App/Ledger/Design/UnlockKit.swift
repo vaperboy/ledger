@@ -17,22 +17,9 @@ extension GameStore {
 
     func isUnlocked(_ id: String, companyID: Int) -> Bool { unlock(id, companyID: companyID)?.unlocked ?? true }
 
-    func queueUnlocks() {
-        guard let e = engine else { return }
-        for u in e.pendingUnlocks() {
-            let pid: String = u.id
-            if unlockQueue.contains(where: { (p: UnlockPrompt) -> Bool in p.id == pid }) { continue }
-            let name: String = e.state.company(u.companyID)?.name ?? "This company"
-            unlockQueue.append(UnlockPrompt(id: pid, companyID: u.companyID, featureID: u.id, title: u.title, line: Self.unlockLine(u.id, name), target: u.target))
-        }
-    }
+    func queueUnlocks() { postUnlocks() }
 
-    func queueNotices() {
-        guard let e = engine else { return }
-        for n in e.pendingNotices() where !unlockQueue.contains(where: { (p: UnlockPrompt) -> Bool in p.id == n.id }) {
-            unlockQueue.append(UnlockPrompt(id: n.id, companyID: 0, featureID: n.id, title: n.title, line: n.line, target: hasNoticeTarget(n.target) ? n.target : ""))
-        }
-    }
+    func queueNotices() { postUnlocks() }
 
     /// Where an unlock popup's "Take me there" goes for each level feature; nil when there is no single place.
     private func noticeAction(_ target: String) -> (() -> Void)? {
@@ -64,11 +51,11 @@ extension GameStore {
         }
     }
 
-    private func hasNoticeTarget(_ target: String) -> Bool { noticeAction(target) != nil }
+    func hasNoticeTarget(_ target: String) -> Bool { noticeAction(target) != nil }
 
     private func openNoticeTarget(_ target: String) { noticeAction(target)?() }
 
-    private static func unlockLine(_ id: String, _ name: String) -> String {
+    static func unlockLine(_ id: String, _ name: String) -> String {
         switch id {
         case "board": return "Someone could now take a seat on the board of \(name)."
         case "research": return "\(name) is old enough for its market to be researched."
@@ -76,10 +63,7 @@ extension GameStore {
         }
     }
 
-    var unlockReady: UnlockPrompt? {
-        guard !isAdvancing, reportSheet == nil, dailySheet == nil, celebrationQueue.isEmpty, !popupOpen else { return nil }
-        return unlockQueue.first
-    }
+    var unlockReady: UnlockPrompt? { nil }
 
     func dismissUnlock(_ p: UnlockPrompt) {
         let cid: Int = p.companyID

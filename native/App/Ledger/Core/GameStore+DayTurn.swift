@@ -15,7 +15,7 @@ struct DayTurnPayload: Sendable {
 
 extension GameStore {
     var holdsHomeFigures: Bool {
-        isDayTurning || morning != nil || recap != nil || !celebrationQueue.isEmpty || !unlockQueue.isEmpty
+        isDayTurning || morning != nil || recap != nil || events.stage != nil
     }
 
     func beginDayTurn() {
@@ -90,6 +90,9 @@ extension GameStore {
         isDayTurning = false
         ambient?.dayTurned()
         let held: [MBEvent] = events.takeHeldToasts()
+        if let p = turnPayload?.result.payment {
+            postSource(.payment(amount: p.amount, from: p.from, companyID: 0), phase: .day)
+        }
         events.endHold()
         var spoken: String = ""
         if let r = turnPayload?.recap {

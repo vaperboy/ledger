@@ -42,12 +42,23 @@ struct RootView: View {
         .overlay { PopupLayer() }
         .overlay { MBTravelLayer() }
         .overlay { PopupHostLayer(host: popups) }
+        .overlay { MBMomentStage() }
+        .overlay { MBAlarmStage() }
         .overlay(alignment: .top) { MBToastHost() }
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
         .environment(\.popupHost, popups)
         .environment(\.outcomeStore, store)
         .environment(store.events)
-        .onChange(of: popups.hasVisible, initial: true) { _, v in MBAmbient.shared.covered = v }
+        .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .fit) {
+            MBErrorSheet(title: store.errorIsSave ? "Not saved" : "Could not open", text: store.errorText ?? "", canRetry: store.errorIsSave,
+                         onRetry: { store.errorText = nil; store.saveNow() }, onClose: { store.errorText = nil })
+        }
+        .onChange(of: popups.hasVisible, initial: true) { _, open in
+            MBAmbient.shared.covered = open
+            if open { store.events.beginTask("sheet") } else { store.events.endTask("sheet") }
+        }
+        .onChange(of: store.tab == .company && store.depth(.company) == 0, initial: true) { _, home in store.events.onHome = home }
+        .onChange(of: store.events.stage?.id) { _, id in if id == nil { store.requestRatingIfDue() } }
         .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
         .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
     }
@@ -81,7 +92,7 @@ struct PhoneShell: View {
         .environment(\.tabBarClearance, MBTabBar.height + 16)
         .accessibilityAction(.escape) { store.returnToPreviousTab() }
         .overlay(alignment: .bottom) {
-            MBTabBar(selection: store.tab, badges: [.phone: store.waitingCount],
+            MBTabBar(selection: store.tab, badges: [.phone: store.waitingCount, .company: store.events.homeBadge],
                      locked: Set(AppTab.allCases.filter { store.tabLockReason($0) != nil }),
                      onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) })
                 .coachAnchor(.tabBar)

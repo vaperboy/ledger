@@ -1,21 +1,6 @@
 import SwiftUI
 import Countries
 
-extension GameStore {
-    func perform(_ action: MBEventAction) {
-        switch action {
-        case .route(let route): push(route)
-        case .company(let id, let section): openCompany(id, section: section)
-        case .groupEntity(let id, let section): openGroupEntity(companyID: id, section: section)
-        case .bank(let tab): openBank(.personal, tab: tab)
-        case .message(let id): openMessage(id)
-        case .app(let app): openApp(app)
-        case .unlock(let prompt): unlockQueue.append(prompt)
-        case .answer, .dismiss: break
-        }
-    }
-}
-
 struct MBEventCard: View, Equatable {
     let event: MBEvent
     let onOpen: () -> Void

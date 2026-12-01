@@ -88,7 +88,11 @@ final class DecisionBoard {
 extension DecisionAnswering {
     @MainActor
     static func applyOnCard(_ store: GameStore, messageID: Int, option: Int) -> DecisionAnswer? {
-        store.act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: messageID, option: option) }
+        let m: Message? = store.engine?.state.inbox.first { $0.id == messageID }
+        let before: Set<Int> = Set(store.engine?.volumeContracts(companyID: m?.companyID ?? 0).map(\.id) ?? [])
+        let a: DecisionAnswer? = store.act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: messageID, option: option) }
+        if let a, a.applied, let m { store.postAnswerExtras(message: m, answer: a, contractsBefore: before) }
+        return a
     }
 }
 

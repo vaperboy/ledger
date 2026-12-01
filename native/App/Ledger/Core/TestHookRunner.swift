@@ -52,7 +52,7 @@ enum TestHookRunner {
         case .toastWarn:
             store.tell("Cash is low", "Your cash covers four days of costs.", tone: "warn")
         case .unlock:
-            store.unlockQueue.append(UnlockPrompt(id: "test.unlock", companyID: 0, featureID: "auctions", title: "Auctions", line: "Sell your artifacts.", target: ""))
+            store.postSource(.unlock(UnlockPrompt(id: "test.unlock", companyID: 0, featureID: "auctions", title: "Auctions", line: "Sell your artifacts.", target: "")))
         case .reward:
             guard let item = Unlockable(itemID: "outfit.blazer") else { return false }
             store.showRewards("Sent to you", [item])
