@@ -1,104 +1,91 @@
 import SwiftUI
 import GameCore
 import Countries
+import Employees
 import Businesses
 import Simulation
 
-struct ShakeEffect: GeometryEffect {
-    var count: CGFloat
-    var travel: CGFloat = 7
-
-    var animatableData: CGFloat {
-        get { count }
-        set { count = newValue }
+enum MarketSeller {
+    static func sellerFace(_ name: String) -> FaceKey {
+        let hash: Int = name.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fffffff }
+        return FaceKey(sheet: .casual, cell: hash % FaceSheetID.casual.cellCount)
     }
 
-    func effectValue(size: CGSize) -> ProjectionTransform {
-        let dx: CGFloat = travel * sin(count * CGFloat.pi * 4)
-        return ProjectionTransform(CGAffineTransform(translationX: dx, y: 0))
-    }
+    static func art(_ name: String) -> MBArtKey { .face(sellerFace(name).string) }
 }
 
-struct ShakeOnChange: ViewModifier {
-    var count: Int
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
+struct HaggleSummary: Equatable {
+    var listingID: String
+    var title: String
+    var seller: String
+    var opening: String
+    var priceText: String
+    var amount: Double
+    var symbol: String
+    var patience: Double
+    var closedDoor: Bool
+    var canDiscuss: Bool
+}
 
-    @ViewBuilder func body(content: Content) -> some View {
-        if reduceMotion {
-            content
+enum MarketHaggle {
+    static func party(_ s: HaggleSummary) -> MBTalkParty {
+        MBTalkParty(name: s.seller, role: "Private seller", face: MarketSeller.art(s.seller), mood: s.patience)
+    }
+
+    static func line(_ id: String, _ party: MBTalkParty, _ text: String) -> MBChatMessage {
+        MBChatMessage(id: id, kind: .theirs, sender: party, text: text)
+    }
+
+    static func system(_ id: String, _ text: String) -> MBChatMessage {
+        MBChatMessage(id: id, kind: .system, text: text)
+    }
+
+    static func offer(_ id: String, _ party: MBTalkParty, amount: Double, symbol: String, was: String?) -> MBChatMessage {
+        let details: [MBChatOffer.Detail] = was.map { (w: String) -> [MBChatOffer.Detail] in [MBChatOffer.Detail(label: "Was", value: w)] } ?? []
+        return MBChatMessage(id: id, kind: .offer, sender: party, offer: MBChatOffer(kindLine: "Asking price", amount: amount, symbol: symbol, details: details))
+    }
+
+    static func options(priceText: String, price: Double, canDiscuss: Bool, closedDoor: Bool) -> [MBChatOption] {
+        var out: [MBChatOption] = []
+        if canDiscuss {
+            out.append(MBChatOption(id: "mk-discuss", title: "Discuss price", role: .positive, identifier: "mk-discuss"))
         } else {
-            content
-                .modifier(ShakeEffect(count: CGFloat(count)))
-                .animation(Motion.quickAnimation, value: count)
+            out.append(MBChatOption(id: "mk-dont-buy", title: "Don't buy", role: .refusal, identifier: "mk-dont-buy"))
         }
+        out.append(MBChatOption(id: "mk-buy", title: "Buy for " + priceText, role: .positive, cost: price, holds: true,
+                                blockedReason: closedDoor ? "Not selling to you." : nil, identifier: "mk-buy"))
+        return out
     }
 }
 
-extension View {
-    func shake(_ trigger: Int) -> some View { modifier(ShakeOnChange(count: trigger)) }
-}
-
-struct MarketEqualButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        SecondaryButtonStyle(fullWidth: true).makeBody(configuration: configuration)
+extension MBTalkRouter {
+    static func marketplaceHaggle(_ s: HaggleSummary) -> MBTalk {
+        let party: MBTalkParty = MarketHaggle.party(s)
+        var messages: [MBChatMessage] = [MarketHaggle.line("mk-open", party, s.closedDoor ? "Not selling to you." : s.opening)]
+        if !s.closedDoor {
+            messages.append(MarketHaggle.offer("mk-ask", party, amount: s.amount, symbol: s.symbol, was: nil))
+        }
+        return MBTalk(id: "mk-haggle." + s.listingID, kind: .haggle, party: party, title: s.title, status: s.closedDoor ? .closed : .needsAnswer,
+                      messages: messages,
+                      options: s.closedDoor ? [] : MarketHaggle.options(priceText: s.priceText, price: s.amount, canDiscuss: s.canDiscuss, closedDoor: false),
+                      allowsFreeText: false)
     }
 }
 
 struct MarketplaceListingPage: View {
-    @Environment(\.outsidePalette) private var P
     @Environment(GameStore.self) var store
     var listing: MarketListing
     var cur: Currency
     var companyID: Int
     var today: Int
     var refusedHere: Bool
+    var namespace: Namespace.ID
     var onRefused: (String) -> Void
     var onBought: () -> Void
+    var onBack: () -> Void
 
     @State private var talking = false
     @State private var blocked = false
-
-    var body: some View {
-        let key: String = listing.art.isEmpty ? ListingFormat.photoKey(listing.family, listing.id) : ArtLibrary.vehicleCell(listing.art)
-        let ago: Int = max(0, today - listing.postedDay)
-        let agoText: String = ago == 0 ? "today" : (ago == 1 ? "yesterday" : "\(ago) days ago")
-        let notSelling: Bool = blocked || refusedHere
-        return ShopPage {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                ShopPhoto(name: ListingFormat.photo(listing.family), glyph: Glyph.marketplace, height: 280, item: key)
-                    .padding(.bottom, Theme.Space.m)
-                Text(cur.tidyShort(listing.askingPrice)).textStyle(.display)
-                Text(listing.title).textStyle(.title).accessibilityAddTraits(.isHeader).fixedSize(horizontal: false, vertical: true)
-                Text("\(listing.city) \u{00B7} posted \(agoText)").textStyle(.caption)
-            }
-            Text(listing.blurb).textStyle(.body, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
-            ShopSection(title: "Seller") {
-                LedgerRow(leading: .initials(initials(listing.sellerName)), leadingTint: P.accent, title: listing.sellerName, subtitle: "Private seller in \(listing.city)")
-            }
-            lotCard
-        }
-        .accessibilityIdentifier("mk-listing")
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            ShopBottomAction { action(notSelling) }
-                .environment(\.outsidePalette, P)
-        }
-        .onAppear { blocked = store.marketRefused(listingID: listing.id, companyID: companyID) }
-        .mbSheet(isPresented: $talking, title: "Message seller", detent: .fit) {
-            MarketplaceDealView(listing: listing, cur: cur, companyID: companyID, onRefused: { (id: String) in
-                blocked = true
-                onRefused(id)
-            }, onClose: { talking = false }, onBought: {
-                talking = false
-                onBought()
-            })
-            .environment(\.outsidePalette, OutsidePalette.marketplace)
-            .environment(store)
-        }
-    }
-
-    private func initials(_ name: String) -> String {
-        String(name.split(separator: " ").prefix(2).compactMap { (w: Substring) -> Character? in w.first })
-    }
 
     private var yardLot: UsedCarLot? {
         guard let e = store.engine, let co = e.state.company(companyID), co.type == UsedCarDealer.tradeID else { return nil }
@@ -107,39 +94,96 @@ struct MarketplaceListingPage: View {
         return e.usedCarLot(companyID: companyID)
     }
 
-    @ViewBuilder private var lotCard: some View {
-        if let lot = yardLot {
-            ShopSection(title: "Your lot") {
-                ShopFacts(facts: [(label: "Spaces used", value: "\(lot.used) of \(lot.spaces)"), (label: "Free spaces", value: "\(lot.free)")],
-                          tints: lot.free == 0 ? [1: P.caution] : [:])
+    private var reason: String? {
+        if let lot = yardLot, lot.free == 0 {
+            return lot.spaces == 0 ? "These premises have no space for cars. You cannot buy this one." : "The lot is full. Sell a car before you buy this one."
+        }
+        return (blocked || refusedHere) ? "Not selling to you." : nil
+    }
+
+    var body: some View {
+        let ago: Int = max(0, today - listing.postedDay)
+        let agoText: String = ago == 0 ? "today" : (ago == 1 ? "yesterday" : "\(ago) days ago")
+        let photo: ArtSource? = MarketPhoto.source(family: listing.family, art: listing.art, seed: listing.id)
+        return MBScroll {
+            ZStack(alignment: .topLeading) {
+                BrandHero(source: photo, photoID: "mk-photo-" + listing.id, namespace: namespace, fallbackIcon: .cart)
+                MBRoundButton(icon: .back, label: "Back", size: 32) { onBack() }.padding(MB.Space.m)
             }
-            .accessibilityIdentifier("mk-lot")
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                MBMoney(amount: listing.askingPrice, currency: cur, role: .heroFigure, kind: .cost).mbStagger(0)
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(listing.title).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    Text("\(listing.city) \u{00B7} posted \(agoText)").mbText(.caption)
+                }
+                .mbStagger(1)
+                Text(listing.blurb).mbText(.body).fixedSize(horizontal: false, vertical: true).mbStagger(2)
+                HStack(spacing: MB.Space.m) {
+                    MBPortrait(face: MarketSeller.art(listing.sellerName), name: listing.sellerName, mood: nil, size: .m, label: listing.sellerName)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(listing.sellerName).mbText(.name)
+                        Text("Private seller in \(listing.city)").mbText(.caption)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(MB.Space.l)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
+                .mbStagger(3)
+                if let lot = yardLot {
+                    VStack(spacing: MB.Space.xs) {
+                        MBRow(title: "Spaces used") { Text("\(lot.used) of \(lot.spaces)").mbText(.rowFigure) }
+                        MBRow(title: "Free spaces") { Text("\(lot.free)").mbText(.rowFigure, color: lot.free == 0 ? MB.caution : MB.ink) }
+                    }
+                    .padding(.vertical, MB.Space.s)
+                    .mbCard()
+                    .accessibilityIdentifier("mk-lot")
+                    .mbStagger(4)
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+        }
+        .accessibilityIdentifier("mk-listing")
+        .safeAreaInset(edge: .bottom, spacing: 0) { messageBar }
+        .onAppear { blocked = store.marketRefused(listingID: listing.id, companyID: companyID) }
+        .navigationDestination(isPresented: $talking) {
+            MarketplaceDealView(listing: listing, cur: cur, companyID: companyID, onRefused: { (id: String) in
+                blocked = true
+                onRefused(id)
+            }, onClose: { talking = false }, onBought: {
+                talking = false
+                onBought()
+            })
+            .environment(store)
         }
     }
 
-    @ViewBuilder private func action(_ notSelling: Bool) -> some View {
-        let lotFull: Bool = (yardLot?.free ?? 1) == 0
-        let reason: String? = lotFull
-            ? ((yardLot?.spaces ?? 0) == 0 ? "These premises have no space for cars. You cannot buy this one." : "The lot is full. Sell a car before you buy this one.")
-            : (notSelling ? "Not selling to you." : nil)
-        VStack(spacing: Theme.Space.xs) {
-            Button("Message seller") {
-                MBHaptics.play(.tick)
-                talking = true
-            }
-            .buttonStyle(ShopFilledButtonStyle())
-            .disabled(reason != nil)
-            .accessibilityIdentifier("mk-message")
-            if let reason {
-                Text(reason).textStyle(.caption, tint: P.caution).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier(lotFull ? "mk-lot-full" : "mk-not-selling")
+    private var messageBar: some View {
+        let why: String? = reason
+        return Button("Message seller") {
+            MBHaptics.play(.tick)
+            talking = true
+        }
+        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+        .disabled(why != nil)
+        .overlay {
+            if let why {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        MBSound.play(.refuse)
+                        store.show(why, tone: "warn")
+                    }
             }
         }
+        .accessibilityIdentifier("mk-message")
+        .padding(.horizontal, MB.Space.page)
+        .padding(.top, MB.Space.m)
+        .background(MB.ground)
     }
 }
 
 struct MarketplaceDealView: View {
-    @Environment(\.outsidePalette) private var P
     @Environment(GameStore.self) var store
     var listing: MarketListing
     var cur: Currency
@@ -148,123 +192,101 @@ struct MarketplaceDealView: View {
     var onClose: () -> Void
     var onBought: () -> Void
 
-    @State private var neg: MarketNegotiation? = nil
-    @State private var started = false
-    @State private var closedDoor = false
+    @State private var talk: MBTalk?
+    @State private var neg: MarketNegotiation?
+    @State private var price: Double = 0
     @State private var topPatience = 1
-    @State private var green = false
-    @State private var greenToken = 0
-    @State private var shakes = 0
-    @State private var pending: PendingAction?
-
-    private var price: Double { neg?.price ?? listing.askingPrice }
-    private var stuck: Bool {
-        if closedDoor { return true }
-        guard let n = neg else { return false }
-        return !n.canDiscuss || n.mood == .refusing
-    }
+    @State private var lines = 0
 
     var body: some View {
-        let p: Double = price
-        let priceText: String = cur.tidyShort(p)
-        return VStack(spacing: Theme.Space.m) {
-            Text(listing.title).textStyle(.headline, tint: P.inkSoft).multilineTextAlignment(.center).lineLimit(2)
-            MBRollingFigure(value: p, format: { (v: Double) -> String in cur.tidyShort(v) }, tint: green ? P.gain : P.ink)
-                .textStyle(.display)
-                .lineLimit(2).minimumScaleFactor(0.8)
-                .shake(shakes)
-                .accessibilityLabel("Price " + priceText)
-            Text(closedDoor ? "Not selling to you." : (neg?.lastMessage ?? " "))
-                .popupText(.body).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: 40, alignment: .top)
-            patienceBar
-            HStack(spacing: Theme.Space.s) {
-                if stuck {
-                    Button("Don't buy") {
-                        MBHaptics.play(.tick)
-                        onClose()
-                    }
-                    .buttonStyle(MarketEqualButtonStyle())
-                    .accessibilityIdentifier("mk-dont-buy")
-                } else {
-                    Button("Discuss price") { discuss() }
-                        .buttonStyle(MarketEqualButtonStyle())
-                        .accessibilityIdentifier("mk-discuss")
-                }
-                Button("Buy at " + priceText) { askToBuy(priceText) }
-                    .buttonStyle(MarketEqualButtonStyle())
-                    .accessibilityIdentifier("mk-buy")
+        Group {
+            if let talk {
+                MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o) }, onBack: { onClose() })
+            } else {
+                MBGround().ignoresSafeArea()
             }
         }
-        .padding(Theme.Space.l)
-        .frame(maxWidth: .infinity)
-        .mbConfirm($pending)
         .onAppear { begin() }
     }
 
-    private var patienceBar: some View {
-        let left: Int = neg?.patienceLeft ?? 0
-        let ratio: Double = min(1, max(0, Double(left) / Double(max(topPatience, 1))))
-        return ProgressLine(fraction: ratio)
-            .accessibilityLabel("Seller's patience")
-            .accessibilityValue(ratio > 0.5 ? "high" : (ratio > 0.2 ? "running low" : "almost gone"))
+    private func summary(opening: String, price p: Double, patience: Double, closed: Bool, canDiscuss: Bool) -> HaggleSummary {
+        HaggleSummary(listingID: listing.id, title: listing.title, seller: listing.sellerName, opening: opening, priceText: cur.tidyShort(p),
+                      amount: p / cur.rate, symbol: cur.country.currencySymbol, patience: patience, closedDoor: closed, canDiscuss: canDiscuss)
     }
 
     private func begin() {
-        if started { return }
-        started = true
+        guard talk == nil else { return }
         guard let n = store.marketBegin(listingID: listing.id, companyID: companyID) else {
-            closedDoor = true
-            shakes += 1
+            price = listing.askingPrice
             onRefused(listing.id)
+            talk = MBTalkRouter.marketplaceHaggle(summary(opening: "", price: listing.askingPrice, patience: 0, closed: true, canDiscuss: false))
             return
         }
         neg = n
+        price = n.price
         topPatience = max(1, n.patienceLeft)
+        talk = MBTalkRouter.marketplaceHaggle(summary(opening: n.lastMessage, price: n.price, patience: 1, closed: false, canDiscuss: n.canDiscuss))
     }
 
-    private func discuss() {
+    private func nextID(_ stem: String) -> String {
+        lines += 1
+        return "mk-\(stem)-\(lines)"
+    }
+
+    private func answer(_ o: MBChatOption) -> MBTalkStep? {
+        switch o.id {
+        case "mk-discuss": return discuss()
+        case "mk-buy": return buy()
+        case "mk-dont-buy":
+            onClose()
+            return nil
+        default: return nil
+        }
+    }
+
+    private func discuss() -> MBTalkStep? {
         let old: Double = price
-        guard let n = store.marketPush(listingID: listing.id, companyID: companyID) else { return }
+        guard let n = store.marketPush(listingID: listing.id, companyID: companyID) else { return nil }
         neg = n
-        topPatience = max(topPatience, n.patienceLeft)
+        price = n.price
+        let patience: Double = min(1, max(0, Double(n.patienceLeft) / Double(topPatience)))
+        let s: HaggleSummary = summary(opening: n.lastMessage, price: n.price, patience: patience, closed: false, canDiscuss: n.canDiscuss)
+        let party: MBTalkParty = MarketHaggle.party(s)
+        let their: MBChatMessage = MarketHaggle.line(nextID("line"), party, n.lastMessage)
+        if n.mood == .refusing {
+            MBHaptics.play(.dealLost)
+            MBSound.play(.dealLost)
+            onRefused(listing.id)
+            return MBTalkStep(messages: [their, MarketHaggle.system(nextID("sys"), "\(listing.sellerName) is not talking any more")],
+                              options: [], status: .closed, mood: 0)
+        }
+        var messages: [MBChatMessage] = [their]
         if n.price < old - 0.0001 {
-            MBHaptics.play(.select)
-            flashGreen()
+            MBHaptics.play(.outcomeGood)
+            MBSound.play(.outcomeGood)
+            messages.append(MarketHaggle.offer(nextID("ask"), party, amount: s.amount, symbol: s.symbol, was: cur.tidyShort(old)))
         }
-        if !n.canDiscuss || n.mood == .refusing {
-            shakes += 1
-            MBHaptics.play(.refuse)
-            if n.mood == .refusing { onRefused(listing.id) }
-        }
+        return MBTalkStep(messages: messages,
+                          options: MarketHaggle.options(priceText: s.priceText, price: n.price, canDiscuss: n.canDiscuss, closedDoor: false),
+                          status: .needsAnswer, mood: patience)
     }
 
-    private func flashGreen() {
-        green = true
-        greenToken += 1
-        let mine: Int = greenToken
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 1_300_000_000)
-            if mine == greenToken { green = false }
-        }
-    }
-
-    private func askToBuy(_ priceText: String) {
+    private func buy() -> MBTalkStep? {
         let at: Double = price
-        pending = PendingAction(title: "Buy " + listing.title + "?", message: "If you do this, " + priceText + " leaves your account and goes to " + listing.sellerName + ". The item is yours.", button: "Buy", amount: at, currency: cur, tone: .info, icon: "tag") {
-            buy(at, priceText)
-        }
-    }
-
-    private func buy(_ at: Double, _ priceText: String) {
         let r: SettingResult = store.marketBuy(listingID: listing.id, companyID: companyID, price: at)
         if let why = r.reason {
             MBHaptics.play(.refuse)
-            store.show(why, tone: "warn")
-        } else {
-            store.show("Bought " + listing.title + " for " + priceText + ".", tone: "n")
-            onBought()
+            let canDiscuss: Bool = neg?.canDiscuss ?? false
+            return MBTalkStep(messages: [MarketHaggle.system(nextID("sys"), why)],
+                              options: MarketHaggle.options(priceText: cur.tidyShort(at), price: at, canDiscuss: canDiscuss, closedDoor: false),
+                              status: .needsAnswer)
         }
+        let dateText: String = store.engine.map { (e: GameEngine) -> String in BrandMoney.dateText(week: e.state.week, day: 0) } ?? ""
+        MBReceiptCenter.shared.show(MBReceiptSummary(id: "mk." + listing.id, app: .marketplace, brand: "Marketplace",
+                                                     lines: [MBReceiptLine(id: listing.id, name: listing.title, amount: at)], total: at,
+                                                     totalCaption: "Paid to " + listing.sellerName, currencyCode: cur.country.currencyCode,
+                                                     dateText: dateText, reference: "MK-" + listing.id, targetID: "mk-tab-sell"))
+        onBought()
+        return MBTalkStep(messages: [MarketHaggle.system(nextID("sys"), "Bought " + listing.title)], options: [], status: .resolved)
     }
 }

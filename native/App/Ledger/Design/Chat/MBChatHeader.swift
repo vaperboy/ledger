@@ -66,7 +66,8 @@ struct MBChatHeader: View {
     @ViewBuilder
     private var badge: some View {
         if let face = party.face {
-            MBPortrait(face: face, name: party.name, mood: nil, size: .m, label: party.name, ring: .none)
+            MBPortrait(face: face, name: party.name, mood: party.mood, size: .m, label: party.name, ring: party.mood == nil ? .none : .mood)
+                .animation(MBMotion.gauge, value: party.mood)
         } else if let crest = party.crest {
             MBCrestWell(art: crest, size: .s44, label: party.name)
         } else {

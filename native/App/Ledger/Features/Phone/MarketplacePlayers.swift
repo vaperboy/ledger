@@ -65,7 +65,6 @@ enum ListingFormat {
         ArtAsset.cellFallback(family, group: "", seed: seed)
     }
 
-    /// The family's own picture; the sheet cell from `photoKey` only appears when this one is missing.
     static func photo(_ family: String) -> String { ArtAsset.equipment(family) }
 }
 
@@ -183,81 +182,214 @@ final class PlayerMarketModel: ObservableObject {
     }
 }
 
+extension GameStore {
+    func marketShort(_ v: Double, code: String) -> String {
+        guard let e = engine, let cur = MBReceiptMoney.currency(code, self) else { return "" }
+        return cur.short(e.internalAmount(v, currency: code)).tidyMoney
+    }
+
+    func marketDate() -> String {
+        engine.map { (e: GameEngine) -> String in BrandMoney.dateText(week: e.state.week, day: 0) } ?? ""
+    }
+}
+
+extension View {
+    func marketBlocked(_ reason: String?, store: GameStore) -> some View {
+        self
+            .disabled(reason != nil)
+            .overlay {
+                if let reason {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            MBSound.play(.refuse)
+                            store.show(reason, tone: "warn")
+                        }
+                }
+            }
+    }
+}
+
 struct MarketPriceField: View {
-    @Environment(\.outsidePalette) private var P
-    var title: String
-    var code: String
+    var symbol: String
     @Binding var value: Double
     @State private var text = ""
 
     var body: some View {
-        HStack {
-            Text(code).textStyle(.caption, tint: P.inkFaint, weight: .medium)
-            TextField(title, text: $text)
-                .keyboardType(.decimalPad)
-                .textStyle(.headline, numeric: true)
-                .multilineTextAlignment(.trailing)
-                .onChange(of: text) { _, new in
-                    let cleaned: String = new.replacingOccurrences(of: ",", with: ".").filter { (c: Character) -> Bool in c.isNumber || c == "." }
-                    value = Double(cleaned) ?? 0
-                }
-        }
-        .padding(.vertical, Theme.Space.s)
-        .overlay(alignment: .bottom) { Rectangle().fill(P.hairline).frame(height: 0.5) }
-        .onAppear { if value > 0, text.isEmpty { text = String(Int(saturating: value.rounded())) } }
-    }
-}
-
-struct SellerLine: View {
-    @Environment(\.outsidePalette) private var P
-    var name: String
-    var online: Bool
-    var lastSeen: Double?
-    var colour: Int = 0
-
-    var body: some View {
-        HStack(spacing: Theme.Space.s) {
-            Circle().fill(online ? Color.green : P.inkFaint).frame(width: 10, height: 10)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).textStyle(.body, weight: .semibold)
-                Text(ListingFormat.lastSeen(lastSeen, online: online)).textStyle(.caption, tint: online ? P.accent : P.inkFaint)
+        MBField(text: $text, prefix: symbol, isAmount: true)
+            .onChange(of: text) { _, new in
+                let cleaned: String = new.replacingOccurrences(of: ",", with: ".").filter { (c: Character) -> Bool in c.isNumber || c == "." }
+                value = Double(cleaned) ?? 0
             }
-            Spacer(minLength: 0)
-        }
-        .accessibilityElement(children: .combine)
+            .onAppear { if value > 0, text.isEmpty { text = String(Int(saturating: value.rounded())) } }
     }
 }
 
-struct PlayerListingTile: View {
-    var listing: PlayerListing
+struct MarketSellerPick: Identifiable, Equatable {
+    var id: String
+    var name: String
+}
+
+struct MarketBusyLabel: View {
+    var title: String
+    var busy: Bool
 
     var body: some View {
-        MarketCard(photoKey: ListingFormat.photoKey(listing.family, listing.itemID), photo: ListingFormat.photo(listing.family), badge: ListingFormat.condition(of: listing), title: listing.title,
-                   detail: ListingFormat.detail(listing), price: ListingFormat.money(listing.price, listing.currency), seller: listing.sellerName,
-                   avatar: PlayerAvatar(initials: ArtLibrary.initials(listing.sellerName), colour: listing.avatarColour ?? AvatarCatalog.colour(for: listing.sellerName),
-                                        icon: listing.avatarIcon, size: 30),
-                   online: listing.sellerOnline, note: listing.mine ? "Your listing" : "")
+        if busy { ProgressView() } else { Text(title) }
+    }
+}
+
+struct MarketAcceptBar: View {
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @ObservedObject var model: PlayerMarketModel
+    var deal: MarketDeal
+    var identifier: String
+
+    var body: some View {
+        if let e = store.engine {
+            let special: Double = deal.specialPrice ?? deal.price
+            let total: Double = e.internalAmount(special, currency: deal.currency)
+            BrandPayBar(total: total, currencyCode: deal.currency, caption: deal.otherName + " made you a price", holdTitle: "Hold to buy",
+                        blockedReason: nil, askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: e.homeCurrency),
+                        identifier: identifier, doneTitle: "Paying", pay: { await accept(deal, total) })
+        }
+    }
+
+    @MainActor private func accept(_ d: MarketDeal, _ total: Double) async -> BrandPayResult {
+        if let why = await model.answer(d, accept: true, store: store, online: online) { return .refused(why) }
+        return .paid(MBReceiptSummary(id: "mk." + d.id, app: .marketplace, brand: "Marketplace",
+                                      lines: [MBReceiptLine(id: d.id, name: d.title, amount: total)], total: total,
+                                      totalCaption: "Paid to " + d.otherName, currencyCode: d.currency, dateText: store.marketDate(),
+                                      reference: "MK-" + d.id, targetID: "mk-tab-sell"))
+    }
+}
+
+struct PlayerDealSummary: Equatable {
+    var listingID: String
+    var title: String
+    var seller: String
+    var price: Double
+    var symbol: String
+    var offerUsed: Bool
+    var moneyText: String
+}
+
+extension MBTalkRouter {
+    static func playerDeal(_ d: PlayerDealSummary, thread: [MBChatMessage]) -> MBTalk {
+        let party = MBTalkParty(name: d.seller, role: "Player seller")
+        var messages: [MBChatMessage] = thread
+        if messages.isEmpty {
+            messages.append(MBChatMessage(id: "mk-player-ask", kind: .offer, sender: party,
+                                          offer: MBChatOffer(kindLine: "Asking price", amount: d.price, symbol: d.symbol)))
+            if d.offerUsed {
+                messages.append(MBChatMessage(id: "mk-player-used", kind: .system, text: "You have already made your one offer."))
+            }
+        }
+        var options: [MBChatOption] = [
+            MBChatOption(id: "mk-player-buy", title: "Buy now", consequence: d.moneyText + " is held until " + d.seller + " answers", role: .positive,
+                         holds: true, identifier: "mk-player-buy"),
+        ]
+        if !d.offerUsed {
+            options.append(MBChatOption(id: "mk-player-offer", title: "Make an offer", role: .neutral, identifier: "mk-player-offer"))
+        }
+        return MBTalk(id: "mk-player." + d.listingID, kind: .haggle, party: party, title: d.title, status: .needsAnswer, messages: messages,
+                      options: options, allowsFreeText: false)
+    }
+}
+
+struct PlayerDealChat: View {
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @ObservedObject var model: PlayerMarketModel
+    var listing: PlayerListing
+    var onClose: () -> Void
+
+    @State private var offerValue: Double = 0
+    @State private var lines = 0
+
+    private var summary: PlayerDealSummary {
+        PlayerDealSummary(listingID: listing.id, title: listing.title, seller: listing.sellerName, price: listing.price,
+                          symbol: MBReceiptMoney.currency(listing.currency, store)?.country.currencySymbol ?? "", offerUsed: listing.offerUsed,
+                          moneyText: store.marketShort(listing.price, code: listing.currency))
+    }
+
+    var body: some View {
+        MBChatScreen(talk: MBTalkRouter.playerDeal(summary, thread: []), onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o) },
+                     onBack: { onClose() }, onPayChange: { (_: String, v: Double) in offerValue = v })
+    }
+
+    private func nextID(_ stem: String) -> String {
+        lines += 1
+        return "mk-player-\(stem)-\(lines)"
+    }
+
+    private func answer(_ o: MBChatOption) -> MBTalkStep? {
+        switch o.id {
+        case "mk-player-buy":
+            let l: PlayerListing = listing
+            let text: String = "Request sent. \(store.marketShort(l.price, code: l.currency)) is held until \(l.sellerName) answers."
+            return send(text) { await model.buy(l, store: store, online: online) }
+        case "mk-player-offer":
+            let start: Double = (listing.price * 0.9).rounded()
+            offerValue = start
+            let track = MBPayTrackModel(theirAsk: listing.price, yourOffer: start, range: (listing.price * 0.1)...listing.price,
+                                        currency: summary.symbol)
+            return MBTalkStep(messages: [
+                MBChatMessage(id: nextID("note"), kind: .system, text: "You can make one offer. If \(listing.sellerName) does not answer, you cannot send another."),
+                MBChatMessage(id: nextID("track"), kind: .payTrack, payTrack: track),
+            ], options: [MBChatOption(id: "mk-player-send", title: "Send offer", role: .positive, identifier: "mk-player-send")], status: .needsAnswer)
+        case "mk-player-send":
+            let l: PlayerListing = listing
+            let price: Double = offerValue.rounded()
+            guard price > 0, price < l.price else {
+                return MBTalkStep(messages: [MBChatMessage(id: nextID("sys"), kind: .system, text: "Offer less than the asking price.")],
+                                  options: [MBChatOption(id: "mk-player-send", title: "Send offer", role: .positive, identifier: "mk-player-send")],
+                                  status: .needsAnswer)
+            }
+            let text: String = "Offer sent. \(store.marketShort(price, code: l.currency)) is held until \(l.sellerName) answers."
+            return send(text) { await model.offer(l, price: price, store: store, online: online) }
+        default:
+            return nil
+        }
+    }
+
+    private func send(_ success: String, _ work: @escaping () async -> String?) -> MBTalkStep {
+        Task { @MainActor in
+            if let why = await work() {
+                MBHaptics.play(.refuse)
+                store.show(why, tone: "bad")
+            } else {
+                store.show(success, tone: "good")
+            }
+            onClose()
+        }
+        return MBTalkStep(messages: [MBChatMessage(id: nextID("sys"), kind: .system, text: "Sending your request")], options: [], status: .waiting)
     }
 }
 
 struct PlayerListingPage: View {
-    @Environment(\.outsidePalette) private var P
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
     var listingID: String
+    var namespace: Namespace.ID
     var onClose: () -> Void
 
-    @State private var offering = false
-    @State private var offerPrice: Double = 0
-    @State private var problem: String? = nil
+    @State private var talking = false
+    @State private var profile: MarketSellerPick? = nil
     @State private var pending: PendingAction? = nil
 
     private var listing: PlayerListing? { model.listings.first { (l: PlayerListing) -> Bool in l.id == listingID } }
 
     var body: some View {
         Group {
-            if let l = listing { content(l) } else { ShopEmptyNote(text: "This listing is gone.", glyph: Glyph.marketplace, buttonTitle: "Back") { onClose() }.padding(Theme.Space.page) }
+            if let l = listing {
+                content(l)
+            } else {
+                MBEmptyState(drawing: .nothingFound, title: "This listing is gone.", actionTitle: "Back", action: { onClose() })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .mbConfirm($pending)
     }
@@ -268,254 +400,356 @@ struct PlayerListingPage: View {
         var facts: [(label: String, value: String)] = [(label: "Condition", value: ListingFormat.condition(cond))]
         if item["age"].int > 0 { facts.append((label: "Age", value: "\(item["age"].int) years")) }
         if item["km"].int > 0 { facts.append((label: "Distance", value: "\(item["km"].int.formatted()) km")) }
-        let priceText: String = ListingFormat.money(l.price, l.currency)
-        let country: String = (l.sellerCountry ?? "").isEmpty ? "" : OnlineCountry.name(l.sellerCountry ?? "")
-        return ShopPage(spacing: Theme.Space.m) {
-            ListingHero(height: 260, location: country, counter: "1/1", shareText: "\(l.title), \(priceText)") {
-                ShopPhoto(name: ListingFormat.photo(l.family), glyph: Glyph.marketplace, height: 260, cornerRadius: 0, item: ListingFormat.photoKey(l.family, l.itemID))
-            } badge: {
-                ListingPill(text: ListingFormat.condition(cond))
+        let currency: Currency? = MBReceiptMoney.currency(l.currency, store)
+        let amount: Double = store.engine.map { (e: GameEngine) -> Double in e.internalAmount(l.price, currency: l.currency) } ?? l.price
+        let photo: ArtSource? = MarketPhoto.source(family: l.family, art: "", seed: l.itemID)
+        return MBScroll {
+            ZStack(alignment: .topLeading) {
+                BrandHero(source: photo, photoID: "mk-photo-" + l.id, namespace: namespace, fallbackIcon: .cart)
+                MBRoundButton(icon: .back, label: "Back", size: 32) { onClose() }.padding(MB.Space.m)
             }
-            HStack(spacing: Theme.Space.s) {
-                Text(l.title).textStyle(.title).accessibilityAddTraits(.isHeader).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                Text(l.kind.capitalized).textStyle(.caption, weight: .semibold)
-                    .padding(.horizontal, Theme.Space.s).padding(.vertical, 4).background(Capsule().fill(P.inset))
-                Spacer(minLength: 0)
+            .overlay(alignment: .bottomTrailing) {
+                MBStatusPill(text: ListingFormat.condition(cond), state: .ok, overPicture: true).padding(MB.Space.m)
             }
-            ListingStats {
-                Text("Price").textStyle(.caption)
-                Text(priceText).textStyle(.title, numeric: true).lineLimit(1).minimumScaleFactor(0.6)
-            } right: {
-                Text("Posted").textStyle(.caption)
-                Text(ListingFormat.posted(l.postedAt)).textStyle(.headline)
-            }
-            ShopSection(title: "Details") { ShopFacts(facts: facts) }
-            ShopSection(title: "Seller") {
-                sellerLink(l) {
-                    HStack(spacing: Theme.Space.m) {
-                        PlayerAvatar(initials: ArtLibrary.initials(l.sellerName), colour: l.avatarColour ?? AvatarCatalog.colour(for: l.sellerName), icon: l.avatarIcon, size: 40)
-                            .overlay(alignment: .bottomTrailing) {
-                                Circle().fill(l.sellerOnline ? P.gain : P.inkDim).frame(width: 11, height: 11)
-                                    .overlay(Circle().strokeBorder(P.surface, lineWidth: 2))
-                            }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(l.sellerName).textStyle(.body, weight: .semibold).lineLimit(1)
-                            Text(ListingFormat.lastSeen(l.sellerLastSeen, online: l.sellerOnline)).textStyle(.caption, tint: l.sellerOnline ? P.gain : P.inkFaint)
-                        }
-                        Spacer(minLength: 0)
-                        if let lv = l.sellerLevel { Text("Level \(lv)").textStyle(.caption) }
-                        if !l.mine { LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.inkFaint) }
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                HStack(spacing: MB.Space.s) {
+                    Text(l.title).mbText(.screenTitle).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    MBPill(text: l.kind.capitalized, direction: .flat)
+                    Spacer(minLength: 0)
+                }
+                .mbStagger(0)
+                HStack(spacing: MB.Space.gutter) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text("Price").mbText(.micro)
+                        if let currency { MBMoney(amount: amount, currency: currency, role: .cardFigure, kind: .cost) }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(MB.Space.m)
+                    .mbWell()
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text("Posted").mbText(.micro)
+                        Text(ListingFormat.posted(l.postedAt)).mbText(.cardFigure)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(MB.Space.m)
+                    .mbWell()
+                }
+                .mbStagger(1)
+                VStack(spacing: MB.Space.xs) {
+                    ForEach(Array(facts.enumerated()), id: \.offset) { (_: Int, f: (label: String, value: String)) in
+                        MBRow(title: f.label) { Text(f.value).mbText(.rowFigure) }
                     }
                 }
+                .padding(.vertical, MB.Space.s)
+                .mbCard()
+                .mbStagger(2)
+                sellerCard(l).mbStagger(3)
+                if let d = l.openDeal { dealNote(d).mbStagger(4) }
             }
-            if let d = l.openDeal { dealNote(d) }
-            if let problem { Text(problem).textStyle(.caption, tint: P.caution).fixedSize(horizontal: false, vertical: true) }
+            .padding(.horizontal, MB.Space.page)
         }
         .accessibilityIdentifier("mk-player-listing")
-        .safeAreaInset(edge: .bottom, spacing: 0) { ShopBottomAction { actions(l) }.environment(\.outsidePalette, P) }
-        .mbSheet(isPresented: $offering, title: "Your offer", detent: .fit) { offerSheet(l) }
+        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(l) }
+        .mbSheet(item: $profile, detent: .full) { (p: MarketSellerPick) in
+            PlayerProfileView(playerID: p.id, knownName: p.name).environment(store)
+        }
+        .navigationDestination(isPresented: $talking) {
+            PlayerDealChat(model: model, listing: l, onClose: { talking = false })
+                .environment(store)
+                .environment(online)
+        }
     }
 
-    /// The seller panel opens the seller's player card; your own listing has nothing to open.
-    @ViewBuilder private func sellerLink<C: View>(_ l: PlayerListing, @ViewBuilder content: @escaping () -> C) -> some View {
+    @ViewBuilder private func sellerCard(_ l: PlayerListing) -> some View {
+        let card = HStack(spacing: MB.Space.m) {
+            PlayerAvatar(initials: ArtLibrary.initials(l.sellerName), colour: l.avatarColour ?? AvatarCatalog.colour(for: l.sellerName), icon: l.avatarIcon, size: 40)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(l.sellerName).mbText(.name).lineLimit(1)
+                if l.sellerOnline {
+                    MBStatusPill(text: "Online", state: .live)
+                } else {
+                    MBStatusPill(text: ListingFormat.lastSeen(l.sellerLastSeen, online: false), state: .closed)
+                }
+            }
+            Spacer(minLength: 0)
+            if let lv = l.sellerLevel { Text("Level \(lv)").mbText(.caption) }
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
         if l.mine {
-            ListingPanel { content() }
+            card
         } else {
-            NavigationLink { PlayerProfileView(playerID: l.sellerID, knownName: l.sellerName) } label: { ListingPanel { content() } }
-                .buttonStyle(PressableStyle())
+            Button {
+                MBHaptics.play(.tick)
+                profile = MarketSellerPick(id: l.sellerID, name: l.sellerName)
+            } label: { card }
+                .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("mk-seller-card")
         }
     }
 
     private func dealNote(_ d: MarketDeal) -> some View {
-        ShopSection(title: "Your request") {
-            Text(d.statusText).textStyle(.body, weight: .semibold)
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Your request").mbText(.name)
+            Text(d.statusText).mbText(.bodyStrong)
             if d.status == "discussing", let sp = d.specialPrice {
-                Text("\(d.otherName) will sell it to you for \(ListingFormat.money(sp, d.currency)).").textStyle(.body, tint: P.inkSoft)
+                Text("\(d.otherName) will sell it to you for \(store.marketShort(sp, code: d.currency)).").mbText(.body)
             } else {
-                Text("The money is held until \(d.otherName) answers. You get it back if the deal does not go through.").textStyle(.caption, tint: P.inkFaint)
+                Text("The money is held until \(d.otherName) answers. You get it back if the deal does not go through.").mbText(.caption)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.l)
+        .mbCard()
     }
 
-    @ViewBuilder private func actions(_ l: PlayerListing) -> some View {
-        if l.mine {
-            Text("This is your listing.").textStyle(.caption, tint: P.inkFaint)
-        } else if let d = l.openDeal {
-            if d.status == "discussing" {
-                Button("Accept \(ListingFormat.money(d.specialPrice ?? d.price, d.currency))") { run { await model.answer(d, accept: true, store: store, online: online) } }
-                    .buttonStyle(ShopFilledButtonStyle())
-                Button("No thanks") { run { await model.answer(d, accept: false, store: store, online: online) } }.buttonStyle(MarketEqualButtonStyle())
+    @ViewBuilder private func actionBar(_ l: PlayerListing) -> some View {
+        VStack(spacing: MB.Space.s) {
+            if l.mine {
+                Text("This is your listing.").mbText(.caption)
+            } else if let d = l.openDeal {
+                if d.status == "discussing" {
+                    MarketAcceptBar(model: model, deal: d, identifier: "mk-player-accept")
+                    Button { run("Not buying it.") { await model.answer(d, accept: false, store: store, online: online) } } label: {
+                        MarketBusyLabel(title: "No thanks", busy: model.busy)
+                    }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .disabled(model.busy)
+                    .accessibilityIdentifier("mk-player-decline")
+                } else {
+                    Button { run("Request withdrawn. Your money is back.") { await model.withdraw(d, store: store, online: online) } } label: {
+                        MarketBusyLabel(title: "Withdraw request", busy: model.busy)
+                    }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .disabled(model.busy)
+                    .accessibilityIdentifier("mk-player-withdraw")
+                }
             } else {
-                Button("Withdraw request") { run { await model.withdraw(d, store: store, online: online) } }.buttonStyle(MarketEqualButtonStyle())
-            }
-        } else {
-            Button("Buy now") {
-                MBHaptics.play(.tick)
-                pending = PendingAction(title: "Send buy request", message: "\(l.sellerName) gets your request and answers when they can. \(ListingFormat.money(l.price, l.currency)) is held from your cash until then.",
-                                        button: "Send request") { run { await model.buy(l, store: store, online: online) } }
-            }
-            .buttonStyle(ShopFilledButtonStyle())
-            .disabled(model.busy)
-            .accessibilityIdentifier("mk-player-buy")
-            if l.offerUsed {
-                Text("You have already made your one offer.").textStyle(.caption, tint: P.inkFaint)
-            } else {
-                Button("Make an offer") { MBHaptics.play(.tick); offerPrice = (l.price * 0.9).rounded(); offering = true }
-                    .buttonStyle(MarketEqualButtonStyle()).disabled(model.busy)
-                    .accessibilityIdentifier("mk-player-offer")
+                Button("Talk to \(l.sellerName)") {
+                    MBHaptics.play(.tick)
+                    talking = true
+                }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("mk-player-talk")
             }
         }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.top, MB.Space.m)
+        .background(MB.ground)
     }
 
-    private func offerSheet(_ l: PlayerListing) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("You can make one offer. If \(l.sellerName) does not answer, you cannot send another.").textStyle(.body, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
-            MarketPriceField(title: "Price", code: l.currency, value: $offerPrice)
-            Button("Send offer") {
-                offering = false
-                run { await model.offer(l, price: offerPrice, store: store, online: online) }
+    private func run(_ success: String, _ work: @escaping () async -> String?) {
+        Task { @MainActor in
+            if let why = await work() {
+                MBHaptics.play(.refuse)
+                store.show(why, tone: "bad")
+            } else {
+                store.show(success, tone: "good")
             }
-            .buttonStyle(ShopFilledButtonStyle())
-            .disabled(offerPrice <= 0 || offerPrice >= l.price)
-        }
-        .padding(Theme.Space.page)
-    }
-
-    private func run(_ work: @escaping () async -> String?) {
-        Task {
-            problem = await work()
-            if let problem { MBHaptics.play(.refuse); store.show(problem, tone: "warn") } else { MBHaptics.play(.outcomeGood) }
         }
     }
 }
 
 struct MarketDealsView: View {
-    @Environment(\.outsidePalette) private var P
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
     @State private var discussing: MarketDeal? = nil
     @State private var special: Double = 0
-    @State private var openID: String? = nil
 
     var body: some View {
-        ShopPage(spacing: Theme.Space.l) {
+        MBScroll {
             if model.state.incoming.isEmpty && model.state.outgoing.isEmpty {
-                ShopEmptyNote(text: "No deals yet. Requests you send and receive show up here.", glyph: Glyph.marketplace)
+                MBEmptyState(drawing: .nothingYet, title: "Requests you send and receive show up here.", action: nil)
             }
-            if !model.state.incoming.isEmpty {
-                ShopSection(title: "Wants to buy from you") {
-                    ForEach(model.state.incoming) { (d: MarketDeal) in incomingRow(d) }
+            LazyVStack(alignment: .leading, spacing: MB.Space.gutter) {
+                if !model.state.incoming.isEmpty {
+                    Text("Wants to buy from you").mbText(.name)
+                    ForEach(model.state.incoming) { (d: MarketDeal) in dealCard(d) }
                 }
-            }
-            if !model.state.outgoing.isEmpty {
-                ShopSection(title: "Your requests") {
-                    ForEach(model.state.outgoing) { (d: MarketDeal) in outgoingRow(d) }
+                if !model.state.outgoing.isEmpty {
+                    Text("Your requests").mbText(.name)
+                    ForEach(model.state.outgoing) { (d: MarketDeal) in dealCard(d) }
                 }
             }
         }
+        .refreshable { await model.refresh(online) }
         .accessibilityIdentifier("mk-deals")
         .mbSheet(item: $discussing, title: "Lower the price", detent: .fit) { (d: MarketDeal) in
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                Text("Set a price just for \(d.otherName). They can take it or leave it.").textStyle(.body, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
-                MarketPriceField(title: "Price", code: d.currency, value: $special)
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text("Set a price just for \(d.otherName). They can take it or leave it.").mbText(.body).fixedSize(horizontal: false, vertical: true)
+                MarketPriceField(symbol: MBReceiptMoney.currency(d.currency, store)?.country.currencySymbol ?? "", value: $special)
                 Button("Send price") {
                     discussing = nil
                     let p: Double = special
-                    Task { await report(model.respond(d, reply: .discuss, price: p, store: store, online: online)) }
+                    run("Price sent to \(d.otherName).") { await model.respond(d, reply: .discuss, price: p, store: store, online: online) }
                 }
-                .buttonStyle(ShopFilledButtonStyle())
-                .disabled(special <= 0 || special >= d.listingPrice)
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .marketBlocked(special <= 0 || special >= d.listingPrice ? "Enter a price below the asking price." : nil, store: store)
             }
-            .padding(Theme.Space.page)
+            .padding(MB.Space.page)
         }
     }
 
-    private func report(_ r: String?) async {
-        let why: String? = r
-        if let why { MBHaptics.play(.refuse); store.show(why, tone: "warn") } else { MBHaptics.play(.outcomeGood) }
-    }
-
-    private func incomingRow(_ d: MarketDeal) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            SellerLine(name: d.otherName, online: d.otherOnline, lastSeen: nil)
-            Text(d.title).textStyle(.body, weight: .semibold)
-            Text(d.kind == "offer" ? "Offers \(ListingFormat.money(d.price, d.currency)) (asking \(ListingFormat.money(d.listingPrice, d.currency)))"
-                                   : "Wants to pay \(ListingFormat.money(d.price, d.currency))").textStyle(.body, tint: P.inkSoft)
-            if d.status == "discussing" {
-                Text("Waiting for \(d.otherName) to answer your price.").textStyle(.caption, tint: P.inkFaint)
+    private func run(_ success: String, tone: String = "n", _ work: @escaping () async -> String?) {
+        Task { @MainActor in
+            if let why = await work() {
+                MBHaptics.play(.refuse)
+                store.show(why, tone: "bad")
             } else {
-                HStack(spacing: Theme.Space.xs) {
-                    Button("Accept") { Task { await report(model.respond(d, reply: .accept, price: nil, store: store, online: online)) } }.buttonStyle(ShopFilledButtonStyle())
-                    Button("Decline") { Task { await report(model.respond(d, reply: .decline, price: nil, store: store, online: online)) } }.buttonStyle(MarketEqualButtonStyle())
-                    Button("Discuss") { special = (d.listingPrice * 0.95).rounded(); discussing = d }.buttonStyle(MarketEqualButtonStyle())
-                }
+                store.show(success, tone: tone)
             }
-            Hairline()
         }
-        .accessibilityIdentifier("mk-incoming-\(d.id)")
     }
 
-    private func outgoingRow(_ d: MarketDeal) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text(d.title).textStyle(.body, weight: .semibold)
-            Text(d.statusText).textStyle(.caption, tint: d.status == "discussing" ? P.accent : P.inkFaint)
-            Text(ListingFormat.money(d.finalPrice ?? d.specialPrice ?? d.price, d.currency)).textStyle(.body, tint: P.inkSoft, numeric: true)
-            if d.status == "discussing" {
-                HStack(spacing: Theme.Space.xs) {
-                    Button("Accept") { Task { await report(model.answer(d, accept: true, store: store, online: online)) } }.buttonStyle(ShopFilledButtonStyle())
-                    Button("No thanks") { Task { await report(model.answer(d, accept: false, store: store, online: online)) } }.buttonStyle(MarketEqualButtonStyle())
-                }
-            } else if d.isOpen {
-                Button("Withdraw") { Task { await report(model.withdraw(d, store: store, online: online)) } }.buttonStyle(MarketEqualButtonStyle())
+    private func pill(_ d: MarketDeal) -> (text: String, state: MBStatusPill.State) {
+        switch d.status {
+        case "accepted": return (text: "Accepted", state: .ok)
+        case "declined", "withdrawn": return (text: "Declined", state: .closed)
+        case "discussing": return d.isBuyer ? (text: "Price offered", state: .tight) : (text: "Waiting for them", state: .live)
+        default: return d.isBuyer ? (text: "Waiting for them", state: .live) : (text: "Price offered", state: .tight)
+        }
+    }
+
+    private func dealCard(_ d: MarketDeal) -> some View {
+        let shown: Double = d.finalPrice ?? d.specialPrice ?? d.price
+        let amount: Double = store.engine.map { (e: GameEngine) -> Double in e.internalAmount(shown, currency: d.currency) } ?? shown
+        let currency: Currency? = MBReceiptMoney.currency(d.currency, store)
+        let status = pill(d)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
+                PlayerAvatar(initials: ArtLibrary.initials(d.otherName), colour: AvatarCatalog.colour(for: d.otherName), icon: nil, size: 28)
+                Text(d.otherName).mbText(.name).lineLimit(1)
+                if d.otherOnline { MBStatusPill(text: "Online", state: .live) } else { MBStatusPill(text: "Offline", state: .closed) }
+                Spacer(minLength: 0)
             }
-            Hairline()
+            Text(d.title).mbText(.name).lineLimit(2)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                if let currency { MBMoney(amount: amount, currency: currency, role: .cardFigure, kind: .cost) }
+                Text("Asking " + store.marketShort(d.listingPrice, code: d.currency)).mbText(.caption)
+                Spacer(minLength: 0)
+                MBStatusPill(text: status.text, state: status.state)
+            }
+            actions(d)
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard(lift: .flat)
+        .accessibilityIdentifier(d.isBuyer ? "mk-outgoing-\(d.id)" : "mk-incoming-\(d.id)")
+    }
+
+    @ViewBuilder private func actions(_ d: MarketDeal) -> some View {
+        if !d.isBuyer && d.status == "pending" {
+            Button("Accept") {
+                run("Sold to \(d.otherName) for \(store.marketShort(d.price, code: d.currency)).", tone: "good") { await model.respond(d, reply: .accept, price: nil, store: store, online: online) }
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            .disabled(model.busy)
+            HStack(spacing: MB.Space.s) {
+                Button("Decline") { run("Declined.") { await model.respond(d, reply: .decline, price: nil, store: store, online: online) } }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .frame(maxWidth: .infinity)
+                    .disabled(model.busy)
+                Button("Discuss") {
+                    special = (d.listingPrice * 0.95).rounded()
+                    discussing = d
+                }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .frame(maxWidth: .infinity)
+                .disabled(model.busy)
+            }
+        } else if d.isBuyer && d.status == "discussing" {
+            MarketAcceptBar(model: model, deal: d, identifier: "mk-deal-accept-\(d.id)")
+            Button { run("Not buying it.") { await model.answer(d, accept: false, store: store, online: online) } } label: {
+                MarketBusyLabel(title: "No thanks", busy: model.busy)
+            }
+            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            .disabled(model.busy)
+        } else if d.isBuyer && d.isOpen {
+            Button { run("Request withdrawn. Your money is back.") { await model.withdraw(d, store: store, online: online) } } label: {
+                MarketBusyLabel(title: "Withdraw", busy: model.busy)
+            }
+            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            .disabled(model.busy)
         }
     }
 }
 
 struct MarketSellView: View {
-    @Environment(\.outsidePalette) private var P
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
+    var gold: Int
+    var onChoose: () -> Void
     var onOpenItem: (String) -> Void
 
     @State private var pending: PendingAction? = nil
 
     var body: some View {
         if let e = store.engine {
-            ShopPage(spacing: Theme.Space.l) {
+            MBScroll {
+                goldCard
                 listings(e)
                 inventory(e)
-                Color.clear.frame(height: 56)
             }
+            .refreshable { await model.refresh(online) }
             .accessibilityIdentifier("mk-sell")
             .mbConfirm($pending)
         }
     }
 
+    private var goldCard: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("List an item").mbText(.name)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text("Gold").mbText(.caption)
+                Text(gold.formatted()).mbText(.rowFigure)
+            }
+            .accessibilityElement(children: .combine)
+            Button("Choose an item") {
+                MBHaptics.play(.tick)
+                onChoose()
+            }
+            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            .accessibilityIdentifier("mk-new-listing")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.l)
+        .mbCard(lift: .flat)
+    }
+
     @ViewBuilder private func listings(_ e: GameEngine) -> some View {
         let mine: [PlayerListing] = model.state.listings.filter { (l: PlayerListing) -> Bool in l.status == "active" }
         if !mine.isEmpty {
-            ShopSection(title: "For sale") {
-                ForEach(mine) { (l: PlayerListing) in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(l.title).textStyle(.body, weight: .semibold)
-                            Text(ListingFormat.money(l.price, l.currency)).textStyle(.caption, tint: P.inkFaint)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("For sale").mbText(.name)
+                VStack(spacing: MB.Space.xs) {
+                    ForEach(mine) { (l: PlayerListing) in
+                        MBRow(title: l.title, subtitle: store.marketShort(l.price, code: l.currency)) {
+                            Button("Take down") { askTakeDown(l) }
+                                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                                .accessibilityIdentifier("mk-take-down-\(l.id)")
                         }
-                        Spacer(minLength: 0)
-                        Button("Take down") {
-                            pending = PendingAction(title: "Take down", message: "The item goes back to your inventory. Open requests on it are closed and the money goes back to the buyers.", button: "Take down") {
-                                Task { _ = await model.cancel(l, store: store, online: online) }
-                            }
-                        }
-                        .textStyle(.body, tint: P.accent, weight: .semibold)
+                        .transition(.opacity)
                     }
-                    .padding(.vertical, Theme.Space.xs)
+                }
+                .padding(.vertical, MB.Space.s)
+                .mbCard(lift: .flat)
+                .animation(MBMotion.exit, value: mine.map { (l: PlayerListing) -> String in l.id })
+            }
+        }
+    }
+
+    private func askTakeDown(_ l: PlayerListing) {
+        pending = PendingAction(title: "Take down", message: "The item goes back to your inventory. Open requests on it are closed and the money goes back to the buyers.", button: "Take down") {
+            Task { @MainActor in
+                if let why = await model.cancel(l, store: store, online: online) {
+                    MBHaptics.play(.refuse)
+                    store.show(why, tone: "bad")
+                } else {
+                    store.show("Taken down. It is back in your inventory.", tone: "n")
                 }
             }
         }
@@ -523,27 +757,43 @@ struct MarketSellView: View {
 
     @ViewBuilder private func inventory(_ e: GameEngine) -> some View {
         let items: [InventoryItem] = e.inventoryItems
-        ShopSection(title: "Inventory", trailing: items.isEmpty ? "" : store.short(e.inventoryWorth), note: "Things you own and can sell, repair or keep.") {
-            if items.isEmpty {
-                ShopEmptyNote(text: "Nothing yet. Buy something here, or move a vehicle or machine in from a company.", glyph: Glyph.marketplace)
-            }
-            ForEach(items) { (i: InventoryItem) in
-                Button { MBHaptics.play(.tick); onOpenItem(i.id) } label: {
-                    HStack(spacing: Theme.Space.s) {
-                        ShopPhoto(name: ListingFormat.photo(i.family), glyph: Glyph.marketplace, height: 64, cornerRadius: Theme.Radius.small, item: ListingFormat.photoKey(i.family, i.id)).frame(width: 84)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(i.title).textStyle(.body, weight: .semibold).lineLimit(2).multilineTextAlignment(.leading)
-                            Text(statusText(i)).textStyle(.caption, tint: P.inkFaint)
-                        }
-                        Spacer(minLength: 0)
-                        Text(store.short(i.value)).textStyle(.body, numeric: true)
-                    }
-                    .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack {
+                Text("Inventory").mbText(.name)
+                Spacer(minLength: MB.Space.s)
+                if !items.isEmpty {
+                    MBMoney(amount: e.inventoryWorth, currency: e.homeCurrency, role: .rowFigure, kind: .amount)
                 }
-                .buttonStyle(PressableStyle())
-                .accessibilityIdentifier("mk-inv-\(i.id)")
+            }
+            Text("Things you own and can sell, repair or keep.").mbText(.caption)
+            if items.isEmpty {
+                MBEmptyState(drawing: .nothingYet, title: "Buy something here, or move a vehicle or machine in from a company.", action: nil)
+            } else {
+                LazyVStack(spacing: MB.Space.xs) {
+                    ForEach(items) { (i: InventoryItem) in inventoryRow(e, i) }
+                }
+                .padding(.vertical, MB.Space.s)
+                .mbCard(lift: .flat)
             }
         }
+    }
+
+    private func inventoryRow(_ e: GameEngine, _ i: InventoryItem) -> some View {
+        let photo: ArtSource? = MarketPhoto.source(family: i.family, art: "", seed: i.id)
+        return Button {
+            MBHaptics.play(.tick)
+            onOpenItem(i.id)
+        } label: {
+            MBRow(title: i.title, subtitle: statusText(i), leading: {
+                ArtImage(source: photo, size: CGSize(width: 36, height: 36), shape: .rounded(8)) {
+                    MBIconView(.cart, size: 16, color: MB.inkFaint)
+                }
+            }, trailing: {
+                MBMoney(amount: i.value, currency: e.homeCurrency, role: .rowFigure, kind: .amount)
+            })
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("mk-inv-\(i.id)")
     }
 
     private func statusText(_ i: InventoryItem) -> String {
@@ -554,50 +804,80 @@ struct MarketSellView: View {
 }
 
 struct MarketPickItemSheet: View {
-    @Environment(\.outsidePalette) private var P
     @Environment(GameStore.self) var store
     @ObservedObject var model: PlayerMarketModel
     var onPick: (String) -> Void
+
+    @State private var pending: PendingAction? = nil
+
+    private let columns: [GridItem] = [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)]
 
     var body: some View {
         let e: GameEngine? = store.engine
         let free: [InventoryItem] = (e?.inventoryItems ?? []).filter { (i: InventoryItem) -> Bool in i.isFree }
         let pieces: [Luxury.Piece] = e.map { (g: GameEngine) -> [Luxury.Piece] in Luxury.pieces(g.state).filter { (p: Luxury.Piece) -> Bool in p.companyID == 0 && g.luxurySaleProblem(pieceID: p.id) == nil } } ?? []
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             if free.isEmpty && pieces.isEmpty {
-                Text("Nothing to list. Move a vehicle or machine in from a company, or buy something here.").textStyle(.body, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
-            ForEach(free) { (i: InventoryItem) in
-                row(i.title, store.short(i.value)) { onPick(i.id) }
-            }
-            ForEach(pieces) { (p: Luxury.Piece) in
-                row(p.item.name, store.short(p.value)) {
-                    let before: Set<String> = Set((store.engine?.inventoryItems ?? []).map { (i: InventoryItem) -> String in i.id })
-                    let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.moveLuxuryToInventory(pieceID: p.id) }
-                    if let why = r?.reason { store.show(why, tone: "warn"); return }
-                    if let made = store.engine?.inventoryItems.first(where: { (i: InventoryItem) -> Bool in !before.contains(i.id) }) { onPick(made.id) }
+                MBEmptyState(drawing: .nothingYet, title: "Move a vehicle or machine in from a company, or buy something here.", action: nil)
+            } else if let e {
+                ScrollView {
+                    LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
+                        ForEach(free) { (i: InventoryItem) in
+                            card(title: i.title, value: i.value, photo: MarketPhoto.source(family: i.family, art: "", seed: i.id), e: e) { onPick(i.id) }
+                        }
+                        ForEach(pieces) { (p: Luxury.Piece) in
+                            card(title: p.item.name, value: p.value, photo: nil, e: e) { askMove(p) }
+                        }
+                    }
                 }
+                .scrollIndicators(.hidden)
             }
         }
-        .padding(Theme.Space.page)
+        .padding(MB.Space.page)
+        .mbConfirm($pending)
     }
 
-    private func row(_ title: String, _ value: String, _ action: @escaping () -> Void) -> some View {
-        Button { MBHaptics.play(.tick); action() } label: {
-            HStack {
-                Text(title).textStyle(.body, weight: .semibold).lineLimit(2).multilineTextAlignment(.leading)
-                Spacer(minLength: Theme.Space.s)
-                Text(value).textStyle(.body, tint: P.inkSoft, numeric: true)
+    private func card(title: String, value: Double, photo: ArtSource?, e: GameEngine, action: @escaping () -> Void) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear
+                    .frame(maxWidth: .infinity)
+                    .frame(height: MarketCard.bandHeight)
+                    .overlay {
+                        GeometryReader { geo in
+                            ArtImage(source: photo, size: geo.size, shape: .rounded(0)) {
+                                MBIconView(.cart, size: 24, color: MB.inkFaint).frame(width: geo.size.width, height: geo.size.height)
+                            }
+                        }
+                    }
+                    .clipped()
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
+                    MBMoney(amount: value, currency: e.homeCurrency, role: .rowFigure, kind: .amount)
+                }
+                .padding(MB.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.vertical, Theme.Space.xs)
-            .contentShape(Rectangle())
+            .mbCard(lift: .flat)
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(MBPressStyle())
+    }
+
+    private func askMove(_ p: Luxury.Piece) {
+        pending = PendingAction(title: "Move \(p.item.name) to your inventory?", message: "It leaves your vault so you can list it.", button: "Move it") {
+            let before: Set<String> = Set((store.engine?.inventoryItems ?? []).map { (i: InventoryItem) -> String in i.id })
+            let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.moveLuxuryToInventory(pieceID: p.id) }
+            if let why = r?.reason { store.show(why, tone: "bad"); return }
+            if let made = store.engine?.inventoryItems.first(where: { (i: InventoryItem) -> Bool in !before.contains(i.id) }) { onPick(made.id) }
+        }
     }
 }
 
 struct InventoryItemPage: View {
-    @Environment(\.outsidePalette) private var P
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
@@ -607,29 +887,44 @@ struct InventoryItemPage: View {
     @State private var price: Double = 0
     @State private var listing = false
     @State private var pending: PendingAction? = nil
+    @Namespace private var hero
 
     var body: some View {
         if let e = store.engine, let i = e.inventoryItem(itemID) {
-            ShopPage {
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    ShopPhoto(name: ListingFormat.photo(i.family), glyph: Glyph.marketplace, height: 280, item: ListingFormat.photoKey(i.family, i.id)).padding(.bottom, Theme.Space.m)
-                    Text(store.short(i.value)).textStyle(.display)
-                    Text(i.title).textStyle(.title).accessibilityAddTraits(.isHeader).fixedSize(horizontal: false, vertical: true)
+            MBScroll {
+                ZStack(alignment: .topLeading) {
+                    BrandHero(source: MarketPhoto.source(family: i.family, art: "", seed: i.id), photoID: "mk-inv-photo-" + i.id, namespace: hero, fallbackIcon: .cart)
+                    MBRoundButton(icon: .back, label: "Back", size: 32) { onClose() }.padding(MB.Space.m)
                 }
-                ShopSection(title: "Item") { ShopFacts(facts: facts(i)) }
-                repairSection(e, i)
-                stockSection(e, i)
+                .overlay(alignment: .bottomTrailing) {
+                    if i.inRepair { MBStatusPill(text: "At the garage", state: .tight, overPicture: true).padding(MB.Space.m) }
+                }
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    MBMoney(amount: i.value, currency: e.homeCurrency, role: .heroFigure, kind: .amount)
+                    Text(i.title).mbText(.screenTitle).fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: MB.Space.xs) {
+                        ForEach(Array(facts(e, i).enumerated()), id: \.offset) { (_: Int, f: (label: String, value: String)) in
+                            MBRow(title: f.label) { Text(f.value).mbText(.rowFigure) }
+                        }
+                    }
+                    .padding(.vertical, MB.Space.s)
+                    .mbCard()
+                    repairSection(e, i)
+                    stockSection(e, i)
+                }
+                .padding(.horizontal, MB.Space.page)
             }
             .accessibilityIdentifier("mk-inventory-item")
             .mbConfirm($pending)
-            .safeAreaInset(edge: .bottom, spacing: 0) { ShopBottomAction { actions(e, i) }.environment(\.outsidePalette, P) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { actions(e, i) }
             .mbSheet(isPresented: $listing, title: "List for sale", detent: .fit) { listSheet(e, i) }
         } else {
-            ShopEmptyNote(text: "That item is gone.", glyph: Glyph.marketplace, buttonTitle: "Back") { onClose() }.padding(Theme.Space.page)
+            MBEmptyState(drawing: .nothingFound, title: "That item is gone.", actionTitle: "Back", action: { onClose() })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    private func facts(_ i: InventoryItem) -> [(label: String, value: String)] {
+    private func facts(_ e: GameEngine, _ i: InventoryItem) -> [(label: String, value: String)] {
         var f: [(label: String, value: String)] = [(label: "Condition", value: ListingFormat.condition(i.cond)), (label: "Paid", value: store.short(i.paid))]
         if i.age > 0 { f.append((label: "Age", value: "\(i.age) years")) }
         if i.km > 0 { f.append((label: "Distance", value: "\(i.km.formatted()) km")) }
@@ -637,87 +932,104 @@ struct InventoryItemPage: View {
     }
 
     @ViewBuilder private func repairSection(_ e: GameEngine, _ i: InventoryItem) -> some View {
-        if i.inRepair {
-            ShopSection(title: "Repair") { Text("At the garage. It comes back in better condition.").textStyle(.body, tint: P.inkSoft) }
-        } else if i.isFree && !i.luxury {
+        if !i.inRepair && i.isFree && !i.luxury {
             let offers: [InventoryRepairOffer] = e.inventoryRepairOffers(itemID: i.id)
             if !offers.isEmpty {
-                ShopSection(title: "Repair", note: "Raises its condition and what it is worth.") {
-                    ForEach(offers) { (o: InventoryRepairOffer) in
-                        Button {
-                            pending = PendingAction(title: "Repair", message: "\(o.shopName) repairs it in \(o.weeks) weeks for \(store.short(o.price)). It should be worth about \(store.short(o.valueGain)) more.",
-                                                    button: "Repair", amount: o.price) {
-                                let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.startInventoryRepair(itemID: i.id, shopID: o.shopID) }
-                                if let why = r?.reason { store.show(why, tone: "warn") }
-                            }
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(o.shopName).textStyle(.body, weight: .semibold)
-                                    Text("\(o.weeks) weeks \u{00B7} worth \(store.short(o.valueGain)) more").textStyle(.caption, tint: P.inkFaint)
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("Repair").mbText(.name)
+                    Text("Raises its condition and what it is worth.").mbText(.caption)
+                    VStack(spacing: MB.Space.xs) {
+                        ForEach(offers) { (o: InventoryRepairOffer) in
+                            Button { askRepair(i, o) } label: {
+                                MBRow(title: o.shopName, subtitle: "\(o.weeks) weeks \u{00B7} worth \(store.short(o.valueGain)) more") {
+                                    MBMoney(amount: o.price, currency: e.homeCurrency, role: .rowFigure, kind: .cost)
                                 }
-                                Spacer(minLength: 0)
-                                Text(store.short(o.price)).textStyle(.body, numeric: true)
                             }
-                            .padding(.vertical, Theme.Space.xs).contentShape(Rectangle())
+                            .buttonStyle(MBPressStyle())
                         }
-                        .buttonStyle(PressableStyle())
                     }
+                    .padding(.vertical, MB.Space.s)
+                    .mbCard()
                 }
             }
+        }
+    }
+
+    private func askRepair(_ i: InventoryItem, _ o: InventoryRepairOffer) {
+        pending = PendingAction(title: "Repair", message: "\(o.shopName) repairs it in \(o.weeks) weeks for \(store.short(o.price)). It should be worth about \(store.short(o.valueGain)) more.",
+                                button: "Repair", amount: o.price) {
+            let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.startInventoryRepair(itemID: i.id, shopID: o.shopID) }
+            if let why = r?.reason { store.show(why, tone: "bad") } else { store.show("Off to \(o.shopName) for \(o.weeks) weeks.", tone: "good") }
         }
     }
 
     @ViewBuilder private func stockSection(_ e: GameEngine, _ i: InventoryItem) -> some View {
         let dealers: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive && c.type == UsedCarDealer.tradeID && e.inventoryStockProblem(itemID: i.id, companyID: c.id) == nil }
         if i.isFree && i.canMoveToCompany && !dealers.isEmpty {
-            ShopSection(title: "Sell through your dealership", note: "The dealership buys it at what you paid and sells it to customers.") {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Sell through your dealership").mbText(.name)
+                Text("The dealership buys it at what you paid and sells it to customers.").mbText(.caption)
                 ForEach(dealers) { (c: Company) in
                     Button(c.name) {
-                        let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.stockInventoryItem(itemID: i.id, companyID: c.id) }
-                        if let why = r?.reason { store.show(why, tone: "warn") } else { onClose() }
+                        pending = PendingAction(title: "Stock \(i.title) at \(c.name)?", message: "The dealership buys it at what you paid and sells it to customers.", button: "Stock it") {
+                            let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.stockInventoryItem(itemID: i.id, companyID: c.id) }
+                            if let why = r?.reason { store.show(why, tone: "bad") } else { store.show("\(i.title) is on the lot at \(c.name).", tone: "good"); onClose() }
+                        }
                     }
-                    .buttonStyle(MarketEqualButtonStyle())
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 }
             }
         }
     }
 
     @ViewBuilder private func actions(_ e: GameEngine, _ i: InventoryItem) -> some View {
-        if i.isFree {
-            Button("List for sale") {
-                MBHaptics.play(.tick)
-                price = e.serverAmount(e.inventorySuggestedPrice(itemID: i.id), currency: e.homeCurrencyCode).rounded()
-                listing = true
-            }
-            .buttonStyle(ShopFilledButtonStyle())
-            .accessibilityIdentifier("mk-list-item")
-            if i.luxury && e.inventoryCanKeepLuxury(itemID: i.id) {
-                Button("Keep it") {
-                    let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.keepInventoryLuxury(itemID: i.id) }
-                    if let why = r?.reason { store.show(why, tone: "warn") } else { onClose() }
+        VStack(spacing: MB.Space.s) {
+            if i.isFree {
+                Button("List for sale") {
+                    MBHaptics.play(.tick)
+                    price = e.serverAmount(e.inventorySuggestedPrice(itemID: i.id), currency: e.homeCurrencyCode).rounded()
+                    listing = true
                 }
-                .buttonStyle(MarketEqualButtonStyle())
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .accessibilityIdentifier("mk-list-item")
+                if i.luxury && e.inventoryCanKeepLuxury(itemID: i.id) {
+                    Button("Keep it") {
+                        pending = PendingAction(title: "Keep \(i.title)?", message: "It goes back into your vault.", button: "Keep it") {
+                            let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.keepInventoryLuxury(itemID: i.id) }
+                            if let why = r?.reason { store.show(why, tone: "bad") } else { store.show("\(i.title) is back in your vault.", tone: "good"); onClose() }
+                        }
+                    }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                }
+            } else if i.isListed {
+                Text("It is for sale. Take it down from the Sell tab to change it.").mbText(.caption)
             }
-        } else if i.isListed {
-            Text("It is for sale. Take it down from the Sell tab to change it.").textStyle(.caption, tint: P.inkFaint)
         }
+        .padding(.horizontal, MB.Space.page)
+        .padding(.top, MB.Space.m)
+        .background(MB.ground)
     }
 
     private func listSheet(_ e: GameEngine, _ i: InventoryItem) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("Buyers see the item and how it looks. You can take the listing down any time.").textStyle(.body, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
-            MarketPriceField(title: "Price", code: e.homeCurrencyCode, value: $price)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Buyers see the item and how it looks. You can take the listing down any time.").mbText(.body).fixedSize(horizontal: false, vertical: true)
+            MarketPriceField(symbol: e.homeCurrency.country.currencySymbol, value: $price)
             Button("List it") {
                 listing = false
                 let p: Double = price
-                Task {
-                    if let why = await model.list(itemID: i.id, price: p, store: store, online: online) { MBHaptics.play(.refuse); store.show(why, tone: "warn") } else { MBHaptics.play(.outcomeGood); onClose() }
+                Task { @MainActor in
+                    if let why = await model.list(itemID: i.id, price: p, store: store, online: online) {
+                        MBHaptics.play(.refuse)
+                        store.show(why, tone: "bad")
+                    } else {
+                        store.show("\(i.title) is for sale.", tone: "good")
+                        onClose()
+                    }
                 }
             }
-            .buttonStyle(ShopFilledButtonStyle())
-            .disabled(price <= 0)
+            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            .marketBlocked(price <= 0 ? "Enter a price above zero." : nil, store: store)
         }
-        .padding(Theme.Space.page)
+        .padding(MB.Space.page)
     }
 }

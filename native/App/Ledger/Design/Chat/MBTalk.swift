@@ -35,10 +35,11 @@ struct MBTalkParty: Equatable, Codable {
     var face: MBArtKey? = nil
     var crest: MBArtKey? = nil
     var icon: MBIcon? = nil
+    var mood: Double? = nil
 
     var initial: String { name.first.map { String($0).uppercased() } ?? "" }
 
-    enum CodingKeys: String, CodingKey { case name, role, face, crest, icon }
+    enum CodingKeys: String, CodingKey { case name, role, face, crest, icon, mood }
 }
 
 enum MBTalkStatus: String, Codable { case needsAnswer, waiting, resolved, closed }
@@ -53,12 +54,14 @@ struct MBChatOption: Identifiable, Equatable, Codable {
     var cost: Double? = nil
     var holds: Bool = false
     var blockedReason: String? = nil
+    var identifier: String? = nil
 }
 
 struct MBTalkStep: Equatable {
     var messages: [MBChatMessage]
     var options: [MBChatOption]
     var status: MBTalkStatus
+    var mood: Double? = nil
 }
 
 struct MBTalk: Identifiable, Equatable, Codable {

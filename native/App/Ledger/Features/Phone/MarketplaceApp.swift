@@ -4,12 +4,129 @@ import Countries
 import Businesses
 import Simulation
 
+enum MarketRoute: Equatable {
+    case grid
+    case listing(String)
+    case playerListing(String)
+    case item(String)
+}
+
+struct MarketCashSummary: ScreenSummary {
+    var hasCompany = false
+    var companyName = ""
+    var companyCash: Double = 0
+    var companyCode = ""
+    var personalCash: Double = 0
+    var homeCode = ""
+
+    static func make(_ e: GameEngine, companyID: Int) -> MarketCashSummary {
+        var s = MarketCashSummary(personalCash: e.state.cash, homeCode: e.homeCurrency.country.currencyCode)
+        if let co = MarketplaceApp.shopper(e, companyID) {
+            s.hasCompany = true
+            s.companyName = co.name
+            s.companyCash = co.cash
+            s.companyCode = e.currency(for: co).country.currencyCode
+        }
+        return s
+    }
+}
+
+struct MarketGridSummary: ScreenSummary {
+    var hasCompany = false
+    var companyID = 0
+    var tiles: [MarketTile] = []
+    var payers: [BrandPayer] = []
+    var lotText: String?
+    var lotTight = false
+
+    static func make(_ e: GameEngine, companyID: Int, filter: MarketplaceApp.Filter, sort: MarketplaceApp.Sort, query: String,
+                     recentOnly: Bool, refused: Set<String>) -> MarketGridSummary {
+        guard let co = MarketplaceApp.shopper(e, companyID) else { return MarketGridSummary() }
+        let cur: Currency = e.currency(for: co)
+        let today: Int = e.state.day
+        var kept: [(listing: MarketListing, category: MarketplaceApp.Filter)] = MarketplaceBridge.listings(e, companyID: co.id).map {
+            (l: MarketListing) -> (listing: MarketListing, category: MarketplaceApp.Filter) in (listing: l, category: MarketplaceApp.category(l.family))
+        }
+        if filter != .all { kept = kept.filter { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> Bool in x.category == filter } }
+        if recentOnly { kept = kept.filter { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> Bool in today - x.listing.postedDay <= 3 } }
+        let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
+        if !q.isEmpty {
+            kept = kept.filter { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> Bool in
+                let l: MarketListing = x.listing
+                return l.title.lowercased().contains(q) || l.city.lowercased().contains(q) || l.sellerName.lowercased().contains(q)
+            }
+        }
+        let sorted: [MarketListing] = kept.map { (x: (listing: MarketListing, category: MarketplaceApp.Filter)) -> MarketListing in x.listing }.sorted { (a: MarketListing, b: MarketListing) -> Bool in
+            switch sort {
+            case .newest: return a.postedDay != b.postedDay ? a.postedDay > b.postedDay : a.title < b.title
+            case .low: return a.askingPrice != b.askingPrice ? a.askingPrice < b.askingPrice : a.title < b.title
+            case .high: return a.askingPrice != b.askingPrice ? a.askingPrice > b.askingPrice : a.title < b.title
+            }
+        }
+        let code: String = cur.country.currencyCode
+        let tiles: [MarketTile] = sorted.map { (l: MarketListing) -> MarketTile in
+            let ago: Int = max(0, today - l.postedDay)
+            let agoText: String = ago == 0 ? "today" : (ago == 1 ? "yesterday" : "\(ago) days ago")
+            return MarketTile(id: l.id, title: l.title, kindLine: "Used", amount: l.askingPrice, currencyCode: code, detailLine: "\(l.city) \u{00B7} \(agoText)",
+                              seller: l.sellerName, initials: ArtLibrary.initials(l.sellerName), colour: AvatarCatalog.colour(for: l.sellerName),
+                              fresh: ago == 0, note: refused.contains(l.id) ? "Not selling to you" : "",
+                              photo: MarketPhoto.source(family: l.family, art: l.art, seed: l.id))
+        }
+        let payers: [BrandPayer] = MarketplaceApp.shoppers(e).map { (c: Company) -> BrandPayer in
+            BrandPayer(id: c.id, name: c.name, cash: c.cash, after: c.cash, currencyCode: e.currency(for: c).country.currencyCode, shortBy: 0, note: "")
+        }
+        var lotText: String?
+        var lotTight = false
+        if co.type == UsedCarDealer.tradeID, let lot = e.usedCarLot(companyID: co.id) {
+            lotText = "Lot \(lot.used) of \(lot.spaces) used"
+            lotTight = lot.free == 0
+        }
+        return MarketGridSummary(hasCompany: true, companyID: co.id, tiles: tiles, payers: payers, lotText: lotText, lotTight: lotTight)
+    }
+}
+
+struct PlayersGridSummary: Equatable {
+    var tiles: [MarketTile] = []
+
+    static func make(listings: [PlayerListing], kind: String?, recentOnly: Bool, onlineOnly: Bool, query: String, sort: MarketplaceApp.Sort,
+                     now: Double, e: GameEngine) -> PlayersGridSummary {
+        let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
+        var kept: [PlayerListing] = listings.filter { (l: PlayerListing) -> Bool in kind == nil || l.kind == kind }
+        if recentOnly { kept = kept.filter { (l: PlayerListing) -> Bool in now - l.postedAt <= 3 * 86_400 } }
+        if onlineOnly { kept = kept.filter { (l: PlayerListing) -> Bool in l.sellerOnline } }
+        if !q.isEmpty {
+            kept = kept.filter { (l: PlayerListing) -> Bool in l.title.lowercased().contains(q) || l.sellerName.lowercased().contains(q) }
+        }
+        var priced: [(listing: PlayerListing, amount: Double)] = kept.map { (l: PlayerListing) -> (listing: PlayerListing, amount: Double) in
+            (listing: l, amount: e.internalAmount(l.price, currency: l.currency))
+        }
+        priced.sort { (a: (listing: PlayerListing, amount: Double), b: (listing: PlayerListing, amount: Double)) -> Bool in
+            switch sort {
+            case .newest: return a.listing.postedAt != b.listing.postedAt ? a.listing.postedAt > b.listing.postedAt : a.listing.title < b.listing.title
+            case .low: return a.amount != b.amount ? a.amount < b.amount : a.listing.title < b.listing.title
+            case .high: return a.amount != b.amount ? a.amount > b.amount : a.listing.title < b.listing.title
+            }
+        }
+        let tiles: [MarketTile] = priced.map { (x: (listing: PlayerListing, amount: Double)) -> MarketTile in
+            let l: PlayerListing = x.listing
+            return MarketTile(id: l.id, title: l.title, kindLine: ListingFormat.condition(of: l), online: l.sellerOnline, amount: x.amount, currencyCode: l.currency,
+                              detailLine: ListingFormat.detail(l), seller: l.sellerName, initials: ArtLibrary.initials(l.sellerName),
+                              colour: l.avatarColour ?? AvatarCatalog.colour(for: l.sellerName), icon: l.avatarIcon, fresh: now - l.postedAt < 86_400,
+                              note: l.mine ? "Your listing" : "", photo: MarketPhoto.source(family: l.family, art: "", seed: l.itemID))
+        }
+        return PlayersGridSummary(tiles: tiles)
+    }
+}
+
+struct MarketListingSummary: ScreenSummary {
+    var listing: MarketListing?
+    var companyID = 0
+    var today = 0
+}
+
 struct MarketplaceApp: View {
-    private let P = OutsidePalette.marketplace
     @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var systemDismiss
-    @Environment(\.popupClose) private var popupClose
-    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
+    @Environment(OnlineSession.self) private var online
 
     enum Filter: String, CaseIterable, Hashable {
         case all = "All", cars = "Cars", vans = "Vans and trucks", equipment = "Equipment", furniture = "Furniture", other = "Other"
@@ -17,14 +134,6 @@ struct MarketplaceApp: View {
 
     enum Sort: String, CaseIterable, Hashable {
         case newest = "Newest", low = "Price low to high", high = "Price high to low"
-
-        var short: String {
-            switch self {
-            case .newest: return "Newest"
-            case .low: return "Low price"
-            case .high: return "High price"
-            }
-        }
     }
 
     enum Mode: String, CaseIterable, Hashable {
@@ -33,138 +142,82 @@ struct MarketplaceApp: View {
 
     private static let playerKinds: [String] = ["All", "Cars", "Vans and trucks", "Planes", "Boats", "Equipment", "Luxury"]
 
-    @Environment(OnlineSession.self) private var online
     @StateObject private var players = PlayerMarketModel()
+    @State private var route: MarketRoute = .grid
     @State private var mode: Mode = .nearby
     @State private var playerKind = "All"
-    @State private var playerListingID: String? = nil
-    @State private var itemID: String? = nil
     @State private var companyID = 0
     @State private var filter: Filter = .all
     @State private var sort: Sort = .newest
-    @State private var openID: String? = nil
     @State private var refusedIDs: Set<String> = []
     @State private var query = ""
     @State private var recentOnly = false
     @State private var onlineOnly = false
     @State private var picking = false
+    @State private var sorting = false
+    @State private var filtering = false
+    @State private var landing = false
+    @State private var playersGrid = PlayersGridSummary()
+    @Namespace private var photos
     private let storeSession = StoreSession.shared
 
     var body: some View {
-        page
-            .overlay(alignment: .bottom) {
-                if showsNew { MarketNewButton { picking = true }.padding(.bottom, Theme.Space.l) }
+        content
+            .mbScreen(title: "Marketplace", accent: PhoneApp.marketplace.mbAccent, showsBack: route == .grid) { cashPill }
+            .mbSheet(isPresented: $picking, title: "New listing", detent: .half) {
+                MarketPickItemSheet(model: players, onPick: { (id: String) in
+                    picking = false
+                    open(.item(id))
+                })
+                .environment(store)
             }
-            .mbSheet(isPresented: $picking, title: "New listing", detent: .fit) {
-                MarketPickItemSheet(model: players, onPick: { (id: String) in picking = false; itemID = id })
-                    .environment(store)
-            }
-            .outsideScreen(P)
-            .swipeBackEnabled(canStep: { openID != nil || playerListingID != nil || itemID != nil }, step: { stepBack() })
-            .task(id: mode) { await players.refresh(online) }
+            .mbSheet(isPresented: $sorting, title: "Sort", detent: .fit) { sortSheet }
+            .mbSheet(isPresented: $filtering, title: "Filter", detent: .fit) { filterSheet }
+            .swipeBackEnabled(canStep: { route != .grid }, step: { back() })
+            .task(id: mode) { if mode != .nearby && !players.loaded { await players.refresh(online) } }
             .task { if !storeSession.loaded { await storeSession.load() } }
-            .safeAreaInset(edge: .top, spacing: 0) { VStack(spacing: 0) { band; header } }
+            .onAppear { recomputePlayers() }
+            .onChange(of: players.listings) { _, _ in recomputePlayers() }
+            .onChange(of: playerKind) { _, _ in recomputePlayers() }
+            .onChange(of: recentOnly) { _, _ in recomputePlayers() }
+            .onChange(of: onlineOnly) { _, _ in recomputePlayers() }
+            .onChange(of: query) { _, _ in recomputePlayers() }
+            .onChange(of: sort) { _, _ in recomputePlayers() }
+            .onChange(of: MBReceiptCenter.shared.current) { old, new in
+                guard old != nil, new == nil, landing else { return }
+                landing = false
+                mode = .sell
+            }
     }
 
-    private var showsNew: Bool { openID == nil && playerListingID == nil && itemID == nil && mode != .deals }
+    private func after(_ seconds: Double, _ body: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds / MBMotion.speed) { MainActor.assumeIsolated { body() } }
+    }
 
-    private var band: some View {
-        ShopBand(title: "Marketplace", glyph: Glyph.marketplace, color: P.accent, onBack: { back() }, backLabel: (openID == nil && playerListingID == nil && itemID == nil) ? "Back to Phone" : "Back") {
-            MarketGoldPill(gold: storeSession.gold)
-        }
-        .environment(\.outsidePalette, P)
+    private func open(_ target: MarketRoute) {
+        MBHaptics.play(.tick)
+        withAnimation(MBMotion.zoom) { route = target }
+        after(0.38) { MBHaptics.play(.open) }
     }
 
     private func back() {
-        if openID != nil || playerListingID != nil || itemID != nil { stepBack() } else { dismiss() }
+        guard route != .grid else { return }
+        withAnimation(MBMotion.zoom) { route = .grid }
+        after(0.42) { MBHaptics.play(.close) }
     }
 
-    private func stepBack() {
-        if itemID != nil { itemID = nil } else if playerListingID != nil { playerListingID = nil } else { openID = nil }
+    private func recomputePlayers() {
+        guard let e = store.engine else { return }
+        let now: Double = Date().timeIntervalSince1970
+        playersGrid = PlayersGridSummary.make(listings: players.listings, kind: ListingFormat.kindFilter(playerKind), recentOnly: recentOnly,
+                                              onlineOnly: onlineOnly, query: query, sort: sort, now: now, e: e)
     }
 
-    @ViewBuilder private var header: some View {
-        if openID == nil && playerListingID == nil && itemID == nil {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                ShopChipRow {
-                    ForEach(Mode.allCases, id: \.self) { (m: Mode) in
-                        ShopChip(title: m == .deals && players.openDeals > 0 ? "Deals (\(players.openDeals))" : m.rawValue, selected: mode == m) { mode = m }
-                            .accessibilityIdentifier("mk-mode-\(m.rawValue)")
-                    }
-                }
-                if mode == .players {
-                    ShopChipRow {
-                        ForEach(Self.playerKinds, id: \.self) { (k: String) in
-                            ShopChip(title: k, selected: playerKind == k) { playerKind = k }
-                        }
-                    }
-                }
-                if mode == .nearby, let e = store.engine, let co = current(e) { nearbyHeader(e, co) }
-            }
-            .padding(.horizontal, Theme.Space.page).padding(.bottom, Theme.Space.xs)
-            .frame(maxWidth: ShopMetrics.maxWidth)
-            .frame(maxWidth: .infinity)
-            .background(P.page)
-            .overlay(alignment: .bottom) { Hairline() }
-            .environment(\.outsidePalette, P)
-        }
-    }
-
-    @ViewBuilder private func nearbyHeader(_ e: GameEngine, _ co: Company) -> some View {
-        ShopChipRow {
-            ForEach(Filter.allCases, id: \.self) { (f: Filter) in
-                ShopChip(title: f.rawValue, selected: filter == f) { filter = f }
-                    .accessibilityIdentifier("mk-filter-\(f.rawValue)")
-            }
-        }
-        lotLine(e, co)
-    }
-
-    @ViewBuilder private func lotLine(_ e: GameEngine, _ co: Company) -> some View {
-        if co.type == UsedCarDealer.tradeID, let lot = e.usedCarLot(companyID: co.id) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.xs) {
-                Text("Lot").textStyle(.caption, tint: P.inkFaint)
-                Text("\(lot.used) of \(lot.spaces) spaces used, \(lot.free) free").textStyle(.caption, tint: lot.free == 0 ? P.caution : P.ink, weight: .semibold)
-                Spacer(minLength: 0)
-            }
-            .accessibilityIdentifier("mk-lot-line")
-        }
-    }
-
-    private func companyMenu(_ e: GameEngine, _ co: Company) -> some View {
-        ShopCompanyMenu(caption: "Buying for", choices: shoppers(e).map { (c: Company) -> ShopCompanyMenu.Choice in
-            ShopCompanyMenu.Choice(id: c.id, name: c.name, detail: "")
-        }, selected: co.id, identifier: "mk-company", idPrefix: "mk-company") { (id: Int) in companyID = id }
-    }
-
-    private func tools(players isPlayers: Bool) -> some View {
-        HStack(spacing: Theme.Space.s) {
-            Menu {
-                Toggle("Posted in the last 3 days", isOn: $recentOnly)
-                if isPlayers { Toggle("Online sellers only", isOn: $onlineOnly) }
-            } label: {
-                MarketPill(text: "Filter", symbol: "line.3.horizontal.decrease", active: recentOnly || (isPlayers && onlineOnly))
-            }
-            .accessibilityIdentifier("mk-filter")
-            Menu {
-                ForEach(Sort.allCases, id: \.self) { (s: Sort) in
-                    Button { MBHaptics.play(.select); sort = s } label: {
-                        if s == sort { Label(s.rawValue, systemImage: "checkmark") } else { Text(s.rawValue) }
-                    }
-                }
-            } label: {
-                MarketPill(text: sort.short, symbol: "arrow.up.arrow.down")
-            }
-            .accessibilityIdentifier("mk-sort")
-            MarketSearchBox(text: $query)
-        }
-    }
-
-    private func shoppers(_ e: GameEngine) -> [Company] {
+    static func shoppers(_ e: GameEngine) -> [Company] {
         e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
     }
 
-    private func current(_ e: GameEngine) -> Company? {
+    static func shopper(_ e: GameEngine, _ companyID: Int) -> Company? {
         if let c = e.state.company(companyID), c.status.isLive { return c }
         return shoppers(e).first
     }
@@ -179,32 +232,138 @@ struct MarketplaceApp: View {
         return .other
     }
 
-    private func visible(_ all: [MarketListing], today: Int) -> [MarketListing] {
-        var kept: [MarketListing] = filter == .all ? all : all.filter { (l: MarketListing) -> Bool in Self.category(l.family) == filter }
-        if recentOnly { kept = kept.filter { (l: MarketListing) -> Bool in today - l.postedDay <= 3 } }
-        let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
-        if !q.isEmpty {
-            kept = kept.filter { (l: MarketListing) -> Bool in
-                l.title.lowercased().contains(q) || l.city.lowercased().contains(q) || l.sellerName.lowercased().contains(q)
+    @ViewBuilder private var content: some View {
+        if store.engine != nil {
+            ZStack {
+                feed
+                    .opacity(route == .grid ? 1 : 0)
+                    .allowsHitTesting(route == .grid)
+                    .accessibilityHidden(route != .grid)
+                    .animation(MBMotion.exit, value: route)
+                if route != .grid {
+                    detail.transition(.opacity)
+                }
             }
+        } else {
+            skeleton
         }
-        return kept.sorted { (a: MarketListing, b: MarketListing) -> Bool in
-            switch sort {
-            case .newest: return a.postedDay != b.postedDay ? a.postedDay > b.postedDay : a.title < b.title
-            case .low: return a.askingPrice != b.askingPrice ? a.askingPrice < b.askingPrice : a.title < b.title
-            case .high: return a.askingPrice != b.askingPrice ? a.askingPrice > b.askingPrice : a.title < b.title
+    }
+
+    private var skeleton: some View {
+        MBScroll {
+            ForEach(0..<3, id: \.self) { (_: Int) in MBSkeletonCard(kind: .wide) }
+        }
+    }
+
+    @ViewBuilder private var detail: some View {
+        switch route {
+        case .grid:
+            EmptyView()
+        case .listing(let id):
+            listingDetail(id)
+        case .playerListing(let id):
+            PlayerListingPage(model: players, listingID: id, namespace: photos, onClose: { back() })
+        case .item(let id):
+            InventoryItemPage(model: players, itemID: id, onClose: { back() })
+        }
+    }
+
+    @ViewBuilder private func listingDetail(_ id: String) -> some View {
+        let cid: Int = companyID
+        let s = store.summary("mk.listing.\(cid).\(id)") { (e: GameEngine) -> MarketListingSummary in
+            guard let co = MarketplaceApp.shopper(e, cid) else { return MarketListingSummary() }
+            let found: MarketListing? = MarketplaceBridge.listings(e, companyID: co.id).first { (l: MarketListing) -> Bool in l.id == id }
+            return MarketListingSummary(listing: found, companyID: co.id, today: e.state.day)
+        }
+        if let s, let l = s.listing, let e = store.engine, let co = e.state.company(s.companyID) {
+            MarketplaceListingPage(listing: l, cur: e.currency(for: co), companyID: s.companyID, today: s.today, refusedHere: refusedIDs.contains(l.id),
+                                   namespace: photos, onRefused: { (rid: String) in _ = refusedIDs.insert(rid) },
+                                   onBought: {
+                                       landing = true
+                                       back()
+                                   },
+                                   onBack: { back() })
+                .id(l.id + String(s.companyID))
+        } else {
+            MBEmptyState(drawing: .nothingFound, title: "This listing is gone.", actionTitle: "Back", action: { back() })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder private var cashPill: some View {
+        let cid: Int = companyID
+        let s = store.summary("mk.cash.\(cid)") { MarketCashSummary.make($0, companyID: cid) }
+        if let s {
+            let isListing: Bool = { if case .listing = route { return true } else { return false } }()
+            if s.hasCompany && (isListing || (route == .grid && mode == .nearby)) {
+                MBCashPill(label: "Cash", amount: s.companyCash, currencyCode: s.companyCode, spokenOwner: s.companyName)
+            } else {
+                MBCashPill(label: "Cash", amount: s.personalCash, currencyCode: s.homeCode, spokenOwner: "you")
             }
         }
     }
 
-    @ViewBuilder private var page: some View {
-        if let id = itemID {
-            InventoryItemPage(model: players, itemID: id, onClose: { itemID = nil })
-        } else if let id = playerListingID {
-            PlayerListingPage(model: players, listingID: id, onClose: { playerListingID = nil })
-        } else {
-            // The chips above stay put; each mode is a page that slides with the finger.
+    private var feed: some View {
+        VStack(spacing: 0) {
+            tabs
+            chipRow
             SegmentPager(items: Mode.allCases, selection: $mode) { (m: Mode) in modePage(m) }
+        }
+    }
+
+    private func modeTitle(_ m: Mode) -> String {
+        m == .deals && players.openDeals > 0 ? "Deals \(players.openDeals)" : m.rawValue
+    }
+
+    private var tabs: some View {
+        MBSegmented(selection: $mode, items: Mode.allCases, title: { (m: Mode) -> String in modeTitle(m) }, style: .tabs, label: "Marketplace sections")
+            .overlay {
+                HStack(spacing: 0) {
+                    ForEach(Mode.allCases, id: \.self) { (m: Mode) in
+                        if m == .sell {
+                            Color.clear.mbReceiptTarget("mk-tab-sell").accessibilityIdentifier("mk-mode-\(m.rawValue)")
+                        } else {
+                            Color.clear.accessibilityIdentifier("mk-mode-\(m.rawValue)")
+                        }
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+            .padding(.horizontal, MB.Space.page)
+            .padding(.top, MB.Space.s)
+    }
+
+    @ViewBuilder private var chipRow: some View {
+        if mode == .nearby {
+            ScrollView(.horizontal) {
+                HStack(spacing: MB.Space.s) {
+                    ForEach(Filter.allCases, id: \.self) { (f: Filter) in
+                        MBChip(title: f.rawValue, isSelected: filter == f) {
+                            MBHaptics.play(.select)
+                            filter = f
+                        }
+                        .accessibilityIdentifier("mk-filter-\(f.rawValue)")
+                    }
+                }
+                .padding(.horizontal, MB.Space.page)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.top, MB.Space.s)
+        } else if mode == .players {
+            ScrollView(.horizontal) {
+                HStack(spacing: MB.Space.s) {
+                    ForEach(Self.playerKinds, id: \.self) { (k: String) in
+                        MBChip(title: k, isSelected: playerKind == k) {
+                            MBHaptics.play(.select)
+                            playerKind = k
+                        }
+                        .accessibilityIdentifier("mk-kind-\(k)")
+                    }
+                }
+                .padding(.horizontal, MB.Space.page)
+            }
+            .scrollIndicators(.hidden)
+            .padding(.top, MB.Space.s)
         }
     }
 
@@ -213,116 +372,136 @@ struct MarketplaceApp: View {
         case .nearby: nearbyPage
         case .players: playersPage
         case .deals: MarketDealsView(model: players)
-        case .sell: MarketSellView(model: players, onOpenItem: { (id: String) in itemID = id })
+        case .sell:
+            MarketSellView(model: players, gold: storeSession.gold, onChoose: { picking = true }, onOpenItem: { (id: String) in open(.item(id)) })
+        }
+    }
+
+    private var filterOn: Bool { recentOnly || (mode == .players && onlineOnly) }
+
+    private var tools: some View {
+        HStack(spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
+                MBIconView(.magnifier, size: 18, color: MB.inkSoft)
+                MBField(text: $query)
+                    .overlay(alignment: .leading) {
+                        if query.isEmpty {
+                            Text("Search").mbText(.body, color: MB.inkFaint).padding(.leading, 14).allowsHitTesting(false)
+                        }
+                    }
+                    .accessibilityIdentifier("mk-search")
+            }
+            .frame(maxWidth: .infinity)
+            MBRoundButton(icon: .sort, label: "Sort") { sorting = true }
+                .accessibilityIdentifier("mk-sort")
+            MBRoundButton(icon: .filter, label: "Filter", lit: filterOn) { filtering = true }
+                .overlay(alignment: .topTrailing) { if filterOn { MBNewDot() } }
+                .accessibilityIdentifier("mk-filter")
+        }
+    }
+
+    private var sortSheet: some View {
+        VStack(spacing: MB.Space.xs) {
+            ForEach(Sort.allCases, id: \.self) { (s: Sort) in
+                Button {
+                    MBHaptics.play(.select)
+                    sort = s
+                    sorting = false
+                } label: {
+                    MBRow(title: s.rawValue) {
+                        if s == sort { MBIconView(.check, size: 18, color: MB.brass) }
+                    }
+                }
+                .buttonStyle(MBPressStyle())
+            }
+        }
+        .padding(MB.Space.page)
+    }
+
+    private var filterSheet: some View {
+        VStack(spacing: MB.Space.xs) {
+            MBRow(title: "Posted in the last 3 days") { MBSwitch(isOn: $recentOnly, label: "Posted in the last 3 days") }
+            if mode == .players {
+                MBRow(title: "Online sellers only") { MBSwitch(isOn: $onlineOnly, label: "Online sellers only") }
+            }
+        }
+        .padding(MB.Space.page)
+    }
+
+    private func countLine(_ n: Int) -> String { n == 1 ? "1 listing" : "\(n) listings" }
+
+    private func grid(_ tiles: [MarketTile], open target: @escaping (String) -> MarketRoute, prefix: String) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)], spacing: MB.Space.gutter) {
+            ForEach(tiles) { (t: MarketTile) in
+                Button { open(target(t.id)) } label: { MarketCard(tile: t, namespace: photos) }
+                    .buttonStyle(MBPressStyle())
+                    .accessibilityIdentifier(prefix + t.id)
+            }
+        }
+    }
+
+    @ViewBuilder private var nearbyPage: some View {
+        let cid: Int = companyID
+        let f: Filter = filter
+        let so: Sort = sort
+        let q: String = query
+        let r: Bool = recentOnly
+        let refused: Set<String> = refusedIDs
+        let key: String = "mk.grid.\(cid).\(f.rawValue).\(so.rawValue).\(q).\(r).\(refused.sorted().joined(separator: ","))"
+        let s = store.summary(key) { MarketGridSummary.make($0, companyID: cid, filter: f, sort: so, query: q, recentOnly: r, refused: refused) }
+        if let s {
+            if s.hasCompany {
+                MBScroll {
+                    if s.payers.count > 1 {
+                        BrandPayerChips(choices: s.payers, selected: s.companyID) { (id: Int) in companyID = id }
+                    }
+                    tools
+                    HStack(spacing: MB.Space.s) {
+                        Text(countLine(s.tiles.count)).mbText(.cardTitle)
+                        Spacer(minLength: MB.Space.s)
+                        if let lot = s.lotText { MBStatusPill(text: lot, state: s.lotTight ? .tight : .ok).accessibilityIdentifier("mk-lot-line") }
+                    }
+                    if s.tiles.isEmpty {
+                        MBEmptyState(drawing: .nothingFound, title: "Nothing matches. New listings appear as the days go by.",
+                                     actionTitle: filter == .all ? nil : "Show all listings", action: filter == .all ? nil : { filter = .all })
+                    } else {
+                        grid(s.tiles, open: { (id: String) -> MarketRoute in .listing(id) }, prefix: "mk-listing-")
+                    }
+                }
+                .accessibilityIdentifier("mk-grid")
+            } else {
+                MBEmptyState(drawing: .nothingYet, title: "Nothing to buy for. Start a company first.")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        } else {
+            skeleton
         }
     }
 
     private var playersPage: some View {
-        let kind: String? = ListingFormat.kindFilter(playerKind)
-        let q: String = query.trimmingCharacters(in: .whitespaces).lowercased()
-        let now: Double = Date().timeIntervalSince1970
-        var list: [PlayerListing] = players.listings.filter { (l: PlayerListing) -> Bool in kind == nil || l.kind == kind }
-        if recentOnly { list = list.filter { (l: PlayerListing) -> Bool in now - l.postedAt <= 3 * 86_400 } }
-        if onlineOnly { list = list.filter { (l: PlayerListing) -> Bool in l.sellerOnline } }
-        if !q.isEmpty {
-            list = list.filter { (l: PlayerListing) -> Bool in l.title.lowercased().contains(q) || l.sellerName.lowercased().contains(q) }
-        }
-        list.sort { (a: PlayerListing, b: PlayerListing) -> Bool in
-            switch sort {
-            case .newest: return a.postedAt != b.postedAt ? a.postedAt > b.postedAt : a.title < b.title
-            case .low: return a.price != b.price ? a.price < b.price : a.title < b.title
-            case .high: return a.price != b.price ? a.price > b.price : a.title < b.title
+        MBScroll {
+            tools
+            if online.isSignedIn {
+                HStack {
+                    Text(countLine(playersGrid.tiles.count)).mbText(.cardTitle)
+                    Spacer(minLength: 0)
+                }
             }
-        }
-        let shown: [PlayerListing] = list
-        return ShopPage(spacing: Theme.Space.l) {
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(shown.count == 1 ? "1 listing" : "\(shown.count) listings").textStyle(.title)
-                Text("Buy from players, grow your business").textStyle(.caption)
-            }
-            tools(players: true)
             if !online.isSignedIn {
-                ShopEmptyNote(text: "Sign in to see what other players are selling.", glyph: Glyph.marketplace)
-            } else if shown.isEmpty {
-                if !players.loaded { OnlineWaiting { Task { await players.refresh(online) } } }
-                else if players.loadFailed { ShopEmptyNote(text: OnlineWords.loadFailed, glyph: Glyph.marketplace, buttonTitle: "Try again") { Task { await players.refresh(online) } } }
-                else { ShopEmptyNote(text: "Nothing here yet. Be the first to list something.", glyph: Glyph.marketplace) }
-            }
-            ShopGrid {
-                ForEach(shown) { (l: PlayerListing) in
-                    Button { MBHaptics.play(.tick); playerListingID = l.id } label: { PlayerListingTile(listing: l) }
-                        .buttonStyle(PressableStyle())
-                        .accessibilityIdentifier("mk-player-\(l.id)")
+                MBEmptyState(drawing: .nothingYet, title: "Sign in to see what other players are selling.")
+            } else if playersGrid.tiles.isEmpty {
+                if !players.loaded {
+                    OnlineWaiting { Task { await players.refresh(online) } }
+                } else if players.loadFailed {
+                    MBEmptyState(drawing: .nothingFound, title: OnlineWords.loadFailed, actionTitle: "Try again", action: { Task { await players.refresh(online) } }, kind: .error)
+                } else {
+                    MBEmptyState(drawing: .nothingYet, title: "Nothing here yet. Be the first to list something.")
                 }
-            }
-            Color.clear.frame(height: 56)
-        }
-        .accessibilityIdentifier("mk-players")
-    }
-
-    @ViewBuilder private var nearbyPage: some View {
-        if let e = store.engine, let co = current(e) {
-            let all: [MarketListing] = MarketplaceBridge.listings(e, companyID: co.id)
-            let cur: Currency = e.currency(for: co)
-            if let id = openID, let l = all.first(where: { (x: MarketListing) -> Bool in x.id == id }) {
-                MarketplaceListingPage(listing: l, cur: cur, companyID: co.id, today: e.state.day, refusedHere: refusedIDs.contains(l.id),
-                                       onRefused: { (rid: String) in _ = refusedIDs.insert(rid) }, onBought: { openID = nil })
-                    .id(l.id + String(co.id))
             } else {
-                gridPage(e, visible(all, today: e.state.day), cur, co)
+                grid(playersGrid.tiles, open: { (id: String) -> MarketRoute in .playerListing(id) }, prefix: "mk-player-")
             }
-        } else {
-            ShopEmptyNote(text: "Nothing to buy for. Start a company first.", glyph: Glyph.marketplace)
-                .padding(Theme.Space.page).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
-    }
-
-    private func gridPage(_ e: GameEngine, _ list: [MarketListing], _ cur: Currency, _ co: Company) -> some View {
-        ShopPage(spacing: Theme.Space.l) {
-            companyMenu(e, co)
-            HStack(alignment: .center, spacing: Theme.Space.s) {
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(list.count == 1 ? "1 listing" : "\(list.count) listings").textStyle(.title)
-                    Text(filter == .all ? "Near you, from private sellers" : filter.rawValue).textStyle(.caption)
-                }
-                Spacer(minLength: Theme.Space.s)
-            }
-            tools(players: false)
-            if list.isEmpty {
-                ShopEmptyNote(text: "Nothing matches. New listings appear as the days go by.", glyph: Glyph.marketplace,
-                              buttonTitle: filter == .all ? nil : "Show all listings") { filter = .all }
-            }
-            ShopGrid {
-                ForEach(list, id: \.id) { (l: MarketListing) in
-                    Button {
-                        MBHaptics.play(.tick)
-                        openID = l.id
-                    } label: {
-                        MarketplaceTile(listing: l, price: cur.tidyShort(l.askingPrice), refused: refusedIDs.contains(l.id), today: e.state.day)
-                            .newMarker(.marketplace, "l" + l.id, style: .capsule, alignment: .topTrailing)
-                    }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityIdentifier("mk-listing-\(l.id)")
-                }
-            }
-            Color.clear.frame(height: 56)
-        }
-        .accessibilityIdentifier("mk-grid")
-    }
-}
-
-struct MarketplaceTile: View {
-    var listing: MarketListing
-    var price: String
-    var refused: Bool
-    var today: Int
-
-    var body: some View {
-        let key: String = listing.art.isEmpty ? ListingFormat.photoKey(listing.family, listing.id) : ArtLibrary.vehicleCell(listing.art)
-        let ago: Int = max(0, today - listing.postedDay)
-        let agoText: String = ago == 0 ? "today" : (ago == 1 ? "yesterday" : "\(ago) days ago")
-        return MarketCard(photoKey: key, photo: ListingFormat.photo(listing.family), badge: "Used", title: listing.title, detail: "\(listing.city) \u{00B7} \(agoText)", price: price,
-                          seller: listing.sellerName, avatar: PlayerAvatar(name: listing.sellerName, isYou: false, size: 30),
-                          note: refused ? "Not selling to you" : "")
+        .refreshable { await players.refresh(online) }
+        .accessibilityIdentifier("mk-players")
     }
 }
