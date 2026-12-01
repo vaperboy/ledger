@@ -17,8 +17,10 @@ struct AcctPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(configuration.isPressed ? P.inset : Color.clear)
-            .opacity(configuration.isPressed ? 0.88 : 1)
-            .animation(Motion.tapAnimation, value: configuration.isPressed)
+            .modifier(MBPressEffect(pressed: configuration.isPressed))
+            .onChange(of: configuration.isPressed) { old, new in
+                if old, !new { MBHaptics.play(.tick) }
+            }
     }
 }
 

@@ -159,7 +159,6 @@ struct PopupPrimaryCapsuleStyle: ButtonStyle {
     var tone: PopupTone
     var light = false
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         let shape: RoundedRectangle = RoundedRectangle(cornerRadius: LedgerButtonMetrics.radius, style: .continuous)
@@ -173,15 +172,19 @@ struct PopupPrimaryCapsuleStyle: ButtonStyle {
             .background(shape.fill(fill))
             .overlay(shape.fill(Color.white.opacity(pressed ? 0.18 : 0)))
             .opacity(isEnabled ? 1 : 0.4)
-            .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
+            .modifier(MBPressEffect(pressed: pressed))
             .contentShape(shape)
-            .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.6), value: pressed)
+            .onChange(of: configuration.isPressed) { old, new in
+                guard old, !new, isEnabled else { return }
+                MBHaptics.play(.pressMain)
+                MBSound.play(.tapMain)
+            }
     }
 }
 
 struct PopupTextActionStyle: ButtonStyle {
     var tint: Color
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -190,8 +193,12 @@ struct PopupTextActionStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 44)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.6), value: configuration.isPressed)
+            .modifier(MBPressEffect(pressed: configuration.isPressed))
+            .onChange(of: configuration.isPressed) { old, new in
+                guard old, !new, isEnabled else { return }
+                MBHaptics.play(.tick)
+                MBSound.play(.tap)
+            }
     }
 }
 
@@ -201,56 +208,8 @@ struct HoldToConfirmButton: View {
     var duration: Double = 1.1
     var identifier = "confirm-go"
     var action: () -> Void
-    @State private var progress: CGFloat = 0
-    @State private var holding = false
-    @State private var done = false
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: LedgerButtonMetrics.radius, style: .continuous).fill(tint.opacity(0.14))
-            GeometryReader { (g: GeometryProxy) in
-                Rectangle().fill(tint.opacity(0.5)).frame(width: max(0, g.size.width * progress))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: LedgerButtonMetrics.radius, style: .continuous))
-            Text(done ? "Done" : "Hold to \(title)")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(Color.white)
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .padding(.horizontal, 16)
-        }
-        .frame(maxWidth: .infinity, minHeight: LedgerButtonMetrics.regularHeight, maxHeight: LedgerButtonMetrics.regularHeight)
-        .overlay(RoundedRectangle(cornerRadius: LedgerButtonMetrics.radius, style: .continuous).strokeBorder(tint.opacity(holding ? 0.9 : 0.55), lineWidth: 1))
-        .shadow(color: tint.opacity(holding ? 0.55 : 0.25), radius: holding ? 18 : 10, x: 0, y: 0)
-        .scaleEffect(holding && !reduceMotion ? 0.97 : 1)
-        .animation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.6), value: holding)
-        .contentShape(Rectangle())
-        .onLongPressGesture(minimumDuration: duration, maximumDistance: 40, perform: complete, onPressingChanged: pressing)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityHint("Press and hold to confirm. This cannot be undone.")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { complete() }
-        .accessibilityIdentifier(identifier)
-    }
-
-    private func pressing(_ down: Bool) {
-        guard !done else { return }
-        if down {
-            holding = true
-            withAnimation(.linear(duration: duration)) { progress = 1 }
-        } else {
-            holding = false
-            withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
-        }
-    }
-
-    private func complete() {
-        guard !done else { return }
-        done = true
-        holding = false
-        progress = 1
-        MBHaptics.play(.holdLand)
-        action()
+        MBHoldButton(title: "Hold to \(title)", doneTitle: "Done", tone: .danger, duration: duration, identifier: identifier, action: action)
     }
 }

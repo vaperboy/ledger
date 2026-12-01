@@ -44,12 +44,8 @@ enum Motion {
 }
 
 struct PressableStyle: ButtonStyle {
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .animation(Motion.tap(reduceMotion), value: configuration.isPressed)
+        MBPressStyle().makeBody(configuration: configuration)
     }
 }
 
