@@ -72,6 +72,14 @@ struct DecisionChoices: View {
     }
 }
 
+extension DecisionLink {
+    var route: NavRoute? {
+        if app == PhoneApp.bank.rawValue { return .app(.bank) }
+        if !app.isEmpty, let a = PhoneApp(rawValue: app) { return .app(a) }
+        return CompanySection(key: section).map { NavRoute.companyAt(companyID, $0) } ?? .company(companyID)
+    }
+}
+
 extension GameStore {
     /// Shows what an answer actually did, with at most one link to the screen it is about.
     func announceDecision(label: String, answer: DecisionAnswer?) {

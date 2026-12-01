@@ -97,9 +97,23 @@ struct HomeEvent: Equatable, Identifiable {
     var day: String
 }
 
+extension MBEvent.Tone {
+    init(store tone: String) {
+        switch tone {
+        case "good": self = .good
+        case "bad": self = .bad
+        case "warn": self = .warn
+        case "info": self = .info
+        default: self = .neutral
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class GameStore {
+    let events = MBEventCenter()
+
     private(set) var engine: GameEngine? {
         didSet {
             memoBox.removeAll(keepingCapacity: true)
@@ -764,14 +778,13 @@ final class GameStore {
             tell("", text, tone: tone)
         default:
             outcomeCapture?.lines.append(text.tidyText)
+            if outcomeCapture == nil { events.post(.toast(text.tidyText, tone: MBEvent.Tone(store: tone))) }
         }
     }
 
     func tell(_ title: String, _ text: String, tone: String = "n") {
         outcomeCapture?.refused = true
-        let t = Toast(title: title, text: text.tidyText, tone: tone)
-        if notices.last?.text == t.text && notices.last?.title == t.title { return }
-        notices.append(t)
+        events.post(.toast(text.tidyText, title: title, tone: MBEvent.Tone(store: tone)))
     }
 
     func tellLocked(_ app: PhoneApp, reason: String) {
@@ -810,7 +823,7 @@ final class GameStore {
     }
 
     func announceAnswer(label: String, effects: [String], ok: Bool, messageTitle: String = "", companyID: Int = 0) {
-        guard ok else { MBHaptics.play(.refuse); tell("Not applied", "That answer could not be applied: the message is no longer open.", tone: "warn"); return }
+        guard ok else { tell("Not applied", "That answer could not be applied: the message is no longer open.", tone: "warn"); return }
         outcome(chosen: label, result: effects.joined(separator: "\n"))
     }
 
@@ -818,8 +831,8 @@ final class GameStore {
         let c: String = chosen.tidyText
         let r: String = result.tidyText
         outcomeCapture?.told = true
-        if r.isEmpty { MBHaptics.play(.outcomeGood); return }
-        outcomes.append(OutcomeNote(chosen: c, result: r.isEmpty ? "Done: " + c : r, link: link))
+        if r.isEmpty { return }
+        events.post(.toast(r.components(separatedBy: "\n").first ?? r, title: c, tone: .neutral, link: link?.route))
     }
 
     func runConfirmed(_ action: PendingAction) {
@@ -829,7 +842,6 @@ final class GameStore {
         let c: OutcomeCapture = outcomeCapture ?? OutcomeCapture()
         outcomeCapture = outer
         guard !c.refused, !c.told else { return }
-        SoundCues.play(.paymentOut)
         outcome(chosen: action.button, result: c.lines.joined(separator: "\n"))
     }
     func dismissOutcome() {

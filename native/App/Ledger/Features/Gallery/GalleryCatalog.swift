@@ -243,6 +243,23 @@ enum GalleryCatalog {
             GallerySection(id: "components", title: "Components", entries: [], page: .components),
             GallerySection(id: "controls", title: "Controls", entries: []),
             GallerySection(id: "paintings", title: "Paintings", entries: [], page: .paintings),
+            GallerySection(id: "toasts", title: "Toasts", entries: [
+                GalleryEntry(id: "gallery-toast-good", title: "Toast: good", note: "A routine confirmation.", changesGame: false,
+                             run: { s, _ in s.show("Saved: Sounds on", tone: "good") }),
+                GalleryEntry(id: "gallery-toast-warn", title: "Toast: warning", note: "A refusal with its haptic.", changesGame: false,
+                             run: { s, _ in s.tell("Not enough cash", "You need £400 more.", tone: "warn") }),
+                GalleryEntry(id: "gallery-toast-three", title: "Toast: three", note: "Two show, the third waits.", changesGame: false,
+                             run: { s, _ in
+                                 s.show("Saved: Sounds on", tone: "good")
+                                 s.show("Backed up", tone: "info")
+                                 s.show("Marked 3 messages as read", tone: "n")
+                             }),
+                GalleryEntry(id: "gallery-event-card", title: "Event card", note: "A large payment card.", changesGame: false,
+                             run: { s, _ in
+                                 s.events.post(MBEvent(level: .card, family: .moneyIn, title: "Payment from Northgate Offices",
+                                                       text: "An invoice was paid in full.", amount: 12400, isLarge: true))
+                             }),
+            ]),
         ]
     }
 }

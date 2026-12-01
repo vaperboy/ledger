@@ -42,9 +42,11 @@ struct RootView: View {
         .overlay { PopupLayer() }
         .overlay { MBTravelLayer() }
         .overlay { PopupHostLayer(host: popups) }
+        .overlay(alignment: .top) { MBToastHost() }
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
         .environment(\.popupHost, popups)
         .environment(\.outcomeStore, store)
+        .environment(store.events)
         .onChange(of: popups.hasVisible, initial: true) { _, v in MBAmbient.shared.covered = v }
         .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
         .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
