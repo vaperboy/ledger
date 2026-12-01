@@ -1,157 +1,164 @@
 import SwiftUI
 import GameCore
 import Businesses
+import Countries
 import Simulation
+
+struct LuxuryShowroomSummary: ScreenSummary {
+    struct Page: Equatable, Sendable, Identifiable {
+        let id: String
+        let name: String
+        let category: String
+        let trend: String
+        let percent: String
+        let growth: Double
+        let price: Double
+        let upkeep: Double
+        let owned: Bool
+        let photo: ArtSource?
+    }
+
+    let pages: [Page]
+
+    static func make(_ e: GameEngine, category: String, highFirst: Bool) -> LuxuryShowroomSummary {
+        let owned: Set<String> = Set(e.luxuryPieces.map { $0.item.id })
+        let all: [(Luxury.Item, String)] = Luxury.categories
+            .filter { category == "all" || $0.id == category }
+            .flatMap { c in c.items.map { ($0, c.name) } }
+        let sorted: [(Luxury.Item, String)] = all.sorted { highFirst ? $0.0.price > $1.0.price : $0.0.price < $1.0.price }
+        let pages: [Page] = sorted.map { (it: Luxury.Item, name: String) in
+            Page(id: it.id, name: it.name, category: name, trend: it.trend, percent: LuxuryFacts.percent(it.growth), growth: it.growth,
+                 price: it.price, upkeep: it.monthlyUpkeep, owned: owned.contains(it.id), photo: ArtLibrary.luxurySource(itemID: it.id))
+        }
+        return LuxuryShowroomSummary(pages: pages)
+    }
+}
 
 struct LuxuryShowroom: View {
     @Environment(GameStore.self) var store
     var onOpen: (String) -> Void
     @State private var category = "all"
     @State private var highFirst = true
+    @State private var current: String? = nil
+    @State private var settles = 0
 
-    private var P: OutsidePalette { .luxury }
-
-    private var items: [Luxury.Item] {
-        let all: [Luxury.Item] = Luxury.categories.filter { category == "all" || $0.id == category }.flatMap { $0.items }
-        return all.sorted { highFirst ? $0.price > $1.price : $0.price < $1.price }
-    }
+    private var key: String { category + (highFirst ? "-high" : "-low") }
 
     var body: some View {
-        if let e = store.engine {
-            let list: [Luxury.Item] = items
-            let flagship: Luxury.Item? = list.max { $0.price < $1.price }
-            VStack(spacing: 0) {
-                categories
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Theme.Space.xxl) {
-                        if let f = flagship { LuxuryHero(item: f, owned: owned(e, f.id)) { onOpen(f.id) } }
-                        feedHeader(list.count)
-                        LazyVStack(spacing: 40) {
-                            ForEach(list.filter { $0.id != flagship?.id }, id: \.id) { (it: Luxury.Item) in
-                                LuxuryCard(item: it, owned: owned(e, it.id)) { onOpen(it.id) }
-                            }
-                        }
-                    }
-                    .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.l).padding(.bottom, Theme.Space.xxl)
-                    .frame(maxWidth: 640).frame(maxWidth: .infinity)
+        if let s = store.summary("luxury.showroom." + key, { (e: GameEngine) -> LuxuryShowroomSummary in
+            LuxuryShowroomSummary.make(e, category: category, highFirst: highFirst)
+        }), let e = store.engine {
+            VStack(spacing: MB.Space.s) {
+                MBSegmented(selection: $category, items: ["all"] + Luxury.categories.map { $0.id },
+                            title: { (id: String) -> String in id == "all" ? "All" : (Luxury.categories.first { $0.id == id }?.name ?? id) },
+                            style: .tabs, label: "Category")
+                    .padding(.horizontal, MB.Space.page)
+                HStack {
+                    Spacer(minLength: 0)
+                    Button(highFirst ? "Highest price first" : "Lowest price first") { MBHaptics.play(.select); highFirst.toggle() }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .accessibilityIdentifier("luxury-sort")
                 }
-                .scrollIndicators(.hidden)
+                .padding(.horizontal, MB.Space.page)
+                pager(s, e)
+                    .id(key)
+                    .transition(.opacity)
             }
+            .animation(MBMotion.fade, value: key)
+            .onChange(of: key) { _, _ in current = s.pages.first?.id }
         }
     }
 
-    private func owned(_ e: GameEngine, _ id: String) -> Bool { e.luxuryPieces.contains { $0.item.id == id } }
-
-    private var categories: some View {
-        let ids: [String] = ["all"] + Luxury.categories.map { $0.id }
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: Theme.Space.xl) {
-                ForEach(ids, id: \.self) { (id: String) in
-                    let on: Bool = category == id
-                    let name: String = id == "all" ? "All" : (Luxury.categories.first { $0.id == id }?.name ?? id)
-                    Button { MBHaptics.play(.select); category = id } label: {
-                        VStack(spacing: Theme.Space.xs) {
-                            Text(name.uppercased()).font(.system(size: 12, weight: on ? .semibold : .medium)).tracking(1.6)
-                                .foregroundStyle(on ? P.ink : P.inkFaint)
-                            Rectangle().fill(on ? P.accent : Color.clear).frame(height: 1.5)
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityLabel(name)
-                    .accessibilityAddTraits(on ? .isSelected : [])
+    private func pager(_ s: LuxuryShowroomSummary, _ e: GameEngine) -> some View {
+        let lead: String? = current ?? s.pages.first?.id
+        return ScrollView(.vertical) {
+            LazyVStack(spacing: 0) {
+                ForEach(Array(s.pages.enumerated()), id: \.element.id) { (n: Int, p: LuxuryShowroomSummary.Page) in
+                    LuxuryPage(page: p, first: n == 0, lit: lead == p.id, settles: settles, currency: e.homeCurrency, onOpen: { onOpen(p.id) })
+                        .containerRelativeFrame(.vertical)
+                        .id(p.id)
                 }
             }
-            .padding(.horizontal, Theme.Space.page)
+            .scrollTargetLayout()
         }
-        .overlay(alignment: .bottom) { Hairline() }
-    }
-
-    private func feedHeader(_ count: Int) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("\(count) pieces").textStyle(.label, tint: P.inkFaint)
-            Spacer(minLength: Theme.Space.s)
-            Button(highFirst ? "Highest price first" : "Lowest price first") { MBHaptics.play(.select); highFirst.toggle() }
-                .buttonStyle(TertiaryButtonStyle(size: .compact))
-                .accessibilityLabel("Sort")
-                .accessibilityValue(highFirst ? "Price high to low" : "Price low to high")
+        .scrollIndicators(.hidden)
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $current)
+        .onScrollPhaseChange { _, new in
+            if new == .idle { settles += 1 }
         }
     }
 }
 
-struct LuxuryPriceLine: View {
-    @Environment(GameStore.self) var store
-    var item: Luxury.Item
-    private var P: OutsidePalette { .luxury }
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(store.short(item.price)).textStyle(.figure, tint: P.accent)
-            Spacer(minLength: Theme.Space.s)
-            Text(store.short(item.monthlyUpkeep) + " a month to keep").textStyle(.caption, tint: P.inkFaint, numeric: true)
-        }
-    }
-}
+struct LuxuryPage: View {
+    @Environment(\.mbMotion) private var motion
+    var page: LuxuryShowroomSummary.Page
+    var first: Bool
+    var lit: Bool
+    var settles: Int
+    var currency: Currency
+    var onOpen: () -> Void
+    @State private var sheen: CGFloat = -0.4
 
-struct LuxuryChip: View {
-    var text: String
-    var filled = false
-    private var P: OutsidePalette { .luxury }
-    var body: some View {
-        Text(text).textStyle(.label, tint: filled ? P.onAccent : P.ink)
-            .environment(\.containerInk, filled ? P.onAccent : nil)
-            .padding(.horizontal, Theme.Space.s).padding(.vertical, Theme.Space.xs)
-            .background(Capsule().fill(filled ? P.accent : P.scrim))
-    }
-}
-
-struct LuxuryHero: View {
-    var item: Luxury.Item
-    var owned: Bool
-    var action: () -> Void
-    private var P: OutsidePalette { .luxury }
+    private struct SheenKey: Equatable { let lit: Bool; let settles: Int }
 
     var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                LuxuryPhoto(itemID: item.id, height: 320)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
-                    .overlay(alignment: .topTrailing) { if owned { LuxuryChip(text: "In your vault").padding(Theme.Space.s) } }
-                    .padding(.bottom, Theme.Space.s)
-                Text("Flagship \u{00B7} " + LuxuryFacts.categoryName(item)).textStyle(.label)
-                Text(item.name).font(.system(size: 30, weight: .regular, design: .serif)).foregroundStyle(P.ink)
-                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                LuxuryPriceLine(item: item)
+        Button(action: { MBHaptics.play(.tick); onOpen() }) {
+            GeometryReader { g in
+                VStack(spacing: MB.Space.m) {
+                    picture
+                        .frame(height: g.size.height * 0.62)
+                    plate
+                        .padding(.horizontal, MB.Space.m)
+                    Spacer(minLength: 0)
+                }
+                .padding(.bottom, MB.Space.m)
+                .frame(width: g.size.width, height: g.size.height, alignment: .top)
+                .mbCard()
             }
-            .contentShape(Rectangle())
+            .padding(.vertical, MB.Space.xl / 2)
+            .padding(.horizontal, MB.Space.page)
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("luxury-hero")
-        .accessibilityLabel(item.name + ", flagship")
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier(first ? "luxury-hero" : "luxury-piece-" + page.id)
+        .accessibilityLabel(page.name + (page.owned ? ", in your vault" : ""))
+        .task(id: SheenKey(lit: lit, settles: settles)) { await runSheen() }
     }
-}
 
-struct LuxuryCard: View {
-    var item: Luxury.Item
-    var owned: Bool
-    var action: () -> Void
-    private var P: OutsidePalette { .luxury }
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                LuxuryPhoto(itemID: item.id, height: 220)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))
-                    .overlay(alignment: .topTrailing) { if owned { LuxuryChip(text: "Owned", filled: true).padding(Theme.Space.s) } }
-                    .padding(.bottom, Theme.Space.s)
-                Text(LuxuryFacts.categoryName(item)).textStyle(.label, tint: P.inkFaint)
-                Text(item.name).textStyle(.title).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                Text(item.trend + " \u{00B7} " + LuxuryFacts.percent(item.growth) + " a year").textStyle(.caption, tint: item.growth >= 0 ? P.gain : P.inkFaint, numeric: true)
-                LuxuryPriceLine(item: item)
+    private var picture: some View {
+        LuxuryPicture(source: page.photo)
+            .clipShape(UnevenRoundedRectangle(topLeadingRadius: MB.Radius.card, topTrailingRadius: MB.Radius.card, style: .continuous))
+            .overlay(alignment: .topTrailing) {
+                if page.owned { MBStatusPill(text: "In your vault", state: .ok, overPicture: true).padding(MB.Space.s) }
             }
-            .contentShape(Rectangle())
+            .scrollTransition(.interactive, axis: .vertical) { content, phase in
+                if motion.reduceMotion { content } else { content.offset(y: phase.value * -24).scaleEffect(1 + abs(phase.value) * 0.04) }
+            }
+    }
+
+    private var plate: some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(page.category).mbText(.caption, color: MB.brassInkSoft)
+            Text(page.name).mbText(.screenTitle, color: MB.brassInk).fixedSize(horizontal: false, vertical: true)
+            MBMoney(amount: page.price, currency: currency, role: .cardFigure, kind: .cost).foregroundStyle(MB.brassInk)
+            Text(currency.short(page.upkeep).tidyMoney + " a month to keep").mbText(.caption, color: MB.brassInkSoft)
+            HStack(spacing: MB.Space.s) {
+                Text(page.trend).mbText(.caption, color: MB.brassInkSoft)
+                MBPill(text: page.percent, direction: page.growth >= 0 ? .up : .down)
+            }
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel(item.name + (owned ? ", owned" : ""))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbFeatureCard(sheenPhase: sheen)
+    }
+
+    private func runSheen() async {
+        sheen = -0.4
+        guard lit, !motion.reduceMotion else { return }
+        while !Task.isCancelled {
+            withAnimation(.linear(duration: 1.2 / MBMotion.speed)) { sheen = 1.4 }
+            await Motion.sleep(1.2)
+            sheen = -0.4
+            await Motion.sleep(4.8)
+        }
     }
 }

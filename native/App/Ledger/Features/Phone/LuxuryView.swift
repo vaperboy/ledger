@@ -2,132 +2,97 @@ import SwiftUI
 import GameCore
 import Businesses
 import Simulation
-#if canImport(UIKit)
-import UIKit
-#endif
 
 struct LuxuryView: View {
-    enum Tab: String { case showroom, vault }
+    enum Tab: Hashable { case showroom, vault }
 
     @Environment(GameStore.self) var store
     @State private var tab: Tab = .showroom
-    @State private var itemSheet: String? = nil
-    @State private var inspected: Int? = nil
+    @State private var itemSheet: LuxuryID? = nil
+    @State private var inspected: LuxuryPieceID? = nil
+    @State private var gateSeen = false
+    @State private var passed = false
+    @State private var bought = false
 
-    private var P: OutsidePalette { .luxury }
+    private var accent: MBAccent { PhoneApp.luxury.mbAccent }
+
+    private var showApp: Bool {
+        guard let e = store.engine, e.luxuryGate == .accepted else { return false }
+        return passed || !gateSeen
+    }
 
     var body: some View {
-        Group {
+        ZStack {
             if let e = store.engine {
-                if e.luxuryGate == .accepted { app(e) } else { LuxuryGateView() }
+                if showApp {
+                    app(e).transition(.mbCard)
+                } else {
+                    LuxuryGateView(onOpened: { withAnimation(MBMotion.enter) { passed = true } })
+                        .onAppear { gateSeen = true }
+                }
             }
         }
-        .outsideScreen(P)
+        .mbScreen(title: "Private sales", accent: accent) {
+            if showApp, let e = store.engine {
+                MBCashPill(label: "Cash", amount: max(0, e.state.cash), currencyCode: e.homeCurrencyCode, spokenOwner: "you")
+            }
+        }
+        .mbSheet(item: $itemSheet, detent: .full) { (s: LuxuryID) in
+            LuxuryItemSheet(itemID: s.id, onBought: { bought = true })
+        }
+        .mbSheet(item: $inspected, detent: .full) { (s: LuxuryPieceID) in
+            LuxuryInspectSheet(pieceID: s.id)
+        }
+        .onChange(of: MBReceiptCenter.shared.current) { _, new in
+            guard bought else { return }
+            if new != nil {
+                itemSheet = nil
+            } else {
+                bought = false
+                withAnimation(MBMotion.tabContent) { tab = .vault }
+            }
+        }
     }
 
     private func app(_ e: GameEngine) -> some View {
-        VStack(spacing: 0) {
-            LuxuryHeader()
-            content
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) { tabBar }
-        .mbSheet(item: Binding(get: { itemSheet.map { LuxuryID(id: $0) } }, set: { itemSheet = $0?.id }), detent: .fit, bleed: true) { (s: LuxuryID) in
-            LuxuryItemSheet(itemID: s.id) { itemSheet = nil; tab = .vault }
-        }
-        .mbSheet(item: Binding(get: { inspected.map { LuxuryPieceID(id: $0) } }, set: { inspected = $0?.id }), detent: .fit, bleed: true) { (s: LuxuryPieceID) in
-            LuxuryInspectSheet(pieceID: s.id)
-        }
-    }
-
-    private var content: some View {
-        SegmentPager(items: [Tab.showroom, Tab.vault], selection: $tab) { (t: Tab) in
-            switch t {
-            case .showroom: LuxuryShowroom { itemSheet = $0 }
-            case .vault: LuxuryVaultTab(onInspect: { inspected = $0 }, onShowroom: { tab = .showroom })
+        VStack(spacing: MB.Space.m) {
+            MBSegmented(selection: $tab, items: [Tab.showroom, Tab.vault], title: { (t: Tab) -> String in t == .showroom ? "Showroom" : "My vault" },
+                        style: .tabs, label: "Private sales")
+                .accessibilityIdentifier("luxury-tabs")
+                .mbReceiptTarget("luxury-tab-vault")
+                .padding(.horizontal, MB.Space.page)
+            Group {
+                switch tab {
+                case .showroom: LuxuryShowroom { itemSheet = LuxuryID(id: $0) }
+                case .vault: LuxuryVaultTab(onInspect: { inspected = LuxuryPieceID(id: $0) }, onShowroom: { withAnimation(MBMotion.tabContent) { tab = .showroom } })
+                }
             }
+            .transition(.opacity)
+            .animation(MBMotion.tabContent, value: tab)
         }
-    }
-
-    private var tabBar: some View {
-        HStack(spacing: 0) {
-            tabButton(.showroom, "Showroom", Glyph.luxury)
-            tabButton(.vault, "My Vault", Glyph.bank)
-        }
-        .padding(.top, Theme.Space.xs)
-        .background(P.page.ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Hairline() }
-    }
-
-    private func tabButton(_ t: Tab, _ name: String, _ glyph: String) -> some View {
-        let on: Bool = tab == t
-        return Button { MBHaptics.play(.select); tab = t } label: {
-            VStack(spacing: Theme.Space.xxs) {
-                LedgerGlyph(glyph: glyph, size: Theme.Icon.medium, tint: on ? P.accent : P.inkFaint)
-                Text(name).textStyle(.caption, tint: on ? P.accent : P.inkFaint, weight: on ? .semibold : .regular)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("luxury-tab-" + t.rawValue)
-        .accessibilityLabel(name)
-        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
 struct LuxuryID: Identifiable { let id: String }
 struct LuxuryPieceID: Identifiable { let id: Int }
 
-struct LuxuryHeader: View {
-    @Environment(GameStore.self) var store
-    private var P: OutsidePalette { .luxury }
-
-    var body: some View {
-        if let e = store.engine {
-            VStack(spacing: Theme.Space.xxs) {
-                ZStack {
-                    HStack { OutsideBack(); Spacer(minLength: 0) }
-                    Text("PRIVATE SALES").font(.system(size: 15, weight: .medium, design: .serif)).tracking(4).foregroundStyle(P.ink)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                Text("Cash available " + store.short(max(0, e.state.cash))).textStyle(.caption, tint: P.inkFaint, numeric: true)
-            }
-            .padding(.horizontal, Theme.Space.s)
-            .padding(.top, Theme.Space.xs).padding(.bottom, Theme.Space.s)
-            .overlay(alignment: .bottom) { Hairline() }
-        }
-    }
-}
-
-struct LuxuryPhoto: View {
-    var itemID: String
-    var height: CGFloat
-    private var P: OutsidePalette { .luxury }
-
-    var body: some View {
-        Color.clear
-            .frame(maxWidth: .infinity).frame(height: height)
-            .overlay { picture }
-            .background(P.cardDeep)
-            .clipped()
-    }
-
-    @ViewBuilder private var picture: some View {
-        ArtLoaded(source: ArtLibrary.luxurySource(itemID: itemID), size: CGSize(width: 430, height: 430)) { phase in
-            switch phase {
-            case .image(let img): img.resizable().scaledToFill()
-            case .loading: Color.clear.overlay { ArtPlaceholder(shape: .rounded(0.22)) }
-            case .missing: ThumbnailView(kind: .luxury, key: itemID, size: 72, shape: .square)
-            }
-        }
-    }
-}
-
 enum LuxuryFacts {
-    static func item(_ id: String) -> Luxury.Item? { Luxury.item(id) }
     static func categoryName(_ it: Luxury.Item) -> String { Luxury.categories.first { $0.id == it.category }?.name ?? it.category }
     static func percent(_ v: Double) -> String {
         let n: Double = (v * 1000).rounded() / 10
         return (n > 0 ? "+" : "") + String(format: "%.1f%%", n)
+    }
+}
+
+struct LuxuryPicture: View {
+    var source: ArtSource?
+    var fit = false
+
+    var body: some View {
+        GeometryReader { g in
+            ArtImage(source: source, size: g.size, contentMode: fit ? .fit : .fill, shape: .rounded(0.1)) {
+                MBIconView(.diamond, size: 28, color: MB.inkFaint).frame(width: g.size.width, height: g.size.height)
+            }
+        }
     }
 }
