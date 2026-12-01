@@ -269,56 +269,7 @@ struct CenterSheetFrame<Content: View>: View {
     }
 }
 
-private struct CenterSheetBool<Card: View>: ViewModifier {
-    @Binding var isPresented: Bool
-    var title: String
-    var size: CenterSheetSize
-    var category: PopupCategory?
-    var tone: PopupTone?
-    var onDismiss: (() -> Void)?
-    @ViewBuilder var card: () -> Card
-
-    func body(content: Content) -> some View {
-        let flag: Binding<Bool> = $isPresented
-        return content.modifier(HostedPopupModifier(key: "sheet", priority: .panel, active: isPresented, draw: .card(title: title, size: size, category: category, tone: tone),
-                                                    onClose: { flag.wrappedValue = false }, onDismiss: onDismiss, card: card))
-    }
-}
-
-private struct CenterSheetItem<Item: Identifiable, Card: View>: ViewModifier {
-    @Binding var item: Item?
-    var title: String
-    var size: CenterSheetSize
-    var category: PopupCategory?
-    var tone: PopupTone?
-    var onDismiss: (() -> Void)?
-    @ViewBuilder var card: (Item) -> Card
-
-    func body(content: Content) -> some View {
-        let current: Item? = item
-        let slot: Binding<Item?> = $item
-        let build: (Item) -> Card = card
-        return content.modifier(HostedPopupModifier(key: current.map { (i: Item) -> String in "item-\(i.id)" } ?? "item", priority: .panel, active: current != nil,
-                                                    draw: .card(title: title, size: size, category: category, tone: tone),
-                                                    onClose: { slot.wrappedValue = nil }, onDismiss: onDismiss,
-                                                    card: { () -> AnyView in
-                                                        if let i = current { return AnyView(build(i)) }
-                                                        return AnyView(EmptyView())
-                                                    }))
-    }
-}
-
 extension View {
-    func centerSheet<Content: View>(isPresented: Binding<Bool>, title: String = "", size: CenterSheetSize = .fit, category: PopupCategory? = nil, tone: PopupTone? = nil,
-                                    onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping () -> Content) -> some View {
-        modifier(CenterSheetBool(isPresented: isPresented, title: title, size: size, category: category, tone: tone, onDismiss: onDismiss, card: content))
-    }
-
-    func centerSheet<Item: Identifiable, Content: View>(item: Binding<Item?>, title: String = "", size: CenterSheetSize = .fit, category: PopupCategory? = nil, tone: PopupTone? = nil,
-                                                        onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (Item) -> Content) -> some View {
-        modifier(CenterSheetItem(item: item, title: title, size: size, category: category, tone: tone, onDismiss: onDismiss, card: content))
-    }
-
     func centerSheetTitle(_ title: String) -> some View {
         preference(key: CenterSheetTitleKey.self, value: title)
     }

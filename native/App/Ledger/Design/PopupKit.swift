@@ -1,12 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct InfoPopoverButton: View {
-    var title: String
-    var text: String
-    var body: some View { InfoSheetButton(title: title, text: text) }
-}
-
 struct PopupPrimaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         PrimaryButtonStyle(fullWidth: true).makeBody(configuration: configuration)

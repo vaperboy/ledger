@@ -154,3 +154,47 @@ struct MBConfirmCard: View {
         }
     }
 }
+
+struct PendingAction: Identifiable {
+    let id = UUID()
+    var title: String
+    var message: String
+    var button: String
+    var destructive = false
+    var alwaysAsk = false
+    var amount: Double? = nil
+    var currency: Currency? = nil
+    var risk = ""
+    var tone: PopupTone? = nil
+    var icon: String? = nil
+    var run: () -> Void
+}
+
+enum ConfirmThreshold {
+    static let sizes: [Double] = [0, 500, 2_000, 10_000, 50_000, 250_000]
+    static let defaultStep = 2
+    static let key = "askBelowStep"
+    static var delegated: (() -> (limit: Double, rate: Double))?
+    static var step: Int {
+        get {
+            guard UserDefaults.standard.object(forKey: key) != nil else { return defaultStep }
+            return min(max(UserDefaults.standard.integer(forKey: key), 0), sizes.count - 1)
+        }
+        set { UserDefaults.standard.set(min(max(newValue, 0), sizes.count - 1), forKey: key) }
+    }
+
+    static func skips(_ p: PendingAction, step: Int) -> Bool {
+        var size: Double? = nil
+        if let currency = p.currency {
+            size = limit(step: step, currency: currency)
+            if let d = delegated?(), d.limit > 0, abs(d.rate - currency.rate) < 1e-9 { size = max(size ?? 0, d.limit) }
+        }
+        return !ConfirmRule.asks(irreversible: p.destructive || p.alwaysAsk, amount: p.amount, limit: size)
+    }
+    static func skips(_ p: PendingAction) -> Bool { skips(p, step: step) }
+
+    static func limit(step: Int, currency: Currency) -> Double {
+        let i = min(max(step, 0), sizes.count - 1)
+        return sizes[i] == 0 ? 0 : currency.scaledPrice(sizes[i])
+    }
+}

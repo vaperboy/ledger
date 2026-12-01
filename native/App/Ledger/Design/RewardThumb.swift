@@ -764,7 +764,7 @@ struct RewardRevealCard: View {
 extension View {
     /// The one home of the reward preview and the claim popup.
     func rewardRevealPopup(_ store: GameStore) -> some View {
-        centerSheet(item: Binding<RewardReveal?>(get: { store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } }), title: "", category: .detail) { (r: RewardReveal) -> AnyView in
+        mbSheet(item: Binding<RewardReveal?>(get: { store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } })) { (r: RewardReveal) -> AnyView in
             AnyView(RewardRevealCard(reveal: r).environmentObject(store))
         }
     }
