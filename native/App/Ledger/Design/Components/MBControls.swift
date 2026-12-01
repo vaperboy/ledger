@@ -55,7 +55,7 @@ struct MBSlider: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(value.formatted())
+        .accessibilityValue(shown)
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: move(to: value + step)
@@ -148,13 +148,25 @@ struct MBStepper: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
     var label: String = ""
+    var step: Double = 1
+    var unit: String = ""
+    var decimals: Int = 0
 
     @State private var repeating: Task<Void, Never>?
+
+    init(value: Binding<Double>, range: ClosedRange<Double>, label: String = "", step: Double = 1, unit: String = "", decimals: Int = 0) {
+        _value = value
+        self.range = range
+        self.label = label
+        self.step = step
+        self.unit = unit
+        self.decimals = decimals
+    }
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
             button(.minus, delta: -1)
-            Text(value, format: .number)
+            Text(shown)
                 .mbText(.rowFigure)
                 .contentTransition(.numericText(value: value))
                 .animation(MBMotion.roll, value: value)
@@ -168,7 +180,7 @@ struct MBStepper: View {
         .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(value.formatted())
+        .accessibilityValue(shown)
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: change(1)
@@ -194,12 +206,19 @@ struct MBStepper: View {
         .accessibilityHidden(true)
     }
 
+    private var shown: String {
+        if unit.isEmpty && decimals == 0 { return value.formatted() }
+        let scale: Double = unit == "%" ? 100 : 1
+        return String(format: "%.\(decimals)f", value * scale) + unit
+    }
+
     private func canChange(_ delta: Double) -> Bool {
         delta < 0 ? value > range.lowerBound : value < range.upperBound
     }
 
     private func change(_ delta: Double) {
-        let next = min(max(value + delta, range.lowerBound), range.upperBound)
+        let moved: Double = ((value + delta * step) * 10_000).rounded() / 10_000
+        let next = min(max(moved, range.lowerBound), range.upperBound)
         guard next != value else { return }
         value = next
         MBHaptics.play(.step)
@@ -230,6 +249,8 @@ struct MBField: View {
     var suffix: String = ""
     var message: String? = nil
     var isAmount = false
+    var placeholder = ""
+    var keyboard: UIKeyboardType? = nil
 
     @FocusState private var focused: Bool
     @State private var shakes = 0
@@ -246,9 +267,9 @@ struct MBField: View {
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 if !prefix.isEmpty { Text(prefix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
-                TextField("", text: $text)
+                TextField(placeholder, text: $text)
                     .textFieldStyle(.plain)
-                    .keyboardType(isAmount ? .decimalPad : .default)
+                    .keyboardType(keyboard ?? (isAmount ? .decimalPad : .default))
                     .focused($focused)
                     .mbText(isAmount ? .rowFigure : .body, color: MB.ink)
                 if !suffix.isEmpty { Text(suffix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }

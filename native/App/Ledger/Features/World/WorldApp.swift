@@ -95,10 +95,10 @@ struct WorldApp: View {
         case .donate: politics(home) { DonateScreen(e: e, r: r, back: home) }
         case .election:
             politics(home) {
-                if world.isLive(online) { OnlineElectionScreen(back: home) } else { ElectionScreen(e: e, r: r, back: home) }
+                ElectionScreen(back: home)
             }
         case .president:
-            if world.isLive(online) { OnlinePresidentScreen(back: home) } else { PresidentScreen(e: e, r: r, back: home) }
+            PresidentScreen(back: home)
         case .record: RecordScreen(e: e, r: r, back: home)
         case .shadow: politics(home) { ShadowScreen(e: e, back: home) }
         }

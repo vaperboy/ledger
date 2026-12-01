@@ -5,274 +5,439 @@ import Finance
 import Businesses
 import Simulation
 
-struct ElectionScreen: View {
-    var e: GameEngine
-    var r: WorldRead
-    var back: () -> Void
-    @Environment(GameStore.self) var store
-    @State private var standing = false
-    @State private var pick: String? = nil
-    private let P: OutsidePalette = .ballot
+struct ElectionKey: Equatable {
+    var revision: Int
+    var state: ServerElection?
+    var live: Bool
+}
 
-    private var election: Election? { r.gov.election }
-    private var citizen: GovCitizen { GovernmentBridge.citizen(e.state, r.world) }
-
-    private var phase: Int {
-        guard let el = election else { return -1 }
-        switch el.status {
-        case .nomination: return 0
-        case .voting: return 1
-        case .counted: return 2
-        case .closed: return el.winner == nil ? -1 : 3
-        }
-    }
+struct CivicActionButton: View {
+    let title: String
+    var blockedReason: String? = nil
+    var size: MBButtonSize = .regular
+    let identifier: String
+    let action: () -> Void
 
     var body: some View {
-        Group {
-            if standing {
-                StandForm(e: e, r: r) { standing = false }
-            } else {
-                CivicPage(spacing: 18) {
-                    CivicHeader(title: "Election", subtitle: "President of the world", onBack: back)
-                    sheetHead
-                    stateBlock
-                    if let el = election, !el.candidates.isEmpty { ballotPaper(el) }
-                    if let pk = pick, let el = election, el.status == .voting, let c = el.candidates.first(where: { $0.account == pk }) { voteBar(c) }
-                    rules
-                }
-            }
-        }
-        .outsideScreen(.ballot)
-        .accessibilityIdentifier("world-election")
-    }
-
-    private var sheetHead: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Rectangle().fill(P.ink).frame(height: 4)
-            Text("OFFICIAL BALLOT").font(.system(size: 11, weight: .bold)).tracking(2.4).foregroundStyle(P.inkFaint)
-            Text("Election of the president").font(.system(size: 26, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-            steps
-            Text(timeLine).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-            Rectangle().fill(P.ink).frame(height: 1)
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Button(title, action: action)
+                .buttonStyle(MBPrimaryButtonStyle(size: size))
+                .disabled(blockedReason != nil)
+                .accessibilityIdentifier(identifier)
+            if let blockedReason { Text(blockedReason).mbText(.caption, color: MB.inkFaint) }
         }
     }
+}
 
-    private var steps: some View {
-        let names: [String] = ["Nominate", "Vote", "Count", "Result"]
-        return HStack(alignment: .top, spacing: 0) {
-            ForEach(0..<4, id: \.self) { (i: Int) in
-                VStack(spacing: 6) {
-                    ZStack {
-                        Circle().strokeBorder(i <= phase ? P.accent : P.lineStrong.opacity(0.4), lineWidth: 2)
-                        if i < phase || phase == 3 {
-                            Circle().fill(P.accent)
-                            GlyphView(glyph: Glyph.check, size: 14, weight: 2.4, tint: P.onAccent)
-                        }
-                        else if i == phase { Circle().fill(P.accent).frame(width: 12, height: 12) }
-                    }
-                    .frame(width: 28, height: 28)
-                    Text(names[i]).font(.system(size: 11, weight: i == phase ? .bold : .medium)).foregroundStyle(i <= phase ? P.ink : P.inkFaint)
-                }
-                .frame(maxWidth: .infinity)
-            }
+struct BallotMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.minY + rect.height * 0.22))
+        p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.78, y: rect.minY + rect.height * 0.78))
+        p.move(to: CGPoint(x: rect.minX + rect.width * 0.78, y: rect.minY + rect.height * 0.22))
+        p.addLine(to: CGPoint(x: rect.minX + rect.width * 0.22, y: rect.minY + rect.height * 0.78))
+        return p
+    }
+}
+
+struct VoteBar: View {
+    let fraction: Double
+    let track: CGFloat
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            Capsule().fill(MB.well)
+            Capsule().fill(MB.litBrass).frame(width: max(0, track * CGFloat(min(max(fraction, 0), 1))))
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(phase >= 0 ? "Step \(min(phase, 3) + 1) of 4: \(names[min(phase, 3)])" : "No election under way")
+        .frame(width: max(0, track), height: 8)
     }
+}
 
-    private var timeLine: String {
-        guard let el = election else { return noElectionLine }
-        switch el.status {
-        case .nomination: return "Nominations close in \(CivicWords.weeks(max(0, el.nominateUntil - r.week))), then voting opens for \(CivicWords.weeks(Politics.votingWeeks))."
-        case .voting: return "Voting closes in \(CivicWords.weeks(max(0, el.votingUntil - r.week))). The count is shown only after that."
-        case .counted: return "The votes are counted and the winner takes office."
-        case .closed: return el.winner == nil ? noElectionLine : "The result is final."
-        }
-    }
+struct BallotRow: View {
+    let candidate: BallotCandidate
+    let marked: Bool
+    let selectable: Bool
+    let track: CGFloat
+    let total: Int
+    let shownVotes: Bool
+    let sealed: Bool
+    let onPick: () -> Void
+    @State private var drawn: CGFloat = 0
+    @Environment(\.mbMotion) private var motion
 
-    private var noElectionLine: String {
-        if let o = r.gov.office { return "\(o.name) holds the office until \(CivicWords.date(o.termEnd)). A new cycle opens when the term ends." }
-        return "No vote is under way. A new cycle opens soon after the last one ends."
-    }
+    private var accent: MBAccent { .ballot }
 
-    @ViewBuilder private var stateBlock: some View {
-        if let el = election {
-            switch el.status {
-            case .nomination: nominationBlock(el)
-            case .voting: votingBlock(el)
-            case .counted, .closed: resultBlock(el)
-            }
-        }
-    }
-
-    private func nominationBlock(_ el: Election) -> some View {
-        let mine: Bool = el.candidates.contains { $0.account == r.account }
-        let fee: Double = GovernmentBridge.candidacyFee(e.state, context: e.context)
-        return VStack(alignment: .leading, spacing: 10) {
-            if mine {
-                Text("You are a candidate.").textStyle(.headline)
-                Text("Withdrawing does not return the fee.").textStyle(.caption)
-                Button("Withdraw") { withdraw() }.buttonStyle(SecondaryButtonStyle(tint: P.loss))
-            } else {
-                Text("Stand for president").font(.system(size: 18, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-                Text("The fee is \(r.cur.tidyDisplay(fee)). It goes to the treasury and is never given back, win or lose.").textStyle(.body)
-                    .fixedSize(horizontal: false, vertical: true)
-                let ok: Bool = Politics.mayStand(citizen)
-                PrimaryAction(title: "Stand as a candidate", blockedReason: ok ? nil : "You cannot stand: you must live here, be at least \(Politics.candidateMinAgeWeeks) weeks into the game, and not be barred.", identifier: "election-stand") {
-                    standing = true
-                }
-            }
-        }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(P.ink, lineWidth: 1.5))
-    }
-
-    private func votingBlock(_ el: Election) -> some View {
-        let voted: Bool = r.gov.hasVoted(r.account)
-        let may: Bool = Politics.mayVote(citizen)
-        return VStack(alignment: .leading, spacing: 6) {
-            if voted {
-                Text("Your vote is cast.").textStyle(.headline, tint: P.gain)
-                Text("One account, one vote. It cannot be changed.").textStyle(.caption)
-            } else if !may {
-                Text("You cannot vote in this election.").textStyle(.headline, tint: P.loss)
-                Text("Voters must live here, be at least \(Politics.voterMinAgeWeeks) weeks into the game, and not be barred.").textStyle(.caption)
-            } else {
-                Text("Mark one box.").textStyle(.headline)
-                Text("Tap a candidate, then confirm. You vote once.").textStyle(.caption)
-            }
-        }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(P.ink, lineWidth: 1.5))
-    }
-
-    private func resultBlock(_ el: Election) -> some View {
-        let winner: ElectionCandidate? = el.winner.flatMap { (w: String) -> ElectionCandidate? in el.candidates.first { $0.account == w } }
-        return VStack(alignment: .leading, spacing: 8) {
-            if let w = winner {
-                Text(el.confirmed ? "Elected" : "Leads the count").font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(P.accent2)
-                Text(r.shown(w.name, account: w.account)).font(.system(size: 28, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-                Text(el.confirmed ? "The term runs \(Government.termWeeks) weeks." : "The votes are counted. The winner takes office now.")
-                    .textStyle(.body)
-            } else {
-                Text("No winner").font(.system(size: 24, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-                Text("The office stays vacant until the next cycle.").textStyle(.body)
-            }
-        }
-        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(P.accent2, lineWidth: 2))
-    }
-
-    private func ballotPaper(_ el: Election) -> some View {
-        let counts: [String: Int] = Dictionary(uniqueKeysWithValues: (r.gov.tally() ?? []).map { ($0.account, $0.votes) })
-        let total: Int = max(1, counts.values.reduce(0, +))
-        let canVote: Bool = el.status == .voting && !r.gov.hasVoted(r.account) && Politics.mayVote(citizen)
-        return VStack(alignment: .leading, spacing: 0) {
-            Text("CANDIDATES").font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(P.inkFaint).padding(.bottom, 8)
-            VStack(spacing: 0) {
-                ForEach(Array(el.candidates.enumerated()), id: \.element.account) { (i: Int, c: ElectionCandidate) in
-                    if i > 0 { Rectangle().fill(P.ink).frame(height: 1) }
-                    candidateRow(c, votes: counts[c.account], total: total, selectable: canVote)
-                }
-            }
-            .overlay(RoundedRectangle(cornerRadius: 2).strokeBorder(P.ink, lineWidth: 1.5))
-        }
-    }
-
-    private func candidateRow(_ c: ElectionCandidate, votes: Int?, total: Int, selectable: Bool) -> some View {
-        let marked: Bool = pick == c.account
-        let row = HStack(alignment: .top, spacing: 14) {
+    var body: some View {
+        let content = HStack(alignment: .top, spacing: MB.Space.m) {
             ZStack {
-                RoundedRectangle(cornerRadius: 3).strokeBorder(P.ink, lineWidth: 2)
-                if marked { GlyphView(glyph: Glyph.check, size: 22, weight: 2.6, tint: P.accent) }
+                RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous).strokeBorder(MB.ink, lineWidth: 2)
+                BallotMark()
+                    .trim(from: 0, to: motion.reduceMotion ? 1 : drawn)
+                    .stroke(accent.color, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
+                    .opacity(motion.reduceMotion ? drawn : 1)
+                    .padding(3)
             }
-            .frame(width: 30, height: 30).opacity(selectable || marked ? 1 : 0.35)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text(r.shown(c.name, account: c.account)).font(.system(size: 19, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-                    if c.account == r.account { CivicTag(text: "You", tint: P.accent) }
+            .frame(width: 30, height: 30)
+            .opacity(selectable || marked ? 1 : 0.35)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack(spacing: MB.Space.s) {
+                    Text(candidate.name).mbText(.name)
+                    if candidate.isMe { MBStatusPill(text: "You", state: .live) }
+                    if sealed { MBSeal(text: "Elected", feel: .sealThud, cue: .stamp) }
                 }
-                if !c.manifesto.isEmpty { Text(c.manifesto).textStyle(.body).fixedSize(horizontal: false, vertical: true) }
-                if c.promises.isEmpty {
-                    Text("No promises made.").textStyle(.caption, tint: P.inkFaint)
+                if let level = candidate.level { Text("Level \(level)").mbText(.caption, color: MB.inkSoft) }
+                if candidate.convictions > 0 {
+                    Text(candidate.convictions == 1 ? "1 conviction" : "\(candidate.convictions) convictions").mbText(.caption, color: MB.loss)
+                }
+                if !candidate.manifesto.isEmpty { Text(candidate.manifesto).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                if candidate.promises.isEmpty {
+                    Text("No promises made.").mbText(.caption, color: MB.inkFaint)
                 } else {
-                    ForEach(Array(c.promises.enumerated()), id: \.offset) { (_: Int, p: CampaignPromise) in
+                    ForEach(Array(candidate.promises.enumerated()), id: \.offset) { (_: Int, p: String) in
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text("\u{2022}").foregroundStyle(P.accent)
-                            Text(CivicWords.promise(p, trades: tradeName)).textStyle(.caption, tint: P.inkSoft)
+                            Circle().fill(MB.brass).frame(width: 5, height: 5)
+                            Text(p).mbText(.caption, color: MB.inkSoft)
                         }
                     }
                 }
-                if let v = votes {
-                    HStack(spacing: 8) {
-                        GeometryReader { (g: GeometryProxy) in
-                            ZStack(alignment: .leading) {
-                                Rectangle().fill(P.cardDeep)
-                                Rectangle().fill(P.accent).frame(width: g.size.width * CGFloat(v) / CGFloat(total))
-                            }
-                        }
-                        .frame(height: 8)
-                        Text("\(v)").font(.system(size: 13, weight: .bold).monospacedDigit()).foregroundStyle(P.ink)
+                if let v = candidate.votes {
+                    HStack(spacing: MB.Space.s) {
+                        VoteBar(fraction: shownVotes ? Double(v) / Double(max(1, total)) : 0, track: track)
+                        Text("\(v)").mbText(.smallFigure)
                     }
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(14).contentShape(Rectangle())
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
         return Group {
             if selectable {
                 Button {
-                    MBHaptics.play(.select)
-                    pick = marked ? nil : c.account
-                } label: { row }
-                .buttonStyle(PressableStyle())
+                    MBHaptics.play(.tick)
+                    onPick()
+                } label: { content }
+                .buttonStyle(.plain)
                 .accessibilityAddTraits(marked ? .isSelected : [])
             } else {
-                row
+                content
+            }
+        }
+        .onChange(of: marked) { _, now in
+            withAnimation(now ? .easeOut(duration: 0.25).speed(MBMotion.speed) : MBMotion.fade) { drawn = now ? 1 : 0 }
+        }
+        .onAppear { drawn = marked ? 1 : 0 }
+    }
+}
+
+struct BallotSlip: View {
+    let name: String
+
+    var body: some View {
+        HStack(spacing: MB.Space.m) {
+            ZStack {
+                RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous).strokeBorder(MB.ink, lineWidth: 2)
+                BallotMark().stroke(MBAccent.ballot.color, style: StrokeStyle(lineWidth: 2.4, lineCap: .round)).padding(3)
+            }
+            .frame(width: 30, height: 30)
+            Text(name).mbText(.name).lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, MB.Space.l)
+        .frame(width: 240, height: 96)
+        .mbCard(lift: .flat)
+    }
+}
+
+enum VoteStage: Int, Equatable {
+    case idle, shown, folded, travelled
+}
+
+struct ElectionScreen: View {
+    var back: () -> Void
+    @Environment(GameStore.self) private var store
+    @Environment(OnlineSession.self) private var online
+    @Environment(\.mbMotion) private var motion
+    @ObservedObject private var world = ServerWorldStore.shared
+    @State private var summary: ElectionSummary?
+    @State private var standing = false
+    @State private var pick: String?
+    @State private var casting = false
+    @State private var stage: VoteStage = .idle
+    @State private var flash = false
+    @State private var withdrawing: PendingAction?
+    @State private var cardWidth: CGFloat = 0
+    @State private var barsShown = Int.max
+    @State private var sealShown = true
+
+    private let accent = MBAccent.ballot
+
+    var body: some View {
+        let live = world.isLive(online)
+        Group {
+            if standing, let s = summary {
+                StandForm(summary: s) { withAnimation(MBMotion.enter) { standing = false } }
+                    .transition(.offset(x: 12).combined(with: .opacity))
+            } else {
+                ballot(live)
+                    .transition(.offset(x: -12).combined(with: .opacity))
+            }
+        }
+        .mbScreen(title: "Election", subtitle: summary?.subtitle ?? (live ? "President of your country" : "President of the world"), accent: accent)
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !standing { voteInset } }
+        .overlay { flight }
+        .mbConfirm($withdrawing)
+        .task(id: live) { if live { await world.refresh(store: store) } }
+        .task(id: ElectionKey(revision: store.revision, state: world.state, live: live)) { rebuild(live) }
+        .task(id: summary?.electionID) { await reveal() }
+        .accessibilityIdentifier("world-election")
+    }
+
+    private func rebuild(_ live: Bool) {
+        guard let e = store.engine else { return }
+        if live {
+            guard let s = world.state else { summary = nil; return }
+            summary = ElectionSummary.server(s, country: world.country, isMe: { (id: String) -> Bool in world.isMe(id, online) },
+                                             cash: e.state.cash, currency: e.homeCurrency, saveID: GameStore.saveID(e.state))
+        } else if let r = store.cachedWorldRead {
+            summary = ElectionSummary.local(e, r)
+        }
+    }
+
+    private func ballot(_ live: Bool) -> some View {
+        MBScroll {
+            if live {
+                ServerWorldGate { (_: ServerElection) in page }
+            } else {
+                page
             }
         }
     }
 
-    private func voteBar(_ c: ElectionCandidate) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Vote for \(r.shown(c.name, account: c.account))?").textStyle(.headline)
-            Text("You can vote once and it cannot be changed. How the votes stand stays hidden until voting closes.").textStyle(.caption)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 10) {
-                Button("Not yet") { pick = nil }.buttonStyle(SecondaryButtonStyle(fullWidth: true))
-                Button("Cast my vote") { cast(c) }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
+    @ViewBuilder private var page: some View {
+        if let s = summary {
+            VStack(spacing: MB.Space.gutter) {
+                head(s)
+                stateCard(s)
+                if s.phase != .none { candidatesCard(s) }
+                rules(s)
+            }
+        } else {
+            MBSkeletonCard(kind: .hero)
+        }
+    }
+
+    private func head(_ s: ElectionSummary) -> some View {
+        let names: [String] = ["Nominate", "Vote", "Count", "Result"]
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBTag(text: "Official ballot")
+            Text("Election of the president").mbText(.cardTitle)
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(0..<4, id: \.self) { (i: Int) in
+                    VStack(spacing: 6) {
+                        ZStack {
+                            Circle().strokeBorder(s.phase.checked(i) || s.phase.current(i) ? accent.color : MB.hairStrong, lineWidth: MB.Stroke.rim)
+                            if s.phase.checked(i) {
+                                Circle().fill(accent.color)
+                                MBIconView(.check, size: 14, color: accent.ink)
+                            } else if s.phase.current(i) {
+                                Circle().fill(accent.color).frame(width: 12, height: 12)
+                            }
+                        }
+                        .frame(width: 28, height: 28)
+                        Text(names[i]).mbText(.micro, color: s.phase.checked(i) || s.phase.current(i) ? MB.ink : MB.inkFaint)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .animation(MBMotion.enter, value: s.phase)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(s.phase == .none ? "No election under way" : "Step \(min(max(s.phase.rawValue, 0), 3) + 1) of 4: \(names[min(max(s.phase.rawValue, 0), 3)])")
+            Text(s.timeLine).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    @ViewBuilder private func stateCard(_ s: ElectionSummary) -> some View {
+        switch s.phase {
+        case .none:
+            EmptyView()
+        case .nomination:
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                if s.isCandidate {
+                    Text("You are a candidate.").mbText(.cardTitle)
+                    Text(s.withdrawLine).mbText(.caption, color: MB.inkSoft)
+                    Button("Withdraw") {
+                        withdrawing = PendingAction(title: "Withdraw your candidacy?",
+                                                    message: s.live ? "Your name leaves the ballot." : "Your name leaves the ballot. The fee is not returned.",
+                                                    button: "Withdraw", destructive: true) {
+                            Task { @MainActor in _ = await CivicActions.withdraw(live: s.live, electionID: s.electionID, store: store) }
+                        }
+                    }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                } else {
+                    Text("Stand for president").mbText(.cardTitle)
+                    if let fee = s.fee {
+                        HStack(spacing: MB.Space.s) {
+                            Text("The fee is").mbText(.body, color: MB.inkSoft)
+                            MBMoney(amount: fee, currency: s.currency)
+                        }
+                        Text("It goes to the treasury and is never given back, win or lose.").mbText(.caption, color: MB.inkSoft)
+                    } else {
+                        Text("Standing is free.").mbText(.body, color: MB.inkSoft)
+                    }
+                    CivicActionButton(title: "Stand as a candidate", blockedReason: s.standBlocked, identifier: "election-stand") {
+                        withAnimation(MBMotion.enter) { standing = true }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+        case .voting:
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                if s.iVoted {
+                    Text("Your vote is cast.").mbText(.cardTitle, color: MB.gain)
+                    Text("One account, one vote. It cannot be changed.").mbText(.caption, color: MB.inkSoft)
+                } else if !s.canVote {
+                    Text("You cannot vote in this election.").mbText(.cardTitle, color: MB.loss)
+                    Text(s.cannotVoteLine).mbText(.caption, color: MB.inkSoft)
+                } else {
+                    Text("Mark one box.").mbText(.cardTitle)
+                    Text("Tap a candidate, then hold to vote. You vote once.").mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+        case .counted, .decided:
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                if let name = s.winnerName {
+                    MBTag(text: s.confirmed ? "Elected" : "Leads the count")
+                    Text(name).mbText(.screenTitle)
+                    Text(s.confirmed ? "The term runs \(Government.termWeeks) weeks." : "The votes are counted. The winner takes office now.")
+                        .mbText(.body, color: MB.inkSoft)
+                    if let t = s.turnout { Text("\(t.formatted()) votes cast.").mbText(.caption, color: MB.inkSoft) }
+                } else {
+                    Text("No winner").mbText(.cardTitle)
+                    Text("The office stays vacant until the next cycle.").mbText(.body, color: MB.inkSoft)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+        }
+    }
+
+    private func candidatesCard(_ s: ElectionSummary) -> some View {
+        let selectable: Bool = s.phase == .voting && s.canVote && !casting
+        let track: CGFloat = max(0, cardWidth - 122)
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            Text("Candidates").mbText(.overline, color: MB.inkFaint)
+            if s.candidates.isEmpty {
+                Text(s.phase == .nomination ? "No one has stood yet." : "No candidates.").mbText(.body, color: MB.inkFaint)
+            } else {
+                ForEach(Array(s.candidates.enumerated()), id: \.element.id) { (i: Int, c: BallotCandidate) in
+                    BallotRow(candidate: c, marked: pick == c.id, selectable: selectable, track: track, total: s.totalVotes,
+                              shownVotes: barsShown > i, sealed: sealShown && s.phase == .decided && (c.isMe && s.winnerIsMe || c.name == s.winnerName),
+                              onPick: { pick = pick == c.id ? nil : c.id })
+                        .accessibilityIdentifier("ballot-row-\(i)")
+                }
             }
         }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(P.cardDeep))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .onGeometryChange(for: CGFloat.self) { (g: GeometryProxy) -> CGFloat in g.size.width } action: { (w: CGFloat) in cardWidth = w }
     }
 
-    private var rules: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("HOW IT WORKS").font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(P.inkFaint)
-            Text("Nominations run \(CivicWords.weeks(Politics.nominationWeeks)), voting \(CivicWords.weeks(Politics.votingWeeks)), and a term is \(CivicWords.weeks(Government.termWeeks)). A candidate may make up to \(Politics.maxPromises) promises, each checked against what the office can really do when it is made. The result takes effect as soon as the votes are counted.")
-                .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+    private func rules(_ s: ElectionSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("How it works").mbText(.cardTitle)
+            Text(s.rules).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private func tradeName(_ id: String) -> String { e.data.catalog.trades[id]?.name ?? id }
-
-    private func cast(_ c: ElectionCandidate) {
-        let account: String = c.account
-        let ok: Bool = store.govRun { (s: inout GameState, _: GameData, _: FinanceContext) -> Void in
-            try GovernmentBridge.vote(&s, for: account)
-        }
-        pick = nil
-        guard ok else { return }
-        store.outcome(chosen: "Voted for \(r.shown(c.name, account: c.account))", result: "Your vote is cast. The count shows after voting closes.")
-    }
-
-    private func withdraw() {
-        store.govRun { (s: inout GameState, _: GameData, _: FinanceContext) -> Void in
-            try GovernmentBridge.act(&s) { (g: inout Government, acct: String, wk: Int) -> Void in
-                try g.withdraw(account: acct, week: wk)
+    @ViewBuilder private var voteInset: some View {
+        if let s = summary, let id = pick, s.phase == .voting, s.canVote, !s.iVoted, let c = s.candidates.first(where: { $0.id == id }) {
+            VStack(spacing: MB.Space.m) {
+                if stage != .idle {
+                    Circle().fill(MB.well)
+                        .frame(width: 64, height: 64)
+                        .overlay { MBIconView(.ballotBox, size: MB.Icon.l, color: accent.color) }
+                        .brightness(flash ? 0.25 : 0)
+                        .transition(.opacity)
+                }
+                if casting {
+                    Button("Voting") {}
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .environment(\.mbButtonLoading, true)
+                        .disabled(true)
+                } else {
+                    MBHoldButton(title: "Hold to vote for \(c.name)", doneTitle: "Voted", tone: .gold, identifier: "election-cast") { vote(c, s) }
+                }
             }
+            .padding(.horizontal, MB.Space.page)
+            .padding(.bottom, MB.Space.m)
         }
+    }
+
+    @ViewBuilder private var flight: some View {
+        if stage != .idle, let s = summary, let c = s.candidates.first(where: { $0.id == pick }) {
+            BallotSlip(name: c.name)
+                .scaleEffect(x: 1, y: stage == .folded ? 0.5 : 1, anchor: .top)
+                .scaleEffect(stage == .travelled ? 0.25 : 1)
+                .offset(y: stage == .travelled ? 300 : 0)
+                .opacity(stage == .travelled ? 0 : 1)
+                .allowsHitTesting(false)
+                .transition(.opacity)
+        }
+    }
+
+    private func vote(_ c: BallotCandidate, _ s: ElectionSummary) {
+        guard !casting else { return }
+        casting = true
+        let reduce: Bool = motion.reduceMotion
+        Task { @MainActor in
+            withAnimation(MBMotion.fade) { stage = .shown }
+            let call = Task { @MainActor in await CivicActions.cast(c.id, live: s.live, electionID: s.electionID, store: store) }
+            try? await Task.sleep(for: .milliseconds(150))
+            if !reduce {
+                withAnimation(MBMotion.exit) { stage = .folded }
+                try? await Task.sleep(for: .milliseconds(320))
+                withAnimation(MBMotion.zoom) { stage = .travelled }
+                try? await Task.sleep(for: .milliseconds(420))
+            }
+            let ok: Bool = await call.value
+            guard ok else {
+                withAnimation(.easeInOut(duration: 0.3)) { stage = .idle }
+                casting = false
+                return
+            }
+            MBHaptics.play(.tick)
+            withAnimation(MBMotion.flashIn) { flash = true }
+            try? await Task.sleep(for: .milliseconds(120))
+            withAnimation(MBMotion.flashOut) { flash = false }
+            try? await Task.sleep(for: .milliseconds(310))
+            withAnimation(MBMotion.fade) { stage = .idle }
+            pick = nil
+            casting = false
+            store.tell("", "Your vote is cast. The count shows after voting closes.", tone: "good")
+        }
+    }
+
+    private func reveal() async {
+        guard let s = summary, s.phase == .decided, let id = s.electionID else { return }
+        let key: String = "world.resultSeen.\(s.saveID).\(id)"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        barsShown = 0
+        sealShown = false
+        for i in 0..<s.candidates.count {
+            try? await Task.sleep(for: .milliseconds(220))
+            withAnimation(MBMotion.gauge) { barsShown = i + 1 }
+        }
+        try? await Task.sleep(for: .milliseconds(300))
+        sealShown = true
+        UserDefaults.standard.set(true, forKey: key)
     }
 }
 
@@ -288,170 +453,226 @@ struct PromiseDraft: Equatable {
         switch kind { case .transferTax: return "Transfer tax"; case .gainsTax: return "Gains tax"; case .priceSupport: return "Price support" }
     }
 
-    static func start(_ kind: CampaignPromise.Kind, policy: GovPolicy) -> PromiseDraft {
+    var range: ClosedRange<Double> {
+        switch kind { case .transferTax: return GovPolicy.transferRange; case .gainsTax: return GovPolicy.gainsRange; case .priceSupport: return GovPriceSupport.percentRange }
+    }
+
+    static func start(_ kind: CampaignPromise.Kind, transfer: Double, gains: Double) -> PromiseDraft {
         func away(_ cur: Double, _ range: ClosedRange<Double>) -> Double {
             let up: Double = cur + GovPolicy.step
             return ((up <= range.upperBound + 1e-9 ? up : cur - GovPolicy.step) * 10_000).rounded() / 10_000
         }
         switch kind {
-        case .transferTax: return PromiseDraft(kind: kind, value: away(policy.transferTax, GovPolicy.transferRange))
-        case .gainsTax: return PromiseDraft(kind: kind, value: away(policy.gainsTax, GovPolicy.gainsRange))
+        case .transferTax: return PromiseDraft(kind: kind, value: away(transfer, GovPolicy.transferRange))
+        case .gainsTax: return PromiseDraft(kind: kind, value: away(gains, GovPolicy.gainsRange))
         case .priceSupport: return PromiseDraft(kind: kind, value: 0.05)
         }
     }
 }
 
 struct StandForm: View {
-    var e: GameEngine
-    var r: WorldRead
-    var done: () -> Void
-    @Environment(GameStore.self) var store
+    let summary: ElectionSummary
+    let done: () -> Void
+    @Environment(GameStore.self) private var store
     @State private var manifesto = ""
     @State private var drafts: [PromiseDraft]
     @State private var confirming = false
-    private let P: OutsidePalette = .ballot
+    @State private var filing = false
+    @State private var filed = false
+    @State private var choosingTrade = false
+    @State private var startCash: Double
 
-    init(e: GameEngine, r: WorldRead, done: @escaping () -> Void) {
-        self.e = e
-        self.r = r
+    private let accent = MBAccent.ballot
+
+    init(summary: ElectionSummary, done: @escaping () -> Void) {
+        self.summary = summary
         self.done = done
-        let pol: GovPolicy = r.gov.policy
-        _drafts = State(initialValue: [PromiseDraft.start(.transferTax, policy: pol), PromiseDraft.start(.gainsTax, policy: pol), PromiseDraft.start(.priceSupport, policy: pol)])
+        _drafts = State(initialValue: summary.promiseKinds.map { (k: CampaignPromise.Kind) -> PromiseDraft in
+            PromiseDraft.start(k, transfer: summary.transferPolicy, gains: summary.gainsPolicy)
+        })
+        _startCash = State(initialValue: summary.cash)
     }
 
-    private var chosen: [CampaignPromise] { drafts.filter { $0.on }.map { $0.promise } }
-    private var fee: Double { GovernmentBridge.candidacyFee(e.state, context: e.context) }
+    private var chosen: [PromiseDraft] { drafts.filter { $0.on } }
+
+    private func current(_ d: PromiseDraft) -> Double { d.kind == .transferTax ? summary.transferPolicy : summary.gainsPolicy }
 
     private func problem(_ d: PromiseDraft) -> String? {
-        Politics.realismProblem(d.promise, policy: r.gov.policy, treasury: r.gov.treasury.balance)
+        if summary.live { return abs(d.value - current(d)) < 1e-6 ? "That is the rate already." : nil }
+        guard let r = store.cachedWorldRead else { return nil }
+        return Politics.realismProblem(d.promise, policy: r.gov.policy, treasury: r.gov.treasury.balance)
     }
 
     private var blocked: String? {
-        if !Politics.mayStand(GovernmentBridge.citizen(e.state, r.world)) { return "You cannot stand: you must live here, be far enough into the game, and not be barred." }
-        for d in drafts where d.on { if let p = problem(d) { return d.title + ": " + p } }
-        if e.state.cash < fee { return "You need \(r.cur.tidyDisplay(fee)) in cash." }
+        if let b = summary.standBlocked { return b }
+        if chosen.count > summary.maxPromises { return "You can make up to \(summary.maxPromises) promises." }
+        for d in chosen { if let p = problem(d) { return d.title + ": " + p } }
+        if let fee = summary.fee, summary.cash < fee { return "You need \(summary.currency.tidyDisplay(fee)) in cash." }
         return nil
     }
 
     var body: some View {
-        CivicPage(spacing: 18) {
-            CivicHeader(title: confirming ? "Confirm" : "Stand for president", subtitle: "Nomination form", onBack: { if confirming { confirming = false } else { done() } })
-            if confirming { confirmPage } else { form }
+        MBScroll {
+            if confirming { confirmPage.transition(.offset(x: 12).combined(with: .opacity)) } else { form.transition(.offset(x: -12).combined(with: .opacity)) }
+        }
+        .mbSheet(isPresented: $choosingTrade, title: "Choose a trade", detent: .fit) {
+            VStack(spacing: 0) {
+                ForEach(summary.trades) { (t: TradeOption) in
+                    Button {
+                        if let i = drafts.firstIndex(where: { $0.kind == .priceSupport }) { drafts[i].tradeID = t.id }
+                        choosingTrade = false
+                    } label: { MBRow(title: t.name) }
+                    .buttonStyle(MBRowButtonStyle())
+                }
+            }
         }
         .accessibilityIdentifier("world-stand")
     }
 
     private var form: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("MANIFESTO").font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(P.inkFaint)
-                TextField("Say in a few words what you stand for", text: $manifesto, axis: .vertical)
-                    .lineLimit(3...6)
-                    .font(.system(size: 16)).foregroundStyle(P.ink)
-                    .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 4).fill(P.card))
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(P.ink, lineWidth: 1.5))
-                    .onChange(of: manifesto) { _, v in if v.count > Politics.manifestoLimit { manifesto = String(v.prefix(Politics.manifestoLimit)) } }
-                Text("\(manifesto.count) of \(Politics.manifestoLimit)").textStyle(.caption, tint: P.inkFaint)
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Manifesto").mbText(.overline, color: MB.inkFaint)
+                MBField(text: $manifesto, placeholder: "Say in a few words what you stand for")
+                    .onChange(of: manifesto) { _, v in if v.count > summary.manifestoLimit { manifesto = String(v.prefix(summary.manifestoLimit)) } }
+                Text("\(manifesto.count) of \(summary.manifestoLimit)").mbText(.micro, color: MB.inkFaint)
             }
-            Text("PROMISES, UP TO \(Politics.maxPromises)").font(.system(size: 11, weight: .bold)).tracking(2).foregroundStyle(P.inkFaint)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            Text("Promises, up to \(summary.maxPromises)").mbText(.cardTitle)
+                .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(drafts.indices, id: \.self) { (i: Int) in promiseCard(i) }
-            PrimaryAction(title: "Continue", blockedReason: blocked, identifier: "stand-continue") { confirming = true }
+            CivicActionButton(title: "Continue", blockedReason: blocked, size: .large, identifier: "stand-continue") {
+                withAnimation(MBMotion.enter) { confirming = true }
+            }
         }
     }
 
     private func promiseCard(_ i: Int) -> some View {
         let d: PromiseDraft = drafts[i]
         let err: String? = d.on ? problem(d) : nil
-        return VStack(alignment: .leading, spacing: 10) {
-            Toggle(isOn: $drafts[i].on) {
-                Text(d.title).font(.system(size: 17, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
+        let rateBinding = Binding<Double>(get: { drafts[i].value }, set: { drafts[i].value = $0 })
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack {
+                Text(d.title).mbText(.cardTitle)
+                Spacer(minLength: MB.Space.s)
+                MBSwitch(isOn: $drafts[i].on, label: d.title)
             }
-            .tint(P.accent)
             if d.on {
                 HStack {
-                    Text(d.kind == .priceSupport ? "Share of sales" : "Rate promised").textStyle(.body)
-                    Spacer(minLength: 8)
-                    CivicStepper(value: $drafts[i].value, range: range(d.kind), step: GovPolicy.step, format: CivicWords.pct1, tint: P.accent, ink: P.ink, fill: P.cardDeep)
+                    Text(d.kind == .priceSupport ? "Share of sales" : "Rate promised").mbText(.body, color: MB.inkSoft)
+                    Spacer(minLength: MB.Space.s)
+                    MBStepper(value: rateBinding, range: d.range, label: d.title, step: d.kind == .priceSupport ? 0.01 : GovPolicy.step, unit: "%", decimals: 1)
                 }
-                if d.kind == .priceSupport { tradeMenu(i) }
-                if let err {
-                    HStack(alignment: .top, spacing: 8) {
-                        GlyphView(glyph: Glyph.warning, size: 16, weight: 1.8, tint: P.loss)
-                        Text(err).textStyle(.caption, tint: P.loss).fixedSize(horizontal: false, vertical: true)
+                .transition(.opacity.combined(with: .offset(y: 8)))
+                if d.kind == .priceSupport {
+                    Button { choosingTrade = true } label: {
+                        MBRow(title: summary.trades.first { $0.id == d.tradeID }?.name ?? "Choose a trade", chevron: true)
                     }
-                } else {
-                    Text(hint(d)).textStyle(.caption, tint: P.inkFaint)
+                    .buttonStyle(MBRowButtonStyle())
+                    .transition(.opacity.combined(with: .offset(y: 8)))
                 }
+                Group {
+                    if let err {
+                        HStack(alignment: .top, spacing: MB.Space.s) {
+                            MBIconView(.warning, size: 16, color: MB.loss)
+                            Text(err).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else {
+                        Text(hint(d)).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .transition(.opacity.combined(with: .offset(y: 8)))
             }
         }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 4).fill(P.card))
-        .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(d.on ? P.ink : P.line, lineWidth: d.on ? 1.5 : 1))
-    }
-
-    private func range(_ k: CampaignPromise.Kind) -> ClosedRange<Double> {
-        switch k { case .transferTax: return GovPolicy.transferRange; case .gainsTax: return GovPolicy.gainsRange; case .priceSupport: return GovPriceSupport.percentRange }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(MBMotion.enter, value: d.on)
+        .mbCard()
     }
 
     private func hint(_ d: PromiseDraft) -> String {
         switch d.kind {
-        case .transferTax: return "Now \(CivicWords.pct1(r.gov.policy.transferTax)). A term allows two steps of one point."
-        case .gainsTax: return "Now \(CivicWords.pct1(r.gov.policy.gainsTax)). A term allows two steps of one point."
+        case .transferTax, .gainsTax:
+            return summary.live ? "Now \(CivicWords.pct1(current(d))). The server checks that the change is within what one term allows."
+                : "Now \(CivicWords.pct1(current(d))). A term allows two steps of one point."
         case .priceSupport: return "The state adds this share of a company's weekly sales, within a budget."
         }
     }
 
-    private func tradeMenu(_ i: Int) -> some View {
-        let trades: [Trade] = e.supportTrades()
-        let current: String = trades.first { $0.id == drafts[i].tradeID }?.name ?? "Choose a trade"
-        return Menu {
-            ForEach(trades) { (t: Trade) in
-                Button(t.name) { drafts[i].tradeID = t.id }
-            }
-        } label: {
-            HStack {
-                Text(current).textStyle(.body, tint: drafts[i].tradeID.isEmpty ? P.inkFaint : P.ink)
-                Spacer(minLength: 8)
-                GlyphView(glyph: Glyph.chevronDown, size: 14, weight: 2, tint: P.inkFaint)
-            }
-            .padding(.horizontal, 12).frame(minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: 4).fill(P.cardDeep))
-        }
-    }
-
     private var confirmPage: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("If you stand").font(.system(size: 24, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-            VStack(alignment: .leading, spacing: 10) {
-                line("You pay \(r.cur.tidyDisplay(fee)) now.")
-                line("The fee is never returned: not if you lose, not if you withdraw.")
-                line("Your name and promises go on the public ballot.")
-                line(chosen.isEmpty ? "You make no promises." : "You are held to \(chosen.count) promise\(chosen.count == 1 ? "" : "s"). The number you keep is published when your term ends.")
+        let fee: Double = summary.fee ?? 0
+        return VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                MBTag(text: "Nomination paper")
+                Text(summary.candidates.first { $0.isMe }?.name ?? "You").mbText(.screenTitle)
+                if !manifesto.isEmpty { Text(manifesto).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                ForEach(chosen.indices, id: \.self) { (i: Int) in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Circle().fill(MB.brass).frame(width: 5, height: 5)
+                        Text("\(chosen[i].title) \(CivicWords.pct1(chosen[i].value))").mbText(.caption, color: MB.inkSoft)
+                    }
+                }
+                if summary.fee != nil {
+                    MBMoney(amount: fee, currency: summary.currency, role: .bigFigure)
+                    Text("Your cash").mbText(.caption, color: MB.inkFaint)
+                    MBRollingFigure(value: filed ? startCash - fee : startCash, currency: summary.currency, role: .cardFigure, start: .value(startCash))
+                }
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    ForEach(consequences, id: \.self) { (t: String) in
+                        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                            Circle().fill(MB.brass).frame(width: 5, height: 5)
+                            Text(t).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                if filed { MBSeal(text: "Filed").transition(.scale(scale: 1.4).combined(with: .opacity)) }
             }
-            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(P.ink, lineWidth: 1.5))
-            CivicHoldButton(title: "stand", tint: P.accent, ink: P.ink, identifier: "stand-confirm") { submit() }
-            Button("Back to the form") { confirming = false }.buttonStyle(TertiaryButtonStyle(fullWidth: true))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(MBMotion.zoom, value: filed)
+            .mbCard()
+            if filing {
+                Button("Filing") {}
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .environment(\.mbButtonLoading, true)
+                    .disabled(true)
+            } else if !filed {
+                MBHoldButton(title: "Hold to stand", doneTitle: "Filed", tone: .gold, identifier: "stand-confirm") { submit() }
+                Button("Back to the form") { withAnimation(MBMotion.enter) { confirming = false } }
+                    .buttonStyle(MBQuietButtonStyle())
+            }
         }
     }
 
-    private func line(_ t: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("\u{2022}").foregroundStyle(P.accent)
-            Text(t).textStyle(.body).fixedSize(horizontal: false, vertical: true)
+    private var consequences: [String] {
+        var lines: [String] = []
+        if let fee = summary.fee {
+            lines.append("You pay \(summary.currency.tidyDisplay(fee)) now.")
+            lines.append("The fee is never returned: not if you lose, not if you withdraw.")
+        } else {
+            lines.append("Standing is free.")
         }
+        lines.append(summary.live ? "Your name and promises go on the public ballot of your country." : "Your name and promises go on the public ballot.")
+        let n: Int = chosen.count
+        lines.append(n == 0 ? "You make no promises." : "You are held to \(n) promise\(n == 1 ? "" : "s"). The number you keep is published\(summary.live ? "" : " when your term ends").")
+        return lines
     }
 
     private func submit() {
-        let words: String = manifesto.trimmingCharacters(in: .whitespacesAndNewlines)
-        let promises: [CampaignPromise] = chosen
-        let fee: Double = self.fee
-        let ok: Bool = store.govRun { (s: inout GameState, _: GameData, c: FinanceContext) -> Void in
-            try GovernmentBridge.stand(&s, manifesto: words, promises: promises, context: c)
+        guard !filing else { return }
+        filing = true
+        let promises: [PromiseDraft] = chosen
+        Task { @MainActor in
+            let ok: Bool = await CivicActions.stand(live: summary.live, electionID: summary.electionID, manifesto: manifesto, promises: promises, store: store)
+            filing = false
+            guard ok else {
+                withAnimation(MBMotion.enter) { confirming = false }
+                return
+            }
+            filed = true
+            try? await Task.sleep(for: .milliseconds(1200))
+            let text: String = summary.fee.map { "You paid \(summary.currency.tidyDisplay($0)). Your name is on the ballot." } ?? "Your name is on the ballot."
+            store.tell("", text, tone: "good")
+            done()
         }
-        guard ok else { confirming = false; return }
-        store.outcome(chosen: "Stood for president", result: "You paid \(r.cur.tidyDisplay(fee)). Your name is on the ballot.")
-        done()
     }
 }
