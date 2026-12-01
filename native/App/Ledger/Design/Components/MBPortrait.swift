@@ -3,7 +3,11 @@ import SwiftUI
 /// A person in a circle: a face or an avatar head inside a mood ring.
 struct MBPortrait: View {
     enum Size: CGFloat {
-        case xs = 28, s = 40, m = 56, l = 96, hero = 160
+        case xs = 24, s = 32, m = 48, l = 80, hero = 128
+    }
+
+    enum Ring {
+        case mood, thinning(Double), none
     }
 
     enum State { case rest, leaving, new }
@@ -18,27 +22,30 @@ struct MBPortrait: View {
     let mood: Double?
     let size: Size
     let label: String
+    var ring: Ring = .mood
     var state: State = .rest
     var count: Int? = nil
 
     @SwiftUI.State private var flashes = 0
 
-    init(face: MBArtKey?, name: String = "", mood: Double?, size: Size, label: String, state: State = .rest, count: Int? = nil) {
+    init(face: MBArtKey?, name: String = "", mood: Double?, size: Size, label: String, ring: Ring = .mood, state: State = .rest, count: Int? = nil) {
         self.source = .face(face)
         self.name = name
         self.mood = mood
         self.size = size
         self.label = label
+        self.ring = ring
         self.state = state
         self.count = count
     }
 
-    init(look: AvatarLook, mood: Double?, size: Size, label: String, state: State = .rest, count: Int? = nil) {
+    init(look: AvatarLook, mood: Double?, size: Size, label: String, ring: Ring = .mood, state: State = .rest, count: Int? = nil) {
         self.source = .look(look)
         self.name = ""
         self.mood = mood
         self.size = size
         self.label = label
+        self.ring = ring
         self.state = state
         self.count = count
     }
@@ -67,7 +74,7 @@ struct MBPortrait: View {
                 .background(MB.portraitWell)
                 .clipShape(Circle())
                 .saturation(state == .leaving ? 0 : 1)
-            ring
+            ringView
             Circle()
                 .strokeBorder(MB.brassHi, lineWidth: MB.Stroke.rim)
                 .keyframeAnimator(initialValue: 0.0, trigger: flashes) { view, value in
@@ -107,17 +114,33 @@ struct MBPortrait: View {
         }
     }
 
-    private var ring: some View {
-        ZStack {
-            Circle().inset(by: MB.Stroke.rim / 2).stroke(MB.hair, lineWidth: MB.Stroke.rim)
-            if let mood {
+    @ViewBuilder
+    private var ringView: some View {
+        switch ring {
+        case .none:
+            EmptyView()
+        case .thinning(let value):
+            let v = value.isFinite ? max(0, min(1, value)) : 0
+            ZStack {
+                Circle().inset(by: MB.Stroke.rim / 2).stroke(MB.hair, lineWidth: MB.Stroke.rim)
                 Circle()
                     .inset(by: MB.Stroke.rim / 2)
-                    .trim(from: 0, to: max(0, min(1, mood)))
-                    .stroke(moodColor, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
+                    .trim(from: 0, to: v)
+                    .stroke(v < 0.25 ? MB.caution : MB.brassHi, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
                     .rotationEffect(.degrees(-90))
-            } else {
-                Circle().inset(by: MB.Stroke.rim / 2).stroke(MB.hairStrong, lineWidth: MB.Stroke.rim)
+            }
+        case .mood:
+            ZStack {
+                Circle().inset(by: MB.Stroke.rim / 2).stroke(MB.hair, lineWidth: MB.Stroke.rim)
+                if let mood {
+                    Circle()
+                        .inset(by: MB.Stroke.rim / 2)
+                        .trim(from: 0, to: max(0, min(1, mood)))
+                        .stroke(moodColor, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                } else {
+                    Circle().inset(by: MB.Stroke.rim / 2).stroke(MB.hairStrong, lineWidth: MB.Stroke.rim)
+                }
             }
         }
     }

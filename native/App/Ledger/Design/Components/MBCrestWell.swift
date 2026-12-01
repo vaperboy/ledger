@@ -3,7 +3,7 @@ import SwiftUI
 /// A company or rival crest in a dark round well with a brass rim.
 struct MBCrestWell: View {
     enum Size: CGFloat {
-        case s = 44, l = 78
+        case s44 = 40, s78 = 64
     }
 
     /// Trade pictures that are square photographs, not crests; they fill the well instead of sitting inside it.
@@ -33,7 +33,7 @@ struct MBCrestWell: View {
             Circle().strokeBorder(MB.brass, lineWidth: MB.Stroke.rim)
         }
         .frame(width: diameter, height: diameter)
-        .padding(3)
+        .padding(2)
         .background(Circle().fill(MB.ground.opacity(0.8)))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
@@ -57,7 +57,7 @@ struct MBCrestWell: View {
                     .colorMultiply(graded ? Color(hex: 0xFFF1DC) : .white)
             }
         } else {
-            MBIconView(.crest, size: diameter * 0.44, color: MB.brass.opacity(0.5))
+            MBIconView(.crest, size: diameter * 0.5, color: MB.brass)
         }
     }
 }
