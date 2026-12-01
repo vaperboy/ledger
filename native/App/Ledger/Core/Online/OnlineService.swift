@@ -134,7 +134,7 @@ enum ReportReason: String, Codable, CaseIterable, Sendable {
 }
 
 enum OnlineError: Error, Equatable, LocalizedError, Sendable {
-    case notSignedIn, notFound, blocked, alreadyFriends, requestPending, cannotTargetYourself, nameRejected(String), offline
+    case notSignedIn, notFound, blocked, alreadyFriends, requestPending, cannotTargetYourself, nameRejected(String), offline, timedOut, busy
     case adultRequired
     case notAdmin
     case cancelled
@@ -149,7 +149,9 @@ enum OnlineError: Error, Equatable, LocalizedError, Sendable {
         case .requestPending: return "A request is already waiting."
         case .cannotTargetYourself: return "That is you."
         case .nameRejected(let why): return why
-        case .offline: return "Could not reach the server."
+        case .offline: return "Could not reach the server. Check your connection and try again."
+        case .timedOut: return "The server took too long. Check your connection and try again."
+        case .busy: return "The server is busy. Try again in a moment."
         case .adultRequired: return "A profile needs the 18+ confirmation."
         case .notAdmin: return "This account is not an administrator."
         case .cancelled: return nil
@@ -179,6 +181,7 @@ struct LinkRewardResult: Codable, Equatable, Sendable {
 struct WorldPulse: Decodable, Equatable, Sendable {
     var online: Int
     var players: Int
+    var now: Double?
 }
 
 struct FriendActivityItem: Decodable, Equatable, Identifiable, Sendable {

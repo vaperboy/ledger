@@ -51,7 +51,7 @@ struct LedgerApp: App {
                 .environment(online)
                 .task { await store.loadInitialSave() }
                 .task { purchases.start() }
-                .task { OnlineWiring.install(); await online.start(); await OnlineDirectoryCache.refresh(from: online.service); store.syncPlayerCompanies() }
+                .task { OnlineWiring.install(events: store.events); await online.start(); await OnlineDirectoryCache.refresh(from: online.service); store.syncPlayerCompanies() }
                 .task(id: online.isSignedIn && scenePhase == .active) {
                     if online.isSignedIn && scenePhase == .active { await online.runPresence(store: store) }
                 }

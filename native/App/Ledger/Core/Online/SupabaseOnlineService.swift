@@ -1,13 +1,33 @@
 import Foundation
 
+struct HTTPReply: Sendable {
+    var data: Data
+    var status: Int
+    var retryAfter: Double?
+}
+
 protocol HTTPTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, Int)
+    func reply(_ request: URLRequest) async throws -> HTTPReply
+}
+
+extension HTTPTransport {
+    func reply(_ request: URLRequest) async throws -> HTTPReply {
+        let (data, status) = try await send(request)
+        return HTTPReply(data: data, status: status, retryAfter: nil)
+    }
 }
 
 extension URLSession: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, Int) {
         let (data, response) = try await self.data(for: request)
         return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+    }
+
+    func reply(_ request: URLRequest) async throws -> HTTPReply {
+        let (data, response) = try await self.data(for: request)
+        let http = response as? HTTPURLResponse
+        return HTTPReply(data: data, status: http?.statusCode ?? 0, retryAfter: http?.value(forHTTPHeaderField: "Retry-After").flatMap { Double($0) })
     }
 }
 
@@ -215,7 +235,7 @@ actor SupabaseOnlineService: OnlineService {
                           prefer: "return=minimal")
     }
 
-    func blockedPlayers() async throws -> [PlayerProfile] { try decode([PlayerProfile].self, try await rpcData("blocked_players")) }
+    func blockedPlayers() async throws -> [PlayerProfile] { try decode([PlayerProfile].self, try await rpcData("blocked_players", read: true)) }
 
     func report(_ playerID: String, reason: ReportReason, note: String) async throws {
         let me: String = try await liveSession().userID
@@ -224,13 +244,18 @@ actor SupabaseOnlineService: OnlineService {
         _ = try await raw(path: "/rest/v1/reports", method: "POST", body: try JSONSerialization.data(withJSONObject: body), prefer: "return=minimal")
     }
 
-    func heartbeat() async throws -> WorldPulse { try decode(WorldPulse.self, try await rpcData("heartbeat")) }
+    func heartbeat() async throws -> WorldPulse {
+        let sent = Date()
+        let pulse: WorldPulse = try decode(WorldPulse.self, try await rpcData("heartbeat", read: true))
+        if let now = pulse.now { await OnlineLink.shared.sample(serverNow: now, sentAt: sent, receivedAt: Date()) }
+        return pulse
+    }
 
     func registerDevice(_ device: String) async throws { _ = try await rpcData("register_device", ["p_device": device]) }
 
-    func friendActivity() async throws -> FriendActivity { try decode(FriendActivity.self, try await rpcData("friend_activity", ["p_limit": 40])) }
+    func friendActivity() async throws -> FriendActivity { try decode(FriendActivity.self, try await rpcData("friend_activity", ["p_limit": 40], read: true)) }
 
-    func pendingSettlements() async throws -> [OnlineSettlementRow] { try decode([OnlineSettlementRow].self, try await rpcData("pending_settlements")) }
+    func pendingSettlements() async throws -> [OnlineSettlementRow] { try decode([OnlineSettlementRow].self, try await rpcData("pending_settlements", read: true)) }
 
     func acknowledgeSettlements(_ ids: [String]) async throws {
         guard !ids.isEmpty else { return }
@@ -244,15 +269,17 @@ actor SupabaseOnlineService: OnlineService {
     }
 
     func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
-        do { return try decoder.decode(type, from: data) } catch { throw OnlineError.offline }
+        do { return try decoder.decode(type, from: data) } catch { throw OnlineError.busy }
     }
 
     private func profileRPC(_ name: String, _ params: [String: Any]) async throws -> PlayerProfile {
         try decode(PlayerProfile.self, try await rpcData(name, params))
     }
 
-    func rpcData(_ name: String, _ params: [String: Any] = [:]) async throws -> Data {
-        try await raw(path: "/rest/v1/rpc/" + name, method: "POST", body: try JSONSerialization.data(withJSONObject: params))
+    func rpcData(_ name: String, _ params: [String: Any] = [:], key: String? = nil, read: Bool = false) async throws -> Data {
+        var extra: [String: String] = ["X-Ledger-Class": read ? "read" : "write"]
+        if let key { extra["X-Ledger-Key"] = key }
+        return try await raw(path: "/rest/v1/rpc/" + name, method: "POST", body: try JSONSerialization.data(withJSONObject: params), extra: extra)
     }
 
     // Calls one of the project's edge functions as the signed-in player.
@@ -269,20 +296,21 @@ actor SupabaseOnlineService: OnlineService {
 
     private func liveSession() async throws -> SupabaseSession { try await tokens.validSession() }
 
-    private func raw(path: String, method: String, query: [URLQueryItem] = [], body: Data? = nil, prefer: String? = nil) async throws -> Data {
+    private func raw(path: String, method: String, query: [URLQueryItem] = [], body: Data? = nil, prefer: String? = nil, extra: [String: String] = [:]) async throws -> Data {
         let session: SupabaseSession = try await liveSession()
-        var (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: session.accessToken, prefer: prefer)
+        var (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: session.accessToken, prefer: prefer, extra: extra)
         if status == 401 {
             let fresh: SupabaseSession = try await tokens.renewed(rejected: session)
-            (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: fresh.accessToken, prefer: prefer)
+            (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: fresh.accessToken, prefer: prefer, extra: extra)
         }
         guard (200..<300).contains(status) else { throw SupabaseWire.mapError(status: status, body: data) }
         return data
     }
 
-    private func exchange(path: String, method: String, query: [URLQueryItem], body: Data?, token: String, prefer: String?) async throws -> (Data, Int) {
+    private func exchange(path: String, method: String, query: [URLQueryItem], body: Data?, token: String, prefer: String?, extra: [String: String]) async throws -> (Data, Int) {
         let req: URLRequest = SupabaseWire.request(base: base, path: path, method: method, query: query, body: body, apiKey: apiKey,
-                                                   accessToken: token, prefer: prefer)
-        do { return try await transport.send(req) } catch { throw OnlineError.offline }
+                                                   accessToken: token, prefer: prefer, extra: extra)
+        let reply: HTTPReply = try await transport.reply(req)
+        return (reply.data, reply.status)
     }
 }

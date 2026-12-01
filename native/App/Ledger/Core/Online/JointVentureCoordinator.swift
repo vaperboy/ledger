@@ -97,7 +97,7 @@ final class JointVentureCoordinator {
     private func refusal(_ error: Error) -> String? {
         guard let e = error as? OnlineError else { return nil }
         switch e {
-        case .offline, .notSignedIn, .cancelled, .adultRequired: return nil
+        case .offline, .timedOut, .busy, .notSignedIn, .cancelled, .adultRequired: return nil
         default: return e.errorDescription ?? "The server did not accept it."
         }
     }
