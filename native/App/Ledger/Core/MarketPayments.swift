@@ -9,7 +9,7 @@ struct WorkerPopupRef: Identifiable, Equatable {
 }
 
 extension GameStore {
-    func bigPayment(_ e: GameEngine) -> (amount: Double, from: String, company: Company)? {
+    nonisolated static func bigPayment(_ e: GameEngine) -> (amount: Double, from: String, company: Company)? {
         guard let p = e.largestPaymentToday(companyID: nil), let co = e.state.company(p.companyID) else { return nil }
         let nw: Double = max(1, e.dayHistory.netWorth.last ?? 0)
         let weekly: Double = co.lastWeekRevenue

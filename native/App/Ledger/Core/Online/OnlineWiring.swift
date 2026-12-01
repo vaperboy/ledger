@@ -33,9 +33,11 @@ enum OnlineDirectoryCache {
 
 extension GameStore {
     @MainActor func syncPlayerCompanies() {
-        let list = OnlineDirectoryCache.playerCompanies()
-        guard !list.isEmpty else { return }
-        _ = act { $0.setPlayerCompanies(list) }
+        whenIdle { [weak self] in
+            let list = OnlineDirectoryCache.playerCompanies()
+            guard !list.isEmpty else { return }
+            _ = self?.act { $0.setPlayerCompanies(list) }
+        }
     }
 }
 

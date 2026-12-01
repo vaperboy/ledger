@@ -8,6 +8,7 @@ import Investments
 import Events
 import SaveSystem
 import Simulation
+import UIKit
 
 enum AppTab: String, Hashable, CaseIterable, Identifiable {
     case custom, group, company, projects, phone
@@ -167,24 +168,29 @@ final class GameStore {
     private static let leftAtKey = "ledger.leftAt"
     private static let recapAfterAway: Double = 15 * 60
     func noteLeaving() {
-        guard var e = engine else { return }
-        e.markSeen()
-        engine = e
-        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: GameStore.leftAtKey)
+        whenIdle { [weak self] in
+            guard let self, var e = self.engine else { return }
+            e.markSeen()
+            self.engine = e
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: GameStore.leftAtKey)
+        }
     }
     func showReturnRecap() {
-        let left: Double = UserDefaults.standard.double(forKey: GameStore.leftAtKey)
-        guard left > 0, Date().timeIntervalSince1970 - left >= GameStore.recapAfterAway else { return }
-        // Kept until a game is loaded and the recap can show, so a launch before the save loads does not lose it.
-        guard var e = engine, !isAdvancing, reportSheet == nil, notices.isEmpty, outcomes.isEmpty, let seen: Int = e.lastSeenDay else { return }
-        UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey)
-        if let recap: ReturnRecap = e.sinceYouLeft(lastSeenDay: seen) {
-            var t = Toast(title: recap.title, text: recap.lines.joined(separator: "\n"), tone: "n")
-            t.style = "recap"
-            notices.append(t)
+        whenIdle { [weak self] in
+            guard let self else { return }
+            let left: Double = UserDefaults.standard.double(forKey: GameStore.leftAtKey)
+            guard left > 0, Date().timeIntervalSince1970 - left >= GameStore.recapAfterAway else { return }
+            // Kept until a game is loaded and the recap can show, so a launch before the save loads does not lose it.
+            guard var e = self.engine, self.reportSheet == nil, self.notices.isEmpty, self.outcomes.isEmpty, let seen: Int = e.lastSeenDay else { return }
+            UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey)
+            if let recap: ReturnRecap = e.sinceYouLeft(lastSeenDay: seen) {
+                var t = Toast(title: recap.title, text: recap.lines.joined(separator: "\n"), tone: "n")
+                t.style = "recap"
+                self.notices.append(t)
+            }
+            e.markSeen()
+            self.engine = e
         }
-        e.markSeen()
-        engine = e
     }
     var unlockQueue: [UnlockPrompt] = []
     private(set) var dayChip: DayChip?
@@ -281,17 +287,21 @@ final class GameStore {
         else if let saves, saves.hasSave() { isLoadingSave = true }
         writer?.onFailure = { [weak self] (message: String) -> Void in self?.errorText = message }
         ConfirmThreshold.delegated = { [weak self] () -> (limit: Double, rate: Double) in self?.engine?.delegatedSpendLimit() ?? (limit: 0, rate: 0) }
-        StoreSession.shared.moneyPrizeHandler = { [weak self] (amount: Int, id: String) -> Void in self?.claimBoxMoney(amount, claimID: id) }
-        StoreSession.shared.moneyPackHandler = { [weak self] (pack: String, id: String) -> Double? in self?.claimMoneyPack(pack, claimID: id) }
+        StoreSession.shared.moneyPrizeHandler = { [weak self] (amount: Int, id: String) -> Void in self?.whenIdle { self?.claimBoxMoney(amount, claimID: id) } }
+        StoreSession.shared.moneyPackHandler = { [weak self] (pack: String, id: String) -> Double? in
+            guard let self else { return nil }
+            if self.isAdvancing { self.whenIdle { _ = self.claimMoneyPack(pack, claimID: id) }; return 0 }
+            return self.claimMoneyPack(pack, claimID: id)
+        }
         StoreSession.shared.purse = { [weak self] () -> AuctionPurse? in
             guard let e = self?.engine else { return nil }
             let cur: Currency = e.homeCurrency
             return AuctionPurse(cash: e.auctionBalance, priceLevel: e.auctionPriceLevel, format: { (n: Int) -> String in cur.display(Double(n) * cur.rate).tidyMoney })
         }
         StoreSession.shared.cashText = { [weak self] (amount: Int) -> String in self?.engine?.boxCashText(amount) ?? String(amount) }
-        StoreSession.shared.cashHandler = { [weak self] (amount: Int, id: String, label: String) -> Void in self?.settleAuctionCash(amount, claimID: id, label: label) }
-        StoreSession.shared.holdHandler = { [weak self] (units: Int) -> Void in self?.holdAuctionBids(units) }
-        StoreSession.shared.adminHandler = { [weak self] (on: Bool) -> Void in self?.applyAdminLevels(on) }
+        StoreSession.shared.cashHandler = { [weak self] (amount: Int, id: String, label: String) -> Void in self?.whenIdle { self?.settleAuctionCash(amount, claimID: id, label: label) } }
+        StoreSession.shared.holdHandler = { [weak self] (units: Int) -> Void in self?.whenIdle { self?.holdAuctionBids(units) } }
+        StoreSession.shared.adminHandler = { [weak self] (on: Bool) -> Void in self?.whenIdle { self?.applyAdminLevels(on) } }
         StoreSession.shared.grantHandler = { [weak self] (reward: ServerGiftReward) -> Void in self?.showRewards("Sent to you", reward.unlockables) }
         StoreSession.shared.lootHandler = { [weak self] (id: String) -> Void in
             // The find is shown with its picture and can be put on at once.
@@ -491,14 +501,35 @@ final class GameStore {
 
     func quitToMenu() { saveNow(); resetNavigation(); engine = nil }
 
+    @ObservationIgnored private var idleWork: [() -> Void] = []
+    @ObservationIgnored private var dayTask: UIBackgroundTaskIdentifier = .invalid
+
+    /// Runs `work` now, or right after the day being computed has been applied, so no write lands on an engine about to be replaced.
+    func whenIdle(_ work: @escaping () -> Void) {
+        if isAdvancing { idleWork.append(work) } else { work() }
+    }
+
     func nextDay() {
-        guard !isAdvancing, blockingMessageID == nil, reportSheet == nil, celebrationQueue.isEmpty, unlockQueue.isEmpty, engine != nil else { return }
+        guard !isAdvancing, blockingMessageID == nil, reportSheet == nil, celebrationQueue.isEmpty, unlockQueue.isEmpty, let start = engine else { return }
         isAdvancing = true
+        seedUpdateMarks()
+        let span = Perf.begin(.dayAdvance)
+        let today: Int = GameStore.calendarDay()
+        let mark: DayProfitMark? = profitMark
+        dayTask = UIApplication.shared.beginBackgroundTask(withName: "ledger.day") { [weak self] in self?.endDayTask() }
         Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 350_000_000)
-            self?.advanceOneDay()
-            self?.isAdvancing = false
+            let result: DayResult = await Task.detached(priority: .userInitiated) { DayCompute.run(start, today: today, mark: mark) }.value
+            guard let self else { return }
+            self.applyDay(result)
+            DispatchQueue.main.async { Perf.end(.dayAdvance, span) }
+            self.endDayTask()
         }
+    }
+
+    private func endDayTask() {
+        guard dayTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(dayTask)
+        dayTask = .invalid
     }
 
     var blockingMessageID: Int? {
@@ -506,36 +537,26 @@ final class GameStore {
         return id == Int.min ? nil : id
     }
 
-    @ObservationIgnored private var profitMark: (week: Int, day: Int, value: Double)?
+    @ObservationIgnored private var profitMark: DayProfitMark?
 
-    private func advanceOneDay() {
-        guard var e = engine else { return }
-        seedUpdateMarks()
-        let nwBefore: Double? = e.dayHistory.netWorth.last
-        let cashBefore: Double? = e.dayHistory.cash.last
-        let debtBefore: Double = e.state.loans.reduce(0) { $0 + $1.balance }
-        let profitBefore: Double = { if let m = profitMark, m.week == e.state.week, m.day == e.state.day { return m.value }; return e.groupBooksProfit }()
-        let tightBefore: Bool = e.cashIsTight
-        let out = e.nextDay()
-        let today: Int = GameStore.calendarDay()
-        e.update { s, _, _ in PlayStreak.record(&s, today: today) }
-        let celebrations: [Celebration] = e.takeCelebrations()
-        if !celebrations.isEmpty { SoundCues.play(.goal) }
-        if !tightBefore && e.cashIsTight && !out.gameOver { MBHaptics.play(.cashLow); SoundCues.play(.warning) }
-        let digest: ReportDigest? = e.pendingReportDigest()
-        engine = e
-        SeasonModel.shared.observe(e.state)
-        StoreSession.shared.receiveLevel(e.playerLevel.level)
+    func applyDay(_ r: DayResult) {
+        let span = Perf.begin(.dayApply)
+        defer { Perf.end(.dayApply, span) }
+        if !r.celebrations.isEmpty { SoundCues.play(.goal) }
+        if r.turnedTight && !r.outcome.gameOver { MBHaptics.play(.cashLow); SoundCues.play(.warning) }
+        engine = r.engine
+        SeasonModel.shared.observe(r.engine.state)
+        StoreSession.shared.receiveLevel(r.engine.playerLevel.level)
         MBHaptics.play(.dayTurn)
-        SoundCues.play(out.completedWeek ? .weekReport : .dayClose)
-        report(out.newMessages)
-        if out.completedWeek { save(backup: e.state.week % 4 == 0) } else { save() }
-        if out.gameOver { MBHaptics.play(.alarm) }
-        celebrationQueue.append(contentsOf: celebrations)
+        SoundCues.play(r.outcome.completedWeek ? .weekReport : .dayClose)
+        report(r.outcome.newMessages)
+        if UIApplication.shared.applicationState == .background { saveNow() } else if r.outcome.completedWeek { save(backup: r.engine.state.week % 4 == 0) } else { save() }
+        if r.outcome.gameOver { MBHaptics.play(.alarm) }
+        celebrationQueue.append(contentsOf: r.celebrations)
         queueNotices()
-        if out.completedWeek { queueUnlocks() }
-        reportSheet = digest
-        let weekClosed: Bool = out.completedWeek
+        if r.outcome.completedWeek { queueUnlocks() }
+        reportSheet = r.digest
+        let weekClosed: Bool = r.outcome.completedWeek
         Task { @MainActor in
             await JointVentureCoordinator.shared.sync(self)
             AssociationStore.shared.syncMembers(self)
@@ -544,34 +565,31 @@ final class GameStore {
             // Startup milestones, refunds and releases follow the weeks, not the screen.
             if weekClosed { StartupMarketStore.shared.sync(self) }
         }
-        var daily: DailyDigest = e.dailyDigest(fresh: out.newMessages)
-        daily.profit = e.groupBooksProfit - profitBefore
-        profitMark = (week: e.state.week, day: e.state.day, value: e.groupBooksProfit)
-        if let nwBefore, let nwAfter = e.dayHistory.netWorth.last, let cashBefore, let cashAfter = e.dayHistory.cash.last {
-            daily.netWorthChange = nwAfter - nwBefore
-            daily.cashChange = cashAfter - cashBefore
-        }
-        let debtAfter: Double = e.state.loans.reduce(0) { $0 + $1.balance }
-        lastDayChanges = DayChanges(netWorth: daily.netWorthChange ?? 0, cash: daily.cashChange ?? 0, revenue: daily.revenue, debt: debtAfter - debtBefore)
+        profitMark = r.mark
+        lastDayChanges = DayChanges(netWorth: r.daily.netWorthChange ?? 0, cash: r.daily.cashChange ?? 0, revenue: r.daily.revenue, debt: r.debtAfter - r.debtBefore)
         var todaysPayment: PaymentNotice?
-        if !out.gameOver, let p = bigPayment(e) {
+        if let p = r.payment {
             let notice = PaymentNotice(amount: p.amount, from: p.from)
             todaysPayment = notice
             paymentNotice = notice
         }
         var logged: [HomeEvent] = []
-        if let n = todaysPayment { logged.append(HomeEvent(glyph: Glyph.ovCoin, text: "Payments of \(short(n.amount)) from \(n.from)", day: daily.dateLabel)) }
-        if lastDayChanges.debt < -0.5 { logged.append(HomeEvent(glyph: Glyph.bank, text: "Loans repaid by \(short(-lastDayChanges.debt))", day: daily.dateLabel)) }
-        for line in daily.wentWell.prefix(2) { logged.append(HomeEvent(glyph: Glyph.check, text: line.tidyMoney, day: daily.dateLabel)) }
-        for c in celebrations.prefix(2) { logged.append(HomeEvent(glyph: Glyph.achievements, text: c.title, day: daily.dateLabel)) }
+        if let n = todaysPayment { logged.append(HomeEvent(glyph: Glyph.ovCoin, text: "Payments of \(short(n.amount)) from \(n.from)", day: r.daily.dateLabel)) }
+        if lastDayChanges.debt < -0.5 { logged.append(HomeEvent(glyph: Glyph.bank, text: "Loans repaid by \(short(-lastDayChanges.debt))", day: r.daily.dateLabel)) }
+        for line in r.daily.wentWell.prefix(2) { logged.append(HomeEvent(glyph: Glyph.check, text: line.tidyMoney, day: r.daily.dateLabel)) }
+        for c in r.celebrations.prefix(2) { logged.append(HomeEvent(glyph: Glyph.achievements, text: c.title, day: r.daily.dateLabel)) }
         logEvents(logged)
-        dailySheet = (digest == nil && !out.gameOver) ? daily : nil
-        if digest == nil, let nwAfter = e.dayHistory.netWorth.last, let nwBefore {
-            let cashAfter: Double = e.dayHistory.cash.last ?? 0
-            dayChip = DayChip(id: UUID(), day: e.state.day + 1, netWorthChange: nwAfter - nwBefore, cashChange: cashAfter - (cashBefore ?? cashAfter), profit: daily.profit)
+        dailySheet = (r.digest == nil && !r.outcome.gameOver) ? r.daily : nil
+        if r.digest == nil, let nwAfter = r.engine.dayHistory.netWorth.last, let nwBefore = r.nwBefore {
+            let cashAfter: Double = r.engine.dayHistory.cash.last ?? 0
+            dayChip = DayChip(id: UUID(), day: r.engine.state.day + 1, netWorthChange: nwAfter - nwBefore, cashChange: cashAfter - (r.cashBefore ?? cashAfter), profit: r.daily.profit)
         } else {
             dayChip = nil
         }
+        isAdvancing = false
+        let work = idleWork
+        idleWork = []
+        for w in work { w() }
     }
 
     func refreshPending() {
@@ -643,7 +661,7 @@ final class GameStore {
     }
 
     func commit(_ next: GameEngine) {
-        guard let old = engine, next.state != old.state else { return }
+        guard !isAdvancing, let old = engine, next.state != old.state else { return }
         var e = next
         let taken: [Celebration] = e.takeCelebrations()
         engine = e
@@ -657,6 +675,7 @@ final class GameStore {
 
     @discardableResult
     func act<T>(_ body: (inout GameEngine) -> T) -> T? {
+        guard !isAdvancing else { Perf.event(.actRefused); return nil }
         guard var e = engine else { return nil }
         let r = body(&e)
         commit(e)
@@ -667,7 +686,7 @@ final class GameStore {
         guard var e = engine else { return nil }
         let before: JSONValue? = e.state.rest["dy59"]
         let goal: PlayerGoals.DailyGoal? = e.dailyGoal()
-        if e.state.rest["dy59"] != before {
+        if e.state.rest["dy59"] != before && !isAdvancing {
             engine = e
             save()
         }
@@ -699,10 +718,12 @@ final class GameStore {
     }
 
     func markRead(_ id: Int) {
-        guard var e = engine, e.state.inbox.contains(where: { $0.id == id && !$0.isRead }) || e.tutorialStep != nil else { return }
-        e.markMessageRead(id)
-        engine = e
-        noteTutorialDone()
+        whenIdle { [weak self] in
+            guard let self, var e = self.engine, e.state.inbox.contains(where: { $0.id == id && !$0.isRead }) || e.tutorialStep != nil else { return }
+            e.markMessageRead(id)
+            self.engine = e
+            self.noteTutorialDone()
+        }
     }
 
     @discardableResult
@@ -917,7 +938,9 @@ final class GameStore {
     }
 
     func noteVisit(_ key: String) {
-        if var e = engine, e.noteVisit(app: key) { engine = e }
+        whenIdle { [weak self] in
+            if let self, var e = self.engine, e.noteVisit(app: key) { self.engine = e }
+        }
     }
 
     func openBank(_ account: BankAccountID, tab: BankTab = .loans, applyLoan: Double? = nil) {
