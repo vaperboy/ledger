@@ -8,6 +8,8 @@ struct GalleryEntry: Identifiable {
     let note: String
     let changesGame: Bool
     let run: @MainActor (GameStore, Entitlements) -> Void
+
+    func withID(_ newID: String) -> GalleryEntry { GalleryEntry(id: newID, title: title, note: note, changesGame: changesGame, run: run) }
 }
 
 struct GallerySection: Identifiable {
@@ -440,6 +442,7 @@ enum GalleryCatalog {
                              .resolved(ResolvedLine(good: false, text: "The deal fell through.", amount: nil, currencyCode: "GBP", link: nil))),
                 chat("gallery-decision-chat", "Decision chat", "The decision as a chat with the asker.", MBTalkSamples.decision),
             ]),
+            GallerySection(id: "inbox", title: "Inbox", entries: [screen("app:inbox").withID("gallery-inbox-open")]),
         ]
     }
 }

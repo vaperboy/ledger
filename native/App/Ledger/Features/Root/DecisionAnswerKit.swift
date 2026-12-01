@@ -32,3 +32,12 @@ extension GameStore {
         }
     }
 }
+
+extension DecisionAnswering {
+    static func confirmAction(title: String, message: String, button: String, need: DecisionConfirmation, run: @escaping () -> Void) -> PendingAction {
+        let words: String = button.lowercased()
+        let hold: Bool = need.irreversible && ["sell", "fire", "dismiss", "sack", "let go", "wind up", "terminate"].contains { words.contains($0) }
+        return PendingAction(title: title, message: message, button: button, destructive: hold, alwaysAsk: need.irreversible && !hold,
+                             tone: hold ? nil : .warning, run: run)
+    }
+}
