@@ -30,7 +30,7 @@ enum SupplierSubject: Identifiable, Hashable {
     }
 }
 
-private enum SupplierRank: Int, CaseIterable, Hashable {
+fileprivate enum SupplierRank: Int, CaseIterable, Hashable {
     case cheapest, reliable
 
     var title: String { self == .cheapest ? "Cheapest" : "Most reliable" }
@@ -60,7 +60,7 @@ private struct SupplierChoice: Identifiable {
     var name: String { company.name }
 }
 
-private struct SupplierSheet {
+fileprivate struct SupplierSheet {
     var title: String
     var subtitle: String
     var currency: Currency
@@ -76,11 +76,91 @@ private struct SupplierSheet {
     var itemID: String?
 }
 
+private struct SupplierSheetSummary {
+    var now: SupplierChoice?
+    var hasOthers: Bool
+    var noMatch: Bool
+    var own: [SupplierChoice]
+    var players: [SupplierChoice]
+    var unavailable: [SupplierChoice]
+    var suggested: SupplierChoice?
+    var choosable: Bool
+
+    static func make(_ sheet: SupplierSheet, query: String, rank: SupplierRank) -> SupplierSheetSummary {
+        let now: SupplierChoice? = sheet.choices.first { (c: SupplierChoice) -> Bool in c.current }
+        let all: [SupplierChoice] = sheet.choices.filter { (c: SupplierChoice) -> Bool in !c.current }
+        let others: [SupplierChoice] = all.filter { (c: SupplierChoice) -> Bool in matches(c, sheet, query) }
+        let usable: [SupplierChoice] = ranked(others.filter { (c: SupplierChoice) -> Bool in c.blocked == nil }, rank)
+        let fine: SupplierChoice? = usable.first(where: { (c: SupplierChoice) -> Bool in c.fit == .fine })
+        return SupplierSheetSummary(now: now, hasOthers: !all.isEmpty, noMatch: others.isEmpty && !all.isEmpty,
+                                    own: usable.filter { (c: SupplierChoice) -> Bool in c.company.isOwn },
+                                    players: usable.filter { (c: SupplierChoice) -> Bool in !c.company.isOwn },
+                                    unavailable: others.filter { (c: SupplierChoice) -> Bool in c.blocked != nil },
+                                    suggested: now == nil ? (fine ?? usable.first) : nil, choosable: now != nil || !usable.isEmpty)
+    }
+
+    private static func ranked(_ list: [SupplierChoice], _ rank: SupplierRank) -> [SupplierChoice] {
+        list.sorted { (a: SupplierChoice, b: SupplierChoice) -> Bool in
+            if a.company.isOwn != b.company.isOwn { return a.company.isOwn }
+            switch rank {
+            case .cheapest: return a.cost != b.cost ? a.cost < b.cost : a.name < b.name
+            case .reliable: return (a.trust ?? 0.5) != (b.trust ?? 0.5) ? (a.trust ?? 0.5) > (b.trust ?? 0.5) : a.name < b.name
+            }
+        }
+    }
+
+    private static func matches(_ c: SupplierChoice, _ sheet: SupplierSheet, _ query: String) -> Bool {
+        let words: [String] = query.lowercased().split(separator: " ").map { (w: Substring) -> String in String(w) }
+        if words.isEmpty { return true }
+        let text: String = [c.company.name, c.company.owner, c.company.trade, c.company.city, sheet.lineTitle].joined(separator: " ").lowercased()
+        return words.allSatisfy { (w: String) -> Bool in text.contains(w) }
+    }
+}
+
+private struct SupplierCrest: View {
+    var logoID: String
+    var name: String
+    var diameter: CGFloat
+
+    var body: some View {
+        ZStack {
+            Circle().fill(MB.portraitWell)
+            SupplierLogo(logoID: logoID, name: name, size: diameter * 0.62).clipShape(Circle())
+            Circle().strokeBorder(MB.brass, lineWidth: MB.Stroke.rim)
+        }
+        .frame(width: diameter, height: diameter)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(.isImage)
+    }
+}
+
+private struct SupplierThread: View {
+    @Environment(\.mbMotion) private var motion
+    @State private var drawn: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { (g: GeometryProxy) in
+            Path { (p: inout Path) in
+                p.move(to: CGPoint(x: 0, y: g.size.height / 2))
+                p.addLine(to: CGPoint(x: g.size.width, y: g.size.height / 2))
+            }
+            .trim(from: 0, to: motion.reduceMotion ? 1 : drawn)
+            .stroke(MB.brass, style: StrokeStyle(lineWidth: MB.Stroke.thread, lineCap: .round))
+            .opacity(motion.reduceMotion ? drawn : 1)
+        }
+        .frame(height: 44)
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
+        .onAppear { withAnimation(motion.reduceMotion ? MBMotion.fade : .easeOut(duration: 0.25)) { drawn = 1 } }
+    }
+}
+
 // Pick who supplies a line or an item. The game orders what the company needs; the player only picks the company.
 struct SupplierPopup: View {
     @Environment(GameStore.self) var store
-    @ObservedObject private var market: SupplyMarketStore = SupplyMarketStore.shared
-    @Environment(\.outsidePalette) private var P
+    @Environment(\.mbMotion) private var motion
+    private let market: SupplyMarketStore = SupplyMarketStore.shared
     var companyID: Int
     var subject: SupplierSubject
     var asking: Bool = false
@@ -91,23 +171,72 @@ struct SupplierPopup: View {
     @State private var confirming: SupplierChoice?
     @State private var opened: String?
     @State private var modePick: String?
-    @State private var ending: Bool = false
     @State private var query: String = ""
+    @State private var pending: PendingAction?
+    @State private var sheet: SupplierSheet?
+    @State private var summary: SupplierSheetSummary?
+    @State private var goodsClass: Int = 1
+    @State private var ownName: String = ""
+    @State private var ownLogo: String = ""
+    @State private var gone: Bool = false
+    @State private var loading: Bool = true
+    @State private var refresh: Int = 0
+
+    private var slide: AnyTransition {
+        motion.reduceMotion ? .opacity : .asymmetric(insertion: .opacity.combined(with: .offset(x: 12)), removal: .opacity)
+    }
 
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID), let sheet = makeSheet(e, co) {
-            if ending, let fee = sheet.endFee {
-                endView(sheet, fee: fee)
-            } else if let c = confirming {
-                confirmView(c, sheet)
+        ZStack(alignment: .topLeading) {
+            if gone {
+                MBEmptyState(drawing: .nothingFound, title: "This is gone.", actionTitle: "Done", action: onClose)
+                    .mbSheetTitle("Supplier")
+            } else if let sheet, let summary {
+                if let c = confirming {
+                    confirmView(c, sheet).id("confirm").transition(slide)
+                } else {
+                    listView(sheet, summary).id("list").transition(slide)
+                }
             } else {
-                content(sheet, co)
+                VStack(spacing: MB.Space.s) {
+                    MBSkeletonCard(kind: .strip)
+                    MBSkeletonCard(kind: .strip)
+                }
+                .mbSheetTitle("Supplier")
             }
-        } else {
-            Text("This is gone.").popupText(.subtitle)
-                .centerSheetTitle("Supplier")
-                .popupFooter { PopupOptionButton(title: "Done", identifier: "item-supplier-done") { onClose() } }
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .animation(MBMotion.enter, value: confirming?.id)
+        .mbConfirm($pending)
+        .task(id: refresh) { rebuild() }
+        .task(id: query + "|" + String(rank.rawValue)) {
+            try? await Task.sleep(for: .milliseconds(150))
+            if !Task.isCancelled { derive() }
+        }
+        .task {
+            market.sync(store)
+            loading = false
+            refresh += 1
+        }
+    }
+
+    private func rebuild() {
+        guard let e = store.engine, let co = e.state.company(companyID), let built = makeSheet(e, co) else {
+            gone = true
+            return
+        }
+        let raw: JSONValue = co.value("src")["c"]
+        goodsClass = min(2, max(0, raw.isNull ? 1 : raw.int))
+        ownName = co.name
+        ownLogo = e.companyLogoID(companyID: companyID)
+        gone = false
+        sheet = built
+        derive()
+    }
+
+    private func derive() {
+        guard let sheet else { return }
+        summary = SupplierSheetSummary.make(sheet, query: query, rank: rank)
     }
 
     private func makeSheet(_ e: GameEngine, _ co: Company) -> SupplierSheet? {
@@ -229,156 +358,150 @@ struct SupplierPopup: View {
         ["Continuous", "As needed", "Same week"].contains(lead) ? "" : lead.lowercased()
     }
 
-    // Your own companies come first, then the others by the chosen order.
-    private func ranked(_ list: [SupplierChoice]) -> [SupplierChoice] {
-        list.sorted { (a: SupplierChoice, b: SupplierChoice) -> Bool in
-            if a.company.isOwn != b.company.isOwn { return a.company.isOwn }
-            switch rank {
-            case .cheapest: return a.cost != b.cost ? a.cost < b.cost : a.name < b.name
-            case .reliable: return (a.trust ?? 0.5) != (b.trust ?? 0.5) ? (a.trust ?? 0.5) > (b.trust ?? 0.5) : a.name < b.name
+    private func listView(_ s: SupplierSheet, _ sum: SupplierSheetSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(s.subtitle).mbText(.caption, color: MB.inkSoft)
+            if s.choices.count > 1 {
+                HStack(spacing: MB.Space.s) {
+                    MBIconView(.magnifier, size: 18, color: MB.inkSoft)
+                    MBField(text: $query)
+                }
+                .accessibilityIdentifier("supply-search")
             }
-        }
-    }
-
-    private func content(_ sheet: SupplierSheet, _ co: Company) -> some View {
-        let now: SupplierChoice? = sheet.choices.first { (c: SupplierChoice) -> Bool in c.current }
-        let all: [SupplierChoice] = sheet.choices.filter { (c: SupplierChoice) -> Bool in !c.current }
-        let others: [SupplierChoice] = all.filter { (c: SupplierChoice) -> Bool in Self.matches(c, sheet, query) }
-        let usable: [SupplierChoice] = ranked(others.filter { (c: SupplierChoice) -> Bool in c.blocked == nil })
-        let unavailable: [SupplierChoice] = others.filter { (c: SupplierChoice) -> Bool in c.blocked != nil }
-        let fine: SupplierChoice? = usable.first(where: { (c: SupplierChoice) -> Bool in c.fit == .fine })
-        let suggested: SupplierChoice? = now == nil ? (fine ?? usable.first) : nil
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text(sheet.subtitle).popupText(.subtitle)
-            if sheet.choices.count > 1 {
-                AcctSearchField(text: $query, prompt: "Search name, company or product", identifier: "supply-search")
+            if let g = s.governed { Text(g.tidyText).mbText(.caption, color: MB.caution) }
+            if s.goodsTier { goodsTier() }
+            if s.cooldown > 0 {
+                Text("You changed this supplier recently. You can pick another one in \(s.cooldown) \(s.cooldown == 1 ? "week" : "weeks"). The first pick is free.")
+                    .mbText(.caption, color: MB.caution)
             }
-            if let g = sheet.governed { Text(g.tidyText).popupText(.risk) }
-            if sheet.goodsTier { goodsTier(co) }
-            if sheet.cooldown > 0 {
-                Text("You changed this supplier recently. You can pick another one in \(sheet.cooldown) \(sheet.cooldown == 1 ? "week" : "weeks"). The first pick is free.").popupText(.risk)
-            }
-            if let now {
+            if let now = sum.now {
                 heading("Your supplier now")
-                row(now, sheet, locked: true)
-                if let fee = sheet.endFee {
-                    Button("End this supply") { MBHaptics.play(.tick); ending = true; message = nil }
-                        .buttonStyle(SecondaryButtonStyle(size: .compact))
+                row(now, locked: true)
+                if let fee = s.endFee {
+                    Button("End this supply") { askEnd(s, fee: fee) }
+                        .buttonStyle(MBQuietButtonStyle())
                         .accessibilityIdentifier("supply-end")
-                    Text("Ending it costs two weeks of the order, about " + sheet.currency.tidyShort(fee) + ". Either side can end it.").popupText(.caption)
+                    Text("Ending it costs two weeks of the order, about " + s.currency.tidyShort(fee) + ". Either side can end it.").mbText(.caption, color: MB.inkSoft)
                 }
             } else {
-                Text("No supplier chosen yet.").popupText(.risk)
+                Text("No supplier chosen yet.").mbText(.caption, color: MB.caution)
             }
-            if others.isEmpty && !all.isEmpty { Text("No supplier matches that search.").popupText(.caption) }
-            if all.isEmpty && now == nil { Text("No player sells this yet.").popupText(.subtitle) }
-            if usable.count > 1 {
-                SegmentedPill(items: SupplierRank.allCases, title: { (r: SupplierRank) -> String in r.title }, selection: $rank,
-                              identifier: { (r: SupplierRank) -> String in "supply-rank-\(r.rawValue)" })
+            if sum.noMatch { Text("No supplier matches that search.").mbText(.caption, color: MB.inkSoft) }
+            if !sum.hasOthers && sum.now == nil && !loading { Text("No player sells this yet.").mbText(.caption, color: MB.inkSoft) }
+            if sum.own.count + sum.players.count > 1 {
+                MBSegmented(selection: $rank, items: SupplierRank.allCases, title: { (r: SupplierRank) -> String in r.title }, style: .range, label: "Order suppliers")
             }
-            section("Your companies", usable.filter { (c: SupplierChoice) -> Bool in c.company.isOwn }, sheet)
-            section("Other players", usable.filter { (c: SupplierChoice) -> Bool in !c.company.isOwn }, sheet)
-            if !unavailable.isEmpty {
+            section("Your companies", sum.own, s)
+            section("Other players", sum.players, s)
+            if loading && s.lineID != nil {
+                MBSkeletonCard(kind: .strip)
+                MBSkeletonCard(kind: .strip)
+            }
+            if !sum.unavailable.isEmpty {
                 heading("Not available")
-                ForEach(Array(unavailable.enumerated()), id: \.element.id) { (n: Int, c: SupplierChoice) in
-                    if n > 0 { Hairline() }
-                    row(c, sheet, locked: true).opacity(0.6)
-                }
+                ForEach(sum.unavailable) { (c: SupplierChoice) in row(c, locked: true).opacity(0.6) }
             }
-            if let message { Text(message).popupText(.risk) }
+            if let message { Text(message).mbText(.caption, color: MB.loss) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .centerSheetTitle(sheet.title)
-        .popupFooter { footer(now, suggested, choosable: now != nil || !usable.isEmpty) }
+        .mbSheetTitle(s.title)
+        .mbSheetFooter { footer(sum) }
         .accessibilityIdentifier("item-supplier-chooser")
-        .task { market.sync(store) }
     }
 
-    // Matches the supplier's company, owner, trade or city, or the product being supplied.
-    private static func matches(_ c: SupplierChoice, _ sheet: SupplierSheet, _ query: String) -> Bool {
-        let words: [String] = query.lowercased().split(separator: " ").map { (w: Substring) -> String in String(w) }
-        if words.isEmpty { return true }
-        let text: String = [c.company.name, c.company.owner, c.company.trade, c.company.city, sheet.lineTitle].joined(separator: " ").lowercased()
-        return words.allSatisfy { (w: String) -> Bool in text.contains(w) }
-    }
-
-    // One titled group of supplier rows; nothing when the group is empty.
-    @ViewBuilder private func section(_ title: String, _ list: [SupplierChoice], _ sheet: SupplierSheet) -> some View {
+    @ViewBuilder private func section(_ title: String, _ list: [SupplierChoice], _ s: SupplierSheet) -> some View {
         if !list.isEmpty {
             heading(title)
-            ForEach(Array(list.enumerated()), id: \.element.id) { (n: Int, c: SupplierChoice) in
-                if n > 0 { Hairline() }
-                row(c, sheet, locked: sheet.governed != nil || sheet.cooldown > 0)
+            VStack(spacing: 0) {
+                ForEach(Array(list.enumerated()), id: \.element.id) { (n: Int, c: SupplierChoice) in
+                    if n > 0 { MBHairline() }
+                    row(c, locked: s.governed != nil || s.cooldown > 0)
+                }
             }
         }
     }
 
     private func heading(_ text: String) -> some View {
-        Text(text).popupText(.rowLabel).padding(.top, Theme.Space.xs)
+        Text(text).mbText(.overline, color: MB.inkSoft).padding(.top, MB.Space.xs)
     }
 
-    @ViewBuilder private func footer(_ now: SupplierChoice?, _ suggested: SupplierChoice?, choosable: Bool) -> some View {
-        if asking, let n = now {
-            PopupFooter(cancel: asking ? "Decide later" : "Close", action: "Keep \(n.name.tidyText)", onCancel: { onClose() },
-                        onAction: { keep() }, cancelID: "item-supplier-done", actionID: "item-supplier-keep")
-        } else if asking, let s = suggested {
-            PopupFooter(cancel: "Decide later", action: "Use \(s.name.tidyText)", onCancel: { onClose() },
-                        onAction: { confirming = s; message = nil }, cancelID: "item-supplier-done", actionID: "item-supplier-use")
+    @ViewBuilder private func footer(_ sum: SupplierSheetSummary) -> some View {
+        if asking, let n = sum.now {
+            HStack(spacing: MB.Space.s) {
+                Button("Decide later") { onClose() }
+                    .buttonStyle(MBQuietButtonStyle()).accessibilityIdentifier("item-supplier-done")
+                Button("Keep \(n.name.tidyText)") { keep() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular)).accessibilityIdentifier("item-supplier-keep")
+            }
+        } else if asking, let c = sum.suggested {
+            HStack(spacing: MB.Space.s) {
+                Button("Decide later") { onClose() }
+                    .buttonStyle(MBQuietButtonStyle()).accessibilityIdentifier("item-supplier-done")
+                Button("Use \(c.name.tidyText)") { confirming = c; message = nil }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular)).accessibilityIdentifier("item-supplier-use")
+            }
         } else {
-            PopupOptionButton(title: asking ? "Decide later" : "Done", identifier: "item-supplier-done") { onClose() }
+            Button(asking ? "Decide later" : "Done") { onClose() }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular)).accessibilityIdentifier("item-supplier-done")
         }
     }
 
-    // Keeping the supplier in use: nothing changes.
     private func keep() {
         MBHaptics.play(.outcomeGood)
         onClose()
     }
 
-    // A compact row: tap the company to see its card, then use it.
-    private func row(_ c: SupplierChoice, _ sheet: SupplierSheet, locked: Bool) -> some View {
+    @ViewBuilder private func trust(_ t: Double?) -> some View {
+        if let t {
+            let share: Double = min(1, max(0, t))
+            MBRingGauge(value: share, label: "Trust", tone: share >= 0.95 ? .gain : share >= 0.88 ? .brass : .caution, size: .s28)
+        } else {
+            Text("New").mbText(.caption, color: MB.inkSoft)
+        }
+    }
+
+    private func subtitle(_ c: SupplierChoice) -> String {
+        ([c.price, c.quality, c.delivery].filter { (s: String) -> Bool in !s.isEmpty }).joined(separator: " \u{00B7} ")
+    }
+
+    private func row(_ c: SupplierChoice, locked: Bool) -> some View {
         let open: Bool = opened == c.id
-        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Button {
-                MBHaptics.play(.tick)
-                opened = open ? nil : c.id
-            } label: {
-                HStack(alignment: .center, spacing: Theme.Space.s) {
-                    SupplierTile(company: c.company, size: 44)
-                    VStack(alignment: .leading, spacing: 1) {
-                        HStack(spacing: Theme.Space.xs) {
-                            Text(c.name.tidyText).popupText(.rowValue).lineLimit(1)
-                            if c.company.isOwn { YoursMark() }
-                        }
-                        Text(([c.price, c.quality, c.delivery].filter { (s: String) -> Bool in !s.isEmpty }).joined(separator: " \u{00B7} ")).popupText(.caption).lineLimit(2)
-                    }
-                    Spacer(minLength: Theme.Space.xs)
-                    FitMark(fit: c.fit)
-                    TrustBar(trust: c.trust)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(open ? "Hides the company card" : "Shows the company card")
-            if open {
-                SupplierCompanyCard(company: c.company, onOpenOwner: ownerAction(c))
-                    .padding(Theme.Space.s)
-                    .background(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous).fill(P.ink.opacity(0.05)))
-            }
-            if let why = c.blocked { Text(why).popupText(.caption).lineLimit(2) }
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
             if c.current {
-                Chip(text: "In use", tint: P.accent)
-            } else if c.blocked == nil && !locked {
-                Button("Use this supplier") { MBHaptics.play(.tick); confirming = c; message = nil }
-                    .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
-                    .accessibilityIdentifier("supply-use-\(c.id)")
+                MBRow(title: c.name.tidyText, subtitle: subtitle(c), leading: { SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 36) },
+                      trailing: { MBChip(title: "In use", isSelected: true) {} })
+            } else {
+                Button {
+                    MBHaptics.play(.tick)
+                    withAnimation(MBMotion.enter) { opened = open ? nil : c.id }
+                } label: {
+                    MBRow(title: c.name.tidyText, subtitle: subtitle(c), leading: { SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 36) }, trailing: {
+                        HStack(spacing: MB.Space.xs) {
+                            if c.company.isOwn { YoursMark() }
+                            FitMark(fit: c.fit)
+                            trust(c.trust)
+                        }
+                    })
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityHint(open ? "Hides the company card" : "Shows the company card")
+            }
+            if let why = c.blocked { Text(why).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
+            if open && !c.current {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    SupplierCompanyCard(company: c.company, onOpenOwner: ownerAction(c))
+                    if c.blocked == nil && !locked {
+                        Button("Use this supplier") { MBHaptics.play(.tick); confirming = c; message = nil }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                            .accessibilityIdentifier("supply-use-\(c.id)")
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
-        .padding(.vertical, Theme.Space.xs)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // Opens the owner's player card; without a handler the popup closes and the card is pushed.
     private func ownerAction(_ c: SupplierChoice) -> (() -> Void)? {
         guard !c.company.ownerCode.isEmpty, !c.company.isOwn else { return nil }
         let ref: SupplierOwnerRef = c.company.ownerRef
@@ -386,103 +509,99 @@ struct SupplierPopup: View {
         return { onClose(); store.push(.supplierOwner(ref)) }
     }
 
-    private func goodsTier(_ co: Company) -> some View {
-        let raw: JSONValue = co.value("src")["c"]
-        let now: Int = min(2, max(0, raw.isNull ? 1 : raw.int))
-        let binding = Binding<Int>(get: { now }, set: { (v: Int) in
+    private func goodsTier() -> some View {
+        let binding = Binding<Int>(get: { goodsClass }, set: { (v: Int) in
             _ = store.act { $0.chooseGoodsClass(companyID: companyID, goodsClass: v) }
             MBHaptics.play(.tick)
+            goodsClass = v
+            refresh += 1
         })
-        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text("Quality").popupText(.rowLabel)
-            SegmentedPill(items: [0, 1, 2], title: { (i: Int) -> String in Suppliers.goodsClassNames[i] }, selection: binding)
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Quality").mbText(.overline, color: MB.inkSoft)
+            MBSegmented(selection: binding, items: [0, 1, 2], title: { (i: Int) -> String in Suppliers.goodsClassNames[i] }, style: .range, label: "Goods quality")
         }
     }
 
-    // One check before switching: the price, and whether they can cover the need.
-    private func confirmView(_ base: SupplierChoice, _ sheet: SupplierSheet) -> some View {
+    private func confirmView(_ base: SupplierChoice, _ s: SupplierSheet) -> some View {
         let c: SupplierChoice = base.modes.first(where: { (m: SupplierChoice) -> Bool in m.id == modePick }) ?? base
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(spacing: 0) {
+                SupplierCrest(logoID: ownLogo, name: ownName, diameter: 44)
+                SupplierThread()
+                SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 44)
+            }
             SupplierCompanyCard(company: c.company, onOpenOwner: ownerAction(c))
             if base.modes.count > 1 {
-                Text("How it charges").popupText(.rowLabel)
-                SegmentedPill(items: base.modes.map { (m: SupplierChoice) -> String in m.id }, title: { (id: String) -> String in base.modes.first(where: { (m: SupplierChoice) -> Bool in m.id == id })?.modeName ?? "" },
-                              selection: Binding<String>(get: { c.id }, set: { (id: String) in modePick = id }))
+                Text("How it charges").mbText(.overline, color: MB.inkSoft)
+                MBSegmented(selection: Binding<String>(get: { c.id }, set: { (id: String) in modePick = id }), items: base.modes.map { (m: SupplierChoice) -> String in m.id },
+                            title: { (id: String) -> String in base.modes.first(where: { (m: SupplierChoice) -> Bool in m.id == id })?.modeName ?? "" },
+                            style: .range, label: "How it charges")
             }
-            HStack {
-                Text("Price").popupText(.rowLabel)
-                Spacer(minLength: Theme.Space.s)
-                Text(c.price).popupText(.rowValue)
-            }
-            HStack {
-                Text("You need").popupText(.rowLabel)
-                Spacer(minLength: Theme.Space.s)
-                Text(sheet.need).popupText(.rowValue)
-            }
-            if c.fit == .mayFallShort { Text("They are close to full. Some weeks they may deliver less than you need.").popupText(.risk) }
+            MBRow(title: "Price", trailing: { Text(c.price).mbText(.rowFigure, color: MB.ink) })
+            MBRow(title: "You need", trailing: { Text(s.need).mbText(.rowFigure, color: MB.ink) })
+            if c.fit == .mayFallShort { Text("They are close to full. Some weeks they may deliver less than you need.").mbText(.caption, color: MB.caution) }
             if case .listing = c.action {
-                Text("Either side can end it later for a fee of two weeks of the order.").popupText(.caption)
+                Text("Either side can end it later for a fee of two weeks of the order.").mbText(.caption, color: MB.inkSoft)
             }
-            if let message { Text(message).popupText(.risk) }
+            if let message { Text(message).mbText(.caption, color: MB.loss) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .centerSheetTitle("Use \(c.name.tidyText)?")
-        .popupFooter {
-            PopupFooter(cancel: "Back", action: "Confirm", onCancel: { confirming = nil; message = nil }, onAction: { apply(c, sheet) },
-                        cancelID: "supply-order-back", actionID: "supply-order-confirm")
+        .mbSheetTitle("Use \(c.name.tidyText)?")
+        .mbSheetFooter {
+            HStack(spacing: MB.Space.s) {
+                Button("Back") { confirming = nil; message = nil }
+                    .buttonStyle(MBQuietButtonStyle()).accessibilityIdentifier("supply-order-back")
+                MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold, identifier: "supply-order-confirm") { apply(c, s) }
+            }
         }
         .accessibilityIdentifier("supply-confirm")
     }
 
-    private func apply(_ c: SupplierChoice, _ sheet: SupplierSheet) {
+    private func apply(_ c: SupplierChoice, _ s: SupplierSheet) {
         switch c.action {
         case .vendor(let vendor): chooseVendor(vendor, c.name)
-        case .listing(let l): signListing(l, sheet)
+        case .listing(let l): signListing(l, s)
         case .offer(let o): chooseOffer(o)
         }
     }
 
-    private func signListing(_ l: SupplyListing, _ sheet: SupplierSheet) {
-        guard let lineID = sheet.lineID else { return }
-        let r: SupplySignResult = market.sign(store, companyID: companyID, lineID: lineID, listing: l, weeklyMarketSpend: sheet.weekly)
+    private func signListing(_ l: SupplyListing, _ s: SupplierSheet) {
+        guard let lineID = s.lineID else { return }
+        let r: SupplySignResult = market.sign(store, companyID: companyID, lineID: lineID, listing: l, weeklyMarketSpend: s.weekly)
         switch r {
         case .signed:
-            MBHaptics.play(.outcomeGood)
+            MBHaptics.play(.stamp)
             let who: String = l.companyName.isEmpty ? l.ownerName : l.companyName
-            store.outcome(chosen: "\(who) for \(sheet.lineTitle)", result: "\(who) now supplies \(sheet.lineTitle.lowercased()), \(sheet.need).")
-            onClose()
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(400))
+                MBHaptics.play(.close)
+                store.outcome(chosen: "\(who) for \(s.lineTitle)", result: "\(who) now supplies \(s.lineTitle.lowercased()), \(s.need).")
+                onClose()
+            }
         case .refused(let why):
             MBHaptics.play(.refuse)
             message = why
         }
     }
 
-    // The seller the line goes back to, by its company name.
-    private func fallbackName(_ sheet: SupplierSheet) -> String {
-        store.engine?.defaultSellerName(companyID: companyID, line: sheet.lineID) ?? "its default seller"
+    private func fallbackName(_ s: SupplierSheet) -> String {
+        store.engine?.defaultSellerName(companyID: companyID, line: s.lineID) ?? "its default seller"
     }
 
-    private func endView(_ sheet: SupplierSheet, fee: Double) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("Ending the supply costs a fee of two weeks of the order: " + sheet.currency.tidyShort(fee) + ". \(sheet.lineTitle) then goes back to " + fallbackName(sheet) + ".").popupText(.subtitle)
-            if let message { Text(message).popupText(.risk) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .centerSheetTitle("End this supply?")
-        .popupFooter {
-            PopupFooter(cancel: "Keep it", action: "Pay " + sheet.currency.tidyShort(fee) + " and end", tone: .destructive, onCancel: { ending = false; message = nil },
-                        onAction: { endSupply(sheet) }, cancelID: "supply-end-keep", actionID: "supply-end-confirm")
-        }
-        .accessibilityIdentifier("supply-end-sheet")
+    private func askEnd(_ s: SupplierSheet, fee: Double) {
+        pending = PendingAction(title: "End this supply?",
+                                message: "Ending the supply costs a fee of two weeks of the order. \(s.lineTitle) then goes back to " + fallbackName(s) + ".",
+                                button: "End the contract", destructive: true, alwaysAsk: true, amount: fee, currency: s.currency, tone: .danger, icon: "xmark.circle",
+                                run: { endSupply(s) })
     }
 
-    private func endSupply(_ sheet: SupplierSheet) {
+    private func endSupply(_ s: SupplierSheet) {
         let id: Int = companyID
         var why: String?
-        if let item = sheet.itemID {
+        if let item = s.itemID {
             let r: SettingResult? = store.act { $0.cancelItemSupplier(companyID: id, itemID: item) }
             if case .refused(let w)? = r { why = w }
-        } else if let line = sheet.lineID {
+        } else if let line = s.lineID {
             why = market.end(store, companyID: id, lineID: line)
         }
         if let why { MBHaptics.play(.refuse); message = why; return }
@@ -509,29 +628,6 @@ struct SupplierPopup: View {
         case .notKnownWell?: MBHaptics.play(.refuse); message = "They do not know you well enough yet. Buy from them for a while first."
         case .governed?: MBHaptics.play(.refuse); message = "A chain rule or your franchise agreement fixes this supplier."
         default: MBHaptics.play(.refuse); message = "That supplier is not available for this company now."
-        }
-    }
-}
-
-private struct TrustBar: View {
-    @Environment(\.outsidePalette) private var P
-    var trust: Double?
-
-    var body: some View {
-        if let t = trust {
-            let share: Double = min(1, max(0, t))
-            HStack(spacing: Theme.Space.xs) {
-                ZStack(alignment: .leading) {
-                    Capsule().fill(P.ink.opacity(0.12))
-                    Capsule().fill(share >= 0.95 ? P.gain : share >= 0.88 ? P.accent : P.caution).frame(width: 36 * CGFloat(share))
-                }
-                .frame(width: 36, height: 5)
-                Text("\(Int(saturating: (share * 100).rounded()))%").popupText(.caption)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(Int(saturating: (share * 100).rounded()))% reliable")
-        } else {
-            Text("New").popupText(.caption)
         }
     }
 }
