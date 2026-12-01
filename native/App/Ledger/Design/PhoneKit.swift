@@ -156,9 +156,10 @@ struct GreyOutlineButtonStyle: ButtonStyle {
 
 struct PhonePageScroll<Content: View>: View {
     var spacing: CGFloat = 14
+    var lazy: Bool = false
     @ViewBuilder var content: () -> Content
     var body: some View {
-        ScrollScreen(spacing: spacing, top: 4, bottom: 40, content: content)
+        ScrollScreen(spacing: spacing, top: 4, bottom: 40, lazy: lazy, content: content)
             .ledgerBackground()
     }
 }

@@ -64,7 +64,7 @@ struct HireWorkersView: View {
         let waiting: [Applicant] = e.applicants(companyID: companyID)
         let shown: [Applicant] = sorted(e, typing ? waiting : waiting.filter { (a: Applicant) -> Bool in chosen.map { $0.id == a.role } ?? true })
         return ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.xxl) {
+            LazyVStack(alignment: .leading, spacing: Theme.Space.xxl) {
                 hero(e, co, shown.count, role: chosen?.id)
                 roleSection(roles, waiting)
                 if !shown.isEmpty { applicantsSection(e, co, cur, roles, shown) }

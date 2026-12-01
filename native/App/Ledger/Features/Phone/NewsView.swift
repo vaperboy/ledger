@@ -22,7 +22,7 @@ struct NewsView: View {
                 .frame(maxWidth: 760).frame(maxWidth: .infinity)
                 SegmentPager(items: shownSections, selection: $section) { (s: NewsSection) in
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 0) {
+                        LazyVStack(alignment: .leading, spacing: 0) {
                             sectionBody(s, e)
                         }
                         .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 20)
