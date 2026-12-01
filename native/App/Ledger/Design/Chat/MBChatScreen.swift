@@ -5,6 +5,7 @@ struct MBChatScreen: View {
     let onSend: ((String) -> Void)?
     var onSeen: ((Int) -> Void)? = nil
     var onBack: (() -> Void)? = nil
+    var onPayChange: (String, Double) -> Void = { _, _ in }
 
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -53,7 +54,7 @@ struct MBChatScreen: View {
                     if let onBack { onBack() } else { dismiss() }
                 }
                 MBChatThread(messages: Array(talk.messages.prefix(shown)), channel: talk.kind.channel, typing: typing,
-                             animatesVote: !instant, onTap: { skip = true })
+                             animatesVote: !instant, onPayChange: onPayChange, onTap: { skip = true })
                 if trayUp {
                     MBChatAnswerCards(options: talk.options, limit: limit, onPick: pick)
                         .id(talk.messages.count)

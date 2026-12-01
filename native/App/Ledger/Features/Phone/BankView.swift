@@ -4,164 +4,155 @@ import Countries
 import Finance
 import Simulation
 
+struct LoanCardSummary: Equatable, Sendable, Identifiable {
+    let id: Int
+    let name: String
+    let balance: Double
+    let repaid: Double
+    let line: String
+    let interestLine: String
+    let missed: Int
+    let currency: Currency
+}
+
+struct BankLoansSummary: ScreenSummary {
+    let currency: Currency
+    let owed: Double
+    let monthly: Double
+    let missed: Int
+    let creditWord: String
+    let bankRateText: String
+    let loans: [LoanCardSummary]
+
+    static func make(_ e: GameEngine) -> BankLoansSummary {
+        let s = e.state
+        let open: [Loan] = s.loans.filter { $0.balance > 0 }
+        let cards: [LoanCardSummary] = open.map { (l: Loan) -> LoanCardSummary in
+            let cur: Currency = l.companyID == 0 ? e.homeCurrency : (s.company(l.companyID).map { e.currency(for: $0) } ?? e.homeCurrency)
+            let p: LoanPayoff? = e.loanPayoff(loanID: l.id)
+            let rate: String = Currency.percent(p?.yearlyRate ?? Banking.rate(of: l, state: s), decimals: 2)
+            let months: String = p?.monthsLeft.map { " · \($0) months to go" } ?? ""
+            let interest: String = (p?.interestLeft ?? 0) > 0 ? "About \(cur.tidyShort(p?.interestLeft ?? 0)) interest still to come" : ""
+            let repaid: Double = l.originalAmount > 0 ? max(0, min(1, 1 - l.balance / l.originalAmount)) : 0
+            return LoanCardSummary(id: l.id, name: l.name, balance: l.balance, repaid: repaid,
+                                   line: "\(rate) · \(cur.tidyShort(l.monthlyPayment)) a month" + months,
+                                   interestLine: interest, missed: l.int("miss"), currency: cur)
+        }
+        return BankLoansSummary(currency: e.homeCurrency,
+                                owed: open.reduce(0) { $0 + $1.balance },
+                                monthly: open.reduce(0) { $0 + $1.monthlyPayment },
+                                missed: open.reduce(0) { $0 + $1.int("miss") },
+                                creditWord: Banking.creditWord(s.credit),
+                                bankRateText: "Bank rate " + Currency.percent(s.economy.policyRate, decimals: 2),
+                                loans: cards)
+    }
+}
+
+struct LoanSheetItem: Identifiable {
+    let id: Int
+}
+
 struct BankLoansTab: View {
-    @Environment(\.outsidePalette) private var P
     @Environment(GameStore.self) var store
-    var account: BankAccountID
-    var loans: [BankLoan]
 
     @State private var applying = false
     @State private var prefill: Double?
+    @State private var openLoan: LoanSheetItem?
 
     var body: some View {
-        if let e = store.engine {
-            VStack(alignment: .leading, spacing: 12) {
-                if account != .investments { applyCard(e) }
-                loansFor(e)
+        Group {
+            if let s = store.summary("bank.loans", { (e: GameEngine) -> BankLoansSummary in BankLoansSummary.make(e) }) {
+                VStack(spacing: MB.Space.gutter) {
+                    Button("Apply for a loan") { prefill = nil; applying = true }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                        .accessibilityIdentifier("bank-apply-loan")
+                    owedCard(s)
+                    if s.loans.isEmpty {
+                        MBEmptyState(drawing: .nothingYet, title: "You owe nothing.", action: nil)
+                            .frame(maxWidth: .infinity)
+                            .mbCard()
+                    }
+                    ForEach(s.loans) { (c: LoanCardSummary) in
+                        loanCard(c, flat: s.loans.count > 8)
+                    }
+                }
             }
-            .mbSheet(isPresented: $applying, detent: .full, bleed: true) { BankLoanApplyFlow(prefill: prefill) }
-            .onAppear { openWithAmount() }
-            .onChange(of: store.pendingLoanApply) { _, _ in openWithAmount() }
         }
+        .navigationDestination(isPresented: $applying) { BankLoanApplyFlow(prefill: prefill) }
+        .mbSheet(item: $openLoan, title: "Loan", detent: .full) { (item: LoanSheetItem) in LoanDetailSheet(loanID: item.id) }
+        .onAppear { openWithAmount() }
+        .onChange(of: store.pendingLoanApply) { _, _ in openWithAmount() }
     }
 
     private func openWithAmount() {
-        guard let amount = store.pendingLoanApply, account != .investments else { return }
+        guard let amount = store.pendingLoanApply else { return }
         store.pendingLoanApply = nil
         prefill = amount
         applying = true
     }
 
-    @ViewBuilder private func loansFor(_ e: GameEngine) -> some View {
-        switch account {
-        case .personal: BankAccountLoans(engine: e)
-        case .investments: EmptyView()
-        }
-    }
-
-    private func applyCard(_ e: GameEngine) -> some View {
-        let sub: String = "Ask the bank, see its offer, then choose how much"
-        return Button { MBHaptics.play(.tick); prefill = nil; applying = true } label: {
-            CardRow(glyph: BankGlyph.transfer, title: "Apply for a loan", subtitle: sub)
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("bank-apply-loan")
-    }
-}
-
-struct BankAccountLoans: View {
-    @Environment(\.outsidePalette) private var P
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    @State private var repaying: Loan?
-
-    var body: some View {
-        let e = engine
-        let s = e.state
-        let personal = s.loans.filter { $0.balance > 0 }
-        let owed = personal.reduce(0) { $0 + $1.balance }
-        let monthly = personal.reduce(0) { $0 + $1.monthlyPayment }
-        let missed = personal.reduce(0) { $0 + $1.int("miss") }
-        VStack(alignment: .leading, spacing: 12) {
-            BankCard(title: "You owe") {
-                VStack(alignment: .leading, spacing: 8) {
-                    KeyFigures(items: [
-                        .init(label: "You owe", value: owed > 0 ? store.short(owed) : "Nothing", tint: owed > 0 ? P.caution : P.ink, sub: personal.isEmpty ? "" : "\(store.short(monthly)) a month"),
-                        .init(label: "Credit", value: Banking.creditWord(s.credit), sub: "bank rate \(Currency.percent(s.economy.policyRate, decimals: 2))"),
-                    ], columns: 2)
-                    if missed > 0 {
-                        Label("\(missed) loan instalment\(missed == 1 ? "" : "s") missed. Pay it before the next week: a missed payment adds a penalty and hurts your credit.", systemImage: "exclamationmark.triangle.fill")
-                            .font(.caption).foregroundStyle(P.loss).fixedSize(horizontal: false, vertical: true)
+    private func owedCard(_ s: BankLoansSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("You owe").mbText(.cardTitle)
+                    if s.owed > 0 {
+                        MBRollingFigure(value: s.owed, currency: s.currency, role: .bigFigure, kind: .cost)
+                        Text("\(s.currency.tidyShort(s.monthly)) a month").mbText(.caption)
+                    } else {
+                        Text("Nothing").mbText(.bigFigure, color: MB.ink)
                     }
                 }
-            }
-            loansCard(e, personal)
-        }
-        .mbSheet(item: $repaying, title: "Loan details", detent: .fit) { l in LoanDetailSheet(loanID: l.id) }
-    }
-
-    private func loansCard(_ e: GameEngine, _ loans: [Loan]) -> some View {
-        BankCard(title: "Your loans") {
-            VStack(alignment: .leading, spacing: 0) {
-                if loans.isEmpty { EmptyState(glyph: Glyph.check, title: "You owe nothing.", centered: false) }
-                ForEach(Array(loans.enumerated()), id: \.element.id) { n, l in
-                    if n > 0 { Hairline() }
-                    Button { repaying = l } label: { loanRow(e, l) }.buttonStyle(PressableStyle())
+                Spacer(minLength: MB.Space.s)
+                VStack(alignment: .trailing, spacing: 4) {
+                    if s.missed > 0 { MBStatusPill(text: "\(s.missed) missed", state: .bad) }
+                    Text(s.creditWord).mbText(.name)
+                    Text(s.bankRateText).mbText(.caption)
                 }
             }
+            if s.missed > 0 {
+                Text("Pay it before the next week: a missed payment adds a penalty and hurts your credit.")
+                    .mbText(.caption, color: MB.loss)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private func loanRow(_ e: GameEngine, _ l: Loan) -> some View {
-        let cur: Currency = l.companyID == 0 ? e.homeCurrency : (e.state.company(l.companyID).map { e.currency(for: $0) } ?? e.homeCurrency)
-        let p = e.loanPayoff(loanID: l.id)
-        let paid = l.originalAmount > 0 ? max(0, min(1, 1 - l.balance / l.originalAmount)) : 0
-        let missed = l.int("miss")
-        return HStack(alignment: .firstTextBaseline, spacing: Theme.Space.m) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(l.name).textStyle(.body).lineLimit(1)
-                Text("\(Currency.percent(p?.yearlyRate ?? Banking.rate(of: l, state: e.state), decimals: 2)) · \(cur.tidyShort(l.monthlyPayment)) a month" + (p?.monthsLeft.map { " · \($0) months to go" } ?? ""))
-                    .textStyle(.caption, tint: P.inkFaint)
-                Text("\(Int(saturating: (paid * 100).rounded()))% repaid" + ((p?.interestLeft ?? 0) > 0 ? " · about \(cur.tidyShort(p!.interestLeft)) interest still to come" : ""))
-                    .textStyle(.caption, tint: P.inkFaint)
-                if missed > 0 { Text("\(missed) instalment\(missed == 1 ? "" : "s") missed").textStyle(.caption, tint: P.loss, weight: .medium) }
-            }
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
-                MBRollingFigure(value: l.balance, format: { (v: Double) -> String in cur.tidyShort(v) }).textStyle(.body, numeric: true)
-                Text("left to pay").font(.caption2).foregroundStyle(P.inkFaint)
-            }
-            LedgerGlyph(glyph: Glyph.chevron, size: 12, tint: P.inkFaint)
-        }
-        .padding(.vertical, 9).contentShape(Rectangle())
-    }
-}
-
-struct RepayLoanSheet: View {
-    @Environment(\.outsidePalette) private var P
-    @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var systemDismiss
-    @Environment(\.popupClose) private var popupClose
-    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
-    var loanID: Int
-    @State private var amount = 0.0
-
-    var body: some View {
-        Group {
-            Group {
-                if let e = store.engine, let l = e.state.loans.first(where: { $0.id == loanID }) {
-                    let cur = l.companyID == 0 ? e.homeCurrency : (e.state.company(l.companyID).map { e.currency(for: $0) } ?? e.homeCurrency)
-                    let p = e.loanPayoff(loanID: l.id)
-                    let pay = min(amount, l.balance)
-                    let available = e.state.cash
-                    VStack(alignment: .leading, spacing: Theme.Space.l) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(l.name).capsLabel()
-                            Text(cur.tidyDisplay(l.balance)).font(.hero(34))
-                            Text("left to pay · \(cur.tidyShort(l.monthlyPayment)) a month" + (p?.monthsLeft.map { " · \($0) months to go" } ?? "")).popupText(.caption)
-                        }
-                        HStack {
-                            Button("One instalment") { amount = min(l.balance, l.monthlyPayment) }.buttonStyle(SecondaryButtonStyle(size: .compact))
-                            Button("Half") { amount = (l.balance / 2).rounded() }.buttonStyle(SecondaryButtonStyle(size: .compact))
-                            Button("All") { amount = l.balance }.buttonStyle(SecondaryButtonStyle(size: .compact))
-                        }
-                        AmountField(title: "Pay back", currency: cur, amount: $amount)
-                        KeyFigures(items: [
-                            .init(label: "You pay now", value: pay > 0 ? cur.tidyShort(pay) : "–"),
-                            .init(label: "Left after", value: cur.tidyShort(max(0, l.balance - pay))),
-                            .init(label: "Available", value: cur.tidyShort(available), tint: available < pay ? P.loss : P.ink, sub: "your account"),
-                        ])
-                        Button(pay > 0 ? "Pay back \(cur.tidyShort(pay))" : "Choose an amount") {
-                            if store.act({ $0.repayLoan(id: loanID, amount: pay) }) == true {
-                                store.show(pay >= l.balance - 0.5 ? "\(l.name) is paid off." : "\(cur.tidyShort(pay)) paid back.", tone: "good")
-                                dismiss()
-                            } else { MBHaptics.play(.refuse); store.show("Not enough money to pay that back.", tone: "warn") }
-                        }.buttonStyle(GoldButtonStyle()).disabled(pay <= 0)
+    private func loanCard(_ c: LoanCardSummary, flat: Bool) -> some View {
+        Button { openLoan = LoanSheetItem(id: c.id) } label: {
+            ZStack(alignment: .topTrailing) {
+                HStack(spacing: MB.Space.l) {
+                    MBRingGauge(value: c.repaid, label: "Repaid", tone: c.missed > 0 ? .loss : .brass, size: .s64)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(c.name).mbText(.name).lineLimit(1)
+                        Text(c.line).mbText(.caption).lineLimit(2)
+                        if !c.interestLine.isEmpty { Text(c.interestLine).mbText(.caption).lineLimit(2) }
                     }
-                } else {
-                    Text("This loan is paid off.").foregroundStyle(P.inkSoft)
+                    Spacer(minLength: MB.Space.s)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        MBRollingFigure(value: c.balance, currency: c.currency, role: .cardFigure, kind: .cost)
+                        Text("left to pay").mbText(.micro)
+                    }
+                    MBIconView(.chevron, size: 14, color: MB.inkFaint)
                 }
+                if c.missed > 0 { MBStatusPill(text: "\(c.missed) missed", state: .bad) }
             }
+            .frame(maxWidth: .infinity)
+            .mbCard(lift: flat ? .flat : .card)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken(c))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("bank-loan-\(c.id)")
+    }
+
+    private func spoken(_ c: LoanCardSummary) -> String {
+        let percent: Int = Int((c.repaid * 100).rounded())
+        let missed: String = c.missed > 0 ? ", \(c.missed) missed instalment\(c.missed == 1 ? "" : "s")" : ""
+        return "\(c.name), \(percent) percent repaid, \(c.currency.tidyShort(c.balance)) left to pay" + missed
     }
 }
