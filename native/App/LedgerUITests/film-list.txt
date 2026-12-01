@@ -66,3 +66,7 @@ testS5_Still_misconduct 4 1
 testS4_J_Month 14 4
 testS4_J_Year 16 4
 testS4_J_WeekReduced 6 4
+testF7CB01_BoardVote 8 4
+testF7CB02_BoardRejected 8 4
+testF7CB03_BoardRoomLive 6 1
+testF7CB04_BoardReduced 4 1

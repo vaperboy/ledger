@@ -18,9 +18,22 @@ private struct ChatTally: View {
     }
 }
 
+private struct MBShowTableKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    var mbShowTable: (() -> Void)? {
+        get { self[MBShowTableKey.self] }
+        set { self[MBShowTableKey.self] = newValue }
+    }
+}
+
 struct MBChatVoteCard: View {
     let vote: MBChatVote
     var animated = true
+
+    @Environment(\.mbShowTable) private var showTable
 
     @State private var lit: Int = 0
 
@@ -39,9 +52,14 @@ struct MBChatVoteCard: View {
                 Spacer(minLength: 0)
             }
             if let result = vote.result, settled >= vote.seats.count {
-                MBSeal(text: result == .carried ? "Carried" : "Rejected", tone: result == .carried ? .gold : .alarm,
-                       feel: result == .carried ? .sealThud : nil, cue: result == .carried ? .stamp : nil)
+                MBSeal(text: result == .carried ? "Carried" : "Rejected", tone: .gold,
+                       feel: result == .carried ? .sealThud : .outcomeBad, cue: result == .carried ? .stamp : .outcomeBad)
                     .transition(.opacity)
+            }
+            if let showTable {
+                Button("Show the table") { MBHaptics.play(.tick); showTable() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .accessibilityIdentifier("board-show-table")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
