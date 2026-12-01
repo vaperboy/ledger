@@ -12,39 +12,31 @@ enum WorldTab: String, CaseIterable, Hashable {
     case government = "Government", countries = "Countries", people = "People"
 }
 
-struct WorldTabBar: View {
-    @Binding var tab: WorldTab
-
-    var body: some View {
-        SegmentedPill(items: WorldTab.allCases, title: { (t: WorldTab) -> String in t.rawValue }, selection: $tab,
-                      identifier: { (t: WorldTab) -> String in "world-tab-\(t.rawValue)" })
-    }
-}
-
 struct WorldApp: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
+    @Environment(\.mbZoomNamespace) private var zoomNS
+    @Environment(\.mbMotion) private var motion
     @ObservedObject private var world = ServerWorldStore.shared
     @State private var tab: WorldTab = .government
-    @State private var page: WorldSection = .overview
+    @State private var room: WorldRoom?
     @State private var route: MarketRoute?
+    @State private var forward = true
 
     var body: some View {
         Group {
-            if let e = store.engine {
-                // A government screen takes the whole app; otherwise the header and tabs stay put and only the page below slides.
-                if page != .overview, let r = store.cachedWorldRead { pageView(e, r) } else { tabs(e) }
-            }
+            if let e = store.engine { shell(e) } else { Color.clear }
         }
-        .swipeBackEnabled(canStep: { page != .overview }, step: { page = .overview })
+        .mbScreen(title: "World", subtitle: subtitle, accent: MBAccent.civic)
+        .animation(MBMotion.fade, value: tab)
+        .navigationDestination(item: $room) { (r: WorldRoom) in roomScreen(r) }
+        .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r) }
         .task(id: world.isLive(online)) {
             store.ensureWorld()
-            // Online the president, votes and rates are the server's; the local rules version stays for offline play.
             if world.isLive(online) { await world.refresh(store: store) } else { world.reset() }
         }
-        .task { if case .world(let p)? = store.appRequest { page = p } }
-        .onChange(of: store.appRequest) { _, r in if case .world(let p)? = r { page = p } }
-        .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r).environment(\.outsidePalette, OutsidePalette.game) }
+        .task { if case .world(let p)? = store.appRequest { room = WorldRoom(p) } }
+        .onChange(of: store.appRequest) { _, r in if case .world(let p)? = r { room = WorldRoom(p) } }
         .accessibilityIdentifier("world-app")
     }
 
@@ -56,29 +48,43 @@ struct WorldApp: View {
         }
     }
 
-    private func tabs(_ e: GameEngine) -> some View {
+    private var tabBinding: Binding<WorldTab> {
+        Binding<WorldTab>(
+            get: { tab },
+            set: { (new: WorldTab) -> Void in
+                let all: [WorldTab] = WorldTab.allCases
+                forward = (all.firstIndex(of: new) ?? 0) >= (all.firstIndex(of: tab) ?? 0)
+                tab = new
+            })
+    }
+
+    private var pageTransition: AnyTransition {
+        if motion.reduceMotion { return .opacity }
+        return .asymmetric(insertion: .opacity.combined(with: .offset(x: forward ? 12 : -12)), removal: .opacity)
+    }
+
+    private func shell(_ e: GameEngine) -> some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                CivicHeader(title: "World", subtitle: subtitle)
-                WorldTabBar(tab: $tab)
+            MBSegmented(selection: tabBinding, items: WorldTab.allCases, title: { (t: WorldTab) -> String in t.rawValue },
+                        style: .tabs, label: "World sections", identifier: { (t: WorldTab) -> String in "world-tab-\(t.rawValue)" })
+                .padding(.horizontal, MB.Space.page)
+                .padding(.bottom, MB.Space.s)
+            ZStack {
+                tabPage(tab, e)
+                    .id(tab)
+                    .transition(pageTransition)
             }
-            .padding(.horizontal, Theme.Space.page).padding(.top, 6).padding(.bottom, Theme.Space.s)
-            .frame(maxWidth: 760).frame(maxWidth: .infinity)
-            SegmentPager(items: WorldTab.allCases, selection: $tab) { (t: WorldTab) in
-                tabPage(t, e)
-            }
+            .animation(MBMotion.enter, value: tab)
         }
-        .outsideScreen(.civic)
     }
 
     @ViewBuilder private func tabPage(_ t: WorldTab, _ e: GameEngine) -> some View {
         switch t {
         case .government:
             if let r = store.cachedWorldRead {
-                WorldOverview(e: e, r: r) { (p: WorldSection) in page = p }
+                WorldOverview(e: e, r: r) { (w: WorldRoom) in room = w }
             } else {
-                // The books are made on the spot, so a missing read is a failure to show, never a wait.
-                EmptyState(glyph: Glyph.civicDome, title: "The state's books did not open", actionTitle: "Try again", action: { store.ensureWorld() })
+                MBEmptyState(drawing: .error, title: "The state's books did not open.", actionTitle: "Try again", action: { store.ensureWorld() })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         case .countries:
@@ -88,104 +94,138 @@ struct WorldApp: View {
         }
     }
 
-    @ViewBuilder private func pageView(_ e: GameEngine, _ r: WorldRead) -> some View {
-        let home: () -> Void = { page = .overview }
-        switch page {
-        case .overview: EmptyView()
-        case .donate: politics(home) { DonateScreen(e: e, r: r, back: home) }
-        case .election:
-            politics(home) {
-                if world.isLive(online) { OnlineElectionScreen(back: home) } else { ElectionScreen(e: e, r: r, back: home) }
-            }
-        case .president:
-            if world.isLive(online) { OnlinePresidentScreen(back: home) } else { PresidentScreen(e: e, r: r, back: home) }
-        case .record: RecordScreen(e: e, r: r, back: home)
-        case .shadow: politics(home) { ShadowScreen(e: e, back: home) }
+    @ViewBuilder private func roomScreen(_ r: WorldRoom) -> some View {
+        if let ns = zoomNS, !motion.reduceMotion {
+            roomBody(r).navigationTransition(.zoom(sourceID: r.zoomID, in: ns))
+        } else {
+            roomBody(r)
         }
     }
 
-    @ViewBuilder private func politics<C: View>(_ home: @escaping () -> Void, @ViewBuilder _ content: () -> C) -> some View {
-        if store.levelOpen(.politics) { content() } else { LevelLockScreen(feature: .politics, back: home) }
+    @ViewBuilder private func roomBody(_ r: WorldRoom) -> some View {
+        let back: () -> Void = { room = nil }
+        if let e = store.engine, let w = store.cachedWorldRead {
+            if r.isPolitics && !store.levelOpen(.politics) {
+                MBScroll {
+                    MBLockedCard(title: LevelGates.title(.politics), requirement: LevelGates.lockLine(.politics),
+                                 progress: LevelGates.progress(.politics, e.state).fraction, preview: { EmptyView() })
+                }
+                .mbScreen(title: r.title, subtitle: "Not open yet", accent: r.accent)
+            } else {
+                switch r {
+                case .donate: DonateScreen(e: e, r: w, back: back)
+                case .election:
+                    if world.isLive(online) { OnlineElectionScreen(back: back) } else { ElectionScreen(e: e, r: w, back: back) }
+                case .president:
+                    if world.isLive(online) { OnlinePresidentScreen(back: back) } else { PresidentScreen(e: e, r: w, back: back) }
+                case .record: RecordScreen(e: e, r: w, back: back)
+                case .shadow: ShadowScreen(e: e, back: back)
+                }
+            }
+        } else {
+            Color.clear
+        }
     }
 }
 
-struct WorldOverview: View {
-    var e: GameEngine
-    var r: WorldRead
-    var open: (WorldSection) -> Void
-    @Environment(GameStore.self) var store
-    @Environment(OnlineSession.self) private var online
-    @ObservedObject private var world = ServerWorldStore.shared
-    @State private var showAllMints = false
-    private let P: OutsidePalette = .civic
+struct WorldOverviewKey: Equatable {
+    var revision: Int
+    var server: ServerElection?
+    var country: ServerCountry?
+    var live: Bool
+}
 
-    var body: some View {
-        CivicPage(spacing: 20) {
-            hero
-            tiles
-            if live && world.country == nil { liveWaiting("Tax rates") } else { rates }
-            if live { livePresidentCard } else { presidentCard }
-            supplyCard
-            priceCard
-            flowsCard
-        }
-        .accessibilityIdentifier("world-overview")
+struct WorldOverviewSummary: ScreenSummary {
+    struct Mint: Equatable, Sendable, Identifiable {
+        var id: Int
+        var reason: String
+        var date: String
+        var amount: String
     }
 
-    private var hero: some View {
+    struct Flow: Equatable, Sendable, Identifiable {
+        var id: Int
+        var kind: String
+        var amount: Double
+    }
+
+    var date: String
+    var balance: Double
+    var supply: Double
+    var inflation: String
+    var priceLevel: Double
+    var donateLine: String
+    var electionLine: String
+    var deskLine: String
+    var recordLine: String
+    var transfer: Double
+    var gains: Double
+    var transferFraction: Double
+    var gainsFraction: Double
+    var transferText: String
+    var gainsText: String
+    var rateNote: String
+    var failure: String?
+    var seat: PresidentSeat?
+    var mints: [Mint]
+    var flows: [Flow]
+    var priceSeries: [Double]
+    var extra: Double
+    var currency: Currency
+    var saveID: String
+
+    static func make(e: GameEngine, r: WorldRead, live: Bool, server: ServerElection?, country: ServerCountry?,
+                     phase: ServerWorldStore.Phase, isMe: (String) -> Bool) -> WorldOverviewSummary {
         let supply: GovMoneySupply = r.gov.supply
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                GlyphView(glyph: Glyph.civicDome, size: 18, weight: 1.6, tint: P.accent)
-                Text("The treasury").textStyle(.label)
-                Spacer(minLength: 0)
-                Text(CivicWords.date(r.week)).textStyle(.caption, tint: P.inkFaint)
-            }
-            Text(r.cur.tidyDisplay(r.gov.treasury.balance))
-                .font(.system(size: 40, weight: .medium, design: .serif).monospacedDigit())
-                .foregroundStyle(P.ink).lineLimit(1).minimumScaleFactor(0.5)
-            Rectangle().fill(P.accent.opacity(0.5)).frame(height: 1)
-            HStack(alignment: .top, spacing: 0) {
-                stat("In circulation", r.cur.tidyShort(supply.total))
-                stat("Inflation so far", supply.mints.isEmpty ? "None" : CivicWords.pct1((supply.total - supply.base) / supply.base))
-                stat("Price level", String(format: "%.3f", e.state.economy.inflationIndex))
-            }
+        var pol: GovPolicy = r.gov.policy
+        if live, let c = country { pol.transferTax = c.transferTax; pol.gainsTax = c.gainsTax }
+        let tr: ClosedRange<Double> = GovPolicy.transferRange
+        let gr: ClosedRange<Double> = GovPolicy.gainsRange
+        let from: Int = max(1, r.week - 25)
+        let series: [Double] = (from...max(from, r.week)).map { (w: Int) -> Double in GovInflation.index(supply, atWeek: w) }
+        let seat: PresidentSeat? = live
+            ? server.map { (s: ServerElection) -> PresidentSeat in PresidentSeat.server(s, isMe: isMe) }
+            : PresidentSeat.local(r, trades: { (id: String) -> String in e.data.catalog.trades[id]?.name ?? id })
+        var failure: String?
+        if case .failed(let why) = phase { failure = why }
+        return WorldOverviewSummary(
+            date: CivicWords.date(r.week),
+            balance: r.gov.treasury.balance,
+            supply: supply.total,
+            inflation: supply.mints.isEmpty ? "None" : CivicWords.pct1((supply.total - supply.base) / supply.base),
+            priceLevel: e.state.economy.inflationIndex,
+            donateLine: "A gift to the treasury. It buys nothing.",
+            electionLine: electionLine(r, live: live, server: server),
+            deskLine: live ? (country?.isPresident == true ? "You hold the office." : "The rates of your country.")
+                           : (r.isPresident ? "You hold the office." : "Rates and price support."),
+            recordLine: "Convictions and the public watchlist.",
+            transfer: pol.transferTax,
+            gains: pol.gainsTax,
+            transferFraction: (pol.transferTax - tr.lowerBound) / (tr.upperBound - tr.lowerBound),
+            gainsFraction: (pol.gainsTax - gr.lowerBound) / (gr.upperBound - gr.lowerBound),
+            transferText: CivicWords.pct1(pol.transferTax),
+            gainsText: CivicWords.pct1(pol.gainsTax),
+            rateNote: rateNote(pol, r: r, live: live),
+            failure: failure,
+            seat: seat,
+            mints: Array(supply.mints.reversed()).map { (m: GovMint) -> Mint in
+                Mint(id: m.id, reason: m.reason, date: CivicWords.date(m.week), amount: "+" + r.cur.tidyShort(m.amount))
+            },
+            flows: r.gov.treasury.entries.prefix(5).map { (t: GovTreasuryEntry) -> Flow in
+                Flow(id: t.id, kind: CivicWords.treasuryKind(t.kind), amount: t.amount)
+            },
+            priceSeries: series.count > 1 ? series : [1, 1],
+            extra: (series.last ?? 1) - 1,
+            currency: r.cur,
+            saveID: GameStore.saveID(e.state))
+    }
+
+    private static func electionLine(_ r: WorldRead, live: Bool, server: ServerElection?) -> String {
+        if live {
+            guard let s = server else { return "Opening the shared world." }
+            guard let el = s.election, el.status != "closed" else { return s.president == nil ? "No vote under way." : "Next vote when the term ends." }
+            return el.status == "nomination" ? "Nominations are open." : "Voting is open."
         }
-        .padding(18)
-        .background(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(LinearGradient(colors: [P.card, P.cardDeep], startPoint: .topLeading, endPoint: .bottomTrailing))
-        )
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(P.accent.opacity(0.35), lineWidth: 1))
-        .accessibilityElement(children: .contain)
-    }
-
-    private func stat(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(P.inkFaint)
-            Text(value).font(.system(size: 16, weight: .medium, design: .serif).monospacedDigit()).foregroundStyle(P.ink)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var tiles: some View {
-        let cols: [GridItem] = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-        return LazyVGrid(columns: cols, spacing: 12) {
-            tile(Glyph.coinStack, "Donate", "A gift to the treasury. It buys nothing.", .donate)
-            tile(Glyph.ballotBox, "Election", electionLine, .election)
-            tile(Glyph.podium, "President's desk", deskLine, .president)
-            tile(Glyph.gavel, "Record", "Convictions and the public watchlist.", .record)
-        }
-    }
-
-    private func tile(_ glyph: String, _ title: String, _ line: String, _ target: WorldSection) -> some View {
-        CivicTile(glyph: glyph, title: title, line: line, fill: P.card, edge: P.line, tint: P.accent, ink: P.ink, soft: P.inkSoft) { open(target) }
-    }
-
-    private var live: Bool { world.isLive(online) }
-
-    private var electionLine: String {
-        if live { return liveElectionLine }
         guard let el = r.gov.election, el.status != .closed else { return r.gov.office == nil ? "No vote under way." : "Next vote when the term ends." }
         switch el.status {
         case .nomination: return "Nominations are open."
@@ -194,238 +234,253 @@ struct WorldOverview: View {
         }
     }
 
-    private var deskLine: String {
-        if live { return world.country?.isPresident == true ? "You hold the office." : "The rates of your country." }
-        return r.isPresident ? "You hold the office." : "Rates and price support."
-    }
-
-    private var liveElectionLine: String {
-        guard let s = world.state else { return "Opening the shared world." }
-        guard let el = s.election, el.status != "closed" else { return s.president == nil ? "No vote under way." : "Next vote when the term ends." }
-        return el.status == "nomination" ? "Nominations are open." : "Voting is open."
-    }
-
-    private func liveWaiting(_ title: String) -> some View {
-        section(title) {
-            if case .failed(let why) = world.phase {
-                Text(why).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-                Button("Try again") { Task { @MainActor in await world.refresh(store: store, force: true) } }.buttonStyle(SecondaryButtonStyle())
-            } else {
-                HStack(spacing: 10) {
-                    ProgressView().tint(P.inkSoft)
-                    Text("Opening the shared world").textStyle(.body)
-                }
-            }
-        }
-    }
-
-    private var livePresidentCard: some View {
-        section("President") {
-            if let s = world.state {
-                if let o = s.president {
-                    HStack(alignment: .center, spacing: 14) {
-                        ZStack {
-                            Circle().fill(P.accent.opacity(0.18))
-                            Text(ServerWorldWords.initials(o.name)).font(.system(size: 20, weight: .medium, design: .serif)).foregroundStyle(P.accent)
-                        }
-                        .frame(width: 56, height: 56)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(world.isMe(o.id, online) ? "You" : o.name).font(.system(size: 19, weight: .medium, design: .serif)).foregroundStyle(P.ink)
-                            Text("In office until \(ServerWorldWords.when(o.termEnd)), \(ServerWorldWords.left(o.termEnd)) left").textStyle(.caption)
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    if !o.promises.isEmpty {
-                        Rectangle().fill(P.hairline).frame(height: 1)
-                        ForEach(Array(o.promises.enumerated()), id: \.offset) { (_: Int, p: ServerElection.Promise) in
-                            HStack(spacing: 10) {
-                                GlyphView(glyph: p.kept ? Glyph.check : Glyph.ring, size: 16, weight: 1.8, tint: p.kept ? P.gain : P.inkFaint)
-                                Text(ServerWorldWords.promise(p)).textStyle(.body)
-                                Spacer(minLength: 6)
-                                Text(p.kept ? "Kept" : "Open").textStyle(.caption, tint: p.kept ? P.gain : P.inkFaint)
-                            }
-                        }
-                    }
-                } else {
-                    HStack(spacing: 12) {
-                        GlyphView(glyph: Glyph.person, size: 26, weight: 1.4, tint: P.inkFaint)
-                        Text(s.election == nil || s.election?.status == "closed" ? "The office is vacant. A new vote opens soon." : "The office is vacant. The election is under way.")
-                            .textStyle(.body).fixedSize(horizontal: false, vertical: true)
-                    }
-                    Button("Go to the election") { open(.election) }.buttonStyle(SecondaryButtonStyle())
-                }
-            } else if case .failed(let why) = world.phase {
-                Text(why).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-                Button("Try again") { Task { @MainActor in await world.refresh(store: store, force: true) } }.buttonStyle(SecondaryButtonStyle())
-            } else {
-                HStack(spacing: 10) {
-                    ProgressView().tint(P.inkSoft)
-                    Text("Opening the shared world").textStyle(.body)
-                }
-            }
-        }
-    }
-
-    private var rates: some View {
-        var pol: GovPolicy = r.gov.policy
-        if live, let c = world.country { pol.transferTax = c.transferTax; pol.gainsTax = c.gainsTax }
-        let tr: ClosedRange<Double> = GovPolicy.transferRange
-        let gr: ClosedRange<Double> = GovPolicy.gainsRange
-        let tf: Double = (pol.transferTax - tr.lowerBound) / (tr.upperBound - tr.lowerBound)
-        let gf: Double = (pol.gainsTax - gr.lowerBound) / (gr.upperBound - gr.lowerBound)
-        return section("Tax rates") {
-            HStack(alignment: .top, spacing: 8) {
-                CivicDial(fraction: tf, center: CivicWords.pct1(pol.transferTax), label: "Transfer tax", note: "on money moved",
-                          tint: P.accent, track: P.line, ink: P.ink, soft: P.inkSoft)
-                CivicDial(fraction: gf, center: CivicWords.pct1(pol.gainsTax), label: "Gains tax", note: "on profit made",
-                          tint: P.accent2, track: P.line, ink: P.ink, soft: P.inkSoft)
-            }
-            Text(rateNote(pol)).textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func rateNote(_ pol: GovPolicy) -> String {
+    private static func rateNote(_ pol: GovPolicy, r: WorldRead, live: Bool) -> String {
         if live { return "A rate moves one point at a time. The country's president sets it, the same for every player." }
         let base: String = "A rate moves one point at a time, and not more often than every \(GovPolicy.changeGapWeeks) weeks."
         guard let last = pol.lastChangeWeek else { return base }
         let left: Int = GovPolicy.changeGapWeeks - (r.week - last)
         return left > 0 ? base + " Next change possible in \(CivicWords.weeks(left))." : base
     }
+}
 
-    private var presidentCard: some View {
-        section("President") {
-            if let o = r.gov.office {
-                HStack(alignment: .center, spacing: 14) {
-                    ZStack {
-                        Circle().fill(P.accent.opacity(0.18))
-                        Text(initials(o.name)).font(.system(size: 20, weight: .medium, design: .serif)).foregroundStyle(P.accent)
-                    }
-                    .frame(width: 56, height: 56)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(r.shown(o.name, account: o.holder)).font(.system(size: 19, weight: .medium, design: .serif)).foregroundStyle(P.ink)
-                        Text("In office until \(CivicWords.date(o.termEnd)), \(CivicWords.weeks(max(0, o.termEnd - r.week))) left")
-                            .textStyle(.caption)
-                    }
-                    Spacer(minLength: 0)
+struct WorldOverview: View {
+    var e: GameEngine
+    var r: WorldRead
+    var open: (WorldRoom) -> Void
+    @Environment(GameStore.self) var store
+    @Environment(OnlineSession.self) private var online
+    @ObservedObject private var world = ServerWorldStore.shared
+    @State private var summary: WorldOverviewSummary?
+    @State private var showAllMints = false
+    @State private var seenTreasury: Double
+    @State private var rings: [Double]
+
+    init(e: GameEngine, r: WorldRead, open: @escaping (WorldRoom) -> Void) {
+        self.e = e
+        self.r = r
+        self.open = open
+        let id: String = GameStore.saveID(e.state)
+        _seenTreasury = State(initialValue: UserDefaults.standard.object(forKey: "world.treasurySeen." + id) as? Double ?? 0)
+        _rings = State(initialValue: UserDefaults.standard.object(forKey: "world.ratesSeen." + id) as? [Double] ?? [0, 0])
+    }
+
+    private var live: Bool { world.isLive(online) }
+
+    var body: some View {
+        MBScroll {
+            if let s = summary { content(s) }
+        }
+        .task(id: WorldOverviewKey(revision: store.revision, server: world.state, country: world.country, live: live)) {
+            let s: WorldOverviewSummary = WorldOverviewSummary.make(
+                e: e, r: r, live: live, server: world.state, country: world.country, phase: world.phase,
+                isMe: { (id: String) -> Bool in world.isMe(id, online) })
+            summary = s
+            withAnimation(MBMotion.gauge) { rings = [s.transferFraction, s.gainsFraction] }
+            try? await Task.sleep(for: .seconds(1))
+            UserDefaults.standard.set(s.balance, forKey: "world.treasurySeen." + s.saveID)
+            UserDefaults.standard.set([s.transferFraction, s.gainsFraction], forKey: "world.ratesSeen." + s.saveID)
+        }
+        .accessibilityIdentifier("world-overview")
+    }
+
+    @ViewBuilder private func content(_ s: WorldOverviewSummary) -> some View {
+        hero(s)
+        rooms(s)
+        shadowStrip
+        ratesCard(s)
+        if let seat = s.seat { seatBlock(seat) }
+        inflationCard(s)
+        pricesCard(s)
+        flowsCard(s)
+    }
+
+    private func line(_ room: WorldRoom, _ s: WorldOverviewSummary) -> String {
+        switch room {
+        case .donate: return s.donateLine
+        case .election: return s.electionLine
+        case .president: return s.deskLine
+        case .record: return s.recordLine
+        case .shadow: return room.subtitle
+        }
+    }
+
+    private func hero(_ s: WorldOverviewSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            HStack {
+                Text("The treasury").mbText(.cardTitle)
+                Spacer(minLength: MB.Space.s)
+                Text(s.date).mbText(.caption, color: MB.inkSoft)
+            }
+            MBRollingFigure(value: s.balance, currency: s.currency, role: .heroFigure, kind: .amount, start: .value(seenTreasury))
+            HStack(spacing: MB.Space.s) {
+                stat("In circulation") { MBMoney(amount: s.supply, currency: s.currency, role: .cardFigure) }
+                stat("Inflation so far") { Text(s.inflation).mbText(.cardFigure) }
+                stat("Price level") {
+                    MBRollingFigure(value: s.priceLevel, format: { (v: Double) -> String in String(format: "%.3f", v) }, start: .zero)
                 }
-                if !o.promises.isEmpty {
-                    Rectangle().fill(P.hairline).frame(height: 1)
-                    ForEach(Array(o.promises.enumerated()), id: \.offset) { (_: Int, p: CampaignPromise) in
-                        HStack(spacing: 10) {
-                            GlyphView(glyph: p.kept ? Glyph.check : Glyph.ring, size: 16, weight: 1.8, tint: p.kept ? P.gain : P.inkFaint)
-                            Text(CivicWords.promise(p, trades: tradeName)).textStyle(.body)
-                            Spacer(minLength: 6)
-                            Text(p.kept ? "Kept" : "Open").textStyle(.caption, tint: p.kept ? P.gain : P.inkFaint)
-                        }
-                    }
-                }
-            } else {
-                HStack(spacing: 12) {
-                    GlyphView(glyph: Glyph.person, size: 26, weight: 1.4, tint: P.inkFaint)
-                    Text(vacantLine).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-                }
-                Button("Go to the election") { open(.election) }.buttonStyle(SecondaryButtonStyle())
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .contain)
+    }
+
+    private func stat<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(label).mbText(.micro, color: MB.inkFaint).lineLimit(1).minimumScaleFactor(0.8)
+            value()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbWell()
+    }
+
+    private func rooms(_ s: WorldOverviewSummary) -> some View {
+        let list: [WorldRoom] = [.donate, .election, .president, .record]
+        let items: [MBGridItem] = list.enumerated().map { (i: Int, w: WorldRoom) -> MBGridItem in
+            MBGridItem(id: w.rawValue, span: .half, kind: .half, priority: i)
+        }
+        return MBCardGrid(items: items) { (item: MBGridItem) in
+            if let w = WorldRoom(rawValue: item.id) {
+                CivicRoomTile(room: w, line: line(w, s)) { open(w) }
             }
         }
     }
 
-    private var vacantLine: String {
-        guard let el = r.gov.election, el.status != .closed else { return "The office is vacant. A new vote opens soon." }
-        return "The office is vacant. The election is under way."
+    private var shadowStrip: some View {
+        Button {
+            MBHaptics.play(.tick)
+            open(.shadow)
+        } label: {
+            HStack(spacing: MB.Space.m) {
+                ZStack {
+                    Circle().fill(MB.well)
+                    MBIconView(.warning, size: MB.Icon.m, color: MBAccent.shadow.color)
+                }
+                .frame(width: 36, height: 36)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text("Off the books").mbText(.cardTitle).mbTravelSource(id: "name-" + WorldRoom.shadow.zoomID, text: "Off the books")
+                    Text("Crimes, and what they cost when found out").mbText(.caption, color: MB.inkSoft)
+                }
+                Spacer(minLength: MB.Space.s)
+                MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
+            }
+            .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+            .mbCard()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .modifier(WorldZoomSource(id: WorldRoom.shadow.zoomID))
+        .accessibilityLabel("Off the books")
+        .accessibilityHint("Crimes, and what they cost when found out")
+        .accessibilityIdentifier("world-tile-shadow")
     }
 
-    private func initials(_ name: String) -> String {
-        let parts: [Substring] = name.split(separator: " ")
-        let s: String = parts.prefix(2).compactMap { (p: Substring) -> String? in p.first.map { String($0) } }.joined()
-        return s.isEmpty ? "?" : s.uppercased()
-    }
-
-    private func tradeName(_ id: String) -> String { e.data.catalog.trades[id]?.name ?? id }
-
-    private var supplyCard: some View {
-        let mints: [GovMint] = Array(r.gov.supply.mints.reversed())
-        let shown: [GovMint] = showAllMints ? mints : Array(mints.prefix(4))
-        return section("Inflation", trailing: mints.count > 4 ? (showAllMints ? "Show fewer" : "Show all \(mints.count)") : "", onTrailing: { showAllMints.toggle() }) {
-            if mints.isEmpty {
-                Text("No new money has been added. The supply is as it began.").textStyle(.body)
-            } else {
-                ForEach(shown) { (m: GovMint) in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(m.reason).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-                            Text(CivicWords.date(m.week)).textStyle(.caption, tint: P.inkFaint)
-                        }
-                        Spacer(minLength: 8)
-                        Text("+" + r.cur.tidyShort(m.amount)).font(.system(size: 15, weight: .semibold).monospacedDigit()).foregroundStyle(P.caution)
+    @ViewBuilder private func ratesCard(_ s: WorldOverviewSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Tax rates").mbText(.cardTitle)
+            if live && world.country == nil {
+                if let why = s.failure {
+                    Text(why).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    Button("Try again") { Task { @MainActor in await world.refresh(store: store, force: true) } }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                } else {
+                    HStack(spacing: MB.Space.gutter) {
+                        MBSkeletonCard(kind: .half)
+                        MBSkeletonCard(kind: .half)
                     }
-                    if m.id != shown.last?.id { Rectangle().fill(P.hairline).frame(height: 1) }
+                }
+            } else {
+                HStack(alignment: .top, spacing: MB.Space.s) {
+                    dial(rings[0], "Transfer tax", s.transferText, "on money moved")
+                    dial(rings[1], "Gains tax", s.gainsText, "on profit made")
+                }
+                Text(s.rateNote).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func dial(_ value: Double, _ label: String, _ centre: String, _ note: String) -> some View {
+        VStack(spacing: MB.Space.xs) {
+            MBRingGauge(value: value, label: label, tone: .brass, size: .s96, centreText: centre)
+            Text(note).mbText(.caption, color: MB.inkSoft)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func seatBlock(_ seat: PresidentSeat) -> some View {
+        VStack(spacing: MB.Space.m) {
+            PresidentSeatCard(seat: seat, large: false)
+            if seat.vacantLine != nil {
+                Button("Go to the election") { open(.election) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+            }
+        }
+    }
+
+    private func inflationCard(_ s: WorldOverviewSummary) -> some View {
+        let shown: [WorldOverviewSummary.Mint] = showAllMints ? s.mints : Array(s.mints.prefix(4))
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack {
+                Text("Inflation").mbText(.cardTitle)
+                Spacer(minLength: MB.Space.s)
+                if s.mints.count > 4 {
+                    Button(showAllMints ? "Show fewer" : "Show all \(s.mints.count)") {
+                        withAnimation(MBMotion.enter) { showAllMints.toggle() }
+                    }
+                    .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                }
+            }
+            if s.mints.isEmpty {
+                Text("No new money has been added. The supply is as it began.").mbText(.body, color: MB.inkSoft)
+            } else {
+                ForEach(Array(shown.enumerated()), id: \.element.id) { (i: Int, m: WorldOverviewSummary.Mint) in
+                    MBRow(title: m.reason, subtitle: m.date) {
+                        Text(m.amount).mbText(.rowFigure, color: MB.caution)
+                    }
+                    .transition(.opacity.combined(with: .offset(y: 8)).animation(MBMotion.enter.delay(Double(max(0, i - 4)) * MBMotion.stagger)))
                 }
             }
             Text("Every addition to the money supply is public and stays on this record for good. One addition is at most 5% of the supply, and 15% in 12 weeks.")
-                .textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true)
+                .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private var priceCard: some View {
-        let from: Int = max(1, r.week - 25)
-        let series: [Double] = r.week >= from ? (from...max(from, r.week)).map { (w: Int) -> Double in GovInflation.index(r.gov.supply, atWeek: w) } : [1]
-        let extra: Double = (series.last ?? 1) - 1
-        return section("Prices") {
-            HStack(alignment: .bottom, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Added by new money").textStyle(.caption, tint: P.inkFaint)
-                    Text((extra >= 0 ? "+" : "") + CivicWords.pct1(extra))
-                        .font(.system(size: 30, weight: .medium, design: .serif).monospacedDigit()).foregroundStyle(extra > 0.0005 ? P.caution : P.ink)
+    private func pricesCard(_ s: WorldOverviewSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Prices").mbText(.cardTitle)
+            HStack(alignment: .bottom, spacing: MB.Space.l) {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text("Added by new money").mbText(.caption, color: MB.inkFaint)
+                    MBRollingFigure(value: s.extra * 100, format: { (v: Double) -> String in String(format: "%.1f%%", v) },
+                                    tint: s.extra > 0.0005 ? MB.caution : nil, start: .zero)
                 }
-                CivicSpark(values: series.count > 1 ? series : [1, 1], tint: P.accent).frame(height: 54)
+                MBSparkline(points: s.priceSeries, tone: .neutral).frame(height: 54)
             }
             Text("New money in circulation drives inflation: prices rise \(GovInflation.lagWeeks) weeks later, over \(GovInflation.spread) weeks. Nothing brings prices back down.")
-                .textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true)
+                .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private var flowsCard: some View {
-        let list: [GovTreasuryEntry] = Array(r.gov.treasury.entries.prefix(5))
-        return section("Treasury, latest") {
-            if list.isEmpty {
-                Text("No money has moved yet.").textStyle(.body)
+    private func flowsCard(_ s: WorldOverviewSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Treasury, latest").mbText(.cardTitle)
+            if s.flows.isEmpty {
+                Text("No money has moved yet.").mbText(.body, color: MB.inkSoft)
             } else {
-                ForEach(list, id: \.id) { (t: GovTreasuryEntry) in
-                    HStack {
-                        Text(CivicWords.treasuryKind(t.kind)).textStyle(.body)
-                        Spacer(minLength: 8)
-                        Text((t.amount >= 0 ? "+" : "") + r.cur.tidyShort(t.amount))
-                            .font(.system(size: 15, weight: .semibold).monospacedDigit()).foregroundStyle(t.amount >= 0 ? P.gain : P.loss)
+                ForEach(s.flows) { (f: WorldOverviewSummary.Flow) in
+                    MBRow(title: f.kind) {
+                        MBMoney(amount: f.amount, currency: s.currency, role: .rowFigure, kind: .change)
                     }
-                    if t.id != list.last?.id { Rectangle().fill(P.hairline).frame(height: 1) }
                 }
             }
-            Button { open(.shadow) } label: {
-                HStack(spacing: 8) {
-                    GlyphView(glyph: Glyph.warning, size: 16, weight: 1.6, tint: P.inkFaint)
-                    Text("Off the books").textStyle(.caption, tint: P.inkFaint)
-                    Spacer(minLength: 0)
-                }
-                .frame(minHeight: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(PressableStyle())
         }
-    }
-
-    private func section<C: View>(_ title: String, trailing: String = "", onTrailing: @escaping () -> Void = {}, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(title).textStyle(.label)
-                Spacer(minLength: 8)
-                if !trailing.isEmpty {
-                    Button(trailing) { onTrailing() }.buttonStyle(TertiaryButtonStyle(size: .compact))
-                }
-            }
-            VStack(alignment: .leading, spacing: 12) { content() }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(P.card))
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(P.line, lineWidth: 1))
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 }
