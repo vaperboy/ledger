@@ -55,8 +55,8 @@ struct MBToast: View {
         if event.face != nil {
             MBPortrait(face: event.face, mood: nil, size: .xs, label: event.title)
         } else if event.crest != nil {
-            MBCrestWell(art: event.crest, size: .s, label: event.title)
-                .frame(width: 28, height: 28)
+            MBCrestWell(art: event.crest, size: .s44, label: event.title)
+                .frame(width: 40, height: 40)
         } else {
             Circle().fill(dotColor).frame(width: 6, height: 6)
         }

@@ -73,7 +73,7 @@ struct MBEventCard: View {
         if event.face != nil {
             MBPortrait(face: event.face, mood: nil, size: .m, label: event.title)
         } else if event.crest != nil {
-            MBCrestWell(art: event.crest, size: .s, label: event.title)
+            MBCrestWell(art: event.crest, size: .s44, label: event.title)
         } else {
             MBIconView(event.family.glyph, size: 20, color: event.family.tone)
                 .frame(width: 44, height: 44)
