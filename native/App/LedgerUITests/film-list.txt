@@ -92,3 +92,6 @@ testF96_ProfileOpen 3 1
 testF97_Wardrobe 5 1
 testF98_StoreOpen 4 1
 testF99_MissionClaim 4 1
+testF8cF1_Invest 5 4
+testF8cF2_Position 5 4
+testF8cF3_FundCommit 10 4
