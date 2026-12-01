@@ -66,7 +66,7 @@ enum MBPeopleLeaveEvents {
             e.lead = .portrait(face, size: .m, leaving: true)
             if let co = ctx.engine.state.company(companyID) {
                 let count = co.staff.count
-                let wage = co.staff.reduce(0) { $0 + $1.salary }
+                let wage = co.staff.reduce(0.0) { $0 + $1.salary }
                 e.team = MBTeamStrip(
                     faces: MBEventKit.staffFaces(ctx, companyID: companyID, limit: 12),
                     countBefore: count + 1,

@@ -107,7 +107,7 @@ enum MBRewardEvents {
         e.text = c.detail
         e.painting = nil
         let n = leadingNumber(c.title) ?? 0
-        let unlocks = Unlocks.unlocks(atLevel: n).map { $0.title }
+        let unlocks = FeatureUnlocks.unlocks(atLevel: n).map { $0.title }
         var m = MBMomentContent()
         m.tag = MBEventKit.tag("Level", ctx)
         m.headline = c.title
@@ -393,7 +393,7 @@ enum MBRewardEvents {
             $0.moment = m
         },
         sample(.businessAwards, title: "Business awards", text: "Albion Ltd won four awards.") {
-            func page(_ i: Int, _ name: String, _ why: String) -> MBMomentContent {
+            @MainActor func page(_ i: Int, _ name: String, _ why: String) -> MBMomentContent {
                 var p = momentContent("Awards", name, copy: why, feel: .rewardRise, sound: .reward)
                 p.leftName = "Albion Ltd"
                 p.figureLabel = "Award"

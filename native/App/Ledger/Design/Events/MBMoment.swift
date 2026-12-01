@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import Countries
+import GameCore
 import Simulation
 
 struct MBMomentRise {
@@ -222,23 +223,24 @@ struct MBMomentCard: View {
 
     private var hasRightWell: Bool { rightCrest != nil || content.rightIcon != nil || layout == .listing }
 
+    private func halves(_ style: StrokeStyle, _ drawn: Double, _ gradient: LinearGradient) -> some View {
+        ZStack {
+            MBThreadCurve(sag: 27).trim(from: 0, to: 0.5 * drawn).stroke(gradient, style: style)
+            MBThreadCurve(sag: 27).trim(from: 1 - 0.5 * drawn, to: 1).stroke(gradient, style: style)
+        }
+    }
+
     @ViewBuilder private var thread: some View {
         if hasRightWell {
             let drawn = phase >= MBMomentRise.thread ? 1.0 : 0.0
             let inset: CGFloat = 25 + 68
             let span = width - 2 * inset
             let gradient = LinearGradient(colors: [MB.brass, MB.brassSpark, MB.brass], startPoint: .leading, endPoint: .trailing)
-            func halves(_ style: StrokeStyle) -> some View {
-                ZStack {
-                    MBThreadCurve(sag: 27).trim(from: 0, to: 0.5 * drawn).stroke(gradient, style: style)
-                    MBThreadCurve(sag: 27).trim(from: 1 - 0.5 * drawn, to: 1).stroke(gradient, style: style)
-                }
-            }
             let solid = StrokeStyle(lineWidth: MB.Stroke.thread, lineCap: .round)
             ZStack {
-                halves(solid).blur(radius: 4).opacity(0.7).drawingGroup()
-                halves(solid)
-                halves(StrokeStyle(lineWidth: 1, lineCap: .round, dash: [3, 4])).offset(y: 3).opacity(0.5)
+                halves(solid, drawn, gradient).blur(radius: 4).opacity(0.7).drawingGroup()
+                halves(solid, drawn, gradient)
+                halves(StrokeStyle(lineWidth: 1, lineCap: .round, dash: [3, 4]), drawn, gradient).offset(y: 3).opacity(0.5)
             }
             .frame(width: span, height: 27 + 8, alignment: .top)
             .animation(curve(MBMotion.draw), value: drawn)
