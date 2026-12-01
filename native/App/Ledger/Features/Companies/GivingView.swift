@@ -107,8 +107,8 @@ struct GivingView: View {
     private func give(_ g: Giving.Gift, _ place: Giving.Place) {
         guard let r = store.act({ $0.give(giftID: g.id, countryCode: place.countryCode, cityID: place.cityID) }) else { return }
         switch r {
-        case .ok: Haptics.success(); store.show("\(store.engine?.givingMarks.first?.name ?? g.name). Standing in \(place.name) rose.", tone: "good")
-        case .notEnoughCash: Haptics.warning(); store.show("Not enough cash for that gift.", tone: "warn")
+        case .ok: store.show("\(store.engine?.givingMarks.first?.name ?? g.name). Standing in \(place.name) rose.", tone: "good")
+        case .notEnoughCash: MBHaptics.play(.refuse); store.show("Not enough cash for that gift.", tone: "warn")
         case .alreadyDone: store.show("Already done there.", tone: "warn")
         case .unknown: store.show("That gift is not available.", tone: "warn")
         }
@@ -140,8 +140,8 @@ struct GivingView: View {
                             message: "\(cur.tidyDisplay(amount)) leaves your cash for good. It then gives about \(cur.tidyDisplay(amount * 0.04)) a year to schools, clubs and people in need in the cities you work in. It adds legacy and improves your public image. You cannot take the money back or add to it later.",
                             button: "Start the foundation", destructive: true) {
                             switch store.act({ $0.startFoundation(amount: amount) }) {
-                            case .ok?: Haptics.success(); store.show("The foundation is started with \(cur.tidyShort(amount)).", tone: "good")
-                            case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash for that endowment.", tone: "warn")
+                            case .ok?: store.show("The foundation is started with \(cur.tidyShort(amount)).", tone: "good")
+                            case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash for that endowment.", tone: "warn")
                             case .alreadyDone?: store.show("You already have a foundation.", tone: "warn")
                             default: store.show("It could not be started.", tone: "warn")
                             }

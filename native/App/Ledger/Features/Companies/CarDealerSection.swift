@@ -82,7 +82,7 @@ struct CarDealerSection: View {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { (n: Int, r: CarDealerRow) in
                         if n > 0 { RowRule(inset: 54) }
                         if r.status == .inStock {
-                            Button { Haptics.tap(); carSheet = CarSheetID(id: r.id) } label: { CarStockCard(row: r, currency: cur) }
+                            Button { MBHaptics.play(.tick); carSheet = CarSheetID(id: r.id) } label: { CarStockCard(row: r, currency: cur) }
                                 .buttonStyle(AcctPressStyle())
                                 .accessibilityIdentifier("dealer-car-\(r.id)")
                         } else {
@@ -90,7 +90,7 @@ struct CarDealerSection: View {
                         }
                     }
                 }
-                Button { Haptics.tap(); ordering = true } label: { Text("Order cars") }
+                Button { MBHaptics.play(.tick); ordering = true } label: { Text("Order cars") }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .padding(.top, Theme.Space.m)
                     .accessibilityIdentifier("dealer-order-cars")
@@ -216,7 +216,7 @@ struct CarOrderSheet: View {
 
     private func order(_ o: CarDealerOffer) {
         let r = store.act { $0.carDealerOrder(companyID: companyID, brandID: o.brandID, modelID: o.modelID) }
-        if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn") }
-        else { Haptics.success(); store.show("\(o.brandName) \(o.modelName) ordered.", tone: "good") }
+        if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
+        else { store.show("\(o.brandName) \(o.modelName) ordered.", tone: "good") }
     }
 }

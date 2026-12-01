@@ -27,7 +27,7 @@ struct NextDayDock: View {
 
     private var storeButton: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.pressMain)
             store.openApp(.store)
         } label: {
             LedgerGlyph(glyph: PhoneApp.store.glyph, size: Theme.Icon.medium, tint: PhoneApp.store.tint)
@@ -49,7 +49,7 @@ struct NextDayDock: View {
         let caption: String = "Day \(day) of 7"
         let fraction: Double = busy ? dayRing : 0
         return Button {
-            Haptics.tap()
+            MBHaptics.play(.pressMain)
             if let id = blockID { store.openApp(.inbox, request: .message(id)) }
             else { store.nextDay() }
         } label: {

@@ -41,7 +41,7 @@ struct BankLoansTab: View {
 
     private func applyCard(_ e: GameEngine) -> some View {
         let sub: String = "Ask the bank, see its offer, then choose how much"
-        return Button { Haptics.tap(); prefill = nil; applying = true } label: {
+        return Button { MBHaptics.play(.tick); prefill = nil; applying = true } label: {
             CardRow(glyph: BankGlyph.transfer, title: "Apply for a loan", subtitle: sub)
         }
         .buttonStyle(PressableStyle())
@@ -153,10 +153,9 @@ struct RepayLoanSheet: View {
                         ])
                         Button(pay > 0 ? "Pay back \(cur.tidyShort(pay))" : "Choose an amount") {
                             if store.act({ $0.repayLoan(id: loanID, amount: pay) }) == true {
-                                Haptics.success()
                                 store.show(pay >= l.balance - 0.5 ? "\(l.name) is paid off." : "\(cur.tidyShort(pay)) paid back.", tone: "good")
                                 dismiss()
-                            } else { Haptics.warning(); store.show("Not enough money to pay that back.", tone: "warn") }
+                            } else { MBHaptics.play(.refuse); store.show("Not enough money to pay that back.", tone: "warn") }
                         }.buttonStyle(GoldButtonStyle()).disabled(pay <= 0)
                     }
                 } else {

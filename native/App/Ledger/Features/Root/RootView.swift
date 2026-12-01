@@ -85,12 +85,11 @@ struct PhoneShell: View {
         .overlay(alignment: .bottom) {
             VStack(spacing: 0) {
                 PillTabBar(items: items, selection: selection, onReselect: { raw in
-                    if let t = AppTab(rawValue: raw) { Haptics.tap(); store.selectTab(t) }
+                    if let t = AppTab(rawValue: raw) { store.selectTab(t) }
                 })
                 .coachAnchor(.tabBar)
             }
         }
-        .onChange(of: store.tab) { _, _ in Haptics.tap() }
     }
 }
 
@@ -99,7 +98,7 @@ struct SidebarShell: View {
 
     var body: some View {
         NavigationSplitView {
-            List(selection: Binding<AppTab?>(get: { store.tab }, set: { if let t = $0, t != store.tab { store.selectTab(t); Haptics.tap() } })) {
+            List(selection: Binding<AppTab?>(get: { store.tab }, set: { if let t = $0, t != store.tab { store.selectTab(t); MBHaptics.play(.select) } })) {
                 if let e = store.engine {
                     Section {
                         VStack(alignment: .leading, spacing: 2) {

@@ -38,7 +38,7 @@ struct GroupEntityManagement: View {
 
     private func pickChip(_ c: Company, on: Bool) -> some View {
         let id: Int = c.id
-        return Button { Haptics.choose(); picked = id } label: {
+        return Button { MBHaptics.play(.select); picked = id } label: {
             Text(c.name).textStyle(.body, tint: on ? Theme.ink : Theme.inkFaint, weight: on ? .semibold : .regular)
                 .lineLimit(1)
                 .padding(.horizontal, Theme.Space.m).frame(minHeight: 44)

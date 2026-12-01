@@ -89,10 +89,10 @@ struct AbroadOptionsView: View {
                                 message: "Start-up cost about \(cur.tidyDisplay(o.estimatedStartCost)), taken from your own cash and savings once the company is registered. It is a separate limited company that must finish the foreign registration (about \(Int(o.registrationWeeks)) weeks) and get local permits before it opens. " + (o.hasDesk ? "" : "Without a head-office desk for \(o.name), new local rules can bring fines. ") + "Most new foreign operations run at a loss for a while.",
                                 button: "Register", amount: o.estimatedStartCost, currency: cur) {
             switch store.act({ $0.expandAbroad(companyID: co.id, countryCode: o.countryCode) }) {
-            case .success(let id)?: Haptics.success(); store.show("Registered in \(o.name). Complete the registration, then open.", tone: "good"); store.openCompany(id)
-            case .failure(.brandTooWeak)?: Haptics.warning(); store.show("The brand is too weak to go abroad yet.", tone: "warn")
+            case .success(let id)?: store.show("Registered in \(o.name). Complete the registration, then open.", tone: "good"); store.openCompany(id)
+            case .failure(.brandTooWeak)?: MBHaptics.play(.refuse); store.show("The brand is too weak to go abroad yet.", tone: "warn")
             case .failure(.banned(let why))?: store.show(why, tone: "bad")
-            case .failure(.cannotStart(_))?: Haptics.warning(); store.show("It could not be started: check your cash for the registration costs.", tone: "warn")
+            case .failure(.cannotStart(_))?: MBHaptics.play(.refuse); store.show("It could not be started: check your cash for the registration costs.", tone: "warn")
             case .failure(.notOpen)?: store.show("The company must be open to expand.", tone: "warn")
             default: store.show("Not possible there.", tone: "warn")
             }

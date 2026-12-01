@@ -308,7 +308,7 @@ struct AppHeader<Trailing: View>: View {
 
     @ViewBuilder private var titleText: some View {
         if let titleAction {
-            Button { Haptics.tap(); titleAction() } label: {
+            Button { MBHaptics.play(.tick); titleAction() } label: {
                 HStack(spacing: Theme.Space.xs) {
                     Text(title).textStyle(.title).lineLimit(1).minimumScaleFactor(0.7)
                     LedgerGlyph(glyph: Glyph.edit, size: 14, tint: Theme.inkSoft)
@@ -400,7 +400,7 @@ struct ReturnLine: View {
     var body: some View {
         if store.tab == tab, let r = store.returnInfo, r.dest == tab, store.depth(tab) == 0 {
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 store.returnToOrigin()
             } label: {
                 HStack(spacing: Theme.Space.xs) {
@@ -478,7 +478,7 @@ struct ActionTile: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             VStack(spacing: Theme.Space.xs) {
@@ -507,7 +507,7 @@ struct ChoiceCard: View {
 
     var body: some View {
         Button {
-            Haptics.choose()
+            MBHaptics.play(.select)
             action()
         } label: {
             HStack(spacing: 12) {
@@ -622,7 +622,7 @@ struct TableRow: View {
         .overlay(alignment: .bottom) { Hairline() }
         .contentShape(Rectangle())
         if let action {
-            Button { Haptics.tap(); action() } label: { row }
+            Button { MBHaptics.play(.tick); action() } label: { row }
                 .buttonStyle(PressableStyle())
                 .accessibilityAddTraits(selected ? .isSelected : [])
         } else {
@@ -639,7 +639,7 @@ struct QuietButton: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             Text(title)
@@ -655,7 +655,7 @@ struct SmallOutlineButton: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             Text(title)

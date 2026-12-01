@@ -83,10 +83,10 @@ struct InboxView: View {
         let ok: Bool = result?.applied ?? false
         detailID = nil
         if ok {
-            Haptics.option()
+            MBHaptics.play(.moneyOut(.m))
             store.announceDecision(label: label, answer: result)
         } else {
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.tell("Not applied", "That way of paying could not cover the bill, so it is still open. Choose another way.", tone: "warn")
         }
     }
@@ -212,7 +212,7 @@ struct InboxView: View {
         var set: Set<Int> = pinned
         if set.contains(id) { set.remove(id) } else { set.insert(id) }
         pinnedText = set.sorted().map(String.init).joined(separator: ",")
-        Haptics.tap()
+        MBHaptics.play(.tick)
     }
 
     @ViewBuilder private var detailSheet: some View {

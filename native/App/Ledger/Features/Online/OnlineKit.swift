@@ -163,10 +163,10 @@ struct OnlineCompanyList: View {
                 }
                 .accessibilityElement(children: .combine)
                 HStack(spacing: Theme.Space.s) {
-                    Button("Visit") { Haptics.tap(); store.openMarket(tab: .overview) }
+                    Button("Visit") { MBHaptics.play(.tick); store.openMarket(tab: .overview) }
                         .buttonStyle(TertiaryButtonStyle(size: .compact))
                         .accessibilityIdentifier("friend-company-visit-\(c.id)")
-                    Button("Trade") { Haptics.tap(); store.openMarket(tab: .exchange) }
+                    Button("Trade") { MBHaptics.play(.tick); store.openMarket(tab: .exchange) }
                         .buttonStyle(TertiaryButtonStyle(size: .compact))
                         .accessibilityIdentifier("friend-company-trade-\(c.id)")
                     Spacer(minLength: 0)

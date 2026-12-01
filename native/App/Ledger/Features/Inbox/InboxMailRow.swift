@@ -68,7 +68,7 @@ struct InboxMailRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Button { Haptics.tap(); openDetail() } label: { content }
+            Button { MBHaptics.play(.tick); openDetail() } label: { content }
                 .buttonStyle(PressableStyle())
                 .accessibilityIdentifier("inbox-row")
             if let answer, open, message.doc == nil, (1...3).contains(message.options.count) { inlineOptions(answer) }

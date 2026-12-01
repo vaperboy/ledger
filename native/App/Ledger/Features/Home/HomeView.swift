@@ -133,7 +133,7 @@ struct NetWorthCard: View {
         let series: [Double] = held?.series ?? store.netWorthSeriesNow(days: Self.days)
         let weekAgo: Double? = held != nil ? held?.weekAgo : Self.past(hist.netWorth, days: 7)
         let monthAgo: Double? = held != nil ? held?.monthAgo : Self.past(hist.netWorth, days: 30)
-        Button { Haptics.tap(); onInsights() } label: {
+        Button { MBHaptics.play(.tick); onInsights() } label: {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
                     Text("Net worth").textStyle(.label, tint: Theme.inkFaint)

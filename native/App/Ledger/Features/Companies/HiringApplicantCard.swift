@@ -49,7 +49,7 @@ struct ApplicantRow: View {
         let a = applicant
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             HStack(alignment: .center, spacing: Theme.Space.xs) {
-                Button { Haptics.tap(); onTalk() } label: {
+                Button { MBHaptics.play(.tick); onTalk() } label: {
                     HStack(alignment: .center, spacing: Theme.Space.m) {
                         ThumbnailView(kind: .person, key: a.role, size: ThinPersonRow.portrait, initials: a.name, face: a.faceKey)
                         VStack(alignment: .leading, spacing: Theme.Space.xxs) {
@@ -69,7 +69,7 @@ struct ApplicantRow: View {
                 .buttonStyle(PressableStyle())
                 .accessibilityHint("Opens the terms talk")
                 .accessibilityIdentifier(talkIdentifier)
-                Button { Haptics.tap(); onTap() } label: {
+                Button { MBHaptics.play(.tick); onTap() } label: {
                     LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.inkFaint)
                         .rotationEffect(.degrees(open ? -90 : 90))
                         .frame(width: 32, height: 44).contentShape(Rectangle())
@@ -103,7 +103,7 @@ struct ApplicantRow: View {
                 Text(line.tidyText).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
             }
             if a.trialObservations.isEmpty {
-                Button { Haptics.tap(); onTrial() } label: { Text("Pay for a trial week \u{00B7} \(currency.tidyShort(Self.trialCost(a)))") }
+                Button { MBHaptics.play(.tick); onTrial() } label: { Text("Pay for a trial week \u{00B7} \(currency.tidyShort(Self.trialCost(a)))") }
                     .buttonStyle(TertiaryButtonStyle(size: .compact)).padding(.leading, -Theme.Space.s)
             }
         }
@@ -122,9 +122,9 @@ enum ApplicantTrial {
             message: "Cost: \(cur.tidyShort(cost)) paid now, whatever you decide. Benefit: you see how their work really goes. Risk: one week shows only part of the picture, and they may take another job. It does not hire them.",
             button: "Pay \(cur.tidyShort(cost))", amount: cost, currency: cur, tone: .info, icon: "calendar") {
                 if let seen = store.act({ $0.startTrialWeek(personID: pid, companyID: companyID) }) ?? nil {
-                    Haptics.success(); store.show(seen.first?.text ?? "The trial week is done.", tone: "n")
+                    store.show(seen.first?.text ?? "The trial week is done.", tone: "n")
                 } else {
-                    Haptics.warning(); store.show("Could not arrange a trial week: it was done already, or the company needs \(cur.tidyShort(cost)) in cash.", tone: "warn")
+                    MBHaptics.play(.refuse); store.show("Could not arrange a trial week: it was done already, or the company needs \(cur.tidyShort(cost)) in cash.", tone: "warn")
                 }
             }
     }

@@ -42,7 +42,7 @@ extension GameStore {
     @discardableResult
     func claimMission(_ e: PlayMissions.Entry) -> Bool {
         guard let got = payMission(e) else { return false }
-        Haptics.success()
+        MBHaptics.play(.rewardRise)
         tell("Mission done", e.title + "\n" + rewardLine(xp: got.xp, cash: got.cash, gold: got.gold), tone: "good")
         return true
     }
@@ -56,7 +56,7 @@ extension GameStore {
             xp += got.xp; cash += got.cash; gold += got.gold; count += 1
         }
         if count > 0 {
-            Haptics.success()
+            MBHaptics.play(.rewardRise)
             tell(count == 1 ? "Mission done" : "\(count) missions done", rewardLine(xp: xp, cash: cash, gold: gold), tone: "good")
         }
         for c in openGoalClaims { claimGoal(c.kind, id: c.goalID) }

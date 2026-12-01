@@ -73,7 +73,7 @@ struct GroupSupplierScope: View {
 
     private func report(_ plan: SupplyDeals.ChainPlan?, _ name: String) {
         guard let plan else { return }
-        if plan.exceptions > 0 { Haptics.warning(); store.show("\(name) is shared. \(plan.changing) switched, \(plan.exceptions) keep their own.", tone: "warn") }
-        else { Haptics.success(); store.show("\(name) is shared by all companies.", tone: "good") }
+        if plan.exceptions > 0 { MBHaptics.play(.refuse); store.show("\(name) is shared. \(plan.changing) switched, \(plan.exceptions) keep their own.", tone: "warn") }
+        else { store.show("\(name) is shared by all companies.", tone: "good") }
     }
 }

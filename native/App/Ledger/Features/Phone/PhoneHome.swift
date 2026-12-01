@@ -30,10 +30,10 @@ struct PhoneHome: View {
                     ForEach(ordered) { (app: PhoneApp) in
                         AppIcon(app: app, badge: badges[app] ?? 0, lock: gateState(app).lockText, quietDot: app == .desk && store.deskWaitingNow) {
                             if let reason = gateState(app).lockText {
-                                Haptics.warning()
+                                MBHaptics.play(.refuse)
                                 store.tellLocked(app, reason: reason)
                             } else {
-                                Haptics.tap()
+                                MBHaptics.play(.tick)
                                 path.append(.app(app))
                             }
                         }
@@ -43,7 +43,7 @@ struct PhoneHome: View {
                         .dropDestination(for: String.self) { (items: [String], _: CGPoint) -> Bool in
                             guard let raw = items.first, let moved = PhoneApp(rawValue: raw), moved != app else { return false }
                             withAnimation(Motion.quick(false)) { order = PhoneLayout.move(moved, before: app, in: ordered) }
-                            Haptics.tap()
+                            MBHaptics.play(.tick)
                             return true
                         }
                     }

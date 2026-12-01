@@ -128,12 +128,12 @@ struct UnlockPopup: View {
             }
             VStack(spacing: 6) {
                 if prompt.target.isEmpty {
-                    Button { Haptics.tap(); store.dismissUnlock(prompt) } label: {
+                    Button { MBHaptics.play(.tick); store.dismissUnlock(prompt) } label: {
                         Text("Got it").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("unlock-skip")
                 } else {
-                    Button { Haptics.tap(); store.goToUnlock(prompt) } label: {
+                    Button { MBHaptics.play(.tick); store.goToUnlock(prompt) } label: {
                         Text("Take me there").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("unlock-go")

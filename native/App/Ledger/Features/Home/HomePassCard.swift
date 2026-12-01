@@ -18,7 +18,7 @@ struct HomePassCard: View {
         HStack(alignment: .center, spacing: Theme.Space.s) {
             // The next reward's picture opens its preview; the rest of the card opens the pass.
             if let next { RewardThumb(item: Unlockable(next), size: 44, lock: "Reach level \(next.tier)") } else { LedgerGlyph(glyph: Glyph.achievements, size: Theme.Icon.large, tint: Theme.gold) }
-            Button { Haptics.tap(); store.openSeasonPass() } label: {
+            Button { MBHaptics.play(.tick); store.openSeasonPass() } label: {
                 HStack(alignment: .center, spacing: Theme.Space.m) {
                     VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                         Text(heading).textStyle(.label, tint: ready > 0 ? Theme.gain : Theme.inkFaint).lineLimit(1)
@@ -34,7 +34,7 @@ struct HomePassCard: View {
             .accessibilityHint("Opens the Battle Pass")
             .accessibilityIdentifier("home-pass")
             if !open {
-                Button { Haptics.tap(); store.openApp(.store) } label: {
+                Button { MBHaptics.play(.tick); store.openApp(.store) } label: {
                     Text("Get the pass").textStyle(.caption, tint: Theme.accentInk, weight: .semibold).lineLimit(1)
                         .padding(.horizontal, Theme.Space.m).frame(minHeight: 36)
                         .background(Capsule().fill(Theme.accent))

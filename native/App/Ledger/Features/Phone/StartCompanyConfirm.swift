@@ -162,7 +162,7 @@ struct StartConfirmView: View {
         let r = store.act { $0.startCompanyChoosingPremises(tradeID: f.tradeID, cityID: f.cityID, size: f.size, name: typed.isEmpty ? nil : typed, pick: pick, choices: choices) }
         switch r {
         case .success(let out)?:
-            Haptics.success()
+            MBHaptics.play(.sealThud)
             PlayerHistory.noteStarted()
             var text = "Registered. Set it up, then open for business."
             var tone = "good"
@@ -171,10 +171,10 @@ struct StartConfirmView: View {
             else if !out.setupNotes.isEmpty { text = "Registered. Some set-up is left (usually cash): see the checklist in the company."; tone = "warn" }
             store.show(text, tone: tone)
             store.openCompany(out.companyID, section: .setup)
-        case .failure(.banned(let why))?: Haptics.failure(); refusal = why
-        case .failure(.notYetAvailable)?: Haptics.warning(); refusal = "This kind of business is coming in a later update."
-        case .failure(.notEnoughCash)?: Haptics.warning(); refusal = "Not enough cash for the registration costs."
-        case .failure(.notAllowedHere)?: Haptics.warning(); refusal = "This company can't be started here."
+        case .failure(.banned(let why))?: MBHaptics.play(.refuse); refusal = why
+        case .failure(.notYetAvailable)?: MBHaptics.play(.refuse); refusal = "This kind of business is coming in a later update."
+        case .failure(.notEnoughCash)?: MBHaptics.play(.refuse); refusal = "Not enough cash for the registration costs."
+        case .failure(.notAllowedHere)?: MBHaptics.play(.refuse); refusal = "This company can't be started here."
         case nil: refusal = "Nothing happened: the game is not ready. Try again."
         }
     }

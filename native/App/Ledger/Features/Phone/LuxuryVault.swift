@@ -54,7 +54,7 @@ struct LuxuryVaultTab: View {
 
     private func row(_ p: Luxury.Piece) -> some View {
         let change: Double = p.value - p.paid
-        return Button { Haptics.tap(); onInspect(p.id) } label: {
+        return Button { MBHaptics.play(.tick); onInspect(p.id) } label: {
             HStack(alignment: .center, spacing: Theme.Space.m) {
                 LuxuryPhoto(itemID: p.item.id, height: 60).frame(width: 80)
                     .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous))

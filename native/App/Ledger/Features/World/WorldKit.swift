@@ -102,7 +102,7 @@ extension GameStore {
             }
         }
         if let f = failure {
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             tell("", f, tone: "warn")
             return false
         }
@@ -265,13 +265,13 @@ struct CivicStepper: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Button { value = snap(max(range.lowerBound, value - step)); Haptics.choose() } label: {
+            Button { value = snap(max(range.lowerBound, value - step)); MBHaptics.play(.select) } label: {
                 Text("\u{2212}").font(.system(size: 22, weight: .medium)).foregroundStyle(tint).frame(width: 44, height: 44)
             }
             .disabled(value <= range.lowerBound + 1e-9).accessibilityLabel("Lower")
             Text(format(value)).font(.system(size: 17, weight: .semibold, design: .serif).monospacedDigit()).foregroundStyle(ink)
                 .frame(minWidth: 64)
-            Button { value = snap(min(range.upperBound, value + step)); Haptics.choose() } label: {
+            Button { value = snap(min(range.upperBound, value + step)); MBHaptics.play(.select) } label: {
                 Text("+").font(.system(size: 22, weight: .medium)).foregroundStyle(tint).frame(width: 44, height: 44)
             }
             .disabled(value >= range.upperBound - 1e-9).accessibilityLabel("Raise")
@@ -332,7 +332,7 @@ struct CivicTile: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             VStack(alignment: .leading, spacing: 8) {

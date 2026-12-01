@@ -35,7 +35,7 @@ struct CompanySupplierRecords: View {
                             .buttonStyle(AcctPressStyle())
                         }
                         if search.isEmpty && records.count > Self.collapsed {
-                            Button(showAll ? "Show fewer" : "Show all \(records.count)") { showAll.toggle(); Haptics.tap() }
+                            Button(showAll ? "Show fewer" : "Show all \(records.count)") { showAll.toggle(); MBHaptics.play(.tick) }
                                 .buttonStyle(QuietButtonStyle())
                         }
                     }

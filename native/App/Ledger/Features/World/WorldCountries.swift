@@ -153,7 +153,7 @@ struct CountryPage: View {
             if can.count > 1 {
                 Menu {
                     ForEach(can) { (co: Company) in
-                        Button("\(co.name) \u{00B7} \(e.tradeName(co))") { Haptics.tap(); abroadFor = co.id }
+                        Button("\(co.name) \u{00B7} \(e.tradeName(co))") { MBHaptics.play(.tick); abroadFor = co.id }
                     }
                 } label: {
                     Text("Open a company here").frame(maxWidth: .infinity)
@@ -173,8 +173,8 @@ struct WorldAroundView: View {
     @EnvironmentObject var store: GameStore
     private func report(_ r: WorldAround.ActionResult?) {
         switch r {
-        case .ok(let msg)?: Haptics.success(); store.show(msg, tone: "good")
-        case .refused(let why)?: Haptics.warning(); store.show(why, tone: "warn")
+        case .ok(let msg)?: store.show(msg, tone: "good")
+        case .refused(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
         case nil: store.show("No game is open.", tone: "warn")
         }
     }

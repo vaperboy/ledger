@@ -60,14 +60,6 @@ final class PopupSizingTests: XCTestCase {
         XCTAssertEqual(PopupSizing.dragDimFactor(offset: 4000), 0.4, accuracy: 0.001)
     }
 
-    func testVariantCues() {
-        XCTAssertEqual(PopupVariant.reward.appearCue, .success)
-        XCTAssertEqual(PopupVariant.alert.appearCue, .warning)
-        XCTAssertEqual(PopupVariant.destructive.appearCue, .warning)
-        XCTAssertEqual(PopupVariant.standard.appearCue, .tap)
-        XCTAssertEqual(PopupVariant.expensive.appearCue, .tap)
-    }
-
     func testConfettiIsRepeatableAndFades() {
         let a: [ConfettiPiece] = ConfettiPiece.make(count: 30)
         XCTAssertEqual(a.count, 30)

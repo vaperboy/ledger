@@ -79,7 +79,7 @@ struct FriendPlayGroups: View {
         Task { @MainActor in
             let gold: Int = await FriendPlayModel.shared.claimRace()
             guard gold > 0 else { return }
-            Haptics.success()
+            MBHaptics.play(.rewardRise)
             store.tell("Race reward", "+\(gold) gold for last week's race.", tone: "good")
         }
     }
@@ -87,7 +87,7 @@ struct FriendPlayGroups: View {
     private func claimGoal() {
         Task { @MainActor in
             guard let name = await FriendPlayModel.shared.claimGoal(service: online.service) else { return }
-            Haptics.success()
+            MBHaptics.play(.rewardRise)
             store.tell("Shared goal reached", "You and your friends earned \(name).", tone: "good")
         }
     }

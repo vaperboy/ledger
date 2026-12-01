@@ -76,8 +76,8 @@ struct CompanyEnergy: View {
                     Button("Order \(Int(megawatts)) MW…") {
                         let mw = megawatts
                         pending = PendingAction(title: "Order \(Int(mw)) MW?", message: "About \(cur.tidyDisplay(perMW * mw)) is paid from your account (it has \(cur.tidyShort(company.cash))). Nothing is produced for \(buildWeeks) weeks, and output then follows the weather and the power price.", button: "Order", amount: perMW * mw, currency: cur, tone: .investment, icon: "bolt") {
-                            if store.act({ $0.orderTurbines(companyID: company.id, megawatts: mw) }) == true { Haptics.success(); store.show("Ordered \(Int(mw)) MW. Construction has started.", tone: "good") }
-                            else { Haptics.warning(); store.show("The company does not have \(cur.tidyShort(perMW * mw)) in cash. Put money in under Finances.", tone: "warn") }
+                            if store.act({ $0.orderTurbines(companyID: company.id, megawatts: mw) }) == true { store.show("Ordered \(Int(mw)) MW. Construction has started.", tone: "good") }
+                            else { MBHaptics.play(.refuse); store.show("The company does not have \(cur.tidyShort(perMW * mw)) in cash. Put money in under Finances.", tone: "warn") }
                         }
                     }.buttonStyle(TinyButtonStyle())
                 }
@@ -121,8 +121,8 @@ struct CompanyEnergy: View {
                     let message: String = "\(cur.tidyDisplay(cost)) from your account (it has \(cur.tidyShort(company.cash))). The field produces right away, and the barrels run out over time."
                     pending = PendingAction(title: "Buy a stake with \(Int(k / 1000)) M barrels left?", message: message, button: "Buy stake", amount: cost, currency: cur, tone: .investment, icon: "drop") {
                         switch store.act({ $0.buyOilStake(companyID: company.id, thousandBarrels: k) }) {
-                        case .ok?: Haptics.success(); store.show("Stake acquired.", tone: "good")
-                        default: Haptics.warning(); store.show("The company needs \(cur.tidyShort(cost)) in cash.", tone: "warn")
+                        case .ok?: store.show("Stake acquired.", tone: "good")
+                        default: MBHaptics.play(.refuse); store.show("The company needs \(cur.tidyShort(cost)) in cash.", tone: "warn")
                         }
                     }
                 }.buttonStyle(TinyButtonStyle())
@@ -184,9 +184,9 @@ struct CompanyEnergy: View {
         pending = PendingAction(title: "Drill an exploration well?", message: message, button: "Drill for \(cur.tidyShort(drill))",
                                 amount: drill, currency: cur, risk: "Most wells find nothing.", tone: .investment, icon: "drop") {
             switch store.act({ $0.exploreForOil(companyID: company.id) }) {
-            case .hit?: Haptics.success(); store.show("Discovery. Check your inbox.", tone: "good")
-            case .dry?: Haptics.warning(); store.show("A dry well.", tone: "bad")
-            default: Haptics.warning(); store.show("Not enough cash.", tone: "warn")
+            case .hit?: store.show("Discovery. Check your inbox.", tone: "good")
+            case .dry?: MBHaptics.play(.refuse); store.show("A dry well.", tone: "bad")
+            default: MBHaptics.play(.refuse); store.show("Not enough cash.", tone: "warn")
             }
         }
     }

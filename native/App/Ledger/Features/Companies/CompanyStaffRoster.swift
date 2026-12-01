@@ -90,7 +90,7 @@ struct CompanyStaffRoster: View {
     @ViewBuilder private func roleGroup(_ role: String, _ members: [StaffMember], _ cur: Currency, _ mood: [Int: String], open: Bool) -> some View {
         let pay: String = cur.tidyShort(members.reduce(0) { $0 + $1.monthlyWage })
         Button {
-            Haptics.choose()
+            MBHaptics.play(.select)
             Motion.animate(Motion.quickAnimation) { if open { expanded.remove(role) } else { expanded.insert(role) } }
         } label: {
             CardRowLabel(title: roleLabel(role), subtitle: "\(members.count) \(members.count == 1 ? "person" : "people")", value: pay, open: open)
@@ -107,7 +107,7 @@ struct CompanyStaffRoster: View {
         let wage: String = cur.tidyShort(m.monthlyWage)
         let id: Int = m.id
         let cid: Int = company.id
-        return Button { Haptics.tap(); store.workerPopup = WorkerPopupRef(id: id, companyID: cid) } label: {
+        return Button { MBHaptics.play(.tick); store.workerPopup = WorkerPopupRef(id: id, companyID: cid) } label: {
             SlimWorkerRow(name: name(m), role: roleLabel(m.role), wage: wage, face: engine.state.people[m.id]?.faceKey, roleKey: m.role,
                           mood: mood, attention: attention, onNotice: m.noticeWeeks > 0)
         }
@@ -133,7 +133,7 @@ struct CompanyStaffRoster: View {
     private func confirmLayOff(_ n: Int, _ p: (names: [String], savesPerMonth: Double, severance: Double), _ cur: Currency) {
         pending = PendingAction(title: "Lay off \(n) \(n == 1 ? "person" : "people")?", message: "\(p.names.joined(separator: ", ")). Saves \(cur.tidyDisplay(p.savesPerMonth)) a month; severance of \(cur.tidyDisplay(p.severance)) is paid now and the mood of the rest drops.", button: "Lay off", destructive: true, tone: .danger, icon: "person.fill.badge.minus") {
             let ids = store.act { $0.layOffStaff(companyID: company.id, count: n) } ?? []
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.show(ids.isEmpty ? "No one was let go." : "\(ids.count) \(ids.count == 1 ? "person" : "people") let go: \(cur.tidyDisplay(p.savesPerMonth)) a month saved, severance \(cur.tidyDisplay(p.severance)) paid. The rest are shaken.", tone: ids.isEmpty ? "warn" : "n")
         }
     }

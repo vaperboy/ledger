@@ -123,7 +123,7 @@ struct ExchangeLivePage: View {
     private func card(_ e: GameEngine, _ l: LiveListing) -> some View {
         let cur: Currency = ExchangeLive.currency(l.currency, e)
         return Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             ticket = l
         } label: {
             cardLabel(l, cur)
@@ -227,7 +227,7 @@ struct ExchangeLivePage: View {
                         HStack {
                             Text(c.name.tidyText).textStyle(.headline).lineLimit(1)
                             Spacer(minLength: Theme.Space.s)
-                            Button("List on the exchange") { Haptics.tap(); listCandidate = c }.buttonStyle(SmallOutlineButtonStyle())
+                            Button("List on the exchange") { MBHaptics.play(.tick); listCandidate = c }.buttonStyle(SmallOutlineButtonStyle())
                         }
                     }
                 }
@@ -239,7 +239,6 @@ struct ExchangeLivePage: View {
         Task {
             do {
                 try await model.service.cancel(orderID: o.id)
-                Haptics.success()
                 store.show("Order cancelled.")
             } catch {
                 store.show((error as? OnlineError)?.errorDescription ?? "That order is already settled.", tone: "warn")
@@ -358,7 +357,7 @@ struct ExchangeTicketSheet: View {
             defer { busy = false }
             do {
                 let r = try await model.service.place(listingID: listing.id, buy: side, shares: n, price: px, currency: listing.currency, cash: cash)
-                Haptics.success()
+                MBHaptics.play(.outcomeGood)
                 if r.queued {
                     store.show("Order placed. It is matched when the market opens.")
                 } else if r.filled > 0 {
@@ -417,7 +416,6 @@ struct ExchangeListSheet: View {
             defer { busy = false }
             do {
                 try await model.service.list(companyKey: "own.\(company.id)", name: company.name, value: value, currency: code)
-                Haptics.success()
                 store.show("\(company.name.tidyText) is on the exchange.")
                 await model.refresh()
                 dismiss()

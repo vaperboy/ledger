@@ -68,10 +68,10 @@ struct WorkerGrowthSection: View {
     private func buttons(_ g: GrowthPath) -> some View {
         HStack(spacing: Theme.Space.xs) {
             if g.isReady {
-                Button("Promote to " + g.nextRoleName.lowercased()) { Haptics.tap(); promote(g) }.buttonStyle(TertiaryButtonStyle(size: .compact))
+                Button("Promote to " + g.nextRoleName.lowercased()) { MBHaptics.play(.tick); promote(g) }.buttonStyle(TertiaryButtonStyle(size: .compact))
             }
             if let tid = g.suggestedTrainingID, let name = g.suggestedTraining {
-                Button("Train: " + name) { Haptics.tap(); askTraining(tid, name) }.buttonStyle(TertiaryButtonStyle(size: .compact, tint: Theme.inkSoft))
+                Button("Train: " + name) { MBHaptics.play(.tick); askTraining(tid, name) }.buttonStyle(TertiaryButtonStyle(size: .compact, tint: Theme.inkSoft))
             }
             Spacer(minLength: 0)
         }
@@ -92,8 +92,8 @@ struct WorkerGrowthSection: View {
         let cid: Int = companyID
         let eid: Int = employeeID
         let ok: Bool = store.act { $0.setSuccessor(companyID: cid, employeeID: manager, successorID: on ? eid : nil) } ?? false
-        if ok { Haptics.success(); store.show(on ? "Named as the manager's successor." : "No longer the named successor.", tone: "n") }
-        else { Haptics.warning(); store.show("That cannot be set now.", tone: "warn") }
+        if ok { store.show(on ? "Named as the manager's successor." : "No longer the named successor.", tone: "n") }
+        else { MBHaptics.play(.refuse); store.show("That cannot be set now.", tone: "warn") }
     }
 
     private func promote(_ g: GrowthPath) {
@@ -101,9 +101,9 @@ struct WorkerGrowthSection: View {
         let eid: Int = employeeID
         let r: PromoteResult? = store.act { $0.promote(companyID: cid, employeeID: eid) }
         switch r {
-        case .promoted(let text)?: Haptics.success(); store.show(text.isEmpty ? "Promoted." : text, tone: "good")
-        case .notReady(let why)?: Haptics.warning(); store.show(why.first ?? "Not ready yet.", tone: "warn")
-        case .blocked(let why)?: Haptics.warning(); store.show(why.isEmpty ? "That promotion is not possible now." : why, tone: "warn")
+        case .promoted(let text)?: store.show(text.isEmpty ? "Promoted." : text, tone: "good")
+        case .notReady(let why)?: MBHaptics.play(.refuse); store.show(why.first ?? "Not ready yet.", tone: "warn")
+        case .blocked(let why)?: MBHaptics.play(.refuse); store.show(why.isEmpty ? "That promotion is not possible now." : why, tone: "warn")
         case nil: break
         }
     }
@@ -118,10 +118,10 @@ struct WorkerGrowthSection: View {
         pending = PendingAction(title: "Send \(p.name) on \(name)?", message: "Costs \(cur.tidyDisplay(cost)) from your account. \(c.benefit) It may also change nothing.", button: "Send for \(cur.tidyShort(cost))", amount: cost, currency: cur, tone: .info, icon: "airplane") {
             let r: StaffProfile.CourseResult? = store.act { $0.sendOnCourse(companyID: cid, staffID: eid, courseID: tid) }
             switch r {
-            case .done(let msg)?: Haptics.success(); store.show("\(name): \(msg).", tone: "good")
-            case .cash?: Haptics.warning(); store.show("Not enough cash for \(name).", tone: "warn")
+            case .done(let msg)?: store.show("\(name): \(msg).", tone: "good")
+            case .cash?: MBHaptics.play(.refuse); store.show("Not enough cash for \(name).", tone: "warn")
             case nil: break
-            default: Haptics.warning(); store.show("That course is not available.", tone: "warn")
+            default: MBHaptics.play(.refuse); store.show("That course is not available.", tone: "warn")
             }
         }
     }
@@ -256,8 +256,8 @@ struct ResearchSheet: View {
         let weeks: Int = o.weeks
         pending = PendingAction(title: "Order \(title.lowercased())?", message: "Paid now from your account. The report arrives in \(weeks.weeksText).", button: "Order for \(cur.tidyShort(o.cost))", amount: o.cost, currency: cur, tone: .info, icon: "doc.text.magnifyingglass") {
             let r = store.act { $0.buyResearch(companyID: cid, optionID: oid) }
-            if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn") }
-            else { Haptics.success(); store.show("\(title) ordered.", tone: "good") }
+            if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
+            else { store.show("\(title) ordered.", tone: "good") }
         }
     }
 }

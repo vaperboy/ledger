@@ -23,7 +23,7 @@ struct SettingsTableRow: View {
             rowLook.accessibilityElement(children: .combine)
         } else {
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 action()
             } label: {
                 rowLook

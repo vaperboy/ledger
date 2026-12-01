@@ -37,8 +37,8 @@ struct GrowIntoChain: View {
     private func start() {
         let chosen: String = name.trimmingCharacters(in: .whitespaces)
         let made: Int? = store.act({ $0.startChain(companyID: company.id, name: chosen.isEmpty ? company.name : chosen) }) ?? nil
-        if made != nil { Haptics.success(); store.show("It is now a chain. Add stores or open new ones.", tone: "good") }
-        else { Haptics.warning(); store.show("A chain cannot be started yet.", tone: "warn") }
+        if made != nil { store.show("It is now a chain. Add stores or open new ones.", tone: "good") }
+        else { MBHaptics.play(.refuse); store.show("A chain cannot be started yet.", tone: "warn") }
     }
 }
 

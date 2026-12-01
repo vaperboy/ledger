@@ -222,7 +222,7 @@ struct ElectionScreen: View {
         return Group {
             if selectable {
                 Button {
-                    Haptics.choose()
+                    MBHaptics.play(.select)
                     pick = marked ? nil : c.account
                 } label: { row }
                 .buttonStyle(PressableStyle())
@@ -264,7 +264,6 @@ struct ElectionScreen: View {
         }
         pick = nil
         guard ok else { return }
-        Haptics.success()
         store.outcome(chosen: "Voted for \(r.shown(c.name, account: c.account))", result: "Your vote is cast. The count shows after voting closes.")
     }
 
@@ -452,7 +451,6 @@ struct StandForm: View {
             try GovernmentBridge.stand(&s, manifesto: words, promises: promises, context: c)
         }
         guard ok else { confirming = false; return }
-        Haptics.success()
         store.outcome(chosen: "Stood for president", result: "You paid \(r.cur.tidyDisplay(fee)). Your name is on the ballot.")
         done()
     }

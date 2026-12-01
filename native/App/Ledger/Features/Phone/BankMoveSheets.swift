@@ -13,7 +13,7 @@ enum BankPay {
         case .paid(let amount):
             let text: String = cur?.tidyShort(amount) ?? store.short(amount)
             store.settle(.applied, "\(text) paid: \(o.title.tidyText). Nothing more is taken on its date.", tone: "good")
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
         case .refused(let why):
             store.settle(.refused(why), "")
         }
@@ -25,11 +25,11 @@ enum BankPay {
         let result: Banking.EarlyInstalment? = store.act({ (g: inout GameEngine) -> Banking.EarlyInstalment in g.payLoanInstalmentNow(loanID: loanID) })
         switch result {
         case .paid(let amount)?:
-            Haptics.success(); store.show("\(cur.tidyShort(amount)) paid on \(l.name). It is not taken again at month end.", tone: "good")
+            store.show("\(cur.tidyShort(amount)) paid on \(l.name). It is not taken again at month end.", tone: "good")
         case .alreadySettled?:
             store.show("This month's instalment of \(l.name) is already paid.", tone: "n")
         case .notEnoughMoney?:
-            Haptics.warning(); store.show("Not enough money to pay that instalment now.", tone: "warn")
+            MBHaptics.play(.refuse); store.show("Not enough money to pay that instalment now.", tone: "warn")
         case .noLoan?:
             store.show("That loan is already paid off.", tone: "n")
         case nil:

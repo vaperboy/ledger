@@ -44,7 +44,7 @@ struct SupplyListingCard: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {

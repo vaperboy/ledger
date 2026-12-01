@@ -21,7 +21,7 @@ struct StoreBand: View {
             Spacer(minLength: 0)
             if let trailing { StoreTimer(ends: trailing, bare: true) }
             if let info {
-                Button { Haptics.tap(); info() } label: {
+                Button { MBHaptics.play(.tick); info() } label: {
                     Image(systemName: "info.circle").font(.body.weight(.semibold)).foregroundStyle(.white.opacity(0.85))
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }
@@ -134,7 +134,7 @@ struct StoreAppStoreButton: View {
         let manager: PurchaseManager = purchases
         let price: String? = manager.price(item)
         let busy: Bool = manager.inFlight == item
-        Button { Haptics.tap(); manager.request(item) } label: {
+        Button { MBHaptics.play(.tick); manager.request(item) } label: {
             HStack(spacing: 6) {
                 if busy { ProgressView().controlSize(.small).tint(StoreColors.priceInk) }
                 StorePriceLabel(text: label(price, busy: busy), minHeight: minHeight)
@@ -200,7 +200,7 @@ struct StoreOffersSection: View {
                          tint: StoreColors.orange, tag: "BEST SAVING", ends: closed ? nil : limit?.resets, art: b.offerArt, item: BoxPicture.name(b.kind)) {
             StoreTileBar(left: limit?.bar(wide: true) ?? "", height: 48) {
                 if !closed {
-                    Button { Haptics.tap(); ask(.boxBundle(b)) } label: { StorePriceBar(gold: b.price, minHeight: 48) }
+                    Button { MBHaptics.play(.tick); ask(.boxBundle(b)) } label: { StorePriceBar(gold: b.price, minHeight: 48) }
                         .buttonStyle(PressableStyle())
                         .accessibilityIdentifier("store-featured-bundle")
                 }
@@ -239,7 +239,7 @@ struct StoreBundlesSection: View {
         let closed: Bool = limit?.soldOut ?? false
         let scene: Image? = StoreArt.image(b.offerArt)
         let fact: String = closed ? (limit?.back ?? "") : "\(b.savingPercent)% off"
-        return Button { Haptics.tap(); ask(.boxBundle(b)) } label: {
+        return Button { MBHaptics.play(.tick); ask(.boxBundle(b)) } label: {
             StoreTile(title: "\(b.count) \(b.kind.title)es", fact: fact, inside: [StoreInside(item: .box(b.kind), amount: "x\(b.count)")],
                       left: limit?.bar(wide: wide) ?? "", tint: StoreColors.green, height: wide ? 230 : 190, fills: scene != nil, wide: wide,
                       barHeight: wide ? 44 : 36) {
@@ -299,7 +299,7 @@ struct ShelfTile: View {
 
     var body: some View {
         let c: GoldCosmetic = pick.item
-        Button { Haptics.tap(); buy() } label: {
+        Button { MBHaptics.play(.tick); buy() } label: {
             StoreTile(title: c.item.title, tag: c.rarity.title.uppercased(), tagTint: Color.white, tint: c.rarity.storeTint) {
                 RewardPicture(item: Unlockable(c), size: 92).padding(.top, 18)
             } price: {
@@ -346,7 +346,7 @@ struct MoneyPackTile: View {
         let limit: ServerStoreInfo.OfferLimit? = session.offerLimit("money", pack.id)
         let cash: Bool = session.canSellForCash
         let open: Bool = cash && !(limit?.soldOut ?? false)
-        Button { Haptics.tap(); buy() } label: {
+        Button { MBHaptics.play(.tick); buy() } label: {
             StoreTile(title: pack.name, fact: cash ? StorePurchase.moneyText(pack) : "Open a game", left: limit?.bar(wide: false) ?? "",
                       tag: pack.bonusPercent > 0 ? "+\(pack.bonusPercent)%" : nil, tint: StoreColors.green, height: 180) {
                 StoreItemPicture(name: "moneypack." + pack.id, symbol: "banknote.fill", size: 96).padding(.top, 8)
@@ -371,7 +371,7 @@ struct FreeMoneyTile: View {
         let used: Int = ads.freeMoneyUsed
         let left: Int = ads.freeMoneyLeft
         let ready: Bool = used >= 0 && ads.canOfferFreeMoney && session.canSellForCash && !busy
-        Button { Haptics.tap(); claim() } label: {
+        Button { MBHaptics.play(.tick); claim() } label: {
             StoreTile(title: "Free pack", fact: session.canSellForCash ? StorePurchase.moneyText(pack) : "Open a game",
                       left: "\(left)/\(MoneyPacks.freePerDay)", tag: "WATCH AD", tint: StoreColors.cyan, height: 180) {
                 StoreItemPicture(name: "moneypack." + pack.id, symbol: "play.rectangle.fill", size: 96).padding(.top, 8)
@@ -395,7 +395,7 @@ struct FreeMoneyTile: View {
     private func claim() {
         busy = true
         Task {
-            if await ads.watchForFreeMoney(), await session.claimFreeMoney() { Haptics.success() }
+            if await ads.watchForFreeMoney(), await session.claimFreeMoney() { MBHaptics.play(.rewardRise) }
             busy = false
         }
     }

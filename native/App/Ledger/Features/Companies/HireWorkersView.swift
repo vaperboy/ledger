@@ -103,9 +103,9 @@ struct HireWorkersView: View {
     private func moveForRoom() {
         let cid = companyID
         switch store.act({ $0.moveForRoom(companyID: cid) }) {
-        case .ok?: Haptics.success(); store.show("Moved to bigger premises. There is room to hire.", tone: "good")
-        case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash to move to bigger premises.", tone: "warn")
-        case .bad?: Haptics.warning(); store.show("No bigger premises could be taken now.", tone: "warn")
+        case .ok?: store.show("Moved to bigger premises. There is room to hire.", tone: "good")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash to move to bigger premises.", tone: "warn")
+        case .bad?: MBHaptics.play(.refuse); store.show("No bigger premises could be taken now.", tone: "warn")
         case nil: break
         }
     }
@@ -118,7 +118,7 @@ struct HireWorkersView: View {
                 WrapRow(spacing: Theme.Space.xs) {
                     ForEach(roles) { (r: RoleOption) in
                         let n: Int = waiting.filter { (a: Applicant) -> Bool in a.role == r.id }.count
-                        HireChip(title: (r.filled ? r.name + " \u{00B7} filled" : r.name) + (n > 0 ? " \u{00B7} \(n)" : ""), on: !typing && r.id == active) { Haptics.choose(); roleID = r.id; custom = "" }
+                        HireChip(title: (r.filled ? r.name + " \u{00B7} filled" : r.name) + (n > 0 ? " \u{00B7} \(n)" : ""), on: !typing && r.id == active) { MBHaptics.play(.select); roleID = r.id; custom = "" }
                     }
                 }
                 if let picked {
@@ -169,10 +169,10 @@ struct HireWorkersView: View {
                                 button: "Pay \(cur.tidyShort(fee))", amount: fee, currency: cur, tone: .info, icon: "megaphone") {
             let r: JobAds.PostResult? = store.act { $0.postJobAd(companyID: cid, role: role) }
             switch r {
-            case .posted(_, let n)?: Haptics.success(); store.show("Ad running. About \(n) \(n == 1 ? "person" : "people") should answer over the next weeks.", tone: "good")
-            case .notEnoughCash(let f)?: Haptics.warning(); store.show("Not enough cash: the ad costs \(cur.tidyShort(f)).", tone: "warn")
-            case .missingRecord(let why)?: Haptics.warning(); store.show(why, tone: "warn")
-            case .notPossible(let why)?: Haptics.warning(); store.show(why, tone: "warn")
+            case .posted(_, let n)?: store.show("Ad running. About \(n) \(n == 1 ? "person" : "people") should answer over the next weeks.", tone: "good")
+            case .notEnoughCash(let f)?: MBHaptics.play(.refuse); store.show("Not enough cash: the ad costs \(cur.tidyShort(f)).", tone: "warn")
+            case .missingRecord(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
+            case .notPossible(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
             case nil: break
             }
         }
@@ -185,10 +185,10 @@ struct HireWorkersView: View {
                                 button: "Pay \(cur.tidyShort(fee))", amount: fee, currency: cur, tone: .info, icon: "person.badge.plus") {
             let r: Agency.EngageResult? = store.act { $0.engageAgency(companyID: cid, role: role) }
             switch r {
-            case .engaged(_, let ids)?: Haptics.success(); store.show("The agency has \(ids.count) suggestions for you now, more to follow.", tone: "good")
-            case .notEnoughCash(let f)?: Haptics.warning(); store.show("Not enough cash: the agency costs \(cur.tidyShort(f)).", tone: "warn")
-            case .missingRecord(let why)?: Haptics.warning(); store.show(why, tone: "warn")
-            case .notPossible(let why)?: Haptics.warning(); store.show(why, tone: "warn")
+            case .engaged(_, let ids)?: store.show("The agency has \(ids.count) suggestions for you now, more to follow.", tone: "good")
+            case .notEnoughCash(let f)?: MBHaptics.play(.refuse); store.show("Not enough cash: the agency costs \(cur.tidyShort(f)).", tone: "warn")
+            case .missingRecord(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
+            case .notPossible(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
             case nil: break
             }
         }
@@ -233,7 +233,7 @@ struct HireWorkersView: View {
     private var sortMenu: some View {
         Menu {
             ForEach(ApplicantSort.allCases, id: \.self) { (s: ApplicantSort) in
-                Button { Haptics.choose(); sort = s } label: {
+                Button { MBHaptics.play(.select); sort = s } label: {
                     if sort == s { Label(s.rawValue, systemImage: "checkmark") } else { Text(s.rawValue) }
                 }
             }

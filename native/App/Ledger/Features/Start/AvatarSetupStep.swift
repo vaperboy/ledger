@@ -38,7 +38,7 @@ struct AvatarSetupStep: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
-            Button("Continue") { Haptics.tap(); finish() }
+            Button("Continue") { MBHaptics.play(.tick); finish() }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .disabled(!nameOK)
                 .accessibilityIdentifier("avatar-continue")

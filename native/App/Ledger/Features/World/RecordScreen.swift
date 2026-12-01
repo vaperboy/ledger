@@ -35,7 +35,7 @@ struct RecordScreen: View {
 
     private func tabButton(_ i: Int, _ title: String, _ glyph: String) -> some View {
         Button {
-            Haptics.choose()
+            MBHaptics.play(.select)
             tab = i
         } label: {
             HStack(spacing: 8) {

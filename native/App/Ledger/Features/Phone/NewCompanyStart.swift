@@ -200,7 +200,7 @@ struct TradeDetailView: View {
             let r = store.act { $0.startCompanyChoosingPremises(tradeID: t.id, cityID: city, size: sz, name: nm.isEmpty ? nil : nm, pick: pick, choices: chosen) }
             switch r {
             case .success(let out)?:
-                Haptics.success()
+                MBHaptics.play(.sealThud)
                 PlayerHistory.noteStarted()
                 var text = "Started. Set it up, then open for business."
                 if out.premises == .notEnoughCash { text = "Started, but the company could not pay for the place you picked. Choose premises in AirStay." }
@@ -208,10 +208,10 @@ struct TradeDetailView: View {
                 else if !out.setupNotes.isEmpty { text = "Started. Some set-up is left (usually cash): see the checklist in the company." }
                 store.show(text, tone: out.premises == .notEnoughCash || !out.setupNotes.isEmpty || !out.skipped.isEmpty ? "warn" : "good")
                 store.openCompany(out.companyID)
-            case .failure(.banned(let why))?: Haptics.failure(); store.show(why, tone: "bad")
+            case .failure(.banned(let why))?: MBHaptics.play(.refuse); store.show(why, tone: "bad")
             case .failure(.notYetAvailable)?: store.show("Coming in a later update.", tone: "warn")
-            case .failure(.notEnoughCash)?: Haptics.warning(); store.show("Not enough cash for the registration costs.", tone: "warn")
-            default: Haptics.warning(); store.show("Not possible here.", tone: "warn")
+            case .failure(.notEnoughCash)?: MBHaptics.play(.refuse); store.show("Not enough cash for the registration costs.", tone: "warn")
+            default: MBHaptics.play(.refuse); store.show("Not possible here.", tone: "warn")
             }
         }
     }

@@ -40,7 +40,7 @@ struct LevelLockScreen: View {
     var body: some View {
         PhonePageScroll(spacing: Theme.Space.l) {
             if let back {
-                Button { Haptics.tap(); back() } label: { Text("Back") }
+                Button { MBHaptics.play(.tick); back() } label: { Text("Back") }
                     .buttonStyle(TertiaryButtonStyle(size: .compact))
             }
             LevelLockCard(feature: feature)

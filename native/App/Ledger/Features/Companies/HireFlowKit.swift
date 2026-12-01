@@ -177,7 +177,7 @@ struct CandidateHireRow<Extra: View>: View {
                     Text("Going rate " + currency.tidyShort(market) + " a month").textStyle(.caption, tint: P.inkFaint)
                 }
                 Spacer(minLength: Theme.Space.s)
-                Button { Haptics.tap(); openHire(request) } label: { Text("Talk terms") }
+                Button { MBHaptics.play(.tick); openHire(request) } label: { Text("Talk terms") }
                     .buttonStyle(SecondaryButtonStyle(size: .compact, tint: P.accent))
                     .accessibilityIdentifier("hire-talk-terms")
             }

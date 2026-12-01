@@ -38,7 +38,7 @@ struct LedgerRow: View {
     var body: some View {
         if let action {
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 action()
             } label: { row(chevron: chevron ?? true) }
                 .buttonStyle(AcctPressStyle())
@@ -279,7 +279,7 @@ struct EmptyState: View {
     @ViewBuilder private var actionButton: some View {
         if let actionTitle, let action {
             Button(actionTitle) {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 action()
             }
             .buttonStyle(SecondaryButtonStyle(size: .compact, tint: P.accent))
@@ -374,7 +374,7 @@ struct SegmentTrack<T: Hashable>: View {
                 let on: Bool = selection == item
                 Button {
                     selection = item
-                    Haptics.choose()
+                    MBHaptics.play(.select)
                 } label: {
                     Text(title(item))
                         .textStyle(.body, tint: on ? P.ink : P.inkSoft, weight: on ? .medium : .regular)

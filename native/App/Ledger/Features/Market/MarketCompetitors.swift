@@ -65,7 +65,7 @@ struct PlayerCompetitorsSection: View {
                 }
                 if list.count > Self.shown {
                     Button(open ? "Show fewer" : "Show all \(list.count)") {
-                        Haptics.tap()
+                        MBHaptics.play(.tick)
                         Motion.animate(Motion.quickAnimation) { if open { expanded.remove(m.id) } else { expanded.insert(m.id) } }
                     }
                     .buttonStyle(TertiaryButtonStyle(size: .compact))

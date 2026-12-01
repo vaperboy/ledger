@@ -144,7 +144,7 @@ struct PrimaryAction: View {
     var body: some View {
         let blocked: Bool = !(blockedReason ?? "").isEmpty
         VStack(spacing: Theme.Space.xs) {
-            Button { Haptics.tap(); action() } label: { Text(title) }
+            Button { MBHaptics.play(.tick); action() } label: { Text(title) }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: fullWidth))
                 .disabled(blocked)
                 .accessibilityIdentifier(identifier.isEmpty ? title : identifier)
@@ -204,10 +204,10 @@ struct PopupFooter: View {
         case .destructive:
             HoldToConfirmButton(title: action, identifier: actionID, action: onAction)
         case .expensive:
-            Button(action: { Haptics.play(.tap); onAction() }) { Text(action).lineLimit(1).minimumScaleFactor(0.8) }
+            Button(action: { MBHaptics.play(.pressMain); onAction() }) { Text(action).lineLimit(1).minimumScaleFactor(0.8) }
                 .buttonStyle(PopupPrimaryCapsuleStyle(tone: .investment, light: P.isLight)).accessibilityIdentifier(actionID)
         case .normal:
-            Button(action: { Haptics.play(.tap); onAction() }) { Text(action).lineLimit(1).minimumScaleFactor(0.8) }
+            Button(action: { MBHaptics.play(.pressMain); onAction() }) { Text(action).lineLimit(1).minimumScaleFactor(0.8) }
                 .buttonStyle(PopupPrimaryCapsuleStyle(tone: popupTone == .danger ? .neutral : popupTone, light: P.isLight)).accessibilityIdentifier(actionID)
         }
     }

@@ -201,8 +201,8 @@ struct CompanyClub: View {
         let message: String = "\(cur.tidyDisplay(cd.wage)) a week for a \(post) of quality \(cd.quality). Whoever holds the post now is replaced."
         pending = PendingAction(title: "Hire \(cd.name)?", message: message, button: "Hire", amount: cd.wage * 52, currency: cur, tone: .info, icon: "person.badge.plus") {
             if store.act({ $0.hireCoach(companyID: company.id, coach: cd, kind: kind) }) == true {
-                candidates = []; Haptics.success(); store.show("\(cd.name) is the new \(post).", tone: "good")
-            } else { Haptics.warning(); store.show("\(cd.name) could not be hired: the club is not able to take on a \(post) now.", tone: "warn") }
+                candidates = []; store.show("\(cd.name) is the new \(post).", tone: "good")
+            } else { MBHaptics.play(.refuse); store.show("\(cd.name) could not be hired: the club is not able to take on a \(post) now.", tone: "warn") }
         }
     }
 
@@ -234,7 +234,7 @@ struct CompanyClub: View {
     private func askDismiss(_ p: FootballModel.Coach, kind: String) {
         let message: String = kind == "coach" ? "The assistant steps in until you hire a new manager. Results can suffer in between." : "The club has no assistant until you hire one."
         pending = PendingAction(title: "Dismiss \(p.name)?", message: message, button: "Dismiss", destructive: true, tone: .danger, icon: "person.badge.minus") {
-            if store.act({ $0.dismissCoach(companyID: company.id, kind: kind) }) == true { Haptics.warning(); store.show("\(p.name) has gone.", tone: "n") }
+            if store.act({ $0.dismissCoach(companyID: company.id, kind: kind) }) == true { MBHaptics.play(.refuse); store.show("\(p.name) has gone.", tone: "n") }
             else { store.show("\(p.name) is no longer in post.", tone: "warn") }
         }
     }
@@ -277,7 +277,7 @@ struct CompanyClub: View {
         let message: String = "\(cur.tidyDisplay(fee)) fee now, written off over three years, and higher wages from then on. The club has \(cur.tidyShort(company.cash))."
         pending = PendingAction(title: "Sign a \(tierName.lowercased())?", message: message, button: "Sign", amount: fee, currency: cur, tone: .investment, icon: "signature") {
             switch store.act({ $0.signPlayer(companyID: company.id, tier: i) }) {
-            case .ok?: Haptics.success(); store.show("Signed.", tone: "good")
+            case .ok?: store.show("Signed.", tone: "good")
             case .closed?: store.show("The transfer window is closed.", tone: "warn")
             default: store.show("The club needs \(cur.tidyShort(fee)) in cash.", tone: "warn")
             }
@@ -333,7 +333,7 @@ struct CompanyClub: View {
                 Button("Sign…") {
                     let message: String = "\(cur.tidyDisplay(o.weekly)) a week for \(o.years) year\(plural) as your \(title.lowercased()). You cannot take another offer for this slot until it ends."
                     pending = PendingAction(title: "Sign \(o.name)?", message: message, button: "Sign", alwaysAsk: true, tone: .investment, icon: "signature") {
-                        if store.act({ $0.signSponsor(companyID: company.id, slot: key, offerID: o.id) }) == .ok { Haptics.success(); store.show("\(o.name) signed.", tone: "good") }
+                        if store.act({ $0.signSponsor(companyID: company.id, slot: key, offerID: o.id) }) == .ok { store.show("\(o.name) signed.", tone: "good") }
                         else { store.show("That offer is no longer available.", tone: "warn") }
                     }
                 }.buttonStyle(TinyButtonStyle())
@@ -406,8 +406,8 @@ struct ClubMarketView: View {
         pending = PendingAction(title: "Found a new club?", message: "You pay about 40% of its starting value and fund the early seasons yourself.", button: "Found it",
                                 amount: cost, currency: cur, risk: "Most clubs lose money or break even.", tone: .investment, icon: "sportscourt") {
             switch store.act({ $0.foundClub(countryCode: code) }) {
-            case .ok(let id)?: Haptics.success(); store.openCompany(id)
-            case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash in your account.", tone: "warn")
+            case .ok(let id)?: MBHaptics.play(.sealThud); store.openCompany(id)
+            case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in your account.", tone: "warn")
             default: store.show("Not possible.", tone: "warn")
             }
         }
@@ -441,8 +441,8 @@ struct ClubMarketView: View {
                     }
                     Button((a.answer == .accept ? "Buy for " : "Accept ") + cur.tidyShort(p)) {
                         switch store.act({ $0.buyClub(clubID: c.id, price: p) }) {
-                        case .ok(let id)?: Haptics.success(); offerFor = nil; store.openCompany(id)
-                        case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash in your account.", tone: "warn")
+                        case .ok(let id)?: MBHaptics.play(.sealThud); offerFor = nil; store.openCompany(id)
+                        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in your account.", tone: "warn")
                         default: store.show("The club is no longer for sale.", tone: "warn")
                         }
                     }.buttonStyle(TinyButtonStyle())

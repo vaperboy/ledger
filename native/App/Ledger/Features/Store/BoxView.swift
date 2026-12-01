@@ -495,7 +495,7 @@ final class PieceDesk {
         let prices: [String: Int] = Dictionary(uniqueKeysWithValues: todo.map { ($0.id, session.quickPrice($0)) })
         if await session.quickSell(todo) != nil {
             for item in todo where !session.state.cabinet.contains(item.id) { fates[item.id] = .sold(prices[item.id] ?? 0) }
-            Haptics.success()
+            MBHaptics.play(.rewardRise)
         }
         busy = false
     }
@@ -558,7 +558,7 @@ struct PieceActions: View {
         } else if !store.levelOpen(.auctions) {
             off("Auction at level \(FeatureUnlocks.unlockLevel(.auctions))")
         } else {
-            Button { Haptics.tap(); listing = item } label: { Text("Auction").frame(maxWidth: .infinity) }
+            Button { MBHaptics.play(.tick); listing = item } label: { Text("Auction").frame(maxWidth: .infinity) }
                 .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
                 .disabled(desk.busy)
                 .accessibilityIdentifier("piece-auction")
@@ -707,7 +707,7 @@ struct BoxBatchCard: View {
                 }
             }
             Text(done ? "Here is what you got." : "Tap to turn them all.").textStyle(.caption)
-            Button { Haptics.tap(); Motion.animate(.easeInOut(duration: 0.2)) { haulOpen = true } } label: { Text("See the haul").frame(maxWidth: .infinity) }
+            Button { MBHaptics.play(.tick); Motion.animate(.easeInOut(duration: 0.2)) { haulOpen = true } } label: { Text("See the haul").frame(maxWidth: .infinity) }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .disabled(!done)
                 .accessibilityIdentifier("box-see-haul")
@@ -738,7 +738,7 @@ struct BoxBatchCard: View {
             for i in 0..<n {
                 if flipped >= n || opened.id != id { return }
                 flipped = i + 1
-                if opened.opening.results[i].rarity >= .rare { Haptics.success() } else { Haptics.tap() }
+                if opened.opening.results[i].rarity >= .rare { MBHaptics.play(.rewardRise) } else { MBHaptics.play(.tick) }
                 try? await Task.sleep(nanoseconds: 230_000_000)
             }
             if bestRarity >= .epic { await LootHaptics.flip(bestRarity) }
@@ -850,7 +850,7 @@ struct BoxBatchCard: View {
     private func tile(_ e: HaulEntry, chosen: Bool) -> some View {
         let tint: Color = e.rarity.tint
         let fate: PieceFate? = sold(e)
-        return Button { Haptics.choose(); pick = e.id } label: {
+        return Button { MBHaptics.play(.select); pick = e.id } label: {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: Theme.Space.xs) {
                     RewardThumb(item: e.unlockable, size: 34, opensPreview: false)

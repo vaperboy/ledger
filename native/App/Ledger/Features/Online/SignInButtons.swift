@@ -26,7 +26,7 @@ struct SignInButtons: View {
             }
             if online.signInOptions.contains(.google) {
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     Task { await online.connect(.google, engine: store.engine) }
                 } label: { Text("Continue with Google").frame(maxWidth: .infinity) }
                     .buttonStyle(SecondaryButtonStyle(fullWidth: true))

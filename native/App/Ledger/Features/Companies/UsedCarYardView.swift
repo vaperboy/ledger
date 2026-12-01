@@ -153,7 +153,7 @@ struct UsedCarYardSection: View {
     private func carRow(_ c: UsedCarStockItem, _ cur: Currency) -> some View {
         let q: UsedCarQuote? = engine.usedCarQuote(companyID: company.id, carID: c.id, price: c.askingPrice)
         let id: Int = c.id
-        return Button { Haptics.tap(); openCar = UsedCarPick(id: id) } label: { UsedCarRowView(car: c, cur: cur, quote: q) }
+        return Button { MBHaptics.play(.tick); openCar = UsedCarPick(id: id) } label: { UsedCarRowView(car: c, cur: cur, quote: q) }
             .buttonStyle(AcctPressStyle())
             .accessibilityIdentifier("dealer-car-\(id)")
     }
@@ -188,7 +188,7 @@ struct UsedCarYardSection: View {
                     FlatRow(label: r.name + " (" + roleWord(r.role) + ")", value: Words.level(r.rating, scale: .quality), sub: track(r), rule: i > 0)
                 }
                 if company.status == .open {
-                    Button("Hire a buyer") { Haptics.tap(); showHire = true }
+                    Button("Hire a buyer") { MBHaptics.play(.tick); showHire = true }
                         .buttonStyle(TertiaryButtonStyle(size: .compact))
                 }
             }

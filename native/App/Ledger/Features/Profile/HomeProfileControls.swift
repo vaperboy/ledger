@@ -10,7 +10,7 @@ struct HomeProfileButton: View {
     var body: some View {
         let info: PlayerLevel.Info = engine.playerLevel
         let name: String = local.name.isEmpty ? engine.state.player.name : local.name
-        Button { Haptics.tap(); store.openProfile() } label: {
+        Button { MBHaptics.play(.tick); store.openProfile() } label: {
             VStack(spacing: 3) {
                 ProfilePicture(name: name, size: 36)
                     .overlay(alignment: .bottomTrailing) {
@@ -37,7 +37,7 @@ struct HomeGoldChip: View {
     private let session = StoreSession.shared
 
     var body: some View {
-        Button { Haptics.tap(); store.openApp(.store) } label: {
+        Button { MBHaptics.play(.tick); store.openApp(.store) } label: {
             HStack(spacing: Theme.Space.xs) {
                 MBCoin(size: 18)
                 Text(session.gold.formatted()).textStyle(.body, tint: Theme.ink, numeric: true, weight: .semibold).lineLimit(1)
@@ -67,7 +67,7 @@ struct HomeRoundButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { MBHaptics.play(.tick); action() } label: {
             LedgerGlyph(glyph: glyph, size: Theme.Icon.medium, tint: Theme.ink)
                 .frame(width: 40, height: 40)
                 .liquidGlassCircle()

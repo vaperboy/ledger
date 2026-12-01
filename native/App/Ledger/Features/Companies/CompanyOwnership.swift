@@ -124,7 +124,7 @@ struct CompanyOwnershipSection: View {
                     QuietButton(title: "Buy back for " + cur.tidyShort(p) + "…", fullWidth: true) {
                         pending = PendingAction(title: "Buy back \(h.name)'s \(String(format: "%.1f", h.pct))%?", message: "\(cur.tidyDisplay(p)) from your own cash. Their votes and dividends come back to you.", button: "Buy back", destructive: true) {
                             let ok = store.act { $0.buyBackStake(companyID: id, holder: h.name) } ?? false
-                            if !ok { Haptics.warning() }
+                            if !ok { MBHaptics.play(.refuse) }
                             store.show(ok ? "You bought back \(h.name)'s stake for \(cur.tidyShort(p))." : "Not enough cash, or they will not sell now.", tone: ok ? "good" : "warn")
                         }
                     }

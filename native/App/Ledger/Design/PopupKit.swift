@@ -35,7 +35,7 @@ struct PopupOptionButton: View {
     }
 
     var body: some View {
-        let go: () -> Void = { Haptics.play(.tap); action() }
+        let go: () -> Void = { MBHaptics.play(.press); action() }
         if highlighted {
             Button(action: go) { Text(title) }.buttonStyle(PopupPrimaryButtonStyle()).accessibilityIdentifier(identifier)
         } else {
@@ -84,7 +84,7 @@ struct LedgerField: View {
 
     @ViewBuilder private var accessory: some View {
         if let t = actionTitle {
-            Button(t) { Haptics.play(.tap); focused = false; onAction() }
+            Button(t) { MBHaptics.play(.tick); focused = false; onAction() }
                 .buttonStyle(TertiaryButtonStyle(size: .compact))
                 .disabled(!actionEnabled).accessibilityIdentifier(identifier + "-action")
         } else if focused && keyboard == .decimalPad {

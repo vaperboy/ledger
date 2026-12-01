@@ -18,7 +18,7 @@ struct BudgetMenu: View {
     var body: some View {
         Menu {
             ForEach(Budget.allCases, id: \.rawValue) { (b: Budget) in
-                Button((b == budget ? "\u{2713} " : "") + b.title + ": " + b.text) { Haptics.choose(); set(b) }
+                Button((b == budget ? "\u{2713} " : "") + b.title + ": " + b.text) { MBHaptics.play(.step); set(b) }
             }
         } label: {
             HStack(spacing: Theme.Space.xs) {

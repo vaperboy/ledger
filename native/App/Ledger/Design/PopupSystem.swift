@@ -238,7 +238,6 @@ struct HoldToConfirmButton: View {
         guard !done else { return }
         if down {
             holding = true
-            Haptics.play(.tap)
             withAnimation(.linear(duration: duration)) { progress = 1 }
         } else {
             holding = false
@@ -251,7 +250,7 @@ struct HoldToConfirmButton: View {
         done = true
         holding = false
         progress = 1
-        Haptics.play(.warning)
+        MBHaptics.play(.holdLand)
         action()
     }
 }

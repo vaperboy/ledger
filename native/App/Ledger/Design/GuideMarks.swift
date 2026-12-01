@@ -34,7 +34,7 @@ struct GuideMarkView: View {
             }
             .allowsHitTesting(false)
             Spacer(minLength: Theme.Space.xs)
-            Button { Haptics.tap(); onSkip() } label: { Text("Skip").frame(minWidth: 44, minHeight: 44) }
+            Button { MBHaptics.play(.tick); onSkip() } label: { Text("Skip").frame(minWidth: 44, minHeight: 44) }
                 .buttonStyle(PlainTextButtonStyle())
                 .accessibilityIdentifier("coach-skip")
         }

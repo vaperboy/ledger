@@ -73,7 +73,7 @@ struct AdminApp: View {
                 ForEach(Section.allCases) { (s: Section) in
                     let on: Bool = section == s
                     Button {
-                        Haptics.tap()
+                        MBHaptics.play(.tick)
                         withAnimation(Motion.quick(reduceMotion)) { section = s }
                         model.saved = nil
                         model.failure = nil
@@ -224,7 +224,7 @@ struct AdminItemPicker: View {
             if let chosen {
                 HStack {
                     AdminRow(title: AdminKit.itemName(chosen), detail: GoldCosmetics.cosmetic(chosen)?.kindLabel ?? "")
-                    Button { Haptics.tap(); self.chosen = nil } label: {
+                    Button { MBHaptics.play(.tick); self.chosen = nil } label: {
                         Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(AdminKit.P.inkFaint).frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
@@ -233,7 +233,7 @@ struct AdminItemPicker: View {
             } else {
                 AdminField(title: "Find an item by name", text: $query, id: "admin-item-search")
                 ForEach(matches) { (c: GoldCosmetic) in
-                    Button { Haptics.tap(); chosen = c.id; query = "" } label: {
+                    Button { MBHaptics.play(.tick); chosen = c.id; query = "" } label: {
                         AdminRow(title: c.item.title, detail: c.kindLabel + " \u{00B7} " + c.rarity.title)
                     }
                     .buttonStyle(PressableStyle())

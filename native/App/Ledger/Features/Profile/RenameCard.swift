@@ -25,7 +25,7 @@ struct RenameCard<Status: View>: View {
                 .accessibilityIdentifier(identifier + "-field")
             status()
             if !note.isEmpty { Text(note).textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true) }
-            Button(buttonTitle) { Haptics.tap(); onSubmit() }
+            Button(buttonTitle) { MBHaptics.play(.tick); onSubmit() }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .disabled(!enabled)
                 .accessibilityIdentifier(identifier + "-save")
@@ -41,7 +41,7 @@ struct NameTapLabel<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { MBHaptics.play(.tick); action() } label: {
             HStack(spacing: Theme.Space.xs) {
                 content()
                 LedgerGlyph(glyph: Glyph.edit, size: 13, tint: tint)

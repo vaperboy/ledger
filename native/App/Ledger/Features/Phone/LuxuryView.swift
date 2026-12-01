@@ -60,7 +60,7 @@ struct LuxuryView: View {
 
     private func tabButton(_ t: Tab, _ name: String, _ glyph: String) -> some View {
         let on: Bool = tab == t
-        return Button { Haptics.choose(); tab = t } label: {
+        return Button { MBHaptics.play(.select); tab = t } label: {
             VStack(spacing: Theme.Space.xxs) {
                 LedgerGlyph(glyph: glyph, size: Theme.Icon.medium, tint: on ? P.accent : P.inkFaint)
                 Text(name).textStyle(.caption, tint: on ? P.accent : P.inkFaint, weight: on ? .semibold : .regular)

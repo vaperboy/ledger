@@ -257,7 +257,7 @@ struct WeekReportShell<More: View>: View {
                 Text(n.title.tidyMoney).popupText(.rowValue)
                 Text(n.detail.tidyMoney).popupText(.subtitle)
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     dismissFolded()
                     store.dismissReportSheet()
                     store.go(popup: n.action)
@@ -316,8 +316,8 @@ struct WeekReportShell<More: View>: View {
         loaded = true
         if reduceMotion {
             titleShown = true; numberShown = true; bars = [1, 1, 1]; strip = true; storyShown = true; cardShown = true; trophyShown = true
-            Haptics.countDone()
-            if made?.record != nil { Haptics.goalDone(); SoundCues.play(.record) }
+            MBHaptics.play(.figureLand)
+            if made?.record != nil { MBHaptics.play(.rewardRise); SoundCues.play(.record) }
             return
         }
         try? await Task.sleep(nanoseconds: 30_000_000)
@@ -325,7 +325,7 @@ struct WeekReportShell<More: View>: View {
         Motion.animate(Motion.reveal(false)) { numberShown = true }
         Task { @MainActor in
             try? await Task.sleep(nanoseconds: 600_000_000)
-            Haptics.countDone()
+            MBHaptics.play(.figureLand)
         }
         for i in 0..<3 {
             Motion.animate(Motion.reveal(false)?.delay(0.08 * Double(i))) { bars[i] = 1 }
@@ -335,7 +335,7 @@ struct WeekReportShell<More: View>: View {
         Motion.animate(Motion.move(false)?.delay(1.0)) { cardShown = true }
         guard made?.record != nil else { return }
         try? await Task.sleep(nanoseconds: 1_100_000_000)
-        Haptics.goalDone()
+        MBHaptics.play(.rewardRise)
         SoundCues.play(.record)
         Motion.animate(Motion.move(false)) { trophyShown = true }
         burst = 1

@@ -61,9 +61,9 @@ struct FundCommitSheet: View {
                                 message: "Nothing leaves your cash today. The fund calls up to \(cur.tidyDisplay(amount)) over the coming years and you cannot withdraw the promise.",
                                 button: "Commit", alwaysAsk: true, risk: "Funds can return less than they were paid.", tone: .investment, icon: "chart.pie") {
             switch store.act({ $0.commitToFund(offerID: o.id, amount: amount) }) {
-            case .ok?: Haptics.success(); store.show("You committed \(cur.tidyShort(amount)) to \(o.name).", tone: "good"); dismiss()
+            case .ok?: store.show("You committed \(cur.tidyShort(amount)) to \(o.name).", tone: "good"); dismiss()
             case .tooSmall?: store.show("That is below the fund's smallest commitment.", tone: "warn")
-            case .notRichEnough?: Haptics.warning(); store.show("Your net worth is too small for that commitment.", tone: "warn")
+            case .notRichEnough?: MBHaptics.play(.refuse); store.show("Your net worth is too small for that commitment.", tone: "warn")
             default: store.show("That fund is no longer open.", tone: "warn"); dismiss()
             }
         }
@@ -129,9 +129,9 @@ struct FundSellSheet: View {
             e.sellFundStake(fundID: id, askingMultiplier: m)
         } ?? nil
         if case .sold(let v)? = out {
-            Haptics.success(); store.show("Sold for \(cur.tidyShort(v)).", tone: "good"); dismiss()
+            store.show("Sold for \(cur.tidyShort(v)).", tone: "good"); dismiss()
         } else {
-            Haptics.warning(); reply = out ?? .unavailable("That fund could not be sold.")
+            MBHaptics.play(.refuse); reply = out ?? .unavailable("That fund could not be sold.")
         }
     }
 }

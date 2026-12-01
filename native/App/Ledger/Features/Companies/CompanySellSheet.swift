@@ -100,10 +100,9 @@ struct CompanySellSheet: View {
                                 button: method == .ipo ? "Go public" : "Start", destructive: method != .offers, tone: .investment, icon: "chart.pie") {
             switch store.act({ $0.startSale(companyID: id, percent: pct, method: method, reserve: q.reserve) }) {
             case .started?:
-                Haptics.success()
                 store.show(method == .ipo ? "\(name) is now listed on the stock exchange." : "\(name) is on the market. Watch the offers come in.", tone: "good")
                 dismiss()
-            case .refused(let why)?: Haptics.warning(); store.show(why, tone: "warn")
+            case .refused(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
             case nil: break
             }
         }

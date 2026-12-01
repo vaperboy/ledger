@@ -9,7 +9,7 @@ struct DoubleGrantLink: View {
     var body: some View {
         if let extra = ads.doubleOffer(store) {
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 Task {
                     let paid: Double = await ads.watchForDouble(store)
                     if paid > 0 { paidLine = "Paid \(store.money(paid)) into your account." }

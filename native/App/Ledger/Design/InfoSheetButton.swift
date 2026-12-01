@@ -9,7 +9,7 @@ struct InfoSheetButton: View {
     @State private var open = false
 
     var body: some View {
-        Button { Haptics.tap(); open = true } label: {
+        Button { MBHaptics.play(.tick); open = true } label: {
             LedgerGlyph(glyph: Glyph.info, size: Theme.Icon.small, tint: P.inkFaint)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())

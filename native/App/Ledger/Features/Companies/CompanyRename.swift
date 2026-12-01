@@ -66,14 +66,14 @@ struct CompanyRenameHost: ViewModifier {
     private func rename(_ name: String, skip: Bool) {
         let id: Int = companyID
         switch store.act({ $0.renameCompany(companyID: id, to: name, skipCooldown: skip) }) {
-        case .ok?: Haptics.success(); store.show("Now called \(name).", tone: "good")
-        case .tooShort?: Haptics.warning(); store.show("Choose a different name of at least two letters.", tone: "warn")
-        case .nameTaken?: Haptics.warning(); store.show("Another company already has that name.", tone: "warn")
-        case .notEnoughCash?: Haptics.warning(); store.show("The company does not have the cash for new signs.", tone: "warn")
-        case .partOfChain?: Haptics.warning(); store.show("A chain store carries the chain's name.", tone: "warn")
-        case .cooldown?: Haptics.warning(); store.show("The name cannot change yet.", tone: "warn")
+        case .ok?: store.show("Now called \(name).", tone: "good")
+        case .tooShort?: MBHaptics.play(.refuse); store.show("Choose a different name of at least two letters.", tone: "warn")
+        case .nameTaken?: MBHaptics.play(.refuse); store.show("Another company already has that name.", tone: "warn")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("The company does not have the cash for new signs.", tone: "warn")
+        case .partOfChain?: MBHaptics.play(.refuse); store.show("A chain store carries the chain's name.", tone: "warn")
+        case .cooldown?: MBHaptics.play(.refuse); store.show("The name cannot change yet.", tone: "warn")
         case nil: break
-        default: Haptics.warning(); store.show("It cannot be renamed now.", tone: "warn")
+        default: MBHaptics.play(.refuse); store.show("It cannot be renamed now.", tone: "warn")
         }
     }
 }

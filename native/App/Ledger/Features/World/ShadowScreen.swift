@@ -111,7 +111,7 @@ struct ShadowScreen: View {
             HStack(spacing: 8) {
                 ForEach(openCompanies) { (c: Company) in
                     Button {
-                        Haptics.choose()
+                        MBHaptics.play(.select)
                         companyID = c.id
                     } label: {
                         Text(c.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(c.id == co.id ? P.onAccent : P.inkSoft)
@@ -150,7 +150,7 @@ struct ShadowScreen: View {
         let full: Bool = active.count >= RouteRules.maxRoutesPerCompany
         let banned: Bool = world.justice.barred(world.account, .trade, week: e.state.week)
         return Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             begin(.route(rt), co)
         } label: {
             HStack(alignment: .center, spacing: 12) {
@@ -177,7 +177,7 @@ struct ShadowScreen: View {
         let cost: Double = GovernmentBridge.trickCost(e.state, kind: k, companyID: co.id, context: e.context)
         let cur: Currency = e.context.currency(co.countryCode, e.state)
         return Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             act = .trick(k)
             target = ""
             step = .target
@@ -211,7 +211,7 @@ struct ShadowScreen: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(P.lineStrong, lineWidth: 1))
             if !names.isEmpty {
                 ForEach(Array(names.prefix(6).enumerated()), id: \.offset) { (_: Int, n: String) in
-                    Button { target = n; Haptics.choose() } label: {
+                    Button { target = n; MBHaptics.play(.select) } label: {
                         HStack {
                             Text(n).textStyle(.body)
                             Spacer(minLength: 8)
@@ -350,7 +350,7 @@ struct ShadowScreen: View {
         let ok: Bool = store.govRun { (s: inout GameState, _: GameData, _: FinanceContext) -> Void in
             GovernmentBridge.stopRoute(&s, route: rt, companyID: id)
         }
-        if ok { Haptics.tap() }
+        if ok { MBHaptics.play(.tick) }
     }
 }
 

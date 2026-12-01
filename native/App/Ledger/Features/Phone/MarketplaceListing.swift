@@ -124,7 +124,7 @@ struct MarketplaceListingPage: View {
             : (notSelling ? "Not selling to you." : nil)
         VStack(spacing: Theme.Space.xs) {
             Button("Message seller") {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 talking = true
             }
             .buttonStyle(ShopFilledButtonStyle())
@@ -182,7 +182,7 @@ struct MarketplaceDealView: View {
             HStack(spacing: Theme.Space.s) {
                 if stuck {
                     Button("Don't buy") {
-                        Haptics.tap()
+                        MBHaptics.play(.tick)
                         onClose()
                     }
                     .buttonStyle(MarketEqualButtonStyle())
@@ -230,12 +230,12 @@ struct MarketplaceDealView: View {
         neg = n
         topPatience = max(topPatience, n.patienceLeft)
         if n.price < old - 0.0001 {
-            Haptics.choose()
+            MBHaptics.play(.select)
             flashGreen()
         }
         if !n.canDiscuss || n.mood == .refusing {
             shakes += 1
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             if n.mood == .refusing { onRefused(listing.id) }
         }
     }
@@ -260,10 +260,9 @@ struct MarketplaceDealView: View {
     private func buy(_ at: Double, _ priceText: String) {
         let r: SettingResult = store.marketBuy(listingID: listing.id, companyID: companyID, price: at)
         if let why = r.reason {
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.show(why, tone: "warn")
         } else {
-            Haptics.success()
             store.show("Bought " + listing.title + " for " + priceText + ".", tone: "n")
             onBought()
         }

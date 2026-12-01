@@ -148,7 +148,7 @@ struct MarketplaceApp: View {
             .accessibilityIdentifier("mk-filter")
             Menu {
                 ForEach(Sort.allCases, id: \.self) { (s: Sort) in
-                    Button { Haptics.choose(); sort = s } label: {
+                    Button { MBHaptics.play(.select); sort = s } label: {
                         if s == sort { Label(s.rawValue, systemImage: "checkmark") } else { Text(s.rawValue) }
                     }
                 }
@@ -250,7 +250,7 @@ struct MarketplaceApp: View {
             }
             ShopGrid {
                 ForEach(shown) { (l: PlayerListing) in
-                    Button { Haptics.tap(); playerListingID = l.id } label: { PlayerListingTile(listing: l) }
+                    Button { MBHaptics.play(.tick); playerListingID = l.id } label: { PlayerListingTile(listing: l) }
                         .buttonStyle(PressableStyle())
                         .accessibilityIdentifier("mk-player-\(l.id)")
                 }
@@ -295,7 +295,7 @@ struct MarketplaceApp: View {
             ShopGrid {
                 ForEach(list, id: \.id) { (l: MarketListing) in
                     Button {
-                        Haptics.tap()
+                        MBHaptics.play(.tick)
                         openID = l.id
                     } label: {
                         MarketplaceTile(listing: l, price: cur.tidyShort(l.askingPrice), refused: refusedIDs.contains(l.id), today: e.state.day)

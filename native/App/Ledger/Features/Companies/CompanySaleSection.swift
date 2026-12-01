@@ -29,7 +29,7 @@ struct CompanySaleSection: View {
                 } else if engine.isListed(companyID: company.id) {
                     PublicCompanyCard(engine: engine, company: company)
                 } else {
-                    Button("Sell or go public\u{2026}") { Haptics.tap(); sellOpen = true }
+                    Button("Sell or go public\u{2026}") { MBHaptics.play(.tick); sellOpen = true }
                         .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                         .accessibilityIdentifier("sell-open")
                 }
@@ -63,15 +63,14 @@ struct CompanySaleSection: View {
             do {
                 let verdict: String = try await PlayerDealsStore.shared.service.answer(offerID: o.serverID, accepted: true)
                 if verdict == "buyer_short" {
-                    Haptics.warning()
+                    MBHaptics.play(.refuse)
                     store.show("\(o.buyer) no longer has the cash for this, so the offer has failed. Nothing was sold.", tone: "warn")
                     store.act { $0.update { s, _, _ in CompanySale.decline(&s, companyID: company.id, offerID: o.id) } }
                     return
                 }
-                Haptics.success()
                 store.show("\(company.name) is sold to \(o.buyer). The money and the hand-over come through within a couple of minutes.", tone: "good")
             } catch {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show((error as? OnlineError)?.errorDescription ?? "The sale could not be completed. Check your connection and try again.", tone: "warn")
             }
         }
@@ -90,9 +89,9 @@ struct CompanySaleSection: View {
         let done: Bool = wasStake ? CompanySale.listing(store.engine?.state ?? engine.state, companyID: company.id) == nil : store.engine?.state.company(company.id)?.status == .sold
         if done {
             if alone { store.act { $0.recordPushedThrough(companyID: company.id) } }
-            Haptics.success(); store.show("\(company.name) is sold to \(o.buyer)." + (alone ? " The other owners did not want this." : ""), tone: "good")
+            store.show("\(company.name) is sold to \(o.buyer)." + (alone ? " The other owners did not want this." : ""), tone: "good")
         }
-        else { _ = got; Haptics.warning(); store.show("The sale did not go through: the other owners may be blocking it.", tone: "warn") }
+        else { _ = got; MBHaptics.play(.refuse); store.show("The sale did not go through: the other owners may be blocking it.", tone: "warn") }
     }
 
     private struct TalkID: Identifiable { var id: Int }
@@ -125,7 +124,7 @@ struct CompanySaleSection: View {
         ])
         Text(l.round < 3 ? "A new round of bids comes in each week. Bids rise, but a bidder may drop out." : "The bidding is over. The bids stand for a few days, then lapse.").textStyle(.caption, tint: Theme.inkFaint)
         if let top {
-            Button("Hammer now at " + cur.tidyShort(top.price * mine)) { Haptics.tap(); askToSell(top) }.buttonStyle(QuietButtonStyle())
+            Button("Hammer now at " + cur.tidyShort(top.price * mine)) { MBHaptics.play(.tick); askToSell(top) }.buttonStyle(QuietButtonStyle())
         }
     }
 
@@ -156,7 +155,7 @@ struct CompanySaleSection: View {
             }
             Button("Take it off the market") {
                 store.act { $0.update { s, _, _ in CompanySale.withdraw(&s, companyID: company.id) } }
-                if CompanySale.listing(store.engine?.state ?? engine.state, companyID: company.id) == nil { store.show("\(company.name) is off the market.", tone: "n") } else { Haptics.warning(); store.show("It could not be taken off the market now.", tone: "warn") }
+                if CompanySale.listing(store.engine?.state ?? engine.state, companyID: company.id) == nil { store.show("\(company.name) is off the market.", tone: "n") } else { MBHaptics.play(.refuse); store.show("It could not be taken off the market now.", tone: "warn") }
             }.buttonStyle(QuietButtonStyle())
         }
     }
@@ -199,8 +198,8 @@ struct BuyerTalkSheet: View {
                         }
                         CardSection("Ask") {
                             WrapRow {
-                                Button("What happens to my staff?") { store.act { $0.askBuyer(companyID: companyID, offerID: offerID, question: "staff") }; Haptics.tap() }.buttonStyle(QuietButtonStyle())
-                                Button("How would you pay?") { store.act { $0.askBuyer(companyID: companyID, offerID: offerID, question: "pay") }; Haptics.tap() }.buttonStyle(QuietButtonStyle())
+                                Button("What happens to my staff?") { store.act { $0.askBuyer(companyID: companyID, offerID: offerID, question: "staff") }; MBHaptics.play(.tick) }.buttonStyle(QuietButtonStyle())
+                                Button("How would you pay?") { store.act { $0.askBuyer(companyID: companyID, offerID: offerID, question: "pay") }; MBHaptics.play(.tick) }.buttonStyle(QuietButtonStyle())
                             }
                         }
                         CardSection("Name your price") {
@@ -214,10 +213,10 @@ struct BuyerTalkSheet: View {
                                 Text("At or below the offer they ask you to sign. A little above, they may agree or stretch half way; far above, they lose patience and may walk away.").popupText(.caption)
                                 Button(ask > 0 ? "Ask \(cur.tidyShort(ask * mine)) for your share" : "Enter a price above") {
                                     switch store.act({ $0.counterBuyer(companyID: companyID, offerID: offerID, price: ask) }) {
-                                    case .agreed(let p)?: Haptics.success(); store.show("\(o.buyer) agrees to \(cur.tidyShort(p * mine)).", tone: "good")
-                                    case .stretched(let p)?: Haptics.tap(); store.show("They stretch to \(cur.tidyShort(p * mine)) and no further.", tone: "n")
-                                    case .refused?: Haptics.warning(); store.show("Far above what it is worth to them.", tone: "warn")
-                                    case .walkedAway?: Haptics.warning(); store.show("\(o.buyer) walked away.", tone: "bad"); dismiss()
+                                    case .agreed(let p)?: store.show("\(o.buyer) agrees to \(cur.tidyShort(p * mine)).", tone: "good")
+                                    case .stretched(let p)?: MBHaptics.play(.tick); store.show("They stretch to \(cur.tidyShort(p * mine)) and no further.", tone: "n")
+                                    case .refused?: MBHaptics.play(.refuse); store.show("Far above what it is worth to them.", tone: "warn")
+                                    case .walkedAway?: MBHaptics.play(.refuse); store.show("\(o.buyer) walked away.", tone: "bad"); dismiss()
                                     default: store.show("That is what they offered (\(cur.tidyShort(o.price * mine))). Sign, or ask for more.", tone: "n")
                                     }
                                 }.buttonStyle(QuietButtonStyle()).disabled(ask <= 0)

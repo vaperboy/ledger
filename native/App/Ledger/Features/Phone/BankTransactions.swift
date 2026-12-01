@@ -103,10 +103,9 @@ struct BankTransactionDetailScreen: View {
         let company: Int = companyID
         let ok: Bool = store.act({ (e: inout GameEngine) -> Bool in e.setTransactionNote(companyID: company, id: id, note: text) }) ?? false
         if ok {
-            Haptics.success()
             store.show(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Note removed." : "Note saved.", tone: "good")
         } else {
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.show("The note could not be saved.", tone: "warn")
         }
     }

@@ -131,8 +131,8 @@ struct CarBrandTermsView: View {
         let message: String = "You sell only \(t.brand.name) for \(t.years) years at a \(Currency.percent(t.margin, decimals: 1)) dealer margin, with a target of \(t.target) cars a year. The distributor is closed to you until the contract ends. Leaving early costs a penalty."
         pending = PendingAction(title: "Sign with \(t.brand.name)?", message: message, button: "Sign", alwaysAsk: true, tone: .investment, icon: "signature") {
             let r = store.act { $0.carBrandSign(companyID: companyID, brandID: brandID) }
-            if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn") }
-            else { Haptics.success(); store.show("Signed with \(t.brand.name).", tone: "good"); dismiss() }
+            if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
+            else { store.show("Signed with \(t.brand.name).", tone: "good"); dismiss() }
         }
     }
 }
@@ -201,16 +201,16 @@ struct CarContractView: View {
 
     private func renew() {
         let r = store.act { $0.carBrandRenew(companyID: companyID) }
-        if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn") }
-        else { Haptics.success(); store.show("Contract renewed.", tone: "good") }
+        if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
+        else { store.show("Contract renewed.", tone: "good") }
     }
 
     private func askToLeave(_ a: CarBrandContract.Active) {
         let message: String = "You pay \(currency.tidyShort(a.exitPenalty)) and the contract with \(a.brand.name) ends now. Cars you already have stay yours. You can order from the distributor again."
         pending = PendingAction(title: "Leave the brand contract?", message: message, button: "Pay \(currency.tidyShort(a.exitPenalty)) and leave", destructive: true, tone: .danger, icon: "xmark.octagon") {
             let r = store.act { $0.carBrandLeave(companyID: companyID) }
-            if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn") }
-            else { Haptics.success(); store.show("You left the contract.", tone: "warn") }
+            if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
+            else { store.show("You left the contract.", tone: "warn") }
         }
     }
 }

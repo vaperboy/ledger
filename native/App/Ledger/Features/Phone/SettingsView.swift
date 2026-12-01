@@ -7,7 +7,7 @@ struct SettingsView: View {
     @EnvironmentObject var store: GameStore
     @Environment(Entitlements.self) private var ent
     @Environment(OnlineSession.self) private var online
-    @State private var haptics = Haptics.enabled
+    @State private var haptics = MBHaptics.enabled
     @State private var sounds = SoundCues.enabled
     @State private var reminders: Bool = Reminders.enabled
     @State private var pushOn: Set<PushCategory> = Set(PushAlerts.enabledCategories)
@@ -34,7 +34,7 @@ struct SettingsView: View {
         .scrollIndicators(.hidden)
         .modifier(SettingsBackdrop(embedded: embedded))
         .onChange(of: askStep) { _, v in ConfirmThreshold.step = v; store.saved("asking before spending: " + askLabel(v).lowercased()) }
-        .onChange(of: haptics) { _, v in Haptics.enabled = v; store.saved("haptic feedback " + (v ? "on" : "off")) }
+        .onChange(of: haptics) { _, v in MBHaptics.enabled = v; if v { MBHaptics.play(.pressMain) }; store.saved("haptic feedback " + (v ? "on" : "off")) }
         .onChange(of: sounds) { _, v in SoundCues.enabled = v; store.saved("sounds " + (v ? "on" : "off")) }
         .onChange(of: reminders) { _, v in Reminders.enabled = v; store.saved("reminders " + (v ? "on" : "off")) }
         .confirmAction($pending)
@@ -151,9 +151,9 @@ struct SettingsView: View {
             }
             plainRow(Glyph.info, "Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
                 // Five taps on the version open the hidden gallery in debug and TestFlight builds.
-                .onTapGesture(count: 5) { if TestHooks.galleryAllowed && !embedded { Haptics.tap(); store.push(.gallery) } }
+                .onTapGesture(count: 5) { if TestHooks.galleryAllowed && !embedded { MBHaptics.play(.tick); store.push(.gallery) } }
                 #if DEBUG
-                .onLongPressGesture(minimumDuration: 1.5) { if !embedded { Haptics.tap(); showAdmin = true } }
+                .onLongPressGesture(minimumDuration: 1.5) { if !embedded { MBHaptics.play(.tick); showAdmin = true } }
                 #endif
         }
     }

@@ -61,7 +61,7 @@ struct CompanyOtherSections: View {
 
     private func answerTile(_ c: Complaint, _ a: Satisfaction.Answer, glyph: String, title: String, note: String, tint: Color) -> some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             answer(c.raw, a)
         } label: {
             VStack(spacing: Theme.Space.xs) {
@@ -148,10 +148,9 @@ struct ChainStaffShortages: View {
 
     private func move(from: Int, to: Int, role: String) {
         if store.act({ $0.lendWorker(from: from, to: to, role: role) }) == true {
-            Haptics.success()
             store.show("A \(role) moved to \(engine.state.company(to)?.name ?? "the store").", tone: "good")
         } else {
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.show("That worker could not be moved now.", tone: "warn")
         }
     }

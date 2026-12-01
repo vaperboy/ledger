@@ -113,7 +113,7 @@ struct ReportsPage: View {
     }
 
     private func stepButton(glyph: String, enabled: Bool, label: String, action: @escaping () -> Void) -> some View {
-        Button { Haptics.choose(); action() } label: {
+        Button { MBHaptics.play(.select); action() } label: {
             LedgerGlyph(glyph: glyph, size: Theme.Icon.medium, tint: enabled ? Theme.ink : Theme.inkFaint.opacity(0.4))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())

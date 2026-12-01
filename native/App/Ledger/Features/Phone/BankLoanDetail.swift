@@ -108,11 +108,10 @@ struct LoanDetailSheet: View {
         pending = PendingAction(title: "Pay off \(name) in full?", message: message, button: "Pay off \(cur.tidyShort(q.total))", amount: q.total, currency: cur) {
             let ok: Bool = store.act({ (g: inout GameEngine) -> Bool in g.payOffLoan(loanID: id) }) ?? false
             if ok {
-                Haptics.success()
                 store.show("\(name) is paid off.", tone: "good")
                 dismiss()
             } else {
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 store.show("Not enough money to pay \(name) off now.", tone: "warn")
             }
         }
@@ -186,21 +185,21 @@ struct LoanDetailSheet: View {
             let answer: LoanGuarantee.Answer? = store.act({ (g: inout GameEngine) -> LoanGuarantee.Answer in g.offerGuaranteeRelease(loanID: id, extraMargin: margin) })
             switch answer {
             case .released(let m)?:
-                Haptics.success()
+                MBHaptics.play(.outcomeGood)
                 talk = "The bank agreed: the guarantee is released for \(Currency.percent(m, decimals: 2)) a year extra."
                 store.show("The personal guarantee is released.", tone: "good")
             case .counter(let m, let isFinal)?:
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 offer = m
                 talk = "The bank would do it for \(Currency.percent(m, decimals: 2)) a year extra" + (isFinal ? " and will not go lower." : ".")
             case .refused?:
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 talk = "The bank refused that offer."
             case .walkedAway?:
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 talk = "The bank ended the talk. It will not discuss this again for now."
             case .notPossible(let why)?:
-                Haptics.warning()
+                MBHaptics.play(.refuse)
                 talk = why
             case nil:
                 break

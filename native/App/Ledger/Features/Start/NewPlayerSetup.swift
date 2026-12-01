@@ -124,19 +124,19 @@ struct NewPlayerSetup: View {
     private func pager(page: Binding<Int>, pages: Int) -> some View {
         let cur: Int = min(page.wrappedValue, pages - 1)
         return HStack {
-            Button("Previous") { Haptics.tap(); page.wrappedValue = max(0, cur - 1) }
+            Button("Previous") { MBHaptics.play(.tick); page.wrappedValue = max(0, cur - 1) }
                 .buttonStyle(TertiaryButtonStyle(size: .compact)).disabled(cur == 0)
             Spacer()
             Text("\(cur + 1) of \(pages)").textStyle(.caption, tint: Theme.inkFaint)
             Spacer()
-            Button("Next") { Haptics.tap(); page.wrappedValue = min(pages - 1, cur + 1) }
+            Button("Next") { MBHaptics.play(.tick); page.wrappedValue = min(pages - 1, cur + 1) }
                 .buttonStyle(TertiaryButtonStyle(size: .compact)).disabled(cur >= pages - 1)
         }
         .opacity(pages > 1 ? 1 : 0)
     }
 
     private func chooseCountry(_ c: Country) {
-        Haptics.choose()
+        MBHaptics.play(.select)
         countryCode = c.code
         allTrades = []
         tradePage = 0
@@ -202,7 +202,7 @@ struct NewPlayerSetup: View {
     }
 
     private func pick(_ t: StarterTrade) {
-        Haptics.choose()
+        MBHaptics.play(.select)
         startCash = nil
         startCost = nil
         picked = t
@@ -223,7 +223,7 @@ struct NewPlayerSetup: View {
                                        : "\(cur.tidyShort(cash)) is left in your account to run the company.")
                         .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
                 }
-                Button("Open \(t.name)") { Haptics.tap(); open(t) }
+                Button("Open \(t.name)") { MBHaptics.play(.tick); open(t) }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .disabled(startCash == nil)
                     .accessibilityIdentifier("trade-open")
@@ -259,7 +259,7 @@ struct NewPlayerSetup: View {
                 .padding(.vertical, Theme.Space.s)
                 .overlay(alignment: .bottom) { Hairline() }
             Text("Tap the name to change it.").textStyle(.caption, tint: Theme.inkFaint)
-            Button(asksChannel ? "Next" : "Start") { Haptics.tap(); field = nil; if asksChannel { step = .options } else { start() } }
+            Button(asksChannel ? "Next" : "Start") { MBHaptics.play(.tick); field = nil; if asksChannel { step = .options } else { start() } }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .accessibilityIdentifier("setup-next")
         }
@@ -269,7 +269,7 @@ struct NewPlayerSetup: View {
     private var optionsStep: some View {
         VStack(alignment: .leading, spacing: 16) {
             SalesChannelPicker(tradeID: tradeID, channel: $channel)
-            Button("Start") { Haptics.tap(); start() }
+            Button("Start") { MBHaptics.play(.tick); start() }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .accessibilityIdentifier("setup-start")
         }

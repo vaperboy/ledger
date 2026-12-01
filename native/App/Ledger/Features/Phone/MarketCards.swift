@@ -133,7 +133,7 @@ struct MarketNewButton: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             HStack(spacing: Theme.Space.xs) {

@@ -109,7 +109,7 @@ struct MarketTradeFlow: View {
     private func assetRow(_ a: MarketUI.Asset, _ cur: Currency) -> some View {
         let w: Double? = a.weekChange
         return Button {
-            Haptics.choose()
+            MBHaptics.play(.select)
             assetID = a.id
             step = owner == nil && ownerCount > 1 ? .who : .amount
             if owner == nil { owner = .player }
@@ -173,10 +173,10 @@ struct MarketTradeFlow: View {
                 bigAmount(cur)
                 HStack(spacing: Theme.Space.s) {
                     ForEach([0.1, 0.25, 0.5], id: \.self) { (f: Double) in
-                        Button("\(Int(saturating: f * 100))%") { Haptics.choose(); setAmount(q.available * f, cur) }
+                        Button("\(Int(saturating: f * 100))%") { MBHaptics.play(.select); setAmount(q.available * f, cur) }
                             .buttonStyle(SecondaryButtonStyle(size: .compact))
                     }
-                    Button("Max") { Haptics.choose(); setAmount(max(0, q.available - (a.kind == .crypto ? q.available * 0.004 : cur.scaledPrice(29))), cur) }
+                    Button("Max") { MBHaptics.play(.select); setAmount(max(0, q.available - (a.kind == .crypto ? q.available * 0.004 : cur.scaledPrice(29))), cur) }
                         .buttonStyle(SecondaryButtonStyle(size: .compact))
                         .accessibilityIdentifier("trade-max")
                 }
@@ -197,7 +197,7 @@ struct MarketTradeFlow: View {
                 .foregroundStyle(P.ink)
                 .accessibilityIdentifier("trade-amount")
             if amountFocused {
-                Button("Done") { Haptics.tap(); amountFocused = false }
+                Button("Done") { MBHaptics.play(.tick); amountFocused = false }
                     .buttonStyle(TertiaryButtonStyle(size: .compact))
                     .accessibilityIdentifier("trade-amount-done")
             }
@@ -286,12 +286,12 @@ struct MarketTradeFlow: View {
     private func finish(_ o: MarketUI.Outcome) {
         switch o {
         case .done(let text):
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             problem = nil
             result = text
             step = .done
         case .refused(let why):
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             problem = why
         }
     }
@@ -299,7 +299,7 @@ struct MarketTradeFlow: View {
     private func done() -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             EmptyState(glyph: Glyph.check, title: result ?? (side == .buy ? "Bought" : "Sold"), tint: P.gain)
-            Button("Done") { Haptics.tap(); dismiss() }
+            Button("Done") { MBHaptics.play(.tick); dismiss() }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .accessibilityIdentifier("trade-done")
         }

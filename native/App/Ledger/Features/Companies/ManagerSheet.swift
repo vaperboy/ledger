@@ -48,7 +48,7 @@ struct ManagerSheet: View {
 
     private func subpage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Button { Haptics.tap(); page = .orders } label: { Text("\u{2039} Manager") }
+            Button { MBHaptics.play(.tick); page = .orders } label: { Text("\u{2039} Manager") }
                 .buttonStyle(TertiaryButtonStyle(size: .compact))
                 .accessibilityLabel("Back to the manager")
             content()
@@ -111,11 +111,11 @@ struct ManagerSheet: View {
         case .budget:
             budgetPicker(co, m, cur)
         case .headcount:
-            Button { Haptics.tap(); page = .headcount } label: { Text("Staffing plan\u{2026}") }
+            Button { MBHaptics.play(.tick); page = .headcount } label: { Text("Staffing plan\u{2026}") }
                 .buttonStyle(TertiaryButtonStyle(size: .compact))
                 .accessibilityIdentifier("manager-headcount")
         case .pay:
-            Button { Haptics.tap(); page = .pay } label: { Text("Talk about pay and bonus\u{2026}") }
+            Button { MBHaptics.play(.tick); page = .pay } label: { Text("Talk about pay and bonus\u{2026}") }
                 .buttonStyle(TertiaryButtonStyle(size: .compact))
                 .accessibilityIdentifier("manager-pay-talk")
         case .replace:
@@ -174,7 +174,7 @@ struct ManagerSheet: View {
                                         message: "Notice and severance by the country's labour law are paid now. You run \(co.name) yourself until you hire someone new.",
                                         button: "Dismiss", destructive: true, tone: .danger, icon: "person.fill.xmark") {
                     let sev = store.act { $0.dismissManager(companyID: co.id) } ?? 0
-                    store.show("\(m.name) has gone. Paid \(cur.tidyDisplay(sev)) in notice and severance. You run \(co.name) yourself again.", tone: "n"); Haptics.warning()
+                    store.show("\(m.name) has gone. Paid \(cur.tidyDisplay(sev)) in notice and severance. You run \(co.name) yourself again.", tone: "n"); MBHaptics.play(.refuse)
                 }
             }
             .accessibilityIdentifier("manager-replace")
@@ -186,8 +186,8 @@ struct ManagerSheet: View {
                                         button: "Put it to the vote", tone: .warning, icon: "hand.raised") {
                     let r: ManagerModel.CEOChange? = store.act { $0.proposeCEOChange(companyID: co.id) }
                     switch r {
-                    case .dismissed?: Haptics.warning(); store.show("\(m.name) has gone. You run \(co.name) yourself again.", tone: "n")
-                    case .voteFailed(let p)?: Haptics.warning(); store.show("The co-owners voted it down: \(p)% of the shares were for it.", tone: "warn")
+                    case .dismissed?: MBHaptics.play(.refuse); store.show("\(m.name) has gone. You run \(co.name) yourself again.", tone: "n")
+                    case .voteFailed(let p)?: MBHaptics.play(.refuse); store.show("The co-owners voted it down: \(p)% of the shares were for it.", tone: "warn")
                     case .blocked(let w)?: store.show("You asked recently. Try again in \(w) \(w == 1 ? "week" : "weeks").", tone: "warn")
                     case .refused(let why)?: store.show(why, tone: "warn")
                     case nil: break
@@ -264,8 +264,8 @@ struct ManagerSheet: View {
             pending = PendingAction(title: "Pay for an executive search?",
                                     message: "Cost: \(cur.tidyShort(fee)), not refunded. Benefit: a shortlist you can interview and check. Risk: none may suit.",
                                     button: "Search for \(cur.tidyShort(fee))", amount: fee, currency: cur, tone: .info, icon: "magnifyingglass") {
-                if let list = store.act({ $0.searchManagers(companyID: co.id) }) ?? nil { candidates = list.map { $0.id }; Haptics.tap(); store.show("\(list.count) candidates found. Search paid: \(cur.tidyShort(fee)).", tone: "n") }
-                else { Haptics.warning(); store.show("Not enough cash for the search (\(cur.tidyShort(fee))).", tone: "warn") }
+                if let list = store.act({ $0.searchManagers(companyID: co.id) }) ?? nil { candidates = list.map { $0.id }; MBHaptics.play(.tick); store.show("\(list.count) candidates found. Search paid: \(cur.tidyShort(fee)).", tone: "n") }
+                else { MBHaptics.play(.refuse); store.show("Not enough cash for the search (\(cur.tidyShort(fee))).", tone: "warn") }
             }
         }.buttonStyle(TertiaryButtonStyle(size: .compact))
         let people = candidates.compactMap { e.state.people[$0] }.filter { $0.employerID == 0 }

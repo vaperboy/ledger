@@ -110,7 +110,7 @@ struct DealerAddonsView: View {
             HStack {
                 Text("Review takes \(s.reviewWeeks) weeks. Fees are not refunded if it fails.").textStyle(.caption, tint: Theme.inkFaint)
                 Spacer(minLength: 8)
-                Button("Apply, " + cur.tidyShort(s.totalCost)) { Haptics.tap(); applying = a }
+                Button("Apply, " + cur.tidyShort(s.totalCost)) { MBHaptics.play(.tick); applying = a }
                     .buttonStyle(TinyButtonStyle(tint: Theme.gold)).disabled(!s.canStart)
             }
         }
@@ -134,7 +134,7 @@ struct DealerAddonsView: View {
             Text(why).textStyle(.caption, tint: Theme.loss).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer(minLength: 0)
-                Button("Apply again, " + cur.tidyShort(s.totalCost)) { Haptics.tap(); applying = a }
+                Button("Apply again, " + cur.tidyShort(s.totalCost)) { MBHaptics.play(.tick); applying = a }
                     .buttonStyle(TinyButtonStyle(tint: Theme.gold)).disabled(!s.canStart)
             }
         }
@@ -164,7 +164,7 @@ struct DealerAddonsView: View {
                 Text(on ? "On: offered with every sale" : "Off: not offered").font(.system(size: 13)).foregroundStyle(on ? Theme.gold : Theme.ivoryMuted)
                 Spacer(minLength: 8)
                 Button(on ? "Switch off" : "Switch on") {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     store.settle(store.act { $0.setDealerAddonEnabled(companyID: company.id, addon: a, on: !on) }, on ? "\(a.title) switched off." : "\(a.title) switched on.")
                 }.buttonStyle(TinyButtonStyle(tint: on ? Theme.ivoryMuted : Theme.gold))
             }
@@ -203,9 +203,9 @@ struct DealerAddonsView: View {
                 Text(value).textStyle(.headline, numeric: true)
             }
             Spacer(minLength: 8)
-            Button { Haptics.choose(); minus() } label: { Image(systemName: "minus.circle").font(.system(size: 20)).foregroundStyle(Theme.ivoryMuted).frame(width: 44, height: 44).contentShape(Rectangle()) }
+            Button { MBHaptics.play(.select); minus() } label: { Image(systemName: "minus.circle").font(.system(size: 20)).foregroundStyle(Theme.ivoryMuted).frame(width: 44, height: 44).contentShape(Rectangle()) }
                 .buttonStyle(PressableStyle()).accessibilityLabel("Less: " + label)
-            Button { Haptics.choose(); plus() } label: { Image(systemName: "plus.circle").font(.system(size: 20)).foregroundStyle(Theme.ivoryMuted).frame(width: 44, height: 44).contentShape(Rectangle()) }
+            Button { MBHaptics.play(.select); plus() } label: { Image(systemName: "plus.circle").font(.system(size: 20)).foregroundStyle(Theme.ivoryMuted).frame(width: 44, height: 44).contentShape(Rectangle()) }
                 .buttonStyle(PressableStyle()).accessibilityLabel("More: " + label)
         }
     }

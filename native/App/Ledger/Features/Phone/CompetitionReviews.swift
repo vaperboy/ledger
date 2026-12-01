@@ -78,7 +78,7 @@ struct CompetitionReviews: View {
             ForEach(companies) { (co: Company) in
                 Button {
                     companyID = co.id
-                    Haptics.choose()
+                    MBHaptics.play(.select)
                 } label: {
                     if co.id == chosen.id { Label(co.name, systemImage: "checkmark") } else { Text(co.name) }
                 }

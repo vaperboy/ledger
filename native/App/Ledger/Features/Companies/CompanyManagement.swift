@@ -64,7 +64,7 @@ struct CompanyManagement: View {
                 })
             }
             if !nodes.hidden.isEmpty {
-                Button { Haptics.tap(); Motion.animate(Motion.quickAnimation) { showVacant.toggle() } } label: {
+                Button { MBHaptics.play(.tick); Motion.animate(Motion.quickAnimation) { showVacant.toggle() } } label: {
                     Text(showVacant ? "Hide other posts" : "Other posts (\(nodes.hidden.count) open) \u{203A}")
                         .textStyle(.caption, tint: Theme.accent).frame(maxWidth: .infinity, alignment: .trailing).frame(minHeight: 44)
                 }.buttonStyle(PressableStyle())
@@ -82,7 +82,7 @@ struct CompanyManagement: View {
                 if let works = node.works, let toggle = node.toggleWorks { ownerToggle(works, toggle) }
             }
         } else if let target = node.sheet {
-            Button { Haptics.tap(); sheet = target } label: {
+            Button { MBHaptics.play(.tick); sheet = target } label: {
                 ThinPersonRow(name: r.name, title: r.role, note: open ? "" : (tinted ? r.line : ""), noteTint: r.lineTint, wage: r.wage, cue: open ? "Appoint" : nil, chevron: !open, roleKey: r.role, face: r.face)
             }
             .buttonStyle(PressableStyle())
@@ -138,7 +138,7 @@ struct CompanyManagement: View {
         let working: Bool = OwnerHours.works(company)
         let cid: Int = company.id
         let toggle: () -> Void = {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             store.settle(store.act { $0.setWorksHere(companyID: cid, works: !working) }, working ? "You no longer work here." : "You work here again.")
         }
         out.append(OrgNode(id: "you", glyph: Glyph.person, row: ManagementRow(name: engine.state.player.name, role: "Owner", scope: "company", line: youLine), level: nil, sheet: nil, isOwner: true,
@@ -221,7 +221,7 @@ struct ManagerCandidateChecks: View {
 
     private func ask(_ key: String, _ label: String) {
         let r: Double? = store.act { $0.interviewManager(personID: person.id, skill: key) } ?? nil
-        if let r { said[key] = r; Haptics.tap() } else { Haptics.warning(); store.show("No questions left for this candidate.", tone: "warn") }
+        if let r { said[key] = r; MBHaptics.play(.tick) } else { MBHaptics.play(.refuse); store.show("No questions left for this candidate.", tone: "warn") }
     }
 
     private var seenLines: [String] {
@@ -251,14 +251,14 @@ struct ManagerCandidateChecks: View {
                 if seenLines.isEmpty {
                     Button("Trial week") {
                         let r: [WorkLog.Observation]? = store.act { $0.startTrialWeek(personID: person.id, companyID: companyID) } ?? nil
-                        if let r { trialSeen = r.map { $0.text }; Haptics.success(); store.show("The trial week is done: see how their work went.", tone: "n") }
-                        else { Haptics.warning(); store.show("Could not arrange a trial week: it was done already, or the company lacks the cash for a week's wage.", tone: "warn") }
+                        if let r { trialSeen = r.map { $0.text }; store.show("The trial week is done: see how their work went.", tone: "n") }
+                        else { MBHaptics.play(.refuse); store.show("Could not arrange a trial week: it was done already, or the company lacks the cash for a week's wage.", tone: "warn") }
                     }.buttonStyle(TertiaryButtonStyle(size: .compact))
                 }
                 if !checked {
                     Button("References \u{00B7} \(currency.tidyShort(fee))") {
                         let ok = store.act { $0.checkManagerReferences(personID: person.id, companyID: companyID) } ?? false
-                        if !ok { Haptics.warning() }
+                        if !ok { MBHaptics.play(.refuse) }
                         store.show(ok ? "References are in: you can see whether the CV holds. Paid \(currency.tidyShort(fee))." : "Not enough cash for the reference check (\(currency.tidyShort(fee))).", tone: ok ? "n" : "warn")
                     }.buttonStyle(TertiaryButtonStyle(size: .compact))
                 } else {
@@ -313,7 +313,7 @@ struct AssistantSheet: View {
         Button {
             let ok = store.act { $0.toggleAssistantDuty(companyID: co.id, duty: d.key) } ?? false
             store.show(ok ? (on ? "\(n.name) no longer looks after \(d.title.lowercased())." : "\(n.name) now looks after \(d.title.lowercased()).") : "Two jobs at most. Untick one first.", tone: ok ? "n" : "warn")
-            Haptics.choose()
+            MBHaptics.play(.select)
         } label: {
             Card(padding: 12, radius: Theme.Radius.card, fill: on ? Theme.goldSelected : Theme.surface, stroke: on ? Theme.gold : Theme.border) {
                 HStack(spacing: 12) {
@@ -346,7 +346,7 @@ struct AssistantSheet: View {
                                             button: "Let go", destructive: true, tone: .danger, icon: "person.fill.xmark") {
                         store.act { $0.dismissAssistant(companyID: co.id) }
                         let gone = store.engine?.state.company(co.id)?.value("asst")["npc"].int ?? 0 == 0
-                        store.show(gone ? "\(n.name) has left." : "They are still here.", tone: gone ? "n" : "warn"); Haptics.warning()
+                        store.show(gone ? "\(n.name) has left." : "They are still here.", tone: gone ? "n" : "warn"); MBHaptics.play(.refuse)
                     }
                 }
             }
@@ -363,8 +363,8 @@ struct AssistantSheet: View {
             .popupText(.caption)
         Button(candidates.isEmpty ? "Job ad · \(cur.tidyShort(fee))" : "New job ad · \(cur.tidyShort(fee))") {
             pending = PendingAction(title: "Place a job ad?", message: "Cost: \(cur.tidyShort(fee)). Benefit: a shortlist of applicants. Risk: none may suit.", button: "Pay \(cur.tidyShort(fee))", amount: fee, currency: cur, tone: .info, icon: "megaphone") {
-                if let list = store.act({ $0.searchAssistants(companyID: co.id) }) ?? nil { candidates = list.map { $0.id }; Haptics.tap(); store.show("\(list.count) applicants. Job ad paid: \(cur.tidyShort(fee)).", tone: "n") }
-                else { Haptics.warning(); store.show("Not enough cash for the job ad (\(cur.tidyShort(fee))).", tone: "warn") }
+                if let list = store.act({ $0.searchAssistants(companyID: co.id) }) ?? nil { candidates = list.map { $0.id }; MBHaptics.play(.tick); store.show("\(list.count) applicants. Job ad paid: \(cur.tidyShort(fee)).", tone: "n") }
+                else { MBHaptics.play(.refuse); store.show("Not enough cash for the job ad (\(cur.tidyShort(fee))).", tone: "warn") }
             }
         }.buttonStyle(TertiaryButtonStyle(size: .compact))
         let people = candidates.compactMap { e.state.people[$0] }.filter { $0.employerID == 0 }
@@ -400,8 +400,8 @@ struct AssistantSheet: View {
             }
             Button("Appoint (proposal to \(who))") {
                 let ok: Bool = store.act { $0.proposeAssistantManager(companyID: cid, personID: pid, monthlyWage: wage) } ?? false
-                if ok { Haptics.tap(); candidates = []; store.show("Proposal sent to \(who)", tone: "good") }
-                else { Haptics.warning(); store.show("A proposal for this post is already open, or the person is not free.", tone: "warn") }
+                if ok { MBHaptics.play(.tick); candidates = []; store.show("Proposal sent to \(who)", tone: "good") }
+                else { MBHaptics.play(.refuse); store.show("A proposal for this post is already open, or the person is not free.", tone: "warn") }
             }.buttonStyle(TertiaryButtonStyle(size: .compact))
         }
     }

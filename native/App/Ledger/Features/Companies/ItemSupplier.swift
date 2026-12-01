@@ -262,7 +262,7 @@ struct SupplierPopup: View {
                 heading("Your supplier now")
                 row(now, sheet, locked: true)
                 if let fee = sheet.endFee {
-                    Button("End this supply") { Haptics.tap(); ending = true; message = nil }
+                    Button("End this supply") { MBHaptics.play(.tick); ending = true; message = nil }
                         .buttonStyle(SecondaryButtonStyle(size: .compact))
                         .accessibilityIdentifier("supply-end")
                     Text("Ending it costs two weeks of the order, about " + sheet.currency.tidyShort(fee) + ". Either side can end it.").popupText(.caption)
@@ -331,7 +331,7 @@ struct SupplierPopup: View {
 
     // Keeping the supplier in use: nothing changes.
     private func keep() {
-        Haptics.success()
+        MBHaptics.play(.outcomeGood)
         onClose()
     }
 
@@ -340,7 +340,7 @@ struct SupplierPopup: View {
         let open: Bool = opened == c.id
         return VStack(alignment: .leading, spacing: Theme.Space.xs) {
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 opened = open ? nil : c.id
             } label: {
                 HStack(alignment: .center, spacing: Theme.Space.s) {
@@ -369,7 +369,7 @@ struct SupplierPopup: View {
             if c.current {
                 Chip(text: "In use", tint: P.accent)
             } else if c.blocked == nil && !locked {
-                Button("Use this supplier") { Haptics.tap(); confirming = c; message = nil }
+                Button("Use this supplier") { MBHaptics.play(.tick); confirming = c; message = nil }
                     .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
                     .accessibilityIdentifier("supply-use-\(c.id)")
             }
@@ -391,7 +391,7 @@ struct SupplierPopup: View {
         let now: Int = min(2, max(0, raw.isNull ? 1 : raw.int))
         let binding = Binding<Int>(get: { now }, set: { (v: Int) in
             _ = store.act { $0.chooseGoodsClass(companyID: companyID, goodsClass: v) }
-            Haptics.tap()
+            MBHaptics.play(.tick)
         })
         return VStack(alignment: .leading, spacing: Theme.Space.xs) {
             Text("Quality").popupText(.rowLabel)
@@ -447,12 +447,12 @@ struct SupplierPopup: View {
         let r: SupplySignResult = market.sign(store, companyID: companyID, lineID: lineID, listing: l, weeklyMarketSpend: sheet.weekly)
         switch r {
         case .signed:
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             let who: String = l.companyName.isEmpty ? l.ownerName : l.companyName
             store.outcome(chosen: "\(who) for \(sheet.lineTitle)", result: "\(who) now supplies \(sheet.lineTitle.lowercased()), \(sheet.need).")
             onClose()
         case .refused(let why):
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             message = why
         }
     }
@@ -485,8 +485,7 @@ struct SupplierPopup: View {
         } else if let line = sheet.lineID {
             why = market.end(store, companyID: id, lineID: line)
         }
-        if let why { Haptics.warning(); message = why; return }
-        Haptics.success()
+        if let why { MBHaptics.play(.refuse); message = why; return }
         store.saved("supply ended")
         onClose()
     }
@@ -495,8 +494,8 @@ struct SupplierPopup: View {
         guard case .item(let item) = subject else { return }
         let id: Int = companyID
         let r = store.act { $0.setItemSupplier(companyID: id, itemID: item, vendorID: vendor) }
-        if case .refused(let why)? = r { Haptics.warning(); message = why; return }
-        if r?.didChange == true { Haptics.success(); store.saved("supplied by " + name) }
+        if case .refused(let why)? = r { MBHaptics.play(.refuse); message = why; return }
+        if r?.didChange == true { store.saved("supplied by " + name) }
         onClose()
     }
 
@@ -505,12 +504,11 @@ struct SupplierPopup: View {
         let result: SupplierSwitchResult? = store.act { $0.chooseSupply(companyID: id, change: o.change) }
         switch result {
         case .ok?:
-            Haptics.success()
             store.saved("supplied by " + o.name)
             onClose()
-        case .notKnownWell?: Haptics.warning(); message = "They do not know you well enough yet. Buy from them for a while first."
-        case .governed?: Haptics.warning(); message = "A chain rule or your franchise agreement fixes this supplier."
-        default: Haptics.warning(); message = "That supplier is not available for this company now."
+        case .notKnownWell?: MBHaptics.play(.refuse); message = "They do not know you well enough yet. Buy from them for a while first."
+        case .governed?: MBHaptics.play(.refuse); message = "A chain rule or your franchise agreement fixes this supplier."
+        default: MBHaptics.play(.refuse); message = "That supplier is not available for this company now."
         }
     }
 }

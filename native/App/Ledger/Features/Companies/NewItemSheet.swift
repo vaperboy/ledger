@@ -93,8 +93,8 @@ struct NewItemSheet: View {
         pending = PendingAction(title: "Add \(name)?", message: "It goes on sale at once.", button: "Add", alwaysAsk: true,
                                 tone: .info, icon: "plus.circle", run: {
             let r = store.act { $0.addNewItem(companyID: id, optionID: oid) }
-            if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn") }
-            else { Haptics.success(); store.show("Added \(name).", tone: "good"); onClose(); onAdded?(name) }
+            if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
+            else { store.show("Added \(name).", tone: "good"); onClose(); onAdded?(name) }
         })
     }
 
@@ -124,8 +124,8 @@ struct NewItemSheet: View {
         let name: String = d.name
         pending = PendingAction(title: "Add \(name)?", message: "It goes on sale at once.", button: "Add", alwaysAsk: true, tone: .info, icon: "plus.circle", run: {
             let r = store.act { $0.addRetailItem(companyID: id, defID: did) }
-            if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn") }
-            else { Haptics.success(); store.show("Added \(name).", tone: "good"); onClose(); onAdded?(name) }
+            if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
+            else { store.show("Added \(name).", tone: "good"); onClose(); onAdded?(name) }
         })
     }
 
@@ -134,7 +134,7 @@ struct NewItemSheet: View {
         let svc: Bool = isService
         let name: String = own.trimmingCharacters(in: .whitespaces)
         let r = store.act { $0.addSalesItem(companyID: id, name: name, isService: svc) }
-        if case .refused(let why)? = r { Haptics.warning(); store.show(why, tone: "warn") }
-        else { Haptics.success(); store.show("Added \(name).", tone: "good"); onClose(); onAdded?(name) }
+        if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
+        else { store.show("Added \(name).", tone: "good"); onClose(); onAdded?(name) }
     }
 }

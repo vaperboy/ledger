@@ -40,7 +40,7 @@ struct AccountSettingsGroup: View {
                 statusRow(title: "Offline", note: "Playing without the server. It reconnects by itself.", id: "online-offline")
             }
         } else if online.pausedByPlayer {
-            Button { Haptics.tap(); online.resume() } label: {
+            Button { MBHaptics.play(.tick); online.resume() } label: {
                 OnlineLine(glyph: Glyph.cloud, title: "Go online", note: "You are offline by choice", chevron: true)
             }
             .buttonStyle(PressableStyle())
@@ -126,7 +126,7 @@ struct DeleteAccountGroup: View {
         Task {
             let preview: DeletionPreview? = await online.deletionPreview()
             checking = false
-            guard let preview else { Haptics.warning(); return }
+            guard let preview else { MBHaptics.play(.refuse); return }
             let settled: String = preview.items.isEmpty ? "" : "\n\nSettled first:\n" + preview.items.map { (line: String) -> String in "• " + line }.joined(separator: "\n")
             pending = PendingAction(title: "Delete your account?",
                                     message: "Your profile, friends, saved game and everything else online are removed for good. Your game on this device is kept.\n\nIf you subscribe, cancel it in your App Store account settings: deleting the account does not stop billing." + settled,

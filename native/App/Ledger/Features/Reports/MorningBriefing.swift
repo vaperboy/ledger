@@ -179,7 +179,7 @@ struct DailyReportPopup: View {
             Text(item.text).popupText(.body).fixedSize(horizontal: false, vertical: true)
             if let title = item.buttonTitle, let action = item.action {
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     store.dismissDailySheet()
                     store.go(popup: action)
                 } label: {

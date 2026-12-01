@@ -256,7 +256,7 @@ struct ProjectsBidsTab: View {
             HStack(spacing: Theme.Space.s) {
                 NavigationLink { ProjectTimelineDetail(lineID: "t\(x.co.id)-\(t.id)") } label: { Text("Details") }
                     .buttonStyle(SecondaryButtonStyle(fullWidth: true))
-                Button { Haptics.choose(); Motion.animate(Motion.quickAnimation) { openKey = openKey == x.id ? nil : x.id; priceIndex = 3; higherQuality = false } } label: {
+                Button { MBHaptics.play(.select); Motion.animate(Motion.quickAnimation) { openKey = openKey == x.id ? nil : x.id; priceIndex = 3; higherQuality = false } } label: {
                     Text(openKey == x.id ? "Close" : "Place a bid")
                 }
                 .buttonStyle(SecondaryButtonStyle(fullWidth: true, tint: Theme.accent))
@@ -275,7 +275,7 @@ struct ProjectsBidsTab: View {
             }.tint(Theme.accent).frame(minHeight: 44)
             InfoLine("Lower prices win more often, but you deliver at that price.", title: "Bidding",
                      full: "Bids close in \(max(0, t.weeksToBid).weeksText); the buyer decides on \(GameCalendar.dateString(week: t.awardWeek)). Writing the bid costs \(store.money(t.bidCost, in: x.co)) even if you lose.")
-            Button("Send the bid") { Haptics.tap(); askBid(x) }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
+            Button("Send the bid") { MBHaptics.play(.tick); askBid(x) }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
         }
         .padding(.top, Theme.Space.xxs)
     }
@@ -288,10 +288,10 @@ struct ProjectsBidsTab: View {
                                 button: "Send the bid", amount: t.bidCost, currency: engine.currency(for: x.co)) {
             let r = store.act { $0.bidOnTender(companyID: x.co.id, tenderID: t.id, priceFactor: pf, higherQuality: hq) }
             switch r {
-            case .sent?: Haptics.success(); store.show("Bid sent. The result comes on \(GameCalendar.dateString(week: t.awardWeek)).", tone: "good"); openKey = nil
-            case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash in the company to write the bid.", tone: "warn")
-            case .notQualified(let why)?: Haptics.warning(); store.show(why, tone: "warn")
-            default: Haptics.warning(); store.show("This tender has closed.", tone: "warn")
+            case .sent?: store.show("Bid sent. The result comes on \(GameCalendar.dateString(week: t.awardWeek)).", tone: "good"); openKey = nil
+            case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in the company to write the bid.", tone: "warn")
+            case .notQualified(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
+            default: MBHaptics.play(.refuse); store.show("This tender has closed.", tone: "warn")
             }
         }
     }
@@ -310,7 +310,7 @@ struct ProjectsBidsTab: View {
             Text("Decision on \(GameCalendar.dateString(week: t.awardWeek)). You can take the bid back until the bids close; a new one costs the writing fee again.")
                 .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 store.settle(store.act { $0.withdrawBid(companyID: x.co.id, tenderID: t.id) }, "Your bid is withdrawn.", same: "The bid could not be taken back: the bidding has closed.")
             } label: { Text("Take the bid back") }.buttonStyle(SecondaryButtonStyle(size: .compact))
         }

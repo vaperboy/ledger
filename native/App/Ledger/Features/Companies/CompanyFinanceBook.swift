@@ -141,17 +141,17 @@ struct CompanyFinanceBook: View {
 
     private func toggle(_ p: ProductRow) {
         switch store.act({ $0.setInsuranceProduct(companyID: company.id, product: p.id, offered: !p.isOffered) }) {
-        case .ok?: Haptics.success(); store.show(p.isOffered ? "\(p.name): no longer sold." : "\(p.name): applied for approval.", tone: "good")
-        case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash for the approval fee.", tone: "warn")
-        default: Haptics.warning(); store.show("That product cannot be changed now.", tone: "warn")
+        case .ok?: store.show(p.isOffered ? "\(p.name): no longer sold." : "\(p.name): applied for approval.", tone: "good")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash for the approval fee.", tone: "warn")
+        default: MBHaptics.play(.refuse); store.show("That product cannot be changed now.", tone: "warn")
         }
     }
 
     private func verify(_ personID: Int, _ p: ProductRow) {
         switch store.act({ $0.verifySalesperson(companyID: company.id, personID: personID, product: p.id) }) {
-        case .ok?: Haptics.success(); store.show("Verification for \(p.name) started: a few weeks.", tone: "good")
-        case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash for the verification.", tone: "warn")
-        default: Haptics.warning(); store.show("That salesperson cannot be verified for this product.", tone: "warn")
+        case .ok?: store.show("Verification for \(p.name) started: a few weeks.", tone: "good")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash for the verification.", tone: "warn")
+        default: MBHaptics.play(.refuse); store.show("That salesperson cannot be verified for this product.", tone: "warn")
         }
     }
 }

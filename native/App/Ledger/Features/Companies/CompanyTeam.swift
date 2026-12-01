@@ -53,7 +53,7 @@ struct CompanyTeam: View {
                 .accessibilityIdentifier("people-cost-card")
             }
             VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Button { Haptics.tap(); hiring = true } label: { Text(n == 0 ? "Hire workers" : "Hire") }
+                Button { MBHaptics.play(.tick); hiring = true } label: { Text(n == 0 ? "Hire workers" : "Hire") }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("team-hire-workers")
                 placesNote

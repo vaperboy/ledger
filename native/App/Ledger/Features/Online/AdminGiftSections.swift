@@ -19,7 +19,7 @@ struct AdminBoxPicker: View {
                 .contextMenu { Button("Remove", role: .destructive) { boxes[k] = nil } }
             }
             if !boxes.isEmpty {
-                Button("Remove boxes") { Haptics.tap(); boxes = [:] }
+                Button("Remove boxes") { MBHaptics.play(.tick); boxes = [:] }
                     .buttonStyle(TertiaryButtonStyle(size: .compact))
             }
             if !single || boxes.isEmpty {
@@ -75,10 +75,10 @@ struct AdminGiftsSection: View {
                 Text("Shown only now. The server keeps only a salted hash, so it cannot be shown again.").textStyle(.caption, tint: P.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Theme.Space.s) {
-                    Button(copied ? "Copied" : "Copy") { UIPasteboard.general.string = code; copied = true; Haptics.success() }
+                    Button(copied ? "Copied" : "Copy") { UIPasteboard.general.string = code; copied = true; MBHaptics.play(.outcomeGood) }
                         .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
                         .accessibilityIdentifier("admin-gift-copy")
-                    Button("Done") { Haptics.tap(); madeCode = nil; copied = false }
+                    Button("Done") { MBHaptics.play(.tick); madeCode = nil; copied = false }
                         .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
                 }
             }
@@ -98,7 +98,7 @@ struct AdminGiftsSection: View {
                         ForEach(items, id: \.self) { (i: String) in
                             HStack {
                                 AdminRow(title: AdminKit.itemName(i), detail: GoldCosmetics.cosmetic(i)?.kindLabel ?? "")
-                                Button { Haptics.tap(); items.removeAll { (x: String) -> Bool in x == i } } label: {
+                                Button { MBHaptics.play(.tick); items.removeAll { (x: String) -> Bool in x == i } } label: {
                                     Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(P.inkFaint).frame(width: 44, height: 44)
                                 }
                                 .buttonStyle(.plain)
@@ -123,7 +123,7 @@ struct AdminGiftsSection: View {
                     }
                     AdminField(title: "Note, for this list only", text: $note, id: "admin-gift-note")
                     Button("Make gift code") {
-                        Haptics.tap()
+                        MBHaptics.play(.tick)
                         let draft = AdminGiftDraft(gold: g, items: items, boxes: boxes, uses: uses, expiry: expires ? Self.day(expiry) : nil,
                                                    note: String(note.trimmingCharacters(in: .whitespaces).prefix(80)))
                         pending = PendingAction.online(title: "Make this gift code?", effect: "a code is made for " + AdminKit.contents(gold: g, items: items, boxes: boxes)
@@ -207,7 +207,7 @@ struct AdminGrantSection: View {
                     AdminCard {
                         HStack {
                             AdminRow(title: player.name, detail: player.code + (player.username.map { (u: String) -> String in " \u{00B7} @" + u } ?? ""))
-                            Button("Change") { Haptics.tap(); self.player = nil }
+                            Button("Change") { MBHaptics.play(.tick); self.player = nil }
                                 .buttonStyle(TertiaryButtonStyle(size: .compact))
                         }
                     }
@@ -226,7 +226,7 @@ struct AdminGrantSection: View {
                             VStack(spacing: 0) {
                                 ForEach(Array(found.enumerated()), id: \.element.id) { (i: Int, p: AdminPlayer) in
                                     if i > 0 { Hairline() }
-                                    Button { Haptics.tap(); player = p } label: {
+                                    Button { MBHaptics.play(.tick); player = p } label: {
                                         AdminRow(title: p.name, detail: p.code + (p.username.map { (u: String) -> String in " \u{00B7} @" + u } ?? ""), value: "\u{203A}")
                                     }
                                     .buttonStyle(PressableStyle())
@@ -271,7 +271,7 @@ struct AdminGrantSection: View {
                     }
                     AdminField(title: "Reason, for the log (needed)", text: $reason, id: "admin-grant-reason")
                     Button("Send to " + p.name) {
-                        Haptics.tap()
+                        MBHaptics.play(.tick)
                         let it: String? = item
                         let what: String = AdminKit.contents(gold: g, items: it.map { (x: String) -> [String] in [x] } ?? [], boxes: box.map { (k: String) -> [String: Int] in [k: count] } ?? [:])
                         pending = PendingAction.online(title: "Send this to " + p.name + "?", effect: p.name + " receives " + what + ". The grant and your reason are logged.",

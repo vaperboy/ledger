@@ -55,8 +55,8 @@ struct BigMeetingOfferBlock: View {
                                 message: "The price is \(cur.tidyShort(o.price)): \(cur.tidyShort(own)) from your cash and the rest borrowed from the bank over ten years.",
                                 button: "Buy", amount: own, currency: cur, risk: "The loan stays even if the stake loses value.", tone: .investment, icon: "chart.pie") {
             switch store.act({ $0.acceptBigMeetingOffer() }) {
-            case .ok?: Haptics.success(); store.show("You bought \(o.pct)% of \(o.target).", tone: "good")
-            case .needsOwnMoney(let need)?: Haptics.warning(); store.show("You need \(cur.tidyShort(need)) in cash.", tone: "warn")
+            case .ok?: store.show("You bought \(o.pct)% of \(o.target).", tone: "good")
+            case .needsOwnMoney(let need)?: MBHaptics.play(.refuse); store.show("You need \(cur.tidyShort(need)) in cash.", tone: "warn")
             default: store.show("The offer has gone.", tone: "warn")
             }
         }

@@ -73,10 +73,10 @@ struct OverviewRow: View {
 
     var body: some View {
         if row.menu.isEmpty {
-            Button { Haptics.tap(); row.action() } label: { label }.buttonStyle(PressableStyle())
+            Button { MBHaptics.play(.tick); row.action() } label: { label }.buttonStyle(PressableStyle())
         } else {
             Menu {
-                ForEach(row.menu) { item in Button(item.title) { Haptics.choose(); item.action() } }
+                ForEach(row.menu) { item in Button(item.title) { MBHaptics.play(.select); item.action() } }
             } label: { label }
         }
     }
@@ -149,7 +149,7 @@ struct OverviewTable<Trailing: View>: View {
                     CardLine()
                     HStack {
                         Spacer()
-                        Button { Haptics.tap(); footerAction() } label: { Text(footer) }
+                        Button { MBHaptics.play(.tick); footerAction() } label: { Text(footer) }
                             .buttonStyle(TertiaryButtonStyle(size: .compact))
                     }
                 } else {

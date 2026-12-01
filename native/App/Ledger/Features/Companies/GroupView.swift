@@ -39,7 +39,7 @@ struct GroupView: View {
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                 .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.xs)
             GroupHome(engine: e, tab: $tab, onAdd: { showAddMenu = true },
-                      onPick: { (g: GroupEntity, s: GroupSection) in Haptics.tap(); store.push(.entity(g.id, s), on: .group) })
+                      onPick: { (g: GroupEntity, s: GroupSection) in MBHaptics.play(.tick); store.push(.entity(g.id, s), on: .group) })
         }
     }
 

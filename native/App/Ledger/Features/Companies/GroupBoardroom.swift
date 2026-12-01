@@ -99,7 +99,7 @@ struct BoardReviews: View {
         if let dir = engine.companyDirective(companyID: cid) { parts.append("Direction: " + OwnerMeetings.directiveLabel(dir).lowercased()) }
         let sub: String = parts.joined(separator: " \u{00B7} ")
         let action: String = r.wait > 0 ? "Again in \(r.wait) \(r.wait == 1 ? "week" : "weeks")" : "Review"
-        return Button { Haptics.tap(); talk = ReviewRef(companyID: cid, personID: pid) } label: {
+        return Button { MBHaptics.play(.tick); talk = ReviewRef(companyID: cid, personID: pid) } label: {
             HStack(spacing: Theme.Space.m) {
                 if let person = engine.state.people[pid] {
                     ThumbnailView(kind: .person, key: person.role, size: 40, initials: r.person.name, face: person.faceKey)
@@ -169,7 +169,7 @@ struct ReviewForm: View {
     }
 
     private func option(_ c: OwnerMeetings.Choice, selected: Bool, pick: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); pick() } label: {
+        Button { MBHaptics.play(.tick); pick() } label: {
             HStack(spacing: Theme.Space.s) {
                 Image(systemName: selected ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(selected ? Theme.gold : Theme.ivoryDim)
@@ -221,7 +221,7 @@ struct OwnerReviewSheet: View {
             if let r { lines.append(r.text); if r.tone == "bad" { bad = true } }
         }
         guard !lines.isEmpty else { return }
-        if bad { Haptics.warning() } else { Haptics.success() }
+        if bad { MBHaptics.play(.outcomeBad) } else { MBHaptics.play(.outcomeGood) }
         dismiss()
         store.outcome(chosen: picks.map { (x: OwnerMeetings.Choice) -> String in x.label }.joined(separator: ", "), result: lines.joined(separator: "\n"))
     }
@@ -294,7 +294,7 @@ struct BoardMeetingScreen: View {
                 Text(r.line.tidyMoney).textStyle(.body, tint: r.kind == .carried ? Theme.gain : Theme.caution, weight: .medium)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("boardroom-meeting-result")
-                Button(index + 1 < points.count ? "Next question" : "See summary") { Haptics.tap(); current = nil; index += 1 }
+                Button(index + 1 < points.count ? "Next question" : "See summary") { MBHaptics.play(.tick); current = nil; index += 1 }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("boardroom-meeting-next")
             } else {
@@ -316,7 +316,7 @@ struct BoardMeetingScreen: View {
                     Text(r.line.tidyMoney).textStyle(.caption, tint: Theme.ink).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Button("Close") { Haptics.tap(); dismiss() }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
+            Button("Close") { MBHaptics.play(.tick); dismiss() }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .accessibilityIdentifier("boardroom-meeting-close")
         }
     }
@@ -355,7 +355,7 @@ struct BoardMeetingScreen: View {
         let id: String = d.id
         let r: ManagerModel.MeetingRuling? = store.act { (e: inout GameEngine) -> ManagerModel.MeetingRuling? in e.voteOnBoardPoint(key: k, id: id, yes: yes) } ?? nil
         guard let r else { index += 1; return }
-        if r.kind == .carried { Haptics.success() } else { Haptics.warning() }
+        if r.kind == .carried { MBHaptics.play(.outcomeGood) } else { MBHaptics.play(.outcomeBad) }
         rulings.append(r)
         current = r
     }
@@ -416,7 +416,7 @@ struct PopupChoiceRow: View {
     var action: () -> Void
 
     var body: some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { MBHaptics.play(.tick); action() } label: {
             HStack(spacing: Theme.Space.s) {
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                     Text(title).popupText(.button).fixedSize(horizontal: false, vertical: true)

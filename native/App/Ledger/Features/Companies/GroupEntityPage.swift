@@ -48,7 +48,7 @@ struct GroupEntityPage: View {
         if entity.hasChange && abs(entity.changeAmount) >= 1 { amount = (entity.changeAmount >= 0 ? "+" : "\u{2212}") + store.short(abs(entity.changeAmount)) }
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
             HStack(alignment: .center, spacing: Theme.Space.xs) {
-                Button { Haptics.tap(); onBack() } label: {
+                Button { MBHaptics.play(.tick); onBack() } label: {
                     LedgerGlyph(glyph: Glyph.back, size: Theme.Icon.medium, tint: Theme.ink)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
@@ -181,10 +181,10 @@ struct GroupEntityActions: View {
 
     var body: some View {
         HStack(spacing: Theme.Space.s) {
-            Button { Haptics.tap(); grow = true } label: { Text("Grow") }
+            Button { MBHaptics.play(.tick); grow = true } label: { Text("Grow") }
                 .buttonStyle(SecondaryButtonStyle(size: .compact, tint: Theme.accent))
                 .accessibilityIdentifier("group-grow")
-            Button { Haptics.tap(); store.openCompany(entity.companyID) } label: { Text("Open company") }
+            Button { MBHaptics.play(.tick); store.openCompany(entity.companyID) } label: { Text("Open company") }
                 .buttonStyle(SecondaryButtonStyle(size: .compact))
                 .accessibilityIdentifier("group-open-company")
             Spacer(minLength: 0)

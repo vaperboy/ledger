@@ -126,7 +126,7 @@ struct CustomiseView: View {
     private func partTile(_ p: Part) -> some View {
         let status: String? = wornTitle(p)
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
-        return Button { Haptics.choose(); choosePart(p) } label: {
+        return Button { MBHaptics.play(.select); choosePart(p) } label: {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 HStack {
                     Text(p.title).textStyle(.headline, tint: Theme.ink)
@@ -162,7 +162,7 @@ struct CustomiseView: View {
             HStack(spacing: Theme.Space.s) {
                 ForEach(Part.allCases) { (p: Part) in
                     let on: Bool = p == current
-                    Button { Haptics.choose(); part = on ? nil : p; note = "" } label: {
+                    Button { MBHaptics.play(.select); part = on ? nil : p; note = "" } label: {
                         Text(p.title).textStyle(.body, tint: on ? Theme.ink : Theme.inkSoft, weight: on ? .semibold : .regular)
                             .padding(.horizontal, Theme.Space.l).frame(minHeight: 44)
                             .background(Capsule().fill(on ? Theme.accentWash : Theme.inset))
@@ -181,7 +181,7 @@ struct CustomiseView: View {
             Text(note.isEmpty ? current.hint : note).textStyle(.caption, tint: note.isEmpty ? Theme.inkSoft : Theme.accent)
                 .frame(maxWidth: .infinity, alignment: .leading).lineLimit(2)
             if !trial.isEmpty || trialLook != nil {
-                Button("Stop trying") { Haptics.tap(); trial = [:]; trialLook = nil; note = "" }
+                Button("Stop trying") { MBHaptics.play(.tick); trial = [:]; trialLook = nil; note = "" }
                     .buttonStyle(TertiaryButtonStyle(size: .compact))
                     .accessibilityIdentifier("customise-stop-trying")
             }
@@ -262,12 +262,12 @@ struct CustomiseView: View {
         return LookTile(title: r.title, note: isOpen ? "" : how, worn: worn || trying, wornText: trying ? "Trying" : "Equipped", locked: !isOpen, id: "reward-" + r.id,
                         art: tileArt(r)) {
             if !isOpen {
-                Haptics.choose()
+                MBHaptics.play(.select)
                 trial[r.kind.rawValue] = trying ? nil : r.id
                 note = trying ? "" : "Trying " + r.title + ". " + how + "."
                 return
             }
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             trial[r.kind.rawValue] = nil
             note = ""
             if worn { season.unequip(r.kind) } else { season.equipAsking(r.id, pending: $pending) }
@@ -286,7 +286,7 @@ struct CustomiseView: View {
                     if let d = CardCatalog.def(forItem: item.id) {
                         let on: Bool = trial[SeasonPass.profileCardKey] == nil && current == item.id
                         LookTile(title: d.name, note: d.isAnimated ? "Animated" : "", worn: on, locked: false, id: "card-" + item.id, art: CardThumb(def: d, width: 72)) {
-                            Haptics.success()
+                            MBHaptics.play(.outcomeGood)
                             trial = [:]
                             note = ""
                             if on {
@@ -301,7 +301,7 @@ struct CustomiseView: View {
                 ForEach(shut) { (d: CardDef) in
                     let trying: Bool = trial[SeasonPass.profileCardKey] == d.id
                     LookTile(title: d.name, note: CustomiseView.how(d), worn: trying, wornText: "Trying", locked: true, id: "card-" + d.id, art: CardThumb(def: d, width: 72)) {
-                        Haptics.choose()
+                        MBHaptics.play(.select)
                         trial[SeasonPass.profileCardKey] = trying ? nil : d.id
                         if !trying { trial[SeasonReward.Kind.backdrop.rawValue] = "" }
                         note = trying ? "" : "Trying " + d.name + ". " + CustomiseView.how(d) + "."

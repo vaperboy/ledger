@@ -52,7 +52,7 @@ struct ProfileView: View {
             NavigationLink { CustomiseView() } label: { Text("Customise").frame(maxWidth: .infinity) }
                 .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                 .accessibilityIdentifier("profile-customise")
-            Button { Haptics.tap(); showLadder = true } label: {
+            Button { MBHaptics.play(.tick); showLadder = true } label: {
                 VStack(spacing: Theme.Space.xs) {
                     // the card above already names the level and rank; this line says where the bar leads
                     Text(info.xpForNext > 0 ? "\(max(0, info.xpForNext - info.xpIntoLevel)) XP to level \(info.level + 1) \u{203A}" : "Every level \u{203A}")

@@ -109,10 +109,10 @@ struct ChainView: View {
     private func rename(_ sum: Chains.Summary, _ cur: Currency) {
         let name = newName
         switch store.act({ $0.renameChain(chainID: sum.id, to: name) }) {
-        case .ok?: Haptics.success(); store.show("The chain is now called \(name.trimmingCharacters(in: .whitespaces)).", tone: "good")
+        case .ok?: store.show("The chain is now called \(name.trimmingCharacters(in: .whitespaces)).", tone: "good")
         case .tooShort?: store.show("Choose a different name of at least two letters.", tone: "warn")
         case .nameTaken?: store.show("Another of your chains has that name.", tone: "warn")
-        case .notEnoughCash?: Haptics.warning(); store.show("A store does not have the cash for new signs.", tone: "warn")
+        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("A store does not have the cash for new signs.", tone: "warn")
         default: store.show("The chain could not be renamed.", tone: "warn")
         }
     }
@@ -264,9 +264,9 @@ struct ChainStoreComparison: View {
         lines.append(net)
         pending = PendingAction(title: "Close \(p.storeName)?", message: lines.joined(separator: " "), button: "close the branch", destructive: true) {
             switch store.act({ $0.closeBranch(storeID: id) }) {
-            case .success(let done)?: Haptics.success(); store.show("\(done.storeName) is closed. Its people and stock went to \(done.receiverName).", tone: "good")
-            case .failure(.votedDown(let pct))?: Haptics.warning(); store.outcome(chosen: "Close the branch", result: "The co-owners voted it down: \(pct)% of the shares were for it. \(p.storeName) stays open.")
-            case .failure(let why)?: Haptics.warning(); store.show(why.text, tone: "warn")
+            case .success(let done)?: store.show("\(done.storeName) is closed. Its people and stock went to \(done.receiverName).", tone: "good")
+            case .failure(.votedDown(let pct))?: MBHaptics.play(.refuse); store.outcome(chosen: "Close the branch", result: "The co-owners voted it down: \(pct)% of the shares were for it. \(p.storeName) stays open.")
+            case .failure(let why)?: MBHaptics.play(.refuse); store.show(why.text, tone: "warn")
             case nil: break
             }
         }
@@ -277,8 +277,8 @@ struct ChainStoreComparison: View {
         let msg: String = "A buyer pays \(currency.tidyShort(q.price)) into \(q.receiverName). \(q.staffGoing.peopleText) go with it; it made \(currency.tidyShort(q.yearlyProfit)) in the last year."
         pending = PendingAction(title: "Sell \(q.storeName)?", message: msg, button: "sell the branch", destructive: true) {
             switch store.act({ $0.sellBranch(storeID: id) }) {
-            case .success(let done)?: Haptics.success(); store.show("\(done.storeName) is sold for \(currency.tidyShort(done.price)).", tone: "good")
-            case .failure(let why)?: Haptics.warning(); store.show(why.text, tone: "warn")
+            case .success(let done)?: store.show("\(done.storeName) is sold for \(currency.tidyShort(done.price)).", tone: "good")
+            case .failure(let why)?: MBHaptics.play(.refuse); store.show(why.text, tone: "warn")
             case nil: break
             }
         }
@@ -527,7 +527,7 @@ struct ChainJoin: View {
 
     private func add(_ c: Company, rename: Bool) {
         store.act { $0.joinChain(chainID: summary.id, companyID: c.id, rename: rename) }
-        if store.engine?.chainSummary(containing: c.id)?.id == summary.id { Haptics.success(); store.show("\(c.name) is now a store of \(summary.name).", tone: "good") }
-        else { Haptics.warning(); store.show("\(c.name) could not join the chain.", tone: "warn") }
+        if store.engine?.chainSummary(containing: c.id)?.id == summary.id { store.show("\(c.name) is now a store of \(summary.name).", tone: "good") }
+        else { MBHaptics.play(.refuse); store.show("\(c.name) could not join the chain.", tone: "warn") }
     }
 }

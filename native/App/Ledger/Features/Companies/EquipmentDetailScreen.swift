@@ -329,7 +329,7 @@ struct EquipmentDetailScreen: View {
         let cid: Int = companyID
         let msg: String = "The \(units) leased \(units == 1 ? "unit goes" : "units go") back at once and the capacity they gave is lost until you replace \(units == 1 ? "it" : "them"). The \(monthly) a month stops."
         pending = PendingAction(title: "End the lease of \(name.lowercased())?", message: msg, button: "End the lease", destructive: false, tone: .danger, icon: "tag") {
-            if store.act({ $0.endEquipmentLease(companyID: cid, equipmentID: eq) }) == true { Haptics.warning(); store.show("Lease of \(name.lowercased()) ended.", tone: "n") }
+            if store.act({ $0.endEquipmentLease(companyID: cid, equipmentID: eq) }) == true { MBHaptics.play(.refuse); store.show("Lease of \(name.lowercased()) ended.", tone: "n") }
             else { store.show("There is no lease of \(name.lowercased()) to end.", tone: "warn") }
             dismiss()
         }
@@ -363,9 +363,9 @@ struct EquipmentDetailScreen: View {
             }
         }
         if let why = r?.reason {
-            Haptics.warning(); store.show(why, tone: "warn")
+            MBHaptics.play(.refuse); store.show(why, tone: "warn")
         } else {
-            Haptics.success()
+            MBHaptics.play(.outcomeGood)
             dismiss()
             store.openApp(.marketplace)
         }

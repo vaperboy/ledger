@@ -119,7 +119,7 @@ struct GroupOverviewTab: View {
     private func tile(_ w: Waiting) -> some View {
         let g: GroupEntity = w.entity
         let n: Int = w.count
-        return Button { Haptics.tap(); onPick(g, .board) } label: {
+        return Button { MBHaptics.play(.tick); onPick(g, .board) } label: {
             HStack(spacing: Theme.Space.m) {
                 LedgerGlyph(glyph: Glyph.achievements, size: Theme.Icon.large, tint: P.accent)
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {
@@ -273,7 +273,7 @@ struct GroupPeopleTab: View {
     // People rows read like the company's own people list.
     @ViewBuilder private func personRow(_ row: ThinPersonRow, identifier: String, action: (() -> Void)?) -> some View {
         if let action {
-            Button { Haptics.tap(); action() } label: { row }
+            Button { MBHaptics.play(.tick); action() } label: { row }
                 .buttonStyle(PressableStyle())
                 .accessibilityIdentifier(identifier)
         } else {

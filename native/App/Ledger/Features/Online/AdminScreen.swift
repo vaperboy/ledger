@@ -107,7 +107,7 @@ struct AdminScreen: View {
             ForEach(Tab.allCases, id: \.self) { (t: Tab) in
                 let on: Bool = tab == t
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     withAnimation(Motion.quick(reduceMotion)) { tab = t }
                 } label: {
                     Text(t.rawValue + (t == .queue && !(snap?.confirmations.isEmpty ?? true) ? " \u{00B7} \(snap?.confirmations.count ?? 0)" : ""))
@@ -169,7 +169,7 @@ struct AdminScreen: View {
         let open: Bool = editing == r.key
         return VStack(alignment: .leading, spacing: Theme.Space.m) {
             Button {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 withAnimation(Motion.standard(reduceMotion)) {
                     if open { editing = nil } else { editing = r.key; draft = r.value; reason = "" }
                 }
@@ -221,13 +221,13 @@ struct AdminScreen: View {
                 .submitLabel(.done)
                 .accessibilityIdentifier("admin-reason")
             HStack(spacing: Theme.Space.s) {
-                Button { Haptics.tap(); draft = r.defaultValue } label: {
+                Button { MBHaptics.play(.tick); draft = r.defaultValue } label: {
                     Text("Use default").textStyle(.body, tint: P.inkSoft, weight: .medium).frame(maxWidth: .infinity, minHeight: 46)
                         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(P.lineStrong, lineWidth: 1))
                 }
                 .buttonStyle(PressableStyle()).disabled(abs(value - r.defaultValue) < 1e-9)
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     let why: String = reason.trimmingCharacters(in: .whitespacesAndNewlines)
                     pending = PendingAction.online(
                         title: "Change this rule?",
@@ -247,7 +247,7 @@ struct AdminScreen: View {
     }
 
     private func nudge(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { MBHaptics.play(.tick); action() } label: {
             Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(P.ink)
                 .frame(width: 46, height: 46)
                 .background(Circle().fill(P.cardDeep)).overlay(Circle().strokeBorder(P.lineStrong, lineWidth: 1))
@@ -300,7 +300,7 @@ struct AdminScreen: View {
                     .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(P.line, lineWidth: 0.8))
                 HStack(spacing: Theme.Space.s) {
                     Button {
-                        Haptics.tap()
+                        MBHaptics.play(.tick)
                         pending = PendingAction.online(
                             title: "Reject this change?",
                             effect: "\(c.summary.lowercased()) is rejected for \(c.country): " + c.kind.onReject + " Your reason is recorded in the audit log.",
@@ -312,7 +312,7 @@ struct AdminScreen: View {
                     .buttonStyle(PressableStyle()).disabled(!reasonOK || busy)
                     .accessibilityIdentifier("admin-reject")
                     Button {
-                        Haptics.tap()
+                        MBHaptics.play(.tick)
                         pending = PendingAction.online(
                             title: "Confirm this change?",
                             effect: "\(c.summary.lowercased()) is confirmed for \(c.country): " + c.kind.onConfirm + " This is recorded in the audit log.",

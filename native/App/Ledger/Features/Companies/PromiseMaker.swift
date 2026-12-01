@@ -21,7 +21,7 @@ struct PromiseMaker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Button(open ? "Close" : label) { Haptics.tap(); open.toggle(); if let k = kinds.first, !kinds.contains(kind) { kind = k } }
+            Button(open ? "Close" : label) { MBHaptics.play(.tick); open.toggle(); if let k = kinds.first, !kinds.contains(kind) { kind = k } }
                 .buttonStyle(SecondaryButtonStyle(size: .compact, tint: Theme.accent)).accessibilityIdentifier("hire-add-promise")
             if open { maker }
         }
@@ -31,7 +31,7 @@ struct PromiseMaker: View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             WrapRow(spacing: Theme.Space.xs) {
                 ForEach(kinds, id: \.self) { k in
-                    HireChip(title: k.title, on: kind == k) { Haptics.choose(); kind = k; detail = "" }
+                    HireChip(title: k.title, on: kind == k) { MBHaptics.play(.step); kind = k; detail = "" }
                 }
             }
             Text((details[kind.rawValue] ?? "").tidyText).textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
@@ -39,11 +39,11 @@ struct PromiseMaker: View {
             Text("Due in").textStyle(.label)
             WrapRow(spacing: Theme.Space.xs) {
                 ForEach([4, 8, 13, 26, 52], id: \.self) { w in
-                    HireChip(title: HireWords.weeksText(w), on: weeks == w) { Haptics.choose(); weeks = w }
+                    HireChip(title: HireWords.weeksText(w), on: weeks == w) { MBHaptics.play(.step); weeks = w }
                 }
             }
             let draft = StaffPromises.Draft(kind, dueInWeeks: weeks, detail: detail)
-            Button("Promise \(kind.title.lowercased())") { Haptics.tap(); add(draft); open = false; detail = "" }
+            Button("Promise \(kind.title.lowercased())") { MBHaptics.play(.tick); add(draft); open = false; detail = "" }
                 .buttonStyle(SecondaryButtonStyle(fullWidth: true, tint: Theme.accent))
                 .disabled(!draft.isPlausible)
                 .accessibilityIdentifier("promise-confirm")
@@ -55,13 +55,13 @@ struct PromiseMaker: View {
         if kind == .futureBenefits {
             WrapRow(spacing: Theme.Space.xs) {
                 ForEach(benefits) { c in
-                    HireChip(title: c.title, on: detail == c.id) { Haptics.choose(); detail = c.id }
+                    HireChip(title: c.title, on: detail == c.id) { MBHaptics.play(.step); detail = c.id }
                 }
             }
         } else if kind == .percentageChange {
             WrapRow(spacing: Theme.Space.xs) {
                 ForEach(percents.filter { abs($0 - current) > 0.5 }, id: \.self) { p in
-                    HireChip(title: "\(Int(p)) percent", on: detail == String(Int(p))) { Haptics.choose(); detail = String(Int(p)) }
+                    HireChip(title: "\(Int(p)) percent", on: detail == String(Int(p))) { MBHaptics.play(.step); detail = String(Int(p)) }
                 }
             }
         }

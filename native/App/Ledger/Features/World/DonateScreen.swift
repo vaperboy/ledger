@@ -75,7 +75,7 @@ struct DonateScreen: View {
             ForEach([0.01, 0.05, 0.25], id: \.self) { (f: Double) in
                 let a: Double = (cash * f).rounded()
                 Button {
-                    Haptics.choose()
+                    MBHaptics.play(.select)
                     text = String(Int(a))
                 } label: {
                     Text(CivicWords.pct(f) + " of cash").font(.system(size: 12, weight: .semibold)).foregroundStyle(P.accent)
@@ -113,7 +113,6 @@ struct DonateScreen: View {
         confirming = false
         guard ok else { return }
         text = ""
-        Haptics.success()
         store.outcome(chosen: "Donated \(r.cur.tidyDisplay(a))", result: "The gift is in the treasury and on the public roll.")
     }
 

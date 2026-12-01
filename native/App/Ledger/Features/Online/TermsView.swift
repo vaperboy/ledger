@@ -70,7 +70,7 @@ struct TermsView: View {
                 else { Text("3 to 16 letters, numbers or _. Usernames are unique.").textStyle(.caption, tint: P.inkSoft).multilineTextAlignment(.center) }
                 Text("By continuing you confirm you are 18 or older.").textStyle(.caption, tint: P.inkSoft).multilineTextAlignment(.center)
                 Button {
-                    Haptics.tap()
+                    MBHaptics.play(.tick)
                     Terms.accept()
                     ProfileLocal.shared.setName(ProfileRules.clean(name))
                     onAccept()

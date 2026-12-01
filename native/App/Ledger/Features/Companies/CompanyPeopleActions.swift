@@ -118,14 +118,14 @@ struct CompanyPerksPopup: View {
 
     private func toggle(_ p: StaffPerks.Perk, _ cur: Currency) {
         let r = store.act { $0.toggleStaffPerk(companyID: companyID, perk: p.id) } ?? nil
-        Haptics.tap()
+        MBHaptics.play(.tick)
         if r == true {
             let cost: String = cur.tidyShort(store.engine?.staffPerkMonthlyCost(companyID: companyID, perk: p.id) ?? 0)
             store.show("\(p.name) is on for everyone: \(cost) a month.", tone: "good")
         } else if r == false {
             store.show("\(p.name) switched off.", tone: "n")
         } else {
-            Haptics.warning()
+            MBHaptics.play(.refuse)
             store.show("Not possible right now.", tone: "warn")
         }
     }
@@ -165,8 +165,8 @@ struct SuccessorSection: View {
         let fee: String = cur.tidyShort(feeAmount)
         pending = PendingAction(title: "Start the search?", message: "Three people from the trade and one generalist. The list stays for about six months.", button: "Pay \(fee) and search",
                                 amount: feeAmount, currency: cur, risk: "None may suit, and the fee is not refunded.", tone: .info, icon: "magnifyingglass") {
-            if let list = store.act({ $0.findSuccessor(companyID: company.id) }) ?? nil, !list.isEmpty { Haptics.success(); store.show("\(list.count) candidates found. Search paid: \(fee).", tone: "good") }
-            else { Haptics.warning(); store.show("The search found no one, or the company cannot pay \(fee).", tone: "warn") }
+            if let list = store.act({ $0.findSuccessor(companyID: company.id) }) ?? nil, !list.isEmpty { store.show("\(list.count) candidates found. Search paid: \(fee).", tone: "good") }
+            else { MBHaptics.play(.refuse); store.show("The search found no one, or the company cannot pay \(fee).", tone: "warn") }
         }
     }
 }

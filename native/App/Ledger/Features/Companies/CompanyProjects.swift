@@ -121,7 +121,7 @@ private struct JobList: View {
                     Button(board.managerBids ? "Manager bids: on" : "Manager bids: off") {
                         let on: Bool = !board.managerBids
                         store.act { $0.setManagerBids(companyID: company.id, on: on) }
-                        Haptics.choose()
+                        MBHaptics.play(.select)
                         store.saved(on ? "your manager now bids on tenders" : "you bid on tenders yourself")
                     }.buttonStyle(TinyButtonStyle())
                 }
@@ -165,7 +165,7 @@ private struct JobList: View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
             Button {
                 Motion.animate(Motion.quickAnimation) { openTender = openTender == t.id ? nil : t.id }
-                Haptics.choose()
+                MBHaptics.play(.select)
             } label: {
                 HStack(alignment: .firstTextBaseline) {
                     VStack(alignment: .leading, spacing: 1) {
@@ -204,10 +204,10 @@ private struct JobList: View {
                 Button("Send the bid") {
                     let r = store.act { $0.bidOnTender(companyID: company.id, tenderID: t.id, priceFactor: prices[priceIndex], higherQuality: higherQuality) }
                     switch r {
-                    case .sent?: Haptics.success(); store.show("Bid sent. The result comes on \(GameCalendar.dateString(week: t.awardWeek)).", tone: "good"); openTender = nil
-                    case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash in the company to write the bid.", tone: "warn")
-                    case .notQualified(let why)?: Haptics.warning(); store.show(why, tone: "warn")
-                    default: Haptics.warning(); store.show("This tender has closed.", tone: "warn")
+                    case .sent?: store.show("Bid sent. The result comes on \(GameCalendar.dateString(week: t.awardWeek)).", tone: "good"); openTender = nil
+                    case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in the company to write the bid.", tone: "warn")
+                    case .notQualified(let why)?: MBHaptics.play(.refuse); store.show(why, tone: "warn")
+                    default: MBHaptics.play(.refuse); store.show("This tender has closed.", tone: "warn")
                     }
                 }.buttonStyle(TinyButtonStyle())
             }
@@ -241,7 +241,7 @@ private struct DevelopmentList: View {
             MoreHeader(glyph: Glyph.projects, title: "Developments", blurb: "Land, zoning, building and selling units: each development is one project with its own risks.")
             Card(padding: Theme.Space.l, radius: Theme.Radius.hero) { FigureStrip(items: devItems(active)) }
             MoreBlock(title: "Developments", card: false, trailing: {
-                Button(showStart ? "Close" : "Start a project") { Motion.animate(Motion.quickAnimation) { showStart.toggle() }; Haptics.choose() }.buttonStyle(TinyButtonStyle())
+                Button(showStart ? "Close" : "Start a project") { Motion.animate(Motion.quickAnimation) { showStart.toggle() }; MBHaptics.play(.select) }.buttonStyle(TinyButtonStyle())
             }) {
                 if showStart { Card(padding: Theme.Space.l, radius: Theme.Radius.card) { startSheet } }
                 if active.isEmpty && !showStart {
@@ -297,10 +297,10 @@ private struct DevelopmentList: View {
         lines.append("Zoning takes about six months and can be refused; building costs can overrun; the first income is roughly two years away.")
         pending = PendingAction(title: "Buy the land and start?", message: lines.joined(separator: "\n"), button: "Start project", amount: q?.cashNow, currency: engine.currency(for: company)) {
             switch store.act({ $0.startDevelopment(companyID: company.id, size: size, financed: fin) }) {
-            case .started?: Haptics.success(); store.show("Project started. Zoning takes about six months.", tone: "good"); showStart = false
-            case .notEnoughCash?: Haptics.warning(); store.show("Not enough cash in the company.", tone: "warn")
-            case .loanRefused?: Haptics.warning(); store.show("The bank will not lend that much. Try a smaller project or fund it with equity.", tone: "warn")
-            default: Haptics.warning(); store.show("The company must be open to start a project.", tone: "warn")
+            case .started?: store.show("Project started. Zoning takes about six months.", tone: "good"); showStart = false
+            case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in the company.", tone: "warn")
+            case .loanRefused?: MBHaptics.play(.refuse); store.show("The bank will not lend that much. Try a smaller project or fund it with equity.", tone: "warn")
+            default: MBHaptics.play(.refuse); store.show("The company must be open to start a project.", tone: "warn")
             }
         }
     }
@@ -368,7 +368,7 @@ private struct DevelopmentList: View {
                     let label: String = m == 0.9 ? "−10%" : m == 1.0 ? "Standard" : "+10%"
                     let chosen: Bool = abs(p.priceMultiplier - m) < 0.001
                     Button(label) {
-                        store.act { $0.setDevelopmentPrice(companyID: company.id, projectID: p.id, multiplier: m) }; Haptics.choose()
+                        store.act { $0.setDevelopmentPrice(companyID: company.id, projectID: p.id, multiplier: m) }; MBHaptics.play(.select)
                         store.saved("unit price \(m == 1.0 ? "standard" : m < 1 ? "10% lower" : "10% higher")")
                     }.buttonStyle(TinyButtonStyle(tint: chosen ? Theme.gold : Theme.ivoryFaint))
                 }

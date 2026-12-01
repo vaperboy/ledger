@@ -14,13 +14,3 @@ enum PopupSizing {
         return 1 - 0.6 * p
     }
 }
-
-extension PopupVariant {
-    var appearCue: PopupCue {
-        switch self {
-        case .reward: return .success
-        case .alert, .destructive: return .warning
-        default: return .tap
-        }
-    }
-}

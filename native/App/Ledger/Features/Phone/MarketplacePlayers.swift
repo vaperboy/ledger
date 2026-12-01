@@ -352,7 +352,7 @@ struct PlayerListingPage: View {
             }
         } else {
             Button("Buy now") {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 pending = PendingAction(title: "Send buy request", message: "\(l.sellerName) gets your request and answers when they can. \(ListingFormat.money(l.price, l.currency)) is held from your cash until then.",
                                         button: "Send request") { run { await model.buy(l, store: store, online: online) } }
             }
@@ -362,7 +362,7 @@ struct PlayerListingPage: View {
             if l.offerUsed {
                 Text("You have already made your one offer.").textStyle(.caption, tint: P.inkFaint)
             } else {
-                Button("Make an offer") { Haptics.tap(); offerPrice = (l.price * 0.9).rounded(); offering = true }
+                Button("Make an offer") { MBHaptics.play(.tick); offerPrice = (l.price * 0.9).rounded(); offering = true }
                     .buttonStyle(MarketEqualButtonStyle()).disabled(model.busy)
                     .accessibilityIdentifier("mk-player-offer")
             }
@@ -386,7 +386,7 @@ struct PlayerListingPage: View {
     private func run(_ work: @escaping () async -> String?) {
         Task {
             problem = await work()
-            if let problem { Haptics.warning(); store.show(problem, tone: "warn") } else { Haptics.success() }
+            if let problem { MBHaptics.play(.refuse); store.show(problem, tone: "warn") } else { MBHaptics.play(.outcomeGood) }
         }
     }
 }
@@ -435,7 +435,7 @@ struct MarketDealsView: View {
 
     private func report(_ r: String?) async {
         let why: String? = r
-        if let why { Haptics.warning(); store.show(why, tone: "warn") } else { Haptics.success() }
+        if let why { MBHaptics.play(.refuse); store.show(why, tone: "warn") } else { MBHaptics.play(.outcomeGood) }
     }
 
     private func incomingRow(_ d: MarketDeal) -> some View {
@@ -528,7 +528,7 @@ struct MarketSellView: View {
                 ShopEmptyNote(text: "Nothing yet. Buy something here, or move a vehicle or machine in from a company.", glyph: Glyph.marketplace)
             }
             ForEach(items) { (i: InventoryItem) in
-                Button { Haptics.tap(); onOpenItem(i.id) } label: {
+                Button { MBHaptics.play(.tick); onOpenItem(i.id) } label: {
                     HStack(spacing: Theme.Space.s) {
                         ShopPhoto(name: ListingFormat.photo(i.family), glyph: Glyph.marketplace, height: 64, cornerRadius: Theme.Radius.small, item: ListingFormat.photoKey(i.family, i.id)).frame(width: 84)
                         VStack(alignment: .leading, spacing: 2) {
@@ -583,7 +583,7 @@ struct MarketPickItemSheet: View {
     }
 
     private func row(_ title: String, _ value: String, _ action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { MBHaptics.play(.tick); action() } label: {
             HStack {
                 Text(title).textStyle(.body, weight: .semibold).lineLimit(2).multilineTextAlignment(.leading)
                 Spacer(minLength: Theme.Space.s)
@@ -686,7 +686,7 @@ struct InventoryItemPage: View {
     @ViewBuilder private func actions(_ e: GameEngine, _ i: InventoryItem) -> some View {
         if i.isFree {
             Button("List for sale") {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 price = e.serverAmount(e.inventorySuggestedPrice(itemID: i.id), currency: e.homeCurrencyCode).rounded()
                 listing = true
             }
@@ -712,7 +712,7 @@ struct InventoryItemPage: View {
                 listing = false
                 let p: Double = price
                 Task {
-                    if let why = await model.list(itemID: i.id, price: p, store: store, online: online) { Haptics.warning(); store.show(why, tone: "warn") } else { Haptics.success(); onClose() }
+                    if let why = await model.list(itemID: i.id, price: p, store: store, online: online) { MBHaptics.play(.refuse); store.show(why, tone: "warn") } else { MBHaptics.play(.outcomeGood); onClose() }
                 }
             }
             .buttonStyle(ShopFilledButtonStyle())

@@ -12,7 +12,7 @@ import Simulation
     let r = store.act { $0.startCompanyChoosingPremises(tradeID: d.tradeID, cityID: d.cityID, size: size, name: nm, pick: d.pick, choices: d.choices) }
     switch r {
     case .success(let out)?:
-        Haptics.success()
+        MBHaptics.play(.sealThud)
         PlayerHistory.noteStarted()
         var text = "Registered. Set it up, then open for business."
         var tone = "good"
@@ -23,13 +23,13 @@ import Simulation
         store.openCompany(out.companyID, section: .setup)
         return nil
     case .failure(.banned(let why))?:
-        Haptics.failure(); return why
+        MBHaptics.play(.refuse); return why
     case .failure(.notYetAvailable)?:
-        Haptics.warning(); return "This kind of business is coming in a later update."
+        MBHaptics.play(.refuse); return "This kind of business is coming in a later update."
     case .failure(.notEnoughCash)?:
-        Haptics.warning(); return "Not enough cash for the registration costs."
+        MBHaptics.play(.refuse); return "Not enough cash for the registration costs."
     case .failure(.notAllowedHere)?:
-        Haptics.warning(); return "This company can't be started here."
+        MBHaptics.play(.refuse); return "This company can't be started here."
     case nil:
         return "Nothing happened: the game is not ready. Try again."
     }

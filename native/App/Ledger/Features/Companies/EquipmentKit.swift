@@ -52,7 +52,7 @@ struct EquipmentListRow: View {
 
     var body: some View {
         Button {
-            Haptics.tap()
+            MBHaptics.play(.tick)
             action()
         } label: {
             HStack(alignment: .center, spacing: Theme.Space.m) {

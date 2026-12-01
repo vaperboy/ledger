@@ -34,7 +34,7 @@ struct InsightsView: View {
             LedgerGlyph(glyph: Glyph.lock, size: Theme.Icon.large, tint: Theme.accent)
             Text("See where your money is going").popupText(.body).multilineTextAlignment(.center)
             Button("Unlock with Ledger Pro") {
-                Haptics.tap()
+                MBHaptics.play(.tick)
                 popupClose?()
                 ent.paywall = PaywallRequest(title: "Insights")
             }

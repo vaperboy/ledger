@@ -157,7 +157,7 @@ struct FriendsScreen: View {
                             }
                         }
                         .buttonStyle(PressableStyle())
-                        Button("Gift") { Haptics.tap(); giftFriend = p; giftOpen = true }
+                        Button("Gift") { MBHaptics.play(.tick); giftFriend = p; giftOpen = true }
                             .buttonStyle(SecondaryButtonStyle(size: .compact))
                             .disabled(!FriendPlayModel.shared.canGift)
                             .accessibilityIdentifier("friends-gift-\(p.id)")
