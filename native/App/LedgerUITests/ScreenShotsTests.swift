@@ -27,7 +27,8 @@ final class ScreenShotsTests: FeatureTourCase {
         case "J": return ["-showcase-empire"]
         case "K": return ["-showcase-gameover"]
         case "L": return ["-ui-open", "gallery"]
-        case "M": return ["-ui-open", "gallery:colour"]
+        case "M": return []
+        case "M2": return ["-showcase-level", "2"]
         case "N": return ["-ui-open", "gallery:type", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
         case "O": return ["-ui-open", "gallery:surfaces", "-ui-flat-glass"]
         default: return []
@@ -51,7 +52,7 @@ final class ScreenShotsTests: FeatureTourCase {
         tappedTargets = []
         app = XCUIApplication()
         let fresh: Bool = name.contains("FirstLaunch")
-        let test: String = name.components(separatedBy: " test").last.map { (t: String) -> String in String(t.prefix(1)) } ?? "X"
+        let test: String = name.components(separatedBy: " test").last.map { (t: String) -> String in String(t.prefix(while: { $0 != "_" })) } ?? "X"
         testDeadline = Date().addingTimeInterval(13 * 60)
         if fresh && !Self.firstRunAllowed { return }
         app.launchArguments = fresh ? [] : Self.showcaseArguments + Self.extraArguments(for: test)
