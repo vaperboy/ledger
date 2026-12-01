@@ -166,7 +166,7 @@ struct StatsApp: View {
             .buttonStyle(MBRowButtonStyle())
             .accessibilityIdentifier("stats-reports")
             NavigationLink {
-                ActivityView().mbScreen(title: "Where the money went")
+                ActivityView()
             } label: {
                 MBRow(title: "Where the money went", chevron: true)
             }
