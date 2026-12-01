@@ -351,3 +351,202 @@ struct CivicTile: View {
         .accessibilityHint(line)
     }
 }
+
+enum WorldRoom: String, Hashable, CaseIterable, Identifiable {
+    case donate, election, president, record, shadow
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .donate: return "Donate"
+        case .election: return "Election"
+        case .president: return "President's desk"
+        case .record: return "Record"
+        case .shadow: return "Off the books"
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .donate: return "A gift to the world treasury"
+        case .election: return "President of the world"
+        case .president: return "Rates and price support"
+        case .record: return "Convictions and the public watchlist"
+        case .shadow: return "Crimes, and what they cost when found out"
+        }
+    }
+
+    var icon: MBIcon {
+        switch self {
+        case .donate: return .coin
+        case .election: return .ballotBox
+        case .president: return .podium
+        case .record: return .gavel
+        case .shadow: return .warning
+        }
+    }
+
+    var accent: MBAccent {
+        switch self {
+        case .donate: return .pledge
+        case .election: return .ballot
+        case .president: return .oval
+        case .record: return .docket
+        case .shadow: return .shadow
+        }
+    }
+
+    var zoomID: String { "world." + rawValue }
+
+    var isPolitics: Bool { self == .donate || self == .election || self == .shadow }
+
+    init?(_ s: WorldSection) {
+        switch s {
+        case .overview: return nil
+        case .donate: self = .donate
+        case .election: self = .election
+        case .president: self = .president
+        case .record: self = .record
+        case .shadow: self = .shadow
+        }
+    }
+}
+
+struct SeatPromise: Equatable, Sendable {
+    var text: String
+    var kept: Bool
+}
+
+struct PresidentSeat: Equatable, Sendable {
+    var name: String
+    var isMe: Bool
+    var termLine: String
+    var promises: [SeatPromise]
+    var vacantLine: String?
+
+    static func local(_ r: WorldRead, trades: (String) -> String) -> PresidentSeat {
+        guard let o = r.gov.office else {
+            let open: Bool = r.gov.election.map { $0.status != .closed } ?? false
+            return PresidentSeat(name: "", isMe: false, termLine: "", promises: [],
+                                 vacantLine: open ? "The office is vacant. The election is under way." : "The office is vacant. A new vote opens soon.")
+        }
+        return PresidentSeat(
+            name: r.shown(o.name, account: o.holder), isMe: r.isMe(o.holder),
+            termLine: "In office until \(CivicWords.date(o.termEnd)), \(CivicWords.weeks(max(0, o.termEnd - r.week))) left",
+            promises: o.promises.map { (p: CampaignPromise) -> SeatPromise in SeatPromise(text: CivicWords.promise(p, trades: trades), kept: p.kept) },
+            vacantLine: nil)
+    }
+
+    static func server(_ s: ServerElection, isMe: (String) -> Bool) -> PresidentSeat {
+        guard let o = s.president else {
+            let open: Bool = s.election.map { $0.status != "closed" } ?? false
+            return PresidentSeat(name: "", isMe: false, termLine: "", promises: [],
+                                 vacantLine: open ? "The office is vacant. The election is under way." : "The office is vacant. A new vote opens soon.")
+        }
+        let mine: Bool = isMe(o.id)
+        return PresidentSeat(
+            name: mine ? "You" : o.name, isMe: mine,
+            termLine: "In office until \(ServerWorldWords.when(o.termEnd)), \(ServerWorldWords.left(o.termEnd)) left",
+            promises: o.promises.map { (p: ServerElection.Promise) -> SeatPromise in SeatPromise(text: ServerWorldWords.promise(p), kept: p.kept) },
+            vacantLine: nil)
+    }
+}
+
+struct PresidentSeatCard: View, Equatable {
+    var seat: PresidentSeat
+    var large: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if let vacant = seat.vacantLine {
+                HStack(spacing: MB.Space.m) {
+                    medallion
+                    Text(vacant).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                HStack(spacing: MB.Space.m) {
+                    medallion
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(seat.isMe ? "You" : seat.name).mbText(large ? .screenTitle : .name)
+                        Text(seat.termLine).mbText(.caption, color: MB.inkSoft)
+                    }
+                    Spacer(minLength: 0)
+                }
+                ForEach(Array(seat.promises.enumerated()), id: \.offset) { (_: Int, p: SeatPromise) in
+                    HStack(spacing: MB.Space.m) {
+                        ZStack {
+                            Circle().strokeBorder(p.kept ? MB.gain : MB.hairStrong, lineWidth: 1.5)
+                            if p.kept { MBIconView(.check, size: MB.Icon.s, color: MB.gain) }
+                        }
+                        .frame(width: 22, height: 22)
+                        Text(p.text).mbText(.body)
+                        Spacer(minLength: MB.Space.s)
+                        Text(p.kept ? "Kept" : "Not yet").mbText(.caption, color: p.kept ? MB.gain : MB.inkFaint)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .combine)
+    }
+
+    private var medallion: some View {
+        ZStack {
+            Circle().fill(MB.well)
+            MBIconView(.podium, size: MB.Icon.l, color: MBAccent.oval.color)
+        }
+        .frame(width: 56, height: 56)
+    }
+}
+
+struct WorldZoomSource: ViewModifier {
+    var id: String
+    @Environment(\.mbZoomNamespace) private var zoomNS
+
+    func body(content: Content) -> some View {
+        if let ns = zoomNS {
+            content.matchedTransitionSource(id: id, in: ns) { (c: EmptyMatchedTransitionSourceConfiguration) in
+                c.clipShape(.rect(cornerRadius: MB.Radius.control)).background(MB.cardBottom)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+struct CivicRoomTile: View {
+    var room: WorldRoom
+    var line: String
+    var action: () -> Void
+
+    var body: some View {
+        Button {
+            MBHaptics.play(.tick)
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                ZStack {
+                    Circle().fill(MB.well)
+                    MBIconView(room.icon, size: MB.Icon.l, color: room.accent.color)
+                }
+                .frame(width: 44, height: 44)
+                Spacer(minLength: 0)
+                Text(room.title).mbText(.cardTitle).mbTravelSource(id: "name-" + room.zoomID, text: room.title)
+                Text(line).mbText(.caption, color: MB.inkSoft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
+            .mbCard()
+            .overlay(alignment: .leading) {
+                Rectangle().fill(room.accent.color).frame(width: 2).padding(.vertical, MB.Space.l)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .modifier(WorldZoomSource(id: room.zoomID))
+        .accessibilityLabel(room.title)
+        .accessibilityHint(line)
+        .accessibilityIdentifier("world-tile-" + room.rawValue)
+    }
+}
