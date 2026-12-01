@@ -128,7 +128,7 @@ struct StartupsView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .safeAreaInset(edge: .top, spacing: 0) { ReturnLine(tab: .projects) }
                 .companyRouteDestinations()
-                .centerSheet(item: $sheet, title: "", category: .medium, tone: .investment) { (s: StartupSheet) in StartupSheetContent(sheet: s).environmentObject(store).environment(online) }
+                .mbSheet(item: $sheet, title: "", detent: .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environmentObject(store).environment(online) }
                 .onAppear { market.sync(store); if store.takeVenturesRequest() { part = .yours } }
                 .onChange(of: store.appRequest) { _, _ in if store.takeVenturesRequest() { part = .yours } }
                 .onChange(of: store.rootToken(.projects)) { _, _ in part = .yours }

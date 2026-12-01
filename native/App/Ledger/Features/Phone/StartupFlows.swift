@@ -28,8 +28,8 @@ struct InvestStartupSheet: View {
         Group {
             if let e = store.engine, let st = market.service.startup(startupID) { content(e, st) } else { Text("This startup is gone.").popupText(.body) }
         }
-        .confirmAction($pending)
-        .centerSheetTitle("Invest")
+        .mbConfirm($pending)
+        .mbSheetTitle("Invest")
     }
 
     @ViewBuilder private func content(_ e: GameEngine, _ st: CrowdStartup) -> some View {
@@ -106,8 +106,8 @@ struct BuySharesSheet: View {
         Group {
             if let e = store.engine, let o = offer, let st = market.service.startup(o.startupID) { content(e, o, st) } else { Text("These shares are no longer for sale.").popupText(.body) }
         }
-        .confirmAction($pending)
-        .centerSheetTitle("Buy shares")
+        .mbConfirm($pending)
+        .mbSheetTitle("Buy shares")
     }
 
     @ViewBuilder private func content(_ e: GameEngine, _ o: StartupShareOffer, _ st: CrowdStartup) -> some View {
@@ -165,8 +165,8 @@ struct SellSharesSheet: View {
             if let e = store.engine, let st = market.service.startup(startupID), let h = market.service.myHoldings().first(where: { $0.startupID == startupID }) { content(e, st, h) }
             else { Text("You hold no shares here.").popupText(.body) }
         }
-        .confirmAction($pending)
-        .centerSheetTitle("Sell shares")
+        .mbConfirm($pending)
+        .mbSheetTitle("Sell shares")
     }
 
     @ViewBuilder private func content(_ e: GameEngine, _ st: CrowdStartup, _ h: CrowdHolding) -> some View {

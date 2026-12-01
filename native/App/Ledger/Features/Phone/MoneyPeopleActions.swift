@@ -55,7 +55,7 @@ struct HostingSection: View {
                     guestRow(g, venues, cur)
                 }
             }
-            .confirmAction($pending)
+            .mbConfirm($pending)
         }
     }
 
@@ -214,7 +214,7 @@ struct FundManagerCard: View {
         VStack(alignment: .leading, spacing: 14) {
             if let a = engine.fundManager { hiredView(a, cur) } else { hireView(cur) }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func askToHire(_ c: FinanceManager.Candidate) {

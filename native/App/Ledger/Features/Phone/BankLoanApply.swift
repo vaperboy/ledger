@@ -46,7 +46,7 @@ struct BankLoanApplyFlow: View {
             .navigationBarBackButtonHidden(true)
             .toolbar(.hidden, for: .navigationBar)
             .swipeBackEnabled(canStep: { approved == nil && step > 1 }, step: { back() })
-            .confirmAction($pending)
+            .mbConfirm($pending)
             .onAppear {
                 if name.isEmpty { name = e.state.player.name }
                 if let want = prefill, step == 1, amount == 0, a.approved {

@@ -65,7 +65,7 @@ struct TradeDetailView: View {
             .scrollDismissesKeyboard(.interactively)
             .keyboardDismissable()
             .appScreen(title: t.name, subtitle: way == .brand ? "Under a franchise brand" : t.category, tab: .company)
-            .confirmAction($pending)
+            .mbConfirm($pending)
             .onAppear { if !sizeSet { size = e.affordableStartSize(tradeID: t.id, cityID: city) ?? CompanySetup.recommendedSize(t, city: country.cities.first { $0.id == city } ?? country.cities[0]); choices = e.suggestedChoices(tradeID: t.id, cityID: city, size: size); sizeSet = true } }
         }
     }

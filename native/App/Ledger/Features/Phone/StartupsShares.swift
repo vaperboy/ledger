@@ -107,8 +107,8 @@ struct SellStakeSheet: View {
                 Text("This stake is no longer held.").popupText(.body)
             }
         }
-        .confirmAction($pending)
-        .centerSheetTitle("Sell shares")
+        .mbConfirm($pending)
+        .mbSheetTitle("Sell shares")
     }
 
     private func content(_ e: GameEngine, _ st: Startups.Stake) -> some View {

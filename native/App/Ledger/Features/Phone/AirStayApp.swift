@@ -41,7 +41,7 @@ struct AirStayApp: View {
 
     var body: some View {
         page
-            .confirmAction($pending)
+            .mbConfirm($pending)
             .outsideScreen(P)
             .swipeBackEnabled(canStep: { step != .explore }, step: { back() })
             .safeAreaInset(edge: .top, spacing: 0) { band }

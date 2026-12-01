@@ -259,7 +259,7 @@ struct PlayerListingPage: View {
         Group {
             if let l = listing { content(l) } else { ShopEmptyNote(text: "This listing is gone.", glyph: Glyph.marketplace, buttonTitle: "Back") { onClose() }.padding(Theme.Space.page) }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func content(_ l: PlayerListing) -> some View {
@@ -313,7 +313,7 @@ struct PlayerListingPage: View {
         }
         .accessibilityIdentifier("mk-player-listing")
         .safeAreaInset(edge: .bottom, spacing: 0) { ShopBottomAction { actions(l) }.environment(\.outsidePalette, P) }
-        .centerSheet(isPresented: $offering, title: "Your offer", category: .medium, tone: .info) { offerSheet(l) }
+        .mbSheet(isPresented: $offering, title: "Your offer", detent: .fit) { offerSheet(l) }
     }
 
     /// The seller panel opens the seller's player card; your own listing has nothing to open.
@@ -417,7 +417,7 @@ struct MarketDealsView: View {
             }
         }
         .accessibilityIdentifier("mk-deals")
-        .centerSheet(item: $discussing, title: "Lower the price", category: .medium, tone: .info) { (d: MarketDeal) in
+        .mbSheet(item: $discussing, title: "Lower the price", detent: .fit) { (d: MarketDeal) in
             VStack(alignment: .leading, spacing: Theme.Space.m) {
                 Text("Set a price just for \(d.otherName). They can take it or leave it.").textStyle(.body, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
                 MarketPriceField(title: "Price", code: d.currency, value: $special)
@@ -493,7 +493,7 @@ struct MarketSellView: View {
                 Color.clear.frame(height: 56)
             }
             .accessibilityIdentifier("mk-sell")
-            .confirmAction($pending)
+            .mbConfirm($pending)
         }
     }
 
@@ -621,9 +621,9 @@ struct InventoryItemPage: View {
                 stockSection(e, i)
             }
             .accessibilityIdentifier("mk-inventory-item")
-            .confirmAction($pending)
+            .mbConfirm($pending)
             .safeAreaInset(edge: .bottom, spacing: 0) { ShopBottomAction { actions(e, i) }.environment(\.outsidePalette, P) }
-            .centerSheet(isPresented: $listing, title: "List for sale", category: .medium, tone: .info) { listSheet(e, i) }
+            .mbSheet(isPresented: $listing, title: "List for sale", detent: .fit) { listSheet(e, i) }
         } else {
             ShopEmptyNote(text: "That item is gone.", glyph: Glyph.marketplace, buttonTitle: "Back") { onClose() }.padding(Theme.Space.page)
         }

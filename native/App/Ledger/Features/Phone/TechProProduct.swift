@@ -68,7 +68,7 @@ struct TechProProduct: View {
             options(e, co, need, current, cur, one: one)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar(buy) }
-        .confirmAction($pendingOwn)
+        .mbConfirm($pendingOwn)
     }
 
     @ViewBuilder private func bottomBar(_ buy: Purchase?) -> some View {

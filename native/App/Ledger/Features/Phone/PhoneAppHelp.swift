@@ -26,7 +26,7 @@ private struct AppFirstOpenHelp: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .centerSheet(isPresented: $open, title: "What this app does", size: .fit) {
+            .mbSheet(isPresented: $open, title: "What this app does", detent: .fit) {
                 VStack(alignment: .leading, spacing: Theme.Space.s) {
                     Text(app.title).textStyle(.headline, tint: Theme.ink)
                     Text(app.helpText ?? "").popupText(.subtitle)
