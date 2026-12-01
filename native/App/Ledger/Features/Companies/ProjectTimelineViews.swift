@@ -18,82 +18,209 @@ func dueText(_ week: Int, now: Int) -> String {
     return left <= 0 ? "due" : left == 1 ? "1 wk" : "\(left) wk"
 }
 
+struct InfoRow: Equatable, Sendable, Identifiable {
+    var label: String
+    var value: String
+    var sub: String = ""
+    var soon: Bool = false
+    var id: String { label }
+}
+
+struct TimelineSummary: ScreenSummary {
+    enum StageState: Sendable { case done, current, upcoming }
+    struct Stage: Equatable, Sendable, Identifiable {
+        var id: Int
+        var name: String
+        var detail: String
+        var state: StageState
+        var dateText: String?
+        var dueText: String?
+    }
+
+    var title: String
+    var subtitle: String
+    var figures: [InfoRow]
+    var progress: Double?
+    var delayed: Bool
+    var blocking: String?
+    var stages: [Stage]
+    var ifLate: String
+    var atStake: (label: String, value: String)?
+
+    static func == (a: TimelineSummary, b: TimelineSummary) -> Bool {
+        a.title == b.title && a.subtitle == b.subtitle && a.figures == b.figures && a.progress == b.progress && a.delayed == b.delayed
+            && a.blocking == b.blocking && a.stages == b.stages && a.ifLate == b.ifLate
+            && a.atStake?.label == b.atStake?.label && a.atStake?.value == b.atStake?.value
+    }
+
+    @MainActor
+    static func make(_ e: GameEngine, lineID: String) -> TimelineSummary? {
+        guard let l = e.projectTimelines().first(where: { $0.id == lineID }), let co = e.state.company(l.companyID) else { return nil }
+        let now = e.state.week
+        let currency = e.currency(for: co)
+        let short: (Double) -> String = { (v: Double) -> String in currency.short(v).tidyMoney }
+        var figures: [InfoRow] = [InfoRow(label: l.kind == .development ? "Expected sales" : l.kind == .tender || l.kind == .bid ? "Worth" : "Contract", value: short(l.value))]
+        if let c = l.costSoFar {
+            figures.append(InfoRow(label: l.kind == .bid ? "Bid cost" : "Cost so far", value: short(c),
+                                   sub: l.costBudget.map { l.kind == .bid ? "" : "of about \(short($0))" } ?? ""))
+        } else if let r = l.receivedSoFar {
+            figures.append(InfoRow(label: "Paid so far", value: short(r), sub: l.value > 0 ? "\(Int(saturating: (r / l.value * 100).rounded()))% of the contract" : ""))
+        } else if let b = l.costBudget {
+            figures.append(InfoRow(label: "Cost to bid", value: short(b)))
+        }
+        let soon = l.dueWeek.map { $0 - now <= 2 } ?? false
+        figures.append(InfoRow(label: "Next date", value: l.dueWeek.map { GameCalendar.dateString(week: $0) } ?? "None set",
+                               sub: l.dueWeek.map { dueText($0, now: now) } ?? "no fixed date", soon: soon))
+        let stages: [Stage] = l.stages.enumerated().map { (n: Int, s: ProjectTimeline.Stage) -> Stage in
+            let state: StageState = s.state == .done ? .done : s.state == .current ? .current : .upcoming
+            return Stage(id: n, name: s.name, detail: s.detail.tidyMoney, state: state,
+                         dateText: s.week.map { GameCalendar.dateString(week: $0) },
+                         dueText: s.week.flatMap { s.state == .done ? nil : dueText($0, now: now) })
+        }
+        let stake: (label: String, value: String)? = l.atStake.flatMap { $0 > 0 ? (label: l.atStakeLabel, value: short($0)) : nil }
+        return TimelineSummary(title: l.title.tidyMoney, subtitle: "\(l.companyName) · \(kindWord(l.kind)) · \(l.subtitle)", figures: figures,
+                               progress: l.progress, delayed: l.delayed, blocking: l.blocking, stages: stages, ifLate: l.ifLate, atStake: stake)
+    }
+}
+
 struct ProjectTimelineDetail: View {
     @Environment(GameStore.self) var store
     var lineID: String
 
     var body: some View {
-        let found = store.engine.flatMap { e in e.projectTimelines().first(where: { $0.id == lineID }).map { (e, $0) } }
-        return ScrollView {
-            if let (e, line) = found, let co = e.state.company(line.companyID) {
-                let now = e.state.week
-                VStack(alignment: .leading, spacing: Theme.Space.l) {
-                    KeyFigures(items: figures(line, co, now))
-                    if let p = line.progress { RateBar(label: "Progress", fraction: p, tint: line.delayed ? Theme.caution : Theme.gain) }
-                    if let b = line.blocking {
-                        LedgerSection("What is in the way") {
-                            Text(b).textStyle(.body, tint: line.delayed ? Theme.warn : Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+        let id = lineID
+        let found = store.summary("timeline.\(id)") { (e: GameEngine) -> TimelineSummary? in TimelineSummary.make(e, lineID: id) } ?? nil
+        MBScroll {
+            if let s = found {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible(), spacing: MB.Space.s)], spacing: MB.Space.s) {
+                    ForEach(s.figures) { (f: InfoRow) in
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                            Text(f.label).mbText(.caption).lineLimit(1)
+                            Text(f.value).mbText(.name, color: f.soon ? MB.caution : MB.ink).lineLimit(1).minimumScaleFactor(0.8)
+                            if !f.sub.isEmpty { Text(f.sub).mbText(.caption).lineLimit(1) }
                         }
-                    }
-                    LedgerSection("Milestones") {
-                        VStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(line.stages.enumerated()), id: \.offset) { n, s in
-                                if n > 0 { Hairline() }
-                                stageRow(s, now: now)
-                            }
-                        }
-                    }
-                    LedgerSection("If it runs late") {
-                        VStack(alignment: .leading, spacing: Theme.Space.s) {
-                            Text(line.ifLate).textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                            if let a = line.atStake, a > 0 { FlatRow(label: line.atStakeLabel, value: store.short(a, in: co)) }
-                        }
+                        .padding(MB.Space.m)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .mbWell()
                     }
                 }
-                .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.page)
-                .frame(maxWidth: 900).frame(maxWidth: .infinity)
+                if let p = s.progress {
+                    MBRingGauge(value: p, label: "Progress", tone: s.delayed ? .caution : .gain, size: .s96)
+                        .mbGaugeSettle(p)
+                        .frame(maxWidth: .infinity)
+                }
+                if let b = s.blocking {
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        Text("What is in the way").mbText(.cardTitle)
+                        Text(b).mbText(.body, color: s.delayed ? MB.caution : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .mbCard()
+                }
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("Milestones").mbText(.cardTitle)
+                    MilestoneTrack(stages: s.stages)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("If it runs late").mbText(.cardTitle)
+                    Text(s.ifLate).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    if let a = s.atStake {
+                        MBRow(title: a.label) { Text(a.value).mbText(.name) }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
             } else {
-                VStack(spacing: Theme.Space.s) {
-                    Text("This project is finished or has been decided.").foregroundStyle(Theme.ivoryMuted)
-                    Text("Finished work is counted in the company's Projects section.").textStyle(.caption, tint: Theme.inkFaint)
-                }.padding(Theme.Space.margin).frame(maxWidth: .infinity)
-            }
-        }
-        .scrollIndicators(.hidden).noSidewaysDrag()
-        .appScreen(title: found.map { $0.1.title.tidyMoney } ?? "Project",
-                   subtitle: found.map { "\($0.1.companyName) · \(kindWord($0.1.kind)) · \($0.1.subtitle)" } ?? "", tab: .projects)
-    }
-
-    private func figures(_ l: ProjectTimeline, _ co: Company, _ now: Int) -> [KeyFigures.Item] {
-        var out: [KeyFigures.Item] = [.init(label: l.kind == .development ? "Expected sales" : l.kind == .tender || l.kind == .bid ? "Worth" : "Contract", value: store.short(l.value, in: co))]
-        if let c = l.costSoFar {
-            out.append(.init(label: l.kind == .bid ? "Bid cost" : "Cost so far", value: store.short(c, in: co), sub: l.costBudget.map { l.kind == .bid ? "" : "of about \(store.short($0, in: co))" } ?? ""))
-        } else if let r = l.receivedSoFar {
-            out.append(.init(label: "Paid so far", value: store.short(r, in: co), sub: l.value > 0 ? "\(Int(saturating: (r / l.value * 100).rounded()))% of the contract" : ""))
-        } else if let b = l.costBudget {
-            out.append(.init(label: "Cost to bid", value: store.short(b, in: co)))
-        }
-        let soon = (l.dueWeek.map { $0 - now <= 2 } ?? false)
-        out.append(.init(label: "Next date", value: l.dueWeek.map { GameCalendar.dateString(week: $0) } ?? "None set", tint: soon ? Theme.caution : Theme.ivory,
-                         sub: l.dueWeek.map { dueText($0, now: now) } ?? "no fixed date"))
-        return out
-    }
-
-    private func stageRow(_ s: ProjectTimeline.Stage, now: Int) -> some View {
-        HStack(alignment: .top, spacing: Theme.Space.m) {
-            Image(systemName: s.state == .done ? "checkmark.circle.fill" : s.state == .current ? "circle.dotted" : "circle")
-                .font(.system(size: 14)).foregroundStyle(s.state == .upcoming ? Theme.ivoryFaint : Theme.gold).padding(.top, 1)
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(s.name).font(.system(size: 13.5, weight: s.state == .current ? .semibold : .regular)).foregroundStyle(s.state == .upcoming ? Theme.ivoryMuted : Theme.ivory)
-                if !s.detail.isEmpty { Text(s.detail.tidyMoney).textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true) }
-            }
-            Spacer(minLength: 8)
-            if let w = s.week {
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text(GameCalendar.dateString(week: w)).textStyle(.caption, tint: Theme.inkSoft, numeric: true)
-                    if s.state != .done { Text(dueText(w, now: now)).textStyle(.caption, tint: Theme.inkFaint) }
+                VStack(spacing: MB.Space.s) {
+                    MBEmptyState(drawing: .nothingFound, title: "This project is finished or has been decided.", action: nil)
+                    Text("Finished work is counted in the company's Projects section.").mbText(.caption)
                 }
             }
-        }.padding(.vertical, Theme.Space.s)
+        }
+        .mbScreen(title: found?.title ?? "Project", subtitle: found?.subtitle ?? "")
+    }
+}
+
+private struct RailDraw: View {
+    var color: Color
+    @Environment(\.mbMotion) private var motion
+    @State private var drawn = false
+
+    var body: some View {
+        Rectangle()
+            .fill(color)
+            .frame(width: MB.Stroke.rim)
+            .scaleEffect(y: motion.reduceMotion || drawn ? 1 : 0, anchor: .top)
+            .opacity(motion.reduceMotion && !drawn ? 0 : 1)
+            .onAppear { withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.draw) { drawn = true } }
+    }
+}
+
+private struct MilestoneTrack: View {
+    var stages: [TimelineSummary.Stage]
+
+    private func lit(_ i: Int) -> Bool {
+        guard stages.indices.contains(i), i > 0 else { return false }
+        return stages[i - 1].state == .done && stages[i].state != .upcoming
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(stages) { (s: TimelineSummary.Stage) in
+                HStack(alignment: .top, spacing: MB.Space.m) {
+                    rail(s)
+                        .frame(width: 24)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(s.name).mbText(s.state == .current ? .bodyStrong : .name, color: s.state == .upcoming ? MB.inkSoft : MB.ink)
+                        if !s.detail.isEmpty { Text(s.detail).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
+                    }
+                    Spacer(minLength: MB.Space.s)
+                    if let d = s.dateText {
+                        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                            Text(d).mbText(.caption)
+                            if let due = s.dueText { Text(due).mbText(.caption) }
+                        }
+                    }
+                }
+                .padding(.bottom, s.id == stages.count - 1 ? 0 : MB.Space.m)
+            }
+        }
+    }
+
+    private func rail(_ s: TimelineSummary.Stage) -> some View {
+        VStack(spacing: 0) {
+            Group {
+                if s.id > 0 { segment(lit(s.id)) } else { Color.clear }
+            }
+            .frame(height: 3)
+            node(s.state)
+                .frame(height: 14)
+            Group {
+                if s.id < stages.count - 1 { segment(lit(s.id + 1)) } else { Color.clear }
+            }
+            .frame(maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder private func segment(_ gold: Bool) -> some View {
+        if gold {
+            RailDraw(color: MB.brassHi)
+        } else {
+            Rectangle().fill(MB.hair).frame(width: MB.Stroke.rim)
+        }
+    }
+
+    @ViewBuilder private func node(_ state: TimelineSummary.StageState) -> some View {
+        switch state {
+        case .done:
+            Circle().fill(MB.brassHi).frame(width: 12, height: 12)
+                .overlay { MBIconView(.check, size: 8, color: MB.brassInk) }
+        case .current:
+            Circle().strokeBorder(MB.brassHi, lineWidth: MB.Stroke.rim).frame(width: 14, height: 14).mbLiveDot()
+        case .upcoming:
+            Circle().strokeBorder(MB.hairStrong, lineWidth: MB.Stroke.rim).frame(width: 10, height: 10)
+        }
     }
 }
