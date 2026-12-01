@@ -45,6 +45,14 @@ struct MBEventCard: View, Equatable {
         self.event = event
         self.onOpen = onOpen
         self.onDismiss = onDismiss
+        var leaving = false
+        var greyed = false
+        if case .portrait(_, _, true)? = event.lead { leaving = true }
+        if case .crest(_, true)? = event.lead { greyed = true }
+        _leadSaturation = State(initialValue: leaving || greyed ? 0 : 1)
+        _leadOpacity = State(initialValue: leaving ? 0.5 : greyed ? 0.6 : 1)
+        _leadX = State(initialValue: leaving ? -12 : 0)
+        _leadY = State(initialValue: greyed ? 6 : 0)
         _teamCount = State(initialValue: event.team?.countAfter ?? 0)
         _wage = State(initialValue: event.team?.wageAfter ?? 0)
     }
@@ -322,8 +330,12 @@ struct MBEventCard: View, Equatable {
     }
 
     private func stageStart() {
-        if isLeaving { leadSaturation = 1; leadOpacity = 1 }
-        if isGreyedCrest { leadSaturation = 1; leadOpacity = 1 }
+        if isLeaving || isGreyedCrest {
+            leadSaturation = 1
+            leadOpacity = 1
+            leadX = 0
+            leadY = 0
+        }
         if let team = event.team {
             teamCount = team.countBefore
             wage = team.wageBefore
