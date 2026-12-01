@@ -8,6 +8,7 @@ struct RootView: View {
     @Environment(OnlineSession.self) private var online
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @StateObject private var popups = PopupHost()
     @AppStorage(Terms.key) private var termsAccepted = false
     private static let showcase: Bool = ProcessInfo.processInfo.arguments.contains("-showcase")
@@ -41,6 +42,9 @@ struct RootView: View {
         .overlay { PopupHostLayer(host: popups) }
         .environment(\.popupHost, popups)
         .environment(\.outcomeStore, store)
+        .onChange(of: popups.hasVisible, initial: true) { _, v in MBAmbient.shared.covered = v }
+        .onChange(of: store.isAdvancing, initial: true) { _, v in MBAmbient.shared.dayTurning = v }
+        .onChange(of: scenePhase, initial: true) { _, v in MBAmbient.shared.sceneActive = (v == .active) }
     }
 }
 

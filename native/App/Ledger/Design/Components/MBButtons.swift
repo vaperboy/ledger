@@ -171,6 +171,7 @@ private struct OutlineBody: View {
     let kind: MBButtonKind
     var textColor: Color? = nil
     var outlined = true
+    var breathes = false
     @Environment(\.mbButtonLoading) private var loading
 
     var body: some View {
@@ -195,6 +196,7 @@ private struct OutlineBody: View {
             if outlined {
                 Capsule()
                     .strokeBorder(kind.outline, lineWidth: kind.outlineWidth)
+                    .mbBreathe(opacity: 0.85...1.0, enabled: breathes && !pressed)
                     .allowsHitTesting(false)
             }
         }
@@ -206,7 +208,7 @@ struct MBPrimaryButtonStyle: ButtonStyle {
     var size: MBButtonSize = .large
 
     func makeBody(configuration: Configuration) -> some View {
-        OutlineBody(configuration: configuration, size: size, kind: .main)
+        OutlineBody(configuration: configuration, size: size, kind: .main, breathes: size == .large)
             .modifier(MBButtonFeel(pressed: configuration.isPressed, feedback: .primary, scales: true))
     }
 }
