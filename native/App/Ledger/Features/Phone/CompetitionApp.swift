@@ -11,7 +11,7 @@ struct CompetitionApp: View {
         Group {
             if store.engine != nil { CompetitionReviews() } else { Color.clear }
         }
-        .appScreen(title: "Reviews", subtitle: PhoneApp.competition.subtitle)
+        .mbScreen(title: "Reviews", subtitle: PhoneApp.competition.subtitle, accent: PhoneApp.competition.mbAccent, showsBack: true)
         .accessibilityIdentifier("competition-app")
     }
 
@@ -20,6 +20,13 @@ struct CompetitionApp: View {
             guard co.status == .open, let family = e.tradeInfo(companyID: co.id)?.family else { return false }
             return !["fin", "energy", "club"].contains(family)
         }
+    }
+
+    static func excludedCount(_ e: GameEngine) -> Int {
+        e.state.companies.filter { (co: Company) -> Bool in
+            guard co.status == .open, let family = e.tradeInfo(companyID: co.id)?.family else { return false }
+            return ["fin", "energy", "club"].contains(family)
+        }.count
     }
 
     static func lineKey(_ e: GameEngine, _ co: Company, _ l: ReviewLine) -> String {

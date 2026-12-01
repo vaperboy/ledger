@@ -3,175 +3,176 @@ import GameCore
 import Businesses
 import Simulation
 
-extension Glyph {
-    static let reviewStar = "M12 3 L14.6 8.6 L20.7 9.3 L16.2 13.4 L17.5 19.4 L12 16.4 L6.5 19.4 L7.8 13.4 L3.3 9.3 L9.4 8.6 Z"
-}
-
 struct StarRatingView: View {
-    @Environment(\.outsidePalette) private var P
-    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     var rating: Double
     var size: CGFloat = 15
     var showsNumber = true
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-            Text(StandingWords.starGlyphs(rating)).font(.system(size: size * scale)).foregroundStyle(P.accent)
+        HStack {
+            MBStarRow(rating: rating, size: size >= 18 ? 24 : 16, animated: false)
             if showsNumber {
-                Text(String(format: "%.1f / 5", rating)).textStyle(size >= 18 ? .headline : .caption, tint: P.inkSoft, numeric: true)
+                Text(String(format: "%.1f / 5", rating)).mbText(.caption).monospacedDigit()
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(String(format: "%.1f out of 5 stars", rating))
+    }
+}
+
+struct ReviewCardLine: Equatable, Sendable, Identifiable {
+    var id: String
+    var stars: Int
+    var whenText: String
+    var text: String
+    var whoText: String
+    var isNew: Bool
+}
+
+struct ReviewsSummary: ScreenSummary {
+    struct CompanyRef: Equatable, Sendable, Identifiable {
+        var id: Int
+        var name: String
+    }
+
+    var companies: [CompanyRef]
+    var chosenID: Int
+    var excludedNote: String?
+    var enough: Bool
+    var rating: Double
+    var word: String
+    var count: Int
+    var histogram: [Int]
+    var lines: [ReviewCardLine]
+
+    static func make(_ e: GameEngine, companyID: Int, isNew: (String) -> Bool) -> ReviewsSummary {
+        let all: [Company] = CompetitionApp.reviewCompanies(e)
+        let refs: [CompanyRef] = all.map { CompanyRef(id: $0.id, name: $0.name) }
+        let excluded: Int = CompetitionApp.excludedCount(e)
+        let note: String? = excluded > 0 ? "Banks, energy companies and clubs have no customer reviews." : nil
+        guard let co: Company = all.first(where: { $0.id == companyID }) ?? all.first else {
+            return ReviewsSummary(companies: refs, chosenID: 0, excludedNote: note, enough: false, rating: 0, word: "", count: 0,
+                                  histogram: [], lines: [])
+        }
+        let r: ReviewSummary = e.reviewSummary(co, limit: max(1, co.value("rv41").array.count))
+        let lines: [ReviewCardLine] = r.lines.map { (l: ReviewLine) -> ReviewCardLine in
+            let key: String = CompetitionApp.lineKey(e, co, l)
+            let who: String = (l.flag.isEmpty ? "" : l.flag + " ") + "\(l.who), \(l.age)"
+            return ReviewCardLine(id: key, stars: l.stars, whenText: l.weeksAgo == 0 ? "This week" : "\(l.weeksAgo) wk ago",
+                                  text: l.text.tidyMoney, whoText: who, isNew: isNew(key))
+        }
+        return ReviewsSummary(companies: refs, chosenID: co.id, excludedNote: note, enough: r.enough, rating: r.rating, word: r.word,
+                              count: r.count, histogram: r.histogram, lines: lines)
     }
 }
 
 struct CompetitionReviews: View {
     @Environment(GameStore.self) var store
     @State private var companyID = 0
+    @State private var summary: ReviewsSummary?
 
     var body: some View {
         Group {
-            if let e = store.engine {
-                page(e)
+            if let s = summary {
+                if s.companies.isEmpty {
+                    MBEmptyState(drawing: .nothingYet, title: "Reviews arrive once a business is open and customers come.", action: nil)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    page(s)
+                }
             } else {
                 Color.clear
             }
         }
-    }
-
-    private func page(_ e: GameEngine) -> some View {
-        let companies: [Company] = CompetitionApp.reviewCompanies(e)
-        let chosen: Company? = companies.first { $0.id == companyID } ?? companies.first
-        return Group {
-            if let co = chosen {
-                VStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: Theme.Space.m) {
-                        selector(companies, co)
-                    }
-                    .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.s)
-                    .frame(maxWidth: 760).frame(maxWidth: .infinity)
-                    sidePage(e, co)
-                }
-            } else {
-                EmptyState(glyph: Glyph.reviewStar, title: "No reviews yet", message: "Reviews arrive once a business is open and customers come.")
-                    .padding(.horizontal, Theme.Space.page)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            }
-        }
+        .task(id: companyID) { load() }
         .accessibilityIdentifier("competition-reviews")
     }
 
-    private func sidePage(_ e: GameEngine, _ co: Company) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.xl) {
-                yours(e, co)
-            }
-            .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.xs).padding(.bottom, Theme.Space.xl)
-            .frame(maxWidth: 760).frame(maxWidth: .infinity)
+    private func load() {
+        let id = companyID
+        let s = store
+        summary = s.summary("reviews.\(id)") { (e: GameEngine) -> ReviewsSummary in
+            ReviewsSummary.make(e, companyID: id) { (key: String) -> Bool in s.isNew(.competition, key) }
         }
-        .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
     }
 
-    private func selector(_ companies: [Company], _ chosen: Company) -> some View {
-        Menu {
-            ForEach(companies) { (co: Company) in
-                Button {
-                    companyID = co.id
-                    MBHaptics.play(.select)
-                } label: {
-                    if co.id == chosen.id { Label(co.name, systemImage: "checkmark") } else { Text(co.name) }
-                }
+    private func page(_ s: ReviewsSummary) -> some View {
+        MBScroll {
+            chips(s)
+            if let note = s.excludedNote {
+                Text(note).mbText(.caption, color: MB.inkFaint).frame(maxWidth: .infinity, alignment: .leading)
             }
-        } label: {
-            BusinessPickerLabel(caption: "Business", title: chosen.name)
-        }
-        .accessibilityLabel("Business: \(chosen.name)")
-        .accessibilityIdentifier("competition-business-picker")
-    }
-
-    @ViewBuilder private func yours(_ e: GameEngine, _ co: Company) -> some View {
-        let all: Int = max(1, co.value("rv41").array.count)
-        let r: ReviewSummary = e.reviewSummary(co, limit: all)
-        yourHero(r)
-        if r.count > 0 {
-            starsGiven(r)
-            LedgerSection("What customers say") {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(r.lines.enumerated()), id: \.element.id) { (n: Int, line: ReviewLine) in
-                        if n > 0 { Hairline() }
-                        reviewCard(line)
-                            .padding(.vertical, Theme.Space.m)
-                            .newMarker(.competition, CompetitionApp.lineKey(e, co, line), style: .dot, alignment: .topTrailing)
+            ratingCard(s).id(s.chosenID)
+            if s.count > 0 {
+                histogramCard(s)
+                Text("What customers say").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+                LazyVStack(spacing: MB.Space.gutter) {
+                    ForEach(Array(s.lines.enumerated()), id: \.element.id) { (n: Int, line: ReviewCardLine) in
+                        reviewCard(line).mbStagger(n)
                     }
                 }
+                .id(s.chosenID)
+                .transition(.opacity)
+            } else {
+                MBEmptyState(drawing: .nothingYet, title: "No reviews yet. Customers write once they have bought.", action: nil)
             }
-        } else {
-            EmptyState(glyph: Glyph.reviewStar, title: "No reviews yet", message: "Customers write once they have bought.", centered: false)
         }
     }
 
-    private func yourHero(_ r: ReviewSummary) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            if r.enough {
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                    Text(String(format: "%.1f", r.rating)).font(.system(size: 44, weight: .medium, design: .serif).monospacedDigit()).foregroundStyle(Theme.ink)
-                    Text("out of 5").textStyle(.caption, tint: Theme.inkFaint)
+    private func chips(_ s: ReviewsSummary) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(s.companies) { (c: ReviewsSummary.CompanyRef) in
+                    MBChip(title: c.name, isSelected: c.id == s.chosenID) {
+                        MBHaptics.play(.tick)
+                        withAnimation(MBMotion.enter) { companyID = c.id }
+                    }
+                    .accessibilityIdentifier("competition-business-\(c.id)")
                 }
-                StarRatingView(rating: r.rating, size: 18, showsNumber: false)
-                Text(r.word + " \u{00B7} " + (r.count == 1 ? "1 review" : "\(r.count) reviews")).textStyle(.body, tint: Theme.inkSoft)
-            } else {
-                Text("No rating yet").textStyle(.display, tint: Theme.inkSoft)
-                Text(r.count == 1 ? "1 review so far" : "\(r.count) reviews so far").textStyle(.caption, tint: Theme.inkFaint)
             }
         }
+    }
+
+    private func ratingCard(_ s: ReviewsSummary) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if s.enough {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(String(format: "%.1f", s.rating)).mbText(.heroFigure).contentTransition(.numericText(value: s.rating))
+                    Text("out of 5").mbText(.caption, color: MB.inkFaint)
+                }
+                MBStarRow(rating: s.rating, size: 24, animated: true)
+                Text(s.word + " \u{00B7} " + (s.count == 1 ? "1 review" : "\(s.count) reviews")).mbText(.body, color: MB.inkSoft)
+            } else {
+                Text("No rating yet").mbText(.bigFigure, color: MB.inkSoft)
+                Text(s.count == 1 ? "1 review so far" : "\(s.count) reviews so far").mbText(.caption, color: MB.inkFaint)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.gutter)
+        .mbCard()
         .accessibilityElement(children: .combine)
     }
 
-    private func starsGiven(_ r: ReviewSummary) -> some View {
-        let top: Double = Double(max(1, r.histogram.max() ?? 1))
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            ForEach([5, 4, 3, 2, 1], id: \.self) { (stars: Int) in
-                let n: Int = r.histogram.indices.contains(stars - 1) ? r.histogram[stars - 1] : 0
-                ProgressLine(fraction: Double(n) / top, tint: stars >= 4 ? Theme.gain : (stars == 3 ? Theme.accent : Theme.loss),
-                             label: "\(stars)\u{2605}", value: "\(n)")
-            }
-        }
+    private func histogramCard(_ s: ReviewsSummary) -> some View {
+        let values: [Double?] = (0..<5).map { (i: Int) -> Double? in s.histogram.indices.contains(i) ? Double(s.histogram[i]) : 0 }
+        return MBBarSlots(values: values, labels: ["1\u{2605}", "2\u{2605}", "3\u{2605}", "4\u{2605}", "5\u{2605}"],
+                          currentIndex: Int(s.rating.rounded()) - 1, spoken: "Stars given, one to five")
+            .frame(maxWidth: .infinity)
+            .padding(MB.Space.gutter)
+            .mbCard()
     }
 
-    private func reviewCard(_ line: ReviewLine) -> some View {
-        let when: String = line.weeksAgo == 0 ? "This week" : "\(line.weeksAgo) wk ago"
-        let who: String = (line.flag.isEmpty ? "" : line.flag + " ") + "\(line.who), \(line.age)"
-        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
+    private func reviewCard(_ line: ReviewCardLine) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline) {
-                Text(String(repeating: "\u{2605}", count: line.stars) + String(repeating: "\u{2606}", count: max(0, 5 - line.stars)))
-                    .textStyle(.caption, tint: Theme.accent)
-                    .accessibilityLabel("\(line.stars) of 5 stars")
+                MBStarRow(rating: Double(line.stars), size: 16, animated: false)
                 Spacer()
-                Text(when).textStyle(.caption, tint: Theme.inkFaint)
+                if line.isNew { MBNewDot() }
+                Text(line.whenText).mbText(.caption, color: MB.inkFaint)
             }
-            Text(line.text.tidyMoney).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-            Text(who).textStyle(.caption, tint: Theme.inkFaint)
+            Text(line.text).mbText(.body).fixedSize(horizontal: false, vertical: true)
+            Text(line.whoText).mbText(.caption, color: MB.inkFaint)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-struct BusinessPickerLabel: View {
-    @Environment(\.outsidePalette) private var P
-    var caption: String
-    var title: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            Text(caption.tidyText).capsLabel(P.inkFaint)
-            HStack(spacing: Theme.Space.xs) {
-                Text(title.tidyText).textStyle(.figure).lineLimit(1).minimumScaleFactor(0.7)
-                LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.inkFaint).rotationEffect(.degrees(90))
-                Spacer(minLength: 0)
-            }
-        }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
+        .padding(MB.Space.gutter)
+        .mbCard(lift: .flat)
     }
 }
