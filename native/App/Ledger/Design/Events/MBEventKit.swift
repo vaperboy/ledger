@@ -158,7 +158,7 @@ enum MBEventKit {
         }
     }
 
-    static func stableID(_ text: String) -> String {
+    nonisolated static func stableID(_ text: String) -> String {
         var h: UInt64 = 0xcbf29ce484222325
         for b in text.utf8 { h = (h ^ UInt64(b)) &* 0x100000001b3 }
         let hex = String(h, radix: 16)

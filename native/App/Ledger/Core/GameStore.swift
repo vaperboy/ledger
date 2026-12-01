@@ -98,18 +98,6 @@ struct HomeEvent: Equatable, Identifiable {
     var day: String
 }
 
-extension MBEvent.Tone {
-    init(store tone: String) {
-        switch tone {
-        case "good": self = .good
-        case "bad": self = .bad
-        case "warn": self = .warn
-        case "info": self = .info
-        default: self = .neutral
-        }
-    }
-}
-
 @MainActor
 @Observable
 final class GameStore {
