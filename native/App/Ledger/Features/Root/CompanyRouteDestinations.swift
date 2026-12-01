@@ -45,7 +45,7 @@ struct CompanyRouteDestination: View {
             case .seasonPass: SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")
             case .gallery: GalleryScreen()
             case .decisionChat(let id): DecisionChatHost(id: id)
-            case .hireTalk(let r): HireTalkHost(companyID: r.companyID ?? 0, personID: r.personID, onHired: nil)
+            case .hireTalk(let r): HireTalkHost(companyID: r.companyID ?? 0, personID: r.personID, onHired: nil, request: r)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

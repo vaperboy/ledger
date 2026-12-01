@@ -77,7 +77,7 @@ struct HireWorkersView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(e, co, cur, chosen) }
         .mbConfirm($pending)
-        .navigationDestination(item: $talk) { (w: WorkerRef) -> HireOnePageHost in HireOnePageHost(companyID: companyID, personID: w.id) }
+        .navigationDestination(item: $talk) { (w: WorkerRef) -> HireTalkHost in HireTalkHost(companyID: companyID, personID: w.id, onHired: nil) }
         .appScreen(title: "Hire workers", subtitle: co.name, tab: store.tab, backdrop: LookKit.companyBackdrop(e, co.id))
     }
 
@@ -252,22 +252,5 @@ struct HireWorkersView: View {
 extension GameStore {
     func openHire(companyID: Int) {
         Task { @MainActor [weak self] in self?.push(CompanyRoute.hire(companyID)) }
-    }
-}
-
-struct HireOnePageHost: View {
-    @Environment(GameStore.self) var store
-    var companyID: Int
-    var personID: Int
-
-    var body: some View {
-        if let e = store.engine, let p = e.state.people[personID] {
-            let named: String? = e.recommendedRoles(companyID: companyID).first(where: { (o: RoleOption) -> Bool in o.id == p.role })?.name
-            let title: String = named ?? String(p.role.prefix(1).uppercased() + p.role.dropFirst())
-            HireOnePage(request: HireRequest(post: .worker(role: p.role), companyID: companyID, personID: personID, roleTitle: title))
-        } else {
-            EmptyState(glyph: Glyph.person, title: "This person is no longer on the market.")
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top).ledgerBackground()
-        }
     }
 }
