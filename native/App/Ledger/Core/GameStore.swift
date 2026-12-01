@@ -888,6 +888,7 @@ final class GameStore {
         let now: Date = Date()
         if let last = lastPush, last.route == route, last.tab == t, now.timeIntervalSince(last.at) < 0.4 { return }
         lastPush = LastPush(route: route, tab: t, at: now)
+        ScreenOpenTimer.begin(route.key)
         setPath(path(for: t) + [route], for: t)
     }
 

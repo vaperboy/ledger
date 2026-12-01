@@ -208,6 +208,7 @@ enum GalleryCatalog {
                 popup("gallery-confirm-spend", "Confirm: spend", "A purchase confirm with an amount."),
                 popup("gallery-confirm-hold", "Confirm: hold", "A destructive confirm that is held."),
                 popup("gallery-queue", "Queue", "A report and a celebration posted together; only the report shows."),
+                popup("gallery-frame-meter", UserDefaults.standard.bool(forKey: "ledger.frameMeter") ? "Frame meter: On" : "Frame meter: Off", "Shows frame rate and dropped frames from the next screen change."),
             ]),
             GallerySection(id: "events", title: "Moments", entries: TestEvent.allCases.map { (event: TestEvent) -> GalleryEntry in
                 GalleryEntry(id: "gallery-event-\(event.rawValue)", title: eventTitle(event.rawValue), note: event.rawValue, changesGame: event.changesGame,
