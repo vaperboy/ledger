@@ -30,8 +30,7 @@ struct StartView: View {
 
     private func begin(country: String, trade: String, company: String, player: String, channel: SalesChannel) {
         replacingSave("Start a new game?", button: "Start new game") {
-            store.newGame(name: player, countryCode: country, story: .fresh, tradeID: trade, companyName: company, channel: channel)
-            ads.resetForNewSave()
+            Task { await store.newGame(name: player, countryCode: country, story: .fresh, tradeID: trade, companyName: company, channel: channel); ads.resetForNewSave() }
         }
     }
 
@@ -89,7 +88,7 @@ struct StartView: View {
     private var primaryButtons: some View {
         VStack(spacing: Theme.Space.xs) {
             if store.hasSavedGame && store.loadProblem == nil {
-                Button("Continue") { MBHaptics.play(.tick); store.loadCurrent() }
+                Button("Continue") { MBHaptics.play(.tick); Task { await store.loadCurrent() } }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("start-continue")
                 Button("New game") { MBHaptics.play(.tick); settingUp = true }
@@ -153,7 +152,7 @@ struct StartView: View {
                 Text("Your save could not be opened").textStyle(.headline)
             }
             Text(problem).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-            Button("Try again") { MBHaptics.play(.tick); store.loadCurrent(); summary = store.currentSaveSummary() }
+            Button("Try again") { MBHaptics.play(.tick); Task { await store.loadCurrent(); summary = store.currentSaveSummary() } }
                 .buttonStyle(TertiaryButtonStyle(size: .compact))
                 .padding(.leading, -Theme.Space.s)
         }

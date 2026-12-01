@@ -22,7 +22,8 @@ public final class SaveStore: @unchecked Sendable {
 
     public func summary(of state: GameState, trades: any TradeCatalogProviding, now: Date = Date()) -> SaveSummary {
         SaveSummary(playerName: state.player.name, countryCode: state.homeCountryCode, week: state.week,
-                    netWorth: state.netWorthHistory.last ?? 0, companies: state.liveCompanies.count, savedAt: now)
+                    netWorth: state.netWorthHistory.last ?? 0, companies: state.liveCompanies.count, savedAt: now,
+                    companyName: state.liveCompanies.first?.name, day: state.day, trend: Array(state.netWorthHistory.suffix(30)))
     }
 
     public func save(_ state: GameState, slot: String = "current", summary: SaveSummary) throws {

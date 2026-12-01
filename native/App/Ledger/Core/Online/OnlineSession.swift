@@ -261,7 +261,7 @@ final class OnlineSession {
                 problem = "Signed in, but the account's game could not be loaded."
                 return
             }
-            notice = store.restoreBackup(text: json) ?? "Signed in. The account's game is on this phone now."
+            notice = await store.restoreBackup(text: json) ?? "Signed in. The account's game is on this phone now."
         } else {
             await uploadGame(from: store.engine, force: true)
             notice = "Signed in to your account."

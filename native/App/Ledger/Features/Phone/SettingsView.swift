@@ -166,14 +166,14 @@ struct SettingsView: View {
     private func askLeave() {
         let signedIn: Bool = online.isSignedIn
         let inGame: Bool = store.engine != nil
-        if !signedIn { store.quitToMenu(); return }
+        if !signedIn { Task { await store.quitToMenu() }; return }
         pending = PendingAction.online(title: "Sign out?",
                                        effect: inGame ? "you become a guest on this device and return to the start menu. Your game is saved first and stays on this device."
                                                       : "you become a guest on this device. Your game stays; your profile and progress wait for you to sign in again.",
                                        button: "Sign out", tone: .info, icon: "rectangle.portrait.and.arrow.right") {
             Task {
                 await online.signOut()
-                if inGame { store.quitToMenu() }
+                if inGame { await store.quitToMenu() }
             }
         }
     }
