@@ -1,7 +1,9 @@
 import SwiftUI
 import GameCore
 import Simulation
+import Countries
 import Events
+import Finance
 
 struct InboxRowSummary: Equatable, Sendable, Identifiable {
     var id: Int
