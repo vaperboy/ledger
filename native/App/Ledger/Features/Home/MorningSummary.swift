@@ -1,5 +1,7 @@
 import Foundation
 import Countries
+import GameCore
+import Simulation
 
 struct MorningSummary: Equatable, Sendable, Identifiable {
     struct Best: Equatable, Sendable {
