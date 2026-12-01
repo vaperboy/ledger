@@ -15,7 +15,7 @@ private struct MBSmallText: ViewModifier {
     }
 }
 
-private extension View {
+extension View {
     func mbSmallText(_ size: CGFloat, _ weight: CGFloat, _ color: Color) -> some View {
         modifier(MBSmallText(size: size, weight: weight, color: color))
     }
