@@ -17,48 +17,144 @@ struct HoldButton: View {
     }
 }
 
+struct CloseAsk: Identifiable {
+    let id = UUID()
+    var companyID: Int
+    var name: String
+    var tradeID: String
+    var staff: Int
+    var currency: Currency
+    var refusal: String?
+    var toOwner: Double
+    var fromAccount: Double
+    var alone: Bool
+}
+
 struct CompanyCloseButton: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
-    @State private var pending: PendingAction?
+    @State private var ask: CloseAsk?
 
     var body: some View {
-        if company.status.isLive && !engine.isBranch(companyID: company.id) {
-            HoldButton(title: "Close company", seconds: 3, tint: Theme.loss, identifier: "company-close") { ask() }
-                .mbConfirm($pending)
+        Group {
+            if company.status.isLive && !engine.isBranch(companyID: company.id) {
+                Button { open() } label: {
+                    Text("Close company").mbText(.button, color: MB.loss).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("company-close")
+            }
+        }
+        .mbSheet(item: $ask, title: "", detent: .fit) { (a: CloseAsk) in
+            CompanyCloseSheet(ask: a, commit: { commit(a) }, finish: { (ok: Bool) in finish(a, ok) }, cancel: { ask = nil })
         }
     }
 
-    private func ask() {
-        let name: String = company.name
+    private func open() {
         let id: Int = company.id
-        let staff: Int = company.staff.count
-        let cur: Currency = engine.currency(for: company)
         let terms: GameEngine.WindUpTerms? = engine.windUpTerms(companyID: id)
-        if let why = terms?.refusal {
-            pending = PendingAction(title: "It cannot be closed", message: why, button: "File for bankruptcy", destructive: true, alwaysAsk: true, tone: .danger, icon: "exclamationmark.triangle") {
-                if store.act({ $0.fileForBankruptcy(companyID: id) }) == true {
-                    MBHaptics.play(.refuse)
-                    store.show("\(name) is bankrupt.", tone: "warn")
-                }
-            }
+        ask = CloseAsk(companyID: id, name: company.name, tradeID: company.type, staff: company.staff.count, currency: engine.currency(for: company),
+                       refusal: terms?.refusal, toOwner: terms?.toOwner ?? 0, fromAccount: terms?.fromAccount ?? 0,
+                       alone: engine.boardVote(kind: "close", companyID: id).pushedThroughAlone)
+    }
+
+    private func commit(_ a: CloseAsk) -> Bool {
+        if a.refusal != nil { return store.act({ $0.fileForBankruptcy(companyID: a.companyID) }) == true }
+        guard store.act({ $0.windUpCompany(companyID: a.companyID) }) == true else { return false }
+        if a.alone { store.act { $0.recordPushedThrough(companyID: a.companyID) } }
+        return true
+    }
+
+    private func finish(_ a: CloseAsk, _ ok: Bool) {
+        ask = nil
+        if !ok {
+            store.show("\(a.name) could not be closed.", tone: "warn")
             return
         }
-        let back: Double = terms?.toOwner ?? 0
-        let fromAccount: Double = terms?.fromAccount ?? 0
-        let debts: String = fromAccount > 0 ? " Its debts take \(cur.tidyDisplay(fromAccount)) from your account." : ""
-        pending = PendingAction(title: "Are you sure?", message: "Closing \(name) is permanent. \(staff) \(staff == 1 ? "person loses their job" : "people lose their jobs"), the assets are sold off and you receive about \(cur.tidyDisplay(back))." + debts,
-                                button: "Close it for good", destructive: true, alwaysAsk: true, tone: .danger, icon: "xmark.octagon") {
-            let alone: Bool = engine.boardVote(kind: "close", companyID: id).pushedThroughAlone
-            if store.act({ $0.windUpCompany(companyID: id) }) == true {
-                if alone { store.act { $0.recordPushedThrough(companyID: id) } }
-                MBHaptics.play(.refuse)
-                store.show("\(name) is closed down, its things sold and its debts paid." + (alone ? " The other owners did not want this." : ""), tone: "n")
-            } else {
-                MBHaptics.play(.refuse)
-                store.show("\(name) could not be closed.", tone: "warn")
+        guard a.refusal == nil else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(80))
+            store.show("\(a.name) is closed down, its things sold and its debts paid." + (a.alone ? " The other owners did not want this." : ""), tone: "n")
+        }
+    }
+}
+
+struct CompanyCloseSheet: View {
+    var ask: CloseAsk
+    var commit: () -> Bool
+    var finish: (Bool) -> Void
+    var cancel: () -> Void
+    @State private var sealed = false
+
+    private var staffLine: String {
+        ask.staff == 1 ? "1 person loses their job; the assets are sold" : "\(ask.staff) people lose their jobs; the assets are sold"
+    }
+
+    var body: some View {
+        VStack(spacing: MB.Space.m) {
+            ZStack {
+                top
+                if sealed {
+                    MBSeal(text: ask.refusal == nil ? "Closed" : "Bankrupt", tone: ask.refusal == nil ? .gold : .alarm, feel: nil, cue: nil)
+                        .transition(.scale(scale: 1.4).combined(with: .opacity))
+                }
             }
+            .frame(height: 64)
+            Text(ask.refusal == nil ? "Close \(ask.name) for good?" : "It cannot be closed")
+                .mbText(.cardTitle)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if let refusal = ask.refusal {
+                Text(refusal).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            } else {
+                MBMoney(amount: ask.toOwner, currency: ask.currency, role: .bigFigure, kind: .amount)
+                Text("you receive about").mbText(.caption, color: MB.inkSoft)
+                Text(staffLine).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                if ask.fromAccount > 0 {
+                    Text("Its debts take \(ask.currency.tidyDisplay(ask.fromAccount)) from your account.")
+                        .mbText(.caption, color: MB.loss)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, MB.Space.s)
+        .mbSheetFooter {
+            MBHoldButton(title: ask.refusal == nil ? "Hold to close" : "Hold to file for bankruptcy", doneTitle: ask.refusal == nil ? "Closed" : "Filed",
+                         tone: .danger, duration: 2.0, identifier: "company-close-hold") { land() }
+            Button("Cancel", role: .cancel) { cancel() }
+                .buttonStyle(MBQuietButtonStyle(role: .cancel))
+                .accessibilityIdentifier("confirm-cancel")
+        }
+    }
+
+    @ViewBuilder private var top: some View {
+        if ask.refusal == nil {
+            MBArt(TradeArt.hero(tradeID: ask.tradeID, premisesKind: nil, squareMetres: 0, companyID: ask.companyID))
+                .frame(width: 64, height: 64)
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+        } else {
+            MBIconView(.warning, size: 28, color: MB.caution)
+                .frame(width: 64, height: 64)
+                .mbWell(radius: 32)
+        }
+    }
+
+    private func land() {
+        guard !sealed else { return }
+        guard commit() else {
+            MBHaptics.play(.refuse)
+            finish(false)
+            return
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(120))
+            withAnimation(MBMotion.enter) { sealed = true }
+            MBHaptics.play(.sealThud)
+            try? await Task.sleep(for: .milliseconds(900))
+            finish(true)
         }
     }
 }
