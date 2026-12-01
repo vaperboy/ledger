@@ -299,7 +299,7 @@ struct ItemPriceSheet: View {
     private func footer(owner: Bool, current: Double) -> some View {
         Button("Done") { MBHaptics.play(.tick); finish(owner: owner, current: current) }
             .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-            .coachAnchor(.itemPrice, enabled: owner && store.tutorialStep == .setPrice)
+            .guideHint(owner && store.tutorialStep == .setPrice, key: "price.\(itemID)")
             .accessibilityIdentifier("item-price-done")
     }
 

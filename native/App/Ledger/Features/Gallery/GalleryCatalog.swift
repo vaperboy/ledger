@@ -339,6 +339,14 @@ enum GalleryCatalog {
         })
     }
 
+    private static func skinReveal(_ id: String, _ title: String, _ skin: String) -> GalleryEntry {
+        GalleryEntry(id: id, title: title, note: "A chest reveal of this skin.", changesGame: false, run: { s, ent in
+            guard let c = GoldCosmetics.cosmetic(skin) else { return }
+            let entry = HaulEntry(id: "c|" + skin, kind: .cosmetic, title: c.item.title, rarity: c.rarity, detail: c.kindLabel, cosmetic: c)
+            GalleryViewPresenter.present(LootFlipCard(entry: entry, faceUp: true, width: 220), store: s, ent: ent)
+        })
+    }
+
     private static func screen(_ route: String) -> GalleryEntry {
         GalleryEntry(id: "gallery-open-" + route.replacingOccurrences(of: ":", with: "-"), title: route, note: "Opens this screen.", changesGame: false,
                      run: { s, ent in _ = TestHookRunner.open(route, store: s, ent: ent) })
@@ -490,6 +498,12 @@ enum GalleryCatalog {
                                  guard let offer = GalleryReviewSample.offer else { return }
                                  GalleryViewPresenter.present(GroupReviewSheet(offer: offer), store: s, ent: ent)
                              }),
+            ]),
+            GallerySection(id: "skins", title: "Skins", entries: [
+                GalleryEntry(id: "gallery-skins-shelf", title: "Skin shelf", note: "The Store shelf with the skins sold for gold.", changesGame: false,
+                             run: { s, ent in GalleryViewPresenter.present(NavigationStack { StoreShelfView() }, store: s, ent: ent) }),
+                skinReveal("gallery-skins-reveal-card", "Card skin reveal", "card.alpine"),
+                skinReveal("gallery-skins-reveal-bg", "Background reveal", "screen.aurorapeaks"),
             ]),
             GallerySection(id: "eventRows", title: "Event rows", entries: eventRows),
         ]
