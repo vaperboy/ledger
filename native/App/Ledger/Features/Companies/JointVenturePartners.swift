@@ -5,6 +5,10 @@ import Events
 import Businesses
 import Simulation
 
+private func jvFirstName(_ name: String) -> String {
+    name.split(separator: " ").first.map(String.init) ?? name
+}
+
 struct JointVenturePartnersCard: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -13,7 +17,9 @@ struct JointVenturePartnersCard: View {
     @State private var inviteOpen = false
     @State private var meetingsOpen = false
     @State private var friendsOpen = false
+    @State private var rulesOpen = false
     @State private var buyTarget: BuyTarget?
+    @State private var syncedRevision = -1
 
     private struct BuyTarget: Identifiable { var id: String }
 
@@ -25,81 +31,94 @@ struct JointVenturePartnersCard: View {
         let cur: Currency = engine.currency(for: company)
         let waiting: Int = st?.meetings.filter { JVClock.votingOpen($0, week: engine.state.week) && $0.items.contains { $0.votes[JointVenture.Member.me] == nil } }.count ?? 0
         let offers: [JointVenture.Buyback] = engine.jvBuyBackOffers(companyID: company.id)
-        Card(padding: Theme.Space.l, radius: Theme.Radius.hero) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Partners").capsLabel()
-                    Spacer(minLength: 8)
-                    GlyphView(glyph: Glyph.group, size: 17, weight: 1.6)
-                }
-                if stakes.count < 2 && (st?.invites.contains { $0.status == "sent" } != true) {
-                    Text("Own this company with friends. You set the share and the price each friend is offered; they accept or decline. With co-owners, big decisions go to a vote by shares at a board meeting.")
-                        .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                } else {
+        let sent: [JointVenture.Invite] = st?.invites.filter { $0.status == "sent" } ?? []
+        let solo: Bool = stakes.count < 2 && sent.isEmpty
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(alignment: .center) {
+                Text("Partners").mbText(.cardTitle)
+                Spacer(minLength: MB.Space.s)
+                MBRoundButton(icon: .info, label: "How partners work", size: 32) { rulesOpen = true }
+            }
+            if solo {
+                MBEmptyState(drawing: .nothingYet, title: "You own it alone. Invite a friend to take a share.", actionTitle: "Invite a friend", action: { inviteOpen = true })
+            } else {
+                OwnershipBar(segments: stakes.map { (s: JointVenture.Stake) -> OwnershipBar.Segment in
+                    OwnershipBar.Segment(id: s.id, label: s.isYou ? "You" : jvFirstName(s.name), percent: s.pct, isYou: s.isYou)
+                })
+                MBRowStack {
                     ForEach(stakes) { (s: JointVenture.Stake) in stakeRow(s, offer: offers.first { $0.memberID == s.id }, cur: cur) }
-                }
-                if let st {
-                    ForEach(st.invites.filter { $0.status == "sent" }) { (inv: JointVenture.Invite) in
-                        ListRow(symbol: "paperplane", tint: Theme.inkSoft, title: inv.name, subtitle: "Offered \(String(format: "%.0f", inv.pct))% for \(cur.tidyDisplay(inv.price)) · they accept or decline · open until \(GameCalendar.dateString(week: inv.expires))",
-                                trailing: "Waiting")
+                    ForEach(sent) { (inv: JointVenture.Invite) in
+                        MBRow(title: inv.name,
+                              subtitle: "Offered \(String(format: "%.0f", inv.pct))% for \(cur.tidyDisplay(inv.price)) · until \(GameCalendar.dateString(week: inv.expires))",
+                              leading: { Circle().strokeBorder(MB.hairStrong, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3])).frame(width: 36, height: 36) },
+                              trailing: { MBStatusPill(text: "Invited", state: .live) })
                     }
-                    meetingsRow(st, waiting: waiting)
-                    Text("A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(JVRules.lockUpWeeks) weeks; after that you can offer to buy their shares, and they accept or decline.")
-                        .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
-                }
-                if stakes.count - 1 + (st?.invites.filter { $0.status == "sent" }.count ?? 0) < JVRules.maxPartners {
-                    Button { MBHaptics.play(.tick); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
-                        .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                        .accessibilityIdentifier("jv-invite")
+                    if let st { meetingsRow(st, waiting: waiting) }
                 }
             }
+            if !solo && stakes.count - 1 + sent.count < JVRules.maxPartners {
+                Button { MBHaptics.play(.tick); inviteOpen = true } label: { Text("Invite a friend").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("jv-invite")
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
         .mbSheet(isPresented: $inviteOpen, title: "Invite a friend", detent: .full) {
             JVInviteSheet(companyID: company.id, onFindFriends: { friendsOpen = true }).environment(store).environment(online)
         }
+        .mbSheet(isPresented: $rulesOpen, title: "How partners work", detent: .fit) {
+            Text("A proposal passes only with yes votes from more than half of all shares; an owner who does not vote abstains. The dividend policy, group rules, payouts and a sale all go to the board. A new partner cannot sell or leave for \(JVRules.lockUpWeeks) weeks; after that you can offer to buy their shares, and they accept or decline.")
+                .mbText(.body, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         .navigationDestination(isPresented: $meetingsOpen) { JointVentureMeetingsView(companyID: company.id) }
         .navigationDestination(isPresented: $friendsOpen) { FriendsScreen().environment(store).environment(online) }
-        .task { JointVentureCoordinator.shared.attach(online.service); await JointVentureCoordinator.shared.sync(store) }
+        .task(id: store.revision) {
+            guard syncedRevision != store.revision else { return }
+            syncedRevision = store.revision
+            JointVentureCoordinator.shared.attach(online.service)
+            await JointVentureCoordinator.shared.sync(store)
+        }
         .mbSheet(item: $buyTarget, title: "Offer for their shares") { (t: BuyTarget) in JVBuybackSheet(companyID: company.id, memberID: t.id).environment(store) }
     }
 
     private func stakeRow(_ s: JointVenture.Stake, offer: JointVenture.Buyback?, cur: Currency) -> some View {
         let until: String = s.lockAt.map { (t: Double) -> String in JVClock.text(Date(timeIntervalSince1970: t)) } ?? GameCalendar.dateString(week: s.lockUntil)
-        let lock: String = s.locked ? "Cannot sell or leave until \(until)" : (s.isYou ? "Votes with \(String(format: "%.1f", s.pct))%" : "Free to sell or leave")
+        var subtitle: String = "\(s.roleTitle) · \(String(format: "%.1f", s.pct))%"
+        if s.locked { subtitle += " · Locked until \(until)" }
+        if let offer { subtitle += " · Your offer of \(cur.tidyDisplay(offer.price)) is open until \(JVClock.text(Date(timeIntervalSince1970: offer.expiresAt)))" }
         let id: Int = company.id
-        return VStack(alignment: .leading, spacing: 4) {
-            partnerLink(s) {
-                ListRow(symbol: s.isYou ? "person.fill" : "person", tint: s.isYou ? Theme.accent : Theme.inkSoft,
-                        title: s.isYou ? "\(s.name) (you)" : s.name, subtitle: "\(s.roleTitle) · \(lock)", trailing: String(format: "%.1f%%", s.pct))
-            }
-            if let offer {
-                Text("You offered \(cur.tidyDisplay(offer.price)) for their shares. Waiting for their answer until \(JVClock.text(Date(timeIntervalSince1970: offer.expiresAt))).")
-                    .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                Button {
-                    MBHaptics.play(.tick)
-                    Task { @MainActor in
-                        if let why = await JointVentureCoordinator.shared.withdraw(store, companyID: id, offer: offer) {
-                            store.tell("Not withdrawn", why, tone: "warn")
-                        } else {
-                            store.tell("Offer withdrawn", "\(s.name) keeps their shares. Nothing has changed.")
-                        }
-                    }
-                } label: { Text("Withdraw offer") }
-                    .buttonStyle(TertiaryButtonStyle(tint: Theme.inkSoft))
-                    .accessibilityIdentifier("jv-buyback-withdraw")
-            } else if !s.isYou && !s.locked {
-                Button { askBuyOut(s) } label: { Text("Offer to buy \(s.name)'s shares") }
-                    .buttonStyle(TertiaryButtonStyle(tint: Theme.inkSoft))
-                    .accessibilityIdentifier("jv-buyback")
-            }
+        return partnerLink(s) {
+            MBRow(title: s.isYou ? "\(s.name) (you)" : s.name, subtitle: subtitle,
+                  leading: { MBPortrait(face: nil, name: s.name, mood: nil, size: .s, label: s.name, ring: .none) },
+                  trailing: {
+                      if let offer {
+                          Button("Withdraw") {
+                              MBHaptics.play(.tick)
+                              Task { @MainActor in
+                                  if let why = await JointVentureCoordinator.shared.withdraw(store, companyID: id, offer: offer) {
+                                      store.show(why, tone: "warn")
+                                  } else {
+                                      store.show("Offer withdrawn. \(s.name) keeps their shares.")
+                                  }
+                              }
+                          }
+                          .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                          .accessibilityIdentifier("jv-buyback-withdraw")
+                      } else if !s.isYou && !s.locked {
+                          Button("Buy back") { askBuyOut(s) }
+                              .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                              .accessibilityIdentifier("jv-buyback")
+                      }
+                  })
         }
     }
 
-    /// A partner's row opens their player card; your own row has nothing to open.
     @ViewBuilder private func partnerLink<C: View>(_ s: JointVenture.Stake, @ViewBuilder content: @escaping () -> C) -> some View {
         if !s.isYou, s.id.hasPrefix("p:") {
             NavigationLink { PlayerProfileView(playerID: String(s.id.dropFirst(2)), knownName: s.name) } label: { content() }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(MBPressStyle())
         } else {
             content()
         }
@@ -107,7 +126,7 @@ struct JointVenturePartnersCard: View {
 
     private func askBuyOut(_ s: JointVenture.Stake) {
         guard let terms: JointVenture.ExitTerms = engine.jvExitTerms(companyID: company.id, memberID: s.id) else { return }
-        if let why = terms.problem { MBHaptics.play(.refuse); store.tell("Not now", why, tone: "warn"); return }
+        if let why = terms.problem { MBHaptics.play(.refuse); store.show(why, tone: "warn"); return }
         MBHaptics.play(.tick)
         buyTarget = BuyTarget(id: s.id)
     }
@@ -115,10 +134,11 @@ struct JointVenturePartnersCard: View {
     private func meetingsRow(_ st: JointVenture.State, waiting: Int) -> some View {
         let next: String = st.members.count > 1 ? "Next board meeting \(JVClock.text(engine.jvNextMeeting()))" : "The board meets weekly once a partner has joined"
         return Button { MBHaptics.play(.tick); meetingsOpen = true } label: {
-            ListRow(symbol: "calendar", tint: waiting > 0 ? Theme.warn : Theme.accent, title: "Meetings", subtitle: waiting > 0 ? "\(waiting) waiting for your vote" : next,
-                    trailing: waiting > 0 ? "Vote" : "", chevron: true)
+            MBRow(title: "Meetings", subtitle: waiting > 0 ? "\(waiting) waiting for your vote" : next, chevron: true,
+                  leading: { MBIconView(.calendar, size: 22, color: waiting > 0 ? MB.caution : MB.brass) },
+                  trailing: { if waiting > 0 { MBBadge(count: waiting) } })
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("jv-meetings")
     }
 }
@@ -126,7 +146,6 @@ struct JointVenturePartnersCard: View {
 struct JVInviteSheet: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
-    @Environment(\.outsidePalette) private var P
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
@@ -146,18 +165,18 @@ struct JVInviteSheet: View {
 
     var body: some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
                 if let e = store.engine, let co = e.state.company(companyID) {
                     let cur: Currency = e.currency(for: co)
                     let fair: Double = e.jvFairPrice(companyID: companyID, pct: pct)
                     let price: Double = privatePrice(e, fair: fair)
                     form(e, cur, fair: fair, price: price)
                 } else {
-                    Text("This company no longer exists.").popupText(.body)
+                    Text("This company no longer exists.").mbText(.body, color: MB.inkSoft)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, Theme.Space.l)
+            .padding(.bottom, MB.Space.l)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
@@ -182,11 +201,6 @@ struct JVInviteSheet: View {
         abs(v - v.rounded()) < 0.05 ? String(Int(saturating: v.rounded())) : String(format: "%.1f", v)
     }
 
-    private static func firstName(_ p: PlayerProfile) -> String {
-        p.displayName.split(separator: " ").first.map(String.init) ?? p.displayName
-    }
-
-    /// Keeps the typed price in step with the slider and the share, unless the player is typing it.
     private func syncPriceText() {
         guard !editingPrice, let e = store.engine, let co = e.state.company(companyID) else { return }
         let cur: Currency = e.currency(for: co)
@@ -230,101 +244,117 @@ struct JVInviteSheet: View {
 
     @ViewBuilder private func form(_ e: GameEngine, _ cur: Currency, fair: Double, price: Double) -> some View {
         if !loaded {
-            ProgressView().tint(P.inkSoft).frame(maxWidth: .infinity, minHeight: 120)
+            MBSkeletonCard(kind: .row)
         } else if friends.isEmpty {
-            Text("Add a friend first, then you can share this company with them.")
-                .popupText(.body).multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 120)
+            MBEmptyState(drawing: .nothingYet, title: "Add a friend first.", actionTitle: "Find friends", action: { dismiss(); onFindFriends() })
         } else {
-            JVSheetSection(title: "Who") { friendPicker }
-            shareSection
+            JVSection(title: "Who") { friendPicker }
+            shareSection(e)
             priceSection(e, cur, fair: fair, price: price)
-            JVSheetSection(title: "Role") {
-                SegmentedPill(items: ["Partner", "CFO"], title: { $0 }, selection: $role)
+            JVSection(title: "Role") {
+                MBSegmented(selection: $role, items: ["Partner", "CFO"], title: { $0 }, style: .tabs, label: "Role")
             }
             if (e.jointVenture(companyID: companyID)?.members.count ?? 1) > 1 {
-                Text("Your partners vote on it first.").popupText(.risk)
+                Text("Your partners vote on it first.").mbText(.caption, color: MB.caution)
             }
         }
     }
 
-    /// One row of faces; the search box appears only for a long list.
     @ViewBuilder private var friendPicker: some View {
         if friends.count > 8 {
-            LedgerField(placeholder: "Search friends", text: $search, keyboard: .default, identifier: "jv-friend-search")
+            MBField(text: $search, placeholder: "Search friends")
+                .accessibilityIdentifier("jv-friend-search")
         }
         let q: String = search.trimmingCharacters(in: .whitespaces)
         let shown: [PlayerProfile] = friends.filter { (p: PlayerProfile) -> Bool in q.isEmpty || p.displayName.localizedCaseInsensitiveContains(q) }
         ScrollView(.horizontal) {
-            HStack(spacing: Theme.Space.s) {
+            HStack(spacing: MB.Space.s) {
                 ForEach(shown) { (p: PlayerProfile) in friendChip(p) }
             }
-            .padding(.vertical, Theme.Space.xxs)
+            .padding(.vertical, MB.Space.xxs)
         }
         .scrollIndicators(.hidden)
     }
 
     private func friendChip(_ p: PlayerProfile) -> some View {
         let on: Bool = picked?.id == p.id
-        return Button { MBHaptics.play(.tick); picked = p } label: {
-            VStack(spacing: Theme.Space.xs) {
-                PlayerAvatar(player: p, size: 46)
-                    .padding(3)
-                    .overlay(Circle().strokeBorder(on ? P.accent : Color.clear, lineWidth: 2))
-                Text(Self.firstName(p))
-                    .textStyle(.caption, tint: on ? P.accent : P.inkSoft, weight: on ? .semibold : .regular).lineLimit(1)
-            }
-            .frame(width: 64)
-            .contentShape(Rectangle())
+        let face: MBArtKey? = p.avatarLook.map { (look: String) -> MBArtKey in MBArtKey.avatarHead(lookHash: look.hashValue) }
+        return HStack(spacing: 6) {
+            MBPortrait(face: face, name: p.displayName, mood: nil, size: .xs, label: p.displayName, ring: .none)
+            MBChip(title: jvFirstName(p.displayName), isSelected: on) { MBHaptics.play(.tick); picked = p }
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel(p.displayName)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        .animation(MBMotion.pill, value: on)
     }
 
-    private var shareSection: some View {
-        JVSheetSection(title: "Share", trailing: {
-            TapToTypeValue(shown: "\(Self.pctString(pct))%", text: $pctText, suffix: "%", identifier: "jv-pct",
-                           onBegin: { pctText = Self.pctString(pct); editingPct = true }, onCommit: { commitPct() })
+    private func shareSection(_ e: GameEngine) -> some View {
+        let stakes: [JointVenture.Stake] = e.jvStakes(companyID: companyID)
+        let kept: Double = (100 - pct) / 100
+        var segments: [OwnershipBar.Segment] = stakes.map { (s: JointVenture.Stake) -> OwnershipBar.Segment in
+            OwnershipBar.Segment(id: s.id, label: s.isYou ? "You" : jvFirstName(s.name), percent: s.pct * kept, isYou: s.isYou)
+        }
+        segments.append(OwnershipBar.Segment(id: "new", label: picked.map { jvFirstName($0.displayName) } ?? "Friend", percent: pct, isYou: false))
+        return JVSection(title: "Share", trailing: {
+            valueEntry(shown: "\(Self.pctString(pct))%", text: $pctText, editing: $editingPct, suffix: "%", prefix: "", identifier: "jv-pct",
+                       onBegin: { pctText = Self.pctString(pct) }, onCommit: { commitPct() })
                 .onChange(of: pctText) { _, _ in if editingPct, let v = typedPct() { pct = v } }
         }) {
-            LedgerSlider(value: $pct, in: Self.pctRange, step: 1)
-                .accessibilityLabel("Share")
-                .accessibilityValue("\(Self.pctString(pct))%")
+            MBSlider(value: $pct, range: Self.pctRange, step: 1, marks: [], label: "Share")
+            OwnershipBar(segments: segments, highlight: "new")
         }
     }
 
     private func priceSection(_ e: GameEngine, _ cur: Currency, fair: Double, price: Double) -> some View {
         let b: ClosedRange<Double> = band(e)
-        return JVSheetSection(title: "Price", trailing: {
-            TapToTypeValue(shown: cur.tidyDisplay(price), text: $priceText, prefix: cur.country.currencySymbol, identifier: "jv-price",
-                           onBegin: { editingPrice = true }, onCommit: { commitPrice(e, cur, fair: fair) })
+        let marks: [MBSliderMark] = b.contains(1) ? [MBSliderMark(value: 1, label: "Fair")] : []
+        return JVSection(title: "Price", trailing: {
+            valueEntry(shown: cur.tidyDisplay(price), text: $priceText, editing: $editingPrice, suffix: "", prefix: cur.country.currencySymbol, identifier: "jv-price",
+                       onBegin: {}, onCommit: { commitPrice(e, cur, fair: fair) })
                 .onChange(of: priceText) { _, _ in
                     if editingPrice, fair > 0, let v = typedPrice(e, cur, fair: fair) { factor = v / fair }
                 }
         }) {
-            LedgerSlider(value: $factor, in: b, step: 0.05)
-                .overlay { FairTick(range: b) }
-                .accessibilityLabel("Price")
-                .accessibilityValue(cur.tidyDisplay(price))
+            MBSlider(value: $factor, range: b, step: 0.05, marks: marks, label: "Price")
+        }
+    }
+
+    @ViewBuilder private func valueEntry(shown: String, text: Binding<String>, editing: Binding<Bool>, suffix: String, prefix: String, identifier: String,
+                                         onBegin: @escaping () -> Void, onCommit: @escaping () -> Void) -> some View {
+        if editing.wrappedValue {
+            HStack(spacing: MB.Space.xs) {
+                MBField(text: text, prefix: prefix, suffix: suffix, isAmount: true)
+                    .frame(width: 130)
+                    .accessibilityIdentifier(identifier)
+                    .onSubmit { onCommit() }
+                MBRoundButton(icon: .check, label: "Done", size: 32) { onCommit() }
+            }
+        } else {
+            Button { MBHaptics.play(.tick); onBegin(); editing.wrappedValue = true } label: {
+                Text(shown).mbText(.rowFigure).frame(minHeight: MB.Space.touch)
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier(identifier)
+            .accessibilityHint("Double tap to type a value")
         }
     }
 
     private var summaryLine: String {
         guard let e = store.engine, let f = picked, let co = e.state.company(companyID) else { return "Pick a friend" }
         let fair: Double = e.jvFairPrice(companyID: companyID, pct: pct)
-        return "\(Self.firstName(f)) gets \(Self.pctString(pct))% for \(e.currency(for: co).tidyDisplay(privatePrice(e, fair: fair)))"
+        return "\(jvFirstName(f.displayName)) gets \(Self.pctString(pct))% for \(e.currency(for: co).tidyDisplay(privatePrice(e, fair: fair)))"
     }
 
     @ViewBuilder private var footer: some View {
         if hasFriends {
-            Text(summaryLine)
-                .textStyle(.body, tint: picked == nil ? P.inkSoft : P.ink, numeric: true, weight: .medium)
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity)
-            PopupFooter(cancel: "Cancel", action: "Send offer", onCancel: { dismiss() }, onAction: { if let f = picked { send(f) } }, actionEnabled: picked != nil, actionID: "jv-send")
-        } else {
-            PopupFooter(cancel: "Cancel", action: "Find friends", onCancel: { dismiss() }, onAction: { dismiss(); onFindFriends() }, actionID: "jv-find-friends")
+            VStack(spacing: MB.Space.s) {
+                Text(summaryLine)
+                    .mbText(.bodyStrong, color: picked == nil ? MB.inkSoft : MB.ink)
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity)
+                Button("Send offer") { if let f = picked { send(f) } }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                    .disabled(picked == nil)
+                    .accessibilityIdentifier("jv-send")
+            }
         }
     }
 
@@ -342,23 +372,22 @@ struct JVInviteSheet: View {
         }
         switch result {
         case .sent(let inviteID)?:
-            MBHaptics.play(.outcomeGood)
+            MBHaptics.play(.stamp)
             if !sample {
                 Task { @MainActor in await JointVentureCoordinator.shared.sync(store) }
             } else if let g = store.engine, let offer = JointVentureCoordinator.shared.offer(engine: g, companyID: id, inviteID: inviteID, friendName: friend.displayName, friendID: friend.id, pct: p, price: price) {
                 Task { await JointVentureCoordinator.shared.service.send(offer) }
             }
             dismiss()
-            store.tell("Invitation sent", "\(friend.displayName) has the offer: \(Int(p))% of the company for the price you set. They have \(JVRules.inviteWeeks) weeks to answer. Once they accept they pay, and cannot sell for \(JVRules.lockUpWeeks) weeks.", tone: "good")
-        case .needsVote(let meetingID)?:
-            MBHaptics.play(.outcomeGood)
-            _ = meetingID
+            store.show("Offer sent to \(friend.displayName).", tone: "good")
+        case .needsVote?:
+            MBHaptics.play(.stamp)
             Task { @MainActor in await JointVentureCoordinator.shared.sync(store) }
             dismiss()
-            store.tell("Put to the partners", "You already have partners, so \(friend.displayName) is invited only if the vote passes. An emergency meeting is open; your partners have 24 hours to vote.")
+            store.show("Put to your partners. \(friend.displayName) is invited if the vote passes.", tone: "good")
         case .refused(let why)?:
             MBHaptics.play(.refuse)
-            store.tell("Not sent", why, tone: "warn")
+            store.show(why, tone: "warn")
         case nil:
             break
         }
@@ -375,24 +404,33 @@ struct JVBuybackSheet: View {
     @State private var factor: Double = 1
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             if let e = store.engine, let co = e.state.company(companyID), let terms = e.jvExitTerms(companyID: companyID, memberID: memberID) {
                 let cur: Currency = e.currency(for: co)
                 let band: ClosedRange<Double> = e.state.worldRules.ventureBand
                 let price: Double = offerPrice(terms.price, band)
-                ForEach(Array(terms.lines.enumerated()), id: \.offset) { pair in
-                    Text(pair.element).popupText(.body)
+                MBRowStack {
+                    ForEach(Array(terms.lines.enumerated()), id: \.offset) { pair in
+                        MBRow(title: pair.element)
+                    }
                 }
-                Text("Your offer").capsLabel()
-                LedgerSlider(value: $factor, in: band, step: 0.05, valueText: cur.tidyDisplay(price))
+                HStack {
+                    Text("Your offer").mbText(.name)
+                    Spacer(minLength: MB.Space.s)
+                    Text(cur.tidyDisplay(price)).mbText(.rowFigure)
+                }
+                MBSlider(value: $factor, range: band, step: 0.05, marks: band.contains(1) ? [MBSliderMark(value: 1, label: "Fair")] : [], label: "Your offer")
                 Text("Their shares are worth \(cur.tidyDisplay(terms.price)) now. A higher offer is more likely to be accepted. The offer stays open for a week unless you withdraw it.")
-                    .popupText(.caption)
+                    .mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
                 Color.clear.frame(height: 0)
                     .mbSheetFooter {
-                        PopupFooter(cancel: "Cancel", action: "Send offer of \(cur.tidyDisplay(price))", onCancel: { dismiss() }, onAction: { send(price, terms.name) }, actionID: "jv-buyback-send")
+                        Button("Send offer of \(cur.tidyDisplay(price))") { send(price, terms.name) }
+                            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                            .accessibilityIdentifier("jv-buyback-send")
                     }
             } else {
-                Text("That partner is no longer here.").popupText(.body)
+                Text("That partner is no longer here.").mbText(.body, color: MB.inkSoft)
             }
         }
     }
@@ -405,17 +443,15 @@ struct JVBuybackSheet: View {
         let id: Int = companyID
         let member: String = memberID
         let problem: String? = store.act { (g: inout GameEngine) -> String? in g.jvOfferBuyBack(companyID: id, memberID: member, price: price) } ?? nil
-        if let problem { MBHaptics.play(.refuse); store.tell("Not sent", problem, tone: "warn"); return }
-        MBHaptics.play(.outcomeGood)
+        if let problem { MBHaptics.play(.refuse); store.show(problem, tone: "warn"); return }
+        MBHaptics.play(.stamp)
         dismiss()
-        store.tell("Offer sent", "\(name) has your offer. Nothing moves until they accept; they may also decline.", tone: "good")
+        store.show("Offer sent to \(name).", tone: "good")
         Task { @MainActor in await JointVentureCoordinator.shared.sync(store) }
     }
 }
 
-/// A rounded inner section with a small caps label; `trailing` holds the section's one value.
-private struct JVSheetSection<Trailing: View, Content: View>: View {
-    @Environment(\.outsidePalette) private var P
+private struct JVSection<Trailing: View, Content: View>: View {
     var title: String
     @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var content: () -> Content
@@ -427,98 +463,22 @@ private struct JVSheetSection<Trailing: View, Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center) {
-                Text(title).capsLabel()
-                Spacer(minLength: Theme.Space.s)
+                Text(title).mbText(.overline, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
                 trailing()
             }
             .frame(minHeight: 28)
             content()
         }
-        .padding(.horizontal, Theme.Space.l)
-        .padding(.vertical, Theme.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: PopupRadius.inner, style: .continuous).fill(P.inset))
+        .mbCard(lift: .flat)
     }
 }
 
-extension JVSheetSection where Trailing == EmptyView {
+extension JVSection where Trailing == EmptyView {
     init(title: String, @ViewBuilder content: @escaping () -> Content) {
         self.init(title: title, trailing: { EmptyView() }, content: content)
-    }
-}
-
-/// A value shown once; tapping it turns it into a number field, and leaving the field commits it.
-private struct TapToTypeValue: View {
-    @Environment(\.outsidePalette) private var P
-    var shown: String
-    @Binding var text: String
-    var prefix: String? = nil
-    var suffix: String? = nil
-    var identifier: String
-    var onBegin: () -> Void
-    var onCommit: () -> Void
-    @State private var typing = false
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        Group {
-            if typing {
-                HStack(spacing: Theme.Space.xs) {
-                    if let prefix { Text(prefix).textStyle(.headline, tint: P.inkSoft) }
-                    TextField("", text: $text)
-                        .keyboardType(.decimalPad)
-                        .focused($focused)
-                        .multilineTextAlignment(.trailing)
-                        .textStyle(.headline, numeric: true)
-                        .frame(minWidth: 48, maxWidth: 140)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .accessibilityIdentifier(identifier)
-                        .onAppear { DispatchQueue.main.async { focused = true } }
-                    if let suffix { Text(suffix).textStyle(.headline, tint: P.inkSoft) }
-                }
-                .padding(.horizontal, Theme.Space.m)
-                .frame(minHeight: 36)
-                .background(Capsule().fill(P.page))
-                .overlay(Capsule().strokeBorder(P.focus, lineWidth: 1))
-            } else {
-                Button { MBHaptics.play(.tick); onBegin(); typing = true } label: {
-                    Text(shown)
-                        .textStyle(.headline, numeric: true)
-                        .padding(.horizontal, Theme.Space.m)
-                        .frame(minHeight: 36)
-                        .background(Capsule().fill(P.page))
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityIdentifier(identifier)
-                .accessibilityHint("Double tap to type a value")
-            }
-        }
-        .onChange(of: focused) { _, f in
-            if !f && typing { typing = false; onCommit() }
-        }
-    }
-}
-
-/// A small mark under a LedgerSlider's track where the fair value (factor 1) sits.
-private struct FairTick: View {
-    @Environment(\.outsidePalette) private var P
-    var range: ClosedRange<Double>
-
-    var body: some View {
-        let span: Double = range.upperBound - range.lowerBound
-        if span > 0, range.contains(1) {
-            let f: CGFloat = CGFloat((1 - range.lowerBound) / span)
-            GeometryReader { (g: GeometryProxy) in
-                let thumb: CGFloat = 22
-                Capsule().fill(P.inkSoft)
-                    .frame(width: 2, height: 7)
-                    .position(x: thumb / 2 + max(1, g.size.width - thumb) * f, y: g.size.height / 2 + 15)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
     }
 }

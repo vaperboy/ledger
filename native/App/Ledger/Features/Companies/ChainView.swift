@@ -339,7 +339,7 @@ struct ChainRulesSection: View {
     var engine: GameEngine
     var chainID: Int
     @State private var pending: PendingAction?
-    @State private var proposal: BoardProposal?
+    @State private var flow: JVCallFlow?
 
     private var rules: JSONValue { engine.chainRules(chainID: chainID) }
     private var board: Company? { engine.jvBoardCompany(chainID: chainID) }
@@ -347,8 +347,8 @@ struct ChainRulesSection: View {
     // With co-owners a rule change becomes a proposal; returns false when the caller should apply it directly.
     private func propose(_ rule: String, number: Double = 0, text: String = "", label: String) -> Bool {
         guard let b = board else { return false }
-        proposal = BoardProposal(companyID: b.id, boardName: b.name, change: .setting(JointVenture.Setting(chainID: chainID, rule: rule, number: number, text: text, label: label)),
-                                 title: label, effect: "If it passes it holds for every store in the group.")
+        flow = JVCallFlow(store: store, proposal: BoardProposal(companyID: b.id, boardName: b.name, change: .setting(JointVenture.Setting(chainID: chainID, rule: rule, number: number, text: text, label: label)),
+                                                                 title: label, effect: "If it passes it holds for every store in the group."))
         return true
     }
 
@@ -370,7 +370,7 @@ struct ChainRulesSection: View {
             }
         }
         .mbConfirm($pending)
-        .mbSheet(item: $proposal, title: "Board decision", detent: .fit) { (p: BoardProposal) in BoardProposalSheet(proposal: p).environment(store) }
+        .fullScreenCover(item: $flow) { (f: JVCallFlow) in JVCallTalkView(flow: f) }
     }
 
     private var priceRule: some View {
