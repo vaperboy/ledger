@@ -27,4 +27,9 @@ enum MBGlyph {
     static let brokenLink = "M10 14 L7.5 16.5 A3.2 3.2 0 0 1 3 12 L5.5 9.5 M14 10 L16.5 7.5 A3.2 3.2 0 0 1 21 12 L18.5 14.5 M8 6 L9 3.5 M5 7.5 L3 6 M16 18 L15 20.5 M19 16.5 L21 18"
     static let contactless = "M6.83 9.17 A4 4 0 0 1 6.83 14.83 M8.95 7.05 A7 7 0 0 1 8.95 16.95 M11.07 4.93 A10 10 0 0 1 11.07 19.07 M13.19 2.81 A13 13 0 0 1 13.19 21.19"
     static let emptySearch = "M10.5 4 A6.5 6.5 0 1 0 10.5 17 A6.5 6.5 0 1 0 10.5 4 M15.3 15.3 L20.5 20.5"
+    static let emptyTeam = "M9 8.5 A3 3 0 1 0 9 2.5 A3 3 0 1 0 9 8.5 M3 20 V17 A4 4 0 0 1 7 13 H11 A4 4 0 0 1 15 17 V20 M17 4 A3 3 0 0 1 17 10 M18.5 13.5 A4 4 0 0 1 21 17 V20"
+    static let emptyApplicants = "M5 3 H15 L19 7 V21 H5 Z M15 3 V7 H19 M9 12 A2 2 0 1 0 9 16 A2 2 0 1 0 9 12 M13 16 H16 M13 12.5 H16 M8 20 V19 A1 1 0 0 1 9 18 H9"
+    static let emptyContracts = "M5 3 H19 V21 H5 Z M8.5 8 H15.5 M8.5 11.5 H15.5 M8.5 15 H12 M13 18.5 C14 16.5 15 16.5 15.5 18 C16 19 17 17.5 17.5 17"
+    static let emptyProjects = "M3 20 H21 M5 20 V9 L12 4 L19 9 V20 M9 20 V14 H15 V20 M12 4 V2"
+    static let emptyLicences = "M3 5 H21 V19 H3 Z M6 9 H11 M6 12 H11 M6 15 H9 M14 9 A2.5 2.5 0 1 0 14 14 A2.5 2.5 0 1 0 14 9 M12.5 14 L12 18 L14 17 L16 18 L15.5 14"
 }
