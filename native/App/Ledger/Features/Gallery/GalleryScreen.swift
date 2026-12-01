@@ -49,6 +49,9 @@ struct GalleryScreen: View {
                             if section == "motion", let id = GalleryMotionRequest.shared.id {
                                 GalleryMotionView(id: id).id(GalleryMotionRequest.shared.token).frame(maxWidth: .infinity, alignment: .leading)
                             }
+                            if section == "charts" {
+                                GalleryChartView().frame(maxWidth: .infinity, alignment: .leading)
+                            }
                             ForEach(chosen.entries) { (entry: GalleryEntry) in row(entry) }
                         }
                     }
