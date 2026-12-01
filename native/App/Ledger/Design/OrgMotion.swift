@@ -3,17 +3,12 @@ import SwiftUI
 enum OrgMotion {
     @MainActor static func row(_ reduceMotion: Bool) -> Animation? { reduceMotion ? nil : Motion.quickAnimation }
     @MainActor static func hierarchy(_ reduceMotion: Bool) -> Animation? { reduceMotion ? nil : Motion.moveAnimation }
-    @MainActor static func fill(_ reduceMotion: Bool) -> Animation? { reduceMotion ? nil : Motion.quickAnimation }
-    @MainActor static func chart(_ reduceMotion: Bool) -> Animation? { reduceMotion ? nil : Motion.revealAnimation }
     static let flashSeconds: Double = 1.6
 }
 
 extension AnyTransition {
     static var orgRow: AnyTransition {
         AnyTransition.asymmetric(insertion: AnyTransition.move(edge: .top).combined(with: AnyTransition.opacity), removal: AnyTransition.opacity)
-    }
-    static var orgNode: AnyTransition {
-        AnyTransition.scale(scale: 0.8).combined(with: AnyTransition.opacity)
     }
 }
 

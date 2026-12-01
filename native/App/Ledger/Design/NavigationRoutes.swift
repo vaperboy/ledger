@@ -67,19 +67,6 @@ enum NavRoute: Hashable {
 
 typealias CompanyRoute = NavRoute
 
-struct ReturnBar: ViewModifier {
-    @EnvironmentObject var store: GameStore
-    var tab: AppTab
-
-    func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .top, spacing: 0) { ReturnLine(tab: tab) }
-    }
-}
-
-extension View {
-    func returnBar(for tab: AppTab) -> some View { modifier(ReturnBar(tab: tab)) }
-}
-
 extension GameStore {
     @discardableResult func openLadderLink(_ link: String) -> Bool {
         if link == "inbox" { openApp(.inbox); return true }

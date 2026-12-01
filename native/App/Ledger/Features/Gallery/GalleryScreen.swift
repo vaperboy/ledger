@@ -43,9 +43,13 @@ struct GalleryScreen: View {
                     if let page = chosen.page {
                         MBGalleryPage(page)
                     } else {
-                        ForEach(chosen.entries) { (entry: GalleryEntry) in row(entry) }
-                        if section == "motion", let id = GalleryMotionRequest.shared.id {
-                            GalleryMotionView(id: id).id(GalleryMotionRequest.shared.token).frame(maxWidth: .infinity, alignment: .leading)
+                        if chosen.id == "controls" {
+                            GalleryControls()
+                        } else {
+                            if section == "motion", let id = GalleryMotionRequest.shared.id {
+                                GalleryMotionView(id: id).id(GalleryMotionRequest.shared.token).frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            ForEach(chosen.entries) { (entry: GalleryEntry) in row(entry) }
                         }
                     }
                 }

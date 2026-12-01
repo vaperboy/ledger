@@ -156,7 +156,6 @@ struct NetWorthCard: View {
                     let rising: Bool = (series.last ?? 0) >= (series.first ?? 0)
                     LiveSparkline(values: series, tint: rising ? Theme.gain : Theme.loss, filled: true)
                         .frame(height: chartHeight)
-                        .drawsItself()
                         .accessibilityHidden(true)
                         .padding(.top, Theme.Space.xs)
                 }

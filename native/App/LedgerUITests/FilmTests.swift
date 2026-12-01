@@ -119,12 +119,105 @@ final class FilmTests: XCTestCase {
         hold(6)
     }
 
-    func testF28_TabKeepsPlace() {
-        launch(["-ui-slow", "4", "-ui-open", "company:cafe"])
+    func testF20_ReduceMotionFade() {
+        launch(["-ui-open", "gallery:popups", "-ui-slow", "4", "-ui-reduce-motion", "YES"])
+        hold(2.5)
+        app.buttons["gallery-sheet-fit"].tap()
+        hold(6)
+    }
+
+    func testF21_PressTiers() {
+        launch(["-ui-open", "gallery:controls", "-ui-slow", "4"])
+        hold(2.5)
+        app.buttons["gallery-control-primary"].press(forDuration: 0.8)
+        hold(5)
+    }
+
+    func testF22_HoldToConfirm() {
+        launch(["-ui-open", "gallery:controls", "-ui-slow", "4"])
+        hold(2.5)
+        app.buttons["gallery-control-holdGold"].press(forDuration: 1.5)
+        hold(6)
+    }
+
+    func testF23_RollingFigure() {
+        launch(["-ui-slow", "4"])
         hold(1.5)
+        url("event?name=day")
+        hold(10)
+    }
+
+    func testF24_GameOverCount() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        url("open?route=gameOver")
+        hold(10)
+    }
+
+    func testF25_QueueHidden() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        url("event?name=week")
+        hold(1)
+        url("event?name=celebration.trophy")
+        hold(5)
+        let next = app.buttons["Continue"].firstMatch
+        if next.waitForExistence(timeout: 5) { next.tap() }
+        hold(8)
+    }
+
+    func testF26_SheetInOut() {
+        launch(["-ui-open", "gallery:popups", "-ui-slow", "4"])
+        hold(2.5)
+        app.buttons["gallery-sheet-fit"].tap()
+        hold(4)
+        app.buttons["gallery-option-0"].tap()
+        hold(4)
+    }
+
+    func testF27_ConfirmSpend() {
+        launch(["-ui-open", "gallery:popups", "-ui-slow", "4"])
+        hold(2.5)
+        app.buttons["gallery-confirm-spend"].tap()
+        hold(3)
+        app.buttons["confirm-go"].press(forDuration: 1.5)
+        hold(5)
+    }
+
+    func testF28_TabKeepsPlace() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch.tap()
+        hold(2.5)
         app.buttons["tab-Phone"].tap()
         hold(2.5)
         app.buttons["tab-Home"].tap()
         hold(4)
+    }
+
+    func testF29_GrowCompany() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch.tap()
+        hold(8)
+    }
+
+    func testF30_GrowApp() {
+        launch(["-ui-slow", "4", "-ui-open", "phone"])
+        hold(1.5)
+        app.buttons["phone-app-Bank"].tap()
+        hold(8)
+    }
+
+    func testF31_GrowReduced() {
+        launch(["-ui-slow", "4", "-ui-reduce-motion", "YES"])
+        hold(1.5)
+        app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch.tap()
+        hold(6)
+    }
+
+    func testF32_Breathe() {
+        launch(["-ui-open", "gallery:controls", "-ui-slow", "1"])
+        hold(12)
     }
 }

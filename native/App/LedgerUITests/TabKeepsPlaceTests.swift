@@ -1,18 +1,25 @@
 import XCTest
 
 final class TabKeepsPlaceTests: TourCase {
-    override var extraLaunchArguments: [String] { ["-ui-open", "company:cafe"] }
-
     func testCompanyPageSurvivesTabSwitch() {
-        XCTAssertTrue(app.buttons["back-button"].waitForExistence(timeout: 420))
+        XCTAssertTrue(waitForHome())
+        let first = app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        first.tap()
+        XCTAssertTrue(app.buttons["back-button"].waitForExistence(timeout: 10))
         app.buttons["tab-Phone"].tap()
         XCTAssertTrue(app.buttons["tab-Phone"].waitForExistence(timeout: 5))
         app.buttons["tab-Home"].tap()
         XCTAssertTrue(app.buttons["back-button"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["next-day"].exists)
     }
 
     func testReselectPopsToRoot() {
-        XCTAssertTrue(app.buttons["back-button"].waitForExistence(timeout: 420))
+        XCTAssertTrue(waitForHome())
+        let first = app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        first.tap()
+        XCTAssertTrue(app.buttons["back-button"].waitForExistence(timeout: 10))
         app.buttons["tab-Home"].tap()
         let gone = NSPredicate(format: "exists == false")
         expectation(for: gone, evaluatedWith: app.buttons["back-button"])

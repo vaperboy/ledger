@@ -45,7 +45,6 @@ struct BankApp: View {
         .ledgerBackground()
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
-                ReturnLine(tab: .company)
                 header
                     .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 10)
                     .environment(\.outsidePalette, P.isLight ? OutsidePalette.forest : P)
