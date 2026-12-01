@@ -11,155 +11,238 @@ extension GameStore {
     var deskWaitingNow: Bool { engine?.deskWaiting(realDay: GameStore.calendarDay()) ?? false }
 }
 
-enum RealDay {
-    static var today: Int { Calendar.current.ordinality(of: .day, in: .era, for: Date()) ?? 0 }
+enum NotebookCover {
+    static func title(_ name: String) -> String { name.prefix(1).uppercased() + name.dropFirst() }
 }
 
-enum NotebookCover {
-    static func color(_ name: String) -> Color {
-        switch name {
-        case "sage": return Color(hex: 0x86B4A0)
-        case "clay": return Color(hex: 0xC8706A)
-        case "slate": return Color(hex: 0x7F9BC4)
-        case "ink": return Color(hex: 0x9A94C4)
-        case "sand": return Color(hex: 0xD0A86F)
-        case "moss": return Color(hex: 0x86B890)
-        default: return Theme.accent
+struct DeskTodaySummary: Equatable, Sendable {
+    var kind: String
+    var title: String
+    var text: String
+    var options: [String]
+    var picked: Int?
+}
+
+struct DeskStorySummary: Equatable, Sendable, Identifiable {
+    var id: String
+    var title: String
+    var dateText: String
+    var chosen: String
+    var result: String
+    var luckLine: String?
+}
+
+struct DeskChapterSummary: Equatable, Sendable, Identifiable {
+    var id: String
+    var name: String
+    var blurb: String
+    var need: Int
+    var count: Int
+    var finished: Bool
+    var fact: String
+    var stories: [DeskStorySummary]
+}
+
+struct WeeklyResultLine: Equatable, Sendable, Identifiable {
+    var id: Int
+    var title: String
+    var companyName: String
+    var change: Double?
+    var dateText: String
+}
+
+struct WeeklyPlanSummary: Equatable, Sendable {
+    var planned: Int
+    var toNext: Int?
+    var perkText: String
+    var openMessageID: Int?
+    var results: [WeeklyResultLine]
+}
+
+struct DeskSummary: ScreenSummary {
+    var isOpen: Bool
+    var today: DeskTodaySummary?
+    var playingOut: [String]
+    var pages: [DeskChapterSummary]
+    var covers: [String]
+    var storyCount: Int
+    var plan: WeeklyPlanSummary?
+
+    static var key: String { "desk.\(GameStore.calendarDay())" }
+
+    init(_ e: GameEngine) {
+        isOpen = e.deskOpen
+        let t = e.deskToday(realDay: GameStore.calendarDay())
+        today = t.map {
+            DeskTodaySummary(kind: $0.item.kind, title: $0.item.title, text: $0.text, options: $0.item.options.map(\.label), picked: $0.picked)
+        }
+        playingOut = e.deskPlayingOut
+        let raw = e.deskPages()
+        pages = raw.map { p in
+            DeskChapterSummary(
+                id: p.id, name: p.chapter.name, blurb: p.chapter.blurb, need: p.chapter.need,
+                count: min(p.stories.count, p.chapter.need), finished: p.finished, fact: p.chapter.fact,
+                stories: p.stories.map { s in
+                    DeskStorySummary(
+                        id: s.id, title: s.title, dateText: GameCalendar.dateString(week: s.week), chosen: s.chosen, result: s.result,
+                        luckLine: s.luck == 0 ? nil : (s.luck > 0 ? "It could have gone either way, and went your way." : "It could have gone either way. This time it did not."))
+                })
+        }
+        covers = e.deskCovers()
+        storyCount = raw.reduce(0) { $0 + $1.stories.count }
+        if e.weeklyPlanOpen {
+            let sum = e.weeklyPlan
+            plan = WeeklyPlanSummary(
+                planned: sum.planned, toNext: sum.toNext, perkText: sum.perkText, openMessageID: sum.openMessageID,
+                results: e.weeklyPlanResults.prefix(4).map { r in
+                    WeeklyResultLine(
+                        id: r.week, title: WeeklyFocus.option(r.pick)?.title ?? "Plan",
+                        companyName: e.state.company(r.companyID)?.name ?? "", change: r.revenueChange,
+                        dateText: GameCalendar.dateString(week: r.week))
+                })
+        } else {
+            plan = nil
         }
     }
-    static func title(_ name: String) -> String { name.prefix(1).uppercased() + name.dropFirst() }
 }
 
 struct DeskApp: View {
     @Environment(GameStore.self) var store
     @AppStorage("desk.cover") private var coverName: String = ""
-    @State private var day: Int = RealDay.today
-    @State private var choosing = false
     @State private var openChapters: Set<String> = []
+    @State private var pressed: Int?
 
     var body: some View {
-        if let e = store.engine {
-            PhonePageScroll(spacing: Theme.Space.xl) {
-                if !e.deskOpen {
-                    NoteCard(text: "The Desk opens after a few weeks of trading. One small question a day, never a rush.")
-                } else {
-                    todayCard(e)
-                    playingOut(e)
-                    WeeklyPlanCard(showsHistory: true)
-                    notebook(e)
+        let s = store.summary(DeskSummary.key) { DeskSummary($0) }
+        MBScroll {
+            VStack(spacing: MB.Space.l) {
+                if let s {
+                    if !s.isOpen {
+                        MBEmptyState(drawing: .nothingYet, title: "The Desk opens after a few weeks of trading. One small question a day, never a rush.", action: nil)
+                    } else {
+                        todayCard(s)
+                        playingOut(s)
+                        WeeklyPlanCard(plan: s.plan, showsHistory: true)
+                        notebook(s)
+                    }
                 }
             }
-            .onAppear {
-                day = RealDay.today
-                if store.engine?.deskOpen == true { store.act { $0.deskOpenToday(realDay: day) } }
-            }
-            .hostedPopup(key: "desk-choice", priority: .panel, active: choosing && e.deskToday(realDay: day)?.picked == nil, onClose: { choosing = false }) {
-                if let t = store.engine?.deskToday(realDay: day) { DeskChoicePopup(today: t, onPick: { pick($0) }, onClose: { choosing = false }) }
+            .padding(.horizontal, MB.Space.l)
+        }
+        .mbScreen(title: "Desk", subtitle: PhoneApp.desk.subtitle, accent: PhoneApp.desk.mbAccent, showsBack: true)
+        .task {
+            if let e = store.engine, e.deskOpen, e.deskToday(realDay: GameStore.calendarDay()) == nil {
+                store.act { $0.deskOpenToday(realDay: GameStore.calendarDay()) }
             }
         }
     }
 
-    @ViewBuilder private func todayCard(_ e: GameEngine) -> some View {
-        if let t = e.deskToday(realDay: day) {
-            CardSection("Today") {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    Text(t.item.kind).textStyle(.label)
-                    Text(t.item.title).textStyle(.title)
-                    Text(t.text).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-                    if let p = t.picked, t.item.options.indices.contains(p) {
-                        CardLine()
-                        Text("You chose: \(t.item.options[p].label)").textStyle(.headline)
-                        Text("It plays out over the next few days and the result will be in your Inbox. A new question tomorrow.").textStyle(.caption)
-                    } else {
-                        Button("Decide") { MBHaptics.play(.tick); choosing = true }
-                            .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                            .padding(.top, Theme.Space.xs)
-                            .accessibilityIdentifier("desk-decide")
-                    }
-                }
+    @ViewBuilder private func todayCard(_ s: DeskSummary) -> some View {
+        if let t = s.today {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text(t.kind).mbText(.caption)
+                Text(t.title).mbText(.cardTitle)
+                Text(t.text).mbText(.body)
+                mbFold(
+                    t.picked != nil,
+                    outgoing: WrapRow(spacing: MB.Space.s) {
+                        ForEach(Array(t.options.enumerated()), id: \.offset) { i, label in
+                            MBChip(title: label, isSelected: pressed == i) { pick(i) }
+                                .opacity(pressed == nil || pressed == i ? 1 : 0.3)
+                                .animation(MBMotion.fade, value: pressed)
+                                .accessibilityIdentifier("desk-choice-\(i)")
+                        }
+                    },
+                    incoming: VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        if let p = t.picked, t.options.indices.contains(p) {
+                            Text("You chose: \(t.options[p])").mbText(.name)
+                        }
+                        Text("It plays out over the next few days and the result will be in your Inbox. A new question tomorrow.").mbText(.caption)
+                    })
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .accessibilityIdentifier("desk-today")
         } else {
-            NoteCard(text: "Nothing on the desk today. Come back tomorrow.", glyph: Glyph.deskNotebook)
+            MBEmptyState(drawing: .nothingYet, title: "Nothing on the desk today. Come back tomorrow.", action: nil)
         }
     }
 
     private func pick(_ index: Int) {
-        choosing = false
-        guard let c: DeskStories.Choice = store.act({ $0.deskChoose(option: index, realDay: day) }) ?? nil else { return }
-        MBHaptics.play(.outcomeGood)
-        store.tell(c.chosen, c.told, tone: "good")
-    }
-
-    @ViewBuilder private func playingOut(_ e: GameEngine) -> some View {
-        let titles: [String] = e.deskPlayingOut
-        if !titles.isEmpty {
-            CardSection("Playing out") {
-                ForEach(titles, id: \.self) { (t: String) in
-                    LedgerRow(leading: .glyph(Glyph.clock), title: t, subtitle: "You will hear in the morning Inbox.")
-                }
-            }
+        guard pressed == nil else { return }
+        MBHaptics.play(.tick)
+        pressed = index
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(150))
+            let c: DeskStories.Choice? = store.act({ $0.deskChoose(option: index, realDay: GameStore.calendarDay()) }) ?? nil
+            pressed = nil
+            if let c { store.tell(c.chosen, c.told, tone: "good") }
         }
     }
 
-    private func notebook(_ e: GameEngine) -> some View {
-        let pages: [DeskStories.ChapterPage] = e.deskPages()
-        let covers: [String] = e.deskCovers()
-        let stories: Int = pages.reduce(0) { $0 + $1.stories.count }
-        let tint: Color = NotebookCover.color(coverName.isEmpty ? (covers.last ?? "") : coverName)
-        return CardSection("Notebook") {
-            HStack(spacing: Theme.Space.m) {
-                GlyphView(glyph: Glyph.deskNotebook, size: 28, weight: 1.5, tint: tint)
+    @ViewBuilder private func playingOut(_ s: DeskSummary) -> some View {
+        if !s.playingOut.isEmpty {
+            VStack(spacing: MB.Space.s) {
+                ForEach(s.playingOut, id: \.self) { t in
+                    MBRow(title: t, subtitle: "You will hear in the morning Inbox.") {
+                        Circle().fill(MB.well).overlay { MBIconView(.hourglass, size: MB.Icon.l, color: MB.brass) }
+                    } trailing: { EmptyView() }
+                    .transition(.mbCard)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .mbCard(lift: .flat)
+        }
+    }
+
+    private func notebook(_ s: DeskSummary) -> some View {
+        let tint = MB.cover(coverName.isEmpty ? (s.covers.last ?? "") : coverName)
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(spacing: MB.Space.m) {
+                MBIconView(.document, size: MB.Icon.l, color: tint)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(stories) \(stories == 1 ? "story" : "stories") kept").textStyle(.headline)
-                    Text(covers.isEmpty ? "Finish a chapter to earn a cover." : "\(covers.count) of \(pages.count) covers earned").textStyle(.caption)
+                    Text("\(s.storyCount) \(s.storyCount == 1 ? "story" : "stories") kept").mbText(.name)
+                    Text(s.covers.isEmpty ? "Finish a chapter to earn a cover." : "\(s.covers.count) of \(s.pages.count) covers earned").mbText(.caption)
                 }
                 Spacer(minLength: 0)
             }
-            if covers.count > 0 { coverChips(covers) }
-            ForEach(pages) { (p: DeskStories.ChapterPage) in
-                CardLine()
-                chapter(p)
-            }
-        }
-    }
-
-    private func coverChips(_ covers: [String]) -> some View {
-        HStack(spacing: Theme.Space.s) {
-            ForEach(covers, id: \.self) { (c: String) in
-                let on: Bool = coverName == c || (coverName.isEmpty && c == covers.last)
-                Button {
-                    MBHaptics.play(.tick); coverName = c
-                } label: {
-                    HStack(spacing: 6) {
-                        Circle().fill(NotebookCover.color(c)).frame(width: 12, height: 12)
-                        Text(NotebookCover.title(c)).textStyle(.caption, tint: on ? Theme.ink : Theme.inkSoft)
+            if !s.covers.isEmpty {
+                WrapRow(spacing: MB.Space.s) {
+                    ForEach(s.covers, id: \.self) { c in
+                        let on = coverName == c || (coverName.isEmpty && c == s.covers.last)
+                        MBChip(title: NotebookCover.title(c), isSelected: on) {
+                            MBHaptics.play(.tick)
+                            coverName = c
+                        }
+                        .accessibilityLabel("Cover \(NotebookCover.title(c))" + (on ? ", chosen" : ""))
                     }
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(Capsule().fill(on ? Theme.accentWash : Theme.inset))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Cover \(NotebookCover.title(c))" + (on ? ", chosen" : ""))
             }
-            Spacer(minLength: 0)
+            ForEach(s.pages) { chapter($0) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private func chapter(_ p: DeskStories.ChapterPage) -> some View {
-        let open: Bool = openChapters.contains(p.id)
-        let need: Int = p.chapter.need
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+    private func chapter(_ p: DeskChapterSummary) -> some View {
+        let open = openChapters.contains(p.id)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             Button {
                 MBHaptics.play(.tick)
-                if open { openChapters.remove(p.id) } else { openChapters.insert(p.id) }
+                withAnimation(MBMotion.enter) {
+                    if open { openChapters.remove(p.id) } else { openChapters.insert(p.id) }
+                }
             } label: {
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(p.chapter.name).textStyle(.headline)
-                        Spacer(minLength: 8)
-                        Text(p.finished ? "Complete" : "\(min(p.stories.count, need)) of \(need)").textStyle(.caption, tint: p.finished ? Theme.gain : Theme.inkSoft)
+                HStack(spacing: MB.Space.m) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(p.name).mbText(.name)
+                        Text(p.blurb).mbText(.caption)
                     }
-                    Text(p.chapter.blurb).textStyle(.caption)
-                    ProgressLine(fraction: min(1, Double(p.stories.count) / Double(max(1, need))), tint: p.finished ? Theme.gain : Theme.accent)
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        MBRingGauge(value: Double(p.count) / Double(max(1, p.need)), label: p.name, tone: p.finished ? .gain : .brass, size: .s28)
+                        Text(p.finished ? "Complete" : "\(p.count) of \(p.need)").mbText(.caption)
+                    }
                 }
                 .contentShape(Rectangle())
             }
@@ -168,118 +251,83 @@ struct DeskApp: View {
             if open {
                 if p.finished {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("What this chapter taught").textStyle(.label)
-                        Text(p.chapter.fact).textStyle(.body).fixedSize(horizontal: false, vertical: true)
+                        Text("What this chapter taught").mbText(.caption)
+                        Text(p.fact).mbText(.body)
                     }
                 }
                 if p.stories.isEmpty {
-                    Text("No stories yet. They come one a day, whichever fits your business.").textStyle(.caption)
+                    Text("No stories yet. They come one a day, whichever fits your business.").mbText(.caption)
                 }
-                ForEach(p.stories) { (s: DeskStories.Story) in story(s) }
+                ForEach(Array(p.stories.enumerated()), id: \.element.id) { i, st in
+                    story(st).mbStagger(min(i, 12))
+                }
             }
         }
-        .padding(.vertical, Theme.Space.xs)
     }
 
-    private func story(_ s: DeskStories.Story) -> some View {
+    private func story(_ s: DeskStorySummary) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                Text(s.title).textStyle(.body, weight: .medium)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text(s.title).mbText(.name)
                 Spacer(minLength: 6)
-                Text(GameCalendar.dateString(week: s.week)).textStyle(.caption, tint: Theme.inkFaint)
+                Text(s.dateText).mbText(.caption)
             }
-            Text("You: \(s.chosen)").textStyle(.caption, tint: Theme.accent)
-            Text(s.result).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-            if s.luck != 0 { Text(s.luck > 0 ? "It could have gone either way, and went your way." : "It could have gone either way. This time it did not.").textStyle(.caption, tint: Theme.inkFaint) }
+            Text("You: \(s.chosen)").mbText(.caption, color: MB.brass)
+            Text(s.result).mbText(.body)
+            if let l = s.luckLine { Text(l).mbText(.caption) }
         }
-        .padding(.leading, Theme.Space.m)
-        .padding(.vertical, Theme.Space.xs)
-        .overlay(alignment: .leading) { Rectangle().fill(Theme.line).frame(width: 1) }
+        .padding(.leading, MB.Space.m)
+        .overlay(alignment: .leading) { Rectangle().fill(MB.hair).frame(width: 1) }
         .accessibilityElement(children: .combine)
-    }
-}
-
-struct DeskChoicePopup: View {
-    var today: DeskStories.Today
-    var onPick: (Int) -> Void
-    var onClose: () -> Void
-
-    var body: some View {
-        GamePopup(title: today.item.title, showsClose: true, category: .medium, tone: .info, onClose: onClose) {
-            PopupBody {
-                Text(today.text).popupText(.subtitle)
-                ForEach(Array(today.item.options.enumerated()), id: \.offset) { (p: (offset: Int, element: DeskStories.Option)) in
-                    Button(p.element.label) { onPick(p.offset) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                        .accessibilityIdentifier("desk-choice-\(p.offset)")
-                }
-            }
-        }
     }
 }
 
 struct WeeklyPlanCard: View {
     @Environment(GameStore.self) var store
+    var plan: WeeklyPlanSummary?
     var showsHistory = true
 
     var body: some View {
-        if let e = store.engine, e.weeklyPlanOpen {
-            let sum: WeeklyFocus.Summary = e.weeklyPlan
-            let results: [WeeklyFocus.Result] = Array(e.weeklyPlanResults.prefix(4))
-            CardSection("Weekly plan") {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("\(sum.planned) \(sum.planned == 1 ? "week" : "weeks") planned").textStyle(.headline)
-                        Spacer(minLength: 8)
-                        if let n = sum.toNext { Text("\(n) more for the next step").textStyle(.caption) }
-                    }
-                    Text(sum.perkText).textStyle(.caption)
-                    if let id = sum.openMessageID {
-                        Button("Plan this week") { MBHaptics.play(.tick); store.openMessage(id) }
-                            .buttonStyle(SecondaryButtonStyle(fullWidth: true))
-                    } else {
-                        Text("A plan for next week comes with the weekly report. Skipping one takes nothing away.").textStyle(.caption, tint: Theme.inkFaint)
-                    }
+        if let p = plan {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Weekly plan").mbText(.cardTitle)
+                Text("\(p.planned) \(p.planned == 1 ? "week" : "weeks") planned").mbText(.name)
+                if let n = p.toNext { Text("\(n) more for the next step").mbText(.caption) }
+                let total = p.planned + (p.toNext ?? 0)
+                MBTermCapsules(total: total, done: p.planned, unit: "week")
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(p.planned) of \(total) weeks planned")
+                Text(p.perkText).mbText(.caption)
+                if let id = p.openMessageID {
+                    Button("Plan this week") { store.openMessage(id) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                } else {
+                    Text("A plan for next week comes with the weekly report. Skipping one takes nothing away.").mbText(.caption)
                 }
-                if showsHistory && !results.isEmpty {
-                    ForEach(results) { (r: WeeklyFocus.Result) in
-                        CardLine()
-                        resultRow(e, r)
+                if showsHistory {
+                    ForEach(Array(p.results.enumerated()), id: \.element.id) { i, r in
+                        resultRow(r).mbStagger(i)
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
         }
     }
 
-    private func resultRow(_ e: GameEngine, _ r: WeeklyFocus.Result) -> some View {
-        let title: String = WeeklyFocus.option(r.pick)?.title ?? "Plan"
-        let name: String = e.state.company(r.companyID)?.name ?? ""
-        let change: Double? = r.revenueChange
-        return HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-            EffectArrow(effect: change.map { $0 > 0.005 ? 1 : $0 < -0.005 ? -1 : 0 } ?? 0, size: 14)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).textStyle(.body, weight: .medium)
-                Text(name + (change.map { " \u{00B7} takings " + (($0 >= 0 ? "+" : "") + String(Int(saturating: ($0 * 100).rounded())) + "%") + " on a usual week" } ?? " \u{00B7} too early to compare"))
-                    .textStyle(.caption)
+    private func resultRow(_ r: WeeklyResultLine) -> some View {
+        let takings = r.change.map { c in
+            "takings " + (c >= 0 ? "+" : "") + String(Int(saturating: (c * 100).rounded())) + "% on a usual week"
+        } ?? "too early to compare"
+        return MBRow(title: r.title, subtitle: r.companyName + " \u{00B7} " + takings) {
+            MBIconView(.document, size: MB.Icon.l, color: MB.brass)
+        } trailing: {
+            if let c = r.change {
+                MBPill(text: (c >= 0 ? "+" : "") + String(Int(saturating: (c * 100).rounded())) + "%",
+                       direction: c > 0.005 ? .up : c < -0.005 ? .down : .flat)
+            } else {
+                MBPill(text: "too early", direction: .flat)
             }
-            Spacer(minLength: 6)
-            Text(GameCalendar.dateString(week: r.week)).textStyle(.caption, tint: Theme.inkFaint)
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct EffectArrow: View {
-    var effect: Int
-    var size: CGFloat = 16
-
-    var body: some View {
-        if effect == 0 {
-            Color.clear.frame(width: size, height: size)
-        } else {
-            GlyphView(glyph: effect > 0 ? Glyph.chevronUp : Glyph.chevronDown, size: size, weight: 1.8, tint: effect > 0 ? Theme.gain : Theme.loss)
-                .accessibilityElement()
-                .accessibilityLabel(effect > 0 ? "Good for you" : "Against you")
         }
     }
 }
