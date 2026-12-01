@@ -10,6 +10,7 @@ final class MBEventCenter {
     private(set) var heldToasts: [MBEvent] = []
     private(set) var heldCards: [MBEvent] = []
     private(set) var isHolding = false
+    private(set) var openTasks: Set<String> = []
     private(set) var coveredByStage = false
 
     @ObservationIgnored private var recent: [String: Date] = [:]
@@ -58,6 +59,16 @@ final class MBEventCenter {
     func endHold() {
         isHolding = false
         promote()
+    }
+
+    func beginTask(_ id: String) {
+        openTasks.insert(id)
+        hold()
+    }
+
+    func endTask(_ id: String) {
+        openTasks.remove(id)
+        if openTasks.isEmpty { endHold() }
     }
 
     func dismissToast(_ id: String) {

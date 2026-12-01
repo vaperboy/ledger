@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import Observation
 
 struct GalleryEntry: Identifiable {
@@ -297,6 +298,10 @@ enum GalleryCatalog {
         GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { _, _ in GalleryMotionRequest.shared.play(id) })
     }
 
+    private static func chat(_ id: String, _ title: String, _ note: String, _ talk: MBTalk) -> GalleryEntry {
+        GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { s, ent in GalleryChatPresenter.present(talk, store: s, ent: ent) })
+    }
+
     private static func screen(_ route: String) -> GalleryEntry {
         GalleryEntry(id: "gallery-open-" + route.replacingOccurrences(of: ":", with: "-"), title: route, note: "Opens this screen.", changesGame: false,
                      run: { s, ent in _ = TestHookRunner.open(route, store: s, ent: ent) })
@@ -408,6 +413,41 @@ enum GalleryCatalog {
                 GalleryEntry(id: "gallery-reports-week", title: "Reports: week", note: "The week overview.", changesGame: false,
                              run: { s, _ in s.openApp(.stats, request: .reports(.week)) }),
             ]),
+            GallerySection(id: "chat", title: "Chat", entries: [
+                chat("gallery-chat-decision", "Chat: decision", "A decision with three answers.", MBTalkSamples.decision),
+                chat("gallery-chat-hiring", "Chat: hiring", "A candidate with figures and a pay track.", MBTalkSamples.hiring),
+                chat("gallery-chat-board", "Chat: board", "A board vote that carries.", MBTalkSamples.board),
+                chat("gallery-chat-haggle", "Chat: haggle", "A Marketplace offer with the composer.", MBTalkSamples.haggle),
+                chat("gallery-chat-resolved", "Chat: resolved", "A read-only closed thread.", MBTalkSamples.resolved),
+            ]),
         ]
+    }
+}
+
+private struct GalleryChatHost: View {
+    let talk: MBTalk
+    let close: () -> Void
+
+    var body: some View {
+        MBChatScreen(talk: talk, onAnswer: { (option: MBChatOption) -> MBTalkStep? in MBTalkSamples.advance(talk, with: option) },
+                     onSend: talk.allowsFreeText ? { (_: String) -> Void in } : nil, onBack: close)
+    }
+}
+
+@MainActor
+enum GalleryChatPresenter {
+    static func present(_ talk: MBTalk, store: GameStore, ent: Entitlements) {
+        let scenes: [UIWindowScene] = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard var top: UIViewController = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow })?.rootViewController else { return }
+        while let next = top.presentedViewController { top = next }
+        weak var host: UIViewController?
+        let root = GalleryChatHost(talk: talk, close: { host?.dismiss(animated: true) })
+            .environment(store)
+            .environment(ent)
+        let controller = UIHostingController(rootView: root)
+        controller.modalPresentationStyle = .fullScreen
+        controller.view.backgroundColor = .black
+        host = controller
+        top.present(controller, animated: true)
     }
 }
