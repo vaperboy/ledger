@@ -222,11 +222,61 @@ struct StoreShelfSection: View {
                 Text("The shelf opens once the Store is online.").mbText(.caption, color: MB.inkSoft)
             } else {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter), count: 3), spacing: MB.Space.gutter) {
-                    ForEach(picks) { (p: ShelfPick) in
-                        ShelfTile(pick: p, owned: owned.contains(p.id)) { ask(.cosmetic(p.item)) }
+                    ForEach(Array(picks.enumerated()), id: \.offset) { (i: Int, p: ShelfPick) in
+                        FlipSlot(key: p.id + (owned.contains(p.id) ? ".owned" : ""), face: ShelfFace(pick: p, owned: owned.contains(p.id)), delay: Double(i) * 0.08) { (f: ShelfFace) in
+                            ShelfTile(pick: f.pick, owned: f.owned) { ask(.cosmetic(f.pick.item)) }
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+struct ShelfFace {
+    var pick: ShelfPick
+    var owned: Bool
+}
+
+struct FlipSlot<Face, Content: View>: View {
+    var key: String
+    var face: Face
+    var delay: Double
+    @ViewBuilder var content: (Face) -> Content
+    @Environment(\.mbMotion) private var motion
+    @State private var shown: Face?
+    @State private var shownKey: String?
+    @State private var incoming: Face?
+    @State private var angle = 0.0
+
+    var body: some View {
+        let current: Face = shown ?? face
+        Group {
+            if let incoming {
+                FlipFaces(angle: angle, front: content(incoming), back: content(current))
+            } else {
+                content(current).id(shownKey ?? key).transition(.opacity)
+            }
+        }
+        .onAppear { shown = face; shownKey = key }
+        .onChange(of: key) { _, new in turn(to: face, key: new) }
+    }
+
+    private func turn(to next: Face, key new: String) {
+        if motion.reduceMotion {
+            withAnimation(.easeOut(duration: 0.15)) { shown = next; shownKey = new }
+            return
+        }
+        incoming = next
+        angle = 0
+        withAnimation(.easeInOut(duration: 0.45).delay(delay)) {
+            angle = 180
+        } completion: {
+            shown = next
+            shownKey = new
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { incoming = nil; angle = 0 }
         }
     }
 }

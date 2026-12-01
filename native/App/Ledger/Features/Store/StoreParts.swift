@@ -60,35 +60,46 @@ struct BoxOddsTable: View {
     var showRows = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             let rarities: [(rarity: BoxRarity, percent: Double)] = BoxOdds.rarityPercent(kind)
-            ForEach(0..<rarities.count, id: \.self) { (i: Int) in
-                HStack {
-                    Text(rarities[i].rarity.title).mbText(.caption, color: MBRarity(rarities[i].rarity).vivid)
-                    Spacer()
-                    Text(String(format: "%.2f%%", rarities[i].percent)).textStyle(.body, numeric: true)
-                }
-                .accessibilityElement(children: .combine)
-            }
-            if showRows {
-                Hairline()
-                Text("Every prize").capsLabel(Theme.inkFaint)
-                let lines: [(title: String, percent: Double)] = BoxOdds.disclosure(kind, cash: StoreSession.shared.cashText)
-                ForEach(0..<lines.count, id: \.self) { (i: Int) in
-                    HStack {
-                        Text(lines[i].title).textStyle(.caption)
-                        Spacer()
-                        Text(String(format: "%.2f%%", lines[i].percent)).textStyle(.caption, numeric: true)
+            MBRowStack(inset: 0) {
+                ForEach(0..<rarities.count, id: \.self) { (i: Int) in
+                    let tone: MBRarity = MBRarity(rarities[i].rarity)
+                    MBRow(title: rarities[i].rarity.title) {
+                        Circle().fill(tone.vivid).frame(width: 10, height: 10)
+                            .shadow(color: tone.vivid.opacity(tone.glowOpacity), radius: tone.glowRadius)
+                    } trailing: {
+                        Text(String(format: "%.2f%%", rarities[i].percent)).mbText(.rowFigure).monospacedDigit()
                     }
-                    .accessibilityElement(children: .combine)
                 }
             }
-            Hairline()
-            Text(valueNote).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-            if kind.isPaid {
-                Text("A rare or better item is guaranteed at least once in every \(BoxPity.threshold) paid boxes.").textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .mbCard(lift: .flat)
+            if showRows {
+                let lines: [(title: String, percent: Double)] = BoxOdds.disclosure(kind, cash: StoreSession.shared.cashText)
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("Every prize").mbText(.cardTitle)
+                    ForEach(0..<lines.count, id: \.self) { (i: Int) in
+                        HStack {
+                            Text(lines[i].title).mbText(.caption)
+                            Spacer()
+                            Text(String(format: "%.2f%%", lines[i].percent)).mbText(.caption).monospacedDigit()
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard(lift: .flat)
             }
         }
+    }
+}
+
+struct BoxWorthText: View {
+    var kind: BoxKind
+
+    var body: some View {
+        Text(valueNote).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
     }
 
     private var valueNote: String {
