@@ -540,4 +540,82 @@ final class FilmTests: XCTestCase {
         url("event?name=week")
         hold(6)
     }
+
+    func launchWithoutHome(_ extra: [String]) {
+        app = XCUIApplication()
+        app.launchArguments = ScreenShotsTests.showcaseArguments + ["-ui-calm"] + extra
+        app.launch()
+    }
+
+    func tapWhenShown(_ id: String, timeout: TimeInterval = 10) {
+        let e = app.buttons[id]
+        XCTAssertTrue(e.waitForExistence(timeout: timeout), id)
+        e.tap()
+    }
+
+    func testF60_LaunchLine() {
+        launchWithoutHome(["-ui-slow", "4"])
+        hold(6)
+    }
+
+    func testF61_ContinueVeil() {
+        launch(["-ui-open", "title"])
+        tapWhenShown("start-continue")
+        hold(6)
+    }
+
+    func testF62_FoundingMoment() {
+        launch(["-ui-event", "founding", "-ui-event-delay", "1", "-ui-slow", "4"])
+        hold(12)
+        tapWhenShown("founding-continue")
+        hold(4)
+    }
+
+    func testF63_FoundingMomentReduced() {
+        launch(["-ui-event", "founding", "-ui-reduce-motion", "YES"])
+        hold(4)
+    }
+
+    func testF64_LaunchReduced() {
+        launchWithoutHome(["-ui-reduce-motion", "YES"])
+        hold(4)
+    }
+
+    func testF65_FounderSign() {
+        launchWithoutHome(["-ui-first-launch", "-ui-slow", "4"])
+        for id in ["start-new", "terms-accept", "avatar-continue", "founder-next-name", "country-GB", "founder-next-country", "trade-cafe", "trade-open", "setup-next"] {
+            tapWhenShown(id, timeout: 20)
+        }
+        let start = app.buttons["setup-start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.press(forDuration: 1.3)
+        hold(12)
+    }
+
+    func testF66_FoundLater() {
+        launch(["-ui-open", "newCompany"])
+        let trade = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'trade-' AND enabled == true")).firstMatch
+        XCTAssertTrue(trade.waitForExistence(timeout: 10))
+        trade.tap()
+        tapWhenShown("new-company-start")
+        tapWhenShown("new-company-review")
+        let pay = app.buttons["new-company-pay"]
+        XCTAssertTrue(pay.waitForExistence(timeout: 10))
+        pay.press(forDuration: 1.3)
+        hold(8)
+    }
+
+    func testF67_Spotlight() {
+        launch(["-ui-open", "tutorial", "-ui-slow", "2"])
+        hold(2)
+        let card = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'company-card-'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        card.tap()
+        hold(4)
+    }
+
+    func testF68_SpotlightReduced() {
+        launch(["-ui-open", "tutorial", "-ui-reduce-motion", "YES"])
+        hold(4)
+    }
 }

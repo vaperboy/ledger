@@ -34,7 +34,7 @@ jobs:
           - shard: e
             tests: testT05_SwipeBack testT22_ShopsAndInsurance testT23_Bank
           - shard: f
-            tests: testT24_OtherPopups testT26_NewCompany
+            tests: testT24_OtherPopups testT04_NewCompany
     steps:
       - uses: actions/checkout@v4
       - name: Skip this shard when one test is asked

@@ -66,3 +66,12 @@ testS5_Still_misconduct 4 1
 testS4_J_Month 14 4
 testS4_J_Year 16 4
 testS4_J_WeekReduced 6 4
+testF60_LaunchLine 6 4
+testF61_ContinueVeil 6 1
+testF62_FoundingMoment 16 4
+testF63_FoundingMomentReduced 4 1
+testF64_LaunchReduced 4 1
+testF65_FounderSign 12 4
+testF66_FoundLater 8 1
+testF67_Spotlight 4 2
+testF68_SpotlightReduced 4 1

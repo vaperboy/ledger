@@ -11,6 +11,35 @@ struct GalleryEntry: Identifiable {
     let run: @MainActor (GameStore, Entitlements) -> Void
 
     func withID(_ newID: String) -> GalleryEntry { GalleryEntry(id: newID, title: title, note: note, changesGame: changesGame, run: run) }
+
+    func retitled(_ newTitle: String) -> GalleryEntry { GalleryEntry(id: id, title: newTitle, note: note, changesGame: changesGame, run: run) }
+}
+
+private struct GalleryFounderHost: View {
+    @State private var stage: MBFounderCard.Stage = .blank
+    private let stages: [MBFounderCard.Stage] = [.blank, .filling, .signed, .stamped, .live]
+
+    private func name(_ s: MBFounderCard.Stage) -> String {
+        switch s {
+        case .blank: return "Blank"
+        case .filling: return "Filling"
+        case .signed: return "Signed"
+        case .stamped: return "Stamped"
+        case .live: return "Live"
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: Theme.Space.l) {
+            MBFounderCard(summary: MBFounderCard.Summary(name: "Alex Hughes", look: nil, flag: "GB", country: "United Kingdom", tradeLine: "Cafe owner",
+                                                         founderSince: "Week 1", netWorth: 16_300_000, currencyCode: "GBP", level: 25, trophies: []),
+                          stage: stage)
+            MBSegmented(selection: $stage, items: stages, title: { (s: MBFounderCard.Stage) -> String in name(s) }, style: .tabs, label: "Stage")
+        }
+        .padding(Theme.Space.page)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(MB.ground.ignoresSafeArea())
+    }
 }
 
 struct GallerySection: Identifiable {
@@ -492,6 +521,19 @@ enum GalleryCatalog {
                              }),
             ]),
             GallerySection(id: "eventRows", title: "Event rows", entries: eventRows),
+            GallerySection(id: "first", title: "First impression", entries: [
+                GalleryEntry(id: "gallery-first-launch", title: "Launch line", note: "Plays the gold line that opens the game.", changesGame: false,
+                             run: { s, _ in _ = TestHookRunner.fire(.launchLine, store: s) }),
+                GalleryEntry(id: "gallery-first-founding", title: "Founding moment", note: "A later company opens.", changesGame: false,
+                             run: { s, _ in _ = TestHookRunner.fire(.founding, store: s) }),
+                GalleryEntry(id: "gallery-first-founding-first", title: "First founding with painting", note: "The first company opens, with its painting.", changesGame: false,
+                             run: { s, _ in _ = TestHookRunner.fire(.foundingFirst, store: s) }),
+                screen("title").withID("gallery-first-title").retitled("Title screen"),
+                screen("tutorial").withID("gallery-first-spotlight").retitled("Tutorial light"),
+                screen("paywall").withID("gallery-first-paywall").retitled("Membership card"),
+                GalleryEntry(id: "gallery-first-founder", title: "Founder card stages", note: "The founder card through its five stages.", changesGame: false,
+                             run: { s, ent in GalleryViewPresenter.present(GalleryFounderHost(), store: s, ent: ent) }),
+            ]),
         ]
     }
 }

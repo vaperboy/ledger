@@ -5,7 +5,7 @@ final class ScreenShotsTests: FeatureTourCase {
                                       "firstRun.appHelp.bank", "firstRun.appHelp.market", "firstRun.appHelp.atlas", "firstRun.appHelp.inbox", "firstRun.appHelp.news",
                                       "firstRun.appHelp.competition", "firstRun.appHelp.techPro", "firstRun.appHelp.airStay", "firstRun.appHelp.luxury",
                                       "firstRun.appHelp.marketplace", "firstRun.appHelp.auctions"]
-    static let coachIDs: [String] = ["coach-skip", "coach-next"]
+    static let coachIDs: [String] = ["coach-skip"]
     static let closeFirst: [String] = ["report-continue", "daily-continue", "review-later", "purchase-notice-dismiss"]
 
     // The showcase game with every first-visit coach tour marked as seen, so the screens are not dimmed.
@@ -194,13 +194,8 @@ final class ScreenShotsTests: FeatureTourCase {
 
     func skipCoach() {
         let q: XCUIElementQuery = app.buttons.matching(NSPredicate(format: "identifier IN %@", Self.coachIDs))
-        var n = 0
-        while n < 4 {
-            let b: XCUIElement = q.firstMatch
-            guard b.exists, ctap(b) else { break }
-            pause(0.5)
-            n += 1
-        }
+        let b: XCUIElement = q.firstMatch
+        if b.exists, ctap(b) { pause(0.5) }
     }
 
     func clearPopups(_ limit: Int = 6) {
@@ -415,45 +410,45 @@ final class ScreenShotsTests: FeatureTourCase {
         act {
             if has("start-continue") { stopped = "a saved game is on this simulator and is not replaced, so the new-game walk is left out" }
         }
-        var avatar = false
-        screen("setup-0-avatar") {
+        screen("setup-0-face") {
             guard tapID("start-new") else { return "no start-new button" }
-            avatar = has("avatar-continue", wait: 8)
-            return ok(avatar, "no avatar step: a look was already saved on this simulator")
+            return ok(has("avatar-continue", wait: 8), "no face step")
         }
         for part in ["hair", "outfit"] {
-            screen("setup-0-avatar-" + part) { when(avatar, off: "the avatar step did not open", "no avatar-part-\(part) segment") { tapID("avatar-part-" + part, wait: 2) } }
+            screen("setup-0-face-" + part) { ok(tapID("avatar-part-" + part, wait: 2), "no avatar-part-\(part) segment") }
         }
-        // The country rows sit under the avatar step, so they count only once it has closed.
-        screen("setup-1-country") {
-            if avatar {
-                guard tapEnabled("avatar-continue", wait: 3) else { return "Continue stayed disabled on the avatar step" }
-                var waits = 0
-                while waits < 10 && has("avatar-continue") { pause(0.5); waits += 1 }
-                if has("avatar-continue") { return "the avatar step did not close" }
-            }
+        screen("setup-1-name") {
+            guard tapEnabled("avatar-continue", wait: 3) else { return "Next stayed disabled on the face step" }
+            return ok(has("founder-next-name", wait: 8), "the name step did not open")
+        }
+        screen("setup-2-country") {
+            guard tapEnabled("founder-next-name", wait: 8) else { return "Next stayed disabled on the name step" }
             return ok(buttonUp(prefix: "country-", wait: 8), "the country step did not open")
         }
-        screen("setup-2-trade") {
-            guard tapPrefix("country-", wait: 2) else { return "no country row" }
+        screen("setup-3-trade") {
+            guard tapID("country-GB", wait: 3) || tapPrefix("country-", wait: 2) else { return "no country row" }
+            guard tapEnabled("founder-next-country", wait: 3) else { return "Next stayed disabled on the country step" }
             return ok(buttonUp(prefix: "trade-", wait: 40), "no trade rows loaded")
         }
-        screen("setup-3-trade-detail") {
+        screen("setup-4-trade-detail") {
             let picked: Bool = has("trade-cafe") ? tapID("trade-cafe") : tapPrefix("trade-", wait: 2)
             guard picked else { return "no trade row" }
             return ok(has("trade-open", wait: 5), "the trade detail did not open")
         }
-        screen("setup-4-name") {
+        screen("setup-5-company") {
             guard tapID("trade-open") else { return "no trade-open button" }
-            return ok(has("setup-next", wait: 5), "the name step did not open")
+            return ok(has("setup-next", wait: 5), "the company step did not open")
         }
         act { _ = tapID("keyboard-done", wait: 1) }
-        screen("setup-5-options") {
-            guard tapEnabled("setup-next") else { return "Next is not enabled on the name step" }
-            return ok(has("setup-start", wait: 5), "the options step did not open")
+        screen("setup-6-sign") {
+            guard tapEnabled("setup-next") else { return "Next is not enabled on the company step" }
+            return ok(has("setup-start", wait: 5), "the sign step did not open")
         }
         screen("first-home", settle: 3) {
-            guard tapID("setup-start") else { return "no setup-start button" }
+            let start: XCUIElement = app.buttons["setup-start"]
+            guard start.exists else { return "no setup-start button" }
+            start.press(forDuration: 1.3)
+            if has("founding-continue", wait: 14) { _ = tapID("founding-continue", wait: 2) }
             return ok(buttonUp(prefix: "tab-", wait: 30), "the game did not start")
         }
         act { clearPopups(8) }
@@ -464,8 +459,7 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("tutorial-first-product") {
             // A feature tour (with a Next button) over the company page is stepped through; the tutorial's own marks stay.
-            var n = 0
-            while n < 6 && has("coach-next", wait: n == 0 ? 1.5 : 0.5) { _ = tapID("coach-next", wait: 0.5); pause(0.5); n += 1 }
+            if has("coach-skip", wait: 1.5) { _ = tapID("coach-skip", wait: 0.5); pause(0.5) }
             return inCompany("no first-product picker on Sales") {
                 tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && has("first-item-confirm", wait: 5)
             }
@@ -649,5 +643,24 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         companyTab("second-company-manage", "manage")
         companyTab("second-company-sales", "sales")
+    }
+}
+
+extension ScreenShotsTests {
+    func testP_FirstImpression() {
+        letter = "P"
+        shotNumber = 59
+        func route(_ name: String) -> Bool {
+            app.open(URL(string: "ledger://test/open?route=" + name)!)
+            return true
+        }
+        screen("tutorial-light") { ok(route("tutorial") && (buttonUp(prefix: "company-card-", wait: 6) || has("coach-skip", wait: 6)), "the tutorial light did not show") }
+        screen("paywall") { ok(route("paywall") && popupUp(6), "the paywall did not open") }
+        act { clearPopups() }
+        screen("founder-card") {
+            guard route("gallery:first"), has("gallery-first-founder", wait: 8) else { return "no founder card entry in the gallery" }
+            return ok(tapID("gallery-first-founder", wait: 2), "the founder card page did not open")
+        }
+        screen("title") { ok(route("title") && has("start-new", wait: 10), "the title screen did not show") }
     }
 }

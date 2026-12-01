@@ -16,6 +16,8 @@ final class TestHooks {
     var showGameOver: Bool
     var gallerySection: String?
     let urlsAllowed: Bool
+    let firstLaunch: Bool
+    var forceTitle = false
 
     /// The gallery is available in debug builds and in TestFlight builds, never in the App Store build.
     static var galleryAllowed: Bool {
@@ -48,6 +50,7 @@ final class TestHooks {
         showGameOver = a.contains("-showcase-gameover")
         gallerySection = nil
         urlsAllowed = a.contains("-showcase")
+        firstLaunch = a.contains("-showcase") && a.contains("-ui-first-launch")
     }
 
     /// Slows every window layer so UIKit pushes and sheets follow the slow-motion factor.

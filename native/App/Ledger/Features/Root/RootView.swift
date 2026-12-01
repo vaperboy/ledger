@@ -18,6 +18,8 @@ struct RootView: View {
         return Group {
             if !termsAccepted && !Self.showcase {
                 TermsView { termsAccepted = true }
+            } else if TestHooks.shared.urlsAllowed && (TestHooks.shared.firstLaunch || TestHooks.shared.forceTitle) {
+                StartView()
             } else if store.isLoadingSave {
                 LaunchHold().transition(.opacity)
             } else if let e = store.engine {
@@ -25,6 +27,7 @@ struct RootView: View {
             } else { StartView().onAppear { Perf.launchEnded() } }
         }
         .animation(.easeOut(duration: 0.24), value: store.isLoadingSave)
+        .onAppear { TestHookRunner.online = online }
         .background(Theme.page.ignoresSafeArea())
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)

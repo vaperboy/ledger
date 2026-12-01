@@ -17,13 +17,15 @@ struct StartView: View {
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 44
     private let countries: [Country] = (try? CountryBook.bundled().countries) ?? []
 
+    private var hasSave: Bool { !TestHooks.shared.firstLaunch && store.hasSavedGame }
+
     private var replacedLine: String {
         if let s = summary { return "\(s.playerName)'s game (week \(s.week + 1), \(s.companies) \(s.companies == 1 ? "company" : "companies")) will be replaced." }
         return "The saved game that could not be opened will be replaced."
     }
 
     private func replacingSave(_ title: String, button: String, _ body: @escaping () -> Void) {
-        guard store.hasSavedGame else { body(); return }
+        guard hasSave else { body(); return }
         pending = PendingAction(title: title, message: replacedLine + " The copy before it is kept as a backup file, but the game will no longer open it.",
                                 button: button, alwaysAsk: true, tone: .warning, icon: "arrow.counterclockwise", run: body)
     }
@@ -70,7 +72,7 @@ struct StartView: View {
                 .padding(.top, Theme.Space.xl)
                 if let problem = store.loadProblem {
                     problemCard(problem)
-                } else if store.hasSavedGame {
+                } else if hasSave {
                     saveSummary
                 } else if StartPictures.ready {
                     StartPictures()
@@ -88,7 +90,7 @@ struct StartView: View {
 
     private var primaryButtons: some View {
         VStack(spacing: Theme.Space.xs) {
-            if store.hasSavedGame && store.loadProblem == nil {
+            if hasSave && store.loadProblem == nil {
                 Button("Continue") { MBHaptics.play(.tick); store.loadCurrent() }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("start-continue")
