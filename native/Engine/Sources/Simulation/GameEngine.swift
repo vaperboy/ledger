@@ -7,7 +7,7 @@ import Businesses
 import Investments
 import Events
 
-public struct GameEngine {
+public struct GameEngine: Sendable {
     public private(set) var state: GameState { didSet { stateStamp = ReadMemo.nextStamp() } }
     var stateStamp: UInt64 = ReadMemo.nextStamp()
     let readMemo = ReadMemo()
@@ -32,9 +32,11 @@ public struct GameEngine {
         self.context = FinanceContext(countries: data.countries, trades: data.catalog, lending: lending)
     }
 
-    public static func loadResources() throws -> (GameData, EventLibrary, MarketingTables) {
+    private static let bundledResources: Result<(GameData, EventLibrary, MarketingTables), Error> = Result {
         (try GameData.bundled(), try EventLibrary.bundled(), try MarketingTables.bundled())
     }
+
+    public static func loadResources() throws -> (GameData, EventLibrary, MarketingTables) { try bundledResources.get() }
 
     public static func newGame(countryCode: String, playerName: String, cityID: String? = nil, seed: Int? = nil, story: LifeStory = .loan, ambition: String? = nil,
                                tradeID: String? = nil, companyName: String? = nil, chooseFirstItem: Bool = false, channel: SalesChannel? = nil,
@@ -178,7 +180,7 @@ public struct GameEngine {
 
     public var openDecisions: [Message] { state.inbox.filter { $0.status == "open" } }
 
-    public struct DayOutcome {
+    public struct DayOutcome: Sendable {
         public var newMessages: [Message]
         public var completedWeek: Bool
         public var gameOver: Bool

@@ -11,7 +11,15 @@ public enum AccountingLedger {
         public init(category: String, label: String, ref: String = "") { self.category = category; self.label = label; self.ref = ref }
     }
 
-    nonisolated(unsafe) static var pending: Annotation?
+    private final class PendingBox { var value: Annotation? }
+    private static let pendingKey = "ledger.accounting.pending"
+    static var pending: Annotation? {
+        get { (Thread.current.threadDictionary[pendingKey] as? PendingBox)?.value }
+        set {
+            let dict = Thread.current.threadDictionary
+            if let box = dict[pendingKey] as? PendingBox { box.value = newValue } else { let box = PendingBox(); box.value = newValue; dict[pendingKey] = box }
+        }
+    }
 
     public static func note(category: String?, label: String?, ref: String = "") {
         pending = Annotation(category: category ?? "-", label: label ?? "", ref: ref)
