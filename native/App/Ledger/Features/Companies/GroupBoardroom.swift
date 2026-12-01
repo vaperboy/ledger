@@ -31,13 +31,15 @@ struct BoardroomContent: View {
     var key: String
     var keys: [String]
     var companies: [Company]
+    @State private var meetingOpen = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
+        VStack(alignment: .leading, spacing: MB.Space.xl) {
             if !key.isEmpty { BoardTable(engine: engine, key: key) }
-            BoardDecisions(engine: engine, keys: keys)
+            BoardDecisions(engine: engine, keys: keys, meetingOpen: $meetingOpen)
             BoardReviews(engine: engine, companies: companies)
         }
+        .navigationDestination(isPresented: $meetingOpen) { BoardMeetingScreen(keys: keys) }
     }
 }
 
