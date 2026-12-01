@@ -42,6 +42,7 @@ struct RootView: View {
         .overlay { PopupLayer() }
         .overlay { MBTravelLayer() }
         .overlay { PopupHostLayer(host: popups) }
+        .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
         .environment(\.popupHost, popups)
         .environment(\.outcomeStore, store)
         .onChange(of: popups.hasVisible, initial: true) { _, v in MBAmbient.shared.covered = v }

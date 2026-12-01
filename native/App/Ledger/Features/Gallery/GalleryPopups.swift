@@ -42,6 +42,8 @@ struct GalleryPopups: View {
             pending = PendingAction(title: "Let Anna Berg go?", message: "Two weeks' notice and redundancy pay of 18 k.", button: "Let go",
                                     destructive: true, icon: "person.crop.circle.badge.minus") {}
         case "gallery-queue": queue = true
+        case "gallery-frame-meter":
+            UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: "ledger.frameMeter"), forKey: "ledger.frameMeter")
         default: break
         }
     }

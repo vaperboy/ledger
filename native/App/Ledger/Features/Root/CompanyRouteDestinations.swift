@@ -46,6 +46,7 @@ struct CompanyRouteDestination: View {
             case .gallery: GalleryScreen()
             }
         }
+        .onAppear { ScreenOpenTimer.end(route.key) }
         .screenBackdrop(backdrop)
         .mbGrowDestination(route)
         .environment(\.mbTravelKey, route.key)
