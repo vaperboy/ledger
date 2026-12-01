@@ -220,19 +220,19 @@ enum AvatarParts {
 @MainActor
 struct AvatarOwnership {
     private let owned: Set<String>
+    private let drops: [String: String]
 
     init() {
         let m: AvatarModel = AvatarModel.shared
         let earned: Set<String> = CosmeticCatalog.earned(level: m.bestLevel, bestRank: m.bestRank, goalRewards: Array(m.earnedBadges))
         owned = earned.union(SeasonModel.shared.pass.owned).union(LevelRewards.outfits(upTo: m.bestLevel))
+        drops = Dictionary(CosmeticCatalog.entries().map { (e: CatalogEntry) -> (String, String) in (e.id, e.drop) }, uniquingKeysWith: { (a: String, _: String) -> String in a })
     }
 
     func owns(_ itemID: String) -> Bool { owned.contains(itemID) }
 
     /// Where an item comes from, for the note on a locked tile.
-    static func how(_ itemID: String) -> String {
-        CosmeticCatalog.entries().first { (e: CatalogEntry) -> Bool in e.id == itemID }?.drop ?? "Not available yet"
-    }
+    func how(_ itemID: String) -> String { drops[itemID] ?? "Not available yet" }
 }
 
 /// What a player shows on their card besides the avatar: worn items by kind and chosen badges.

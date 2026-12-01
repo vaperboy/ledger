@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A selectable tile used by the avatar pickers.
 struct AvatarPickTile<Art: View>: View {
     var title: String
     var selected: Bool
@@ -11,114 +10,94 @@ struct AvatarPickTile<Art: View>: View {
     @ViewBuilder var art: () -> Art
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous)
         Button(action: action) {
-            VStack(spacing: 4) {
+            VStack(spacing: MB.Space.xs) {
                 art()
-                    .saturation(locked ? 0 : 1).opacity(locked ? 0.5 : 1)
+                    .saturation(locked ? 0 : 1)
+                    .opacity(locked ? 0.5 : 1)
                     .overlay(alignment: .bottomTrailing) {
-                        if locked { LedgerGlyph(glyph: Glyph.lock, size: 11, tint: Theme.ink).padding(3).background(Circle().fill(Theme.surfaceRaised)) }
+                        if locked { MBIconView(.lock, size: 14, color: MB.inkSoft).padding(MB.Space.xs) }
                     }
-                Text(title).textStyle(.caption, tint: locked ? Theme.inkFaint : Theme.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
-                if !note.isEmpty { Text(note).textStyle(.caption, tint: Theme.inkFaint).lineLimit(2).minimumScaleFactor(0.7) }
+                Text(title).mbText(.caption, color: locked ? MB.inkFaint : MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
+                if !note.isEmpty { Text(note).mbText(.caption, color: MB.inkFaint).lineLimit(2).minimumScaleFactor(0.7) }
             }
-            .frame(maxWidth: .infinity, minHeight: 88, alignment: .top).padding(.vertical, Theme.Space.xs)
-            .background(shape.fill(selected ? Theme.accentWash : Color.clear))
-            .overlay(shape.strokeBorder(selected ? Theme.accent : Color.clear, lineWidth: 1))
+            .frame(maxWidth: .infinity, minHeight: 88, alignment: .top)
+            .padding(.vertical, MB.Space.xs - MB.Space.l)
+            .padding(.horizontal, MB.Space.xs - MB.Space.l)
+            .mbCard(radius: MB.Radius.well, lift: .flat)
+            .overlay(shape.strokeBorder(selected ? MB.brassHi : Color.clear, lineWidth: 1.5))
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(MBPressStyle())
         .accessibilityLabel(title + (locked ? ", locked. " + note : ""))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(identifier)
     }
 }
 
-private let avatarColumns: [GridItem] = [GridItem(.adaptive(minimum: 76), spacing: Theme.Space.s, alignment: .top)]
+private let avatarColumns: [GridItem] = [GridItem(.adaptive(minimum: 76), spacing: MB.Space.s, alignment: .top)]
 
-/// One tap in a picker: what was picked, whether the player has it, and how to apply it to a look. A pick the player does not own can
-/// still be tried on; the screen decides what to do with it.
 struct AvatarPick {
     var title: String
     var owned: Bool
-    /// Where the item comes from, for items the player does not have.
     var how: String
     var apply: (inout AvatarLook) -> Void
 }
 
-/// An item in a picker and whether the player has it.
-struct PickRow<T: Identifiable>: Identifiable {
-    var item: T
-    var owned: Bool
-    var id: T.ID { item.id }
-}
-
-/// The items of a part, the ones the player has first, then the others; each group keeps its catalogue order.
 @MainActor
-private func ownedFirst<T: Identifiable>(_ items: [T], itemID: (T) -> String, own: AvatarOwnership, shown: Set<String>) -> [PickRow<T>] {
-    let visible: [T] = items.filter { (x: T) -> Bool in shown.contains(itemID(x)) }
-    let mine: [PickRow<T>] = visible.filter { (x: T) -> Bool in own.owns(itemID(x)) }.map { (x: T) -> PickRow<T> in PickRow(item: x, owned: true) }
-    let other: [PickRow<T>] = visible.filter { (x: T) -> Bool in !own.owns(itemID(x)) }.map { (x: T) -> PickRow<T> in PickRow(item: x, owned: false) }
-    return mine + other
+private func pick(_ item: WardrobeItem) -> AvatarPick {
+    AvatarPick(title: item.title, owned: item.owned, how: item.how, apply: { (l: inout AvatarLook) in l = l.applying(item) })
 }
 
 @MainActor
-private func pick(_ title: String, _ itemID: String, _ owned: Bool, _ apply: @escaping (inout AvatarLook) -> Void) -> AvatarPick {
-    AvatarPick(title: title, owned: owned, how: owned ? "" : AvatarOwnership.how(itemID), apply: apply)
-}
-
-/// Skin tone first, then the four faces of that tone. Changing the tone keeps the same place among the four.
-struct AvatarFacePicker: View {
-    var look: AvatarLook
-    var onPick: (AvatarPick) -> Void
-    @ObservedObject private var avatars = AvatarModel.shared
-    @ObservedObject private var season = SeasonModel.shared
-
-    var body: some View {
-        let own: AvatarOwnership = AvatarOwnership()
-        let shown: Set<String> = AvatarParts.shown()
-        let rows = ownedFirst(AvatarParts.toneFaces(look.skin), itemID: { (f: FaceDef) -> String in f.itemID }, own: own, shown: shown)
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("Skin colour").textStyle(.label, tint: Theme.inkFaint)
-                tones(own: own, shown: shown)
-            }
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("Face").textStyle(.label, tint: Theme.inkFaint)
-                LazyVGrid(columns: avatarColumns, spacing: Theme.Space.s) {
-                    ForEach(rows) { (row: PickRow<FaceDef>) in
-                        let f: FaceDef = row.item
-                        AvatarPickTile(title: f.title, selected: look.face == f.id, locked: !row.owned, note: row.owned ? "" : AvatarOwnership.how(f.itemID), identifier: "avatar-face-\(f.id)", action: {
-                            MBHaptics.play(.select)
-                            onPick(pick(f.title, f.itemID, row.owned) { (l: inout AvatarLook) in l.setFace(f.id) })
-                        }) { AvatarHead(look: { var l: AvatarLook = look; l.setFace(f.id); return l }(), size: 56) }
-                    }
+private func swatchRow(_ items: [WardrobeItem], look: AvatarLook, prefix: String, onPick: @escaping (AvatarPick) -> Void) -> some View {
+    HStack(spacing: MB.Space.s) {
+        ForEach(items) { (s: WardrobeItem) in
+            let on: Bool = look.applying(s) == look
+            Button {
+                MBHaptics.play(.select)
+                onPick(pick(s))
+            } label: {
+                ZStack {
+                    Circle().fill(MB.well)
+                    if case .swatch(let hex) = s.art { Circle().fill(Color(hex: UInt32(truncatingIfNeeded: hex))).frame(width: 24, height: 24).opacity(s.owned ? 1 : 0.5) }
                 }
+                .frame(width: 36, height: 36)
+                .overlay(Circle().strokeBorder(on ? MB.selectedEdge : Color.clear, lineWidth: 1.5))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(MBPressStyle())
+            .accessibilityLabel(s.title + (s.owned ? "" : ", locked"))
+            .accessibilityAddTraits(on ? .isSelected : [])
+            .accessibilityIdentifier(prefix + s.id)
         }
     }
+}
 
-    @MainActor private func tones(own: AvatarOwnership, shown: Set<String>) -> some View {
-        let rows = ownedFirst(AvatarParts.skins, itemID: { (s: SkinDef) -> String in s.itemID }, own: own, shown: shown)
-        return HStack(spacing: Theme.Space.s) {
-            ForEach(rows) { (row: PickRow<SkinDef>) in
-                let t: SkinDef = row.item
-                let on: Bool = look.skin == t.id
-                Button {
-                    MBHaptics.play(.select)
-                    onPick(pick(t.title, t.itemID, row.owned) { (l: inout AvatarLook) in l.setSkin(t.id) })
-                } label: {
-                    Circle().fill(Color(hex: t.colour)).frame(width: 32, height: 32)
-                        .padding(4)
-                        .overlay(Circle().strokeBorder(on ? Theme.ink : Color.clear, lineWidth: 2))
-                        .opacity(row.owned ? 1 : 0.5)
-                        .frame(minWidth: 40, minHeight: 44)
-                        .contentShape(Rectangle())
+struct AvatarFacePicker: View {
+    var look: AvatarLook
+    var skins: [WardrobeItem]
+    var faces: [WardrobeItem]
+    var onPick: (AvatarPick) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Skin colour").mbText(.overline, color: MB.inkFaint)
+                swatchRow(skins, look: look, prefix: "avatar-skin-", onPick: onPick)
+            }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Face").mbText(.overline, color: MB.inkFaint)
+                LazyVGrid(columns: avatarColumns, spacing: MB.Space.s) {
+                    ForEach(faces) { (f: WardrobeItem) in
+                        AvatarPickTile(title: f.title, selected: look.applying(f) == look, locked: !f.owned, note: f.how, identifier: "avatar-face-" + f.id, action: {
+                            MBHaptics.play(.select)
+                            onPick(pick(f))
+                        }) { if case .head(let l) = f.art { AvatarHead(look: l, size: 56) } }
+                    }
                 }
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel("Skin colour " + t.title + (row.owned ? "" : ", locked"))
-                .accessibilityAddTraits(on ? .isSelected : [])
-                .accessibilityIdentifier("avatar-skin-" + t.id)
             }
         }
     }
@@ -126,45 +105,26 @@ struct AvatarFacePicker: View {
 
 struct AvatarHairPicker: View {
     var look: AvatarLook
+    var styles: [WardrobeItem]
+    var colours: [WardrobeItem]
     var onPick: (AvatarPick) -> Void
-    @ObservedObject private var avatars = AvatarModel.shared
-    @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
-        let rows = ownedFirst(AvatarParts.hairStyles, itemID: { (h: HairStyleDef) -> String in h.itemID }, own: AvatarOwnership(), shown: AvatarParts.shown())
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("Style").textStyle(.label, tint: Theme.inkFaint)
-                LazyVGrid(columns: avatarColumns, spacing: Theme.Space.s) {
-                    ForEach(rows) { (row: PickRow<HairStyleDef>) in
-                        let h: HairStyleDef = row.item
-                        AvatarPickTile(title: h.title, selected: look.hair == h.id, locked: !row.owned, note: row.owned ? "" : AvatarOwnership.how(h.itemID), identifier: "avatar-hair-" + h.id, action: {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Style").mbText(.overline, color: MB.inkFaint)
+                LazyVGrid(columns: avatarColumns, spacing: MB.Space.s) {
+                    ForEach(styles) { (h: WardrobeItem) in
+                        AvatarPickTile(title: h.title, selected: look.applying(h) == look, locked: !h.owned, note: h.how, identifier: "avatar-hair-" + h.id, action: {
                             MBHaptics.play(.select)
-                            onPick(pick(h.title, h.itemID, row.owned) { (l: inout AvatarLook) in l.hair = h.id })
-                        }) { AvatarHead(look: AvatarLook(face: look.face, hair: h.id, hairColour: look.hairColour, outfit: look.outfit), size: 56) }
+                            onPick(pick(h))
+                        }) { if case .head(let l) = h.art { AvatarHead(look: l, size: 56) } }
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("Colour").textStyle(.label, tint: Theme.inkFaint)
-                HStack(spacing: Theme.Space.s) {
-                    ForEach(0..<AvatarParts.hairColours.count, id: \.self) { (i: Int) in
-                        Button {
-                            MBHaptics.play(.select)
-                            onPick(AvatarPick(title: "Hair colour", owned: true, how: "", apply: { (l: inout AvatarLook) in l.hairColour = i }))
-                        } label: {
-                            Circle().fill(AvatarParts.hairColour(i)).frame(width: 28, height: 28)
-                                .padding(4)
-                                .overlay(Circle().strokeBorder(look.hairColour == i ? Theme.ink : Color.clear, lineWidth: 2))
-                                .frame(minWidth: 36, minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(PressableStyle())
-                        .accessibilityLabel("Hair colour \(i + 1)")
-                        .accessibilityAddTraits(look.hairColour == i ? .isSelected : [])
-                        .accessibilityIdentifier("avatar-colour-\(i)")
-                    }
-                }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Colour").mbText(.overline, color: MB.inkFaint)
+                swatchRow(colours, look: look, prefix: "avatar-colour-", onPick: onPick)
             }
         }
     }
@@ -172,20 +132,17 @@ struct AvatarHairPicker: View {
 
 struct AvatarOutfitPicker: View {
     var look: AvatarLook
+    var outfits: [WardrobeItem]
     var onPick: (AvatarPick) -> Void
-    @ObservedObject private var avatars = AvatarModel.shared
-    @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
-        let rows = ownedFirst(AvatarParts.outfits, itemID: { (o: OutfitDef) -> String in o.itemID }, own: AvatarOwnership(), shown: AvatarParts.shown())
-        LazyVGrid(columns: avatarColumns, spacing: Theme.Space.s) {
-            ForEach(rows) { (row: PickRow<OutfitDef>) in
-                let o: OutfitDef = row.item
-                AvatarPickTile(title: o.title, selected: look.outfit == o.id, locked: !row.owned, note: row.owned ? "" : AvatarOwnership.how(o.itemID), identifier: "avatar-outfit-" + o.id, action: {
+        LazyVGrid(columns: avatarColumns, spacing: MB.Space.s) {
+            ForEach(outfits) { (o: WardrobeItem) in
+                AvatarPickTile(title: o.title, selected: look.applying(o) == look, locked: !o.owned, note: o.how, identifier: "avatar-outfit-" + o.id, action: {
                     MBHaptics.play(.select)
-                    onPick(pick(o.title, o.itemID, row.owned) { (l: inout AvatarLook) in l.outfit = o.id })
+                    onPick(pick(o))
                 }) {
-                    HalfBodyAvatar(look: AvatarLook(face: look.face, hair: look.hair, hairColour: look.hairColour, outfit: o.id), width: 66)
+                    HalfBodyAvatar(look: look.applying(o), width: 66)
                         .frame(width: 66, height: 66, alignment: .top).clipped()
                 }
             }
