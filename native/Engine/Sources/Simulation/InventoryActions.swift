@@ -94,4 +94,11 @@ public extension GameEngine {
         }
         return back
     }
+
+    @discardableResult
+    mutating func renameDealHold(from: String, to: String) -> Bool {
+        var ok = false
+        update { s, _, _ in ok = PlayerInventory.renameHold(&s, from: from, to: to) }
+        return ok
+    }
 }

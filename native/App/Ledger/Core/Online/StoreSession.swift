@@ -119,7 +119,10 @@ final class StoreSession {
         loaded = true
     }
 
-    private func message(_ error: Error) -> String { (error as? LocalizedError)?.errorDescription ?? "That did not work. Try again." }
+    private func problemText(_ error: Error) -> String {
+        if case OnlineError.rejected(let key) = error { return ConflictVoice.voice(serverKey: key, amount: "", context: .none).text }
+        return (error as? LocalizedError)?.errorDescription ?? ConflictVoice.transport(.timedOut).text
+    }
 
     private var offlineText: String { StoreError.offline.errorDescription ?? "You are offline." }
 
@@ -193,7 +196,7 @@ final class StoreSession {
             problem = offlineText
             return nil
         } catch {
-            problem = message(error)
+            problem = problemText(error)
             return nil
         }
     }
@@ -272,7 +275,7 @@ final class StoreSession {
                 let result: PurchaseDeliveryResult = try await store.deliver(item, transactionID: receipt.transactionID)
                 state = result.state
                 return result
-            } catch { problem = message(error); return nil }
+            } catch { problem = problemText(error); return nil }
         }
         guard let data = await runOnce({ try await remote.online.storePurchase(jws: receipt.jws) }),
               let out = try? remote.body(ServerPurchase.self, data) else { return nil }
@@ -330,7 +333,7 @@ final class StoreSession {
                 }
             }
             return true
-        } catch { problem = message(error); return false }
+        } catch { problem = problemText(error); return false }
     }
 
     private func buyOnServer(_ good: GoldGood, remote: ServerStore, paidBoxesAllowed: Bool) async -> Bool {
@@ -400,7 +403,7 @@ final class StoreSession {
             grantCollections(out.completed)
             pendingOpening = out
             return out
-        } catch { problem = message(error); return nil }
+        } catch { problem = problemText(error); return nil }
     }
 
     private func openOnServer(_ kind: BoxKind, count: Int, paidBoxesAllowed: Bool, remote: ServerStore) async -> BoxOpening? {
@@ -513,7 +516,7 @@ final class StoreSession {
             let what: String = out.sold.count == 1 ? (ArtifactCatalog.def(out.sold[0].defID)?.name ?? "artifact") : "\(out.sold.count) artifacts"
             cashHandler?(out.cash, "quick|" + UUID().uuidString, "Quick sale: " + what)
             return out.cash
-        } catch { problem = message(error); return nil }
+        } catch { problem = problemText(error); return nil }
     }
 
     func acknowledgeOpening() { pendingOpening = nil }
@@ -557,7 +560,7 @@ final class StoreSession {
     func giveAway(_ item: ArtifactItem) async -> Bool {
         problem = nil
         guard remote != nil else {
-            do { state = try await store.giveAway(itemID: item.id); return true } catch { problem = message(error); return false }
+            do { state = try await store.giveAway(itemID: item.id); return true } catch { problem = problemText(error); return false }
         }
         // The server moves the piece when the gift is sent; here it only leaves the shown cabinet.
         guard canSpend else { problem = offlineText; return false }
@@ -854,30 +857,62 @@ final class StoreSession {
 
     func clearNotes() { notes = [] }
 
+    func pendingPrice(for auction: Auction) -> Int {
+        max(auction.currentPrice, Int(OnlineActions.shared.ledger.figureDelta(scope: "auction:" + auction.id)))
+    }
+
+    private func settle(_ result: WriteResult, cash: Int) async -> Bool {
+        switch result {
+        case .done:
+            apply(await market.refresh(cash: cash, priceLevel: priceLevel))
+            return true
+        case .rolledBack(let voice):
+            problem = voice.text
+            return false
+        case .pending:
+            return true
+        }
+    }
+
     @discardableResult
     func bid(_ auctionID: String, amount: Int) async -> Bool {
         problem = nil
         guard let p = purse?() else { problem = "Open a game to bid."; return false }
-        do { apply(try await market.placeBid(auctionID: auctionID, amount: amount, cash: p.cash)); return true } catch { problem = message(error); return false }
+        let title: String = auctions?.auctions.first(where: { $0.id == auctionID }).map { ArtifactCatalog.def($0.item.defID)?.name ?? "the piece" } ?? "the piece"
+        let spec = WriteSpec(op: "place_bid", args: ["auction": .string(auctionID), "amount": .number(Double(amount)), "cash": .number(Double(p.cash))],
+                             label: "Bid \(money(amount)) on \(title)", scope: "auction:" + auctionID, overlay: .figure(delta: Double(amount)),
+                             needsLiveLink: true, timeToLive: nil)
+        return await settle(await OnlineActions.shared.perform(spec), cash: p.cash)
     }
 
     @discardableResult
     func buyNow(_ auctionID: String) async -> Bool {
         problem = nil
         guard let p = purse?() else { problem = "Open a game to buy."; return false }
-        do { apply(try await market.buyNow(auctionID: auctionID, cash: p.cash)); return true } catch { problem = message(error); return false }
+        let title: String = auctions?.auctions.first(where: { $0.id == auctionID }).map { ArtifactCatalog.def($0.item.defID)?.name ?? "the piece" } ?? "the piece"
+        let spec = WriteSpec(op: "buy_now", args: ["auction": .string(auctionID), "cash": .number(Double(p.cash))],
+                             label: "Buy \(title)", scope: "auction:" + auctionID, overlay: nil, needsLiveLink: true, timeToLive: nil)
+        return await settle(await OnlineActions.shared.perform(spec), cash: p.cash)
     }
 
     @discardableResult
     func list(itemID: String, startPrice: Int, reserve: Int?, buyNow: Int?, duration: AuctionDuration) async -> Bool {
         problem = nil
-        do { apply(try await market.list(itemID: itemID, startPrice: startPrice, reserve: reserve, buyNow: buyNow, duration: duration)); return true } catch { problem = message(error); return false }
+        do {
+            let key: String = OnlineActions.shared.makeKey()
+            apply(try await market.list(itemID: itemID, startPrice: startPrice, reserve: reserve, buyNow: buyNow, duration: duration, key: key))
+            return true
+        } catch { problem = problemText(error); return false }
     }
 
     @discardableResult
     func cancel(_ auctionID: String) async -> Bool {
         problem = nil
-        do { apply(try await market.cancel(auctionID: auctionID)); return true } catch { problem = message(error); return false }
+        do {
+            let key: String = OnlineActions.shared.makeKey()
+            apply(try await market.cancel(auctionID: auctionID, key: key))
+            return true
+        } catch { problem = problemText(error); return false }
     }
 
     func name(of playerID: String) -> String { auctions?.names[playerID] ?? "A player" }

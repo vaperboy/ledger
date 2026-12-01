@@ -182,20 +182,20 @@ struct SupabaseAuctionService: AuctionService {
         return await memory.snapshot ?? AuctionsSnapshot(auctions: [], state: StoreState(), now: Date().timeIntervalSince1970, names: [:], settled: [])
     }
 
-    func placeBid(auctionID: String, amount: Int, cash: Int) async throws -> AuctionsSnapshot {
+    func placeBid(auctionID: String, amount: Int, cash: Int, key: String) async throws -> AuctionsSnapshot {
         let l: Double = await currentLevel()
         var bid: Int = AuctionWire.game(amount, l)
         // A bid the phone accepted can round a little under the server's lowest bid; it is lifted to that, never further.
         if let least = await memory.minimum(auctionID), bid < least, Double(bid) >= Double(least) * 0.97 { bid = least }
-        return try await read(try await online.auctionBid(auctionID, amount: bid, cash: Int(Double(cash) / l), request: UUID().uuidString), level: l)
+        return try await read(try await online.auctionBid(auctionID, amount: bid, cash: Int(Double(cash) / l), request: key), level: l)
     }
 
-    func buyNow(auctionID: String, cash: Int) async throws -> AuctionsSnapshot {
+    func buyNow(auctionID: String, cash: Int, key: String) async throws -> AuctionsSnapshot {
         let l: Double = await currentLevel()
-        return try await read(try await online.auctionBuyNow(auctionID, cash: Int(Double(cash) / l), request: UUID().uuidString), level: l)
+        return try await read(try await online.auctionBuyNow(auctionID, cash: Int(Double(cash) / l), request: key), level: l)
     }
 
-    func list(itemID: String, startPrice: Int, reserve: Int?, buyNow: Int?, duration: AuctionDuration) async throws -> AuctionsSnapshot {
+    func list(itemID: String, startPrice: Int, reserve: Int?, buyNow: Int?, duration: AuctionDuration, key: String) async throws -> AuctionsSnapshot {
         guard let piece = AuctionWire.piece(itemID) else { throw AuctionError.notYours }
         let l: Double = await currentLevel()
         let cap: Int = AuctionWire.value(defID: piece.defID) * AuctionRules.maxValueMultiple
@@ -204,12 +204,12 @@ struct SupabaseAuctionService: AuctionService {
         let res: Int? = reserve.map { max(start, game($0)) }
         let now: Int? = buyNow.map { max(game($0), (res ?? 0), start + 1) }
         let data = try await online.auctionList(defID: piece.defID, serial: piece.serial, start: start, reserve: res, buyNow: now, hours: duration.rawValue,
-                                                request: UUID().uuidString)
+                                                request: key)
         return try await read(data, level: l)
     }
 
-    func cancel(auctionID: String) async throws -> AuctionsSnapshot {
+    func cancel(auctionID: String, key: String) async throws -> AuctionsSnapshot {
         let l: Double = await currentLevel()
-        return try await read(try await online.auctionCancel(auctionID, request: UUID().uuidString), level: l)
+        return try await read(try await online.auctionCancel(auctionID, request: key), level: l)
     }
 }
