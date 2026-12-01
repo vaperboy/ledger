@@ -12,166 +12,350 @@ struct RankingsApp: View {
         Group {
             if store.engine != nil { RankingsBoards() } else { Color.clear }
         }
-        .appScreen(title: "Rankings", subtitle: PhoneApp.rankings.subtitle)
+        .mbScreen(title: "Rankings", subtitle: PhoneApp.rankings.subtitle, accent: PhoneApp.rankings.mbAccent, showsBack: true)
         .accessibilityIdentifier("rankings-app")
     }
+}
+
+enum RankAvatar: Equatable {
+    case directory(PlayerProfile)
+    case name(String, isYou: Bool)
+}
+
+struct RankRowLine: Equatable, Identifiable {
+    var id: String
+    var rank: Int
+    var name: String
+    var value: Double
+    var valueText: String
+    var fraction: Double
+    var isYou: Bool
+    var avatar: RankAvatar
+    var showsFigure: Bool
+}
+
+struct RankBoardSummary: Equatable {
+    var heroRank: Int?
+    var heroContext: String
+    var count: Int
+    var top: [RankRowLine]
+    var around: [RankRowLine]
+    var you: RankRowLine?
+}
+
+private struct RankReplay {
+    var before: [RankRowLine]
+    var oldRank: Int
 }
 
 struct RankingsBoards: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
-    @Environment(\.outsidePalette) private var P
+    @Environment(\.mbMotion) private var motion
     @State private var kind: LeaderboardKind = .netWorth
     @State private var others: [LeaderboardSubmission] = []
     @State private var loaded = false
     @State private var realCount: Int?
+    @State private var board: RankBoardSummary?
+    @State private var replay: RankReplay?
+    @State private var showBefore = false
+    @State private var heroShown: Int?
+    @State private var sheenOn = false
+    @State private var sheenPhase: CGFloat = -0.4
+    @State private var profiles: [String: PlayerProfile] = [:]
+    @Namespace private var rowsNS
 
     private static let service: any LeaderboardService = LeaderboardBackend.make()
+    private static let publishedKey = "rankings.publishedWeek"
 
     var body: some View {
         if let e = store.engine {
-            let me: LeaderboardSubmission = e.leaderboardSubmission(playerID: online.profile?.id ?? "me")
-            // The board picker stays put; each board is a page that slides with the finger.
             VStack(spacing: 0) {
-                SegmentedPill(items: LeaderboardKind.allCases, title: { (k: LeaderboardKind) -> String in k == .netWorth ? "Net worth" : "Trading result" },
-                              selection: $kind, identifier: { (k: LeaderboardKind) -> String in "board-kind-\(k.rawValue)" })
-                    .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.xs)
-                    .frame(maxWidth: 760).frame(maxWidth: .infinity)
-                SegmentPager(items: LeaderboardKind.allCases, selection: $kind) { (k: LeaderboardKind) in board(k, me, e) }
+                MBSegmented(selection: $kind, items: LeaderboardKind.allCases,
+                            title: { (k: LeaderboardKind) -> String in k == .netWorth ? "Net worth" : "Trading result" },
+                            style: .tabs, label: "Board",
+                            identifier: { (k: LeaderboardKind) -> String in "board-kind-\(k.rawValue)" })
+                    .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.xs)
+                    .frame(maxWidth: 560).frame(maxWidth: .infinity)
+                content(e)
             }
-            .task(id: e.state.week) { await load(me, e) }
+            .task(id: e.state.week) { await load(e) }
+            .onChange(of: kind) { _, _ in Task { await refresh(e) } }
         }
     }
 
-    private func board(_ k: LeaderboardKind, _ me: LeaderboardSubmission, _ e: GameEngine) -> some View {
-        let cur: Currency = e.homeCurrency
-        let view: LeaderboardView = Leaderboards.view(k, me: me, others: others)
-        return ScrollScreen(spacing: Theme.Space.m, top: Theme.Space.s) {
-            hero(view, cur, k)
-            // The board is always filled out with rival traders, so only being offline is worth a note.
+    private func content(_ e: GameEngine) -> some View {
+        MBScroll {
+            hero
             if loaded, realCount == 0, online.offline {
-                EmptyState(glyph: Glyph.cloud, title: "You are offline, so other players could not be loaded.",
-                           actionTitle: "Try again", action: { Task { await load(me, e) } }, centered: false)
+                MBEmptyState(drawing: .error, title: "You are offline, so other players could not be loaded.",
+                             actionTitle: "Try again", action: { Task { await load(e) } }, kind: .error)
             }
-            if loaded {
-                let top: Double = max(1, view.top.map { (x: LeaderboardEntry) -> Double in x.value }.max() ?? 1)
-                MarketLabel(title: "Top \(view.top.count)")
-                rows(view.top, top, cur, k)
-                if !view.around.isEmpty {
-                    MarketLabel(title: "Around you")
-                    rows(view.around, top, cur, k)
-                } else if let y = view.you, y.rank <= view.top.count {
-                    Text("You are in the top \(view.top.count).").textStyle(.caption)
-                }
-                Text(k == .netWorth ? "Net worth counts companies you cannot sell in a day for less."
-                                    : "Trading result is what you made on the exchange: shares sold and shares still held, fees included.")
-                    .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+            if loaded, let b = board {
+                lists(b)
+                Text(kind == .netWorth ? "Net worth counts companies you cannot sell in a day for less."
+                                       : "Trading result is what you made on the exchange: shares sold and shares still held, fees included.")
+                    .mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 RankingRecords()
-            } else {
-                OnlineWaiting { Task { await load(me, e) } }
+            } else if !loaded {
+                MBSkeletonCard(kind: .half)
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if loaded, let y = view.you { yourRow(y, view, cur, k) }
+            if loaded, let y = board?.you { yourBar(y) }
         }
     }
 
-    private func hero(_ v: LeaderboardView, _ cur: Currency, _ kind: LeaderboardKind) -> some View {
-        let value: String = v.you.map { (y: LeaderboardEntry) -> String in "#\(y.rank)" } ?? "Not placed"
-        var context: String = ""
-        if let y = v.you { context = (kind == .netWorth ? cur.tidyShort(y.value) : MarketFormat.money(y.value, cur)) + " \u{00B7} \(v.count) players" }
-        return MarketHero(label: kind == .netWorth ? "Your place by net worth" : "Your place by trading result", value: loaded ? value : "\u{2026}", context: loaded ? context : "",
-                          identifier: "board-hero")
+    @ViewBuilder private var hero: some View {
+        if loaded, let b = board {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(kind == .netWorth ? "Your place by net worth" : "Your place by trading result").mbText(.cardTitle)
+                if let r = heroShown {
+                    Text("#\(r)").mbText(.heroFigure, color: MB.brassHi).contentTransition(.numericText(value: Double(r)))
+                } else {
+                    Text("Not placed").mbText(.bigFigure, color: MB.inkSoft)
+                }
+                if !b.heroContext.isEmpty { Text(b.heroContext).mbText(.caption, color: MB.inkSoft) }
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("board-hero")
+        } else {
+            MBSkeletonCard(kind: .hero)
+        }
     }
 
-    private func rows(_ list: [LeaderboardEntry], _ top: Double, _ cur: Currency, _ kind: LeaderboardKind) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(list.enumerated()), id: \.element.id) { (pair: (offset: Int, element: LeaderboardEntry)) in
-                if pair.offset > 0 { Hairline().padding(.leading, 92) }
-                row(pair.element, top, cur, kind)
+    @ViewBuilder private func lists(_ b: RankBoardSummary) -> some View {
+        Group {
+            if showBefore, let r = replay {
+                card(title: "Top \(b.top.count)", lines: r.before)
+            } else {
+                card(title: "Top \(b.top.count)", lines: b.top)
+                if !b.around.isEmpty {
+                    card(title: "Around you", lines: b.around)
+                } else if let y = b.you, y.rank <= b.top.count {
+                    Text("You are in the top \(b.top.count).").mbText(.caption, color: MB.inkSoft)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
+        .transition(.opacity)
     }
 
-    @ViewBuilder private func row(_ x: LeaderboardEntry, _ top: Double, _ cur: Currency, _ kind: LeaderboardKind) -> some View {
-        if x.isYou {
-            rowBody(x, top, cur, kind)
+    private func card(title: String, lines: [RankRowLine]) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(title).mbText(.cardTitle)
+            VStack(spacing: 0) {
+                ForEach(lines) { (l: RankRowLine) in row(l) }
+            }
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    @ViewBuilder private func row(_ l: RankRowLine) -> some View {
+        let cell = rowBody(l)
+            .matchedGeometryEffect(id: l.id, in: rowsNS, isSource: true)
+        if l.isYou {
+            cell
         } else {
-            NavigationLink { profileCard(x) } label: { rowBody(x, top, cur, kind) }
-                .buttonStyle(PressableStyle())
+            NavigationLink { profileCard(l) } label: { cell }
+                .buttonStyle(MBPressStyle())
         }
     }
 
-    private func rowBody(_ x: LeaderboardEntry, _ top: Double, _ cur: Currency, _ kind: LeaderboardKind) -> some View {
-        let privacy: PrivacyLevel = x.isYou ? .everyone : BoardProfiles.privacy(playerID: x.id, name: x.name)
-        let figure: Bool = ProfileVisibility.showsBoardFigure(privacy)
-        let text: String = kind == .netWorth ? cur.tidyShort(x.value) : MarketFormat.money(x.value, cur)
-        return HStack(spacing: Theme.Space.m) {
-            Text("\(x.rank)").textStyle(.figure, tint: x.isYou ? P.accent : P.inkSoft, numeric: true).frame(width: 36, alignment: .leading)
-            avatar(x, 44)
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+    private func rowBody(_ l: RankRowLine) -> some View {
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous)
+        return HStack(spacing: MB.Space.m) {
+            Text("\(l.rank)").mbText(.rowFigure, color: l.isYou ? MB.brassHi : MB.inkSoft)
+                .contentTransition(.numericText(value: Double(l.rank)))
+                .frame(width: 36, alignment: .leading)
+            avatar(l.avatar, 36)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(x.isYou ? "You" : x.name).textStyle(.headline, tint: x.isYou ? P.accent : nil).lineLimit(1)
-                    Spacer(minLength: Theme.Space.s)
-                    if figure {
-                        Text(text).textStyle(.headline, tint: kind == .tradingResult ? P.change(x.value) : nil, numeric: true).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(l.isYou ? "You" : l.name).mbText(.name, color: l.isYou ? MB.brassHi : MB.ink).lineLimit(1)
+                    Spacer(minLength: MB.Space.s)
+                    if l.showsFigure {
+                        Text(l.valueText).mbText(.rowFigure, color: kind == .tradingResult ? MB.change(l.value) : MB.ink)
+                            .lineLimit(1).minimumScaleFactor(0.7)
                     }
                 }
-                if figure {
-                    ProgressLine(fraction: max(0, min(1, x.value / top)), tint: x.isYou ? P.accent : P.inkFaint.opacity(0.6), height: 3)
+                if l.showsFigure {
+                    Capsule().fill(MB.well).frame(height: 3)
+                        .overlay(alignment: .leading) {
+                            GeometryReader { (g: GeometryProxy) in
+                                Capsule().fill(l.isYou ? MB.brassHi : MB.inkFaint).frame(width: g.size.width * l.fraction)
+                            }
+                        }
                 }
             }
         }
-        .padding(.vertical, Theme.Space.m)
+        .padding(.vertical, MB.Space.s)
+        .padding(.horizontal, l.isYou ? MB.Space.s : 0)
+        .background {
+            if l.isYou { shape.fill(MB.selectedTop).overlay(shape.strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.hair)) }
+        }
+        .overlay {
+            if l.isYou, sheenOn { sheen(shape) }
+        }
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier(x.isYou ? "board-you" : "board-row-\(x.rank)")
+        .accessibilityIdentifier(l.isYou ? "board-you" : "board-row-\(l.rank)")
     }
 
-    @ViewBuilder private func avatar(_ x: LeaderboardEntry, _ size: CGFloat) -> some View {
-        if !x.isYou, let p = OnlineDirectoryCache.players.first(where: { (q: PlayerProfile) -> Bool in q.id == x.id }) {
+    private func sheen(_ shape: RoundedRectangle) -> some View {
+        GeometryReader { (g: GeometryProxy) in
+            LinearGradient(colors: [.clear, MB.sheen, .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: g.size.width * 0.4)
+                .offset(x: g.size.width * sheenPhase)
+        }
+        .clipShape(shape)
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder private func avatar(_ a: RankAvatar, _ size: CGFloat) -> some View {
+        switch a {
+        case .directory(let p):
             if PlayerLookArt.backdrop(p.avatarLook) != nil {
                 PlayerBackdropTile(name: p.displayName, colour: p.avatarColour, look: p.avatarLook, size: size)
             } else {
                 PlayerAvatar(player: p, size: size)
             }
-        } else {
-            PlayerAvatar(name: x.name, isYou: x.isYou, size: size)
+        case .name(let n, let isYou):
+            PlayerAvatar(name: n, isYou: isYou, size: size)
         }
     }
 
-    @ViewBuilder private func profileCard(_ x: LeaderboardEntry) -> some View {
-        if BoardProfiles.isRival(x.id) {
-            PlayerProfileView(playerID: x.id, preset: BoardProfiles.rivalProfile(id: x.id, name: x.name))
+    @ViewBuilder private func profileCard(_ l: RankRowLine) -> some View {
+        if BoardProfiles.isRival(l.id) {
+            PlayerProfileView(playerID: l.id, preset: BoardProfiles.rivalProfile(id: l.id, name: l.name))
         } else {
-            PlayerProfileView(playerID: x.id, knownName: x.name)
+            PlayerProfileView(playerID: l.id, knownName: l.name)
         }
     }
 
-    private func yourRow(_ y: LeaderboardEntry, _ v: LeaderboardView, _ cur: Currency, _ kind: LeaderboardKind) -> some View {
-        let text: String = kind == .netWorth ? cur.tidyShort(y.value) : MarketFormat.money(y.value, cur)
-        return HStack(spacing: Theme.Space.m) {
-            Text("\(y.rank)").textStyle(.figure, tint: P.accent, numeric: true)
-            PlayerAvatar(name: store.engine?.state.player.name ?? "", isYou: true, size: 32)
-            Text("You").textStyle(.headline, tint: P.accent)
-            Spacer(minLength: Theme.Space.s)
-            Text(text).textStyle(.headline, numeric: true)
+    private func yourBar(_ y: RankRowLine) -> some View {
+        HStack(spacing: MB.Space.m) {
+            Text("\(y.rank)").mbText(.rowFigure, color: MB.brassHi)
+            avatar(y.avatar, 32)
+            Text("You").mbText(.name, color: MB.brassHi)
+            Spacer(minLength: MB.Space.s)
+            Text(y.valueText).mbText(.rowFigure, color: MB.ink)
         }
-        .padding(.horizontal, Theme.Space.page).padding(.vertical, Theme.Space.m)
-        .frame(maxWidth: .infinity)
-        .background(P.surfaceRaised.opacity(0.98))
-        .overlay(alignment: .top) { Hairline() }
+        .padding(.horizontal, MB.Space.l).padding(.vertical, MB.Space.m)
+        .background(Capsule().fill(MB.chromeTop).mbLift(.chrome))
+        .padding(.horizontal, MB.Space.page).padding(.bottom, MB.Space.s)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("board-your-row")
     }
 
-    private func load(_ me: LeaderboardSubmission, _ e: GameEngine) async {
-        await Self.service.publish(me)
+    private func line(_ x: LeaderboardEntry, top: Double, cur: Currency, kind: LeaderboardKind, profiles: [String: PlayerProfile]) -> RankRowLine {
+        let privacy: PrivacyLevel = x.isYou ? .everyone : BoardProfiles.privacy(playerID: x.id, name: x.name)
+        let avatar: RankAvatar
+        if !x.isYou, let p = profiles[x.id] { avatar = .directory(p) } else { avatar = .name(x.name, isYou: x.isYou) }
+        return RankRowLine(id: x.id, rank: x.rank, name: x.name, value: x.value,
+                           valueText: kind == .netWorth ? cur.tidyShort(x.value) : MarketFormat.money(x.value, cur),
+                           fraction: max(0, min(1, x.value / top)), isYou: x.isYou, avatar: avatar,
+                           showsFigure: ProfileVisibility.showsBoardFigure(privacy))
+    }
+
+    private func summarise(_ e: GameEngine, _ me: LeaderboardSubmission) -> RankBoardSummary {
+        let cur: Currency = e.homeCurrency
+        let view: LeaderboardView = Leaderboards.view(kind, me: me, others: others)
+        let top: Double = max(1, view.top.map { (x: LeaderboardEntry) -> Double in x.value }.max() ?? 1)
+        let k: LeaderboardKind = kind
+        let lines: (LeaderboardEntry) -> RankRowLine = { (x: LeaderboardEntry) -> RankRowLine in
+            line(x, top: top, cur: cur, kind: k, profiles: profiles)
+        }
+        let you: RankRowLine? = view.you.map(lines)
+        var context: String = ""
+        if let y = you { context = y.valueText + " \u{00B7} \(view.count) players" }
+        return RankBoardSummary(heroRank: view.you?.rank, heroContext: context, count: view.count,
+                                top: view.top.map(lines), around: view.around.map(lines), you: you)
+    }
+
+    private func climb(_ b: RankBoardSummary, week: Int) -> RankReplay? {
+        guard let you = b.you else { return nil }
+        let d = UserDefaults.standard
+        let rankKey = "rankings.lastRank.\(kind.rawValue)"
+        let weekKey = "rankings.lastWeek.\(kind.rawValue)"
+        let lastRank: Int = d.integer(forKey: rankKey)
+        let lastWeek: Int? = d.object(forKey: weekKey) == nil ? nil : d.integer(forKey: weekKey)
+        d.set(you.rank, forKey: rankKey)
+        d.set(week, forKey: weekKey)
+        guard lastWeek != week, lastRank > you.rank else { return nil }
+        var list: [RankRowLine] = (b.top + b.around).filter { (l: RankRowLine) -> Bool in !l.isYou }
+        for i in list.indices where list[i].rank >= you.rank && list[i].rank <= lastRank - 1 { list[i].rank -= 1 }
+        var mine: RankRowLine = you
+        mine.rank = lastRank
+        let at: Int = list.firstIndex { (l: RankRowLine) -> Bool in l.rank >= lastRank } ?? list.count
+        list.insert(mine, at: at)
+        return RankReplay(before: list, oldRank: lastRank)
+    }
+
+    private func refresh(_ e: GameEngine) async {
+        guard loaded else { return }
+        let me: LeaderboardSubmission = e.leaderboardSubmission(playerID: online.profile?.id ?? "me")
+        let b: RankBoardSummary = summarise(e, me)
+        board = b
+        sheenOn = false
+        if let r = climb(b, week: e.state.week) {
+            replay = r
+            heroShown = r.oldRank
+            showBefore = true
+            await play(r, to: b.heroRank)
+        } else {
+            replay = nil
+            showBefore = false
+            heroShown = b.heroRank
+        }
+    }
+
+    private func play(_ r: RankReplay, to rank: Int?) async {
+        try? await Task.sleep(for: .milliseconds(400))
+        MBHaptics.play(.select)
+        MBSound.play(.select)
+        if motion.reduceMotion {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                showBefore = false
+                heroShown = rank
+            }
+        } else {
+            withAnimation(MBMotion.enter) { showBefore = false }
+            withAnimation(MBMotion.roll) { heroShown = rank }
+        }
+        try? await Task.sleep(for: .milliseconds(500))
+        MBHaptics.play(.figureLand)
+        MBSound.play(.figureLand)
+        if let rank, rank <= 3, !motion.reduceMotion {
+            try? await Task.sleep(for: .milliseconds(50))
+            sheenPhase = -0.4
+            sheenOn = true
+            withAnimation(.easeOut(duration: 0.6)) { sheenPhase = 1.0 }
+            try? await Task.sleep(for: .milliseconds(650))
+            sheenOn = false
+        }
+        replay = nil
+    }
+
+    private func load(_ e: GameEngine) async {
+        let me: LeaderboardSubmission = e.leaderboardSubmission(playerID: online.profile?.id ?? "me")
+        if UserDefaults.standard.integer(forKey: Self.publishedKey) != e.state.week {
+            await Self.service.publish(me)
+            UserDefaults.standard.set(e.state.week, forKey: Self.publishedKey)
+        }
         let real: [LeaderboardSubmission] = await Self.service.submissions().filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
         let scale: Double = max(100_000, e.richListStanding.hundredth)
         let rivals: [LeaderboardSubmission] = OnlineDirectoryCache.live ? [] : BoardRivals.fill(template: me, real: real, scale: scale, week: e.state.week, seed: e.state.seed, taken: [me.name])
         others = real + rivals
         realCount = real.count
+        profiles = Dictionary(OnlineDirectoryCache.players.map { (p: PlayerProfile) -> (String, PlayerProfile) in (p.id, p) }, uniquingKeysWith: { a, _ in a })
         loaded = true
+        await refresh(e)
     }
 }
