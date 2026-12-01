@@ -220,4 +220,11 @@ final class FilmTests: XCTestCase {
         launch(["-ui-open", "gallery:controls", "-ui-slow", "1"])
         hold(12)
     }
+
+    func testS4_M_Review() {
+        launch(["-ui-open", "gallery:stats", "-ui-slow", "4"])
+        hold(1.5)
+        app.buttons["gallery-review"].tap()
+        hold(4)
+    }
 }

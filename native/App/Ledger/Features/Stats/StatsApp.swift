@@ -1,143 +1,250 @@
 import SwiftUI
 import GameCore
-import Businesses
 import Simulation
 
 struct StatsApp: View {
     @Environment(GameStore.self) var store
+    @Environment(Entitlements.self) private var ent
+    @State private var pushed: ReportKind?
 
     var body: some View {
         Group {
-            if store.engine != nil { StatsOverview() } else { Color.clear }
+            if let s = store.summary("stats", { (e: GameEngine) -> StatsSummary in StatsSummary.make(e) }) {
+                content(s)
+            } else {
+                Color.clear
+            }
         }
-        .appScreen(title: "Stats", subtitle: PhoneApp.stats.subtitle)
+        .mbScreen(title: "Stats", subtitle: PhoneApp.stats.subtitle, accent: PhoneApp.stats.mbAccent)
+        .navigationDestination(item: $pushed) { (k: ReportKind) in
+            ReportsContent(kind: k).mbScreen(title: "Reports", subtitle: "Week, month and year")
+        }
+        .task { open(store.appRequest) }
+        .onChange(of: store.appRequest) { _, r in open(r) }
         .accessibilityIdentifier("stats-app")
+    }
+
+    private func open(_ r: AppRequest?) {
+        if case .reports(let k)? = r { pushed = k }
+    }
+
+    private func content(_ s: StatsSummary) -> some View {
+        MBScroll {
+            MBCardGrid(items: top(s)) { (item: MBGridItem) in topCell(item, s) }
+            MBCardGrid(items: s.companies.prefix(14).map { (c: CompanyCardSummary) -> MBGridItem in
+                MBGridItem(id: "company.\(c.id)", span: .half, kind: .half, priority: c.id)
+            }) { (item: MBGridItem) in
+                if let c = s.companies.first(where: { (c: CompanyCardSummary) -> Bool in "company.\(c.id)" == item.id }) {
+                    CompanyCard(summary: c)
+                }
+            }
+            VStack(spacing: MB.Space.gutter) {
+                StatsInsightsCards(summary: s.insights, isPro: ent.isPro)
+                totals(s)
+                records(s)
+                links(s)
+            }
+        }
+        .accessibilityIdentifier("stats-overview")
+    }
+
+    private func top(_ s: StatsSummary) -> [MBGridItem] {
+        var items: [MBGridItem] = [
+            MBGridItem(id: "networth", span: .full, kind: .hero, priority: 0),
+            MBGridItem(id: "networth.chart", span: .full, kind: .fit, priority: 1),
+            MBGridItem(id: "level", span: .half, kind: .half, priority: 2),
+            MBGridItem(id: "days", span: .half, kind: .half, priority: 3),
+        ]
+        if s.week != nil { items.append(MBGridItem(id: "week", span: .full, kind: .fit, priority: 4)) }
+        return items
+    }
+
+    @ViewBuilder private func topCell(_ item: MBGridItem, _ s: StatsSummary) -> some View {
+        switch item.id {
+        case "networth": NetWorthBankCard(summary: s.netWorth)
+        case "networth.chart": NetWorthChartCard(summary: s.netWorth)
+        case "level": levelCard(s)
+        case "days": daysCard(s)
+        default: weekCard(s)
+        }
+    }
+
+    private func levelCard(_ s: StatsSummary) -> some View {
+        HStack(spacing: MB.Space.m) {
+            MBRingGauge(value: s.levelProgress, label: "Level progress", tone: .brass, size: .s64, centreText: "\(s.level)")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Level").mbText(.cardTitle, color: MB.ink)
+                Text(s.rank).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("stats-level")
+    }
+
+    private func daysCard(_ s: StatsSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Days in business").mbText(.cardTitle, color: MB.ink)
+            MBRollingFigure(value: Double(s.days), format: { (v: Double) -> String in String(Int(v)) })
+                .mbText(.cardFigure, color: MB.inkBright)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("stats-days")
+    }
+
+    @ViewBuilder private func weekCard(_ s: StatsSummary) -> some View {
+        if let w = s.week, let cur = store.engine?.homeCurrency {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Last week").mbText(.cardTitle, color: MB.ink)
+                HStack(alignment: .top, spacing: MB.Space.m) {
+                    figure("Sales", MBMoney(amount: w.sales, currency: cur, role: .rowFigure))
+                    figure("Costs", MBMoney(amount: w.costs, currency: cur, role: .rowFigure, kind: .cost))
+                    figure("Profit", MBMoney(amount: w.profit, currency: cur, role: .rowFigure, kind: .change))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .accessibilityIdentifier("stats-week")
+        }
+    }
+
+    private func figure<F: View>(_ label: String, _ value: F) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).mbText(.caption, color: MB.inkSoft)
+            value
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private func totals(_ s: StatsSummary) -> some View {
+        if !s.totals.isEmpty, let cur = store.engine?.homeCurrency {
+            MBRowStack {
+                ForEach(s.totals) { (t: StatsSummary.Total) in
+                    MBRow(title: t.label, trailing: { MBMoney(amount: t.amount, currency: cur) })
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .mbCard()
+            .accessibilityIdentifier("stats-totals")
+        }
+    }
+
+    @ViewBuilder private func records(_ s: StatsSummary) -> some View {
+        if s.records.isEmpty {
+            MBEmptyState(drawing: .glyph(.trophy), title: "Your best weeks and biggest wins appear here as you play.")
+                .frame(maxWidth: .infinity)
+                .mbCard()
+                .accessibilityIdentifier("stats-records")
+        } else {
+            MBRowStack {
+                if s.records.bestWeek > 0 {
+                    MBRow(title: "Best single week", trailing: { Text(store.short(s.records.bestWeek)).mbText(.rowFigure, color: MB.inkBright) })
+                }
+                if s.records.bestStreak > 1 {
+                    MBRow(title: "Longest run of growing weeks", trailing: { Text("\(s.records.bestStreak)").mbText(.rowFigure, color: MB.inkBright) })
+                }
+                if s.records.companiesSold > 0 {
+                    MBRow(title: "Companies sold", trailing: { Text("\(s.records.companiesSold)").mbText(.rowFigure, color: MB.inkBright) })
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .mbCard()
+            .accessibilityIdentifier("stats-records")
+        }
+    }
+
+    private func links(_ s: StatsSummary) -> some View {
+        MBRowStack {
+            NavigationLink {
+                ReportsContent().mbScreen(title: "Reports", subtitle: "Week, month and year")
+            } label: {
+                MBRow(title: "Reports", subtitle: "Week, month and year", chevron: true)
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("stats-reports")
+            NavigationLink {
+                ActivityView().mbScreen(title: "Where the money went")
+            } label: {
+                MBRow(title: "Where the money went", chevron: true)
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("stats-money")
+            NavigationLink {
+                AnnualReportsScreen()
+            } label: {
+                MBRow(title: "Annual reports", chevron: true)
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("stats-annual")
+        }
+        .frame(maxWidth: .infinity)
+        .mbCard()
     }
 }
 
-// The one place for statistics: you, your companies, your money and your records.
-struct StatsOverview: View {
-    @Environment(GameStore.self) var store
+struct NetWorthBankCard: View {
+    @Environment(GameStore.self) private var store
+    let summary: NetWorthSummary
 
     var body: some View {
-        if let e = store.engine {
-            PhonePageScroll(spacing: Theme.Space.xl) {
-                you(e)
-                companies(e)
-                money(e)
-                records(e)
-            }
-            .accessibilityIdentifier("stats-overview")
+        MBBankCard(summary: summary.card, style: .net, onTap: { store.openApp(.stats) })
+            .accessibilityIdentifier("stats-networth")
+    }
+}
+
+struct NetWorthChartCard: View {
+    let summary: NetWorthSummary
+    @State private var range: NetWorthCardRange = .month
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Net worth over time").mbText(.cardTitle, color: MB.ink)
+            MBSegmented(selection: $range, items: NetWorthCardRange.allCases, title: { (r: NetWorthCardRange) in r.rawValue }, style: .range, label: "Range")
+            MBGlowChart(points: summary.series[range] ?? [], range: range, labels: summary.labels[range] ?? [],
+                        valueLabels: summary.valueLabels[range] ?? [], accessibilityValue: summary.spoken[range] ?? "")
+                .frame(height: MBGlowChart.height)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityIdentifier("stats-networth-chart")
     }
+}
 
-    private func fact(_ glyph: String, _ title: String, _ value: String, subtitle: String = "", tint: Color? = nil) -> some View {
-        LedgerRow(leading: .glyph(glyph), title: title, subtitle: subtitle, value: value, valueTint: tint, density: .compact)
-    }
+struct CompanyCard: View {
+    @Environment(GameStore.self) private var store
+    let summary: CompanyCardSummary
 
-    private func rows(_ items: [AnyView]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.offset) { (i: Int, v: AnyView) in
-                if i > 0 { Hairline() }
-                v
-            }
-        }
-    }
-
-    private func you(_ e: GameEngine) -> some View {
-        let s = e.state
-        let nw: Double = (store.netWorthNow ?? e.netWorth).total
-        let level: PlayerLevel.Info = e.playerLevel
-        let hist: DayHistory = store.dayHistoryNow ?? e.dayHistory
-        let month: Double? = DayHistory.change(hist.netWorth, days: 30)?.amount
-        return LedgerSection("You") {
-            rows([
-                AnyView(LedgerRow(leading: .glyph(Glyph.bank), title: "Net worth", subtitle: month.map { (m: Double) -> String in (m < 0 ? "Down " : "Up ") + store.short(abs(m)) + " in 30 days" } ?? "",
-                                  value: store.short(nw), valueTint: nw < 0 ? Theme.loss : nil, density: .compact)),
-                AnyView(fact(Glyph.goals, "Level \(level.level)", e.careerStatus.rank.title)),
-                AnyView(fact(Glyph.clock, "Days in business", "\(s.week * 7 + s.day)")),
-            ])
-        }
-        .accessibilityIdentifier("stats-you")
-    }
-
-    private func companies(_ e: GameEngine) -> some View {
-        let list: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.isOpenOrClosed }
-        return LedgerSection("Companies") {
-            if list.isEmpty {
-                Text("Your companies show here once you open one.").textStyle(.caption)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(list.enumerated()), id: \.element.id) { (i: Int, co: Company) in
-                        let h: CompanyHealth = store.memo("coHealth\(co.id)") { $0.companyHealth(co) } ?? e.companyHealth(co)
-                        if i > 0 { Hairline() }
-                        LedgerRow(leading: .glyph(Glyph.stats), title: co.name,
-                                  subtitle: "Sales " + store.short(h.revenueTTM, in: co) + " over the last year",
-                                  value: store.short(h.profitTTM, in: co), valueTint: h.profitTTM < 0 ? Theme.loss : nil, density: .compact,
-                                  action: { store.openCompany(co.id, section: .finances) })
+    var body: some View {
+        Button {
+            MBHaptics.play(.tick)
+            store.openCompany(summary.id, section: .finances)
+        } label: {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack(spacing: MB.Space.s) {
+                    if let art = summary.crest ?? summary.picture {
+                        MBArt(art, contentMode: .fill)
+                            .frame(width: 36, height: 36)
+                            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
                     }
+                    Spacer(minLength: 0)
+                    MBStatusPill(text: summary.statusText, state: summary.status)
                 }
+                Text(summary.name).mbText(.name, color: MB.ink).lineLimit(1)
+                Text(profit).mbText(.rowFigure, color: summary.weekProfit < 0 ? MB.loss : MB.inkBright).lineLimit(1)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .mbCard()
         }
-        .accessibilityIdentifier("stats-profit")
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("stats-company-\(summary.id)")
     }
 
-    private func money(_ e: GameEngine) -> some View {
-        let s = e.state
-        let week: PeriodReport? = e.reports(.week).last
-        var items: [AnyView] = []
-        if let r = week {
-            let p: ReportPnL = r.group.pnl
-            items.append(AnyView(fact(Glyph.arrowIn, "Sales", store.short(p.revenue), subtitle: r.title)))
-            items.append(AnyView(fact(Glyph.list, "Costs", store.short(p.costs))))
-            items.append(AnyView(fact(Glyph.stats, "Profit", store.short(p.netProfit), tint: p.netProfit < 0 ? Theme.loss : nil)))
-        }
-        if s.stats.taxPaid > 0 { items.append(AnyView(fact(Glyph.list, "Tax paid in all", store.short(s.stats.taxPaid)))) }
-        if s.stats.wagesPaid > 0 { items.append(AnyView(fact(Glyph.list, "Wages paid in all", store.short(s.stats.wagesPaid)))) }
-        if s.stats.dividendsReceived > 0 { items.append(AnyView(fact(Glyph.arrowIn, "Dividends you received", store.short(s.stats.dividendsReceived)))) }
-        items.append(AnyView(
-            NavigationLink {
-                ReportsContent(engine: e).appScreen(title: "Reports")
-            } label: {
-                LedgerRow(leading: .glyph(Glyph.reports), title: "Reports", subtitle: "Week, month, quarter and year", chevron: true, density: .compact, identifier: "stats-reports")
-            }
-            .buttonStyle(AcctPressStyle())))
-        items.append(AnyView(
-            NavigationLink {
-                ActivityView().appScreen(title: "Where the money went")
-            } label: {
-                LedgerRow(leading: .glyph(Glyph.list), title: "Where the money went", chevron: true, density: .compact, identifier: "stats-money")
-            }
-            .buttonStyle(AcctPressStyle())))
-        if Gates.reviewOpen(e.state) {
-            items.append(AnyView(
-                NavigationLink {
-                    AnnualReportsScreen()
-                } label: {
-                    LedgerRow(leading: .glyph(Glyph.reports), title: "Annual reports", chevron: true, density: .compact, identifier: "stats-annual")
-                }
-                .buttonStyle(AcctPressStyle())))
-        }
-        let shown: [AnyView] = items
-        return LedgerSection("Money") { rows(shown) }
-            .accessibilityIdentifier("stats-money-section")
-    }
-
-    private func records(_ e: GameEngine) -> some View {
-        let s = e.state
-        let m: MilestoneProgress = e.milestoneProgress
-        var items: [AnyView] = []
-        if m.bestWeek > 0 { items.append(AnyView(fact(Glyph.arrowIn, "Best single week", store.short(m.bestWeek)))) }
-        if m.bestStreak > 1 { items.append(AnyView(fact(Glyph.check, "Longest run of growing weeks", "\(m.bestStreak)"))) }
-        if s.stats.companiesSold > 0 { items.append(AnyView(fact(Glyph.bank, "Companies sold", "\(s.stats.companiesSold)"))) }
-        let shown: [AnyView] = items
-        return LedgerSection("Records") {
-            if shown.isEmpty {
-                Text("Your best weeks and biggest wins appear here as you play.").textStyle(.caption)
-            } else {
-                rows(shown)
-            }
-        }
-        .accessibilityIdentifier("stats-records")
+    private var profit: String {
+        guard let co = store.engine?.state.companies.first(where: { (c: Company) -> Bool in c.id == summary.id }) else { return "" }
+        return store.short(summary.weekProfit, in: co)
     }
 }
