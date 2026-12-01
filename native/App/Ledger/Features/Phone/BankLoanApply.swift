@@ -9,7 +9,6 @@ struct BankLoanApplyFlow: View {
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var prefill: Double? = nil
-    @State private var burst: MoneyBurst?
     @State private var step = 1
     @State private var amount = 0.0
     @State private var term = 36
@@ -48,7 +47,6 @@ struct BankLoanApplyFlow: View {
             .toolbar(.hidden, for: .navigationBar)
             .swipeBackEnabled(canStep: { approved == nil && step > 1 }, step: { back() })
             .confirmAction($pending)
-            .moneyTravel($burst)
             .onAppear {
                 if name.isEmpty { name = e.state.player.name }
                 if let want = prefill, step == 1, amount == 0, a.approved {
@@ -125,7 +123,6 @@ struct BankLoanApplyFlow: View {
             approved = result
             refusal = nil
             store.show("\(cur.tidyShort(disbursed)) is in the account.", tone: "good")
-            burst = MoneyBurst(label: "Loan", amount: disbursed, text: cur.tidyShort(disbursed))
         case .refused(let why)?:
             MBHaptics.play(.refuse); refusal = why
         case nil:

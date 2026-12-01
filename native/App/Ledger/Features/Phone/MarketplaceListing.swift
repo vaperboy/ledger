@@ -169,7 +169,7 @@ struct MarketplaceDealView: View {
         let priceText: String = cur.tidyShort(p)
         return VStack(spacing: Theme.Space.m) {
             Text(listing.title).textStyle(.headline, tint: P.inkSoft).multilineTextAlignment(.center).lineLimit(2)
-            CountedFigure(value: p, format: { (v: Double) -> String in cur.tidyShort(v) }, tint: green ? P.gain : P.ink)
+            MBRollingFigure(value: p, format: { (v: Double) -> String in cur.tidyShort(v) }, tint: green ? P.gain : P.ink)
                 .textStyle(.display)
                 .lineLimit(2).minimumScaleFactor(0.8)
                 .shake(shakes)

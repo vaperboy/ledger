@@ -108,7 +108,7 @@ struct BankAccountLoans: View {
             }
             Spacer(minLength: 8)
             VStack(alignment: .trailing, spacing: 2) {
-                Text(cur.tidyShort(l.balance)).textStyle(.body, numeric: true).moneyFlash(l.balance)
+                MBRollingFigure(value: l.balance, format: { (v: Double) -> String in cur.tidyShort(v) }).textStyle(.body, numeric: true)
                 Text("left to pay").font(.caption2).foregroundStyle(P.inkFaint)
             }
             LedgerGlyph(glyph: Glyph.chevron, size: 12, tint: P.inkFaint)

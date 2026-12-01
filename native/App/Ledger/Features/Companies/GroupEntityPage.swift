@@ -67,7 +67,7 @@ struct GroupEntityPage: View {
             }
             HStack(alignment: .bottom, spacing: Theme.Space.m) {
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    LiveFigure(value: entity.value, text: store.short(entity.value)).textStyle(.display, numeric: true)
+                    MBRollingFigure(value: entity.value, format: { (v: Double) -> String in store.short(v) }, delta: true).textStyle(.display, numeric: true)
                         .lineLimit(1).minimumScaleFactor(0.6)
                     HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
                         Text(amount.isEmpty ? ch.text : ch.text + "  " + amount).textStyle(.caption, tint: ch.tint, numeric: true).lineLimit(1)

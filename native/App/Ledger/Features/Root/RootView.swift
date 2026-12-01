@@ -25,7 +25,6 @@ struct RootView: View {
         .background(Theme.page.ignoresSafeArea())
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
-        .overlay { MotionOverlay() }
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
         .centerSheet(item: $store.workerPopup, category: .detail, tone: .info) { (w: WorkerPopupRef) -> AnyView in
             AnyView(WorkerProfileSheet(companyID: w.companyID, employeeID: w.id).environmentObject(store))

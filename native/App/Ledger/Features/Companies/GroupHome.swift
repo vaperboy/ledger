@@ -83,7 +83,7 @@ struct GroupOverviewTab: View {
         return VStack(alignment: .leading, spacing: Theme.Space.s) {
             // Net worth counts loans on their own, so this figure is before them; the company rows below are after their loans.
             Text(engine.state.loans.isEmpty ? "Group value" : "Group value before loans").textStyle(.label, tint: P.inkFaint)
-            LiveFigure(value: value, text: store.short(value)).textStyle(.display)
+            MBRollingFigure(value: value, format: { (v: Double) -> String in store.short(v) }, delta: true).textStyle(.display)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .accessibilityLabel("Group value " + store.short(value))
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {

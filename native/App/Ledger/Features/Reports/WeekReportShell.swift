@@ -170,7 +170,7 @@ struct WeekReportShell<More: View>: View {
                 if withSign {
                     ArrowAmount(gain: value, format: { (v: Double) -> String in store.short(v) }, live: true, font: PopupVariant.standard.valueFont).lineLimit(1)
                 } else {
-                    CountedFigure(value: value, format: { (v: Double) -> String in store.short(v) }, tint: Theme.ivory, duration: Motion.revealSeconds)
+                    MBRollingFigure(value: value, format: { (v: Double) -> String in store.short(v) }, tint: Theme.ivory, start: .zero, duration: 0.7)
                         .font(PopupVariant.standard.valueFont).lineLimit(1)
                 }
             }
@@ -226,7 +226,7 @@ struct WeekReportShell<More: View>: View {
             if withSign {
                 ArrowAmount(gain: value, format: { (v: Double) -> String in store.short(v) }, live: true, font: PopupVariant.standard.figureFont).lineLimit(2).minimumScaleFactor(0.8)
             } else {
-                CountedFigure(value: value, format: { (v: Double) -> String in store.short(v) }, tint: tint, duration: Motion.revealSeconds)
+                MBRollingFigure(value: value, format: { (v: Double) -> String in store.short(v) }, tint: tint, start: .zero, duration: 0.7)
                     .font(PopupVariant.standard.figureFont).lineLimit(2).minimumScaleFactor(0.8)
             }
         }

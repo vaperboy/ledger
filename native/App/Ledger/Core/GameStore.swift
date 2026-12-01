@@ -92,15 +92,6 @@ struct HomeEvent: Equatable, Identifiable {
     var day: String
 }
 
-struct TransferChip: Equatable, Identifiable {
-    let id = UUID()
-    var label: String
-    var amount: Double
-    var origin: CGPoint? = nil
-    var outgoing: Bool = false
-    var text: String? = nil
-}
-
 @MainActor
 final class GameStore: ObservableObject {
     @Published private(set) var engine: GameEngine? {
@@ -209,12 +200,6 @@ final class GameStore: ObservableObject {
         guard !items.isEmpty else { return }
         homeEvents = Array((items + homeEvents).prefix(12))
     }
-    /// Lives in its own small object so a flying money chip redraws only the overlay, not every screen.
-    var transferChip: TransferChip? { ChipFlight.shared.chip }
-    func flyChip(_ label: String, amount: Double, from origin: CGPoint? = nil, outgoing: Bool = false, text: String? = nil) {
-        ChipFlight.shared.chip = TransferChip(label: label, amount: amount, origin: origin, outgoing: outgoing, text: text)
-    }
-    func clearChip() { ChipFlight.shared.chip = nil }
     @Published private(set) var dailySheet: DailyDigest?
 
     @Published var tab: AppTab = AppTab.launch { didSet { if tab != oldValue { routeChanged() } } }

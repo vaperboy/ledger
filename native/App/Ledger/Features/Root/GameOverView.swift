@@ -26,7 +26,7 @@ struct GameOverView: View {
             VStack(alignment: .leading, spacing: Theme.Space.xxl) {
                 VStack(alignment: .leading, spacing: Theme.Space.s) {
                     Text("The ledger is closed").textStyle(.label, tint: Theme.inkFaint)
-                    CountedFigure(value: endWorth, format: { (v: Double) -> String in store.short(v) }, tint: endWorth < 0 ? Theme.loss : Theme.ink, duration: 1.4)
+                    MBRollingFigure(value: endWorth, format: { (v: Double) -> String in store.short(v) }, tint: endWorth < 0 ? Theme.loss : Theme.ink, start: .zero, duration: 1.4)
                         .font(.hero(heroSize))
                         .lineLimit(2).minimumScaleFactor(0.8)
                     Rectangle().fill(Theme.gold).frame(height: 2)

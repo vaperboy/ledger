@@ -36,7 +36,7 @@ struct ReportTableRow: View {
             ArrowAmount(gain: gain, amount: nums[2], format: fmt.short, live: true, step: .caption)
         } else if nums.count == 3, let fmt {
             let render: (Double) -> String = index == 2 ? { (v: Double) -> String in fmt.signed(v) } : { (v: Double) -> String in fmt.short(v) }
-            CountedFigure(value: nums[index], format: render, tint: tint)
+            MBRollingFigure(value: nums[index], format: render, tint: tint, start: .zero, duration: 0.7)
         } else {
             Text(text).foregroundStyle(tint)
         }
@@ -96,7 +96,7 @@ struct ReportLine: View {
         if arrow, let live, let liveText {
             ArrowAmount(gain: live, format: liveText, live: true)
         } else if let live, let liveText {
-            CountedFigure(value: live, format: liveText, tint: tint)
+            MBRollingFigure(value: live, format: liveText, tint: tint, start: .zero, duration: 0.7)
         } else {
             Text(value).foregroundStyle(tint)
         }

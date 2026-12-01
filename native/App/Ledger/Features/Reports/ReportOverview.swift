@@ -129,7 +129,6 @@ struct ReportChartCard: View {
                 SegmentedPill(items: ReportChartMetric.allCases, title: { $0.rawValue }, selection: $metric)
                 ReportHistoryChart(reports: reports, selectedID: selectedID, metric: metric, format: format)
                     .id(metric)
-                    .revealOnChange(of: metric)
             }
         }
     }

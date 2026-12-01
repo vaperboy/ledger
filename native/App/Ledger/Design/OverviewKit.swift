@@ -36,9 +36,9 @@ struct OverviewFigureCard: View {
 
     @ViewBuilder private var figureText: some View {
         if let live, let countFormat {
-            CountedFigure(value: live, format: countFormat, tint: valueTint).font(TextStep.display.fixedFont).lineLimit(2).minimumScaleFactor(0.8)
+            MBRollingFigure(value: live, format: countFormat, tint: valueTint).font(TextStep.display.fixedFont).lineLimit(2).minimumScaleFactor(0.8)
         } else {
-            Text(value).textStyle(.display).lineLimit(2).minimumScaleFactor(0.8).moneyFlash(live ?? 0)
+            Text(value).textStyle(.display).lineLimit(2).minimumScaleFactor(0.8)
         }
     }
 }
@@ -85,7 +85,7 @@ struct OverviewRow: View {
         if row.arrow, let live = row.live, let text = row.liveText {
             ArrowAmount(gain: row.isCost ? -live : live, amount: live, format: text, live: true, step: .headline)
         } else if let live = row.live, let text = row.liveText {
-            CountedFigure(value: live, format: text, tint: row.valueTint).font(TextStep.headline.font(size: TextStep.headline.size, numeric: true, weight: nil))
+            MBRollingFigure(value: live, format: text, tint: row.valueTint).font(TextStep.headline.font(size: TextStep.headline.size, numeric: true, weight: nil))
         } else {
             Text(row.value.tidyText).textStyle(.headline, tint: row.valueTint, numeric: true)
         }
