@@ -5,6 +5,66 @@ import Businesses
 import Events
 import Simulation
 
+struct EntityMoneySummary: ScreenSummary {
+    struct LastPayout: Equatable, Sendable {
+        var week: Int
+        var paid: Double
+        var profit: Double
+    }
+
+    struct DividendLine: Identifiable, Equatable, Sendable {
+        var id: Int { companyID }
+        var companyID: Int
+        var name: String
+        var policy: String
+        var policyName: String
+        var last: LastPayout?
+        var lastText: String
+        var table: MBBoardTableSummary
+        var split: MBDividendSplit?
+    }
+
+    var profit: Double
+    var revenue: Double
+    var month: Double
+    var dividends: [DividendLine]
+
+    static func make(_ e: GameEngine, entity: GroupEntity) -> EntityMoneySummary {
+        var profit = 0.0
+        var revenue = 0.0
+        var month = 0.0
+        var lines: [DividendLine] = []
+        let live = entity.members.compactMap { (id: Int) -> Company? in e.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
+        for c in live {
+            let f = e.financeOverview(companyID: c.id)
+            profit += f.yearProfit
+            revenue += f.yearRevenue
+            month += f.monthProfit
+            if e.isListed(companyID: c.id) || Shareholders.outside(c) <= 0 { continue }
+            let cur = e.currency(for: c)
+            let holders = e.owners(companyID: c.id)
+            var seats = [MBBoardSeat(id: "you", name: "You", percent: c.ownership, mood: nil, isYou: true)]
+            for h in holders { seats.append(MBBoardSeat(id: h.name, name: h.name, percent: h.pct, mood: h.mood / 100)) }
+            let d = e.lastDividendDecision(companyID: c.id)
+            let last = d.map { LastPayout(week: $0.week, paid: $0.paid, profit: $0.profit) }
+            var split: MBDividendSplit?
+            if let last, last.paid > 0 {
+                let shares = seats.map { MBDividendSplit.Share(seatID: $0.id, amount: last.paid * $0.percent / 100, text: cur.short(last.paid * $0.percent / 100).tidyMoney) }
+                split = MBDividendSplit(week: last.week, total: last.paid, totalText: cur.short(last.paid).tidyMoney, shares: shares)
+            }
+            let policy = e.dividendPolicy(companyID: c.id)
+            let lastText: String
+            if let last {
+                lastText = (last.paid > 0 ? "Last payout \(cur.short(last.paid).tidyMoney)" : "Last quarter skipped") + " on profit \(cur.short(last.profit).tidyMoney)"
+            } else {
+                lastText = "No dividend paid yet"
+            }
+            lines.append(DividendLine(companyID: c.id, name: c.name, policy: policy, policyName: Shareholders.policyNames[policy] ?? policy, last: last, lastText: lastText, table: MBBoardTableSummary(seats: seats), split: split))
+        }
+        return EntityMoneySummary(profit: profit, revenue: revenue, month: month, dividends: lines)
+    }
+}
+
 struct GroupEntityMoney: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
@@ -13,58 +73,91 @@ struct GroupEntityMoney: View {
 
     private struct PolicyTarget: Identifiable { var id: Int }
 
-    private var cos: [Company] {
-        entity.members.compactMap { (id: Int) -> Company? in engine.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
-            profitBox
-            ForEach(cos) { (c: Company) in
-                if engine.isListed(companyID: c.id) {
-                    PublicCompanyCard(engine: engine, company: c)
-                } else if Shareholders.outside(c) > 0 {
-                    dividendBox(c)
-                }
+        let key = "entityMoney.\(entity.id)"
+        let s = store.summary(key) { EntityMoneySummary.make($0, entity: entity) } ?? EntityMoneySummary.make(engine, entity: entity)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            profitCard(s)
+            ForEach(s.dividends) { line in
+                DividendCard(line: line) { policyFor = PolicyTarget(id: line.companyID) }
             }
         }
         .mbSheet(item: $policyFor) { (t: PolicyTarget) in DividendPolicySheet(companyID: t.id).environment(store) }
     }
 
-    private var profitBox: some View {
-        var month = 0.0
-        var year = 0.0
-        var revenue = 0.0
-        for c in cos {
-            let f = engine.financeOverview(companyID: c.id)
-            month += f.monthProfit
-            year += f.yearProfit
-            revenue += f.monthRevenue
-        }
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("Profit and loss").textStyle(.label, tint: Theme.inkFaint)
-            FigureRow(items: [
-                KeyFigures.Item(label: "Sales", value: store.short(revenue), sub: "this month"),
-                KeyFigures.Item(label: "Profit", value: store.short(month), tint: Theme.change(month), sub: "this month"),
-                KeyFigures.Item(label: "Profit", value: store.short(year), tint: Theme.change(year), sub: "this year"),
-            ], columns: 3, size: .figure, combineCells: true)
-            Text("Every cost and every sale goes through your own account. There is no separate company money.").textStyle(.caption, tint: Theme.inkFaint)
+    private func profitCard(_ s: EntityMoneySummary) -> some View {
+        let items = [
+            MBGridItem(id: "profit", span: .half, kind: .half, priority: 0),
+            MBGridItem(id: "revenue", span: .half, kind: .half, priority: 1),
+            MBGridItem(id: "month", span: .half, kind: .half, priority: 2)
+        ]
+        let cur = engine.homeCurrency
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Profit and loss").mbText(.cardTitle, color: MB.ink)
+            MBCardGrid(items: items) { (item: MBGridItem) in
+                switch item.id {
+                case "profit": tile("Profit", s.profit, cur, change: true)
+                case "revenue": tile("Revenue", s.revenue, cur, change: false)
+                default: tile("This month", s.month, cur, change: true)
+                }
+            }
+            Text("Every cost and every sale goes through your own account. There is no separate company money.")
+                .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(MB.Space.l)
+        .mbCard()
     }
 
-    private func dividendBox(_ c: Company) -> some View {
-        let d = engine.lastDividendDecision(companyID: c.id)
-        let chosen: String = engine.dividendPolicy(companyID: c.id)
-        let last: String = d.map { (x: (week: Int, paid: Double, profit: Double)) -> String in
-            (x.paid > 0 ? "Last payout \(store.short(x.paid, in: c))" : "Last quarter skipped") + " on profit \(store.short(x.profit, in: c))"
-        } ?? "No dividend decided yet"
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("Dividends \u{00B7} \(c.name)").textStyle(.label, tint: Theme.inkFaint)
-            SharpTable {
-                SettingsTableRow(title: "Dividend policy", value: Shareholders.policyNames[chosen] ?? chosen, opens: .sheet) { policyFor = PolicyTarget(id: c.id) }
+    private func tile(_ label: String, _ amount: Double, _ cur: Currency, change: Bool) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(label).mbText(.caption, color: MB.inkSoft)
+            MBMoney(amount: amount, currency: cur, role: .rowFigure, kind: change ? .change : .amount)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.m)
+        .mbWell()
+    }
+}
+
+private struct DividendCard: View {
+    var line: EntityMoneySummary.DividendLine
+    var openPolicy: () -> Void
+    @State private var dividend: MBDividendSplit?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Dividends \u{00B7} \(line.name)").mbText(.cardTitle, color: MB.ink)
+            MBBoardTable(summary: line.table, dividend: $dividend, scale: 0.8)
+            Button(action: openPolicy) {
+                MBRow(title: "Policy", chevron: true) {
+                    Text(line.policyName).mbText(.rowFigure, color: MB.inkBright)
+                }
             }
-            Text(last).textStyle(.caption, tint: Theme.inkFaint).lineLimit(2)
+            .buttonStyle(.plain)
+            HStack {
+                Text(line.lastText).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                Spacer(minLength: MB.Space.s)
+                if let split = line.split {
+                    Button("Play again") {
+                        dividend = nil
+                        Task { @MainActor in
+                            try? await Task.sleep(nanoseconds: 16_000_000)
+                            dividend = split
+                        }
+                    }
+                    .buttonStyle(MBQuietButtonStyle())
+                }
+            }
+        }
+        .padding(MB.Space.l)
+        .mbCard()
+        .onAppear {
+            guard let split = line.split else { return }
+            let key = "dividend.\(line.companyID)"
+            guard EmpireSeenStore.lastSeen(key) < split.week else { return }
+            dividend = split
+            EmpireSeenStore.markSeen(key, split.week)
         }
     }
 }
@@ -76,21 +169,34 @@ struct DividendPolicySheet: View {
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var companyID: Int
     @State private var proposal: BoardProposal?
+    @State private var chosen: String = "none"
 
     var body: some View {
-        let chosen: String = store.engine?.dividendPolicy(companyID: companyID) ?? "none"
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
+        let payout: Double = Shareholders.payout[chosen] ?? 0
+        ZStack {
             if let proposal {
-                BoardProposalSheet(proposal: proposal, onDone: { self.proposal = nil })
+                BoardProposalSheet(proposal: proposal, onDone: { withAnimation(MBMotion.enter) { self.proposal = nil } })
+                    .transition(.asymmetric(insertion: .offset(x: 12).combined(with: .opacity), removal: .opacity))
             } else {
-                if let board = store.engine?.jvBoardCompany(companyID: companyID) {
-                    Text("\(board.name) has co-owners, so a new policy is a proposal the owners vote on.").popupText(.caption)
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    if let board = store.engine?.jvBoardCompany(companyID: companyID) {
+                        Text("\(board.name) has co-owners, so a new policy is a proposal the owners vote on.").mbText(.caption, color: MB.inkSoft)
+                    }
+                    HStack(alignment: .top, spacing: MB.Space.l) {
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: MB.Space.s) {
+                            ForEach(Shareholders.policies, id: \.self) { (p: String) in
+                                MBChip(title: Shareholders.policyNames[p] ?? p, isSelected: chosen == p) { pick(p) }
+                            }
+                        }
+                        MBRingGauge(value: payout, label: "Paid out", tone: .brass, size: .s64, centreText: "\(Int((payout * 100).rounded()))%")
+                    }
+                    Text(blurb(chosen)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
-                ForEach(Shareholders.policies, id: \.self) { (p: String) in
-                    ChoiceCard(title: Shareholders.policyNames[p] ?? p, subtitle: blurb(p), selected: chosen == p) { pick(p) }
-                }
+                .transition(.asymmetric(insertion: .offset(x: -12).combined(with: .opacity), removal: .opacity))
             }
         }
+        .animation(MBMotion.enter, value: proposal == nil)
+        .onAppear { chosen = store.engine?.dividendPolicy(companyID: companyID) ?? "none" }
         .mbSheetTitle("Dividend policy")
     }
 
@@ -108,9 +214,13 @@ struct DividendPolicySheet: View {
         let name: String = Shareholders.policyNames[p] ?? p
         if let board = store.engine?.jvBoardCompany(companyID: id) {
             if p == store.engine?.dividendPolicy(companyID: id) { store.show("That is already the dividend policy."); return }
-            proposal = BoardProposal(companyID: id, boardName: board.name, change: .policy(p), title: "Dividend policy: \(name.lowercased())", effect: blurb(p))
+            withAnimation(MBMotion.enter) {
+                proposal = BoardProposal(companyID: id, boardName: board.name, change: .policy(p), title: "Dividend policy: \(name.lowercased())", effect: blurb(p))
+            }
             return
         }
-        store.settle(store.act { $0.setDividendPolicy(companyID: id, policy: p) }, "Dividend policy: \(name).", same: "That is already the dividend policy.")
+        MBHaptics.play(.select)
+        withAnimation(MBMotion.gauge) { chosen = p }
+        store.settle(store.act { $0.setDividendPolicy(companyID: id, policy: p) }, "Dividend policy: \(name).", same: "That is already the dividend policy.", tone: "good")
     }
 }
