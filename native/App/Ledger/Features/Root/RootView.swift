@@ -21,7 +21,7 @@ struct RootView: View {
             } else if store.isLoadingSave {
                 LaunchHold().transition(.opacity)
             } else if let e = store.engine {
-                if e.state.isGameOver || TestHooks.shared.showGameOver { GameOverView(engine: e).transition(.opacity) } else { GameShell().transition(.opacity) }
+                if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
             } else { StartView().onAppear { Perf.launchEnded() } }
         }
         .animation(.easeOut(duration: 0.24), value: store.isLoadingSave)
@@ -44,6 +44,7 @@ struct RootView: View {
         .overlay { PopupHostLayer(host: popups) }
         .overlay { MBMomentStage() }
         .overlay { MBAlarmStage() }
+        .overlay { if store.events.gameOverStarted != nil && !store.gameOverShown { MBGameOverStage() } }
         .overlay(alignment: .top) { MBToastHost() }
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
         .environment(\.popupHost, popups)

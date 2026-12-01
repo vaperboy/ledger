@@ -34,14 +34,14 @@ struct MBRollingFigure: View {
     @State private var deltas: [Delta] = []
     @State private var appeared: Bool = false
 
-    init(value: Double, currency: Currency, role: MBTextRole, kind: MBMoney.Kind = .amount,
-         start: Start = .previous, feedback: Bool = false, netWorthBefore: Double? = nil) {
+    init(value: Double, currency: Currency, role: MBTextRole, kind: MBMoney.Kind = .amount, tint: Color? = nil,
+         start: Start = .previous, duration: Double? = nil, feedback: Bool = false, netWorthBefore: Double? = nil) {
         self.value = value
         self.face = .money(currency, role, kind)
-        self.tint = nil
+        self.tint = tint
         self.delta = false
         self.start = start
-        self.duration = nil
+        self.duration = duration
         self.feedback = feedback
         self.netWorthBefore = netWorthBefore
         _shown = State(initialValue: Self.initial(start, value))
