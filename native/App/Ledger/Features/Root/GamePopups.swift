@@ -10,9 +10,6 @@ struct PopupLayer: View {
     var body: some View {
         Color.clear
             .allowsHitTesting(false)
-            .hostedPopup(key: "error", priority: .alert, active: store.errorText != nil, onClose: { store.errorText = nil }) {
-                ErrorPopup(text: store.errorText ?? "") { store.errorText = nil }
-            }
             .hostedPopup(key: "decision-\(store.decisionPopup ?? 0)", priority: .decision, active: store.decisionPopup != nil, onClose: { store.decisionPopup = nil }) {
                 DecisionPopup(messageID: store.decisionPopup ?? 0).environment(store)
             }
@@ -240,9 +237,10 @@ enum DecisionAnswering {
 
     /// Applies exactly the tapped answer and shows what it actually did.
     @MainActor private static func send(_ store: GameStore, _ e: GameEngine, _ m: Message, _ index: Int, _ label: String, _ done: () -> Void) {
+        let before: Set<Int> = Set(store.engine?.volumeContracts(companyID: m.companyID).map(\.id) ?? [])
         let result: DecisionAnswer? = store.act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: m.id, option: index) }
         done()
-        store.announceDecision(label: label, answer: result)
+        store.announceDecision(label: label, answer: result, message: m, contractsBefore: before)
     }
 }
 

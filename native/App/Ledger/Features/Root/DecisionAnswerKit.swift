@@ -13,12 +13,16 @@ extension DecisionLink {
 
 extension GameStore {
     /// Shows what an answer actually did, with at most one link to the screen it is about.
-    func announceDecision(label: String, answer: DecisionAnswer?) {
+    func announceDecision(label: String, answer: DecisionAnswer?, message: Message?, contractsBefore: Set<Int> = []) {
         guard let a = answer, a.applied else {
-            announceAnswer(label: label, effects: [], ok: false)
+            tell("Not applied", "That answer could not be applied: the message is no longer open.", tone: "warn")
             return
         }
-        outcome(chosen: label, result: a.lines.joined(separator: "\n"), link: a.link)
+        if let m = message {
+            postAnswer(message: m, label: label, answer: a, contractsBefore: contractsBefore)
+            return
+        }
+        postSource(.notice(title: label, text: a.lines.joined(separator: " "), tone: a.good ? "good" : "bad", link: a.link?.route))
     }
 
     /// Opens the one screen an answered decision is about.

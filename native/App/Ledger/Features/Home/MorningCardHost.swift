@@ -21,7 +21,7 @@ struct MorningCardHost: ViewModifier {
     @State private var drag: CGFloat = 0
     @State private var touches: Int = 0
 
-    private var current: MorningSummary? { summary ?? store.morning }
+    private var current: MorningSummary? { store.events.alarmPending ? nil : (summary ?? store.morning) }
 
     func body(content: Content) -> some View {
         content
