@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct UsedCarPageView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     var carID: Int
     @State private var draft: Double?

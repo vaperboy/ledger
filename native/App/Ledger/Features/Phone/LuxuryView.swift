@@ -9,7 +9,7 @@ import UIKit
 struct LuxuryView: View {
     enum Tab: String { case showroom, vault }
 
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var tab: Tab = .showroom
     @State private var itemSheet: String? = nil
     @State private var inspected: Int? = nil
@@ -79,7 +79,7 @@ struct LuxuryID: Identifiable { let id: String }
 struct LuxuryPieceID: Identifiable { let id: Int }
 
 struct LuxuryHeader: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     private var P: OutsidePalette { .luxury }
 
     var body: some View {

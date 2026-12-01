@@ -6,7 +6,7 @@ import Finance
 import Simulation
 
 struct EntityAbroadSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     let companyID: Int
     @State private var all = false
     @State private var chosen: String?

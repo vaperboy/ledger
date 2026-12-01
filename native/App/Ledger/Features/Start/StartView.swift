@@ -8,7 +8,7 @@ import Simulation
 import Finance
 
 struct StartView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(AdCoordinator.self) private var ads
     @State private var summary: SaveSummary?
     @State private var pending: PendingAction?

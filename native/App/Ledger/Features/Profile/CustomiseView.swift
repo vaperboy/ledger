@@ -57,7 +57,7 @@ struct CustomiseView: View {
         }
     }
 
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var avatars = AvatarModel.shared

@@ -7,7 +7,7 @@ import Simulation
 struct CompanyRenameHost: ViewModifier {
     var companyID: Int
     @Binding var isPresented: Bool
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var name = ""
     @State private var pending: PendingAction?
     @State private var shortOfGold = false

@@ -7,7 +7,7 @@ import Businesses
 import Simulation
 
 struct CompanyManagement: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     var showAll: Bool = false
@@ -36,7 +36,7 @@ struct CompanyManagement: View {
                 case .slot(let id): TeamSlotSheet(companyID: company.id, slotID: id, candidates: Binding(get: { slotCands[id] ?? [] }, set: { slotCands[id] = $0 }))
                 }
             }
-            .environmentObject(store)
+            .environment(store)
         }
     }
 
@@ -194,7 +194,7 @@ struct CompanyManagement: View {
 }
 
 struct ManagerCandidateChecks: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var person: Person
     var companyID: Int
     var currency: Currency
@@ -270,7 +270,7 @@ struct ManagerCandidateChecks: View {
 }
 
 struct AssistantSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     @Binding var candidates: [Int]
     @State private var pending: PendingAction?

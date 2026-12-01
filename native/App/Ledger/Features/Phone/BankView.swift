@@ -6,7 +6,7 @@ import Simulation
 
 struct BankLoansTab: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var account: BankAccountID
     var loans: [BankLoan]
 
@@ -51,7 +51,7 @@ struct BankLoansTab: View {
 
 struct BankAccountLoans: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     @State private var repaying: Loan?
 
@@ -119,7 +119,7 @@ struct BankAccountLoans: View {
 
 struct RepayLoanSheet: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }

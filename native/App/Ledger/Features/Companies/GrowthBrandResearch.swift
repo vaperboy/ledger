@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct WorkerGrowthSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     var engine: GameEngine
     var companyID: Int
@@ -146,7 +146,7 @@ struct GroupBrandLine: View {
 }
 
 struct ResearchRow: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var open = false
@@ -172,7 +172,7 @@ struct ResearchRow: View {
 }
 
 struct ResearchSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     @State private var pending: PendingAction?
     @State private var shownDoc: InboxDocument?

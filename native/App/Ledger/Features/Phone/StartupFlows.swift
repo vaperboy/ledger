@@ -14,7 +14,7 @@ private struct StartupPopup {
 }
 
 struct InvestStartupSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var market = StartupMarketStore.shared
     @Environment(\.dismiss) private var systemDismiss
@@ -88,7 +88,7 @@ struct InvestStartupSheet: View {
 }
 
 struct BuySharesSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var market = StartupMarketStore.shared
     @Environment(\.dismiss) private var systemDismiss
@@ -149,7 +149,7 @@ struct BuySharesSheet: View {
 }
 
 struct SellSharesSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var market = StartupMarketStore.shared
     @Environment(\.dismiss) private var systemDismiss

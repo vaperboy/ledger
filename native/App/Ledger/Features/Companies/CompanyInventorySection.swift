@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct CompanyInventorySection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
     var tradeID: String

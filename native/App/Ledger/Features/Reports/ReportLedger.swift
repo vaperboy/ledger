@@ -15,7 +15,7 @@ enum ReportPage: String, CaseIterable, Hashable, Identifiable { case summary = "
 }
 
 struct ReportMovements: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var report: PeriodReport
     var companyID: Int?
@@ -99,7 +99,7 @@ struct ReportMovements: View {
 }
 
 struct ReportBills: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var report: PeriodReport
     var companyID: Int?

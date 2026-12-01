@@ -4,7 +4,7 @@ import Businesses
 import Simulation
 
 struct DataAnalystCard: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var candidates: [Person] = []
     @State private var pending: PendingAction?
 

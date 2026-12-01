@@ -20,7 +20,7 @@ extension PhoneApp {
 }
 
 private struct AppFirstOpenHelp: ViewModifier {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var app: PhoneApp
     @State private var open = false
 

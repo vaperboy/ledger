@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct CompanyInMarketPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
     @State private var next: MarketRoute?

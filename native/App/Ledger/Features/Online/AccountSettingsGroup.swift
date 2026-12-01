@@ -100,7 +100,7 @@ struct AccountSettingsGroup: View {
 }
 
 struct DeleteAccountGroup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @State private var pending: PendingAction?
     @State private var checking = false

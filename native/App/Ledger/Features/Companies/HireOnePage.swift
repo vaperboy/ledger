@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct HireOnePage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
@@ -604,7 +604,7 @@ struct HireOnePage: View {
 }
 
 private struct HireFrame: ViewModifier {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var embedded: Bool
     var title: String
     var subtitle: String

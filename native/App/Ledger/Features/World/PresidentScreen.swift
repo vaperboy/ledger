@@ -9,7 +9,7 @@ struct PresidentScreen: View {
     var e: GameEngine
     var r: WorldRead
     var back: () -> Void
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var transfer: Double
     @State private var gains: Double
     @State private var supportTrade = ""

@@ -7,7 +7,7 @@ import Simulation
 
 struct TradeDetailView: View {
     private enum Way: String, CaseIterable, Hashable { case independent = "On your own", brand = "Under a brand" }
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var tradeID: String
     @State private var way: Way = .independent
     @State private var cityID = ""
@@ -218,7 +218,7 @@ struct TradeDetailView: View {
 }
 
 struct PremisesPicker: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var plan: NewCompanyPlan
     var cur: Currency
     @Binding var rentIndex: Int?

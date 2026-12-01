@@ -7,7 +7,7 @@ import Events
 import Simulation
 
 struct ChainView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var chainID: Int
     @State private var pending: PendingAction?
     @State private var renaming = false
@@ -154,7 +154,7 @@ struct ChainFigures: View {
 }
 
 struct ChainAttention: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var summary: Chains.Summary
     var currency: Currency
@@ -202,7 +202,7 @@ struct ChainAttention: View {
 
 struct ChainStoreComparison: View {
     enum Sort: String, CaseIterable, Hashable { case profit = "Profit", revenue = "Revenue", city = "City", name = "Name" }
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var pending: PendingAction?
     var engine: GameEngine
     var summary: Chains.Summary
@@ -320,7 +320,7 @@ struct ChainStoreComparison: View {
 
 /// The one screen for chain-wide rules: what stores charge, order, pay and spend on marketing.
 struct ChainRulesScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var chainID: Int
 
     var body: some View {
@@ -335,7 +335,7 @@ struct ChainRulesScreen: View {
 }
 
 struct ChainRulesSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var chainID: Int
     @State private var pending: PendingAction?
@@ -370,7 +370,7 @@ struct ChainRulesSection: View {
             }
         }
         .mbConfirm($pending)
-        .mbSheet(item: $proposal, title: "Board decision", detent: .fit) { (p: BoardProposal) in BoardProposalSheet(proposal: p).environmentObject(store) }
+        .mbSheet(item: $proposal, title: "Board decision", detent: .fit) { (p: BoardProposal) in BoardProposalSheet(proposal: p).environment(store) }
     }
 
     private var priceRule: some View {
@@ -497,7 +497,7 @@ struct ChainRulesSection: View {
 }
 
 struct ChainJoin: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var summary: Chains.Summary
 

@@ -6,7 +6,7 @@ import Simulation
 
 /// One decision on Home: its answers, plus "Later", which moves it to the inbox until it expires.
 struct HomeDecisionPopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var messageID: Int
     @State private var pending: PendingAction?
 

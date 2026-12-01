@@ -3,7 +3,7 @@ import SwiftUI
 /// Changing the username: the first one is free, later ones cost gold. One flow for every screen that shows the pencil.
 private struct UsernameChange: ViewModifier {
     @Binding var isPresented: Bool
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var local = ProfileLocal.shared
     @StateObject private var checker = UsernameChecker()

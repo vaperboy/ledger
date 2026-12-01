@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct CompanyTeam: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var engine: GameEngine
     var company: Company
@@ -21,7 +21,7 @@ struct CompanyTeam: View {
             }
         }
         .navigationDestination(isPresented: $hiring) { HireWorkersView(companyID: company.id) }
-        .mbSheet(isPresented: $showPerks, detent: .fit) { CompanyPerksPopup(companyID: company.id, onClose: { showPerks = false }).environmentObject(store) }
+        .mbSheet(isPresented: $showPerks, detent: .fit) { CompanyPerksPopup(companyID: company.id, onClose: { showPerks = false }).environment(store) }
     }
 
     private var metrics: TeamMetrics? { engine.teamMetrics(companyID: company.id) }

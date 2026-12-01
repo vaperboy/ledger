@@ -14,7 +14,7 @@ extension GameStore {
     /// Matches the open save to the account: opens every level gate for an administrator, closes them again otherwise.
     func applyAdminLevels(_ admin: Bool) {
         if AdminAccess.isAdmin != admin {
-            objectWillChange.send()
+            noteAdmin(admin)
             AdminAccess.isAdmin = admin
         }
         guard let e = engine, FeatureUnlocks.allOpen(e.state) != admin else { return }

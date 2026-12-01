@@ -203,7 +203,7 @@ struct SupplierListRow: View {
 
 // The one supplier screen: what they deliver, the terms, and the actions (change, negotiate, end).
 struct SupplierProfileScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var market: SupplyMarketStore = SupplyMarketStore.shared
     @Environment(\.outsidePalette) private var P
     @Environment(\.dismiss) private var dismiss
@@ -262,10 +262,10 @@ struct SupplierProfileScreen: View {
             SupplierPopup(companyID: companyID, subject: s, onClose: { choosing = nil }, onOpenOwner: { (ref: SupplierOwnerRef) in
                 choosing = nil
                 store.push(.supplierOwner(ref))
-            }).environmentObject(store)
+            }).environment(store)
         }
         .mbSheet(item: $talk) { (t: SupplierTalk) in
-            SupplierNegotiateSheet(companyID: companyID, input: t.input, vendorID: t.vendor, vendorName: f.supplier, onClose: { talk = nil }).environmentObject(store)
+            SupplierNegotiateSheet(companyID: companyID, input: t.input, vendorID: t.vendor, vendorName: f.supplier, onClose: { talk = nil }).environment(store)
         }
         .task { market.sync(store) }
         .appScreen(title: "Supplier", subtitle: co.name, tab: .company)
@@ -354,7 +354,7 @@ struct SupplierTalk: Identifiable {
 
 // Ask a supplier for an extra discount. They may agree, counter, refuse or walk away for a while.
 struct SupplierNegotiateSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     var input: String
     var vendorID: String

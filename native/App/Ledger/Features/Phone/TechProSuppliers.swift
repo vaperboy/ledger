@@ -23,7 +23,7 @@ struct TechTile: View {
 
 struct TechProSuppliers: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     var equipmentID: String
     var onBack: () -> Void = {}

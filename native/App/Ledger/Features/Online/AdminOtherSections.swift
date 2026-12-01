@@ -68,7 +68,7 @@ extension AdminEvents.EventSetRow: Identifiable {}
 struct AdminToolsSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?
-    @EnvironmentObject private var store: GameStore
+    @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online
     @State private var gold = "1000"
     @State private var level = 10

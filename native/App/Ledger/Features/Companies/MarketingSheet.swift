@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct MarketingSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     let companyID: Int
     @State private var pending: PendingAction?
 

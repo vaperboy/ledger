@@ -6,7 +6,7 @@ import Simulation
 
 /// The one Market home: your share, your companies in their markets, movers, opportunities and threats.
 struct MarketOverviewPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var open: (MarketRoute) -> Void
 

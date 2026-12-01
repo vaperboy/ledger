@@ -4,7 +4,7 @@ import Simulation
 
 struct SettingsView: View {
     var embedded = false
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @Environment(OnlineSession.self) private var online
     @State private var haptics = MBHaptics.enabled

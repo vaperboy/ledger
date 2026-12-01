@@ -3,7 +3,7 @@ import Simulation
 import SaveSystem
 
 struct SaveSlotsView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @State private var rows: [SlotRow] = []
     @State private var renaming: String? = nil

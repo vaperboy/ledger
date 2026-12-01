@@ -27,7 +27,7 @@ struct StarRatingView: View {
 }
 
 struct CompetitionReviews: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var companyID = 0
 
     var body: some View {

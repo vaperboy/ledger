@@ -8,7 +8,7 @@ struct MarketTradeFlow: View {
     enum Side { case buy, sell }
     enum Step: Int { case what, who, amount, review, done }
 
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     @Environment(\.dismiss) private var dismiss
     var side: Side

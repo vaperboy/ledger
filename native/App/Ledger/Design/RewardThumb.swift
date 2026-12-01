@@ -282,7 +282,7 @@ struct RewardThumb: View {
     var dimmed: Bool = false
     /// Why the reward cannot be used yet (an unclaimed pass tier); the preview then shows this line instead of "Use now".
     var lock: String? = nil
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.popupClose) private var popupClose
 
     var body: some View {
@@ -332,7 +332,7 @@ struct RewardStage: View {
     var item: Unlockable
     var size: CGSize
     var framed: Bool = true
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var local = ProfileLocal.shared
     @ObservedObject private var season = SeasonModel.shared
 
@@ -515,7 +515,7 @@ struct RewardUseBar: View {
     var links: Bool = true
     /// A reason the reward cannot be used yet; shown in place of every button.
     var lock: String? = nil
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.popupClose) private var popupClose
     @Environment(\.rewardPlaceOpener) private var opener
@@ -765,7 +765,7 @@ extension View {
     /// The one home of the reward preview and the claim popup.
     func rewardRevealPopup(_ store: GameStore) -> some View {
         mbSheet(item: Binding<RewardReveal?>(get: { store.rewardReveal }, set: { (v: RewardReveal?) -> Void in if v == nil { store.rewardClosed() } else { store.rewardReveal = v } })) { (r: RewardReveal) -> AnyView in
-            AnyView(RewardRevealCard(reveal: r).environmentObject(store))
+            AnyView(RewardRevealCard(reveal: r).environment(store))
         }
     }
 }

@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct GroupRewardMenu: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var personID: Int
     var name: String

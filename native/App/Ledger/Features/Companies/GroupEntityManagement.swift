@@ -4,7 +4,7 @@ import Businesses
 import Simulation
 
 struct GroupEntityManagement: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var entity: GroupEntity
     @State private var picked: Int?

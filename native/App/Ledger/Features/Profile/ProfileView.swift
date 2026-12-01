@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct ProfileView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var local = ProfileLocal.shared
     @ObservedObject private var season = SeasonModel.shared

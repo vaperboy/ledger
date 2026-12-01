@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The hidden screen that plays every moment, haptic and sound on demand, at normal speed or in slow motion.
 struct GalleryScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @State private var section: String = TestHooks.shared.gallerySection ?? "events"
     @State private var slow: Int = Int(TestHooks.shared.slow.rounded())

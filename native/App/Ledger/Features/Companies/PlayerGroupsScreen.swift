@@ -6,7 +6,7 @@ import Simulation
 
 /// The one entry to player groups: search and browse, start your own, and see the ones you belong to.
 struct PlayerGroupsScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var hub: AssociationStore = AssociationStore.shared
     @State private var query: String = ""
@@ -115,7 +115,7 @@ struct PlayerGroupsScreen: View {
 
 /// Create a player group or change the rules of one you lead.
 struct PlayerGroupEditor: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
     @Environment(OnlineSession.self) private var online
     var existing: AssociationClub?

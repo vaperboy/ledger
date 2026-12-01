@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct GameOverView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     var engine: GameEngine
     @State private var ruleGrown: CGFloat = 0

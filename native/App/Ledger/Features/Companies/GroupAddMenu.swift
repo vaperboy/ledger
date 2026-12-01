@@ -10,7 +10,7 @@ enum GroupAddDestination: String, Identifiable, Hashable {
 }
 
 struct GroupAddMenu: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var onPick: (GroupAddDestination) -> Void
 

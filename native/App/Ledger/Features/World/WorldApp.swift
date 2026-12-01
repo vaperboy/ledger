@@ -22,7 +22,7 @@ struct WorldTabBar: View {
 }
 
 struct WorldApp: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var world = ServerWorldStore.shared
     @State private var tab: WorldTab = .government
@@ -113,7 +113,7 @@ struct WorldOverview: View {
     var e: GameEngine
     var r: WorldRead
     var open: (WorldSection) -> Void
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var world = ServerWorldStore.shared
     @State private var showAllMints = false

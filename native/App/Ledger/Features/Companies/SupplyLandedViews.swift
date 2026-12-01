@@ -54,7 +54,7 @@ struct LandedCostLines: View {
 
 // A one-off stock order: the game orders what brings the shelves back to target; the player picks who from.
 struct StockOrderPopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var market: SupplyMarketStore = SupplyMarketStore.shared
     var companyID: Int
     var onDone: () -> Void

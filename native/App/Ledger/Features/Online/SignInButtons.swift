@@ -3,7 +3,7 @@ import AuthenticationServices
 
 // Sign in with Apple and Google. Each links this phone's account, or offers to switch to the account the sign-in already belongs to.
 struct SignInButtons: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @State private var nonce: String = ""
     @State private var checked = false
@@ -66,7 +66,7 @@ struct SignInButtons: View {
 
 // Asks which account and which game to use when a sign-in belongs to another account.
 struct AccountChoiceHost: ViewModifier {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
 
     private var shown: Binding<Bool> {

@@ -8,7 +8,7 @@ import Simulation
 
 /// The player's own startups: each one is built and launched here, and its funding from other players shows on the same card.
 struct YourStartupsSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var market = StartupMarketStore.shared
     var engine: GameEngine
     @Binding var sheet: StartupSheet?
@@ -78,7 +78,7 @@ struct YourStartupsSection: View {
 }
 
 private struct StartupPanel: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var market = StartupMarketStore.shared
     var engine: GameEngine
     var f: Startups.Founded
@@ -216,7 +216,7 @@ private struct StartupPanel: View {
 
 /// Opening a startup: one sheet for the idea, who builds it, the money and the pitch other players read.
 struct FoundStartupSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var market = StartupMarketStore.shared
     @Environment(\.dismiss) private var systemDismiss
@@ -332,7 +332,7 @@ struct FoundStartupSheet: View {
 
 /// Opening an already founded startup to other players' money.
 struct OpenToInvestorsSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var market = StartupMarketStore.shared
     @Environment(\.dismiss) private var systemDismiss
@@ -393,7 +393,7 @@ struct OpenToInvestorsSheet: View {
 }
 
 struct StartupLaunchSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }

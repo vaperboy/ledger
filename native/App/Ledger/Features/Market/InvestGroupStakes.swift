@@ -8,7 +8,7 @@ import Simulation
 
 /// A stake in a big company offered at a meeting: buy it partly on a bank loan, ask for a discount, or walk away.
 struct BigMeetingOfferBlock: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var offer: BigMeeting.Offer
     @State private var open = false

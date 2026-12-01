@@ -9,7 +9,7 @@ typealias ClubOffer = (id: Int, name: String, weekly: Double, years: Int)
 
 struct CompanyClub: View {
     enum Part: String, CaseIterable, Hashable { case season = "Season", budget = "Budget", people = "Staff", transfers = "Transfers", sponsors = "Sponsors", table = "Table" }
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var part: Part?
@@ -356,7 +356,7 @@ struct CompanyClub: View {
 }
 
 struct ClubMarketView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var country = ""
     @State private var offerFor: FootballModel.ClubInfo?
     @State private var answer: FootballModel.Offer?

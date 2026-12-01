@@ -81,7 +81,7 @@ enum StartupSheet: Identifiable, Equatable {
 
 /// One place that builds every startup sheet, so each flow has a single home.
 struct StartupSheetContent: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var sheet: StartupSheet
 
     var body: some View {
@@ -102,7 +102,7 @@ struct StartupSheetContent: View {
 struct StartupsView: View {
     enum Part: String, CaseIterable, Hashable { case yours = "Yours", browse = "Browse", shares = "Your shares" }
 
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var market = StartupMarketStore.shared
     @State private var part: Part = .yours
     @Environment(OnlineSession.self) private var online
@@ -128,7 +128,7 @@ struct StartupsView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .mbPageUnder(.projects)
                 .companyRouteDestinations()
-                .mbSheet(item: $sheet, title: "", detent: .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environmentObject(store).environment(online) }
+                .mbSheet(item: $sheet, title: "", detent: .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environment(store).environment(online) }
                 .onAppear { market.sync(store); if store.takeVenturesRequest() { part = .yours } }
                 .onChange(of: store.appRequest) { _, _ in if store.takeVenturesRequest() { part = .yours } }
                 .onChange(of: store.rootToken(.projects)) { _, _ in part = .yours }
@@ -189,7 +189,7 @@ struct StartupsHeader: View {
 }
 
 struct StartupsLockCard: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         let item: UnlockRoadmapItem? = (store.memo("venturesLock") { (g: GameEngine) -> [UnlockRoadmapItem] in

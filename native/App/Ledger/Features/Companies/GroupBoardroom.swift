@@ -42,7 +42,7 @@ struct BoardroomContent: View {
 }
 
 struct BoardReviews: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var companies: [Company]
     @State private var talk: ReviewRef?
@@ -86,7 +86,7 @@ struct BoardReviews: View {
             }
         }
         .mbSheet(item: $talk) { (t: ReviewRef) in
-            OwnerReviewSheet(companyID: t.companyID, personID: t.personID).environmentObject(store)
+            OwnerReviewSheet(companyID: t.companyID, personID: t.personID).environment(store)
         }
     }
 
@@ -190,7 +190,7 @@ struct ReviewForm: View {
 }
 
 struct OwnerReviewSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
@@ -228,7 +228,7 @@ struct OwnerReviewSheet: View {
 }
 
 struct BoardMeetingScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
     var keys: [String]
     @State private var started = false

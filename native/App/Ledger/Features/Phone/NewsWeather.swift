@@ -5,7 +5,7 @@ import Simulation
 import Countries
 
 struct WeatherSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     @State private var chosen: String? = nil
 
@@ -40,7 +40,7 @@ enum WeatherText {
 
 struct WeatherWarningCards: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
 
     var body: some View {
@@ -193,7 +193,7 @@ struct WeatherWeeksCard: View {
 
 struct WeatherCompaniesCard: View {
     @Environment(\.outsidePalette) private var P
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var country: String
 

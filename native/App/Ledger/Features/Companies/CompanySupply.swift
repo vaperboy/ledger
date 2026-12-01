@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct CompanySupply: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var market: SupplyMarketStore = SupplyMarketStore.shared
     @Environment(\.outsidePalette) private var P
     var engine: GameEngine
@@ -48,7 +48,7 @@ struct CompanySupply: View {
             more
         }
         .navigationDestination(isPresented: $ordering) {
-            SettingsPage(title: "Order stock", subtitle: company.name) { StockOrderPopup(companyID: company.id, onDone: { ordering = false }).environmentObject(store) }
+            SettingsPage(title: "Order stock", subtitle: company.name) { StockOrderPopup(companyID: company.id, onDone: { ordering = false }).environment(store) }
         }
         .task { market.sync(store) }
         .onChange(of: store.engine?.state.week) { _, _ in market.sync(store) }

@@ -18,7 +18,7 @@ struct BoardLinkRow: View {
 }
 
 struct BoardView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var key: String
 
     var body: some View {
@@ -41,7 +41,7 @@ struct BoardView: View {
 }
 
 struct BoardDecisions: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var keys: [String]
     @State private var pending: PendingAction?

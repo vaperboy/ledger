@@ -3,7 +3,7 @@ import GameCore
 import Simulation
 
 struct CompanyRouteDestination: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var route: NavRoute
 
     /// Every screen that belongs to one company or group entity carries that company's backdrop.
@@ -76,7 +76,7 @@ extension View {
 }
 
 struct CompanyPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     var section: CompanySection
     var part: String?
@@ -127,7 +127,7 @@ struct GroupPeers {
 }
 
 struct CompanySwitcherBar: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var route: NavRoute
 

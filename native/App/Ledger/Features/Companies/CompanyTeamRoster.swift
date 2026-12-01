@@ -164,7 +164,7 @@ struct TeamAction: View {
 }
 
 struct CompanyTeamRoster: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var openSlot: SlotRef?
@@ -190,14 +190,14 @@ struct CompanyTeamRoster: View {
             }
             .mbSheet(item: $openSlot, detent: .fit) { ref in
                 TeamSlotSheet(companyID: company.id, slotID: ref.id, candidates: Binding(get: { candidates[ref.id] ?? [] }, set: { candidates[ref.id] = $0 }))
-                    .environmentObject(store)
+                    .environment(store)
             }
         }
     }
 }
 
 struct TeamSlotSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     var slotID: String
     @Binding var candidates: [Int]

@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct CompanyProperties: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var loanToValue = 0.4

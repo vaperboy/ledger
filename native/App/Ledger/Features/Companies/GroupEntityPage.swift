@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct GroupEntityPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var entity: GroupEntity
     @Binding var section: GroupSection
     var onBack: () -> Void
@@ -108,7 +108,7 @@ struct GroupEntityPage: View {
 }
 
 struct GroupEntityOverview: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var entity: GroupEntity
 
@@ -175,7 +175,7 @@ struct GroupEntityOverview: View {
 }
 
 struct GroupEntityActions: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var entity: GroupEntity
     @State private var grow = false
 
@@ -194,7 +194,7 @@ struct GroupEntityActions: View {
 }
 
 struct GroupGrowScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var entity: GroupEntity
 
     var body: some View {

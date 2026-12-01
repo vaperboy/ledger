@@ -12,7 +12,7 @@ enum CompanyChain {
 }
 
 struct GrowIntoChain: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var name = ""
@@ -43,7 +43,7 @@ struct GrowIntoChain: View {
 }
 
 struct StoreInChainCard: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     var summary: Chains.Summary
@@ -96,7 +96,7 @@ struct StoreInChainCard: View {
 }
 
 struct StoreRules: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var storeID: Int
 

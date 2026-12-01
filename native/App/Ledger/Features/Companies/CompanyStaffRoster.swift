@@ -21,7 +21,7 @@ enum StaffIssue {
 }
 
 struct CompanyStaffRoster: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var engine: GameEngine
     var company: Company

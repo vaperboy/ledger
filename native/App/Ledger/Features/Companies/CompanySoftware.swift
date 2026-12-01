@@ -8,7 +8,7 @@ import Simulation
 
 /// The software product an IT company builds and sells, on that company's own screen. Each company has its own choices.
 struct CompanySoftwareSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var type = SoftwareProducts.types.first?.id ?? ""

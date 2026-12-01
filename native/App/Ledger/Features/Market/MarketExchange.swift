@@ -89,7 +89,7 @@ struct ExchangeCard<Content: View>: View {
 }
 
 struct MarketExchangePage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var open: (MarketRoute) -> Void
     @State private var part: Part = .market

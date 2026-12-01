@@ -6,7 +6,7 @@ import Events
 import Simulation
 
 struct GroupEntityMoney: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var entity: GroupEntity
     @State private var policyFor: PolicyTarget?
@@ -28,7 +28,7 @@ struct GroupEntityMoney: View {
                 }
             }
         }
-        .mbSheet(item: $policyFor) { (t: PolicyTarget) in DividendPolicySheet(companyID: t.id).environmentObject(store) }
+        .mbSheet(item: $policyFor) { (t: PolicyTarget) in DividendPolicySheet(companyID: t.id).environment(store) }
     }
 
     private var profitBox: some View {
@@ -70,7 +70,7 @@ struct GroupEntityMoney: View {
 }
 
 struct DividendPolicySheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }

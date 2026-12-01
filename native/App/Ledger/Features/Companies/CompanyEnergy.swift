@@ -28,7 +28,7 @@ struct FlatRow: View {
 }
 
 struct CompanyEnergy: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var megawatts = 10.0
@@ -193,7 +193,7 @@ struct CompanyEnergy: View {
 }
 
 struct CompanySalmon: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
 

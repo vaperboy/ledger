@@ -14,7 +14,7 @@ struct AdGoldBubble: View {
 
 private struct AdGoldBubbleBody: View {
     @ObservedObject var host: PopupHost
-    @EnvironmentObject private var store: GameStore
+    @Environment(GameStore.self) private var store
     @Environment(AdCoordinator.self) private var ads
     private let session = StoreSession.shared
     @State private var busy = false

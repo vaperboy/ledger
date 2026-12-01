@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct MarketApp: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var tab: MarketUI.Tab = .overview
     @State private var route: MarketRoute?
 
@@ -113,7 +113,7 @@ private struct ExchangeDestination: View {
 }
 
 private struct FundManagerPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var body: some View {
         if let e = store.engine { FundManagerCard(engine: e) }
     }

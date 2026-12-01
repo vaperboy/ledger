@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct MarketInvestPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var open: (MarketRoute) -> Void
     @State private var ownerKey: String = "all"
@@ -78,7 +78,7 @@ struct PositionRow: View {
 }
 
 struct PositionPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var positionID: String
     @State private var next: MarketRoute?
@@ -97,7 +97,7 @@ struct PositionPage: View {
                 .appScreen(title: p.name, subtitle: "\(p.ownerName) \u{00B7} \(p.assetClass.word)")
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
                 .mbSheet(isPresented: Binding(get: { fundSale != nil }, set: { if !$0 { fundSale = nil } }), detent: .fit) {
-                    if let id = fundSale { FundSellSheet(fundID: id).environmentObject(store) }
+                    if let id = fundSale { FundSellSheet(fundID: id).environment(store) }
                 }
             } else {
                 EmptyState(glyph: Glyph.invest, title: "Nothing held here any more")

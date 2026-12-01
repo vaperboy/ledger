@@ -8,7 +8,7 @@ import Simulation
 struct PlayerGroupPage: View {
     enum Tab: String, Hashable { case rules = "Rules", members = "Members", join = "Join", applications = "Applications" }
 
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var hub: AssociationStore = AssociationStore.shared
     var club: AssociationClub
@@ -47,7 +47,7 @@ struct PlayerGroupPage: View {
                 problem = why
                 hub.changed()
                 Task { await reload() }
-            }.environmentObject(store)
+            }.environment(store)
         }
         .navigationDestination(isPresented: $editing) { PlayerGroupEditor(existing: c) }
     }

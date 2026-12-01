@@ -27,7 +27,7 @@ extension View {
     func groupReviewPopup(_ store: GameStore) -> some View {
         let offer: ReviewOffer? = store.groupReviewReady
         return hostedPopup(key: "review-" + (offer?.label ?? ""), priority: .report, active: offer != nil, onClose: { store.deferGroupReview() }) {
-            if let o = store.groupReviewReady { GroupReviewPopup(offer: o).environmentObject(store) }
+            if let o = store.groupReviewReady { GroupReviewPopup(offer: o).environment(store) }
         }
     }
 }
@@ -54,7 +54,7 @@ struct ReviewMove: View {
 }
 
 struct GroupReviewPopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var offer: ReviewOffer
     @State private var picked: [TargetKind] = []
 

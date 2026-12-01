@@ -4,7 +4,7 @@ import Businesses
 import Simulation
 
 struct GroupView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var showAddMenu = false
     @State private var addDestination: GroupAddDestination?
     @State private var tab: GroupHomeTab = .overview
@@ -27,7 +27,7 @@ struct GroupView: View {
                     showAddMenu = false
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { addDestination = d }
                 })
-                .environmentObject(store)
+                .environment(store)
             }
             .onChange(of: store.rootToken(.group)) { _, _ in showAddMenu = false; addDestination = nil; tab = .overview }
         }
@@ -54,7 +54,7 @@ struct GroupView: View {
 }
 
 struct GroupEntityScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
     var entityID: String
     @State private var section: GroupSection
@@ -81,7 +81,7 @@ struct GroupEntityScreen: View {
 }
 
 struct EntityBreadcrumb: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var entity: GroupEntity
     var section: GroupSection

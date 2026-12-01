@@ -108,7 +108,7 @@ extension GameStore {
 }
 
 struct UnlockPopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     var prompt: UnlockPrompt
     @State private var shown = false

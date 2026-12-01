@@ -3,7 +3,7 @@ import GameCore
 import Simulation
 
 struct ActivityView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var scope: Scope = .all
     @State private var kind: Kind? = nil
     @State private var query: String = ""

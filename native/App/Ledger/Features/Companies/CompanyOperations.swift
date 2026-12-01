@@ -31,7 +31,7 @@ enum OpsSheet: String, Identifiable {
 }
 
 struct CompanyOperations: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @Binding var part: OpsPart

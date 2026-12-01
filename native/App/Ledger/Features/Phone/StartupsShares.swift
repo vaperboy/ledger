@@ -8,7 +8,7 @@ import Simulation
 
 /// Every share the player holds in someone else's startup: in players' startups, and stakes backed before founders' pitches were retired.
 struct StartupSharesSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var market = StartupMarketStore.shared
     var engine: GameEngine
     @Binding var sheet: StartupSheet?
@@ -89,7 +89,7 @@ struct StartupSharesSection: View {
 }
 
 struct SellStakeSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }

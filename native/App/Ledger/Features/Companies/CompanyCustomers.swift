@@ -6,7 +6,7 @@ import Countries
 import Simulation
 
 struct CompanyCustomers: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
 
@@ -121,7 +121,7 @@ struct CompanyCustomers: View {
 }
 
 private struct AccountRow: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     var account: KeyAccounts.Account

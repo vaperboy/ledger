@@ -6,7 +6,7 @@ import Finance
 import Simulation
 
 struct GuidedStartView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @StateObject private var estimator = StartEstimator()
 
     var body: some View {
@@ -83,7 +83,7 @@ struct StartChip: View {
 }
 
 struct StartChooseView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var budget: StartBudget = .small
     @State private var time: StartTime = .handsOn
     @State private var interest: String?
@@ -143,7 +143,7 @@ struct StartChooseView: View {
 }
 
 struct StartMatchesView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @EnvironmentObject var estimator: StartEstimator
     var budget: StartBudget
     var time: StartTime
@@ -224,7 +224,7 @@ struct StartMatchesView: View {
 }
 
 struct StartBrowseView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @EnvironmentObject var estimator: StartEstimator
     @State private var query = ""
     @State private var lowCost = false

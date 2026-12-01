@@ -7,7 +7,7 @@ import Simulation
 
 // "Same supplier for every company": one row per input, each with the one supplier all companies follow.
 struct GroupSupplierScope: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     @Binding var pending: PendingAction?
     var engine: GameEngine

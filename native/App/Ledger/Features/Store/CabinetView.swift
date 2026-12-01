@@ -85,7 +85,7 @@ struct CabinetView: View {
 struct ArtifactDetailCard: View {
     var item: ArtifactItem
     var onDone: () -> Void
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var local = ProfileLocal.shared

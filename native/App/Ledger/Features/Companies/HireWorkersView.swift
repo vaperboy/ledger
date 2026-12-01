@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct HireWorkersView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
     var startRole: String? = nil
@@ -256,7 +256,7 @@ extension GameStore {
 }
 
 struct HireOnePageHost: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     var personID: Int
 

@@ -36,7 +36,7 @@ import Simulation
 }
 
 struct NewCompanySetupView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var tradeID: String
     var cityID: String
     @State private var name = ""

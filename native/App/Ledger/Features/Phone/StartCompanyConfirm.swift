@@ -6,7 +6,7 @@ import Finance
 import Simulation
 
 struct StartConfirmView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @EnvironmentObject var estimator: StartEstimator
     @Environment(\.dismiss) private var dismiss
     var tradeID: String

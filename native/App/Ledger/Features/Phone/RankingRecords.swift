@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct RankingRecords: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         if let e = store.engine {

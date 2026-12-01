@@ -240,7 +240,7 @@ private struct MBGrowDestination: ViewModifier {
 }
 
 private struct MBPageUnder: ViewModifier {
-    @EnvironmentObject private var store: GameStore
+    @Environment(GameStore.self) private var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     var tab: AppTab
 

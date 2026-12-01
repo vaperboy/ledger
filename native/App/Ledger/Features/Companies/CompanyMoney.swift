@@ -14,7 +14,7 @@ enum CompanyMoneyPart: String, CaseIterable, Hashable {
 }
 
 struct CompanyMoney: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @Binding var part: CompanyMoneyPart
@@ -30,7 +30,7 @@ struct CompanyMoney: View {
 }
 
 struct MoneyPageDestination: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var part: CompanyMoneyPart
     var companyID: Int
 
@@ -51,7 +51,7 @@ struct MoneyPageDestination: View {
 }
 
 struct CompanyMoneySummary: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @Binding var part: CompanyMoneyPart

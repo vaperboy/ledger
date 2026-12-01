@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct CompanyProjects: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
 
@@ -27,7 +27,7 @@ private struct FlatBlocks: ViewModifier {
 }
 
 private struct JobList: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     var board: ProjectBoard
@@ -225,7 +225,7 @@ private struct JobList: View {
 }
 
 private struct DevelopmentList: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     var board: ProjectBoard

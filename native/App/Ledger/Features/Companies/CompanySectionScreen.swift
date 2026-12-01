@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct CompanySectionScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     var section: CompanySection
     @State private var moneyPart: CompanyMoneyPart = .summary
@@ -44,7 +44,7 @@ struct CompanySectionScreen: View {
 }
 
 struct CompanyMorePages: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     var pages: [CompanySection]
@@ -74,7 +74,7 @@ struct CompanyMorePages: View {
 }
 
 struct CompanyProjectsPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
 

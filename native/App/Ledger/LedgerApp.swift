@@ -4,7 +4,7 @@ import UIKit
 @main
 struct LedgerApp: App {
     @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
-    @StateObject private var store = GameStore()
+    @State private var store = GameStore()
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var statusBar = StatusBarScheme.shared
     @State private var entitlements: Entitlements
@@ -44,7 +44,7 @@ struct LedgerApp: App {
         WindowGroup {
             RootView()
                 .modifier(ReduceMotionSource())
-                .environmentObject(store)
+                .environment(store)
                 .environment(entitlements)
                 .environment(purchases)
                 .environment(ads)

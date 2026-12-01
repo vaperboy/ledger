@@ -4,7 +4,7 @@ import Countries
 import Simulation
 
 struct CompanySupplierRecords: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var companyID: Int
     @State private var search: String = ""
     @State private var showAll: Bool = false
@@ -57,7 +57,7 @@ struct CompanySupplierRecords: View {
 }
 
 struct CompanySupplierRecordPage: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
     var supplierID: String

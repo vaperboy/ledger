@@ -5,7 +5,7 @@ import Businesses
 
 // The one place for every goal: battle pass on top, then Daily, Weekly, Season and Long-term.
 struct GoalsApp: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         Group {
@@ -57,7 +57,7 @@ private struct GoalFocusMark: ViewModifier {
 }
 
 struct GoalsContent: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject private var season = SeasonModel.shared
     @State private var tab: GoalsTab = .daily
     @State private var focus: String?
@@ -140,7 +140,7 @@ struct GoalsContent: View {
 // MARK: Battle pass summary
 
 struct GoalsPassStrip: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @ObservedObject private var season = SeasonModel.shared
 
@@ -225,7 +225,7 @@ struct GoalsGroup<Content: View>: View {
 }
 
 struct GoalRowView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var line: GoalLine
     var claim: (GoalClaims.Claimable) -> Void
 
@@ -309,7 +309,7 @@ struct GoalRowView: View {
 
 // One mission: ring, what to do, what it pays, and a Claim button once it is finished.
 struct MissionRowView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var entry: PlayMissions.Entry
 
     private var meta: String {
@@ -357,7 +357,7 @@ struct MissionRowView: View {
 }
 
 struct MissionList: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var period: PlayMissions.Period
     var title: String
     var note: String
@@ -445,7 +445,7 @@ struct GoalsSeasonTab: View {
 // MARK: Long-term
 
 struct GoalsLongTab: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var showLadder = false
     var engine: GameEngine
     var claims: [GoalClaims.Claimable]

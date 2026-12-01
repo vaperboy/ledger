@@ -26,7 +26,7 @@ struct MBRollingFigure: View {
     private let feedback: Bool
     private let netWorthBefore: Double?
 
-    @EnvironmentObject private var store: GameStore
+    @Environment(GameStore.self) private var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var shown: Double
     @State private var flash: Color? = nil

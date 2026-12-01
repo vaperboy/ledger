@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct EntityExpansionView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     let companyID: Int
 
     var body: some View {

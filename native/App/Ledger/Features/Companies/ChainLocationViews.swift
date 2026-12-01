@@ -27,7 +27,7 @@ enum ChainWords {
 }
 
 struct ChainHeadOffice: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var chainID: Int
 
@@ -193,7 +193,7 @@ struct ChainLocationCard: View {
 }
 
 struct ChainAddLocation: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var summary: Chains.Summary
     var currency: Currency

@@ -107,7 +107,7 @@ struct UsedCarRowView: View {
 struct UsedCarPick: Identifiable, Hashable { var id: Int }
 
 struct UsedCarYardSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var openCar: UsedCarPick?

@@ -13,7 +13,7 @@ extension EnvironmentValues {
 
 /// The Store tab: the one home of plans, gold, boxes and the season pass.
 struct CustomTabView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         NavigationStack(path: Binding<[NavRoute]>(get: { store.customPath }, set: { store.setCustomPath($0) })) {

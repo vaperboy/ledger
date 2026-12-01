@@ -4,7 +4,7 @@ import Businesses
 import Simulation
 
 struct FriendsScreen: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @State private var overview: FriendsOverview?
     @State private var query = ""

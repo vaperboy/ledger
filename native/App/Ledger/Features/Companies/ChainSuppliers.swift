@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct ChainSupplyOverview: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @State private var pending: PendingAction?
     var engine: GameEngine
     var summary: Chains.Summary

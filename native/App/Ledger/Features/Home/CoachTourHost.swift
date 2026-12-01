@@ -14,7 +14,7 @@ struct CoachTourHost: ViewModifier {
 }
 
 private struct CoachTourLayer: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @ObservedObject var host: PopupHost
     var anchors: [CoachStop: Anchor<CGRect>]
     @State private var seen: Set<String> = Set(CoachTours.all.filter { (t: CoachTour) -> Bool in FirstRunFlags.seen(t.key) }.map { (t: CoachTour) -> String in t.id })

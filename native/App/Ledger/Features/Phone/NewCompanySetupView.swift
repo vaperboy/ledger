@@ -32,7 +32,7 @@ struct NewCompanyDraft: Equatable {
 
 struct NewCompanyDetailedSetupView: View {
     private enum Way: String, Hashable { case rent = "Rent", buy = "Buy", home = "Home" }
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var tradeID: String
     @State var cityID: String
     @State private var name = ""
@@ -262,7 +262,7 @@ struct NewCompanyDetailedSetupView: View {
 }
 
 struct NewCompanyReviewView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var draft: NewCompanyDraft
     @State private var working = false
     @State private var refusal: String?

@@ -6,7 +6,7 @@ import Businesses
 
 struct HomeSummary<Companies: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @ObservedObject private var streak = StreakModel.shared
     var engine: GameEngine
@@ -67,7 +67,7 @@ struct HomeSummary<Companies: View>: View {
 }
 
 struct HomeTopLine: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var name: String
     var dateText: String
     var engine: GameEngine
@@ -94,7 +94,7 @@ extension GameEngine {
 }
 
 struct NetWorthCard: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     var engine: GameEngine
     var chartHeight: CGFloat = 40

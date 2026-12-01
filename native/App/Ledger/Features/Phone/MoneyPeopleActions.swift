@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct HostingSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var onlyRival: Int? = nil
     @State private var pending: PendingAction?
@@ -76,7 +76,7 @@ struct HostingSection: View {
 }
 
 struct LendPieceSection: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var piece: Luxury.Piece
     private var weeks: Int { ["cars": 26, "homes": 2, "yachts": 1, "estates": 1][piece.item.category] ?? 1 }
@@ -119,7 +119,7 @@ struct LendPieceSection: View {
 }
 
 struct FundManagerCard: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     @State private var amount = 0.0
     @State private var mandate = FinanceManager.Mandate.balanced

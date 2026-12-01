@@ -52,18 +52,18 @@ extension View {
             .hostedPopup(key: "home-decision-\(decision?.id ?? 0)", priority: .decision, active: decision != nil, onClose: {
                 if let m = decision { store.laterDecision(m) }
             }) {
-                if let m = decision { HomeDecisionPopup(messageID: m.id).environmentObject(store) }
+                if let m = decision { HomeDecisionPopup(messageID: m.id).environment(store) }
             }
             .hostedPopup(key: "home-alert-\(alert?.id ?? 0)", priority: .alert, active: alert != nil, onClose: {
                 if let m = alert { store.dismissHomeAlert(m) }
             }) {
-                if let m = alert { HomeAlertPopup(message: m).environmentObject(store) }
+                if let m = alert { HomeAlertPopup(message: m).environment(store) }
             }
     }
 }
 
 struct HomeAlertPopup: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var message: Message
 
     var body: some View {

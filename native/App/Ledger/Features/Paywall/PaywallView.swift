@@ -3,7 +3,7 @@ import Simulation
 
 struct PaywallView: View {
     let request: PaywallRequest
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @Environment(PurchaseManager.self) private var purchases
     @Environment(AdCoordinator.self) private var ads
@@ -46,19 +46,19 @@ enum LedgerLinks {
 }
 
 struct PaywallHost: ViewModifier {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
 
     func body(content: Content) -> some View {
         let binding: Binding<PaywallRequest?> = Binding(get: { ent.paywall }, set: { ent.paywall = $0 })
         return content.mbSheet(item: binding, title: "Ledger Pro", detent: .fit) { (request: PaywallRequest) in
-            PaywallView(request: request).environmentObject(store)
+            PaywallView(request: request).environment(store)
         }
     }
 }
 
 struct PostM7Paywall: ViewModifier {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @State private var armed = false
     private static let shownKey = "ledger.paywallAfterM7Shown"

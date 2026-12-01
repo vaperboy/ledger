@@ -4,7 +4,7 @@ import Countries
 import Simulation
 
 struct RootView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -14,7 +14,8 @@ struct RootView: View {
     private static let showcase: Bool = ProcessInfo.processInfo.arguments.contains("-showcase")
 
     var body: some View {
-        Group {
+        @Bindable var store = store
+        return Group {
             if !termsAccepted && !Self.showcase {
                 TermsView { termsAccepted = true }
             } else if store.isLoadingSave {
@@ -28,7 +29,7 @@ struct RootView: View {
         .allowsHitTesting(!store.popupOpen)
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
         .mbSheet(item: $store.workerPopup, detent: .full) { (w: WorkerPopupRef) -> AnyView in
-            AnyView(WorkerProfileSheet(companyID: w.companyID, employeeID: w.id).environmentObject(store))
+            AnyView(WorkerProfileSheet(companyID: w.companyID, employeeID: w.id).environment(store))
         }
         .rewardRevealPopup(store)
         .modifier(PostM7Paywall())
@@ -49,7 +50,7 @@ struct RootView: View {
 }
 
 struct GameShell: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(Entitlements.self) private var ent
@@ -65,7 +66,7 @@ struct GameShell: View {
 }
 
 struct PhoneShell: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -84,7 +85,7 @@ struct PhoneShell: View {
 }
 
 struct SidebarShell: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     var body: some View {
         NavigationSplitView {
@@ -118,7 +119,7 @@ struct SidebarShell: View {
 }
 
 struct TabContent: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var tab: AppTab
     var body: some View {
         if store.tabLockReason(tab) != nil {

@@ -3,7 +3,7 @@ import GameCore
 import Simulation
 
 struct InsightsView: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @Environment(\.popupClose) private var popupClose
     @Environment(\.ledgerReduceMotion) private var reduceMotion

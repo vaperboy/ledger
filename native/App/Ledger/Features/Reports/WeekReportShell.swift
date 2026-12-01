@@ -4,7 +4,7 @@ import Countries
 import Simulation
 
 struct WeekReportShell<More: View>: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(AdCoordinator.self) private var ads
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     var digest: ReportDigest

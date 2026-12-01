@@ -4,7 +4,7 @@ import Simulation
 import Businesses
 
 struct PhoneHome: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.tabBarClearance) private var clearance
     private var path: PhonePath { PhonePath(store: store) }
     @State private var order: [PhoneApp] = PhoneLayout.saved()
@@ -21,6 +21,7 @@ struct PhoneHome: View {
     }
 
     private var home: some View {
+        _ = store.adminShown
         let badges: [PhoneApp: Int] = store.phoneBadges
         let columns: [GridItem] = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
         return FixedScreen(spacing: 16, top: 16, maxWidth: 560, overflowScrolls: true) {

@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 struct CompanyOtherSections: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
 
@@ -90,7 +90,7 @@ struct CompanyOtherSections: View {
 }
 
 struct ChainStaffShortages: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var chainID: Int
 

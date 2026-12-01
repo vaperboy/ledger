@@ -7,7 +7,7 @@ import Events
 import Simulation
 
 struct CompanySettings: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
     @State private var closeWeeks = 4

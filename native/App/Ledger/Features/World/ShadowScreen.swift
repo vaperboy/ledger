@@ -8,7 +8,7 @@ import Simulation
 struct ShadowScreen: View {
     var e: GameEngine
     var back: () -> Void
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
 
     enum Act: Equatable {
         case route(IllegalRoute)

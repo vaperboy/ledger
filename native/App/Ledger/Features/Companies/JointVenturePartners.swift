@@ -6,7 +6,7 @@ import Businesses
 import Simulation
 
 struct JointVenturePartnersCard: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     var engine: GameEngine
     var company: Company
@@ -55,12 +55,12 @@ struct JointVenturePartnersCard: View {
             }
         }
         .mbSheet(isPresented: $inviteOpen, title: "Invite a friend", detent: .full) {
-            JVInviteSheet(companyID: company.id, onFindFriends: { friendsOpen = true }).environmentObject(store).environment(online)
+            JVInviteSheet(companyID: company.id, onFindFriends: { friendsOpen = true }).environment(store).environment(online)
         }
         .navigationDestination(isPresented: $meetingsOpen) { JointVentureMeetingsView(companyID: company.id) }
-        .navigationDestination(isPresented: $friendsOpen) { FriendsScreen().environmentObject(store).environment(online) }
+        .navigationDestination(isPresented: $friendsOpen) { FriendsScreen().environment(store).environment(online) }
         .task { JointVentureCoordinator.shared.attach(online.service); await JointVentureCoordinator.shared.sync(store) }
-        .mbSheet(item: $buyTarget, title: "Offer for their shares") { (t: BuyTarget) in JVBuybackSheet(companyID: company.id, memberID: t.id).environmentObject(store) }
+        .mbSheet(item: $buyTarget, title: "Offer for their shares") { (t: BuyTarget) in JVBuybackSheet(companyID: company.id, memberID: t.id).environment(store) }
     }
 
     private func stakeRow(_ s: JointVenture.Stake, offer: JointVenture.Buyback?, cur: Currency) -> some View {
@@ -124,7 +124,7 @@ struct JointVenturePartnersCard: View {
 }
 
 struct JVInviteSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @Environment(\.outsidePalette) private var P
     @Environment(\.dismiss) private var systemDismiss
@@ -366,7 +366,7 @@ struct JVInviteSheet: View {
 }
 
 struct JVBuybackSheet: View {
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }

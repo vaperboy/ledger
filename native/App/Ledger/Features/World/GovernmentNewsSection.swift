@@ -4,7 +4,7 @@ import Simulation
 
 struct GovernmentNewsSection: View {
     var engine: GameEngine
-    @EnvironmentObject var store: GameStore
+    @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
 
     var body: some View {
