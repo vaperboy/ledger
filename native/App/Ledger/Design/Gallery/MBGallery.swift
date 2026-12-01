@@ -300,6 +300,36 @@ private struct GalleryComponentsPage: View {
                     MBStatusPill(text: "Live", state: .live)
                 }
             }
+            section("gallery-company", "Company") {
+                ForEach(MBSample.heroFamilies, id: \.self) { (family: String) in
+                    MBTradeHero(summary: MBSample.tradeHero(family))
+                        .accessibilityIdentifier("gallery-company-hero-" + family)
+                }
+                MBTradeHero(summary: MBSample.tradeHeroClosed)
+                    .accessibilityIdentifier("gallery-company-hero-closed")
+                MBTradeHero(summary: MBSample.tradeHero("venue"), style: .strip)
+                    .accessibilityIdentifier("gallery-company-hero-strip")
+                MBObjectCard(picture: .cell(sheet: "items", cell: "van_box"), name: "Box van", detail: "3 on the road",
+                             gauge: MBObjectGauge(value: 0.62, label: "Wear", tone: .brass), statusText: "Ready", statusState: .ok)
+                    .frame(width: 180)
+                    .accessibilityIdentifier("gallery-company-object-rest")
+                MBObjectCard(picture: .cell(sheet: "items", cell: "van_box"), name: "Box van", detail: "3 on the road",
+                             gauge: MBObjectGauge(value: 0.62, label: "Wear", tone: .caution), statusText: "Needs service", statusState: .tight,
+                             phase: .needsService)
+                    .frame(width: 180)
+                    .accessibilityIdentifier("gallery-company-object-needsService")
+                GalleryServicingCard()
+                    .frame(width: 180)
+                    .accessibilityIdentifier("gallery-company-object-servicing")
+                MBObjectCard(picture: .cell(sheet: "items", cell: "van_box"), name: "Box van", detail: "3 on the road",
+                             gauge: MBObjectGauge(value: 0.62, label: "Wear", tone: .brass), statusText: "Ready", statusState: .ok,
+                             phase: .disabled)
+                    .frame(width: 180)
+                    .accessibilityIdentifier("gallery-company-object-disabled")
+                MBObjectCard(picture: nil, name: "Box van", detail: "3 on the road", gauge: nil, statusText: nil, statusState: nil, phase: .loading)
+                    .frame(width: 180)
+                    .accessibilityIdentifier("gallery-company-object-loading")
+            }
             section("gallery-comp-icons", "Icons") {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: MB.Space.m) {
                     ForEach(MBIcon.allCases, id: \.self) { (icon: MBIcon) in
@@ -318,6 +348,23 @@ private struct GalleryComponentsPage: View {
             Text(verbatim: title).mbText(.overline).accessibilityIdentifier(id)
             content()
         }
+    }
+}
+
+private struct GalleryServicingCard: View {
+    @State private var phase: MBObjectCard.Phase = .needsService
+
+    var body: some View {
+        MBObjectCard(
+            picture: .cell(sheet: "items", cell: "van_box"), name: "Box van", detail: "3 on the road",
+            gauge: MBObjectGauge(value: 0.62, label: "Wear", tone: phase == .rest ? .gain : .caution),
+            statusText: phase == .rest ? "Serviced" : "Needs service", statusState: phase == .rest ? .ok : .tight,
+            phase: phase, action: { if phase == .needsService { phase = .servicing } })
+            .task(id: phase) {
+                guard phase == .servicing else { return }
+                await Motion.sleep(MBMotion.speed > 0 ? 0.7 / MBMotion.speed : 0.7)
+                phase = .rest
+            }
     }
 }
 
