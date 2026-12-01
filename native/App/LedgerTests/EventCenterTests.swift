@@ -1,4 +1,5 @@
 import XCTest
+import Simulation
 @testable import Ledger
 
 @MainActor
@@ -44,5 +45,127 @@ final class EventCenterTests: XCTestCase {
         let store = GameStore()
         store.show("Saved: Sounds", tone: "n")
         XCTAssertEqual(store.events.toasts.count, 1)
+    }
+
+    private func ev(_ row: EventRow?, _ level: MBEventLevel, _ id: String) -> MBEvent {
+        var e = MBEvent(id: id, level: level, family: .decision, title: id, text: "")
+        e.row = row
+        return e
+    }
+
+    func testAlarmDropsToastsAndTakesStage() {
+        let c = MBEventCenter()
+        c.post(toast("one"))
+        c.post(ev(.companyBankrupt, .alarm, "a"))
+        XCTAssertTrue(c.toasts.isEmpty)
+        XCTAssertEqual(c.stage?.id, "a")
+    }
+
+    func testAlarmWaitsForTask() {
+        let c = MBEventCenter()
+        c.beginTask("sheet")
+        c.post(ev(.companyBankrupt, .alarm, "a"))
+        XCTAssertNil(c.stage)
+        c.endTask("sheet")
+        XCTAssertEqual(c.stage?.id, "a")
+    }
+
+    func testGameOverAlarmIgnoresTask() {
+        let c = MBEventCenter()
+        c.beginTask("sheet")
+        c.post(ev(.gameOver, .alarm, "g"))
+        XCTAssertEqual(c.stage?.id, "g")
+    }
+
+    func testMomentWaitsForCover() {
+        let c = MBEventCenter()
+        c.setCovered(true)
+        c.post(ev(.companySold, .moment, "m"))
+        XCTAssertNil(c.stage)
+        c.setCovered(false)
+        XCTAssertEqual(c.stage?.id, "m")
+    }
+
+    func testMomentDoesNotReplaceMoment() {
+        let c = MBEventCenter()
+        c.post(ev(.companySold, .moment, "m1"))
+        c.post(ev(.contractSigned, .moment, "m2"))
+        XCTAssertEqual(c.stage?.id, "m1")
+        XCTAssertEqual(c.waitingMoments.map { $0.id }, ["m2"])
+    }
+
+    func testAlarmWaitsBehindMomentOnStage() {
+        let c = MBEventCenter()
+        c.post(ev(.companySold, .moment, "m"))
+        c.post(ev(.companyBankrupt, .alarm, "a"))
+        XCTAssertEqual(c.stage?.id, "m")
+        XCTAssertEqual(c.waitingAlarms.map { $0.id }, ["a"])
+        c.resolve("m")
+        XCTAssertEqual(c.stage?.id, "a")
+    }
+
+    func testMomentGroupsOrder() {
+        let c = MBEventCenter()
+        c.hold()
+        c.post(ev(.levelUp, .moment, "level"))
+        c.post(ev(.companySold, .moment, "sold"))
+        c.endHold()
+        XCTAssertEqual(c.stage?.id, "sold")
+        c.resolve("sold")
+        XCTAssertEqual(c.stage?.id, "level")
+    }
+
+    func testHoldFoldsMomentsIntoAlsoToday() {
+        let c = MBEventCenter()
+        c.hold()
+        for i in 1...5 { c.post(ev(.companySold, .moment, "m\(i)")) }
+        c.endHold()
+        XCTAssertEqual(c.stage?.id, "m1")
+        XCTAssertEqual(c.waitingMoments.count, 2)
+        XCTAssertEqual(c.waitingMoments[1].row, .alsoToday)
+        XCTAssertEqual(c.waitingMoments[1].moment?.closingList.count, 3)
+    }
+
+    func testSameIDWithinTenSecondsIsIgnored() {
+        let c = MBEventCenter()
+        c.post(ev(.companySold, .moment, "x"))
+        c.resolve("x")
+        c.post(ev(.companySold, .moment, "x"))
+        XCTAssertNil(c.stage)
+    }
+
+    func testGameOverClearsAndBlocks() {
+        let c = MBEventCenter()
+        c.post(toast("one"))
+        c.post(ev(.companyBankrupt, .alarm, "a"))
+        c.beginGameOver()
+        XCTAssertTrue(c.toasts.isEmpty)
+        XCTAssertNil(c.stage)
+        c.post(toast("late"))
+        XCTAssertTrue(c.toasts.isEmpty)
+        XCTAssertNotNil(c.gameOverStarted)
+    }
+
+    func testCardOffHomeRaisesBadge() {
+        let c = MBEventCenter()
+        c.onHome = false
+        c.post(MBEvent(level: .card, family: .moneyIn, title: "Paid", text: ""))
+        XCTAssertEqual(c.homeBadge, 1)
+        c.onHome = true
+        XCTAssertEqual(c.homeBadge, 0)
+    }
+
+    func testPersistedAlarmSurvivesNewCenter() {
+        let key = "t" + UUID().uuidString
+        let c = MBEventCenter()
+        c.saveKey = key
+        var a = ev(.stormDamage, .alarm, "p")
+        a.persists = true
+        c.post(a)
+        let d = MBEventCenter()
+        d.saveKey = key
+        XCTAssertEqual(d.storedAlarms().map { $0.id }, ["p"])
+        c.resolve("p")
+        XCTAssertTrue(d.storedAlarms().isEmpty)
     }
 }
