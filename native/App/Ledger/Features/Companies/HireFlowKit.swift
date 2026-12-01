@@ -13,6 +13,7 @@ struct HireRequest: Identifiable {
     var city: String? = nil
     var personID: Int
     var roleTitle: String
+    var joinsInPlace = false
     var onHired: () -> Void = {}
 }
 

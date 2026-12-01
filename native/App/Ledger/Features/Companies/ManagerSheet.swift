@@ -6,152 +6,249 @@ import Finance
 import Businesses
 import Simulation
 
+struct ManagerSheetSummary: ScreenSummary {
+    struct Order: Equatable, Sendable {
+        var key: String
+        var title: String
+        var value: String
+        var detail: String
+    }
+
+    struct Voice: Equatable, Sendable {
+        var traits: String
+        var rows: [[String]]
+        var verdict: String
+    }
+
+    struct Score: Equatable, Sendable {
+        var score: Double
+        var margin: Double
+        var reputation: Int
+        var quality: Int
+        var fraud: Int
+    }
+
+    var exists: Bool
+    var companyName: String
+    var managerID: Int?
+    var managerName: String
+    var firstName: String
+    var face: MBArtKey?
+    var typeLine: String
+    var role: String
+    var wage: Double
+    var notice: Int?
+    var orders: [Order]
+    var voice: Voice?
+    var quality: Double
+    var score: Score?
+    var wrongType: Bool
+    var digest: [String]
+    var reportedWeek: Int?
+    var advisory: Bool
+    var fee: Double
+    var levelOpen: Bool
+}
+
 struct ManagerSheet: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     @Binding var candidates: [Int]
-    @State private var pending: PendingAction?
-    @State private var page: ManagerPage = .orders
+    @State private var page: Page = .orders
     @State private var tab: ManagerTab = .orders
 
-    enum ManagerPage { case orders, pay, headcount }
+    enum Page { case orders, pay, staffing }
 
     enum ManagerTab: String, CaseIterable, Hashable { case orders = "Orders", results = "Results" }
 
     var body: some View {
-        switch page {
-        case .orders:
-            PeopleSheet(title: "Manager") {
-                if let e = store.engine, let co = e.state.company(companyID) {
-                    let cur = e.currency(for: co)
-                    if let mid = co.managerID, let m = e.state.people[mid] { manage(e, co, m, cur) } else if store.levelOpen(.management) { hire(e, co, cur) } else { LevelLockCard(feature: .management) }
-                } else {
-                    Text("This company no longer exists.").popupText(.body)
-                }
+        Group {
+            switch page {
+            case .orders: ordersPage
+            case .pay: payPage
+            case .staffing: subpage { StaffingPlanView(companyID: companyID) }
             }
-            .mbConfirm($pending)
-        case .pay:
-            if let mid = store.engine?.state.company(companyID)?.managerID {
-                subpage {
-                    ContractDiscussionView(companyID: companyID, personID: mid, startTopic: nil)
-                        .environment(\.popupClose, backToOrders)
-                }
-            } else {
-                Color.clear.frame(width: 0, height: 0).onAppear { page = .orders }
+        }
+        .animation(MBMotion.fade, value: page)
+        .centerSheetTitle("Manager")
+    }
+
+    private var summary: ManagerSheetSummary? {
+        store.summary("manager.\(companyID)") { (e: GameEngine) -> ManagerSheetSummary in Self.build(e, companyID, store.levelOpen(.management)) }
+    }
+
+    private static func firstName(_ name: String) -> String { name.split(separator: " ").first.map(String.init) ?? "The manager" }
+
+    private static func build(_ e: GameEngine, _ id: Int, _ levelOpen: Bool) -> ManagerSheetSummary {
+        guard let co = e.state.company(id) else {
+            return ManagerSheetSummary(exists: false, companyName: "", managerID: nil, managerName: "", firstName: "", face: nil, typeLine: "", role: "", wage: 0, notice: nil, orders: [],
+                                       voice: nil, quality: 0, score: nil, wrongType: false, digest: [], reportedWeek: nil, advisory: false, fee: 0, levelOpen: levelOpen)
+        }
+        let cur: Currency = e.currency(for: co)
+        let bd = e.tradeInfo(companyID: id)
+        let role: String = bd.map { ManagerModel.title($0) } ?? "Manager"
+        let m: Person? = co.managerID.flatMap { e.state.people[$0] }
+        let started: Int = co.value("mgrW0").isNull ? e.state.week : co.int("mgrW0")
+        let months: Int = max(0, e.state.week - started) / 4
+        let notice: JSONValue = co.value("mgrNotice")
+        let fresh: [String] = co.value("mgrLog").array.map { (j: JSONValue) -> String in j["t"].string }
+        let report: Message? = e.state.inbox.last(where: { (x: Message) -> Bool in x.companyID == id && x.title.hasSuffix(": what I did") })
+        let reported: [String] = report.map { (r: Message) -> [String] in
+            r.body.split(separator: "\n").map { String($0) }.filter { $0.hasPrefix("\u{2022}") }.map { String($0.dropFirst(2)) }
+        } ?? []
+        let orders: [ManagerSheetSummary.Order] = e.managerOrders(companyID: id).map { (o: ManagerModel.Order) -> ManagerSheetSummary.Order in
+            ManagerSheetSummary.Order(key: o.key.rawValue, title: o.title, value: o.value, detail: o.detail)
+        }
+        let voice: ManagerSheetSummary.Voice? = e.managerVoiceCard(companyID: id).map { (vc) -> ManagerSheetSummary.Voice in
+            ManagerSheetSummary.Voice(traits: vc.traits, rows: vc.rows.map { [$0.label, $0.word.capitalized] }, verdict: vc.verdict)
+        }
+        let score: ManagerSheetSummary.Score? = e.managerScorecard(companyID: id).map { (card) -> ManagerSheetSummary.Score in
+            ManagerSheetSummary.Score(score: Double(card.score), margin: card.margin, reputation: Int(card.reputation), quality: Int(card.quality), fraud: Int(card.fraud))
+        }
+        let typeLine: String = m.map { (p: Person) -> String in
+            "\(co.name) \u{00B7} age \(p.age) \u{00B7} \(String(format: "%g", p.num("exp"))) years of experience \u{00B7} \(months) month\(months == 1 ? "" : "s") in the job"
+        } ?? ""
+        return ManagerSheetSummary(exists: true, companyName: co.name, managerID: m?.id, managerName: m?.name ?? "", firstName: firstName(m?.name ?? ""),
+                                   face: m?.faceKey.map { MBArtKey.face($0) }, typeLine: typeLine, role: role, wage: co.managerMonthlyWage,
+                                   notice: notice.isNull ? nil : notice["w"].int, orders: orders, voice: voice, quality: e.managerQuality(companyID: id), score: score,
+                                   wrongType: m.map { (p: Person) -> Bool in bd.map { p.str("mtype") != $0.managerType } ?? false } ?? false,
+                                   digest: fresh.isEmpty ? reported : fresh, reportedWeek: fresh.isEmpty ? report?.week : nil,
+                                   advisory: e.boardIsAdvisory(companyID: id), fee: ManagerModel.searchFee(currency: cur), levelOpen: levelOpen)
+    }
+
+    @ViewBuilder private var ordersPage: some View {
+        if let s = summary, s.exists, let e = store.engine, let co = e.state.company(companyID) {
+            let cur: Currency = e.currency(for: co)
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                if s.managerID != nil { manage(s, e, co, cur) } else if s.levelOpen { hire(s, e, co, cur) } else { locked(e) }
             }
-        case .headcount:
-            subpage { StaffingPlanView(companyID: companyID) }
+        } else {
+            MBEmptyState(drawing: .nothingFound, title: "This company no longer exists.", action: nil)
         }
     }
 
-    private var backToOrders: () -> Void { { page = .orders } }
+    private func locked(_ e: GameEngine) -> some View {
+        MBLockedCard(title: LevelGates.title(.management), requirement: LevelGates.lockLine(.management),
+                     progress: LevelGates.progress(.management, e.state).fraction)
+    }
+
+    @ViewBuilder private var payPage: some View {
+        if let mid = summary?.managerID {
+            subpage {
+                ContractDiscussionView(companyID: companyID, personID: mid, startTopic: nil)
+                    .environment(\.popupClose, { page = .orders })
+            }
+        } else {
+            Color.clear.frame(width: 0, height: 0).onAppear { page = .orders }
+        }
+    }
 
     private func subpage<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Button { MBHaptics.play(.tick); page = .orders } label: { Text("\u{2039} Manager") }
-                .buttonStyle(TertiaryButtonStyle(size: .compact))
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Button { page = .orders } label: { Text("\u{2039} Manager") }
+                .buttonStyle(MBQuietButtonStyle())
                 .accessibilityLabel("Back to the manager")
             content()
         }
+        .transition(.opacity)
     }
 
-    @ViewBuilder private func manage(_ e: GameEngine, _ co: Company, _ m: Person, _ cur: Currency) -> some View {
-        let bd = e.tradeInfo(companyID: co.id)
-        let started = co.value("mgrW0").isNull ? e.state.week : co.int("mgrW0")
-        let months = max(0, e.state.week - started) / 4
-        let notice = co.value("mgrNotice")
-        let mgrRole: String = bd.map { ManagerModel.title($0) } ?? "Manager"
-        let mgrNote: String = "\(co.name) \u{00B7} age \(m.age) \u{00B7} \(String(format: "%g", m.num("exp"))) years of experience \u{00B7} \(months) month\(months == 1 ? "" : "s") in the job"
-        PersonCard(name: m.name, role: mgrRole, scope: "store", note: mgrNote, wage: cur.tidyShort(co.managerMonthlyWage), chevron: false, roleKey: "manager", face: m.faceKey)
-        if !notice.isNull {
-            TeamBlock("Leaving") {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("\(firstName(m)) leaves on \(GameCalendar.dateString(week: notice["w"].int, dayOffset: 0)). Hire a successor before then and they will hand over.")
-                        .popupText(.risk)
-                    SuccessorSection(engine: e, company: co)
-                }
+    @ViewBuilder private func manage(_ s: ManagerSheetSummary, _ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
+        VStack(spacing: MB.Space.xs) {
+            SeatPortrait(personID: s.managerID, face: s.face, mood: nil, size: .l, name: s.managerName)
+            Text(s.managerName).mbText(.screenTitle)
+            Text(s.typeLine).mbText(.caption).multilineTextAlignment(.center)
+            HStack(spacing: MB.Space.xs) {
+                MBMoney(amount: s.wage, currency: cur, role: .cardFigure, kind: .cost)
+                Text("a month").mbText(.caption)
             }
         }
-        SegmentedPill(items: ManagerTab.allCases, title: { $0.rawValue }, selection: $tab)
-        switch tab {
-        case .orders:
-            ordersList(e, co, m, cur)
-        case .results:
-            digest(e, co, m)
-            performance(e, co, m)
+        .frame(maxWidth: .infinity)
+        if let w = s.notice {
+            let date: String = GameCalendar.dateString(week: w, dayOffset: 0)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                MBStatusPill(text: "Leaving \(date)", state: .bad)
+                Text("\(s.firstName) leaves on \(date). Hire a successor before then and they will hand over.").mbText(.body, color: MB.caution)
+                SuccessorSection(engine: e, company: co)
+            }
         }
+        MBSegmented(selection: $tab, items: ManagerTab.allCases, title: { $0.rawValue }, style: .tabs, label: "Manager pages")
+        Group {
+            switch tab {
+            case .orders: ordersList(s, co, cur)
+            case .results: results(s, cur)
+            }
+        }
+        .transition(.opacity)
+        .animation(MBMotion.fade, value: tab)
     }
 
-    private func firstName(_ m: Person) -> String { m.name.split(separator: " ").first.map(String.init) ?? "The manager" }
-
-    @ViewBuilder private func ordersList(_ e: GameEngine, _ co: Company, _ m: Person, _ cur: Currency) -> some View {
-        let orders: [ManagerModel.Order] = e.managerOrders(companyID: co.id)
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(orders.enumerated()), id: \.element.id) { n, o in
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                        Text(o.title).textStyle(.headline)
-                        Spacer(minLength: Theme.Space.s)
-                        Text(o.value.tidyMoney).textStyle(.body, tint: Theme.inkSoft).multilineTextAlignment(.trailing)
+    private func ordersList(_ s: ManagerSheetSummary, _ co: Company, _ cur: Currency) -> some View {
+        VStack(spacing: MB.Space.s) {
+            ForEach(s.orders, id: \.key) { (o: ManagerSheetSummary.Order) in
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(o.title).mbText(.name)
+                        Spacer(minLength: MB.Space.s)
+                        Text(o.value.tidyMoney).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.trailing)
                     }
-                    if o.key != .budget { Text(o.detail.tidyMoney).textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true) }
-                    control(o.key, e, co, m, cur)
+                    if o.key != "budget" { Text(o.detail.tidyMoney).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
+                    control(o.key, s, co, cur)
                 }
-                .padding(.vertical, Theme.Space.m)
-                .overlay(alignment: .top) { if n > 0 { Hairline() } }
-                .accessibilityIdentifier("manager-order-" + o.key.rawValue)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(MB.Space.l)
+                .mbCard(lift: .flat)
+                .accessibilityIdentifier("manager-order-" + o.key)
             }
         }
     }
 
-    @ViewBuilder private func control(_ key: ManagerModel.Order.Key, _ e: GameEngine, _ co: Company, _ m: Person, _ cur: Currency) -> some View {
+    @ViewBuilder private func control(_ key: String, _ s: ManagerSheetSummary, _ co: Company, _ cur: Currency) -> some View {
         switch key {
-        case .direction:
-            directionPicker(co)
-        case .budget:
-            budgetPicker(co, m, cur)
-        case .headcount:
-            Button { MBHaptics.play(.tick); page = .headcount } label: { Text("Staffing plan\u{2026}") }
-                .buttonStyle(TertiaryButtonStyle(size: .compact))
+        case "direction": directionPicker(co)
+        case "budget": budgetPicker(s, co, cur)
+        case "headcount":
+            Button("Staffing plan") { page = .staffing }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .accessibilityIdentifier("manager-headcount")
-        case .pay:
-            Button { MBHaptics.play(.tick); page = .pay } label: { Text("Talk about pay and bonus\u{2026}") }
-                .buttonStyle(TertiaryButtonStyle(size: .compact))
+        case "pay":
+            Button("Talk about pay and bonus") { page = .pay }
+                .buttonStyle(MBQuietButtonStyle())
                 .accessibilityIdentifier("manager-pay-talk")
-        case .replace:
-            replaceControl(e, co, m, cur)
+        default: replaceControl(s, co, cur)
         }
     }
 
-    private static func shortTitle(_ d: ManagerModel.Direction) -> String {
+    private static func shortTitle(_ d: ManagerModel.Direction?) -> String {
         switch d {
-        case .grow: return "Grow"
-        case .lean: return "Lean"
-        case .quality: return "Quality"
-        case .cash: return "Cash"
+        case nil: return "Steady"
+        case .grow?: return "Grow"
+        case .lean?: return "Lean"
+        case .quality?: return "Quality"
+        case .cash?: return "Cash"
         }
     }
 
     private func directionPicker(_ co: Company) -> some View {
         let current: ManagerModel.Direction? = ManagerModel.direction(of: co)
-        let items: [ManagerModel.Direction?] = ManagerModel.Direction.allCases.map { (d: ManagerModel.Direction) -> ManagerModel.Direction? in d }
+        let items: [ManagerModel.Direction?] = [nil] + ManagerModel.Direction.allCases.map { (d: ManagerModel.Direction) -> ManagerModel.Direction? in d }
         let cid: Int = co.id
-        return SegmentedPill(items: items,
-                             title: { (d: ManagerModel.Direction?) -> String in d.map { Self.shortTitle($0) } ?? "Steady" },
-                             selection: Binding<ManagerModel.Direction?>(get: { current }, set: { (d: ManagerModel.Direction?) in
-                                 guard let d else { return }
-                                 store.settle(store.act { $0.setDirection(companyID: cid, direction: d) }, "Direction: \(d.title).", same: "That is the direction already.")
-                             }),
-                             identifier: { (d: ManagerModel.Direction?) -> String in "direction-" + (d?.rawValue ?? "none") })
+        return MBSegmented(selection: Binding<ManagerModel.Direction?>(get: { current }, set: { (d: ManagerModel.Direction?) in
+            guard let d else { return }
+            _ = store.settle(store.act { $0.setDirection(companyID: cid, direction: d) }, "Direction: \(d.title).", same: "That direction is set already.")
+        }), items: items, title: { Self.shortTitle($0) }, style: .tabs, label: "Direction")
     }
 
-    private func budgetPicker(_ co: Company, _ m: Person, _ cur: Currency) -> some View {
+    private func budgetPicker(_ s: ManagerSheetSummary, _ co: Company, _ cur: Currency) -> some View {
         let b: Budget = ManagerModel.budget(of: co)
         let revenue: Double = ManagerModel.recentMonthlyRevenue(co)
         let cid: Int = co.id
-        let name: String = firstName(m)
-        return BudgetPicker(budget: b, name: name, detail: Self.budgetLine(b, name: name, cur: cur, revenue: revenue)) { (pick: Budget) in
-            store.settle(store.act { $0.setManagerBudget(companyID: cid, budget: pick) }, "Budget: \(pick.title).", same: "That budget is set already.")
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBSlider(value: Binding<Double>(get: { Double(b.rawValue) }, set: { (v: Double) in
+                guard let pick = Budget(rawValue: Int(v.rounded())), pick != b else { return }
+                _ = store.settle(store.act { $0.setManagerBudget(companyID: cid, budget: pick) }, "Budget: \(pick.title).", same: "That budget is set already.")
+            }), range: 0...2, step: 1, marks: [MBSliderMark(value: 0, label: "Tight"), MBSliderMark(value: 1, label: "Normal"), MBSliderMark(value: 2, label: "Free")], label: "Budget")
+            Text(Self.budgetLine(b, name: s.firstName, cur: cur, revenue: revenue)).mbText(.caption).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -166,114 +263,114 @@ struct ManagerSheet: View {
         }
     }
 
-    @ViewBuilder private func replaceControl(_ e: GameEngine, _ co: Company, _ m: Person, _ cur: Currency) -> some View {
-        let alone: Bool = e.boardIsAdvisory(companyID: co.id)
-        if alone {
-            QuietButton(title: "Replace\u{2026}", tint: Theme.loss) {
-                pending = PendingAction(title: "Dismiss \(m.name)?",
-                                        message: "Notice and severance by the country's labour law are paid now. You run \(co.name) yourself until you hire someone new.",
-                                        button: "Dismiss", destructive: true, tone: .danger, icon: "person.fill.xmark") {
-                    let sev = store.act { $0.dismissManager(companyID: co.id) } ?? 0
-                    store.show("\(m.name) has gone. Paid \(cur.tidyDisplay(sev)) in notice and severance. You run \(co.name) yourself again.", tone: "n"); MBHaptics.play(.refuse)
-                }
+    @ViewBuilder private func replaceControl(_ s: ManagerSheetSummary, _ co: Company, _ cur: Currency) -> some View {
+        let cid: Int = co.id
+        let name: String = s.managerName
+        let cname: String = s.companyName
+        if s.advisory {
+            MBHoldButton(title: "Hold to dismiss \(s.firstName)", doneTitle: "Dismissed", tone: .danger, identifier: "manager-replace") {
+                let sev: Double = store.act { $0.dismissManager(companyID: cid) } ?? 0
+                TeamWallMemory.shared.expectLeave(s.managerID)
+                store.show("\(name) has gone. Paid \(cur.tidyDisplay(sev)) in notice and severance. You run \(cname) yourself again.", tone: "n")
+                MBHaptics.play(.refuse)
             }
-            .accessibilityIdentifier("manager-replace")
         } else {
-            Text("Somebody else owns part of \(co.name), so replacing the manager is a vote by shares.").textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
-            QuietButton(title: "Propose it to the owners\u{2026}", tint: Theme.loss) {
-                pending = PendingAction(title: "Put replacing \(m.name) to the vote?",
-                                        message: "The co-owners vote by their shares. If it fails, \(m.name) learns you tried and you cannot ask again for eight weeks.",
-                                        button: "Put it to the vote", tone: .warning, icon: "hand.raised") {
-                    let r: ManagerModel.CEOChange? = store.act { $0.proposeCEOChange(companyID: co.id) }
-                    switch r {
-                    case .dismissed?: MBHaptics.play(.refuse); store.show("\(m.name) has gone. You run \(co.name) yourself again.", tone: "n")
-                    case .voteFailed(let p)?: MBHaptics.play(.refuse); store.show("The co-owners voted it down: \(p)% of the shares were for it.", tone: "warn")
-                    case .blocked(let w)?: store.show("You asked recently. Try again in \(w) \(w == 1 ? "week" : "weeks").", tone: "warn")
-                    case .refused(let why)?: store.show(why, tone: "warn")
-                    case nil: break
-                    }
+            Text("Somebody else owns part of \(cname), so replacing the manager is a vote by shares.").mbText(.caption).fixedSize(horizontal: false, vertical: true)
+            MBHoldButton(title: "Hold to put it to the vote", doneTitle: "Put to the vote", tone: .gold, identifier: "manager-replace") {
+                let r: ManagerModel.CEOChange? = store.act { $0.proposeCEOChange(companyID: cid) }
+                switch r {
+                case .dismissed?:
+                    TeamWallMemory.shared.expectLeave(s.managerID)
+                    MBHaptics.play(.refuse)
+                    store.show("\(name) has gone. You run \(cname) yourself again.", tone: "n")
+                case .voteFailed(let p)?: store.show("The co-owners voted it down: \(p)% of the shares were for it.", tone: "warn")
+                case .blocked(let w)?: store.show("You asked recently. Try again in \(w) \(w == 1 ? "week" : "weeks").", tone: "warn")
+                case .refused(let why)?: store.show(why, tone: "warn")
+                case nil: break
                 }
             }
-            .accessibilityIdentifier("manager-replace")
         }
     }
 
-    @ViewBuilder private func digest(_ e: GameEngine, _ co: Company, _ m: Person) -> some View {
-        let fresh: [String] = co.value("mgrLog").array.map { (j: JSONValue) -> String in j["t"].string }
-        let report: Message? = e.state.inbox.last(where: { (x: Message) -> Bool in x.companyID == co.id && x.title.hasSuffix(": what I did") })
-        let reported: [String] = report.map { (r: Message) -> [String] in
-            r.body.split(separator: "\n").map { String($0) }.filter { $0.hasPrefix("\u{2022}") }.map { String($0.dropFirst(2)) }
-        } ?? []
-        let lines: [String] = fresh.isEmpty ? reported : fresh
-        let b: Budget = ManagerModel.budget(of: co)
-        TeamBlock(title: "What they did this week", trailing: {
-            if fresh.isEmpty, !reported.isEmpty, let report { Text("Reported " + GameCalendar.dateString(week: report.week, dayOffset: 0)).textStyle(.caption, tint: Theme.inkFaint) }
-        }) {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                if lines.isEmpty {
-                    Text(b.actsAlone ? "Nothing to report yet." : "On a tight budget \(firstName(m)) settles nothing alone, so there is nothing to report.")
-                        .textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder private func results(_ s: ManagerSheetSummary, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    Text("What they did this week").mbText(.name)
+                    Spacer(minLength: MB.Space.s)
+                    if let w = s.reportedWeek { Text("Reported " + GameCalendar.dateString(week: w, dayOffset: 0)).mbText(.caption) }
+                }
+                if s.digest.isEmpty {
+                    Text(s.advisory ? "Nothing to report yet." : "Nothing to report yet.").mbText(.body, color: MB.inkSoft).padding(.top, MB.Space.s)
                 } else {
-                    ForEach(Array(lines.prefix(6).enumerated()), id: \.offset) { _, line in
-                        Text("\u{2022} " + line.tidyMoney).textStyle(.body).fixedSize(horizontal: false, vertical: true)
+                    ForEach(Array(s.digest.prefix(6).enumerated()), id: \.offset) { _, line in
+                        MBRow(title: line.tidyMoney, leading: { MBPortrait(face: s.face, name: s.managerName, mood: nil, size: .xs, label: s.managerName) })
                     }
                 }
             }
-        }
-    }
-
-    @ViewBuilder private func performance(_ e: GameEngine, _ co: Company, _ m: Person) -> some View {
-        let bd = e.tradeInfo(companyID: co.id)
-        TeamBlock("Results") {
-            VStack(alignment: .leading, spacing: 10) {
-                if let vc = e.managerVoiceCard(companyID: co.id) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(vc.traits).font(.caption).foregroundStyle(.secondary)
-                        ForEach(vc.rows.indices, id: \.self) { i in
-                            HStack { Text(vc.rows[i].label); Spacer(); Text(vc.rows[i].word.capitalized).foregroundStyle(.secondary) }.font(.subheadline)
+            if let vc = s.voice {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(vc.traits).mbText(.caption)
+                    ForEach(vc.rows, id: \.self) { (r: [String]) in
+                        MBRow(title: r.first ?? "", trailing: { Text(r.last ?? "").mbText(.caption, color: MB.inkSoft) })
+                    }
+                    Text("\u{201C}\(vc.verdict)\u{201D}").mbText(.body, color: MB.inkSoft)
+                }
+            }
+            VStack(spacing: MB.Space.xs) {
+                MBRingGauge(value: s.quality, label: "Overall results", tone: .brass, size: .s64)
+                Text(Words.level(s.quality * 100, scale: .quality)).mbText(.caption)
+            }
+            .frame(maxWidth: .infinity)
+            if let card = s.score {
+                let tiles: [(String, String, Color)] = [
+                    ("Scorecard", CompanyManagement.scoreWord(Int(card.score)).capitalized, card.score < 35 ? MB.loss : card.score >= 65 ? MB.gain : MB.ink),
+                    ("Margin, 3 months", String(format: "%.0f%%", card.margin * 100), MB.change(card.margin)),
+                    ("Reputation", StandingWords.reputation(Double(card.reputation)), MB.ink),
+                    ("Quality", StandingWords.reputation(Double(card.quality)), MB.ink),
+                ]
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible())], spacing: MB.Space.s) {
+                    ForEach(tiles, id: \.0) { (t: (String, String, Color)) in
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                            Text(t.0).mbText(.caption)
+                            Text(t.1).mbText(.name, color: t.2)
                         }
-                        Text("\u{201C}\(vc.verdict)\u{201D}").font(.subheadline.italic()).padding(.top, 4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(MB.Space.m)
+                        .mbWell()
                     }
                 }
-                RateBar(label: "Overall results", fraction: e.managerQuality(companyID: co.id), word: Words.level(e.managerQuality(companyID: co.id) * 100, scale: .quality))
-                if let card = e.managerScorecard(companyID: co.id) {
-                    FigureCard(items: [
-                        .init(label: "Scorecard", value: CompanyManagement.scoreWord(card.score).capitalized, tint: card.score < 35 ? Theme.loss : card.score >= 65 ? Theme.gain : Theme.ivory),
-                        .init(label: "Margin, 3 months", value: String(format: "%.0f%%", card.margin * 100), tint: Theme.change(card.margin)),
-                        .init(label: "Reputation", value: StandingWords.reputation(Double(card.reputation))),
-                        .init(label: "Quality", value: StandingWords.reputation(Double(card.quality))),
-                    ], columns: 4)
-                    if card.fraud > 0 { Text("Fraud was found under this manager.").popupText(.risk) }
-                }
-                if let bd, m.str("mtype") != bd.managerType { Text("Not the ideal type for this trade.").popupText(.risk) }
-                Text("How well they do shows in the scorecard and in the results of the business.").popupText(.caption)
+                if card.fraud > 0 { Text("Fraud was found under this manager.").mbText(.caption, color: MB.loss) }
             }
+            if s.wrongType { Text("Not the ideal type for this trade.").mbText(.caption, color: MB.caution) }
         }
     }
 
-    @ViewBuilder private func hire(_ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
-        let title = e.tradeInfo(companyID: co.id).map { ManagerModel.title($0) } ?? "Manager"
-        let fee = ManagerModel.searchFee(currency: cur)
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Hire a \(title.lowercased())").popupText(.figure)
-            RoleScopeBadge(role: co.name, scope: "store")
+    @ViewBuilder private func hire(_ s: ManagerSheetSummary, _ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
+        let cid: Int = co.id
+        let fee: String = cur.tidyShort(s.fee)
+        VStack(spacing: MB.Space.xs) {
+            SeatPortrait(personID: nil, face: nil, mood: nil, size: .l)
+            Text("Hire a \(s.role.lowercased())").mbText(.screenTitle)
+            Text(s.companyName).mbText(.caption)
         }
-        Text("Runs \(co.name) day to day: hires, prices and stock. You set direction and budget. Check in on them or they slip.")
-            .popupText(.caption)
-        Button(candidates.isEmpty ? "Executive search \u{00B7} \(cur.tidyShort(fee))" : "Search again \u{00B7} \(cur.tidyShort(fee))") {
-            pending = PendingAction(title: "Pay for an executive search?",
-                                    message: "Cost: \(cur.tidyShort(fee)), not refunded. Benefit: a shortlist you can interview and check. Risk: none may suit.",
-                                    button: "Search for \(cur.tidyShort(fee))", amount: fee, currency: cur, tone: .info, icon: "magnifyingglass") {
-                if let list = store.act({ $0.searchManagers(companyID: co.id) }) ?? nil { candidates = list.map { $0.id }; MBHaptics.play(.tick); store.show("\(list.count) candidates found. Search paid: \(cur.tidyShort(fee)).", tone: "n") }
-                else { MBHaptics.play(.refuse); store.show("Not enough cash for the search (\(cur.tidyShort(fee))).", tone: "warn") }
+        .frame(maxWidth: .infinity)
+        Text("Runs \(s.companyName) day to day: hires, prices and stock. You set direction and budget. Check in on them or they slip.").mbText(.caption)
+        MBHoldButton(title: candidates.isEmpty ? "Hold to search \u{00B7} \(fee)" : "Hold to search again \u{00B7} \(fee)", doneTitle: "Searched", tone: .gold, duration: 0.8, identifier: "manager-search") {
+            if let list = store.act({ $0.searchManagers(companyID: cid) }) ?? nil {
+                candidates = list.map { $0.id }
+                store.show("\(list.count) candidates found. Search paid: \(fee).", tone: "n")
+            } else {
+                MBHaptics.play(.refuse)
+                store.show("Not enough cash for the search (\(fee)).", tone: "warn")
             }
-        }.buttonStyle(TertiaryButtonStyle(size: .compact))
+        }
         let people = candidates.compactMap { e.state.people[$0] }.filter { $0.employerID == 0 }
         CandidateHireList(people: people, emptyText: candidates.isEmpty ? "Run a search to see candidates." : "Everyone on the shortlist has taken another job. Search again.") { p in
-            let request = HireRequest(post: .manager, companyID: co.id, personID: p.id, roleTitle: title, onHired: { candidates = [] })
+            let request = HireRequest(post: .manager, companyID: cid, personID: p.id, roleTitle: s.role, joinsInPlace: true, onHired: { candidates = [] })
             CandidateHireRow(person: p, currency: cur, subtitle: CandidateClaims.line(e, p, extra: ManagerModel.typeTitles[p.str("mtype")] ?? "Manager"),
-                             market: e.goingRate(for: .manager, companyID: co.id), request: request, roleKey: "manager") {
-                ManagerCandidateChecks(person: p, companyID: co.id, currency: cur)
+                             market: e.goingRate(for: .manager, companyID: cid), request: request, roleKey: "manager") {
+                ManagerCandidateChecks(person: p, companyID: cid, currency: cur)
             }
         }
     }
