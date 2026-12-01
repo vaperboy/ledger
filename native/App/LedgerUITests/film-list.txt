@@ -66,3 +66,6 @@ testS5_Still_misconduct 4 1
 testS4_J_Month 14 4
 testS4_J_Year 16 4
 testS4_J_WeekReduced 6 4
+testF8bB_StayOpen 6 4
+testF8bB_StayRent 8 2
+testF8bB_StayOpenReduced 3 1
