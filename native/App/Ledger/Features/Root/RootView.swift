@@ -29,9 +29,6 @@ struct RootView: View {
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
-        .mbSheet(item: $store.workerPopup, detent: .full) { (w: WorkerPopupRef) -> AnyView in
-            AnyView(WorkerProfileSheet(companyID: w.companyID, employeeID: w.id).environment(store))
-        }
         .rewardRevealPopup(store)
         .modifier(PostM7Paywall())
         // Inside the popup host's scope: outside it these popups have nowhere to draw and silently never show.

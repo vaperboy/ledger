@@ -66,3 +66,6 @@ testS5_Still_misconduct 4 1
 testS4_J_Month 14 4
 testS4_J_Year 16 4
 testS4_J_WeekReduced 6 4
+testP01_TeamWall 6 4
+testP02_TeamLayOff 8 4
+testP03_TeamReduced 6 4
