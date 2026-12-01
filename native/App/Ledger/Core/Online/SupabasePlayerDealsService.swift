@@ -255,7 +255,12 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         guard l.fromServer, live else { return }
         let args: [String: Any] = ["p_listing": l.id, "p_city": String(a.cityID.prefix(64)), "p_capital": a.capital, "p_skill": a.skill,
                                    "p_experience": a.experience, "p_age": a.age]
-        _ = try await online.rpcData("apply_to_franchise", args)
+        let spec = WriteSpec(op: "apply_to_franchise", args: args, label: "Apply for a franchise", scope: "franchise:\(l.id)",
+                             needsLiveLink: true, expiresAt: nil)
+        let result: WriteResult = await OnlineActions.shared.perform(spec) { (key: String) -> Bool in
+            try await online.runOnce(key: key, op: "apply_to_franchise", args: args, device: DeviceIdentity.current)
+        }
+        if case .rolledBack(let why) = result { throw OnlineError.rejected(why) }
     }
 
     func answer(applicant profileCode: String, companyID: Int, accepted: Bool) {

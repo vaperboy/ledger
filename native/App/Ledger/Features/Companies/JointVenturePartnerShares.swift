@@ -87,7 +87,12 @@ final class PartnerSharesModel: ObservableObject {
         defer { busy = false }
         do {
             for (item, choice) in picks.sorted(by: { (a: (key: String, value: String), b: (key: String, value: String)) -> Bool in a.key < b.key }) {
-                try await api.castVentureVote(itemID: item, choice: choice)
+                let spec = WriteSpec(op: "cast_venture_vote", args: ["p_item": item, "p_choice": choice], label: "Vote on \(item)", scope: "vote:\(item)",
+                                     needsLiveLink: false, once: true, expiresAt: meetings.first(where: { (m: VentureMeetingInfo) -> Bool in m.items.contains { (i: VentureMeetingItem) -> Bool in i.id == item } })?.deadline)
+                let result: WriteResult = await OnlineActions.shared.perform(spec) { (key: String) -> Bool in
+                    try await api.castVentureVote(itemID: item, choice: choice, key: key)
+                }
+                if case .rolledBack(let why) = result { await refresh(online); return why }
             }
             await finish(store, online)
             return nil

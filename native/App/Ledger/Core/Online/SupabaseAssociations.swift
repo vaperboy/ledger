@@ -217,7 +217,15 @@ final class SupabaseAssociationService: AssociationService, @unchecked Sendable 
     func sendApplication(to club: AssociationClub, as applicant: GroupApplicant) async throws -> GroupApplication {
         let params: [String: Any] = ["p_club": club.id, "p_company_key": applicant.companyKey, "p_company_name": String(applicant.companyName.prefix(40)),
                                      "p_trade": String(applicant.tradeName.prefix(40)), "p_region": applicant.countryCode, "p_note": String(applicant.note.prefix(200))]
-        let answer: WireAnswer = try decode(WireAnswer.self, try await call("apply_to_group", params))
+        let box = WriteBox<WireAnswer>()
+        let spec = WriteSpec(op: "apply_to_group", args: params, label: "Apply to \(club.name)", scope: "group:\(club.id):\(applicant.companyKey)",
+                             needsLiveLink: true, expiresAt: nil)
+        let result: WriteResult = await OnlineActions.shared.perform(spec) { (_: String) -> Bool in
+            box.value = try self.decode(WireAnswer.self, try await self.call("apply_to_group", params))
+            return false
+        }
+        if case .rolledBack(let why) = result { throw OnlineError.rejected(why) }
+        guard let answer: WireAnswer = box.value else { throw OnlineError.offline }
         let status: GroupApplicationStatus = GroupApplicationStatus(rawValue: answer.status) ?? .accepted
         let sent = GroupApplication(id: answer.id ?? "", clubID: club.id, applicantID: meID, applicantName: applicant.name, level: applicant.level,
                                     countryCode: applicant.countryCode, companyKey: applicant.companyKey, companyName: applicant.companyName, note: applicant.note,

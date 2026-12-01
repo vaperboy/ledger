@@ -271,11 +271,17 @@ final class StartupMarketStore: ObservableObject {
                                    cur.tidyShort(amt), q.percent, q.releasedAtMilestone.lowercased(), CrowdStartupRules.lockWeeks)
         if let s = server {
             return await run {
-                do {
-                    try await s.invest(st, amount: amt, currency: cur.country.currencyCode, today: today)
+                let spec = WriteSpec(op: "invest_in_startup", args: ["p_startup": st.id, "p_amount": amt], label: "Invest in \(st.name)", scope: "invest:\(st.id)",
+                                     needsLiveLink: true, expiresAt: nil)
+                let result: WriteResult = await OnlineActions.shared.perform(spec) { (key: String) -> Bool in
+                    try await s.invest(st, amount: amt, currency: cur.country.currencyCode, today: today, key: key)
+                }
+                switch result {
+                case .rolledBack(let why): return .refused(why)
+                case .pending, .done:
                     await settle(store, online)
                     return .done(words)
-                } catch { return .refused(OnlineWords.friendly(error)) }
+                }
             }
         }
         var st2: CrowdStartup = st
@@ -308,11 +314,17 @@ final class StartupMarketStore: ObservableObject {
                                        cur.tidyShort(q.transferTax), CrowdStartupRules.lockWeeks)
             if let s = server {
                 return await run {
-                    do {
-                        try await s.buy(o, currency: cur.country.currencyCode, today: today)
+                    let spec = WriteSpec(op: "buy_startup_offer", args: ["p_offer": o.id], label: "Buy shares in \(st.name)", scope: "offer:\(o.id)",
+                                         needsLiveLink: true, once: true, expiresAt: nil)
+                    let result: WriteResult = await OnlineActions.shared.perform(spec) { (key: String) -> Bool in
+                        try await s.buy(o, currency: cur.country.currencyCode, today: today, key: key)
+                    }
+                    switch result {
+                    case .rolledBack(let why): return .refused(why)
+                    case .pending, .done:
                         await settle(store, online)
                         return .done(words)
-                    } catch { return .refused(OnlineWords.friendly(error)) }
+                    }
                 }
             }
             var out: Result<(CrowdStartupRules.SaleQuote, CrowdHolding), CrowdStartups.SaleFailure>?

@@ -256,9 +256,7 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
             return true
         }
         guard start else { return }
-        // A short wait lets a deal that the game refuses to book be taken back before anything is sent.
         Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 400_000_000)
             await self?.run()
         }
     }
@@ -366,13 +364,13 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
                 drop(c, reason: .stopped)
                 continue
             }
-            do {
-                let params: [String: Any] = ["p_company_key": key, "p_line_id": c.lineID, "p_listing": c.listingID, "p_units": c.unitsPerWeek, "p_currency": currency]
-                _ = try await online.rpcData("sign_supply_contract", params)
-            } catch {
-                guard refused(error) else { throw error }
-                drop(c, reason: .expired)
+            let params: [String: Any] = ["p_company_key": key, "p_line_id": c.lineID, "p_listing": c.listingID, "p_units": c.unitsPerWeek, "p_currency": currency]
+            let spec = WriteSpec(op: "sign_supply_contract", args: params, label: "Sign supply contract", scope: "supply:\(c.listingID):\(key)",
+                                 needsLiveLink: true, expiresAt: nil)
+            let result: WriteResult = await OnlineActions.shared.perform(spec) { (requestKey: String) -> Bool in
+                try await online.runOnce(key: requestKey, op: "sign_supply_contract", args: params, device: DeviceIdentity.current)
             }
+            if case .rolledBack = result { drop(c, reason: .expired) }
         }
         let kept: [SupplyContract] = lock.withLock { contracts }
         for a in deals.active {

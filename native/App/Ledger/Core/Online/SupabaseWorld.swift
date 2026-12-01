@@ -61,8 +61,8 @@ extension SupabaseOnlineService {
 
     func withdrawCandidacy(_ electionID: String) async throws { _ = try await rpcData("withdraw_candidacy", ["p_election": electionID]) }
 
-    func castBallot(electionID: String, candidateID: String) async throws {
-        _ = try await rpcData("cast_ballot", ["p_election": electionID, "p_candidate": candidateID])
+    func castBallot(electionID: String, candidateID: String, key: String) async throws -> Bool {
+        try await runOnce(key: key, op: "cast_ballot", args: ["p_election": electionID, "p_candidate": candidateID], device: DeviceIdentity.current)
     }
 
     func countryOverview(_ country: String) async throws -> ServerCountry { try decode(ServerCountry.self, try await rpcData("country_overview", ["p_country": country])) }

@@ -203,7 +203,7 @@ protocol VentureBoardService: Sendable {
     func replyToVentureOffer(inviteID: String, accept: Bool, currency: String) async throws
     func ventureMeeting(id: String) async throws -> VentureMeetingInfo
     func proposeVentureChange(ventureID: String, kind: String, params: JSONValue, now: Bool, profitable: Bool, cashTight: Bool) async throws -> VentureProposeResult
-    func castVentureVote(itemID: String, choice: String) async throws
+    func castVentureVote(itemID: String, choice: String, key: String) async throws -> Bool
     func closeVentureMeeting(id: String) async throws
     func offerVentureBuyback(ventureID: String, partnerID: String, price: Double) async throws -> VentureCreated
     func requestVentureExit(ventureID: String, price: Double) async throws -> VentureCreated

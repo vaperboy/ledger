@@ -325,6 +325,7 @@ struct OnlineElectionScreen: View {
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(P.cardDeep))
+        .mbPending(OverlayLedger.shared.isPending("ballot:\(el.id)"))
     }
 
     private var rules: some View {
@@ -336,12 +337,18 @@ struct OnlineElectionScreen: View {
     }
 
     private func cast(_ el: ServerElection.Election, _ c: ServerElection.Candidate) {
-        pick = nil
+        let spec = WriteSpec(op: "cast_ballot", args: ["p_election": el.id, "p_candidate": c.id], label: "Vote for \(c.name)", scope: "ballot:\(el.id)",
+                             needsLiveLink: false, once: true, expiresAt: el.votingUntil)
         Task { @MainActor in
+            var voice: String?
             let why: String? = await world.run(store: store) { (server: SupabaseOnlineService) -> Void in
-                try await server.castBallot(electionID: el.id, candidateID: c.id)
+                let result: WriteResult = await OnlineActions.shared.perform(spec) { (key: String) -> Bool in
+                    try await server.castBallot(electionID: el.id, candidateID: c.id, key: key)
+                }
+                if case .rolledBack(let words) = result { voice = words }
             }
-            if let why { MBHaptics.play(.refuse); store.tell("", why, tone: "warn"); return }
+            if let refused = voice ?? why { pick = nil; MBHaptics.play(.refuse); store.tell("", refused, tone: "warn"); return }
+            pick = nil
             store.outcome(chosen: "Voted for \(c.name)", result: "Your vote is cast. The count shows after voting closes.")
         }
     }

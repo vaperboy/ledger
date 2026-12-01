@@ -141,16 +141,18 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
         return listed
     }
 
-    func invest(_ s: CrowdStartup, amount: Double, currency: String, today: Int) async throws {
-        let params: [String: Any] = ["p_startup": s.id, "p_amount": amount, "p_currency": currency, "p_ref": UUID().uuidString]
-        _ = try await online.rpcData("invest_in_startup", params)
+    func invest(_ s: CrowdStartup, amount: Double, currency: String, today: Int, key: String) async throws -> Bool {
+        let params: [String: Any] = ["p_startup": s.id, "p_amount": amount, "p_currency": currency, "p_ref": key]
+        let replayed: Bool = try await online.runOnce(key: key, op: "invest_in_startup", args: params, device: DeviceIdentity.current)
         await refresh(currency: currency, today: today)
+        return replayed
     }
 
-    func buy(_ o: StartupShareOffer, currency: String, today: Int) async throws {
-        _ = try await online.rpcData("buy_startup_offer", ["p_offer": o.id, "p_currency": currency])
+    func buy(_ o: StartupShareOffer, currency: String, today: Int, key: String) async throws -> Bool {
+        let replayed: Bool = try await online.runOnce(key: key, op: "buy_startup_offer", args: ["p_offer": o.id, "p_currency": currency], device: DeviceIdentity.current)
         lock.withLock { offerRows[o.startupID]?.removeAll { (x: StartupShareOffer) -> Bool in x.id == o.id } }
         await refresh(currency: currency, today: today)
+        return replayed
     }
 
     func offer(_ s: CrowdStartup, percent: Double, price: Double, today: Int) async throws {

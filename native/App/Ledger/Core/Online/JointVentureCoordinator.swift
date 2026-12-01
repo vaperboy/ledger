@@ -346,8 +346,14 @@ final class JointVentureCoordinator {
             var changed = false
             if Date() > info.deadline {
                 changed = (try? await api.closeVentureMeeting(id: info.id)) != nil
-            } else if let mine = item(store, id, meetingID, it.id)?.votes[JointVenture.Member.me], mine.rawValue != remote.myVote {
-                changed = (try? await api.castVentureVote(itemID: remote.id, choice: mine.rawValue)) != nil
+            } else if let mine = item(store, id, meetingID, it.id)?.votes[JointVenture.Member.me], mine.rawValue != remote.myVote, !OverlayLedger.shared.isKept("vote:\(remote.id)") {
+                let itemRemote: String = remote.id, choice: String = mine.rawValue
+                let spec = WriteSpec(op: "cast_venture_vote", args: ["p_item": itemRemote, "p_choice": choice], label: "Vote on \(itemRemote)", scope: "vote:\(itemRemote)",
+                                     needsLiveLink: false, once: true, expiresAt: info.deadline)
+                let result: WriteResult = await OnlineActions.shared.perform(spec) { (key: String) -> Bool in
+                    try await api.castVentureVote(itemID: itemRemote, choice: choice, key: key)
+                }
+                if case .rolledBack = result { changed = false } else { changed = true }
             }
             if changed, let got = try? await api.ventureMeeting(id: info.id) {
                 cache[info.id] = got
