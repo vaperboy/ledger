@@ -143,31 +143,3 @@ extension EnvironmentValues {
         set { self[OutsidePaletteKey.self] = newValue }
     }
 }
-
-extension PhoneApp {
-    var outsidePalette: OutsidePalette? {
-        switch self {
-        case .news: return .news
-        case .luxury: return .luxury
-        case .bank: return .forest
-        case .inbox: return .inbox
-        case .stats, .market, .settings, .season, .desk, .store, .profile, .competition, .rankings, .auctions: return nil
-        case .airStay: return .airStay
-        case .techPro: return .techPro
-        case .atlas: return .atlas
-        case .marketplace: return .marketplace
-        case .world: return .civic
-        case .admin: return .control
-        }
-    }
-
-    var splashPalette: OutsidePalette? {
-        switch self {
-        case .airStay: return .airStaySplash
-        case .techPro: return .techProSplash
-        case .atlas: return .atlasSplash
-        case .marketplace: return .marketplaceSplash
-        default: return outsidePalette
-        }
-    }
-}

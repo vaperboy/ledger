@@ -18,37 +18,3 @@ extension PhoneApp {
         }
     }
 }
-
-private struct AppFirstOpenHelp: ViewModifier {
-    @Environment(GameStore.self) var store
-    var app: PhoneApp
-    @State private var open = false
-
-    func body(content: Content) -> some View {
-        content
-            .mbSheet(isPresented: $open, title: "What this app does", detent: .fit) {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    Text(app.title).textStyle(.headline, tint: Theme.ink)
-                    Text(app.helpText ?? "").popupText(.subtitle)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .task {
-                guard app.helpText != nil, !CoachTours.coversApp(app), !FirstRunFlags.seen(FirstRunFlags.appHelp(app.rawValue)) else { return }
-                for _ in 0..<12 {
-                    try? await Task.sleep(nanoseconds: 700_000_000)
-                    if Task.isCancelled { return }
-                    let hidden: Bool = !store.showsApp(app)
-                    if !hidden && !store.popupOpen {
-                        FirstRunFlags.mark(FirstRunFlags.appHelp(app.rawValue))
-                        open = true
-                        return
-                    }
-                }
-            }
-    }
-}
-
-extension View {
-    func appFirstOpenHelp(_ app: PhoneApp) -> some View { modifier(AppFirstOpenHelp(app: app)) }
-}

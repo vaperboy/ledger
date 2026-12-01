@@ -156,15 +156,18 @@ private struct MBGrowSource: ViewModifier {
     @Environment(\.mbZoomNamespace) private var ns
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     var route: NavRoute
+    var slot: String
+
+    private var sourceID: String { route.key + (slot.isEmpty ? "" : "#" + slot) }
 
     @ViewBuilder func body(content: Content) -> some View {
         if let ns, !reduceMotion {
             content
-                .matchedTransitionSource(id: route.key, in: ns) { (c: EmptyMatchedTransitionSourceConfiguration) in
+                .matchedTransitionSource(id: sourceID, in: ns) { (c: EmptyMatchedTransitionSourceConfiguration) in
                     c.clipShape(.rect(cornerRadius: 14)).background(MB.cardBottom)
                 }
-                .onAppear { MBGrowRegistry.shared.add(route.key) }
-                .onDisappear { MBGrowRegistry.shared.remove(route.key) }
+                .onAppear { MBGrowRegistry.shared.add(sourceID) }
+                .onDisappear { MBGrowRegistry.shared.remove(sourceID) }
         } else {
             content
         }
@@ -176,19 +179,22 @@ private struct MBGrowDestination: ViewModifier {
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     var route: NavRoute
     @State private var sourceKnown: Bool
+    @State private var sourceID: String
     @State private var appeared = false
     @State private var floodDone = false
 
-    init(route: NavRoute) {
+    init(route: NavRoute, slot: String) {
         self.route = route
-        _sourceKnown = State(initialValue: MBGrowRegistry.shared.sources.contains(route.key))
+        let id: String = route.key + (slot.isEmpty ? "" : "#" + slot)
+        _sourceID = State(initialValue: id)
+        _sourceKnown = State(initialValue: MBGrowRegistry.shared.sources.contains(id))
     }
 
     private var grows: Bool { sourceKnown && !reduceMotion && ns != nil }
 
     private var flood: Color? {
         switch route {
-        case .app(let a): return a.tint
+        case .app(let a): return a.mbAccent.color
         case .company, .companyAt, .companyPart: return MB.cardBottom
         default: return nil
         }
@@ -197,7 +203,7 @@ private struct MBGrowDestination: ViewModifier {
     @ViewBuilder func body(content: Content) -> some View {
         if grows, let ns {
             content
-                .navigationTransition(.zoom(sourceID: route.key, in: ns))
+                .navigationTransition(.zoom(sourceID: sourceID, in: ns))
                 .overlay {
                     if let flood, !floodDone {
                         Rectangle()
@@ -239,6 +245,15 @@ private struct MBGrowDestination: ViewModifier {
     }
 }
 
+private struct MBGrowDestinationHost: ViewModifier {
+    @Environment(GameStore.self) private var store
+    var route: NavRoute
+
+    func body(content: Content) -> some View {
+        content.modifier(MBGrowDestination(route: route, slot: store.zoomSlots[route.key] ?? ""))
+    }
+}
+
 private struct MBPageUnder: ViewModifier {
     @Environment(GameStore.self) private var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -254,8 +269,8 @@ private struct MBPageUnder: ViewModifier {
 }
 
 extension View {
-    func mbGrowSource(_ route: NavRoute) -> some View { modifier(MBGrowSource(route: route)) }
-    func mbGrowDestination(_ route: NavRoute) -> some View { modifier(MBGrowDestination(route: route)) }
+    func mbGrowSource(_ route: NavRoute, slot: String = "") -> some View { modifier(MBGrowSource(route: route, slot: slot)) }
+    func mbGrowDestination(_ route: NavRoute) -> some View { modifier(MBGrowDestinationHost(route: route)) }
     func mbPageUnder(_ tab: AppTab) -> some View { modifier(MBPageUnder(tab: tab)) }
     func mbTravelSource(id: String, text: String) -> some View { modifier(MBTravelSource(id: id, text: text)) }
     func mbTravelTarget(id: String?, font: Font? = nil) -> some View { modifier(MBTravelTarget(id: id, font: font)) }

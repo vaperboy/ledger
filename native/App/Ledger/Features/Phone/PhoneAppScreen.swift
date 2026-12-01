@@ -3,61 +3,19 @@ import GameCore
 import Simulation
 import Businesses
 
-struct PhoneBackdrop: View {
-    var body: some View {
-        RadialGradient(colors: [Color(hex: 0x1B1C1F), Theme.page], center: .top, startRadius: 0, endRadius: 560)
-            .background(Theme.page)
-            .ignoresSafeArea()
-    }
-}
-
-struct AppIcon: View {
-    var app: PhoneApp
-    var badge: Int
-    var lock: String? = nil
-    var quietDot = false
-    var action: () -> Void
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-
-    var body: some View {
-        Button(action: action) {
-            VStack(spacing: 6) {
-                AppIconTile(glyph: app.glyph, tint: app.tint, picture: "phoneicon." + app.rawValue).opacity(lock == nil ? 1 : 0.35).mbGrowSource(.app(app))
-                Text(lock ?? app.title).textStyle(.caption, tint: lock == nil ? Theme.ink : Theme.inkFaint).lineLimit(lock == nil ? 1 : 2).minimumScaleFactor(0.8)
-                    .mbTravelSource(id: "name-app.\(app.rawValue)", text: app.title)
-            }
-            .animation(Motion.quick(reduceMotion), value: lock)
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .topTrailing) {
-                if quietDot { Circle().fill(Theme.accent).frame(width: 10, height: 10).offset(x: -10, y: -3).accessibilityHidden(true) }
-                else { RedBubble(count: badge).offset(x: -2, y: -5) }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel(app.title)
-        .accessibilityValue(quietDot ? "Today's question is waiting" : badge > 0 ? "\(badge) waiting" : "")
-        .accessibilityIdentifier("phone-app-\(app.title)")
-    }
-}
-
 struct PhoneAppScreen: View {
     var app: PhoneApp
     @Environment(GameStore.self) var store
 
     var body: some View {
-        if app == .profile {
-            PhoneAppContent(app: app)
-        } else {
-            PhoneAppContent(app: app)
-                .markerBudget()
-                .appFirstOpenHelp(app)
-                .overlay(alignment: .top) {
-                    Color.clear.frame(height: 88).allowsHitTesting(false).coachAnchor(.appHeader, enabled: store.showsApp(app))
-                }
-                .task { try? await Task.sleep(for: .milliseconds(450)); store.markSeen(app) }
-                .onChange(of: store.engine?.state.day) { _, _ in store.markSeen(app) }
-        }
+        PhoneAppContent(app: app)
+            .markerBudget()
+            .environment(\.mbHeaderHelp, app.helpText.map { (t: String) -> MBHeaderHelp in MBHeaderHelp(title: app.title, text: t, key: FirstRunFlags.appHelp(app.rawValue)) })
+            .overlay(alignment: .top) {
+                Color.clear.frame(height: 88).allowsHitTesting(false).coachAnchor(.appHeader, enabled: store.showsApp(app))
+            }
+            .onAppear { store.markSeen(app); PhoneLayout.clearRim(app) }
+            .onChange(of: store.engine?.state.day) { _, _ in store.markSeen(app) }
     }
 }
 
@@ -97,7 +55,7 @@ struct PhoneAppContent: View {
         case .news:
             NewsView()
         case .desk:
-            DeskApp().appScreen(title: app.title, subtitle: app.subtitle)
+            DeskApp()
         case .season:
             GoalsApp()
         case .settings:

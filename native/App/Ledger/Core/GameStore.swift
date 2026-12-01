@@ -181,6 +181,8 @@ final class GameStore {
     @ObservationIgnored var seenFlushScheduled = false
     @ObservationIgnored var visitBaselines: [String: UpdateMarks] = [:]
     var visitFresh: [String: Set<String>] = [:]
+    // Which control a route was opened from, so the grow starts from that control.
+    var zoomSlots: [String: String] = [:]
     var workerPopup: WorkerPopupRef?
     /// The reward shown in the shared preview and claim popup.
     var rewardReveal: RewardReveal?

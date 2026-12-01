@@ -59,27 +59,36 @@ enum UpdateFeed {
         return e.state.inbox.filter { (m: Message) -> Bool in m.id > seen && Self.app(of: m) == app }
     }
 
+    static func freshMessageCounts(_ e: GameEngine, marks: UpdateMarks) -> [PhoneApp: Int] {
+        var out: [PhoneApp: Int] = [:]
+        for m in e.state.inbox {
+            let a: PhoneApp = app(of: m)
+            if m.id > (marks.ints["m." + a.rawValue] ?? Int.max) { out[a, default: 0] += 1 }
+        }
+        return out
+    }
+
     static func freshMarket(_ e: GameEngine, marks: UpdateMarks) -> [MarketEvent] {
         guard let seen = marks.ints["market"] else { return [] }
         return e.marketEvents(limit: 30).filter { (m: MarketEvent) -> Bool in m.id > seen }
     }
 
-    @MainActor static func count(_ e: GameEngine, _ app: PhoneApp, marks: UpdateMarks) -> Int {
+    @MainActor static func count(_ e: GameEngine, _ app: PhoneApp, marks: UpdateMarks, messages: [PhoneApp: Int]) -> Int {
         switch app {
         case .inbox:
             return e.state.inbox.filter { (m: Message) -> Bool in
                 (m.status == "open" && m.isOwnerAddressed) || (!m.isRead && m.severity >= 2 && ownerRelevant(m))
             }.count
         case .market:
-            return freshMarket(e, marks: marks).count + freshMessages(e, app, marks: marks).count
+            return freshMarket(e, marks: marks).count + (messages[app] ?? 0)
         case .news:
             let seenSig: String? = marks.texts["weather"]
             let unseen: Bool = seenSig != nil && seenSig != weatherSignature(e)
-            return freshNews(e, marks: marks).count + (unseen ? e.bigWeatherWarnings().count : 0) + freshMessages(e, app, marks: marks).count
+            return freshNews(e, marks: marks).count + (unseen ? e.bigWeatherWarnings().count : 0) + (messages[app] ?? 0)
         case .marketplace:
-            return freshListings(e, marks: marks) + freshMessages(e, app, marks: marks).count
+            return freshListings(e, marks: marks) + (messages[app] ?? 0)
         case .bank, .airStay, .techPro, .atlas:
-            return freshMessages(e, app, marks: marks).count
+            return (messages[app] ?? 0)
         case .season:
             // Missions and goal rewards waiting for a tap; the same count as the Home "Rewards ready" strip.
             return e.missionsReady.count + e.claimableGoals(now: Date()).filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily }.count
@@ -94,19 +103,20 @@ extension GameStore {
     func appBadge(_ app: PhoneApp) -> Int {
         guard engine != nil else { return 0 }
         if let n = phoneBadges[app] { return n }
-        return PhoneApp.launcher.contains(app) ? 0 : freshBadge(app)
+        return PhoneApp.launcher.contains(app) ? 0 : freshBadge(app, messages: engine.map { (e: GameEngine) -> [PhoneApp: Int] in UpdateFeed.freshMessageCounts(e, marks: seenMarks) } ?? [:])
     }
 
-    private func freshBadge(_ app: PhoneApp) -> Int {
+    private func freshBadge(_ app: PhoneApp, messages: [PhoneApp: Int]) -> Int {
         guard let e = engine else { return 0 }
-        return max(0, UpdateFeed.count(e, app, marks: seenMarks))
+        return max(0, UpdateFeed.count(e, app, marks: seenMarks, messages: messages))
     }
 
     var phoneBadges: [PhoneApp: Int] {
-        memo("badges") { (_: GameEngine) -> [PhoneApp: Int] in
+        memo("badges") { (e: GameEngine) -> [PhoneApp: Int] in
             var out: [PhoneApp: Int] = [:]
+            let messages: [PhoneApp: Int] = UpdateFeed.freshMessageCounts(e, marks: seenMarks)
             for app in PhoneApp.launcher {
-                let n: Int = freshBadge(app)
+                let n: Int = freshBadge(app, messages: messages)
                 if n > 0 { out[app] = n }
             }
             return out

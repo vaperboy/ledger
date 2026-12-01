@@ -121,33 +121,6 @@ extension Glyph {
     static let adminKey = "M12 3 L19 6 V11 C19 15.5 16 19 12 21 C8 19 5 15.5 5 11 V6 Z M12 9 V13 M12 16 V16.5"
 }
 
-extension PhoneApp {
-    var tint: Color {
-        switch self {
-        case .bank: return Color(hex: 0x86B4A0)
-        case .stats: return Color(hex: 0x7F9CC0)
-        case .atlas: return Color(hex: 0x7F9FC8)
-        case .market: return Color(hex: 0x86B890)
-        case .luxury: return Color(hex: 0xC48CB8)
-        case .marketplace: return Color(hex: 0x4FA39B)
-        case .airStay: return Color(hex: 0xCF6A6A)
-        case .techPro: return Color(hex: 0x7FB088)
-        case .store: return Color(hex: 0xE0BC5E)
-        case .auctions: return Color(hex: 0xC9A66B)
-        case .competition: return Color(hex: 0xB78F8A)
-        case .rankings: return Color(hex: 0xD2B97C)
-        case .world: return Color(hex: 0xCBAA6B)
-        case .inbox: return Color(hex: 0xCF9A6A)
-        case .news: return Color(hex: 0x7F9BC4)
-        case .desk: return Color(hex: 0xB9A27A)
-        case .profile: return Color(hex: 0xD6B889)
-        case .season: return Color(hex: 0xD6B889)
-        case .settings: return Color(hex: 0xA19B8F)
-        case .admin: return Color(hex: 0xC97B5A)
-        }
-    }
-}
-
 extension GateVisibility {
     var lockText: String? {
         if case .locked(let text) = self { return text }
