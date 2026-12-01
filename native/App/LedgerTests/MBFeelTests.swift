@@ -26,11 +26,11 @@ final class MBFeelTests: XCTestCase {
     }
 
     func testMoneySizeBands() {
-        XCTAssertNil(MBMoneySize.of(0.5, netWorth: 10_000))
-        XCTAssertEqual(MBMoneySize.of(5, netWorth: 10_000), .s)
-        XCTAssertEqual(MBMoneySize.of(50, netWorth: 10_000), .m)
-        XCTAssertEqual(MBMoneySize.of(200, netWorth: 10_000), .l)
-        XCTAssertEqual(MBMoneySize.of(600, netWorth: 10_000), .xl)
+        XCTAssertNil(MBMoneySize.of(change: 0.5, netWorthBefore: 10_000))
+        XCTAssertEqual(MBMoneySize.of(change: 5, netWorthBefore: 10_000), .s)
+        XCTAssertEqual(MBMoneySize.of(change: 50, netWorthBefore: 10_000), .m)
+        XCTAssertEqual(MBMoneySize.of(change: 200, netWorthBefore: 10_000), .l)
+        XCTAssertEqual(MBMoneySize.of(change: 600, netWorthBefore: 10_000), .xl)
     }
 
     func testPriorityOrder() {

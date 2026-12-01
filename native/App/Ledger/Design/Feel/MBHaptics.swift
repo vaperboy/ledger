@@ -1,8 +1,47 @@
 import CoreHaptics
-import QuartzCore
+import CoreFoundation
 import Foundation
 
-/// Plays `MBFeel` patterns on one Core Haptics engine, one feel per run-loop turn.
+struct MBHapticGate {
+    private var requests: [MBFeel] = []
+    private var busyUntil: TimeInterval = 0
+    private var busyFeel: MBFeel?
+    var holdLength: Double = 1.10
+
+    var hasPending: Bool { !requests.isEmpty }
+
+    mutating func request(_ f: MBFeel) {
+        requests.append(f)
+    }
+
+    mutating func release() {
+        busyUntil = 0
+        busyFeel = nil
+    }
+
+    mutating func flush(now: TimeInterval) -> MBFeel? {
+        var best: MBFeel?
+        for feel in requests where best == nil || feel.priority > best!.priority {
+            best = feel
+        }
+        requests.removeAll()
+        guard let feel = best else { return nil }
+        if feel == .holdLand || feel == .holdCancel, busyFeel == .holdClimb {
+            release()
+        }
+        if busyUntil > now, let playing = busyFeel, feel.priority < playing.priority {
+            return nil
+        }
+        if feel.isLong {
+            busyUntil = now + (feel == .holdClimb ? holdLength : feel.length)
+            busyFeel = feel
+        } else if busyUntil <= now {
+            release()
+        }
+        return feel
+    }
+}
+
 @MainActor
 enum MBHaptics {
     static var enabled: Bool {
@@ -11,82 +50,94 @@ enum MBHaptics {
     }
 
     private static var engine: CHHapticEngine?
-    private static var players: [MBFeel: CHHapticPatternPlayer] = [:]
+    private static var players: [String: CHHapticPatternPlayer] = [:]
     private static var holdPlayer: CHHapticAdvancedPatternPlayer?
-    private static var pending: MBFeel?
-    private static var flushScheduled = false
-    private static var busyUntil: CFTimeInterval = 0
-    private static var busyPriority = -1
+    private static var gate = MBHapticGate()
+    private static var holdDuration = 1.10
+    private static var observer: CFRunLoopObserver?
 
-    /// Asks for a feel; of all requests in one run-loop turn only the highest priority plays.
     static func play(_ feel: MBFeel) {
         guard enabled else { return }
         queue(feel)
     }
 
-    /// Plays regardless of the settings switch, for the gallery.
+    static func play(_ feel: MBFeel, duration: Double) {
+        guard enabled else { return }
+        if feel == .holdClimb { holdDuration = duration }
+        queue(feel)
+    }
+
     static func preview(_ feel: MBFeel) {
         queue(feel)
     }
 
-    /// Starts the climbing hold pattern, stretched to the hold's length.
-    static func startHold(duration: Double) {
-        guard enabled, let engine = makeEngine() else { return }
-        do {
-            let pattern = try MBFeel.holdClimb.pattern(holdDuration: duration)
-            let player = try engine.makeAdvancedPlayer(with: pattern)
-            try? holdPlayer?.stop(atTime: CHHapticTimeImmediate)
-            holdPlayer = player
-            try engine.start()
-            try player.start(atTime: CHHapticTimeImmediate)
-            busyUntil = CACurrentMediaTime() + pattern.duration
-            busyPriority = MBFeel.holdClimb.priority
-        } catch {
-            holdPlayer = nil
-        }
-    }
-
-    /// Ends the hold pattern and plays its landing or its cancel.
-    static func stopHold(landed: Bool) {
+    static func stop(_ feel: MBFeel) {
+        guard feel == .holdClimb else { return }
         try? holdPlayer?.stop(atTime: CHHapticTimeImmediate)
         holdPlayer = nil
-        busyUntil = 0
-        busyPriority = -1
-        if enabled { queue(landed ? .holdLand : .holdCancel) }
+        gate.release()
+    }
+
+    static func startHold(duration: Double) {
+        play(.holdClimb, duration: duration)
+    }
+
+    static func stopHold(landed: Bool) {
+        stop(.holdClimb)
+        play(landed ? .holdLand : .holdCancel)
+    }
+
+    static func money(_ change: Double, netWorthBefore: Double, duringDayTurn: Bool) {
+        guard !duringDayTurn,
+              let size = MBMoneySize.of(change: change, netWorthBefore: netWorthBefore) else { return }
+        play(change > 0 ? .moneyIn(size) : .moneyOut(size))
     }
 
     private static func queue(_ feel: MBFeel) {
-        if let current = pending, current.priority >= feel.priority { return }
-        pending = feel
-        guard !flushScheduled else { return }
-        flushScheduled = true
-        DispatchQueue.main.async { flush() }
+        gate.request(feel)
+        installObserver()
+    }
+
+    private static func installObserver() {
+        guard observer == nil else { return }
+        let made = CFRunLoopObserverCreateWithHandler(
+            nil, CFRunLoopActivity.beforeWaiting.rawValue, true, Int.max - 1
+        ) { _, _ in
+            MainActor.assumeIsolated { flush() }
+        }
+        observer = made
+        CFRunLoopAddObserver(CFRunLoopGetMain(), made, .commonModes)
     }
 
     private static func flush() {
-        flushScheduled = false
-        guard let feel = pending else { return }
-        pending = nil
-        let now = CACurrentMediaTime()
-        if busyUntil > now, busyPriority > feel.priority { return }
+        guard gate.hasPending else { return }
+        gate.holdLength = holdDuration
+        guard let feel = gate.flush(now: CFAbsoluteTimeGetCurrent()) else { return }
+        if feel == .holdLand || feel == .holdCancel {
+            try? holdPlayer?.stop(atTime: CHHapticTimeImmediate)
+            holdPlayer = nil
+        }
         guard let engine = makeEngine() else { return }
         do {
-            let pattern = try feel.pattern()
+            try engine.start()
+            if feel == .holdClimb, holdDuration != 1.10 {
+                let pattern = try feel.pattern(holdDuration: holdDuration)
+                let player = try engine.makeAdvancedPlayer(with: pattern)
+                try? holdPlayer?.stop(atTime: CHHapticTimeImmediate)
+                holdPlayer = player
+                try player.start(atTime: CHHapticTimeImmediate)
+                return
+            }
             let player: CHHapticPatternPlayer
-            if let cached = players[feel] {
+            if let cached = players[feel.name] {
                 player = cached
             } else {
-                player = try engine.makePlayer(with: pattern)
-                players[feel] = player
+                player = try engine.makePlayer(with: try feel.pattern())
+                players[feel.name] = player
             }
-            try engine.start()
             try player.start(atTime: CHHapticTimeImmediate)
-            if feel.isLong {
-                busyUntil = now + pattern.duration
-                busyPriority = feel.priority
-            }
         } catch {
-            players[feel] = nil
+            players[feel.name] = nil
         }
     }
 
@@ -96,16 +147,16 @@ enum MBHaptics {
         guard let made = try? CHHapticEngine() else { return nil }
         made.playsHapticsOnly = true
         made.isAutoShutdownEnabled = true
-        made.resetHandler = { Task { @MainActor in drop() } }
-        made.stoppedHandler = { _ in Task { @MainActor in drop() } }
+        made.resetHandler = { Task { @MainActor in rebuild() } }
+        made.stoppedHandler = { _ in Task { @MainActor in rebuild() } }
         engine = made
         return made
     }
 
-    /// Forgets the engine and its players so the next play rebuilds them.
-    private static func drop() {
-        engine = nil
+    private static func rebuild() {
         players = [:]
         holdPlayer = nil
+        gate.release()
+        try? engine?.start()
     }
 }
