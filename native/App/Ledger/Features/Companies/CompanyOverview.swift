@@ -1,5 +1,4 @@
 import SwiftUI
-import Charts
 import GameCore
 import Countries
 import Finance
@@ -118,60 +117,6 @@ struct CompanyIssue: Identifiable {
     var run: () -> Void
 }
 
-struct FixFirstCard: View {
-    var issues: [CompanyIssue]
-    var heading: String = "Fix this first"
-    @State private var showAll = false
-    @Environment(\.outsidePalette) private var P
-
-    var body: some View {
-        if let first = issues.first {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                Text(heading).textStyle(.label, tint: first.tint)
-                HStack(alignment: .top, spacing: Theme.Space.m) {
-                    LedgerGlyph(glyph: first.glyph, size: Theme.Icon.large, tint: first.tint)
-                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                        Text(first.title.tidyText).textStyle(.headline).fixedSize(horizontal: false, vertical: true)
-                        if !first.sub.isEmpty { Text(first.sub.tidyText).textStyle(.caption).fixedSize(horizontal: false, vertical: true) }
-                    }
-                    Spacer(minLength: 0)
-                }
-                Button { MBHaptics.play(.tick); first.run() } label: { Text(first.action) }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                    .accessibilityIdentifier("company-fix-first")
-                if issues.count > 1 {
-                    Button {
-                        MBHaptics.play(.select)
-                        Motion.animate(Motion.quickAnimation) { showAll.toggle() }
-                    } label: {
-                        HStack {
-                            Text(showAll ? "Hide the rest" : "\(issues.count - 1) more \(issues.count == 2 ? "needs" : "need") you").textStyle(.body, tint: P.accent)
-                            Spacer()
-                            LedgerGlyph(glyph: showAll ? Glyph.chevronUp : Glyph.chevronDown, size: 12, tint: P.accent)
-                        }
-                        .frame(minHeight: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("company-needs-more")
-                    if showAll {
-                        VStack(spacing: 0) {
-                            ForEach(Array(issues.dropFirst().enumerated()), id: \.element.id) { (n: Int, i: CompanyIssue) in
-                                if n > 0 { Hairline() }
-                                LedgerRow(leading: .glyph(i.glyph), leadingTint: i.tint, title: i.title, subtitle: i.sub, valueNote: i.action,
-                                          valueNoteTint: P.accent, action: i.run)
-                            }
-                        }
-                    }
-                }
-            }
-            .padding(Theme.Space.l)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous).fill(P.surfaceRaised))
-            .elevation(.raised)
-        }
-    }
-}
-
 enum CompanyRunner {
     struct Reading { var short: String; var line: String; var nobody: Bool; var title: String; var why: String }
 
@@ -198,6 +143,187 @@ enum CompanyRunner {
     }
 }
 
+struct CompanyOverviewSummary: ScreenSummary {
+    enum Tone: Equatable, Sendable { case loss, caution }
+
+    enum Target: Equatable, Sendable {
+        case ops(OpsPart)
+        case tab(CompanyTab)
+        case page(OverviewPage)
+        case money(CompanyMoneyPart)
+        case message(Int)
+        case setup
+    }
+
+    struct IssueSummary: Equatable, Sendable, Identifiable {
+        var id: String
+        var icon: MBIcon
+        var tone: Tone
+        var title: String
+        var sub: String
+        var action: String
+        var target: Target
+    }
+
+    struct TileSummary: Equatable, Sendable, Identifiable {
+        var label: String
+        var value: Double?
+        var text: String?
+        var kind: MBMoney.Kind?
+        var sub: String
+        var id: String { label }
+    }
+
+    var status: CompanyStatus
+    var worth: Double
+    var verdict: String
+    var issues: [IssueSummary]
+    var tiles: [TileSummary]
+    var series: CompanyChartSeries
+    var allClearText: String
+    var currencyCode: String
+
+    static let monthNames: [String] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+    static func make(_ e: GameEngine, companyID: Int) -> CompanyOverviewSummary {
+        guard let co = e.state.company(companyID) else {
+            return CompanyOverviewSummary(status: .bust, worth: 0, verdict: "", issues: [], tiles: [], series: CompanyChartSeries(), allClearText: "", currencyCode: "")
+        }
+        let h: CompanyHealth = e.companyHealth(co)
+        let ops: OperationsFigures? = e.operationsFigures(companyID: co.id)
+        let worth: Double = CompanySale.estimatedValue(e.state, companyID: co.id, data: e.data)
+        let history: [MonthRecord] = Array(co.monthlyHistory.suffix(24))
+        let labels: [String] = history.map { (r: MonthRecord) -> String in monthNames[(((r.monthIndex - 1) % 12) + 12) % 12] }
+        let series = CompanyChartSeries(cash: h.cashSeries, revenue: h.revenueSeries, profit: h.profitSeries, labels: labels)
+        let lastMonth: MonthRecord? = co.monthlyHistory.last
+        let margin: String = h.marginTTM.map { (m: Double) -> String in String(format: "%.0f%%", m * 100) } ?? "\u{2013}"
+        let lasts: String = h.weeksOfCash > 0 ? String(format: "%.0f weeks", h.weeksOfCash) : "\u{2013}"
+        let tiles: [TileSummary] = [
+            TileSummary(label: "Sales last week", value: co.lastWeekRevenue, text: nil, kind: .amount, sub: ""),
+            TileSummary(label: "Profit last month", value: lastMonth?.profit, text: lastMonth == nil ? "\u{2013}" : nil, kind: .change, sub: ""),
+            TileSummary(label: "Margin, 12 months", value: nil, text: margin, kind: nil, sub: ""),
+            TileSummary(label: "Cash lasts", value: nil, text: lasts, kind: nil, sub: "at current costs"),
+        ]
+        let tight: Bool = h.label == "Struggling" || h.label == "Tight"
+        return CompanyOverviewSummary(
+            status: co.status, worth: worth, verdict: verdict(co), issues: issues(e, co, h, ops), tiles: tiles, series: series,
+            allClearText: tight ? "Nothing waits for you, but margins are thin." : "Nothing needs you here.",
+            currencyCode: e.currency(for: co).country.currencyCode)
+    }
+
+    private static func verdict(_ co: Company) -> String {
+        switch co.status {
+        case .setup: return "Not open yet: finish the setup to start trading"
+        case .closed: return "Closed for now: rent and part of the wages still run"
+        case .sold: return "No longer yours"
+        case .bust: return "Bankrupt"
+        default: return "What you could sell it for"
+        }
+    }
+
+    private static func issues(_ e: GameEngine, _ co: Company, _ h: CompanyHealth, _ ops: OperationsFigures?) -> [IssueSummary] {
+        var out: [IssueSummary] = []
+        let lastWeek: OperationsFigures.Week? = ops?.weeks.last
+        if co.status == .open, let w = lastWeek, w.capacity <= 0, w.demand > 0 {
+            let label: String = h.bottleneck ?? ""
+            let machine: Bool = label.localizedCaseInsensitiveContains("repair") || label.localizedCaseInsensitiveContains("broken")
+            let limit: String = label.isEmpty ? "Staff or equipment is missing: nothing comes in"
+                : machine ? "\(label) stopped the work" : "No \(label.lowercased()) to serve them: hire one or work the role yourself"
+            let target: Target = machine ? .ops(.equipment) : (label.isEmpty ? .page(.run) : .tab(.team))
+            out.append(IssueSummary(id: "nocap", icon: machine ? .wrench : .warning, tone: .loss, title: "Served no one last week",
+                                    sub: "\(Int(saturating: w.demand.rounded())) customers wanted to buy. " + limit,
+                                    action: machine ? "Open Equipment" : (label.isEmpty ? "Open Manage" : "Open Team"), target: target))
+        }
+        let asks = e.state.inbox.filter { $0.companyID == co.id && $0.status == "open" }.sorted { $0.week > $1.week }
+        let people = co.staff.filter { !$0.value("flag").isNull || $0.noticeWeeks > 0 || $0.sickUntilWeek != nil }.count
+        let matters = e.teamOverview().issues.filter { $0.companyID == co.id && $0.needsOwner && [.tired, .managerLeaving, .managerWeak].contains($0.kind) }
+        let runner: CompanyRunner.Reading = CompanyRunner.of(co, e)
+        let setupLeft = co.status == .setup ? e.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
+        let behind = e.state.loans.contains { $0.companyID == co.id && $0.int("miss") > 0 } || co.int("supCut") > 0 || co.int("loanCall") != 0
+        if co.cash < 0 && co.status == .open {
+            out.append(IssueSummary(id: "cash", icon: .warning, tone: .loss, title: "Out of cash", sub: "Bills and wages are at risk: put money in or cut costs", action: "Open finances", target: .money(.summary)))
+        }
+        if behind { out.append(IssueSummary(id: "behind", icon: .warning, tone: .loss, title: "Behind on payments", sub: "Loans or suppliers", action: "Open finances", target: .money(.summary))) }
+        if runner.nobody { out.append(IssueSummary(id: "nobody", icon: .person, tone: .loss, title: runner.title, sub: runner.why, action: "Open Team", target: .tab(.team))) }
+        for m in asks.prefix(3) {
+            out.append(IssueSummary(id: "ask\(m.id)", icon: .inbox, tone: .caution, title: m.title, sub: m.from.isEmpty ? "Waiting for your answer" : "From \(m.from)", action: "Decide", target: .message(m.id)))
+        }
+        if setupLeft > 0 { out.append(IssueSummary(id: "setup", icon: .document, tone: .caution, title: "\(setupLeft.countText("thing")) left before opening", sub: "Documents, premises, equipment, stock", action: "Open setup", target: .setup)) }
+        if co.status == .closed { out.append(IssueSummary(id: "closed", icon: .settings, tone: .caution, title: "Closed", sub: "Reopen it or close down for good", action: "Open settings", target: .money(.settings))) }
+        if !matters.isEmpty {
+            let one: Bool = matters.count == 1
+            out.append(IssueSummary(id: "matters", icon: .person, tone: .caution, title: one ? matters[0].title : "\(matters.count) staff matters need you", sub: one ? matters[0].detail : "Tired staff or your manager", action: "Open Team", target: .tab(.team)))
+        }
+        if people > 0 { out.append(IssueSummary(id: "people", icon: .team, tone: .caution, title: "\(people) \(people == 1 ? "person needs" : "people need") attention", sub: "Problems, notice or sickness", action: "Open Team", target: .tab(.team))) }
+        return out
+    }
+}
+
+private struct CompanyFixFirst: View {
+    var issues: [CompanyOverviewSummary.IssueSummary]
+    var run: (CompanyOverviewSummary.Target) -> Void
+    @State private var showAll = false
+
+    private func color(_ t: CompanyOverviewSummary.Tone) -> Color { t == .loss ? MB.loss : MB.caution }
+
+    var body: some View {
+        if let first = issues.first {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                head(first)
+                    .id(first.id)
+                    .transition(.mbCard)
+                if issues.count > 1 {
+                    Button {
+                        MBHaptics.play(.select)
+                        withAnimation(MBMotion.enter) { showAll.toggle() }
+                    } label: {
+                        Text(showAll ? "Hide the rest" : "\(issues.count - 1) more \(issues.count == 2 ? "needs" : "need") you")
+                    }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .accessibilityIdentifier("company-needs-more")
+                    if showAll {
+                        VStack(spacing: 0) {
+                            ForEach(Array(issues.dropFirst().enumerated()), id: \.element.id) { (n: Int, i: CompanyOverviewSummary.IssueSummary) in
+                                Button { run(i.target) } label: {
+                                    MBRow(title: i.title, subtitle: i.sub) {
+                                        MBIconView(i.icon, size: MB.Icon.s, color: color(i.tone)).frame(width: 36, height: 36).mbWell()
+                                    } trailing: {
+                                        Text(i.action).mbText(.caption, color: MB.brass)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .mbStagger(n)
+                            }
+                        }
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+                }
+            }
+            .animation(MBMotion.enter, value: first.id)
+            .mbCard()
+            .overlay(alignment: .leading) {
+                Capsule().fill(color(first.tone)).frame(width: 2).padding(.vertical, MB.Space.l)
+            }
+        }
+    }
+
+    private func head(_ issue: CompanyOverviewSummary.IssueSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                MBIconView(issue.icon, size: MB.Icon.m, color: color(issue.tone)).frame(width: 44, height: 44).mbWell()
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(issue.title.tidyText).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    if !issue.sub.isEmpty { Text(issue.sub.tidyText).mbText(.caption, color: MB.inkSoft).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
+                }
+                Spacer(minLength: 0)
+            }
+            Button { MBHaptics.play(.tick); run(issue.target) } label: { Text(issue.action) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("company-fix-first")
+        }
+    }
+}
+
 struct CompanyOverview: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
@@ -206,126 +332,104 @@ struct CompanyOverview: View {
     var openTab: (CompanyTab) -> Void = { _ in }
     var openOps: (OpsPart) -> Void = { _ in }
     var openMoney: (CompanyMoneyPart) -> Void = { _ in }
-    @Environment(\.outsidePalette) private var P
 
     var body: some View {
         let co = company
-        let h: CompanyHealth = store.memo("coHealth\(co.id)") { $0.companyHealth(co) } ?? engine.companyHealth(co)
-        let ops: OperationsFigures? = engine.operationsFigures(companyID: co.id)
-        VStack(alignment: .leading, spacing: Theme.Space.xxl) {
-            hero(co, h)
-            if co.status == .open || co.status == .closed {
-                CompanyMainChart(health: h, format: { (v: Double) -> String in store.money(v, in: co) })
-                FigureRow(items: keyFigures(co, h), columns: 3)
-            }
-            let list: [CompanyIssue] = issues(co, h, ops)
-            if list.isEmpty {
-                if co.status == .open { allClear(h) }
-            } else {
-                FixFirstCard(issues: list)
+        let s: CompanyOverviewSummary = store.summary("coOverview\(co.id)") { CompanyOverviewSummary.make($0, companyID: co.id) }
+            ?? CompanyOverviewSummary.make(engine, companyID: co.id)
+        let currency: Currency = engine.currency(for: co)
+        let trading: Bool = s.status == .open || s.status == .closed
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            CompanyHero(label: "Worth", value: store.money(s.worth, in: co),
+                        context: s.verdict, live: s.worth,
+                        liveFormat: { (v: Double) -> String in store.money(v, in: co) },
+                        travelID: "figure-company.\(co.id)")
+            MBCardGrid(items: items(s, trading: trading)) { (item: MBGridItem) in
+                cell(item, s, currency: currency)
             }
         }
-    }
-
-    private func go(_ target: CompanySection) {
-        guard CompanyDetailView.availableSections(company, engine).contains(target) else { return }
-        MBHaptics.play(.select)
-        switch target {
-        case .staff: openTab(.team)
-        case .operations: openPage(.run)
-        case .finances: openPage(.stats)
-        case .salesMarket: openPage(.sales)
-        case .setup: store.openCompany(company.id, section: .setup)
-        default: break
+        .onChange(of: s.issues.first?.id) { (old: String?, new: String?) in
+            if old != nil && new == nil && s.status == .open { MBHaptics.play(.outcomeGood) }
         }
     }
 
-    private func goMoney(_ part: CompanyMoneyPart) { MBHaptics.play(.select); openMoney(part) }
-
-    private func hero(_ co: Company, _ h: CompanyHealth) -> some View {
-        let worth: Double = CompanySale.estimatedValue(engine.state, companyID: co.id, data: engine.data)
-        return CompanyHero(label: "Worth", value: store.money(worth, in: co),
-                    context: verdict(co, h), live: worth,
-                    liveFormat: { (v: Double) -> String in store.money(v, in: co) },
-                    travelID: "figure-company.\(co.id)")
-    }
-
-    /// Six plain figures: what came in, what is left, and how long the cash lasts.
-    private func keyFigures(_ co: Company, _ h: CompanyHealth) -> [KeyFigures.Item] {
-        let lastMonth: MonthRecord? = co.monthlyHistory.last
-        let profit: Double = lastMonth?.profit ?? 0
-        let margin: String = h.marginTTM.map { (m: Double) -> String in String(format: "%.0f%%", m * 100) } ?? "-"
-        let lasts: String = h.weeksOfCash > 0 ? String(format: "%.0f weeks", h.weeksOfCash) : "-"
-        return [
-            KeyFigures.Item(label: "Sales last week", value: store.money(co.lastWeekRevenue, in: co)),
-            KeyFigures.Item(label: "Profit last month", value: lastMonth == nil ? "-" : store.money(profit, in: co), tint: profit < 0 ? P.loss : P.ink),
-            KeyFigures.Item(label: "Margin, 12 months", value: margin),
-            KeyFigures.Item(label: "Cash lasts", value: lasts, sub: "at current costs"),
-            KeyFigures.Item(label: "Customers served", value: String(Int(saturating: h.servedLastWeek.rounded())), sub: "last week"),
-            KeyFigures.Item(label: "Team", value: String(co.staff.count)),
-        ]
-    }
-
-    private func verdict(_ co: Company, _ h: CompanyHealth) -> String {
-        switch co.status {
-        case .setup: return "Not open yet: finish the setup to start trading"
-        case .closed: return "Closed for now: rent and part of the wages still run"
-        case .sold: return "No longer yours"
-        case .bust: return "Bankrupt"
-        default: break
+    private func items(_ s: CompanyOverviewSummary, trading: Bool) -> [MBGridItem] {
+        var out: [MBGridItem] = []
+        if s.status == .sold || s.status == .bust {
+            out.append(MBGridItem(id: "verdict", span: .full, kind: .strip, priority: 0))
+            return out
         }
-        return "What you could sell it for"
-    }
-
-    private func allClear(_ h: CompanyHealth) -> some View {
-        HStack(spacing: Theme.Space.s) {
-            LedgerGlyph(glyph: Glyph.check, size: Theme.Icon.medium, tint: P.gain)
-            Text(h.label == "Struggling" || h.label == "Tight" ? "Nothing waits for you, but margins are thin." : "Nothing needs you here.")
-                .textStyle(.body, tint: P.inkSoft)
+        if !s.issues.isEmpty {
+            out.append(MBGridItem(id: "fix", span: .full, kind: .fit, priority: 0))
+        } else if s.status == .open {
+            out.append(MBGridItem(id: "clear", span: .full, kind: .strip, priority: 0))
         }
-        .accessibilityIdentifier("company-all-clear")
-    }
-
-    private func staffMatters(_ co: Company) -> [TeamOverview.Issue] {
-        (store.teamOverviewNow ?? engine.teamOverview()).issues.filter { $0.companyID == co.id && $0.needsOwner && [.tired, .managerLeaving, .managerWeak].contains($0.kind) }
-    }
-
-    private func issues(_ co: Company, _ h: CompanyHealth, _ ops: OperationsFigures?) -> [CompanyIssue] {
-        var out: [CompanyIssue] = []
-        let lastWeek: OperationsFigures.Week? = ops?.weeks.last
-        if co.status == .open, let w = lastWeek, w.capacity <= 0, w.demand > 0 {
-            let label: String = h.bottleneck ?? ""
-            let machine: Bool = label.localizedCaseInsensitiveContains("repair") || label.localizedCaseInsensitiveContains("broken")
-            let limit: String = label.isEmpty ? "Staff or equipment is missing: nothing comes in"
-                : machine ? "\(label) stopped the work" : "No \(label.lowercased()) to serve them: hire one or work the role yourself"
-            out.append(CompanyIssue(id: "nocap", glyph: machine ? Glyph.opsWrench : Glyph.capacity, tint: P.loss, title: "Served no one last week",
-                                    sub: "\(Int(saturating: w.demand.rounded())) customers wanted to buy. " + limit,
-                                    action: machine ? "Open Equipment" : (label.isEmpty ? "Open Manage" : "Open Team")) {
-                if machine { openOps(.equipment) } else if label.isEmpty { go(.operations) } else { go(.staff) }
-            })
+        if trading {
+            out.append(MBGridItem(id: "chart", span: .full, kind: .fit, priority: 1))
+            for n in s.tiles.indices {
+                out.append(MBGridItem(id: "tile\(n)", span: .half, kind: .half, priority: 2 + n))
+            }
         }
-        let asks = engine.state.inbox.filter { $0.companyID == co.id && $0.status == "open" }.sorted { $0.week > $1.week }
-        let people = co.staff.filter { !$0.value("flag").isNull || $0.noticeWeeks > 0 || $0.sickUntilWeek != nil }.count
-        let matters = staffMatters(co)
-        let runner: CompanyRunner.Reading = CompanyRunner.of(co, engine)
-        let setupLeft = co.status == .setup ? engine.openingChecklist(companyID: co.id).filter { !$0.isDone }.count : 0
-        let behind = engine.state.loans.contains { $0.companyID == co.id && $0.int("miss") > 0 } || co.int("supCut") > 0 || co.int("loanCall") != 0
-        if co.cash < 0 && co.status == .open {
-            out.append(CompanyIssue(id: "cash", glyph: Glyph.warning, tint: P.loss, title: "Out of cash", sub: "Bills and wages are at risk: put money in or cut costs", action: "Open finances") { goMoney(.summary) })
-        }
-        if behind { out.append(CompanyIssue(id: "behind", glyph: Glyph.warning, tint: P.loss, title: "Behind on payments", sub: "Loans or suppliers", action: "Open finances") { goMoney(.summary) }) }
-        if runner.nobody { out.append(CompanyIssue(id: "nobody", glyph: Glyph.person, tint: P.loss, title: runner.title, sub: runner.why, action: "Open Team") { go(.staff) }) }
-        for m in asks.prefix(3) {
-            let mid = m.id
-            out.append(CompanyIssue(id: "ask\(m.id)", glyph: Glyph.inbox, tint: P.warn, title: m.title, sub: m.from.isEmpty ? "Waiting for your answer" : "From \(m.from)", action: "Decide") { store.openMessage(mid) })
-        }
-        if setupLeft > 0 { out.append(CompanyIssue(id: "setup", glyph: Glyph.reports, tint: P.warn, title: "\(setupLeft.countText("thing")) left before opening", sub: "Documents, premises, equipment, stock", action: "Open setup") { go(.setup) }) }
-        if co.status == .closed { out.append(CompanyIssue(id: "closed", glyph: Glyph.settings, tint: P.warn, title: "Closed", sub: "Reopen it or close down for good", action: "Open settings") { goMoney(.settings) }) }
-        if !matters.isEmpty {
-            let one: Bool = matters.count == 1
-            out.append(CompanyIssue(id: "matters", glyph: Glyph.person, tint: P.warn, title: one ? matters[0].title : "\(matters.count) staff matters need you", sub: one ? matters[0].detail : "Tired staff or your manager", action: "Open Team") { go(.staff) })
-        }
-        if people > 0 { out.append(CompanyIssue(id: "people", glyph: Glyph.team, tint: P.warn, title: "\(people) \(people == 1 ? "person needs" : "people need") attention", sub: "Problems, notice or sickness", action: "Open Team") { go(.staff) }) }
         return out
+    }
+
+    @ViewBuilder private func cell(_ item: MBGridItem, _ s: CompanyOverviewSummary, currency: Currency) -> some View {
+        if item.id == "fix" {
+            CompanyFixFirst(issues: s.issues, run: run)
+        } else if item.id == "clear" {
+            HStack(spacing: MB.Space.s) {
+                MBIconView(.check, size: MB.Icon.m, color: MB.gain)
+                Text(s.allClearText).mbText(.body, color: MB.inkSoft)
+                Spacer(minLength: 0)
+            }
+            .mbCard()
+            .accessibilityIdentifier("company-all-clear")
+        } else if item.id == "verdict" {
+            HStack {
+                Text(s.verdict).mbText(.name, color: MB.inkSoft)
+                Spacer(minLength: 0)
+            }
+            .mbCard()
+        } else if item.id == "chart" {
+            CompanyMainChart(series: s.series, format: { (v: Double) -> String in store.money(v, in: company) })
+        } else if item.id.hasPrefix("tile"), let n = Int(item.id.dropFirst(4)), n < s.tiles.count {
+            tile(s.tiles[n], currency: currency)
+        }
+    }
+
+    private func tile(_ t: CompanyOverviewSummary.TileSummary, currency: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(t.label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+            if let v = t.value, let kind = t.kind {
+                MBRollingFigure(value: v, currency: currency, role: .cardFigure, kind: kind, feedback: false)
+            } else {
+                Text(t.text ?? "").mbText(.cardFigure, color: MB.inkBright).monospacedDigit()
+            }
+            if !t.sub.isEmpty { Text(t.sub).mbText(.micro, color: MB.inkFaint) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func run(_ target: CompanyOverviewSummary.Target) {
+        switch target {
+        case .ops(let p): openOps(p)
+        case .tab(let t):
+            guard CompanyDetailView.availableSections(company, engine).contains(.staff) else { return }
+            MBHaptics.play(.select)
+            openTab(t)
+        case .page(let p):
+            guard CompanyDetailView.availableSections(company, engine).contains(.operations) else { return }
+            MBHaptics.play(.select)
+            openPage(p)
+        case .money(let m):
+            MBHaptics.play(.select)
+            openMoney(m)
+        case .message(let id): store.openMessage(id)
+        case .setup:
+            guard CompanyDetailView.availableSections(company, engine).contains(.setup) else { return }
+            MBHaptics.play(.select)
+            store.openCompany(company.id, section: .setup)
+        }
     }
 }
