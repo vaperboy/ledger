@@ -19,6 +19,7 @@ public struct CompanyMovement: Identifiable, Equatable, Sendable {
     public var amount: Double
     public var label: String
     public var kind: Kind
+    public var balanceAfter: Double?
 }
 
 public enum InboxTarget: Equatable, Sendable {
@@ -109,7 +110,8 @@ public extension GameEngine {
                 if let r = weeks, !r.contains(w) { continue }
                 let label = t["l"].string
                 out.append(CompanyMovement(id: "\(co.id)-\(n)", companyID: co.id, companyName: co.name, week: w, amount: t["a"].double,
-                                           label: label, kind: Self.movementKind(label)))
+                                           label: label, kind: Self.movementKind(label),
+                                           balanceAfter: t["bal"].isNull ? nil : t["bal"].double))
             }
         }
         return out.enumerated().sorted { a, b in a.element.week != b.element.week ? a.element.week > b.element.week : a.offset < b.offset }.map { $0.element }

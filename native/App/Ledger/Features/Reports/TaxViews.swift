@@ -44,34 +44,32 @@ struct TaxTable: View {
     var title: String
     var breakdown: PersonalFinance.TaxBreakdown
     var country: Country
+    var currency: Currency
 
     var body: some View {
         let lines: [TaxLine] = TaxExplainer.lines(breakdown, country: country) { (v: Double) -> String in store.short(v) }
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text(title).capsLabel()
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.s)
             if lines.isEmpty {
-                Text("No personal tax is due.").popupText(.caption)
+                Text("No personal tax is due.").mbText(.caption, color: MB.inkFaint).padding(.vertical, MB.Space.s)
             }
             ForEach(Array(lines.enumerated()), id: \.element.id) { (n: Int, l: TaxLine) in
-                if n > 0 { Hairline() }
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(l.title).popupText(.body)
-                        Spacer(minLength: Theme.Space.s)
-                        Text(store.short(l.amount)).popupText(.rowValue).lineLimit(1)
-                    }
-                    Text(l.rule).popupText(.caption).fixedSize(horizontal: false, vertical: true)
+                if n > 0 { MBHairline() }
+                MBRow(title: l.title, subtitle: l.rule) {
+                    MBMoney(amount: l.amount, currency: currency, role: .rowFigure, kind: .cost)
                 }
-                .accessibilityElement(children: .combine)
             }
-            Hairline()
+            MBHairline()
             HStack(alignment: .firstTextBaseline) {
-                Text("Still to settle").popupText(.rowValue)
-                Spacer(minLength: Theme.Space.s)
-                Text(store.short(breakdown.total)).popupText(.rowValue).lineLimit(1)
+                Text("Still to settle").mbText(.bodyStrong, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                MBMoney(amount: breakdown.total, currency: currency, role: .rowFigure, kind: .cost)
             }
+            .padding(.vertical, MB.Space.m)
+            .accessibilityElement(children: .combine)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 }
 
@@ -80,62 +78,7 @@ struct YearTaxBlock: View {
 
     var body: some View {
         if let e = store.engine, let b = e.lastTaxAssessment(), e.state.week - b.week <= 8 {
-            TaxTable(title: "Your personal tax this year", breakdown: b, country: e.context.homeCountry(e.state))
-        }
-    }
-}
-
-struct TaxEstimateCard: View {
-    @Environment(\.outsidePalette) private var P
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    @State private var open = false
-
-    @ViewBuilder var body: some View {
-        let b: PersonalFinance.TaxBreakdown = engine.taxEstimate()
-        let owed: Double = engine.state.tax.pending
-        if b.annual > 0 || b.total > 0 || owed > 0 {
-            card(b, owed: owed)
-                .mbSheet(isPresented: $open, title: "How the tax adds up", detent: .fit) {
-                    TaxTable(title: "Estimate if the year ended now", breakdown: b, country: engine.context.homeCountry(engine.state))
-                        .environment(store)
-                }
-        }
-    }
-
-    private func card(_ b: PersonalFinance.TaxBreakdown, owed: Double) -> some View {
-        let liquid: Double = max(0, engine.state.cash)
-        let covered: Bool = b.total <= liquid
-        let share: Double = b.total > 0 ? min(1, liquid / b.total) : 1
-        let weeks: Int = PersonalFinance.weeksToYearEnd(week: engine.state.week)
-        let due: String = GameCalendar.dateString(week: engine.state.week + weeks, dayOffset: 6)
-        return CardSection(title: "Tax this year (estimate)", trailing: {
-            Button("How it adds up") { open = true }.buttonStyle(TertiaryButtonStyle(size: .compact))
-        }) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(store.short(b.annual)).textStyle(.figure, tint: P.ink).lineLimit(1).minimumScaleFactor(0.6)
-                Spacer(minLength: Theme.Space.s)
-                Text("Paid as you earn it").textStyle(.caption, tint: P.inkFaint)
-            }
-            HStack(alignment: .firstTextBaseline) {
-                Text("Paid so far").textStyle(.caption, tint: P.inkFaint)
-                Spacer(minLength: Theme.Space.s)
-                Text(store.short(b.paidSoFar)).textStyle(.caption, tint: P.inkSoft)
-            }
-            HStack(alignment: .firstTextBaseline) {
-                Text(b.total < 0 ? "Refund at year end (\(due))" : "Settled at year end (\(due))").textStyle(.caption, tint: P.inkFaint)
-                Spacer(minLength: Theme.Space.s)
-                Text(store.short(abs(b.total))).textStyle(.caption, tint: b.total > 0 && !covered ? P.loss : P.inkSoft)
-            }
-            ProgressLine(fraction: share, tint: covered ? P.gain : P.loss)
-            Text(covered
-                 ? "Tax is taken when you receive the money. Only the difference is settled at year end."
-                 : "Your cash of \(store.short(liquid)) are \(store.short(b.total - liquid)) short. Take dividends, sell investments or arrange a loan before then.")
-                .textStyle(.caption, tint: covered ? P.inkFaint : P.warn).fixedSize(horizontal: false, vertical: true)
-            if owed > 0 {
-                Text("\(store.short(owed)) from last year is still unpaid: answer the tax decision in the Inbox.")
-                    .textStyle(.caption, tint: P.loss).fixedSize(horizontal: false, vertical: true)
-            }
+            TaxTable(title: "Your personal tax this year", breakdown: b, country: e.context.homeCountry(e.state), currency: e.homeCurrency)
         }
     }
 }
