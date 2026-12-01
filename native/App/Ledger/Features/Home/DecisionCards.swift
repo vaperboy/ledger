@@ -31,6 +31,7 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
     var isStrategic: Bool
     var isQuiet: Bool
     var talkID: String
+    var look: MBDecisionLook
 
     @MainActor
     static func make(_ m: Message, in e: GameEngine) -> DecisionCardSummary {
@@ -45,19 +46,21 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
             let weeks = Int((max(0, left) / 7).rounded(.up))
             text = weeks <= 1 ? "Expires this week" : "Expires in \(weeks) weeks"
         }
+        let look: MBDecisionLook = MBDecisionEvents.decisionLook(m, e) ?? .plain
         return DecisionCardSummary(
             id: m.id, sender: parts.first ?? "", role: parts.count > 1 ? parts[1] : "",
             face: m.inboxFace(e).map { MBArtKey.face($0) },
             companyName: m.companyID != 0 ? e.state.company(m.companyID)?.name : nil, companyID: m.companyID,
-            question: e.displayText(m.title, companyID: m.companyID).tidyMoney,
+            question: e.displayText(look.intro ?? m.title, companyID: m.companyID).tidyMoney,
             expiry: fraction, expiryText: text,
             isStrategic: m.sev >= 3 && m.kind == "decision",
-            isQuiet: m.flag(DailyBeat.fillerKey), talkID: "decision.\(m.id)")
+            isQuiet: m.flag(DailyBeat.fillerKey), talkID: "decision.\(m.id)", look: look)
     }
 
     @MainActor
     static func homeDecisions(_ e: GameEngine) -> [DecisionCardSummary] {
         e.popupDecisions
+            .filter { (m: Message) -> Bool in MBDecisionEvents.decisionLook(m, e) != nil }
             .sorted { (a: Message, b: Message) -> Bool in
                 switch (a.expiresWeek, b.expiresWeek) {
                 case (let x?, let y?): return x != y ? x < y : a.id < b.id

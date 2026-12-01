@@ -12,9 +12,17 @@ enum MBTalkRouter {
         let name: String = split.first ?? ""
         let role: String = split.count > 1 ? split[1] : ""
         let face: MBArtKey? = message.inboxFace(e).map { MBArtKey.face($0) }
-        let party = MBTalkParty(name: name, role: role, face: face)
+        let look: MBDecisionLook = MBDecisionEvents.decisionLook(message, e) ?? .plain
+        var party = MBTalkParty(name: name, role: role, face: face)
+        switch look.lead {
+        case .portraitWithCrest(let f, _)?: party.face = f ?? face
+        case .crest(let c, _)?: party.face = nil; party.crest = c
+        case .picture(let c)?: party.face = nil; party.crest = c
+        case .glyph(let icon)?: party.face = nil; party.icon = icon
+        default: break
+        }
         let id = "decision.\(message.id)"
-        let body: String = e.displayText(message.body, companyID: message.companyID)
+        let body: String = e.displayText(look.intro ?? message.body, companyID: message.companyID)
         let paragraphs: [String] = body.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let lines: [String] = paragraphs.count > 3 ? Array(paragraphs.prefix(2)) + [paragraphs.dropFirst(2).joined(separator: " ")] : paragraphs
         let messages: [MBChatMessage] = lines.enumerated().map { (i: Int, text: String) -> MBChatMessage in
@@ -29,7 +37,9 @@ enum MBTalkRouter {
             let confirm: DecisionConfirmation = DecisionConfirm.confirmation(for: message, option: i)
             let income: Double = fx["cash"].double
             let consequence: String
-            if let cost = confirm.amount {
+            if let own = look.lines[i] {
+                consequence = own.tidyMoney
+            } else if let cost = confirm.amount {
                 consequence = "Costs \(currency.display(cost).tidyMoney)"
             } else if income > 0 {
                 consequence = "Brings \(currency.display(income).tidyMoney)"
@@ -50,7 +60,7 @@ enum MBTalkRouter {
                                 holds: ConfirmRule.asks(irreversible: confirm.irreversible, amount: confirm.amount, limit: limit))
         }
         let link: DecisionLink? = DecisionLinks.link(message, option: layout.yes ?? 0, state: e.state)
-        return MBTalk(id: id, kind: .decision, party: party, title: e.displayText(message.title, companyID: message.companyID),
+        return MBTalk(id: id, kind: .decision, party: party, title: e.displayText(message.title, companyID: message.companyID) + (look.caption.map { "\n" + $0 } ?? ""),
                       status: .needsAnswer, messages: messages, options: options, allowsFreeText: false,
                       expiry: message.expiresWeek.flatMap { week in
                           let d = GameCalendar.date(week: week)
