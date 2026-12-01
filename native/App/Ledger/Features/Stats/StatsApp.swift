@@ -188,9 +188,10 @@ struct StatsApp: View {
 struct NetWorthBankCard: View {
     @Environment(GameStore.self) private var store
     let summary: NetWorthSummary
+    @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
-        MBBankCard(summary: summary.card, style: .net, onTap: { store.openApp(.stats) })
+        MBBankCard(summary: summary.card, style: .net, skin: MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]), onTap: { store.openApp(.stats) })
             .accessibilityIdentifier("stats-networth")
     }
 }

@@ -6,7 +6,7 @@ import Simulation
 /// empty "+" slot, to open the matching tab. Items you do not own yet can be tried on and show on the card.
 struct CustomiseView: View {
     enum Part: String, CaseIterable, Identifiable {
-        case character, backdrop, flair
+        case character, backdrop, flair, cards, backgrounds
 
         var id: String { rawValue }
 
@@ -23,6 +23,8 @@ struct CustomiseView: View {
             case .character: return "Character"
             case .backdrop: return "Backdrop"
             case .flair: return "Flair"
+            case .cards: return "Cards"
+            case .backgrounds: return "Backgrounds"
             }
         }
 
@@ -31,6 +33,8 @@ struct CustomiseView: View {
             case .character: return "Your face, skin, hair and outfit. Other players see them."
             case .backdrop: return "Fills your whole card."
             case .flair: return "Sits beside your name."
+            case .cards: return "The skin on your bank card, everywhere."
+            case .backgrounds: return "The picture behind every screen."
             }
         }
 
@@ -38,7 +42,7 @@ struct CustomiseView: View {
             switch self {
             case .backdrop: return .backdrop
             case .flair: return .richListFlair
-            case .character: return nil
+            case .character, .cards, .backgrounds: return nil
             }
         }
     }
@@ -152,6 +156,8 @@ struct CustomiseView: View {
             if let id = season.pass.equipped[SeasonPass.profileCardKey], let d = CardCatalog.def(forItem: id) { return d.name }
             return nil
         case .flair: return season.pass.equipped[SeasonReward.Kind.richListFlair.rawValue].flatMap { (id: String) -> String? in LookKit.item(id)?.title }
+        case .cards: return MBSkinCatalog.skin(season.pass.equipped[SkinEquipSummary.cardKey]).title
+        case .backgrounds: return MBSkinCatalog.background(season.pass.equipped[SkinEquipSummary.backgroundKey]).title
         }
     }
 
@@ -194,6 +200,8 @@ struct CustomiseView: View {
         case .character: characterContent
         case .backdrop: backdropContent(cabinet)
         case .flair: rewardGrid(current.kind ?? .richListFlair)
+        case .cards: SkinEquipView(kind: .bankCard)
+        case .backgrounds: SkinEquipView(kind: .screenBackground)
         }
     }
 

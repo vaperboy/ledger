@@ -492,6 +492,10 @@ enum GalleryCatalog {
                              }),
             ]),
             GallerySection(id: "eventRows", title: "Event rows", entries: eventRows),
+            GallerySection(id: "skins", title: "Skins", entries: [
+                screen("customise").withID("gallery-skins-cards"),
+                screen("customise").withID("gallery-skins-backgrounds"),
+            ]),
         ]
     }
 }
