@@ -121,6 +121,29 @@ final class ArtLoader: @unchecked Sendable {
         return await task.value
     }
 
+    func cached(key: String) -> UIImage? {
+        cache.object(forKey: key as NSString)
+    }
+
+    func store(_ image: UIImage, key: String) {
+        cache.setObject(image, forKey: key as NSString, cost: Self.cost(image))
+    }
+
+    func render(key: String, _ make: @escaping @Sendable () -> UIImage?) async -> UIImage? {
+        if let hit = cache.object(forKey: key as NSString) { return hit }
+        return await withCheckedContinuation { (continuation: CheckedContinuation<UIImage?, Never>) in
+            queue.addOperation { [self] in
+                if let hit = cache.object(forKey: key as NSString) {
+                    continuation.resume(returning: hit)
+                    return
+                }
+                let result = make()
+                if let result { store(result, key: key) }
+                continuation.resume(returning: result)
+            }
+        }
+    }
+
     static func bucket(points: CGSize, scale: CGFloat) -> Int {
         let raw = Int((max(points.width, points.height) * scale).rounded(.up))
         return max(32, (raw + 31) / 32 * 32)
