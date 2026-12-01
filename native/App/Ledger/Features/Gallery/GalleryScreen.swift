@@ -46,7 +46,7 @@ struct GalleryScreen: View {
                         if chosen.id == "controls" {
                             GalleryControls()
                         } else {
-                            if section == "motion", let id = GalleryMotionRequest.shared.id {
+                            if section == "motion" || section == "grid", let id = GalleryMotionRequest.shared.id {
                                 GalleryMotionView(id: id).id(GalleryMotionRequest.shared.token).frame(maxWidth: .infinity, alignment: .leading)
                             }
                             if section == "charts" {

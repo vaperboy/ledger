@@ -160,6 +160,56 @@ private struct GalleryTabPillSample: View {
     }
 }
 
+private struct GalleryGridSample: View {
+    var inserts: Bool
+    @State private var items: [MBGridItem] = (0..<6).map { MBGridItem(id: "g\($0)", span: .half, kind: .half, priority: $0) }
+
+    var body: some View {
+        MBCardGrid(items: items) { (item: MBGridItem) in
+            Text(verbatim: item.id).mbText(.caption)
+                .frame(maxWidth: .infinity, maxHeight: item.kind == .fit ? 72 : .infinity)
+                .mbCard(lift: .flat)
+        }
+        .task {
+            await Motion.sleep(0.4)
+            withAnimation(MBMotion.enter) {
+                if inserts {
+                    items.insert(MBGridItem(id: "new", span: .full, kind: .fit, priority: 0), at: 1)
+                } else {
+                    var next = items
+                    var third = next.remove(at: 2)
+                    third.span = .full
+                    third.kind = .wide
+                    next.insert(third, at: 0)
+                    items = next
+                }
+            }
+        }
+    }
+}
+
+private struct GalleryPortraitSample: View {
+    @State private var value = 0.6
+
+    var body: some View {
+        MBPortrait(face: nil, mood: nil, size: .m, label: "Sample", ring: .thinning(value))
+            .task {
+                await Motion.sleep(0.8)
+                withAnimation(MBMotion.gauge) { value = 0.2 }
+            }
+    }
+}
+
+private struct GalleryStatesSample: View {
+    var body: some View {
+        VStack(spacing: MB.Space.l) {
+            MBEmptyState(drawing: .nothingYet, title: "Nothing here yet.", actionTitle: "Add one", action: {})
+            MBSkeletonCard(kind: .half)
+            MBLockedCard(title: "Startups", requirement: "Unlocks at level 12", progress: 0.75, progressText: "Level 9 of 12")
+        }
+    }
+}
+
 /// The view a motion entry shows while it plays.
 struct GalleryMotionView: View {
     var id: String
@@ -207,6 +257,10 @@ struct GalleryMotionView: View {
         case "gallery-motion-shake": GalleryShakeSample()
         case "gallery-motion-rollingFigure": GalleryRollingSample()
         case "gallery-motion-tabPill": GalleryTabPillSample()
+        case "gallery-grid-reorder": GalleryGridSample(inserts: false)
+        case "gallery-grid-insert": GalleryGridSample(inserts: true)
+        case "gallery-portrait": GalleryPortraitSample()
+        case "gallery-states": GalleryStatesSample()
         default: EmptyView()
         }
     }
@@ -237,6 +291,10 @@ enum GalleryCatalog {
 
     private static func chart(_ name: String, _ title: String, _ note: String, _ run: @escaping @MainActor (GalleryChartState) -> Void) -> GalleryEntry {
         GalleryEntry(id: "gallery-chart-\(name)", title: title, note: note, changesGame: false, run: { _, _ in run(GalleryChartState.shared) })
+    }
+
+    private static func grid(_ id: String, _ title: String, _ note: String) -> GalleryEntry {
+        GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { _, _ in GalleryMotionRequest.shared.play(id) })
     }
 
     private static func screen(_ route: String) -> GalleryEntry {
@@ -323,6 +381,12 @@ enum GalleryCatalog {
             GallerySection(id: "components", title: "Components", entries: [], page: .components),
             GallerySection(id: "controls", title: "Controls", entries: []),
             GallerySection(id: "paintings", title: "Paintings", entries: [], page: .paintings),
+            GallerySection(id: "grid", title: "Grid", entries: [
+                grid("gallery-grid-reorder", "Grid reorder", "The third card becomes wide and moves to the top."),
+                grid("gallery-grid-insert", "Grid insert", "A card inserted at the second place."),
+                grid("gallery-portrait", "Portrait", "The expiry ring thinning from 60 to 20 percent."),
+                grid("gallery-states", "States", "An empty state, a skeleton and a locked card."),
+            ]),
         ]
     }
 }
