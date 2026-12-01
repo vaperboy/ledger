@@ -16,6 +16,14 @@ struct MBToast: View {
         }
     }
 
+    private var isMoneyForm: Bool {
+        guard event.amount != nil else { return false }
+        switch event.family {
+        case .moneyIn, .moneyOut, .reward: return true
+        default: return false
+        }
+    }
+
     var body: some View {
         HStack(spacing: MB.Space.gutter) {
             lead
@@ -25,12 +33,17 @@ struct MBToast: View {
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
             if let amount = event.amount, let cur = store.engine?.homeCurrency {
-                MBMoney(amount: amount, currency: cur, role: .smallFigure, kind: .change)
+                if isMoneyForm {
+                    MBMoney(amount: amount, currency: cur, role: .cardFigure, kind: .change)
+                        .lineLimit(1)
+                } else {
+                    MBMoney(amount: amount, currency: cur, role: .smallFigure, kind: .change)
+                }
             }
         }
         .padding(.horizontal, MB.Space.l)
         .padding(.vertical, MB.Space.s)
-        .frame(minHeight: 44)
+        .frame(minHeight: isMoneyForm ? 56 : 44)
         .frame(maxWidth: 400)
         .mbGlass(Capsule())
         .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))
@@ -43,10 +56,17 @@ struct MBToast: View {
                     if v.translation.height < -20 { center.dismissToast(event.id) }
                 }
         )
-        .accessibilityHidden(true)
+        .accessibilityIdentifier("event-toast")
+        .accessibilityHidden(!TestHooks.shared.urlsAllowed)
         .onAppear {
             AccessibilityNotification.Announcement(event.spoken).post()
             feedback()
+            if event.cueTwice {
+                Task {
+                    await Motion.sleep(0.5)
+                    MBHaptics.play(.cashLow)
+                }
+            }
         }
     }
 
@@ -56,7 +76,8 @@ struct MBToast: View {
             MBPortrait(face: event.face, mood: nil, size: .xs, label: event.title)
         } else if event.crest != nil {
             MBCrestWell(art: event.crest, size: .s44, label: event.title)
-                .frame(width: 40, height: 40)
+                .scaleEffect(28.0 / 44.0)
+                .frame(width: 28, height: 28)
         } else {
             Circle().fill(dotColor).frame(width: 6, height: 6)
         }
