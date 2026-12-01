@@ -8,72 +8,89 @@ struct CompanyCoverageScreen: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var pending: PendingAction?
+    @State private var choosing: Advisers.Kind?
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID), let o = e.coverageOverview(companyID: companyID) {
             let cur = e.currency(for: co)
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.l) {
-                    MoreHeader(glyph: Glyph.reports, title: co.name, blurb: "Insurance and law firm")
-                    FigureCard(items: [
-                        .init(label: "Policies on", value: "\(o.activeCount) of \(o.policies.count)", tint: o.activeCount == 0 ? Theme.caution : Theme.ivory),
-                        .init(label: "Premiums", value: cur.tidyShort(o.weeklyPremiums * 52 / 12), sub: "a month"),
-                        .init(label: "Law firm", value: cur.tidyShort(o.lawMonthly), sub: "a month in fees")
-                    ])
-                    policies(e, co, o, cur)
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    shield(e, co, o)
+                    policies(co, o, cur)
                     CompanySecurityCard(engine: e, company: co)
-                    providers(e, co, o, .insurer, "Insurer", cur, empty: "No insurer yet. Policies cannot be switched on without one.")
-                    providers(e, co, o, .law, "Law firm", cur, empty: "No law firm on retainer. Legal matters are handled at full cost.")
+                    providers(o, .insurer, "Insurer", cur, empty: "No insurer yet. Policies cannot be switched on without one.")
+                    providers(o, .law, "Law firm", cur, empty: "No law firm on retainer. Legal matters are handled at full cost.")
                 }
-                .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.s).padding(.bottom, 20)
-                .frame(maxWidth: 760).frame(maxWidth: .infinity)
+                .padding(.horizontal, MB.Space.l).padding(.top, MB.Space.s).padding(.bottom, MB.Space.page)
+                .frame(maxWidth: 560).frame(maxWidth: .infinity)
             }
             .ledgerBackground()
-            .appScreen(title: "Insurance", subtitle: "Policies, insurer and law firm", tab: .company, backdrop: LookKit.companyBackdrop(e, co.id))
+            .mbScreen(title: "Protection", subtitle: co.name)
             .mbConfirm($pending)
-            .task { store.act { $0.prepareAdvisers(companyID: companyID) } }
+            .mbSheet(isPresented: sheetOpen, title: choosing == .law ? "Law firm" : "Insurer") {
+                if let kind = choosing { providerChoices(e, o, kind, cur) }
+            }
+            .task { if needsAdvisers { store.act { $0.prepareAdvisers(companyID: companyID) } } }
         } else {
             EmptyState(glyph: Glyph.home, title: "This company no longer exists").frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
         }
     }
 
-    @ViewBuilder private func policies(_ e: GameEngine, _ co: Company, _ o: CoverageOverview, _ cur: Currency) -> some View {
-        CardSection("Policies") {
-            VStack(alignment: .leading, spacing: 0) {
-                if o.insurer == nil {
-                    Text("Choose an insurer below first. Without one a policy cannot be switched on.").font(.caption).foregroundStyle(Theme.caution).padding(.bottom, 6)
-                } else {
-                    Text("Tap a policy to switch it on or off. The cost is shown before you confirm.").font(.caption2).foregroundStyle(Theme.ivoryFaint).padding(.bottom, 6)
-                }
-                ForEach(Array(o.policies.enumerated()), id: \.element.id) { n, p in
-                    if n > 0 { CardLine() }
-                    Button { toggle(p, co, cur, hasInsurer: o.insurer != nil) } label: {
-                        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.m) {
-                            GlyphView(glyph: p.isOn ? Glyph.check : Glyph.ring, size: 16, weight: 1.6, tint: p.isOn ? Theme.gain : Theme.ivoryFaint)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(p.name).textStyle(.body)
-                                Text(p.blurb.tidyMoney).textStyle(.caption, tint: Theme.inkFaint).multilineTextAlignment(.leading)
-                            }
-                            Spacer(minLength: 8)
-                            VStack(alignment: .trailing, spacing: 1) {
-                                Text(cur.tidyShort(p.weeklyPremium * 52 / 12)).font(.system(size: 13).monospacedDigit()).foregroundStyle(p.isOn ? Theme.ivory : Theme.ivoryMuted)
-                                Text(p.isOn ? "a month · on" : "a month · off").font(.caption2).foregroundStyle(Theme.ivoryFaint)
-                            }
-                        }.padding(.vertical, 9).contentShape(Rectangle())
-                    }.buttonStyle(PressableStyle())
-                }
-                Text("Deductible about \(cur.tidyShort(cur.scaledPrice(10000))) a claim; uninsured losses come out of your account.")
-                    .font(.caption2).foregroundStyle(Theme.ivoryFaint).padding(.top, 6)
+    private var sheetOpen: Binding<Bool> {
+        Binding(get: { choosing != nil }, set: { if !$0 { choosing = nil } })
+    }
+
+    private var needsAdvisers: Bool {
+        guard let e = store.engine else { return false }
+        return e.adviserChoices(companyID: companyID, kind: .insurer).isEmpty && e.adviserChoices(companyID: companyID, kind: .law).isEmpty
+    }
+
+    @ViewBuilder private func shield(_ e: GameEngine, _ co: Company, _ o: CoverageOverview) -> some View {
+        let total = o.policies.count + 2
+        let filled = o.activeCount + (o.lawFirm == nil ? 0 : 1) + (e.cyberInfo(co).status.level > 0 ? 1 : 0)
+        HStack(spacing: MB.Space.l) {
+            MBRingGauge(value: Double(filled) / Double(total), label: "Covered", tone: .brass, size: .s96, style: .segments(total), centreText: "\(filled) of \(total)")
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Covered").mbText(.cardTitle)
+                Text("Each policy, the law firm and cyber protection add a segment.").mbText(.caption, color: MB.inkFaint)
             }
         }
+        .onChange(of: filled) { old, new in
+            if new > old { MBHaptics.play(.stamp) }
+        }
+    }
+
+    @ViewBuilder private func policies(_ co: Company, _ o: CoverageOverview, _ cur: Currency) -> some View {
+        PageGroup(title: "Policies", trailing: { EmptyView() }) {
+            VStack(alignment: .leading, spacing: 0) {
+                if o.insurer == nil {
+                    Text("Choose an insurer below first. Without one a policy cannot be switched on.").mbText(.caption, color: MB.caution).padding(.bottom, MB.Space.xs)
+                }
+                ForEach(o.policies, id: \.id) { p in
+                    MBRow(title: p.name, subtitle: p.blurb.tidyMoney) {
+                        HStack(spacing: MB.Space.m) {
+                            Text(cur.tidyShort(p.weeklyPremium * 52 / 12)).mbText(.rowFigure, color: p.isOn ? MB.ink : MB.inkFaint)
+                            MBSwitch(isOn: policyBinding(p, co, cur, hasInsurer: o.insurer != nil), label: p.name)
+                        }
+                    }
+                }
+                Text("Deductible about \(cur.tidyShort(cur.scaledPrice(10000))) a claim; uninsured losses come out of your account.")
+                    .mbText(.micro, color: MB.inkFaint).padding(.top, MB.Space.xs)
+            }
+        }
+    }
+
+    private func policyBinding(_ p: InsurancePolicyRow, _ co: Company, _ cur: Currency, hasInsurer: Bool) -> Binding<Bool> {
+        Binding(get: { p.isOn }, set: { _ in toggle(p, co, cur, hasInsurer: hasInsurer) })
     }
 
     private func toggle(_ p: InsurancePolicyRow, _ co: Company, _ cur: Currency, hasInsurer: Bool) {
         let id = companyID
         let name = p.name
+        let turningOn = !p.isOn
         let run: () -> Void = {
             switch store.act({ $0.toggleInsurancePolicy(companyID: id, product: p.id) }) {
-            case .done?: store.show(p.isOn ? "\(name) switched off." : "\(name) is on. It costs about \(cur.tidyShort(p.weeklyPremium * 52 / 12)) a month.", tone: p.isOn ? "n" : "good")
+            case .done?: AccessibilityNotification.Announcement("\(name) \(turningOn ? "on" : "off")").post()
             case .needInsurer?: MBHaptics.play(.refuse); store.show("Choose an insurer first.", tone: "warn")
             default: MBHaptics.play(.refuse); store.show("That policy could not be changed.", tone: "warn")
             }
@@ -87,37 +104,41 @@ struct CompanyCoverageScreen: View {
         }
     }
 
-    @ViewBuilder private func providers(_ e: GameEngine, _ co: Company, _ o: CoverageOverview, _ kind: Advisers.Kind, _ title: String, _ cur: Currency, empty: String) -> some View {
+    @ViewBuilder private func providers(_ o: CoverageOverview, _ kind: Advisers.Kind, _ title: String, _ cur: Currency, empty: String) -> some View {
         let current: AdviserOption? = currentAdviser(kind, o)
-        let choices = e.adviserChoices(companyID: companyID, kind: kind)
-        CardSection(title) {
+        PageGroup(title: title, trailing: { EmptyView() }) {
             VStack(alignment: .leading, spacing: 0) {
+                MBRow(title: current?.name ?? "None yet", subtitle: current.map { detail($0, cur) } ?? empty) {
+                    Button(current == nil ? "Hire" : "Change") { choosing = kind }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                }
                 if let current {
-                    Text("Now: \(current.name)").textStyle(.body).padding(.bottom, 4)
-                } else {
-                    Text(empty).font(.caption).foregroundStyle(Theme.ivoryMuted).padding(.bottom, 4)
-                }
-                if choices.isEmpty {
-                    Text("No \(title.lowercased()) is on offer in this country right now.").font(.caption).foregroundStyle(Theme.ivoryFaint)
-                }
-                ForEach(Array(choices.enumerated()), id: \.element.id) { n, a in
-                    if n > 0 { CardLine() }
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(a.name).textStyle(.body)
-                            Text(detail(a, cur)).textStyle(.caption, tint: Theme.inkFaint).multilineTextAlignment(.leading)
-                        }
-                        Spacer(minLength: 8)
-                        if a.isCurrent { Chip(text: "Yours", tint: Theme.gain) }
-                        else { Button(current == nil ? "Hire" : "Switch") { hire(a, current, cur) }.buttonStyle(QuietButtonStyle()) }
-                    }.padding(.vertical, 9)
-                }
-                if current != nil {
-                    CardLine()
-                    Button("Drop \(title.lowercased())") { drop(kind, title, current!, cur) }.buttonStyle(QuietButtonStyle(tint: Theme.loss)).padding(.top, 8)
+                    Button("Drop \(title.lowercased())") { drop(kind, title, current, cur) }
+                        .buttonStyle(MBQuietButtonStyle(role: .destructive)).padding(.top, MB.Space.s)
                 }
             }
         }
+    }
+
+    @ViewBuilder private func providerChoices(_ e: GameEngine, _ o: CoverageOverview, _ kind: Advisers.Kind, _ cur: Currency) -> some View {
+        let current: AdviserOption? = currentAdviser(kind, o)
+        let choices = e.adviserChoices(companyID: companyID, kind: kind)
+        VStack(alignment: .leading, spacing: 0) {
+            if choices.isEmpty {
+                Text("No \(kind == .insurer ? "insurer" : "law firm") is on offer in this country right now.").mbText(.caption, color: MB.inkFaint)
+            }
+            ForEach(choices, id: \.id) { a in
+                MBRow(title: a.name, subtitle: detail(a, cur)) {
+                    if a.isCurrent {
+                        Text("Yours").mbText(.caption, color: MB.gain)
+                    } else {
+                        Button(current == nil ? "Hire" : "Switch") { hire(a, current, cur) }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    }
+                }
+            }
+        }
+        .padding(MB.Space.l)
     }
 
     private func currentAdviser(_ kind: Advisers.Kind, _ o: CoverageOverview) -> AdviserOption? {
@@ -145,12 +166,13 @@ struct CompanyCoverageScreen: View {
         let id = companyID
         let cost = a.kind == .insurer ? "Premiums change with the insurer's price factor." : "\(cur.tidyShort(a.monthlyFee)) a month from your account."
         let verb = current == nil ? "Hire" : "Switch to"
+        choosing = nil
         pending = PendingAction(title: "\(verb) \(a.name)?", message: cost + (current != nil ? " \(current!.name) is dropped." : "") + (a.ownFirmID != nil ? " Your fees go to your own firm." : ""), button: current == nil ? "Hire" : "Switch", amount: a.kind == .insurer ? 0 : a.monthlyFee, currency: cur, tone: .info, icon: "person.badge.plus") {
             let r = store.act { (e: inout GameEngine) -> Advisers.Result in
                 if let firm = a.ownFirmID { return e.chooseOwnAdviser(companyID: id, kind: a.kind, firmID: firm) }
                 return e.chooseAdviser(companyID: id, kind: a.kind, providerID: a.id)
             }
-            if r == .done { store.show("\(a.name) hired.", tone: "good") }
+            if r == .done { MBHaptics.play(.outcomeGood); store.show("\(a.name) hired.", tone: "good") }
             else { MBHaptics.play(.refuse); store.show("That provider is no longer available.", tone: "warn") }
         }
     }
@@ -158,7 +180,7 @@ struct CompanyCoverageScreen: View {
     private func drop(_ kind: Advisers.Kind, _ title: String, _ current: AdviserOption, _ cur: Currency) {
         let id = companyID
         let tail = kind == .insurer ? " Policies stay switched on but are no longer backed by a named insurer: claims are paid less reliably (93%) and at standard premiums." : " You save the monthly fee, and legal matters cost more."
-        pending = PendingAction(title: "Drop \(current.name)?", message: "The \(title.lowercased()) leaves.\(tail)", button: "Drop", destructive: false, tone: .warning, icon: "person.badge.minus") {
+        pending = PendingAction(title: "Drop \(current.name)?", message: "The \(title.lowercased()) leaves.\(tail)", button: "Hold to drop", tone: .danger, icon: "person.badge.minus") {
             if store.act({ $0.chooseAdviser(companyID: id, kind: kind, providerID: 0) }) == .removed { store.show("\(current.name) dropped.", tone: "n") }
             else { store.show("Could not drop it.", tone: "warn") }
         }
