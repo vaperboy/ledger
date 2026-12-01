@@ -65,7 +65,7 @@ struct LedgerApp: App {
                 .toggleStyle(LedgerToggleStyle())
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { store.scheduleReminders(); store.noteLeaving(); store.saveForBackground(); Task { await online.shareProgress(from: store.engine) } }
-                    if phase == .active { store.syncPlayerCompanies(); store.syncMissions(); Reminders.cancelAll(); store.showReturnRecap(); Task { await purchases.refreshEntitlements() } }
+                    if phase == .active { store.syncPlayerCompanies(); store.syncMissions(); Reminders.cancelAll(); store.prepareWelcomeBack(); Task { await purchases.refreshEntitlements() } }
                 }
         }
     }

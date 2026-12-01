@@ -284,6 +284,10 @@ private struct GalleryTriggered<Content: View>: View {
 
 @MainActor
 enum GalleryCatalog {
+    private static func welcome(_ id: String, _ title: String, _ note: String, _ summary: WelcomeBackSummary, hold: Double) -> GalleryEntry {
+        GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { s, ent in GalleryWelcomePresenter.present(summary, hold: hold, store: s, ent: ent) })
+    }
+
     private static func popup(_ id: String, _ title: String, _ note: String) -> GalleryEntry {
         GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { _, _ in GalleryPopupRequest.shared.id = id })
     }
@@ -485,6 +489,12 @@ enum GalleryCatalog {
                              }),
             ]),
             GallerySection(id: "eventRows", title: "Event rows", entries: eventRows),
+            GallerySection(id: "welcome", title: "Welcome back", entries: [
+                welcome("gallery-welcome-full", "Welcome back", "Two sales, an auction win and three messages.", GalleryWelcomePresenter.full, hold: 0),
+                welcome("gallery-welcome-offline", "Welcome back: offline", "Only what the save holds.", GalleryWelcomePresenter.offline, hold: 0),
+                welcome("gallery-welcome-quiet", "Welcome back: quiet", "Nothing needed you.", GalleryWelcomePresenter.quiet, hold: 0),
+                welcome("gallery-welcome-loading", "Welcome back: loading", "Holds the loading phase for six seconds.", GalleryWelcomePresenter.full, hold: 6),
+            ]),
         ]
     }
 }

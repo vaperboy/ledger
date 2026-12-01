@@ -129,6 +129,7 @@ final class GameStore {
     var isDayTurning = false
     var morning: MorningSummary?
     var recap: RecapSummary?
+    var awayReport: WelcomeBackSummary?
     private(set) var revision: Int = 0
     let dayTurn = MBDayTurn()
     @ObservationIgnored var ambient: MBAmbient?
@@ -163,29 +164,13 @@ final class GameStore {
         guard let e = engine else { return }
         Reminders.schedule(SessionHooks.reminders(e.state))
     }
-    private static let leftAtKey = "ledger.leftAt"
-    private static let recapAfterAway: Double = 15 * 60
+    static let leftAtKey = "ledger.leftAt"
     func noteLeaving() {
         whenIdle { [weak self] in
             guard let self, var e = self.engine else { return }
             e.markSeen()
             self.engine = e
             UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: GameStore.leftAtKey)
-        }
-    }
-    func showReturnRecap() {
-        whenIdle { [weak self] in
-            guard let self else { return }
-            let left: Double = UserDefaults.standard.double(forKey: GameStore.leftAtKey)
-            guard left > 0, Date().timeIntervalSince1970 - left >= GameStore.recapAfterAway else { return }
-            // Kept until a game is loaded and the recap can show, so a launch before the save loads does not lose it.
-            guard var e = self.engine, self.reportSheet == nil, self.events.stage == nil, self.recap == nil, let seen: Int = e.lastSeenDay else { return }
-            UserDefaults.standard.removeObject(forKey: GameStore.leftAtKey)
-            if let recap: ReturnRecap = e.sinceYouLeft(lastSeenDay: seen) {
-                self.postSource(.recap(title: recap.title, lines: recap.lines))
-            }
-            e.markSeen()
-            self.engine = e
         }
     }
     private(set) var dayChip: DayChip?
