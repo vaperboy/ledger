@@ -44,6 +44,7 @@ struct CompanyRouteDestination: View {
             case .customise: CustomiseView()
             case .seasonPass: SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")
             case .gallery: GalleryScreen()
+            case .saves: SaveSlotsView().mbScreen(title: "Saved careers", subtitle: "Each one is its own career", showsBack: true)
             case .decisionChat(let id): DecisionChatHost(id: id)
             }
         }
