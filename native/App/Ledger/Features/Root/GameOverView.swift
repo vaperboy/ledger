@@ -4,14 +4,89 @@ import Events
 import Businesses
 import Simulation
 
+struct MBGameOverStage: View {
+    @Environment(GameStore.self) private var store
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var visible = false
+    @State private var centred = false
+    @State private var rolling = false
+
+    var body: some View {
+        if let e = store.engine {
+            let over = e.state.gameOver
+            let end: Double = over["nw"].isNull ? e.netWorth.total : over["nw"].double
+            let from: Double = e.dayHistory.netWorth.last ?? end
+            let frame: CGRect = store.events.heroFrame
+            GeometryReader { g in
+                let centre = CGPoint(x: g.size.width / 2, y: g.size.height / 2)
+                let origin: CGPoint = frame == .zero ? centre : CGPoint(x: frame.midX, y: frame.midY)
+                VStack(spacing: MB.Space.xs) {
+                    Text("Net worth").mbText(.caption, color: MB.inkSoft)
+                    figure(e, end: end, from: from)
+                }
+                .scaleEffect(centred && !reduceMotion ? MBTextRole.displayFigure.size / MBTextRole.heroFigure.size : 1)
+                .position(centred || reduceMotion ? centre : origin)
+                .opacity(visible ? 1 : 0)
+            }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .task { await run() }
+        }
+    }
+
+    @ViewBuilder private func figure(_ e: GameEngine, end: Double, from: Double) -> some View {
+        if rolling {
+            MBRollingFigure(value: end, currency: e.homeCurrency, role: .heroFigure, tint: end < 0 ? MB.loss : nil,
+                            start: .value(reduceMotion ? end : from), duration: 1.4, feedback: false)
+        } else {
+            MBRollingFigure(value: from, currency: e.homeCurrency, role: .heroFigure, tint: from < 0 ? MB.loss : nil, feedback: false)
+        }
+    }
+
+    private func wait(_ ms: Double) async {
+        try? await Task.sleep(for: .milliseconds(ms * TestHooks.shared.slow))
+    }
+
+    private func run() async {
+        if reduceMotion {
+            rolling = true
+            withAnimation(MBMotion.fade) { visible = true; centred = true }
+            await wait(450)
+            guard !Task.isCancelled else { return }
+            land()
+            await wait(150)
+            guard !Task.isCancelled else { return }
+            withAnimation(MBMotion.fade) { store.gameOverShown = true }
+            return
+        }
+        await wait(900)
+        guard !Task.isCancelled else { return }
+        visible = true
+        withAnimation(MBMotion.zoom) { centred = true }
+        await wait(420)
+        guard !Task.isCancelled else { return }
+        rolling = true
+        await wait(1400)
+        guard !Task.isCancelled else { return }
+        land()
+        await wait(80)
+        guard !Task.isCancelled else { return }
+        withAnimation(MBMotion.enter) { store.gameOverShown = true }
+    }
+
+    private func land() {
+        MBHaptics.play(.figureLand)
+        MBSound.play(.figureLand)
+    }
+}
+
 struct GameOverView: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     var engine: GameEngine
-    @State private var ruleGrown: CGFloat = 0
     @State private var barGrown: CGFloat = 0
-    @State private var rowsShown = 0
-    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 42
+    @State private var crestsLanded = false
+    @State private var arrivedFromStage = false
 
     var body: some View {
         let s = engine.state
@@ -22,74 +97,104 @@ struct GameOverView: View {
             ? "You owe more than you own and the bank has ended it."
             : "Your account stayed empty for too long. The bank has stopped lending."
         let weeks = max(1, endWeek + 1)
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.xxl) {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    Text("The ledger is closed").textStyle(.label, tint: Theme.inkFaint)
-                    MBRollingFigure(value: endWorth, format: { (v: Double) -> String in store.short(v) }, tint: endWorth < 0 ? Theme.loss : Theme.ink, start: .zero, duration: 1.4)
-                        .font(.hero(heroSize))
-                        .lineLimit(2).minimumScaleFactor(0.8)
-                    Rectangle().fill(Theme.gold).frame(height: 2)
-                        .scaleEffect(x: reduceMotion ? 1 : ruleGrown, anchor: .leading)
-                        .accessibilityHidden(true)
-                    Text("\(s.player.name)'s net worth at the end").textStyle(.body, tint: Theme.inkSoft)
-                    Text(reason).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.top, Theme.Space.xxl)
-                group("The run") {
-                    FigureRow(items: [
-                        .init(label: "Lasted", value: duration(weeks: weeks)),
-                        .init(label: "Ended", value: GameCalendar.dateString(week: endWeek)),
-                        .init(label: "Best net worth", value: store.short(max(s.stats.peakNetWorth, 0))),
-                    ], columns: 3)
-                }
-                companiesGroup(s)
-                totalsGroup(s)
+        ZStack(alignment: .top) {
+            MBGround()
+            if MBEventCatalog.paintingExists("moment.gameover") {
+                MBArt(.painting("moment.gameover"))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 360, alignment: .top)
+                    .clipped()
+                    .opacity(0.45)
+                    .mask(
+                        LinearGradient(
+                            stops: [.init(color: .black, location: 0.4), .init(color: .clear, location: 0.7)],
+                            startPoint: .top, endPoint: .bottom
+                        )
+                    )
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
             }
-            .padding(.horizontal, Theme.Space.page).padding(.bottom, Theme.Space.xl)
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
+            MBScroll {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    MBTag(text: "Career ended · " + GameCalendar.dateString(week: endWeek))
+                    Text("The ledger is closed").mbText(.momentTitle, color: MB.ink)
+                    MBRollingFigure(value: endWorth, currency: engine.homeCurrency, role: .displayFigure, tint: endWorth < 0 ? MB.loss : nil,
+                                    start: arrivedFromStage ? .value(endWorth) : .zero, duration: 1.4, feedback: false)
+                    Text("\(s.player.name)'s net worth at the end").mbText(.caption, color: MB.inkSoft)
+                    Text(reason).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, MB.Space.xl)
+                runCard(weeks: weeks, endWeek: endWeek, s: s).mbStagger(0)
+                companiesCard(s).mbStagger(1)
+                totalsCard(s).mbStagger(2)
+                trophyStrip(Trophies.entries(s).filter { $0.reachedWeek != nil }).mbStagger(3)
+            }
         }
-        .scrollIndicators(.hidden)
-        .task { await playEntrance() }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: Theme.Space.s) {
-                Text("This career starts again from zero.").textStyle(.caption, tint: Theme.inkFaint)
-                Button("Start again") { MBHaptics.play(.tick); store.quitToMenu() }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+            VStack(spacing: MB.Space.s) {
+                Text("This career starts again from zero.").mbText(.caption, color: MB.inkFaint)
+                Button("New career") { store.quitToMenu() }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("game-over-start")
             }
-            .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.m).padding(.bottom, Theme.Space.s)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.top, MB.Space.m)
+            .padding(.bottom, MB.Space.s)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
-            .background(Theme.page)
-            .overlay(alignment: .top) { Hairline() }
         }
-        .ledgerBackground()
+        .onAppear {
+            arrivedFromStage = store.events.gameOverStarted != nil
+            let spoken = MBMoneyFormat.parts(endWorth, currency: engine.homeCurrency, signed: false, short: false).spoken
+            AccessibilityNotification.Announcement("Career over. Final net worth \(spoken).").post()
+            withAnimation(MBMotion.gauge.delay(reduceMotion ? 0 : 0.3)) { barGrown = 1 }
+            withAnimation(MBMotion.reward.delay(reduceMotion ? 0 : 0.5)) { crestsLanded = true }
+        }
     }
 
-    private func group<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text(title).textStyle(.label, tint: Theme.inkFaint)
+    private func card<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(title).mbText(.overline, color: MB.inkFaint)
             content()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private func companiesGroup(_ s: GameState) -> some View {
+    private func figureCell(_ label: String, _ value: String, tint: Color = MB.inkBright) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+            Text(value).mbText(.cardFigure, color: tint).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func runCard(weeks: Int, endWeek: Int, s: GameState) -> some View {
+        card("The run") {
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                figureCell("Lasted", duration(weeks: weeks))
+                figureCell("Ended", GameCalendar.dateString(week: endWeek))
+                figureCell("Best net worth", store.short(max(s.stats.peakNetWorth, 0)))
+            }
+        }
+    }
+
+    private func companiesCard(_ s: GameState) -> some View {
         let businesses = s.companies
         let standing = businesses.filter { $0.status.isLive }.count
         let sold = businesses.filter { $0.status == .sold }.count
         let bust = businesses.filter { $0.status == .bust }.count
-        return group("Companies") {
+        return card("Companies") {
             if businesses.isEmpty {
-                Text("You never started or bought a company.").textStyle(.body, tint: Theme.inkSoft)
+                Text("You never started or bought a company.").mbText(.body, color: MB.inkSoft)
             } else {
                 outcomeBar(standing: standing, sold: sold, bust: bust)
-                FigureRow(items: [
-                    .init(label: "Standing", value: "\(standing)", tint: standing > 0 ? Theme.gain : Theme.ink),
-                    .init(label: "Sold", value: "\(sold)"),
-                    .init(label: "Went bust", value: "\(bust)", tint: bust > 0 ? Theme.loss : Theme.ink),
-                ], columns: 3)
+                HStack(alignment: .top, spacing: MB.Space.m) {
+                    figureCell("Standing", "\(standing)", tint: standing > 0 ? MB.gain : MB.inkBright)
+                    figureCell("Sold", "\(sold)")
+                    figureCell("Went bust", "\(bust)", tint: bust > 0 ? MB.loss : MB.inkBright)
+                }
             }
         }
     }
@@ -98,64 +203,51 @@ struct GameOverView: View {
         let total = CGFloat(max(1, standing + sold + bust))
         return GeometryReader { g in
             HStack(spacing: 2) {
-                if standing > 0 { Rectangle().fill(Theme.gain).frame(width: g.size.width * barGrown * CGFloat(standing) / total) }
-                if sold > 0 { Rectangle().fill(Theme.inkSoft).frame(width: g.size.width * barGrown * CGFloat(sold) / total) }
-                if bust > 0 { Rectangle().fill(Theme.loss).frame(width: g.size.width * barGrown * CGFloat(bust) / total) }
+                if standing > 0 { Rectangle().fill(MB.gain).frame(width: g.size.width * barGrown * CGFloat(standing) / total) }
+                if sold > 0 { Rectangle().fill(MB.inkSoft).frame(width: g.size.width * barGrown * CGFloat(sold) / total) }
+                if bust > 0 { Rectangle().fill(MB.loss).frame(width: g.size.width * barGrown * CGFloat(bust) / total) }
             }
             .clipShape(Capsule())
         }
-        .frame(height: 4)
+        .frame(height: MB.Stroke.gauge)
         .accessibilityHidden(true)
     }
 
-    private func totalsGroup(_ s: GameState) -> some View {
+    private func totalsCard(_ s: GameState) -> some View {
         let trophies = Trophies.entries(s)
         let reached = trophies.filter { $0.reachedWeek != nil }.count
-        let rows: [(glyph: String, title: String, value: String)] = [
-            (Glyph.team, "Wages paid", store.short(s.stats.wagesPaid)),
-            (Glyph.reports, "Tax paid", store.short(s.stats.taxPaid)),
-            (Glyph.arrowIn, "Dividends you received", store.short(s.stats.dividendsReceived)),
-            (Glyph.bank, "Interest paid", store.short(s.stats.interestPaid)),
-            (Glyph.achievements, "Trophies", "\(reached) of \(trophies.count)"),
+        let rows: [(icon: MBIcon, title: String, value: String)] = [
+            (.team, "Wages paid", store.short(s.stats.wagesPaid)),
+            (.document, "Tax paid", store.short(s.stats.taxPaid)),
+            (.coinIn, "Dividends you received", store.short(s.stats.dividendsReceived)),
+            (.bank, "Interest paid", store.short(s.stats.interestPaid)),
+            (.trophy, "Trophies", "\(reached) of \(trophies.count)"),
         ]
-        return group("Over the whole run") {
+        return card("Over the whole run") {
             VStack(spacing: 0) {
-                ForEach(Array(rows.enumerated()), id: \.offset) { (i: Int, r: (glyph: String, title: String, value: String)) in
-                    if i > 0 { Hairline().padding(.leading, Theme.Icon.medium + Theme.Space.m) }
-                    LedgerRow(leading: .glyph(r.glyph), leadingTint: Theme.inkSoft, title: r.title, value: r.value)
-                        .opacity(reduceMotion || rowsShown > i ? 1 : 0)
-                        .offset(y: reduceMotion || rowsShown > i ? 0 : 8)
+                ForEach(Array(rows.enumerated()), id: \.offset) { (i: Int, r: (icon: MBIcon, title: String, value: String)) in
+                    if i > 0 { MBHairline() }
+                    MBRow(title: r.title, leading: { MBIconView(r.icon, size: 20, color: MB.inkSoft) }, trailing: {
+                        Text(r.value).mbText(.rowFigure, color: MB.inkBright)
+                    })
                 }
-                trophyStrip(trophies.filter { $0.reachedWeek != nil }, firstIndex: rows.count)
             }
         }
     }
 
-    @ViewBuilder private func trophyStrip(_ reached: [Trophies.Entry], firstIndex: Int) -> some View {
+    @ViewBuilder private func trophyStrip(_ reached: [Trophies.Entry]) -> some View {
         let shown: [Trophies.Entry] = Array(reached.prefix(6))
         if !shown.isEmpty {
-            HStack(spacing: Theme.Space.s) {
+            HStack(spacing: MB.Space.s) {
                 ForEach(Array(shown.enumerated()), id: \.offset) { (i: Int, t: Trophies.Entry) in
-                    let on: Bool = reduceMotion || rowsShown > firstIndex + i
-                    ThumbnailView(kind: .trophy, key: ArtLibrary.trophyKey(id: t.id, group: t.group), size: 40, shape: .round, glyph: Glyph.achievements)
-                        .overlay(Circle().strokeBorder(Theme.gold, lineWidth: 1.5))
-                        .scaleEffect(on ? 1 : 0.5).opacity(on ? 1 : 0)
+                    MBArt(.cell(sheet: "trophies", cell: ArtLibrary.trophyKey(id: t.id, group: t.group)))
+                        .frame(width: 40, height: 40)
+                        .clipShape(Circle())
+                        .overlay(Circle().strokeBorder(MB.brass, lineWidth: 1.5))
+                        .mbCrestPop(fromLeading: true, trigger: crestsLanded)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.top, Theme.Space.m)
-        }
-    }
-
-    private func playEntrance() async {
-        if reduceMotion { ruleGrown = 1; barGrown = 1; rowsShown = 99; return }
-        Motion.animate(.easeOut(duration: 0.9)) { ruleGrown = 1 }
-        try? await Task.sleep(nanoseconds: 500_000_000)
-        Motion.animate(Motion.revealAnimation) { barGrown = 1 }
-        try? await Task.sleep(nanoseconds: 700_000_000)
-        for _ in 0..<12 {
-            Motion.animate(Motion.quickAnimation) { rowsShown += 1 }
-            try? await Task.sleep(nanoseconds: 140_000_000)
         }
     }
 

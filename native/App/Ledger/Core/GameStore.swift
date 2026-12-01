@@ -228,6 +228,8 @@ final class GameStore {
     }
     private(set) var dailySheet: DailyDigest?
 
+    var gameOverShown = false
+    var gameOverPreview = false
     var tab: AppTab = AppTab.launch { didSet { if tab != oldValue { routeChanged() } } }
     private(set) var previousTab: AppTab?
     func returnToPreviousTab() {
@@ -539,7 +541,7 @@ final class GameStore {
         return String(data: d, encoding: .utf8)
     }
 
-    func quitToMenu() { saveNow(); resetNavigation(); events.resetAll(); engine = nil }
+    func quitToMenu() { saveNow(); resetNavigation(); events.resetAll(); gameOverShown = false; gameOverPreview = false; engine = nil }
 
     // Set by the day turn in GameStore+DayTurn.swift.
     @ObservationIgnored var idleWork: [() -> Void] = []

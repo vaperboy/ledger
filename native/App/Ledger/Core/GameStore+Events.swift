@@ -98,9 +98,28 @@ extension GameStore {
         list.forEach { postSource(.celebration($0)) }
     }
 
+    var showsGameOverPage: Bool {
+        (gameOverShown && (engine?.state.isGameOver == true || gameOverPreview)) || TestHooks.shared.showGameOver
+    }
+
+    func startGameOver() {
+        selectTab(.company)
+        popToRoot(.company)
+        events.beginGameOver()
+        MBHaptics.play(.powerDown)
+        MBSound.play(.powerDown)
+        gameOverShown = false
+    }
+
+    func previewGameOver() {
+        gameOverPreview = true
+        startGameOver()
+    }
+
     func restoreEvents() {
         guard let e = engine else { return }
         events.resetAll()
+        gameOverShown = e.state.isGameOver
         events.saveKey = GameStore.saveID(e.state)
         drainJournal(.restore, netWorthBefore: 0)
         if let ctx = eventContext(.restore, netWorthBefore: 0) {
