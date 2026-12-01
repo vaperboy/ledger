@@ -443,6 +443,10 @@ enum GalleryCatalog {
                 chat("gallery-decision-chat", "Decision chat", "The decision as a chat with the asker.", MBTalkSamples.decision),
             ]),
             GallerySection(id: "inbox", title: "Inbox", entries: [screen("app:inbox").withID("gallery-inbox-open")]),
+            GallerySection(id: "home", title: "Home", entries: [
+                GalleryEntry(id: "gallery-home-turn", title: "Day turn", note: "Plays the day on Home.", changesGame: true,
+                             run: { s, _ in _ = TestHookRunner.fire(.day, store: s) }),
+            ]),
         ]
     }
 }
