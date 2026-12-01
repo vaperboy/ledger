@@ -1,4 +1,5 @@
 import Foundation
+import GameCore
 
 public enum EventRow: String, CaseIterable, Sendable {
     case decisionCompany, decisionPack, decisionFiller, decisionStrategic, decisionMisconduct, decisionFollowUp, decisionAnswered, decisionExpired, managerHandled
