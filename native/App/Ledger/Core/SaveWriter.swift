@@ -46,6 +46,18 @@ final class SaveWriter {
         queue.sync { write(job) }
     }
 
+    func flushInBackground(_ done: @escaping () -> Void) {
+        timer?.cancel(); timer = nil
+        let job: Job? = latest
+        latest = nil
+        queue.async { [weak self] in
+            if let job { self?.write(job) }
+            DispatchQueue.main.async(execute: done)
+        }
+    }
+
+    func flush() async { await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in flushInBackground { c.resume() } } }
+
     private func write(_ job: Job) {
         do {
             try store.save(job.state, summary: job.summary)

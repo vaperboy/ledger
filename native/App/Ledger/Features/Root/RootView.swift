@@ -19,11 +19,12 @@ struct RootView: View {
             if !termsAccepted && !Self.showcase {
                 TermsView { termsAccepted = true }
             } else if store.isLoadingSave {
-                ProgressView().tint(Theme.gold).frame(maxWidth: .infinity, maxHeight: .infinity)
+                LaunchHold().transition(.opacity)
             } else if let e = store.engine {
-                if e.state.isGameOver || TestHooks.shared.showGameOver { GameOverView(engine: e) } else { GameShell() }
-            } else { StartView() }
+                if e.state.isGameOver || TestHooks.shared.showGameOver { GameOverView(engine: e).transition(.opacity) } else { GameShell().transition(.opacity) }
+            } else { StartView().onAppear { Perf.launchEnded() } }
         }
+        .animation(.easeOut(duration: 0.24), value: store.isLoadingSave)
         .background(Theme.page.ignoresSafeArea())
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
@@ -59,6 +60,7 @@ struct GameShell: View {
         Group {
             if sizeClass == .regular { SidebarShell() } else { PhoneShell() }
         }
+        .onAppear { Perf.launchEnded() }
         .modifier(CoachTourHost())
         .task { await TestHookRunner.runLaunchHooks(store: store, ent: ent) }
         .task(id: store.engine?.state.week ?? 0) { await online.shareProgress(from: store.engine) }

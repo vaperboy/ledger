@@ -12,6 +12,7 @@ struct LedgerApp: App {
     @State private var online = OnlineSession()
 
     init() {
+        Perf.launchBegan()
         let ent = Entitlements()
         _entitlements = State(initialValue: ent)
         _purchases = State(initialValue: PurchaseManager(entitlements: ent))
@@ -63,7 +64,7 @@ struct LedgerApp: App {
                 .tint(Theme.gold)
                 .toggleStyle(LedgerToggleStyle())
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .background { store.scheduleReminders(); store.noteLeaving(); store.saveNow(); Task { await online.shareProgress(from: store.engine) } }
+                    if phase == .background { store.scheduleReminders(); store.noteLeaving(); store.saveForBackground(); Task { await online.shareProgress(from: store.engine) } }
                     if phase == .active { store.syncPlayerCompanies(); store.syncMissions(); Reminders.cancelAll(); store.showReturnRecap(); Task { await purchases.refreshEntitlements() } }
                 }
         }
