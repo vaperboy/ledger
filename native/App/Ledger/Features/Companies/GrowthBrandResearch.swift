@@ -31,7 +31,7 @@ struct WorkerGrowthSection: View {
                 successorRow(g)
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func readinessBar(_ g: GrowthPath, _ tint: Color) -> some View {
@@ -167,7 +167,7 @@ struct ResearchRow: View {
         let value: String = waiting > 0 ? "\(waiting) on its way" : (reports > 0 ? "\(reports) delivered" : "Buy a report")
         return LedgerRow(leading: .glyph(Glyph.stats), leadingTint: Theme.inkSoft, title: "Research",
                          valueNote: value, valueNoteTint: waiting > 0 ? Theme.gain : nil, identifier: "sales-research") { open = true }
-            .centerSheet(isPresented: $open, category: .medium, tone: .info) { ResearchSheet(companyID: company.id) }
+            .mbSheet(isPresented: $open) { ResearchSheet(companyID: company.id) }
     }
 }
 
@@ -200,8 +200,8 @@ struct ResearchSheet: View {
             Text("A market advisor halves cost and time.").popupText(.caption)
             reportList(reports)
         }
-        .centerSheetTitle("Market research")
-        .confirmAction($pending)
+        .mbSheetTitle("Market research")
+        .mbConfirm($pending)
     }
 
     private func optionRow(_ o: ResearchOption, _ cur: Currency, _ onItsWay: Bool) -> some View {

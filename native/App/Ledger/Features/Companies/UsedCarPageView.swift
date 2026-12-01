@@ -30,7 +30,7 @@ struct UsedCarPageView: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            .confirmAction($pending)
+            .mbConfirm($pending)
             .appScreen(title: car.title, subtitle: usedCarStatusText(car), tab: .company)
         } else {
             Text("This car is no longer in your yard.").foregroundStyle(Theme.ivoryMuted).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()

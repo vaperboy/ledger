@@ -215,7 +215,7 @@ struct PartnerSharesSection: View {
                     }
                 }
             }
-            .centerSheet(item: $sheet, title: "", category: .medium, tone: .investment) { (s: PartnerSheet) in
+            .mbSheet(item: $sheet, title: "") { (s: PartnerSheet) in
                 content(s).environmentObject(store).environment(online)
             }
         } else if model.loadFailed && part == .holdings {
@@ -321,7 +321,7 @@ struct PartnerOfferSheet: View {
                 line("Dividends are paid to all owners by their shares.")
                 Text("The offer is open until \(JVClock.text(o.expiresAt)).").popupText(.caption)
                 Color.clear.frame(height: 0)
-                    .popupFooter {
+                    .mbSheetFooter {
                         PartnerAnswerFooter(accept: "Accept and pay \(price)", busy: model.busy, onAccept: { reply(o, true) }, onDecline: { reply(o, false) }, onLater: { dismiss() })
                     }
             } else {
@@ -383,7 +383,7 @@ struct PartnerBuybackSheet: View {
                 }
                 Text("Open until \(JVClock.text(b.expiresAt)).").popupText(.caption)
                 Color.clear.frame(height: 0)
-                    .popupFooter {
+                    .mbSheetFooter {
                         PartnerAnswerFooter(accept: selling ? "Sell for \(price)" : "Buy for \(price)", busy: model.busy, onAccept: { reply(b, true) }, onDecline: { reply(b, false) }, onLater: { dismiss() })
                     }
             } else {
@@ -447,7 +447,7 @@ struct PartnerMeetingSheet: View {
                     .padding(.vertical, 4)
                 }
                 Color.clear.frame(height: 0)
-                    .popupFooter {
+                    .mbSheetFooter {
                         PopupFooter(cancel: "Later", action: "Cast my votes", onCancel: { dismiss() }, onAction: { cast(m) }, actionEnabled: !model.busy, actionID: "partner-cast")
                     }
             } else {

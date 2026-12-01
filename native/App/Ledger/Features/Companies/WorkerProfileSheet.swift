@@ -48,7 +48,7 @@ struct WorkerActionBar: View {
                 bar(e, co, p, e.staffProfile(companyID: companyID, staffID: employeeID), e.currency(for: co))
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func bar(_ e: GameEngine, _ co: Company, _ p: WorkerProfile, _ s: StaffProfile.Profile?, _ cur: Currency) -> some View {

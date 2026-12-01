@@ -76,7 +76,7 @@ struct HireWorkersView: View {
         .scrollIndicators(.hidden).scrollBounceBehavior(.basedOnSize)
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar(e, co, cur, chosen) }
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .navigationDestination(item: $talk) { (w: WorkerRef) -> HireOnePageHost in HireOnePageHost(companyID: companyID, personID: w.id) }
         .appScreen(title: "Hire workers", subtitle: co.name, tab: store.tab, backdrop: LookKit.companyBackdrop(e, co.id))
     }

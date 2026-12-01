@@ -198,7 +198,7 @@ struct EquipmentDetailScreen: View {
         }
         .scrollIndicators(.hidden)
         .ledgerBackground()
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .appScreen(title: "Equipment", subtitle: co.name, tab: .company)
         .accessibilityIdentifier("equipment-detail")
     }

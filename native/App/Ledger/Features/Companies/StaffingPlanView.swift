@@ -18,8 +18,8 @@ struct StaffingPlanView: View {
                 Text("This company no longer exists.").popupText(.body)
             }
         }
-        .centerSheetTitle("Headcount")
-        .confirmAction($pending)
+        .mbSheetTitle("Headcount")
+        .mbConfirm($pending)
     }
 
     @ViewBuilder private func plan(_ e: GameEngine, _ co: Company) -> some View {

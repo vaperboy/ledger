@@ -61,7 +61,7 @@ struct ExecutivePosts: View {
                 }
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func askToRelease(_ r: Post) {

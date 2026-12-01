@@ -122,7 +122,7 @@ struct FranchiseBrandRow: View {
             else if !sx.ok { statusLine(sx.why, Theme.ivoryFaint) }
             if sx.ok {
                 Button("Apply") { signing = true }.buttonStyle(QuietButtonStyle())
-                    .centerSheet(isPresented: $signing) {
+                    .mbSheet(isPresented: $signing) {
                         SignPopup(title: "Application to \(b.name)", to: b.name, note: "You apply to run a unit under this brand. The brand reviews you, then meets you to agree the terms.",
                                        fee: "None to apply", wait: "in about a week or three", button: "Sign and apply",
                                        onSend: {
@@ -363,7 +363,7 @@ struct StartFranchisedView: View {
             .scrollIndicators(.hidden).noSidewaysDrag()
             .ledgerBackground()
             .appScreen(title: "Start under \(b.name)", subtitle: "Entry fee \(cur.tidyShort(t.fee)) · royalty \(Currency.percent(t.royalty, decimals: 1)) · marketing \(Currency.percent(t.marketing, decimals: 0)) · \(b.termYears) years", tab: .group)
-            .confirmAction($pending)
+            .mbConfirm($pending)
         } else {
             Text("These terms have expired. Meet the brand again.").foregroundStyle(Theme.ivoryMuted).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
         }

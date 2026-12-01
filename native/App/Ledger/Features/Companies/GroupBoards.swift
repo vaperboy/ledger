@@ -73,7 +73,7 @@ struct BoardDecisions: View {
             callMeeting()
             if !jobs.isEmpty { followUps(jobs) }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .navigationDestination(isPresented: $meetingOpen) { BoardMeetingScreen(keys: keys) }
     }
 

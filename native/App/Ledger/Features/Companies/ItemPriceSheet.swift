@@ -153,10 +153,10 @@ struct ItemPriceSheet: View {
             lossBlock(co, pg, cur)
             stopSelling(co, pg.item)
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .centerSheetTitle(base.item.name.tidyText)
-        .popupFooter { footer(owner: setBy == nil, current: base.item.price) }
+        .mbSheetTitle(base.item.name.tidyText)
+        .mbSheetFooter { footer(owner: setBy == nil, current: base.item.price) }
     }
 
     /// The price figure with its steppers, the one bar and the three quick prices.

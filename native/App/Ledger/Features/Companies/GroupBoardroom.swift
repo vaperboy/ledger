@@ -85,7 +85,7 @@ struct BoardReviews: View {
                 }
             }
         }
-        .centerSheet(item: $talk, category: .medium, tone: .info) { (t: ReviewRef) in
+        .mbSheet(item: $talk) { (t: ReviewRef) in
             OwnerReviewSheet(companyID: t.companyID, personID: t.personID).environmentObject(store)
         }
     }
@@ -207,7 +207,7 @@ struct OwnerReviewSheet: View {
                 Text("They are not here any more.").popupText(.body)
             }
         }
-        .centerSheetTitle(who.map { (w: OwnerMeetings.Counterpart) -> String in "Review with \(w.name)" } ?? "Review")
+        .mbSheetTitle(who.map { (w: OwnerMeetings.Counterpart) -> String in "Review with \(w.name)" } ?? "Review")
     }
 
     private func settle(_ topic: String, _ picks: [OwnerMeetings.Choice]) {
