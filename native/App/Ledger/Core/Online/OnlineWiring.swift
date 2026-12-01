@@ -13,10 +13,9 @@ enum OnlineDirectoryCache {
             players = await mock.visibleDirectory()
             await StartupMarketStore.shared.attach(mock)
         } else {
-            // A real server: only real players are shown; the sample roster stays an offline-only stand-in.
+            // A real server: only real players are shown.
             live = true
             players = ((try? await service.searchPlayers(query: "")) ?? []).filter { !FakePlayers.isFake(ownerID: $0.id) }
-            await StartupMarketStore.shared.attach(OnlineBackend.standIn)
         }
     }
 

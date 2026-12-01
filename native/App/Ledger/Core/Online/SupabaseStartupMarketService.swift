@@ -4,7 +4,7 @@ import Businesses
 import Events
 
 // Startups funded by players through the server. Every startup, investment and resale lives there and money moves only as
-// settlements the game books; the device market answers until a signed-in player's first read succeeds.
+// settlements the game books; the device market answers only while no player is signed in.
 final class SupabaseStartupMarketService: StartupMarketService, @unchecked Sendable {
     var onChange: (() -> Void)?
 
@@ -15,6 +15,7 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
     private let lock = NSLock()
 
     private var isLive = false
+    private var signedIn = false
     private var rows: [CrowdStartup] = []
     private var holdings: [CrowdHolding] = []
     private var onOffer: [String: Double] = [:]
@@ -32,38 +33,39 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
     }
 
     var live: Bool { lock.withLock { isLive } }
+    var serverAuthoritative: Bool { lock.withLock { signedIn } }
     var accountWeeks: Int? { lock.withLock { isLive ? weeks : nil } }
-    var hasActivity: Bool { live || device.hasActivity }
+    var hasActivity: Bool { live || (!serverAuthoritative && device.hasActivity) }
     var myLinkKeys: Set<String> {
-        lock.withLock { () -> Set<String> in isLive ? (linkKey.isEmpty ? [CrowdStartups.me] : [CrowdStartups.me, linkKey]) : device.myLinkKeys }
+        lock.withLock { () -> Set<String> in isLive ? (linkKey.isEmpty ? [CrowdStartups.me] : [CrowdStartups.me, linkKey]) : (signedIn ? [CrowdStartups.me] : device.myLinkKeys) }
     }
 
     // MARK: Reading
 
     func startups() -> [CrowdStartup] {
         let list: [CrowdStartup]? = lock.withLock { isLive ? rows : nil }
-        return list ?? device.startups()
+        return list ?? (serverAuthoritative ? [] : device.startups())
     }
 
     func startup(_ id: String) -> CrowdStartup? {
         let found: (Bool, CrowdStartup?) = lock.withLock { (isLive, rows.first { (s: CrowdStartup) -> Bool in s.id == id }) }
-        return found.0 ? found.1 : device.startup(id)
+        return found.0 ? found.1 : (serverAuthoritative ? nil : device.startup(id))
     }
 
     func myHoldings() -> [CrowdHolding] {
         let list: [CrowdHolding]? = lock.withLock { isLive ? holdings : nil }
-        return list ?? device.myHoldings()
+        return list ?? (serverAuthoritative ? [] : device.myHoldings())
     }
 
     func offers(startupID: String) -> [StartupShareOffer] {
         let list: [StartupShareOffer]? = lock.withLock { isLive ? (offerRows[startupID] ?? []) : nil }
-        return list ?? device.offers(startupID: startupID)
+        return list ?? (serverAuthoritative ? [] : device.offers(startupID: startupID))
     }
 
     func offered(startupID: String) -> Double { lock.withLock { onOffer[startupID] ?? 0 } }
 
     func advance(today: Int, scale: Double, own: [String: CrowdStartups.Progress]) -> [StartupMarketEvent] {
-        guard live else { return device.advance(today: today, scale: scale, own: own) }
+        guard live else { return serverAuthoritative ? [] : device.advance(today: today, scale: scale, own: own) }
         return lock.withLock { () -> [StartupMarketEvent] in
             let out: [StartupMarketEvent] = events
             events = []
@@ -79,10 +81,14 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
     /// backed are kept as events for the next week's round.
     func refresh(currency: String, today: Int) async {
         guard await online.signedInUserID() != nil else {
-            lock.withLock { isLive = false }
+            lock.withLock {
+                isLive = false
+                signedIn = false
+            }
             onChange?()
             return
         }
+        lock.withLock { signedIn = true }
         do {
             let data: Data = try await online.rpcData("startup_market", ["p_currency": currency])
             let m: StartupMarketRow = try await online.decode(StartupMarketRow.self, data)
@@ -101,7 +107,10 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
             onChange?()
         } catch {
             if signedOut(error) {
-                lock.withLock { isLive = false }
+                lock.withLock {
+                    isLive = false
+                    signedIn = false
+                }
                 onChange?()
             }
         }
