@@ -4,63 +4,149 @@ import Countries
 import Businesses
 import Simulation
 
+struct TechOwnedCard: Equatable, Identifiable, Sendable {
+    var id: String
+    var name: String
+    var units: String
+    var condition: Double
+    var status: TechTileStatus
+    var photo: ArtSource?
+    var icon: MBIcon
+}
+
+struct TechOwnedNeed: Equatable, Identifiable, Sendable {
+    var id: String
+    var name: String
+    var detail: String
+    var icon: MBIcon
+    var required: Bool
+}
+
+struct TechProOwnedSummary: ScreenSummary {
+    var health: Double?
+    var conditionWord: String
+    var unitsLine: String
+    var missing: [TechOwnedNeed]
+    var owned: [TechOwnedCard]
+
+    static func make(_ e: GameEngine, companyID: Int) -> TechProOwnedSummary {
+        let trade: String = e.state.company(companyID)?.type ?? ""
+        let health: Double? = e.equipmentHealth(companyID: companyID)
+        let list: [EquipmentMarket.Owned] = e.ownedEquipment(companyID: companyID)
+        let needs: [EquipmentMarket.Need] = e.equipmentNeeds(companyID: companyID)
+        let missing: [TechOwnedNeed] = needs.filter { (n: EquipmentMarket.Need) -> Bool in n.need > 0 && n.have + n.leased < n.need }.map { (n: EquipmentMarket.Need) -> TechOwnedNeed in
+            TechOwnedNeed(id: n.equipmentID, name: n.name,
+                          detail: "\(Int(saturating: (n.have + n.leased).rounded())) of \(Int(n.need))" + (n.required ? " \u{00B7} required to trade" : ""),
+                          icon: TechCategory.of(n).mbIcon, required: n.required)
+        }
+        var units = 0
+        var repairs = 0
+        var cards: [TechOwnedCard] = []
+        for o in list {
+            let inRepair: Int = o.units.filter { (u: EquipmentMarket.UnitRow) -> Bool in u.daysInRepair > 0 }.count + o.vehicles.filter { (v: EquipmentMarket.VehicleRow) -> Bool in v.daysInRepair > 0 }.count
+            let count: Int = o.units.count + o.vehicles.count
+            let seen: [Double] = o.units.map { (u: EquipmentMarket.UnitRow) -> Double in u.seenCondition } + o.vehicles.map { (v: EquipmentMarket.VehicleRow) -> Double in v.seenCondition }
+            let condition: Double = seen.isEmpty ? 0 : seen.reduce(0, +) / Double(seen.count)
+            units += count
+            repairs += inRepair
+            let status: TechTileStatus = inRepair > 0 ? TechTileStatus(text: "In repair", state: .bad) : (condition < 0.48 ? TechTileStatus(text: "Worn", state: .tight) : TechTileStatus(text: "Good", state: .ok))
+            let line: String = (count == 1 ? "1 unit" : "\(count) units") + (inRepair > 0 ? " \u{00B7} \(inRepair) in repair" : "")
+            cards.append(TechOwnedCard(id: o.equipmentID, name: o.name, units: line, condition: min(1, max(0, condition)), status: status,
+                                       photo: ArtAsset.source(ArtAsset.equipment(o.equipmentID, trade: trade)), icon: .wrench))
+        }
+        return TechProOwnedSummary(health: health, conditionWord: health.map { (x: Double) -> String in Words.level(x * 100, scale: .condition) } ?? "\u{2013}",
+                                   unitsLine: (units == 1 ? "1 unit" : "\(units) units") + (repairs > 0 ? " \u{00B7} \(repairs) in repair" : ""), missing: missing, owned: cards)
+    }
+}
+
 struct TechProOwnedView: View {
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
     var companyID: Int
     var onBuy: (String) -> Void
 
     var body: some View {
-        ShopPage {
-            if let e = store.engine, let co = e.state.company(companyID) {
-                content(e, co)
+        Group {
+            if let s = store.summary("tp.owned.\(companyID)", { (e: GameEngine) -> TechProOwnedSummary in TechProOwnedSummary.make(e, companyID: companyID) }) {
+                MBScroll { content(s) }
+            } else {
+                Color.clear
             }
         }
         .accessibilityIdentifier("tp-owned")
     }
 
-    @ViewBuilder private func content(_ e: GameEngine, _ co: Company) -> some View {
-        let list: [EquipmentMarket.Owned] = e.ownedEquipment(companyID: companyID)
-        hero(e, list)
-        missingSection(e)
-        if list.isEmpty {
-            ShopEmptyNote(text: "Nothing bought yet. Browse the store and add items to your basket.", glyph: Glyph.cart)
+    @ViewBuilder private func content(_ s: TechProOwnedSummary) -> some View {
+        if s.owned.isEmpty && s.missing.isEmpty {
+            MBEmptyState(drawing: .nothingYet, title: "Nothing bought yet.", actionTitle: "Browse the store") { onBuy("") }
         } else {
-            ShopSection(title: "What you own", trailing: "\(list.count)") {
-                LedgerRow(leading: .glyph(Glyph.settings), leadingTint: P.inkSoft, title: "See your equipment",
-                          subtitle: "Condition, repairs and selling are on each item", identifier: "tp-open-equipment") {
-                    store.openCompany(companyID, section: .operations, part: OpsPart.equipment.rawValue)
+            HStack(spacing: MB.Space.l) {
+                MBRingGauge(value: s.health ?? 0, label: "Condition", tone: (s.health ?? 0) >= 0.8 ? .gain : ((s.health ?? 0) >= 0.48 ? .brass : .loss), size: .s64)
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(s.conditionWord).mbText(.screenTitle)
+                    Text(s.unitsLine).mbText(.caption)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(MB.Space.l)
+            .mbCard()
+            if !s.missing.isEmpty {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    Text("Still needed").mbText(.cardTitle)
+                    VStack(spacing: 0) {
+                        ForEach(s.missing) { (n: TechOwnedNeed) in
+                            MBRow(title: n.name, subtitle: n.detail, leading: {
+                                MBIconView(n.icon, size: 18, color: n.required ? MB.loss : MB.caution)
+                            }, trailing: {
+                                Button("Shop") { onBuy(n.id) }
+                                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                                    .accessibilityIdentifier("tp-shop-\(n.id)")
+                            })
+                        }
+                    }
+                    .mbCard()
                 }
             }
-        }
-    }
-
-    private func hero(_ e: GameEngine, _ list: [EquipmentMarket.Owned]) -> some View {
-        let units: Int = list.reduce(0) { (s: Int, o: EquipmentMarket.Owned) -> Int in s + o.units.count + o.vehicles.count }
-        let repairs: Int = list.reduce(0) { (s: Int, o: EquipmentMarket.Owned) -> Int in
-            s + o.units.filter { (u: EquipmentMarket.UnitRow) -> Bool in u.daysInRepair > 0 }.count + o.vehicles.filter { (v: EquipmentMarket.VehicleRow) -> Bool in v.daysInRepair > 0 }.count
-        }
-        let h: Double? = e.equipmentHealth(companyID: companyID)
-        let note: String = (units == 1 ? "1 unit" : "\(units) units") + (repairs > 0 ? " \u{00B7} \(repairs) in repair" : "") + " \u{00B7} old kit breaks more often"
-        return ShopHero(label: "Condition", value: h.map { (x: Double) -> String in Words.level(x * 100, scale: .condition) } ?? "\u{2013}", note: note,
-                        noteTint: repairs > 0 ? P.loss : nil, valueTint: h.map { (x: Double) -> Color in tint(x) == P.inkSoft ? P.ink : tint(x) })
-    }
-
-    @ViewBuilder private func missingSection(_ e: GameEngine) -> some View {
-        let missing: [EquipmentMarket.Need] = e.equipmentNeeds(companyID: companyID).filter { (n: EquipmentMarket.Need) -> Bool in n.need > 0 && n.have + n.leased < n.need }
-        if !missing.isEmpty {
-            ShopSection(title: "Still needed", trailing: "\(missing.count)") {
-                VStack(spacing: 0) {
-                    ForEach(Array(missing.enumerated()), id: \.element.id) { (i: Int, n: EquipmentMarket.Need) in
-                        if i > 0 { Hairline() }
-                        LedgerRow(leading: .glyph(TechCategory.of(n).glyph), leadingTint: n.required ? P.loss : P.caution, title: n.name,
-                                  subtitle: "\(Int(saturating: (n.have + n.leased).rounded())) of \(Int(n.need))" + (n.required ? " \u{00B7} required to trade" : ""),
-                                  value: "Shop", valueTint: P.accent) { onBuy(n.equipmentID) }
+            if !s.owned.isEmpty {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    Text("What you own").mbText(.cardTitle)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)], spacing: MB.Space.gutter) {
+                        ForEach(s.owned) { (c: TechOwnedCard) in
+                            TechOwnedTile(card: c) {
+                                store.openCompany(companyID, section: .operations, part: OpsPart.equipment.rawValue)
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
 
-    private func tint(_ c: Double) -> Color { c >= 0.8 ? P.gain : c >= 0.48 ? P.inkSoft : P.loss }
+struct TechOwnedTile: View {
+    let card: TechOwnedCard
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                ArtImage(source: card.photo, size: CGSize(width: 56, height: 56), shape: .rounded(0.22)) {
+                    MBIconView(card.icon, size: 22, color: MB.brass).frame(width: 56, height: 56).mbWell()
+                }
+                Text(card.name).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
+                Text(card.units).mbText(.caption).lineLimit(2).multilineTextAlignment(.leading)
+                HStack {
+                    MBStatusPill(text: card.status.text, state: card.status.state)
+                    Spacer(minLength: 0)
+                    MBRingGauge(value: card.condition, label: "Condition", tone: card.condition >= 0.8 ? .gain : (card.condition >= 0.48 ? .brass : .loss), size: .s28)
+                }
+            }
+            .padding(MB.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("tp-owned-\(card.id)")
+    }
 }
