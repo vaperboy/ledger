@@ -3,27 +3,46 @@ import GameCore
 import Businesses
 import Simulation
 
+extension MBTalkRouter {
+    static func friendTalk(_ f: PlayerProfile, thread: [MBChatMessage]) -> MBTalk {
+        MBTalk(id: "friend.\(f.id)", kind: .friend, party: MBTalkParty(name: f.displayName, role: "Friend"), title: f.displayName,
+               status: .needsAnswer, messages: thread,
+               options: [MBChatOption(id: "gift", title: "Send a gift"), MBChatOption(id: "race", title: "Race you")],
+               allowsFreeText: true)
+    }
+}
+
+private struct GiftFlight: Equatable {
+    var friendID: String
+    var defID: String
+}
+
 struct FriendsScreen: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
+    @Environment(MBEventCenter.self) private var events
+    @Environment(\.mbMotion) private var motion
     @State private var overview: FriendsOverview?
     @State private var query = ""
     @State private var results: [PlayerProfile] = []
     @State private var searching = false
     @State private var failure: String?
-    @State private var pending: PendingAction?
-    @State private var giftOpen = false
-    @State private var giftFriend: PlayerProfile?
+    @State private var rowError: [String: String] = [:]
+    @State private var chat: PlayerProfile?
+    @State private var chatGift = false
+    @State private var avatarFrames: [String: CGRect] = [:]
+    @State private var flight: GiftFlight?
+    @State private var flightStart = false
+    @State private var flightEnd = false
+    @State private var ringFlash: String?
 
     var body: some View {
-        PhonePageScroll(spacing: Theme.Space.l) {
+        MBScroll {
             if online.isSignedIn && !online.awaitingAdultConfirmation { signedIn } else { AccountSettingsGroup() }
         }
-        .mbConfirm($pending)
-        .appScreen(title: "Friends", subtitle: "Requests, search and your friends")
-        .mbSheet(isPresented: $giftOpen, title: "Send a gift", detent: .full) {
-            if let f = giftFriend { GiftChoices(friend: f) { (item: ArtifactItem) in sendGift(item, to: f) } }
-        }
+        .mbScreen(title: "Friends", subtitle: "Requests, search and your friends", accent: PhoneApp.profile.mbAccent)
+        .navigationDestination(item: $chat) { (f: PlayerProfile) in chatScreen(f) }
+        .overlay { flightLayer }
         .task(id: online.isSignedIn) { await reload() }
         .task(id: query) { await search() }
     }
@@ -41,140 +60,262 @@ struct FriendsScreen: View {
         } else {
             OnlineWaiting { Task { await reload() } }
         }
-        if overview != nil, let failure { Text(failure).textStyle(.caption, tint: Theme.loss).frame(maxWidth: .infinity) }
     }
 
     private var searchGroup: some View {
         OnlineGroup(title: "Find a player", footer: "Type a name, or paste a profile code like K7M-4PQ2.") {
-            HStack(spacing: Theme.Space.s) {
-                LedgerGlyph(glyph: Glyph.person, size: Theme.Icon.small, tint: Theme.inkFaint)
-                TextField("Name or profile code", text: $query)
-                    .textFieldStyle(.plain).textStyle(.headline, weight: .regular)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                MBField(text: $query, placeholder: "Name or profile code")
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
                     .accessibilityIdentifier("friends-search")
-                if searching { ProgressView() }
-            }
-            .frame(minHeight: 48)
-            if !query.trimmingCharacters(in: .whitespaces).isEmpty && !searching {
-                Hairline()
-                if results.isEmpty {
-                    Text("Nobody found.").textStyle(.body, tint: Theme.inkSoft).frame(minHeight: 48, alignment: .leading)
-                } else {
-                    ForEach(Array(results.enumerated()), id: \.element.id) { (i: Int, p: PlayerProfile) in
-                        if i > 0 { Hairline() }
-                        resultRow(p)
+                if searching {
+                    MBSkeletonCard(kind: .strip)
+                    MBSkeletonCard(kind: .strip)
+                } else if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    if results.isEmpty {
+                        Text("Nobody found.").mbText(.body)
+                    } else {
+                        ForEach(results) { (p: PlayerProfile) in resultRow(p) }
                     }
                 }
-            }
-            if let mine = online.profile {
-                Hairline()
-                HStack {
-                    Text("Your code").textStyle(.caption)
-                    Text(mine.code).textStyle(.headline, numeric: true)
-                    Spacer()
-                    ShareLink(item: InviteLink.message(code: mine.code)) { Text("Share").textStyle(.body, tint: Theme.accent) }
+                if let mine = online.profile {
+                    HStack {
+                        Text("Your code").mbText(.caption)
+                        Text(mine.code).mbText(.rowFigure).monospacedDigit()
+                        Spacer()
+                        ShareLink(item: InviteLink.message(code: mine.code)) { Text("Share") }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    }
+                    .frame(minHeight: 48)
                 }
-                .frame(minHeight: 48)
             }
         }
     }
 
     private func resultRow(_ p: PlayerProfile) -> some View {
-        NavigationLink { PlayerProfileView(playerID: p.id) } label: {
+        NavigationLink { PlayerProfileView(playerID: p.id, preset: p) } label: {
             PlayerRow(player: p) { relationTag(p) }
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder private func relationTag(_ p: PlayerProfile) -> some View {
         switch p.relation {
         case .none:
-            Button("Add") { askAdd(p) }
-                .buttonStyle(SecondaryButtonStyle(size: .compact))
-        case .friend: Text("Friend").textStyle(.caption, tint: Theme.gain)
-        case .requestSent: Text("Requested").textStyle(.caption)
-        case .requestReceived: Text("Wants to be friends").textStyle(.caption, tint: Theme.accent)
+            Button("Add") { act(id: p.id) { try await online.service.sendFriendRequest(to: p.id) } done: { store.tell("", "Request sent to \(p.displayName).", tone: "good") } }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+        case .friend: MBStatusPill(text: "Friend", state: .ok)
+        case .requestSent: MBStatusPill(text: "Requested", state: .closed)
+        case .requestReceived: MBStatusPill(text: "Wants to be friends", state: .live)
         case .blocked, .you: EmptyView()
         }
     }
 
     private func incomingGroup(_ list: [FriendRequest]) -> some View {
-        OnlineGroup(title: "Requests") {
-            ForEach(Array(list.enumerated()), id: \.element.id) { (i: Int, r: FriendRequest) in
-                if i > 0 { Hairline() }
-                VStack(spacing: 0) {
-                    NavigationLink { PlayerProfileView(playerID: r.player.id) } label: { PlayerRow(player: r.player) { EmptyView() } }
-                        .buttonStyle(PressableStyle())
-                    HStack(spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Requests").mbText(.cardTitle).padding(.horizontal, MB.Space.xs)
+            ForEach(list) { (r: FriendRequest) in
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    NavigationLink { PlayerProfileView(playerID: r.player.id, preset: r.player) } label: { PlayerRow(player: r.player) { EmptyView() } }
+                        .buttonStyle(.plain)
+                    HStack(spacing: MB.Space.s) {
                         Button("Accept") {
-                            pending = PendingAction.online(title: "Accept \(r.player.displayName)?",
-                                                           effect: "you become friends and each of you can see the other's companies as your privacy settings allow.",
-                                                           button: "Accept", tone: .success, icon: "person.fill.checkmark") { act { try await online.service.acceptFriendRequest(from: r.player.id) } }
+                            act(id: r.player.id) { try await online.service.acceptFriendRequest(from: r.player.id) } done: {
+                                events.post(MBEvent(id: "friend.\(r.player.id)", level: .toast, family: .personJoins, title: "",
+                                                    text: "You and \(r.player.displayName) are friends.", feel: .personJoin, sound: .personJoin))
+                            }
                         }
-                            .buttonStyle(PrimaryButtonStyle(size: .compact))
+                        .buttonStyle(MBPrimaryButtonStyle(size: .small))
                         Button("Decline") {
-                            pending = PendingAction.online(title: "Decline \(r.player.displayName)?",
-                                                           effect: "the request is removed and they are not told. They can send another one later.",
-                                                           button: "Decline", tone: .neutral, icon: "person.fill.xmark") { act { try await online.service.declineFriendRequest(from: r.player.id) } }
+                            act(id: r.player.id) { try await online.service.declineFriendRequest(from: r.player.id) } done: {
+                                store.tell("", "Request declined.", tone: "n")
+                            }
                         }
-                            .buttonStyle(SecondaryButtonStyle(size: .compact))
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         Spacer()
                     }
-                    .padding(.bottom, Theme.Space.s)
+                    rowErrorLine(r.player.id)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(MB.Space.l)
+                .mbCard()
+                .transition(.opacity.combined(with: .offset(y: 24)))
             }
         }
+        .animation(MBMotion.exit, value: list.map { (r: FriendRequest) -> String in r.id })
     }
 
     private func outgoingGroup(_ list: [FriendRequest]) -> some View {
         OnlineGroup(title: "Sent", footer: "Waiting for an answer.") {
-            ForEach(Array(list.enumerated()), id: \.element.id) { (i: Int, r: FriendRequest) in
-                if i > 0 { Hairline() }
-                PlayerRow(player: r.player) {
-                    Button("Cancel") {
-                        pending = PendingAction.online(title: "Cancel the request?",
-                                                       effect: "your request to \(r.player.displayName) is withdrawn. You can send it again later.",
-                                                       button: "Cancel request", tone: .neutral, icon: "xmark.circle") { act { try await online.service.cancelFriendRequest(to: r.player.id) } }
+            ForEach(list) { (r: FriendRequest) in
+                VStack(alignment: .leading, spacing: 0) {
+                    PlayerRow(player: r.player) {
+                        Button("Cancel") { act(id: r.player.id) { try await online.service.cancelFriendRequest(to: r.player.id) } }
+                            .buttonStyle(MBQuietButtonStyle())
                     }
-                        .buttonStyle(TertiaryButtonStyle(tint: Theme.inkSoft))
+                    rowErrorLine(r.player.id)
                 }
             }
         }
     }
 
     private func friendsGroup(_ list: [PlayerProfile]) -> some View {
-        OnlineGroup(title: "Friends", footer: list.isEmpty ? "" : "Tap a friend to see their companies.") {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Friends").mbText(.cardTitle).padding(.horizontal, MB.Space.xs)
             if list.isEmpty {
-                Text("No friends yet. Search above to add one.").textStyle(.body, tint: Theme.inkSoft).frame(minHeight: 56, alignment: .leading)
+                MBEmptyState(drawing: .glyph(.team), title: "No friends yet. Search above to add one.")
             } else {
-                ForEach(Array(list.enumerated()), id: \.element.id) { (i: Int, p: PlayerProfile) in
-                    if i > 0 { Hairline() }
-                    HStack(spacing: Theme.Space.s) {
-                        NavigationLink { PlayerProfileView(playerID: p.id) } label: {
-                            PlayerRow(player: p) {
-                                Text(companyLine(p)).textStyle(.caption)
-                                LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: Theme.inkFaint)
-                            }
-                        }
-                        .buttonStyle(PressableStyle())
-                        Button("Gift") { MBHaptics.play(.tick); giftFriend = p; giftOpen = true }
-                            .buttonStyle(SecondaryButtonStyle(size: .compact))
-                            .disabled(!FriendPlayModel.shared.canGift)
-                            .accessibilityIdentifier("friends-gift-\(p.id)")
-                    }
+                LazyVStack(spacing: MB.Space.s) {
+                    ForEach(list) { (p: PlayerProfile) in friendRow(p) }
                 }
+                .animation(MBMotion.enter, value: list.map { (p: PlayerProfile) -> String in p.id })
             }
         }
     }
 
-    private func sendGift(_ item: ArtifactItem, to friend: PlayerProfile) {
-        giftOpen = false
-        Task { @MainActor in failure = await GiftSender.send(item, to: friend, online: online, store: store) }
+    private func friendRow(_ p: PlayerProfile) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            NavigationLink { PlayerProfileView(playerID: p.id, preset: p) } label: {
+                PlayerRow(player: p) { Text(companyLine(p)).mbText(.caption) }
+                    .background(alignment: .leading) {
+                        Color.clear.frame(width: 40, height: 40)
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { avatarFrames[p.id] = $0 }
+                    }
+                    .overlay(alignment: .leading) {
+                        Circle().strokeBorder(MB.brassHi, lineWidth: 2).frame(width: 40, height: 40)
+                            .opacity(ringFlash == p.id ? 1 : 0)
+                            .animation(.easeOut(duration: 0.6), value: ringFlash)
+                            .allowsHitTesting(false)
+                    }
+            }
+            .buttonStyle(.plain)
+            HStack(spacing: MB.Space.s) {
+                Button("Message") { openChat(p, gift: false) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .accessibilityIdentifier("friends-message-\(p.id)")
+                Button("Gift") { openChat(p, gift: true) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .disabled(!FriendPlayModel.shared.canGift)
+                    .accessibilityIdentifier("friends-gift-\(p.id)")
+                if !FriendPlayModel.shared.canGift {
+                    Text("One gift a day. The next one tomorrow.").mbText(.caption)
+                }
+                Spacer(minLength: 0)
+            }
+            rowErrorLine(p.id)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.l)
+        .mbCard()
+        .transition(.opacity.combined(with: .offset(y: 24)))
+    }
+
+    @ViewBuilder private func rowErrorLine(_ id: String) -> some View {
+        if let text = rowError[id] { Text(text).mbText(.caption, color: MB.loss) }
     }
 
     private func companyLine(_ p: PlayerProfile) -> String {
         guard let n = p.companyCount else { return "" }
         return n == 1 ? "1 company" : "\(n) companies"
+    }
+
+    private func openChat(_ p: PlayerProfile, gift: Bool) {
+        chatGift = gift
+        chat = p
+    }
+
+    private func chatScreen(_ f: PlayerProfile) -> some View {
+        var talk: MBTalk = MBTalkRouter.friendTalk(f, thread: [])
+        if chatGift { talk = giftTalk(talk, f) }
+        return MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o, friend: f) }, onSend: { (_: String) in })
+            .id(f.id + (chatGift ? "+" : "-"))
+    }
+
+    private func giftTalk(_ base: MBTalk, _ f: PlayerProfile) -> MBTalk {
+        var t: MBTalk = base
+        let step: MBTalkStep = giftChoices(f)
+        t.messages += step.messages
+        t.options = step.options
+        return t
+    }
+
+    private func giftChoices(_ f: PlayerProfile) -> MBTalkStep {
+        let items: [ArtifactItem] = StoreSession.shared.state.cabinet.items
+        let party: MBTalkParty = MBTalkParty(name: f.displayName, role: "Friend")
+        if items.isEmpty {
+            return MBTalkStep(messages: [MBChatMessage(id: "gift.empty", kind: .system, text: "Your cabinet is empty. Open a box in the Store to find something to give.")],
+                              options: [MBChatOption(id: "store", title: "Open the Store")], status: .needsAnswer)
+        }
+        return MBTalkStep(messages: [MBChatMessage(id: "gift.pick", kind: .theirs, sender: party, text: "Choose a gift for \(f.displayName)")],
+                          options: GiftOptions.options(from: items), status: .needsAnswer)
+    }
+
+    private func answer(_ o: MBChatOption, friend f: PlayerProfile) -> MBTalkStep? {
+        if o.id == "gift" {
+            Task { await StoreSession.shared.load() }
+            return giftChoices(f)
+        }
+        if o.id == "store" {
+            store.selectTab(.custom)
+            return nil
+        }
+        if o.id == "race" {
+            return MBTalkStep(messages: [MBChatMessage(id: "race.\(f.id)", kind: .system, text: "The weekly race below is on. Watch the podium.")], options: [], status: .resolved)
+        }
+        guard o.id.hasPrefix("gift:"), let item = StoreSession.shared.state.cabinet.items.first(where: { (i: ArtifactItem) -> Bool in "gift:" + i.id == o.id }) else { return nil }
+        let name: String = ArtifactCatalog.def(item.defID)?.name ?? "A piece"
+        Task { @MainActor in await sendGift(item, name: name, to: f) }
+        return MBTalkStep(messages: [MBChatMessage(id: "gift.sent.\(item.id)", kind: .yours, text: "Sent you \(name)", delivery: .sending)], options: [], status: .resolved)
+    }
+
+    private func sendGift(_ item: ArtifactItem, name: String, to friend: PlayerProfile) async {
+        let error: String? = await GiftSender.send(item, to: friend, online: online, store: store)
+        if let error {
+            rowError[friend.id] = error
+            store.show(error, tone: "warn")
+            chat = nil
+            return
+        }
+        try? await Task.sleep(nanoseconds: 600_000_000)
+        chat = nil
+        await travel(item.defID, name: name, to: friend)
+    }
+
+    private func travel(_ defID: String, name: String, to friend: PlayerProfile) async {
+        let reduce: Bool = motion.reduceMotion
+        let onScreen: Bool = avatarFrames[friend.id] != nil
+        flight = GiftFlight(friendID: friend.id, defID: defID)
+        flightStart = false
+        flightEnd = false
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        withAnimation(MBMotion.fade) { flightStart = true }
+        try? await Task.sleep(nanoseconds: 150_000_000)
+        withAnimation(reduce || !onScreen ? MBMotion.fade : MBMotion.zoom) { flightEnd = true }
+        try? await Task.sleep(nanoseconds: 420_000_000)
+        MBHaptics.play(.tick)
+        ringFlash = friend.id
+        try? await Task.sleep(nanoseconds: 130_000_000)
+        events.post(MBEvent(id: "gift.\(friend.id).\(defID)", level: .toast, family: .reward, title: "",
+                            text: "\(name) is on its way to \(friend.displayName).", feel: .tick, sound: .toast))
+        try? await Task.sleep(nanoseconds: 470_000_000)
+        ringFlash = nil
+        flight = nil
+    }
+
+    @ViewBuilder private var flightLayer: some View {
+        if let f = flight, let def = ArtifactCatalog.def(f.defID) {
+            GeometryReader { geo in
+                let origin: CGPoint = geo.frame(in: .global).origin
+                let start = CGPoint(x: geo.size.width / 2, y: geo.size.height - 120)
+                let target: CGRect? = avatarFrames[f.friendID]
+                let end = CGPoint(x: (target?.midX ?? origin.x + start.x) - origin.x, y: (target?.midY ?? origin.y + start.y) - origin.y)
+                ItemArt(artifact: def, size: 44)
+                    .scaleEffect(flightEnd ? (target == nil || motion.reduceMotion ? 1 : 0.3) : 1)
+                    .opacity(flightStart && !flightEnd ? 1 : 0)
+                    .position(flightEnd && target != nil && !motion.reduceMotion ? end : start)
+            }
+            .allowsHitTesting(false)
+        }
     }
 
     private func reload() async {
@@ -192,17 +333,20 @@ struct FriendsScreen: View {
         if !Task.isCancelled { searching = false }
     }
 
-    private func askAdd(_ p: PlayerProfile) {
-        pending = PendingAction.online(title: "Add \(p.displayName)?",
-                                       effect: "a friend request is sent to \(p.displayName). If they accept, you become friends and can see each other's companies as your privacy settings allow.",
-                                       button: "Send request", tone: .info, icon: "person.fill.badge.plus") { act { try await online.service.sendFriendRequest(to: p.id) } }
-    }
-
-    private func act(_ call: @escaping () async throws -> Void) {
+    private func act(id: String, call: @escaping () async throws -> Void, done: @escaping () -> Void = {}) {
         Task {
-            do { try await call(); failure = nil } catch { failure = OnlineWords.friendly(error) }
+            do {
+                try await call()
+                rowError[id] = nil
+                done()
+            } catch {
+                let text: String = OnlineWords.friendly(error)
+                rowError[id] = text
+                store.show(text, tone: "warn")
+                return
+            }
             await reload()
-            await search()
+            if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { await search() }
         }
     }
 }
