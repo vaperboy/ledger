@@ -2,74 +2,58 @@ import SwiftUI
 import GameCore
 import Simulation
 import Events
-import Countries
 import Finance
-import Businesses
+
+private struct InboxKey: Hashable {
+    var revision: Int
+    var query: String
+    var filter: Int?
+    var limit: Int
+    var pinnedText: String
+}
 
 struct InboxView: View {
-    private var P: OutsidePalette { .game }
     @Environment(GameStore.self) var store
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var query = ""
     @State private var companyFilter: Int? = nil
     @State private var limit = InboxView.page
+    @State private var summary: InboxSummary?
     @State private var pending: PendingAction?
     @State private var detailID: Int?
     @State private var scrollTarget: Int?
+    @State private var showOptions = false
     @AppStorage("inboxPinned") private var pinnedText = ""
-    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 40
 
     static let page = 40
 
-    struct Block: Identifiable {
-        var id: String
-        var title: String
-        var note: String = ""
-        var tint: Color = Theme.ivoryFaint
-        var companyID: Int? = nil
-        var messages: [Message]
+    private var pinned: Set<Int> { Set(pinnedText.split(separator: ",").compactMap { Int($0) }) }
+
+    private var key: InboxKey {
+        InboxKey(revision: store.revision, query: query, filter: companyFilter, limit: limit, pinnedText: pinnedText)
     }
 
-    private var waitingCount: Int { store.openDecisionCount }
+    private func build() async {
+        if summary != nil { await Motion.sleep(0.15) }
+        guard !Task.isCancelled, let e = store.engine else { return }
+        let guide: [Int] = store.tutorialActive ? e.tutorialInboxGuide : []
+        summary = InboxSummary.make(e, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned,
+                                    showsInInbox: { (m: Message) -> Bool in store.showsInInbox(m) }, guide: guide, talks: store.talks)
+    }
 
-    private func filtered(_ e: GameEngine) -> [Message] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return e.state.inbox.filter { m in
-            if !store.showsInInbox(m) { return false }
-            if let c = companyFilter, m.companyID != c { return false }
-            if q.isEmpty { return true }
-            let co = m.companyID != 0 ? (e.state.company(m.companyID)?.name ?? "") : ""
-            return [m.title, m.body, m.from, co].contains { e.displayText($0, companyID: m.companyID).lowercased().contains(q) }
+    private func allRows(_ s: InboxSummary) -> [InboxRowSummary] { s.pinned + s.sections.flatMap { $0.rows } }
+
+    private func row(_ id: Int) -> InboxRowSummary? { summary.flatMap { (s: InboxSummary) -> InboxRowSummary? in allRows(s).first { $0.id == id } } }
+
+    private func open(_ r: InboxRowSummary) {
+        if r.hasDocument || r.talkID == nil {
+            detailID = r.id
+        } else {
+            store.push(.decisionChat(r.id))
         }
     }
 
-    private func blocks(_ e: GameEngine, _ list: [Message]) -> [Block] {
-        InboxLayout.sections(list, week: e.state.week, infoFirst: store.tutorialActive).map { (p: InboxSection) -> Block in
-            Block(id: p.id, title: p.title, messages: p.messages)
-        }
-    }
-
-    private func isQuestion(_ m: Message) -> Bool { m.status == "open" && m.isOwnerAddressed }
-
-    private func limited(_ blocks: [Block]) -> (blocks: [Block], hidden: Int) {
-        var left = limit, out: [Block] = [], hidden = 0
-        for b in blocks {
-            if left <= 0 { hidden += b.messages.count; continue }
-            var c = b
-            if c.messages.count > left { hidden += c.messages.count - left; c.messages = Array(c.messages.prefix(left)) }
-            left -= c.messages.count
-            out.append(c)
-        }
-        return (out, hidden)
-    }
-
-    private func ask(_ message: Message, _ index: Int) {
-        guard let e = store.engine, message.options.indices.contains(index) else { return }
-        guard message.actionID == PersonalFinance.dueAction else {
-            DecisionAnswering.choose(store, e, message, index, ask: { (a: PendingAction) in pending = a }, done: { detailID = nil })
-            return
-        }
-        // A tax bill: the answer is how to pay it, so the question says which account it comes from.
+    private func ask(_ r: InboxRowSummary, _ index: Int) {
+        guard let e = store.engine, let message = e.state.inbox.first(where: { $0.id == r.id }), message.options.indices.contains(index) else { return }
         let opt: JSONValue = message.options[index]
         let label: String = e.displayText(opt["l"].string, companyID: message.companyID)
         pending = PendingAction(title: label, message: e.displayText(opt["d"].string, companyID: message.companyID), button: label, alwaysAsk: true) {
@@ -77,12 +61,9 @@ struct InboxView: View {
         }
     }
 
-    /// Pays a tax bill the chosen way; a way that cannot cover it leaves the bill open.
     private func payDue(_ message: Message, _ index: Int, _ label: String) {
         let result: DecisionAnswer? = store.act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: message.id, option: index) }
-        let ok: Bool = result?.applied ?? false
-        detailID = nil
-        if ok {
+        if result?.applied ?? false {
             MBHaptics.play(.moneyOut(.m))
             store.announceDecision(label: label, answer: result)
         } else {
@@ -91,123 +72,6 @@ struct InboxView: View {
         }
     }
 
-    private func takeRequest() {
-        guard let id = store.takeMessageRequest() else { return }
-        query = ""; companyFilter = nil
-        if let i = store.engine?.state.inbox.firstIndex(where: { $0.id == id }) { limit = max(limit, i + waitingCount + 20) }
-        detailID = id
-        scrollTarget = id
-    }
-
-    private func scrollToTarget(_ proxy: ScrollViewProxy) {
-        guard let id = scrollTarget else { return }
-        scrollTarget = nil
-        DispatchQueue.main.async { Motion.animate(Motion.move(reduceMotion)) { proxy.scrollTo(id, anchor: .top) } }
-    }
-
-    private var listPending: Binding<PendingAction?> {
-        Binding<PendingAction?>(get: { detailID == nil ? pending : nil }, set: { newValue in if detailID == nil { pending = newValue } })
-    }
-
-    var body: some View {
-        Group {
-            if let e = store.engine {
-                page(e)
-            }
-        }
-        .onAppear { takeRequest() }
-        .onChange(of: store.appRequest) { _, _ in takeRequest() }
-        .onChange(of: query) { _, _ in limit = Self.page }
-        .onChange(of: store.depth(store.tab)) { _, _ in detailID = nil }
-        .mbSheet(isPresented: Binding(get: { detailID != nil }, set: { if !$0 { detailID = nil } }), detent: .fit) { detailSheet }
-        .mbConfirm(listPending)
-        .ledgerBackground()
-        .appScreen(title: "Inbox", subtitle: waitingCount > 0 ? "\(waitingCount) waiting for you" : "Decisions, offers and warnings") { optionsMenu }
-        .environment(\.outsidePalette, P)
-    }
-
-    private func page(_ e: GameEngine) -> some View {
-        let list: [Message] = filtered(e)
-        let cut = limited(blocks(e, list))
-        return ScrollViewReader { (proxy: ScrollViewProxy) in
-            mailList(e, list: list, cut: cut)
-                .onAppear { scrollToTarget(proxy) }
-                .onChange(of: scrollTarget) { _, _ in scrollToTarget(proxy) }
-        }
-    }
-
-    private func mailList(_ e: GameEngine, list: [Message], cut: (blocks: [Block], hidden: Int)) -> some View {
-        let week: Int = e.state.week
-        let alerts: [PayrollAlert] = payrollAlerts(e)
-        let guide: [Int] = store.tutorialActive ? e.tutorialInboxGuide : []
-        return List {
-            hero(e, list, extra: alerts.count).mailRowStyle().listRowSeparator(.hidden)
-            searchField.padding(.bottom, Theme.Space.s).mailRowStyle().listRowSeparator(.hidden)
-            if !guide.isEmpty {
-                Text("New here? Open the messages marked Read next.")
-                    .textStyle(.caption, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
-                    .mailRowStyle().listRowSeparator(.hidden)
-            }
-            if companyFilter != nil { filterLine(e).mailRowStyle() }
-            if list.isEmpty && alerts.isEmpty { empty(e).mailRowStyle() }
-            ForEach(alerts) { (a: PayrollAlert) in payrollRow(a).mailRowStyle() }
-            ForEach(cut.blocks) { (b: Block) in
-                if !b.title.isEmpty {
-                    Text(b.title).textStyle(.caption, tint: P.inkFaint, weight: .semibold)
-                        .padding(.top, Theme.Space.m).mailRowStyle().listRowSeparator(.hidden)
-                }
-                ForEach(b.messages) { (m: Message) in
-                    mailRow(m, week: week, inline: true, guide: guide).transition(.opacity)
-                }
-            }
-            if cut.hidden > 0 {
-                QuietButton(title: "Show \(min(Self.page, cut.hidden)) more of \(cut.hidden)", fullWidth: true) { limit += Self.page }
-                    .mailRowStyle()
-            }
-        }
-        .listStyle(.plain).scrollBounceBehavior(.basedOnSize)
-        .scrollContentBackground(.hidden)
-        .scrollIndicators(.hidden)
-        .animation(Motion.quick(reduceMotion), value: list.count)
-        .frame(maxWidth: 760).frame(maxWidth: .infinity)
-    }
-
-    private func mailRow(_ m: Message, week: Int, inline: Bool, guide: [Int] = []) -> some View {
-        let pinnedNow: Bool = pinned.contains(m.id)
-        let answer: ((Int) -> Void)? = inline && m.isOwnerAddressed ? { (i: Int) in ask(m, i) } : nil
-        let marked: Bool = guide.contains(m.id)
-        return InboxMailRow(message: m, week: week, pinned: pinnedNow, openDetail: { detailID = m.id }, answer: answer, guided: marked)
-            .coachAnchor(.inboxGuided, enabled: marked && m.id == guide.first)
-            .id(m.id)
-            .mailRowStyle()
-            .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                Button { togglePin(m.id) } label: { Label(pinnedNow ? "Unpin" : "Pin", systemImage: pinnedNow ? "pin.slash" : "pin") }
-                    .tint(P.accent2)
-            }
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                if m.status != "open" && !m.isRead {
-                    Button { store.markRead(m.id) } label: { Label("Read", systemImage: "envelope.open") }.tint(P.lineStrong)
-                }
-            }
-    }
-
-    private func payrollAlerts(_ e: GameEngine) -> [PayrollAlert] {
-        guard query.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-        return e.payrollAlerts().filter { companyFilter == nil || $0.companyID == companyFilter }
-    }
-
-    private func payrollRow(_ a: PayrollAlert) -> some View {
-        let fmt = BankFmt(store: store, company: store.engine?.state.company(a.companyID))
-        let text: String = "Payroll \(fmt.short(a.amount)) is late. \(a.reason) It is paid on the 15th once the company has the cash."
-        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text(a.companyName).textStyle(.caption, tint: P.inkFaint)
-            Text(text.tidyText).textStyle(.body, tint: P.ink).fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.vertical, Theme.Space.s)
-    }
-
-    private var pinned: Set<Int> { Set(pinnedText.split(separator: ",").compactMap { Int($0) }) }
-
     private func togglePin(_ id: Int) {
         var set: Set<Int> = pinned
         if set.contains(id) { set.remove(id) } else { set.insert(id) }
@@ -215,252 +79,165 @@ struct InboxView: View {
         MBHaptics.play(.tick)
     }
 
+    private func markAllRead() {
+        let n: Int = store.engine?.state.inbox.filter { $0.status != "open" && !$0.isRead }.count ?? 0
+        store.act { (e: inout GameEngine) in e.update { s, _, _ in for i in s.inbox.indices where s.inbox[i].status != "open" { s.inbox[i].isRead = true } } }
+        store.show("Marked \(n) message\(n == 1 ? "" : "s") as read. Open decisions stay open.", tone: "n")
+        showOptions = false
+    }
+
+    private func takeRequest() {
+        guard let id = store.takeMessageRequest() else { return }
+        query = ""
+        companyFilter = nil
+        if let i = store.engine?.state.inbox.firstIndex(where: { $0.id == id }) { limit = max(limit, i + store.openDecisionCount + 20) }
+        scrollTarget = id
+    }
+
+    var body: some View {
+        let s: InboxSummary? = summary
+        ScrollViewReader { (proxy: ScrollViewProxy) in
+            MBScroll {
+                if let s { content(s) }
+            }
+            .onChange(of: scrollTarget) { _, id in
+                guard let id else { return }
+                scrollTarget = nil
+                withAnimation(MBMotion.enter) { proxy.scrollTo(id, anchor: .top) }
+            }
+        }
+        .task(id: key) { await build() }
+        .onAppear { takeRequest() }
+        .onChange(of: store.appRequest) { _, _ in takeRequest() }
+        .onChange(of: query) { _, _ in limit = Self.page }
+        .onChange(of: store.depth(store.tab)) { _, _ in detailID = nil }
+        .mbSheet(isPresented: Binding(get: { detailID != nil }, set: { if !$0 { detailID = nil } }), title: "Message", detent: detailDetent) { detailSheet }
+        .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .fit) { optionsSheet(s) }
+        .mbConfirm($pending)
+        .mbScreen(title: "Inbox", subtitle: (s?.waiting ?? 0) > 0 ? "\(s?.waiting ?? 0) waiting for you" : "Decisions, offers and warnings",
+                  accent: PhoneApp.inbox.mbAccent) {
+            MBRoundButton(icon: .list, label: "Inbox options") { showOptions = true }
+        }
+    }
+
+    @ViewBuilder private func content(_ s: InboxSummary) -> some View {
+        hero(s)
+        HStack(spacing: MB.Space.s) {
+            MBIconView(.magnifier, size: 16, color: MB.inkFaint)
+            MBField(text: $query, prefix: "", suffix: "", message: nil)
+        }
+        if store.tutorialActive, !(store.engine?.tutorialInboxGuide ?? []).isEmpty {
+            Text("New here? Open the messages marked Read next.").mbText(.caption, color: MB.inkSoft)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        if let f = companyFilter { filterLine(s, f) }
+        if s.isEmpty { empty }
+        ForEach(Array(s.payroll.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in payrollCard(p.element) }
+        if !s.pinned.isEmpty { group(id: "pinned", title: "Pinned", rows: s.pinned, last: nil, guide: false) }
+        ForEach(s.sections) { (sec: InboxRowSection) in
+            group(id: sec.id, title: sec.title, rows: sec.rows, last: sec.id == s.sections.last?.id ? sec.rows.last?.id : nil, guide: true)
+        }
+        if s.hidden > 0 { Color.clear.frame(height: 1).onAppear { limit += Self.page } }
+    }
+
+    private func hero(_ s: InboxSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            if s.waiting > 0 {
+                Text("\(s.waiting)").mbText(.heroFigure, color: MB.ink)
+                Text(s.waiting == 1 ? "decision needs you" : "decisions need you").mbText(.body, color: MB.inkSoft)
+            } else {
+                Text("Nothing needs you").mbText(.cardTitle, color: MB.ink)
+            }
+            if !s.waitingNote.isEmpty { Text(s.waitingNote).mbText(.caption, color: s.waiting > 0 ? MB.caution : MB.inkFaint) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.l)
+        .mbCard()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("inbox-hero")
+    }
+
+    private func group(id: String, title: String, rows: [InboxRowSummary], last: Int?, guide: Bool) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if !title.isEmpty {
+                Text(title).mbText(.caption, color: MB.inkFaint).padding(.top, MB.Space.s)
+            }
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, r: InboxRowSummary) in
+                    if i > 0 { MBHairline() }
+                    InboxMailRow(row: r, onOpen: { open(r) }, onDetail: { detailID = r.id },
+                                 onAnswer: r.dueOptions.isEmpty ? nil : { (index: Int) in ask(r, index) })
+                        .coachAnchor(.inboxGuided, enabled: guide && r.isGuided && r.id == firstGuided)
+                        .id(r.id)
+                }
+            }
+            .mbCard(lift: .flat)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var firstGuided: Int? {
+        summary.flatMap { (s: InboxSummary) -> Int? in allRows(s).first { $0.isGuided }?.id }
+    }
+
+    private func payrollCard(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: MB.Space.m) {
+            MBIconView(.coinOut, size: 18, color: MB.caution).frame(width: 36, height: 36).mbWell(radius: 18)
+            Text(text).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.l)
+        .mbCard()
+    }
+
+    private func filterLine(_ s: InboxSummary, _ filter: Int) -> some View {
+        HStack {
+            Text("Only " + (s.companies.first { $0.id == filter }?.name ?? "A former company")).mbText(.caption, color: MB.inkSoft)
+            Spacer()
+            Button("Show all") { companyFilter = nil }.buttonStyle(MBQuietButtonStyle())
+        }
+    }
+
+    private var empty: some View {
+        let searching: Bool = !query.trimmingCharacters(in: .whitespaces).isEmpty
+        return MBEmptyState(drawing: searching ? .nothingFound : .nothingYet,
+                            title: searching ? "No message matches \u{201C}\(query)\u{201D}." : "Nothing here yet.")
+            .padding(.top, MB.Space.xl)
+    }
+
+    private var detailDetent: MBSheetDetent {
+        guard let id = detailID, let r = row(id) else { return .half }
+        return r.hasDocument ? .full : .half
+    }
+
     @ViewBuilder private var detailSheet: some View {
         if let e = store.engine, let id = detailID, let m = e.state.inbox.first(where: { $0.id == id }), let d = m.doc {
             DocumentView(doc: d, close: { detailID = nil })
                 .onAppear { store.markRead(m.id) }
-        } else if let e = store.engine, let id = detailID, let m = e.state.inbox.first(where: { $0.id == id }) {
-            MessageCard(message: m, week: e.state.week, full: true, ask: { (msg: Message, i: Int) in ask(msg, i) })
-                .mbSheetTitle("Message")
-                .mbConfirm($pending)
+        } else if let id = detailID, let r = row(id) {
+            MessageDetail(row: r, onPin: { togglePin(r.id) })
         } else {
             Color.clear.onAppear { detailID = nil }
         }
     }
 
-    private func hero(_ e: GameEngine, _ list: [Message], extra: Int = 0) -> some View {
-        let waiting: [Message] = list.filter { isQuestion($0) }
-        let n: Int = waiting.count + extra
-        var note: String = ""
-        let title: String
-        if n > 0 {
-            title = n == 1 ? "decision needs you" : "decisions need you"
-            let soonest: Int? = waiting.compactMap { (m: Message) -> Int? in m.expiresWeek.map { $0 - e.state.week } }.min()
-            if let left = soonest { note = left <= 0 ? "The first one expires this week." : "The first one expires in \(left) week\(left == 1 ? "" : "s")." }
-        } else {
-            title = "Nothing needs you"
-            let unread: Int = store.unreadCount
-            note = unread > 0 ? "\(unread) unread" : "All read"
-        }
-        return VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            if n > 0 { Text("\(n)").font(.hero(heroSize)).foregroundStyle(P.ink).lineLimit(1) }
-            Text(title).textStyle(n > 0 ? .body : .headline, tint: P.inkSoft)
-            if !note.isEmpty { Text(note).textStyle(.caption, tint: n > 0 ? P.caution : P.inkFaint) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, Theme.Space.m).padding(.bottom, Theme.Space.l)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("inbox-hero")
-    }
-
-    private var detailTone: PopupTone {
-        guard let id = detailID, let m = store.engine?.state.inbox.first(where: { $0.id == id }) else { return .info }
-        return m.status == "open" ? .warning : .info
-    }
-
-    private var searchField: some View {
-        HStack(spacing: Theme.Space.s) {
-            LedgerGlyph(glyph: Glyph.search, size: Theme.Icon.small, tint: P.inkFaint)
-            TextField("Search messages", text: $query).textStyle(.body, tint: P.ink).autocorrectionDisabled().submitLabel(.search)
-            if !query.isEmpty {
-                Button { query = "" } label: { LedgerGlyph(glyph: Glyph.close, size: Theme.Icon.small, tint: P.inkFaint).frame(width: 44, height: 36).contentShape(Rectangle()) }.buttonStyle(PressableStyle()).accessibilityLabel("Clear search")
-            }
-        }
-        .padding(.horizontal, Theme.Space.m).frame(minHeight: 40)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).fill(P.inset))
-    }
-
-    private var optionsMenu: some View {
-        Menu {
-            if let e = store.engine {
-                let ids = Array(Set(e.state.inbox.map { $0.companyID })).sorted { (e.state.company($0)?.name ?? "") < (e.state.company($1)?.name ?? "") }
-                if ids.count > 1 {
-                    Picker("Show", selection: $companyFilter) {
-                        Text("Every company").tag(Int?.none)
-                        ForEach(ids, id: \.self) { id in
-                            Text(id == 0 ? "Group and personal" : (e.state.company(id)?.name ?? "A former company")).tag(Int?.some(id))
+    @ViewBuilder private func optionsSheet(_ s: InboxSummary?) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if let s, s.companies.count > 1 {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("Show").mbText(.caption, color: MB.inkFaint)
+                    WrapRow(spacing: MB.Space.s) {
+                        MBChip(title: "Every company", isSelected: companyFilter == nil) { companyFilter = nil }
+                        ForEach(s.companies) { (c: InboxCompany) in
+                            MBChip(title: c.name, isSelected: companyFilter == c.id) { companyFilter = c.id }
                         }
                     }
                 }
             }
-            Button("Mark all read") {
-                let n = store.unreadCount
-                store.act { e in e.update { s, _, _ in for i in s.inbox.indices where s.inbox[i].status != "open" { s.inbox[i].isRead = true } } }
-                store.show("Marked \(n) message\(n == 1 ? "" : "s") as read. Open decisions stay open.", tone: "n")
-            }.disabled(store.unreadCount == 0)
-        } label: {
-            GlyphView(glyph: Glyph.list, size: 18, weight: 1.8, tint: P.ink)
-                .frame(width: 40, height: 40)
-                .overlay(Circle().strokeBorder(P.lineStrong, lineWidth: 1))
-                .contentShape(Circle())
-                .accessibilityLabel("Inbox options")
-        }
-    }
-
-    private func filterLine(_ e: GameEngine) -> some View {
-        let name = companyFilter == 0 ? "Group and personal" : (companyFilter.flatMap { e.state.company($0)?.name } ?? "A former company")
-        return HStack {
-            Text("Only " + name).textStyle(.caption)
-            Spacer()
-            Button("Show all") { companyFilter = nil }.buttonStyle(TertiaryButtonStyle(size: .compact))
-        }
-    }
-
-    private func empty(_ e: GameEngine) -> some View {
-        let searching = !query.trimmingCharacters(in: .whitespaces).isEmpty
-        let text = searching ? "No message matches \u{201C}\(query)\u{201D}." : "Nothing here yet."
-        return EmptyState(glyph: Glyph.inbox, title: text)
-            .padding(.top, Theme.Space.xxl)
-    }
-}
-
-struct MessageCard: View {
-    private var P: OutsidePalette { .game }
-    @Environment(GameStore.self) var store
-    var message: Message
-    var week: Int
-    var full = false
-    var ask: (Message, Int) -> Void
-
-    private func text(_ s: String) -> String { (store.engine?.displayText(s, companyID: message.companyID) ?? s).tidyMoney }
-
-    static func answerConfirm(title: String, message: String, button: String, need: DecisionConfirmation, run: @escaping () -> Void) -> PendingAction {
-        let words: String = button.lowercased()
-        let hold: Bool = need.irreversible && ["sell", "fire", "dismiss", "sack", "let go", "wind up", "terminate"].contains { words.contains($0) }
-        return PendingAction(title: title, message: message, button: button, destructive: hold, alwaysAsk: need.irreversible && !hold,
-                             tone: hold ? nil : .warning, run: run)
-    }
-
-    private var link: (title: String, run: () -> Void)? {
-        guard let e = store.engine, let target = InboxLayout.target(message, in: e.state) else { return nil }
-        switch target {
-        case .company(let id, let key):
-            let name: String = e.state.company(id)?.name ?? "the company"
-            return ("Open " + name, { openCompanyLink(id, key) })
-        case .app(let key):
-            if key == "profile" { return ("Open your profile", { store.openProfile() }) }
-            guard let app = PhoneApp(rawValue: key), app.visibility(e) == .open else { return nil }
-            return ("Open " + app.title, { store.openApp(app) })
-        }
-    }
-
-    private func openCompanyLink(_ id: Int, _ key: String) {
-        switch key {
-        case "staff": store.openCompany(id, section: .staff)
-        case "properties": store.openCompany(id, section: .properties)
-        case "sales": store.openCompany(id, section: .salesMarket)
-        case "finances": store.openCompany(id, section: .finances)
-        case "club": store.openCompany(id, section: .club)
-        default: store.openCompany(id)
-        }
-    }
-
-    private var glyph: String { message.inboxGlyph }
-    private var tint: Color { message.inboxTint(P) }
-    private var age: String {
-        let d = week - message.week
-        return d <= 0 ? "This week" : d == 1 ? "1 week ago" : "\(d) weeks ago"
-    }
-
-    var body: some View {
-        let open = message.status == "open"
-        if !full && !open && message.tone != "bad" && message.isRead {
-            HStack(alignment: .center, spacing: 10) {
-                InboxAvatar(initial: message.inboxInitial, glyph: glyph, tint: tint, size: 30, face: message.inboxFace(store.engine))
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(text(message.title)).font(.subheadline).foregroundStyle(P.inkSoft).lineLimit(2)
-                    if let o = store.engine?.answeredOutcome(message) { Text(o).font(.caption2).foregroundStyle(P.inkFaint).lineLimit(1) }
-                }
-                Spacer()
-                Text(message.from).font(.caption2).foregroundStyle(P.inkFaint).lineLimit(1)
-            }
-            .padding(.horizontal, 14).padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).fill(P.card.opacity(0.6)))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).strokeBorder(P.line.opacity(0.7), lineWidth: 1))
-        } else if full {
-            detail(open: open)
-                .onAppear { if !open { store.markRead(message.id) } }
-        } else {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                HStack(alignment: .bottom, spacing: 8) {
-                    InboxAvatar(initial: message.inboxInitial, glyph: glyph, tint: tint, size: 36, face: message.inboxFace(store.engine))
-                    bubble(open: open)
-                    Spacer(minLength: 24)
-                }
-                if open { decision }
-            }
-            .onAppear { if !open { store.markRead(message.id) } }
-        }
-    }
-
-    private func detail(open: Bool) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            HStack(spacing: Theme.Space.m) {
-                InboxAvatar(initial: message.inboxInitial, glyph: glyph, tint: tint, size: 40, face: message.inboxFace(store.engine))
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(message.from).textStyle(.headline, tint: P.ink).lineLimit(1)
-                    Text(age).textStyle(.caption, tint: P.inkFaint)
-                }
-                Spacer(minLength: 0)
-            }
-            .accessibilityElement(children: .combine)
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text(text(message.title)).textStyle(.title, tint: P.ink).fixedSize(horizontal: false, vertical: true)
-                Text(text(message.body)).textStyle(.body, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true)
-                if let o = store.engine?.answeredOutcome(message) {
-                    Text(o).textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true)
-                }
-                if !message.handledBy.isEmpty {
-                    Text("Handled by " + message.handledBy).textStyle(.caption, tint: P.accent, weight: .medium)
-                }
-            }
-            if let link, !open || message.options.isEmpty { QuietButton(title: link.title) { link.run() } }
-            if open { decision }
+            Button("Mark all read") { markAllRead() }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .disabled((s?.unread ?? 0) == 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func bubble(open: Bool) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(message.from).font(.caption.weight(.semibold)).foregroundStyle(tint).lineLimit(1)
-                Spacer(minLength: 8)
-                Text(age).font(.caption2).foregroundStyle(P.inkFaint)
-                if !message.isRead || open { NewMarkerShape(style: .dot, important: open) }
-            }
-            Text(text(message.title)).font(.bodyText.weight(.semibold)).foregroundStyle(P.ink).fixedSize(horizontal: false, vertical: true)
-            Text(text(message.body)).font(.caption).foregroundStyle(P.inkSoft).fixedSize(horizontal: false, vertical: true)
-            if let o = store.engine?.answeredOutcome(message) {
-                Text(o).font(.caption2.weight(.medium)).foregroundStyle(P.inkFaint).padding(.top, 2)
-            }
-            if !message.handledBy.isEmpty {
-                Text("Handled by " + message.handledBy).font(.caption2.weight(.medium)).foregroundStyle(P.accent)
-            }
-        }
-        .padding(.horizontal, full ? 0 : 14).padding(.vertical, full ? 0 : 11)
-        .background(shape.fill(full ? Color.clear : P.card))
-        .overlay(shape.strokeBorder(full ? Color.clear : P.line, lineWidth: 1))
-    }
-
-    @ViewBuilder private var decision: some View {
-        if let exp = message.expiresWeek {
-            let left = exp - week
-            HStack(spacing: 6) {
-                GlyphView(glyph: Glyph.clock, size: 14, weight: 1.8, tint: left <= 1 ? P.loss : P.caution)
-                Text(left > 0 ? "Expires in \(left) week\(left == 1 ? "" : "s")" : "Expires this week").popupText(.risk, variant: left <= 1 ? .destructive : .standard)
-            }
-            .accessibilityElement(children: .combine)
-        }
-        if message.options.isEmpty {
-            Text("Dealt with in the company.").popupText(.caption)
-        } else {
-            ForEach(Array(message.options.enumerated()), id: \.offset) { (p: (offset: Int, element: JSONValue)) in
-                Button(text(p.element["l"].string)) { ask(message, p.offset) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("inbox-option")
-            }
-        }
     }
 }

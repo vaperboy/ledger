@@ -1,0 +1,57 @@
+import XCTest
+import GameCore
+import Events
+import Simulation
+@testable import Ledger
+
+@MainActor
+final class InboxSummaryTests: XCTestCase {
+    private func question(id: Int, expires: Int? = nil) -> Message {
+        var m = Message(raw: [:])
+        m.id = id
+        m.from = "Maria Lopez, shop manager"
+        m.title = "Repair the freezer?"
+        m.body = "It broke down."
+        m.status = "open"
+        m.kind = "decision"
+        m.expiresWeek = expires
+        m.raw["opts"] = .array(["Yes", "No"].map { (l: String) -> JSONValue in .object(["l": .string(l)]) })
+        return m
+    }
+
+    private func summary(_ e: GameEngine, pinned: Set<Int> = []) -> InboxSummary {
+        InboxSummary.make(e, query: "", companyFilter: nil, limit: 40, pinned: pinned, showsInInbox: { _ in true }, guide: [], talks: MBTalkArchive())
+    }
+
+    func testPinnedRowsLeaveTheirSection() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        let messages: [Message] = [question(id: 901), question(id: 902)]
+        e.update { s, _, _ in s.inbox = messages }
+        XCTAssertTrue(summary(e).pinned.isEmpty)
+        let pinned = summary(e, pinned: [902])
+        XCTAssertEqual(pinned.pinned.map { $0.id }, [902])
+        XCTAssertFalse(pinned.sections.flatMap { $0.rows }.contains { $0.id == 902 })
+        XCTAssertTrue(pinned.sections.flatMap { $0.rows }.contains { $0.id == 901 })
+    }
+
+    func testHeaderAndHeroAgree() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        let messages: [Message] = [question(id: 901)]
+        e.update { s, _, _ in s.inbox = messages }
+        let s = summary(e)
+        XCTAssertEqual(s.waiting, 1 + e.payrollAlerts().count)
+        XCTAssertEqual(s.payroll.count, e.payrollAlerts().count)
+    }
+
+    func testCategoryComputedOnce() throws {
+        var e = try GameEngine.showcase(wealthy: false)
+        var loan = question(id: 903)
+        loan.title = "A loan payment is due"
+        let messages: [Message] = [question(id: 901), loan]
+        e.update { s, _, _ in s.inbox = messages }
+        let rows = summary(e).sections.flatMap { $0.rows }
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertEqual(rows.first { $0.id == 903 }?.glyph, .bank)
+        XCTAssertEqual(rows.first { $0.id == 901 }?.glyph, .newspaper)
+    }
+}

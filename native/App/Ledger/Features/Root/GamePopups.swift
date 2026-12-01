@@ -228,7 +228,7 @@ enum DecisionAnswering {
         let line: String = need.irreversible && need.amount != nil
             ? "It costs " + cur.display(need.amount ?? 0) + "."
             : e.displayText(m.title, companyID: m.companyID)
-        var action = MessageCard.answerConfirm(title: label + (place.isEmpty ? "" : " · " + place), message: line,
+        var action = DecisionAnswering.confirmAction(title: label + (place.isEmpty ? "" : " · " + place), message: line,
                                                button: label, need: need) { send(store, e, m, index, label, done) }
         if !need.irreversible, let amount = need.amount {
             action.amount = amount
