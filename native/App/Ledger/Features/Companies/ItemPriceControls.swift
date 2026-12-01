@@ -23,7 +23,6 @@ struct PriceCurve: Equatable, Sendable {
     }
 }
 
-/// Forecast units against price with cost and market ticks and a cursor at the current price.
 struct PriceDemandCurve: View {
     var curve: PriceCurve
     var price: Double
@@ -79,7 +78,6 @@ struct PriceDemandCurve: View {
 }
 
 enum ItemPriceWords {
-    /// Units a week as the player reads them: whole numbers when many, one decimal when few, never a bare 0 for a small sale.
     static func units(_ u: Double) -> String {
         if u <= 0 { return "0" }
         if u < 0.1 { return "< 0.1" }
@@ -88,7 +86,6 @@ enum ItemPriceWords {
         return t.hasSuffix(".0") ? String(t.dropLast(2)) : t
     }
 
-    /// A step for the plus and minus buttons: about two percent of the market price, rounded to 1, 2 or 5 of a round unit.
     static func step(market: Double, cur: Currency) -> Double {
         let cent: Double = 0.01 * cur.rate
         let shown: Double = max(market * 0.02, cent) / cur.rate
