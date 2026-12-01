@@ -12,9 +12,6 @@ enum ArtLibrary {
     private final class Store {
         let lock = NSLock()
         var manifests: [Sheet: [String: [String: Any]]] = [:]
-        #if canImport(UIKit)
-        let cache = NSCache<NSString, UIImage>()
-        #endif
     }
     private static let store = Store()
 
@@ -36,20 +33,6 @@ enum ArtLibrary {
 
     static func caption(_ sheet: Sheet, _ cell: String) -> String { (manifest(sheet)[cell]?["caption"] as? String) ?? "" }
 
-    #if canImport(UIKit)
-    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
-    static func image(_ sheet: Sheet, _ cell: String) -> UIImage? {
-        if let own = droppedImage(sheet.rawValue + "." + cell) { return own }
-        guard let file = manifest(sheet)[cell]?["file"] as? String, let root = cellsRoot else { return nil }
-        let key = (sheet.rawValue + "/" + cell) as NSString
-        if let hit = store.cache.object(forKey: key) { return hit }
-        guard let raw = UIImage(contentsOfFile: root + "/" + file) else { return nil }
-        let img: UIImage = raw.preparingForDisplay() ?? raw
-        store.cache.setObject(img, forKey: key)
-        return img
-    }
-    #endif
-
     static func premisesBand(squareMetres: Double) -> String {
         if squareMetres < 50 { return "small" }
         if squareMetres < 150 { return "medium" }
@@ -66,20 +49,6 @@ enum ArtLibrary {
         return variant > 0 ? base + "#" + String(variant) : base
     }
 
-    #if canImport(UIKit)
-    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
-    static func premisesImage(_ key: String) -> UIImage? {
-        let parts = key.split(separator: "#", maxSplits: 1).map(String.init)
-        let base = parts[0]
-        let n = parts.count > 1 ? Int(parts[1]) ?? 0 : 0
-        var pool: [UIImage] = []
-        if let first = image(.premises, base) { pool.append(first) }
-        var v = 1
-        while let extra = droppedImage("premises." + base + "." + String(v)) { pool.append(extra); v += 1 }
-        return pool.isEmpty ? nil : pool[n % pool.count]
-    }
-    #endif
-
     /// Pictures of watches, art, homes and estates. Cars, yachts and jets take theirs from the art field in luxury.json.
     static let luxuryCells: [String: (sheet: Sheet, cell: String)] = [
         "w2": (.luxury, "watches-1"), "w1": (.luxury, "watches-2"), "w5": (.luxury, "watches-3"), "w3": (.luxury, "jewellery-1"),
@@ -88,20 +57,6 @@ enum ArtLibrary {
         "h3": (.luxury, "homes-4"), "h4": (.luxury, "homes-2"), "h1": (.luxury, "homes-2"), "h2": (.luxury, "homes-2"),
         "e4": (.luxury, "homes-4"), "e3": (.luxury, "homes-5"), "e1": (.luxury, "homes-5"), "e5": (.luxury, "homes-5"), "e2": (.luxury, "homes-6"),
     ]
-
-    #if canImport(UIKit)
-    @available(*, deprecated, message: "Decodes on the main thread: use the source and ArtLoaded")
-    static func luxuryImage(itemID: String) -> UIImage? {
-        if let own = droppedImage("luxury." + itemID) { return own }
-        if let it = Luxury.item(itemID), Luxury.pictureCategories.contains(it.category) {
-            let parts: [String] = it.art.split(separator: "/").map { String($0) }
-            guard parts.count == 2, let sheet = Sheet(rawValue: parts[0]) else { return nil }
-            return image(sheet, parts[1])
-        }
-        guard let m = luxuryCells[itemID] else { return nil }
-        return image(m.sheet, m.cell)
-    }
-    #endif
 
     #if canImport(UIKit)
     static func cellSource(_ sheet: Sheet, _ cell: String) -> ArtSource? {
