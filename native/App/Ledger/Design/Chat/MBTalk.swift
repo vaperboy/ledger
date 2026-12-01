@@ -180,6 +180,9 @@ extension NavRoute: Codable {
             guard let id = Int(parts[1]), let section = CompanySection(key: parts[2]) else { return nil }
             return .companyAt(id, section)
         case ("decisionChat", 2): return Int(parts[1]).map { NavRoute.decisionChat($0) }
+        case ("buyerTalk", 3):
+            guard let c = Int(parts[1]), let o = Int(parts[2]) else { return nil }
+            return .buyerTalk(c, o)
         case ("hire", 2): return Int(parts[1]).map { NavRoute.hire($0) }
         case ("app", 2): return PhoneApp(rawValue: parts[1]).map { NavRoute.app($0) }
         default: return nil
