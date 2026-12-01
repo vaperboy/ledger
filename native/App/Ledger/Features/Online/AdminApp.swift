@@ -9,87 +9,67 @@ struct AdminApp: View {
         var id: String { rawValue }
     }
 
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @Environment(\.mbMotion) private var motion
     @State private var model = AdminModel()
     @State private var section: Section = .prices
     @State private var pending: PendingAction?
 
-    private let P: OutsidePalette = AdminKit.P
+    private let accent: MBAccent = PhoneApp.admin.mbAccent
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.l) {
-                header
+            VStack(alignment: .leading, spacing: MB.Space.l) {
                 if !StoreSession.shared.isAdmin {
                     AdminCard {
-                        HStack(spacing: Theme.Space.m) {
-                            LedgerGlyph(glyph: Glyph.lock, size: Theme.Icon.large, tint: P.inkFaint)
-                            Text("The server does not list this account as an administrator.").textStyle(.body, tint: P.inkSoft)
+                        HStack(spacing: MB.Space.m) {
+                            LedgerGlyph(glyph: Glyph.lock, size: MB.Icon.l, tint: MB.inkFaint)
+                            Text("The server does not list this account as an administrator.").mbText(.body, color: MB.inkSoft)
                         }
                     }
                 } else {
                     picker
-                    if let failure = model.failure { AdminBanner(text: failure, tint: P.loss) }
-                    if let saved = model.saved { AdminBanner(text: saved, tint: P.gain) }
+                    if let failure = model.failure { AdminBanner(text: failure, tint: MB.loss) }
+                    if let saved = model.saved { AdminBanner(text: saved, tint: MB.gain) }
                     if model.console == nil {
-                        HStack {
-                            Spacer()
-                            if model.loading { ProgressView().tint(P.accent) } else { Text("Nothing loaded yet. Pull to try again.").textStyle(.caption, tint: P.inkFaint) }
-                            Spacer()
+                        if model.loading {
+                            MBSkeletonCard(kind: .strip)
+                        } else {
+                            Text("Nothing loaded yet. Pull to try again.").mbText(.caption, color: MB.inkFaint)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, MB.Space.xl)
                         }
-                        .padding(.vertical, Theme.Space.xl)
                     } else {
                         content
                     }
                 }
             }
-            .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.xxl)
+            .environment(\.mbButtonLoading, model.busy)
+            .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.xxl)
             .frame(maxWidth: 640).frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden).noSidewaysDrag()
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await model.load() }
-        .outsideScreen(P)
+        .mbScreen(title: "Admin", subtitle: "Every change is logged with your name", accent: accent)
         .mbConfirm($pending)
         .task { if StoreSession.shared.isAdmin { await model.load() } }
         .accessibilityIdentifier("admin-app")
     }
 
-    private var header: some View {
-        HStack(alignment: .center, spacing: Theme.Space.s) {
-            OutsideBack()
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text("Admin").textStyle(.title, tint: P.ink).accessibilityAddTraits(.isHeader)
-                Text("Every change is logged with your name").textStyle(.caption, tint: P.inkSoft)
-            }
-            Spacer(minLength: 0)
-            if model.busy { ProgressView().tint(P.accent) }
-        }
-    }
-
     private var picker: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Theme.Space.xs) {
-                ForEach(Section.allCases) { (s: Section) in
-                    let on: Bool = section == s
-                    Button {
-                        MBHaptics.play(.tick)
-                        withAnimation(Motion.quick(reduceMotion)) { section = s }
-                        model.saved = nil
-                        model.failure = nil
-                    } label: {
-                        Text(s.rawValue).textStyle(.body, tint: on ? P.onAccent : P.inkSoft, weight: .semibold)
-                            .padding(.horizontal, Theme.Space.m).frame(minHeight: 40)
-                            .background(Capsule().fill(on ? P.accent : P.cardDeep))
-                            .overlay(Capsule().strokeBorder(on ? Color.clear : P.line, lineWidth: 0.8))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(on ? AccessibilityTraits([.isButton, .isSelected]) : AccessibilityTraits.isButton)
-                    .accessibilityIdentifier("admin-section-" + s.id)
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
+        MBSegmented(
+            selection: Binding(
+                get: { section },
+                set: { (s: Section) in
+                    withAnimation(MBMotion.resolved(.enter, motion)) { section = s }
+                    model.saved = nil
+                    model.failure = nil
+                }),
+            items: Section.allCases,
+            title: { (s: Section) -> String in s.rawValue },
+            style: .tabs,
+            label: "Section",
+            identifier: { (s: Section) -> String in "admin-section-" + s.id })
     }
 
     @ViewBuilder private var content: some View {
@@ -106,10 +86,8 @@ struct AdminApp: View {
     }
 }
 
-/// The palette and small parts every Admin app section shares.
+/// The small parts every Admin app section shares.
 enum AdminKit {
-    static let P: OutsidePalette = .control
-
     /// A whole number typed in a field, or nil.
     static func number(_ text: String) -> Int? { Int(text.filter { (c: Character) -> Bool in c.isNumber }.prefix(9)) }
 
@@ -133,10 +111,8 @@ struct AdminCard<Content: View>: View {
 
     var body: some View {
         content
-            .padding(Theme.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(AdminKit.P.card))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(AdminKit.P.line, lineWidth: 0.8))
+            .mbCard()
     }
 }
 
@@ -145,27 +121,28 @@ struct AdminBanner: View {
     var tint: Color
 
     var body: some View {
-        Text(text).textStyle(.caption, tint: tint).fixedSize(horizontal: false, vertical: true)
-            .padding(Theme.Space.m).frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(tint.opacity(0.12)))
+        Text(text).mbText(.caption, color: tint).fixedSize(horizontal: false, vertical: true)
+            .padding(MB.Space.m).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(tint.opacity(0.12)))
             .accessibilityAddTraits(.updatesFrequently)
     }
 }
 
 /// A section title with a one-line explanation under it.
 struct AdminHeading: View {
+    @Environment(\.mbAccent) private var accent
     var title: String
     var note: String = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            Text(title).capsLabel(AdminKit.P.accent)
-            if !note.isEmpty { Text(note).textStyle(.caption, tint: AdminKit.P.inkSoft).fixedSize(horizontal: false, vertical: true) }
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(title).mbText(.overline, color: accent.color)
+            if !note.isEmpty { Text(note).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
         }
     }
 }
 
-/// A text field on the control palette.
+/// A labelled text field on a well.
 struct AdminField: View {
     var title: String
     @Binding var text: String
@@ -173,14 +150,12 @@ struct AdminField: View {
     var id: String
 
     var body: some View {
-        TextField(title, text: $text)
-            .keyboardType(number ? .numberPad : .default)
-            .textFieldStyle(.plain).font(.system(size: 16)).foregroundStyle(AdminKit.P.ink)
-            .padding(.horizontal, Theme.Space.m).frame(minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AdminKit.P.cardDeep))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(AdminKit.P.line, lineWidth: 0.8))
-            .accessibilityLabel(title)
-            .accessibilityIdentifier(id)
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(title).mbText(.caption, color: MB.inkFaint)
+            MBField(text: $text, isAmount: number)
+                .accessibilityLabel(title)
+                .accessibilityIdentifier(id)
+        }
     }
 }
 
@@ -189,19 +164,19 @@ struct AdminRow: View {
     var title: String
     var detail: String = ""
     var value: String = ""
-    var valueTint: Color = AdminKit.P.ink
+    var valueTint: Color = MB.ink
 
     var body: some View {
-        HStack(spacing: Theme.Space.m) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).textStyle(.body, tint: AdminKit.P.ink).fixedSize(horizontal: false, vertical: true)
-                if !detail.isEmpty { Text(detail).textStyle(.caption, tint: AdminKit.P.inkSoft).fixedSize(horizontal: false, vertical: true) }
+        HStack(spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(title).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                if !detail.isEmpty { Text(detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
             }
-            Spacer(minLength: Theme.Space.s)
-            if !value.isEmpty { Text(value).font(.system(.body, design: .monospaced).weight(.semibold)).foregroundStyle(valueTint) }
+            Spacer(minLength: MB.Space.s)
+            if !value.isEmpty { Text(value).mbText(.rowFigure).foregroundStyle(valueTint) }
         }
-        .padding(.vertical, Theme.Space.xs)
-        .frame(minHeight: 44)
+        .padding(.vertical, MB.Space.xs)
+        .frame(minHeight: MB.Space.touch)
         .contentShape(Rectangle())
     }
 }
@@ -220,14 +195,14 @@ struct AdminItemPicker: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             if let chosen {
                 HStack {
                     AdminRow(title: AdminKit.itemName(chosen), detail: GoldCosmetics.cosmetic(chosen)?.kindLabel ?? "")
                     Button { MBHaptics.play(.tick); self.chosen = nil } label: {
-                        Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(AdminKit.P.inkFaint).frame(width: 44, height: 44)
+                        Image(systemName: "xmark.circle.fill").mbText(.cardTitle, color: MB.inkFaint).frame(width: MB.Space.touch, height: MB.Space.touch)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(MBPressStyle())
                     .accessibilityLabel("Remove the item")
                 }
             } else {
@@ -236,7 +211,7 @@ struct AdminItemPicker: View {
                     Button { MBHaptics.play(.tick); chosen = c.id; query = "" } label: {
                         AdminRow(title: c.item.title, detail: c.kindLabel + " \u{00B7} " + c.rarity.title)
                     }
-                    .buttonStyle(PressableStyle())
+                    .buttonStyle(MBRowButtonStyle())
                     .accessibilityIdentifier("admin-item-" + c.id)
                 }
             }
@@ -247,12 +222,12 @@ struct AdminItemPicker: View {
 /// The world rules and the confirmation queue keep their own screen.
 struct AdminWorldSection: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             AdminHeading(title: "World", note: "Rules every country plays by, and changes a president proposed that wait for an administrator.")
             NavigationLink { AdminScreen() } label: {
                 AdminCard { AdminRow(title: "World rules and confirmations", detail: "Printing, taxes, price bands, electricity and funding", value: "\u{203A}") }
             }
-            .buttonStyle(PressableStyle())
+            .buttonStyle(MBPressStyle())
             .accessibilityIdentifier("admin-open-world")
         }
     }

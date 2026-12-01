@@ -6,21 +6,21 @@ struct AdminEventsSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?
 
-    private let P: OutsidePalette = AdminKit.P
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         if let ev = model.console?.events {
-            VStack(alignment: .leading, spacing: Theme.Space.xl) {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.xl) {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
                     AdminHeading(title: "Rotation", note: "Every player sees the same event; it changes on its own.")
                     AdminCard {
                         VStack(spacing: 0) {
                             AdminRow(title: "Now", value: ev.title(ev.current))
-                            Hairline()
+                            Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
                             AdminRow(title: "Next", detail: "From " + Date(timeIntervalSince1970: ev.nextAt).formatted(date: .abbreviated, time: .shortened), value: ev.title(ev.next))
                             if let forced = ev.forced {
-                                Hairline()
-                                AdminRow(title: "On your account", detail: "Forced for testing; nobody else sees it", value: ev.title(forced), valueTint: P.accent)
+                                Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
+                                AdminRow(title: "On your account", detail: "Forced for testing; nobody else sees it", value: ev.title(forced), valueTint: accent.color)
                             }
                         }
                     }
@@ -29,17 +29,17 @@ struct AdminEventsSection: View {
                             MBHaptics.play(.tick)
                             Task { await model.forceEvent(nil, name: "") }
                         }
-                        .buttonStyle(SecondaryButtonStyle(fullWidth: true))
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         .disabled(model.busy)
                         .accessibilityIdentifier("admin-event-unforce")
                     }
                 }
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
                     AdminHeading(title: "Force a set", note: "Shows that event's boxes in your Store, and rolls them, on this account only.")
                     AdminCard {
                         VStack(spacing: 0) {
                             ForEach(Array(ev.sets.enumerated()), id: \.element.id) { (i: Int, s: AdminEvents.EventSetRow) in
-                                if i > 0 { Hairline() }
+                                if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
                                 Button {
                                     MBHaptics.play(.tick)
                                     pending = PendingAction.online(title: "Force " + s.title + "?", effect: "your Store shows the " + s.title + " event until you go back to the rotation. Other players are not affected. It is logged.",
@@ -48,9 +48,9 @@ struct AdminEventsSection: View {
                                     }
                                 } label: {
                                     AdminRow(title: s.title, detail: s.id == ev.current ? "On sale now" : (s.id == ev.next ? "Next" : ""),
-                                             value: s.id == ev.forced ? "On" : "\u{203A}", valueTint: s.id == ev.forced ? P.accent : P.inkFaint)
+                                             value: s.id == ev.forced ? "On" : "\u{203A}", valueTint: s.id == ev.forced ? accent.color : MB.inkFaint)
                                 }
-                                .buttonStyle(PressableStyle())
+                                .buttonStyle(MBRowButtonStyle())
                                 .disabled(model.busy || s.id == ev.forced)
                                 .accessibilityIdentifier("admin-event-" + s.id)
                             }
@@ -74,44 +74,44 @@ struct AdminToolsSection: View {
     @State private var level = 10
     @State private var removing = false
 
-    private let P: OutsidePalette = AdminKit.P
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: MB.Space.xl) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 AdminHeading(title: "Your account", note: "These change only this account. Each use is logged.")
                 AdminCard {
-                    VStack(alignment: .leading, spacing: Theme.Space.m) {
-                        HStack(spacing: Theme.Space.s) {
+                    VStack(alignment: .leading, spacing: MB.Space.m) {
+                        HStack(spacing: MB.Space.s) {
                             AdminField(title: "Gold", text: $gold, number: true, id: "admin-self-gold")
                             Button("Add gold") {
                                 MBHaptics.play(.tick)
                                 let n: Int = AdminKit.number(gold) ?? 0
                                 Task { await model.selfTool("gold", amount: n, done: StoreText.gold(n) + " added to your account.") }
                             }
-                            .buttonStyle(PrimaryButtonStyle(size: .compact))
+                            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                             .disabled(model.busy || !(1...1_000_000).contains(AdminKit.number(gold) ?? 0))
                             .accessibilityIdentifier("admin-self-add-gold")
                         }
-                        Hairline()
+                        Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
                         tool("Unlock everything", "Every cosmetic, a full wallet and every level gate open.", id: "unlock") {
                             Task {
                                 if await model.selfTool("unlock_all", amount: nil, done: "Everything is unlocked on your account.") { store.applyAdminLevels(true) }
                             }
                         }
-                        Hairline()
+                        Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
                         tool("Reset today", "Today's missions, mission gold, ads, free money, login day and offer purchases start again.", id: "daily") {
                             Task {
                                 if await model.selfTool("reset_daily", amount: nil, done: "Today starts again on your account.") { store.adminResetDailyMissions() }
                             }
                         }
-                        Hairline()
+                        Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
                         tool("Reset the shelf", "Today's shelf items can be bought again.", id: "shelf") {
                             Task { await model.selfTool("reset_shelf", amount: nil, done: "Today's shelf can be bought again.") }
                         }
-                        Hairline()
-                        HStack(spacing: Theme.Space.s) {
-                            Stepper(value: $level, in: 1...100) { Text("Level \(level)").textStyle(.body, tint: P.ink) }
+                        Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
+                        HStack(spacing: MB.Space.s) {
+                            Stepper(value: $level, in: 1...100) { Text("Level \(level)").mbText(.body, color: MB.ink) }
                                 .accessibilityIdentifier("admin-self-level")
                             Button("Set") {
                                 MBHaptics.play(.tick)
@@ -123,16 +123,16 @@ struct AdminToolsSection: View {
                                     }
                                 }
                             }
-                            .buttonStyle(PrimaryButtonStyle(size: .compact))
+                            .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                             .disabled(model.busy || store.engine == nil)
                             .accessibilityIdentifier("admin-self-set-level")
                         }
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 AdminHeading(title: "Fake players", note: "Computer-made players fill supplier lists, rankings and the world until real players join.")
-                Button {
+                Button(FakePlayers.removed ? "Fake players removed" : "Remove all fake players") {
                     MBHaptics.play(.tick)
                     pending = PendingAction.online(
                         title: "Remove all fake players?",
@@ -140,16 +140,9 @@ struct AdminToolsSection: View {
                         button: "Remove fake players", risk: "Supplier lists may look emptier until more real players join.", destructive: true, tone: .danger, icon: "person.2.slash") {
                         removeFakePlayers()
                     }
-                } label: {
-                    HStack(spacing: Theme.Space.s) {
-                        if removing { ProgressView().tint(P.loss) }
-                        Text(FakePlayers.removed ? "Fake players removed" : "Remove all fake players").font(.system(size: 17, weight: .semibold))
-                    }
-                    .foregroundStyle(P.loss)
-                    .frame(maxWidth: .infinity, minHeight: 54)
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(P.loss.opacity(FakePlayers.removed ? 0.3 : 0.8), lineWidth: 1))
                 }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(MBNegativeButtonStyle(size: .regular))
+                .environment(\.mbButtonLoading, removing)
                 .disabled(removing || FakePlayers.removed)
                 .accessibilityIdentifier("admin-remove-fakes")
             }
@@ -157,14 +150,14 @@ struct AdminToolsSection: View {
     }
 
     private func tool(_ title: String, _ detail: String, id: String, _ run: @escaping () -> Void) -> some View {
-        HStack(spacing: Theme.Space.s) {
+        HStack(spacing: MB.Space.s) {
             AdminRow(title: title, detail: detail)
             Button("Run") {
                 MBHaptics.play(.tick)
                 pending = PendingAction.online(title: title + "?", effect: String(detail.prefix(1)).lowercased() + String(detail.dropFirst()) + " This changes only your account.",
                                                button: title, tone: .warning, icon: "wrench.and.screwdriver") { run() }
             }
-            .buttonStyle(SecondaryButtonStyle(size: .compact))
+            .buttonStyle(MBSecondaryButtonStyle(size: .small))
             .disabled(model.busy)
             .accessibilityIdentifier("admin-self-" + id)
         }
@@ -191,28 +184,27 @@ struct AdminToolsSection: View {
 struct AdminLogSection: View {
     let model: AdminModel
 
-    private let P: OutsidePalette = AdminKit.P
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         let rows: [AuditEntry] = model.audit
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             AdminHeading(title: "Audit log", note: "Every change an administrator makes is written here and can never be edited or removed.")
             if rows.isEmpty {
-                AdminCard { Text("No entries yet.").textStyle(.body, tint: P.inkSoft) }
+                AdminCard { Text("No entries yet.").mbText(.body, color: MB.inkSoft) }
             } else {
                 AdminCard {
                     VStack(spacing: 0) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { (i: Int, e: AuditEntry) in
-                            if i > 0 { Hairline() }
+                            if i > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
                             row(e)
                         }
                     }
                 }
                 if !model.noOlder {
-                    Button { MBHaptics.play(.tick); Task { await model.loadOlder() } } label: {
-                        Text("Load older entries").textStyle(.body, tint: P.accent, weight: .medium).frame(maxWidth: .infinity, minHeight: 46)
-                    }
-                    .buttonStyle(PressableStyle()).disabled(model.busy)
+                    Button("Load older entries") { Task { await model.loadOlder() } }
+                        .buttonStyle(MBQuietButtonStyle())
+                        .disabled(model.busy)
                     .accessibilityIdentifier("admin-log-older")
                 }
             }
@@ -220,20 +212,20 @@ struct AdminLogSection: View {
     }
 
     private func row(_ e: AuditEntry) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline) {
-                Text(e.title).textStyle(.body, tint: P.ink, weight: .semibold)
-                Spacer(minLength: Theme.Space.s)
-                Text(e.at.formatted(date: .abbreviated, time: .shortened)).textStyle(.caption, tint: P.inkFaint)
+                Text(e.title).mbText(.bodyStrong, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text(e.at.formatted(date: .abbreviated, time: .shortened)).mbText(.caption, color: MB.inkFaint)
             }
-            Text(e.actor + (e.target.isEmpty ? "" : " \u{00B7} " + e.target)).textStyle(.caption, tint: P.inkSoft)
+            Text(e.actor + (e.target.isEmpty ? "" : " \u{00B7} " + e.target)).mbText(.caption, color: MB.inkSoft)
             if e.before != nil || e.after != nil {
-                Text((e.before ?? "none") + "  \u{2192}  " + (e.after ?? "none")).font(.system(.caption, design: .monospaced)).foregroundStyle(P.accent)
+                Text((e.before ?? "none") + "  \u{2192}  " + (e.after ?? "none")).mbText(.smallFigure).foregroundStyle(accent.color)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if !e.reason.isEmpty { Text("\u{201C}" + e.reason + "\u{201D}").textStyle(.caption, tint: P.inkSoft).fixedSize(horizontal: false, vertical: true) }
+            if !e.reason.isEmpty { Text("\u{201C}" + e.reason + "\u{201D}").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
         }
-        .padding(.vertical, Theme.Space.s)
+        .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
     }
