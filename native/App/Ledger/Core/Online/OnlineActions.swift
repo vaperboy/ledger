@@ -68,6 +68,8 @@ final class OnlineActions {
         self.autoDrain = autoDrain
     }
 
+    func makeKey() -> String { RequestKey.make() }
+
     func isPending(scope: String) -> Bool { ledger.isPending(scope: scope) }
 
     func perform(_ spec: WriteSpec, apply: (() -> Void)? = nil, undo: (() -> Void)? = nil) async -> WriteResult {

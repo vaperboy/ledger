@@ -201,6 +201,17 @@ public enum PlayerInventory {
         return amount
     }
 
+    @discardableResult
+    public static func renameHold(_ s: inout GameState, from: String, to: String) -> Bool {
+        var h = s.rest[holdKey] ?? .object([:])
+        let amount = h[from].double
+        guard amount > 0, h[to].double == 0, from != to else { return false }
+        h.removeKey(from)
+        h[to] = .number(amount)
+        s.rest[holdKey] = h
+        return true
+    }
+
     public static func heldTotal(_ s: GameState) -> Double { holds(s).sorted(by: { $0.key < $1.key }).reduce(0) { $0 + $1.value } }
 
     @discardableResult
