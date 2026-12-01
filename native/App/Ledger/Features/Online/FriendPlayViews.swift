@@ -4,12 +4,18 @@ import Simulation
 struct FriendPlayGroups: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
+    @Environment(MBEventCenter.self) private var events
     var friends: [PlayerProfile]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            raceGroup
-            goalGroup
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if model.loaded {
+                raceGroup
+                goalGroup
+            } else {
+                MBSkeletonCard(kind: .half)
+                MBSkeletonCard(kind: .half)
+            }
         }
         .task(id: friends.map { (p: PlayerProfile) -> String in p.id }) { await reload() }
     }
@@ -22,35 +28,44 @@ struct FriendPlayGroups: View {
 
     private func percent(_ g: Double) -> String { String(format: "%+.1f%%", g * 100) }
 
+    private func direction(_ g: Double) -> MBPill.Direction { g > 0 ? .up : (g < 0 ? .down : .flat) }
+
+    private func avatar(_ r: RaceEntry) -> PlayerAvatar {
+        if r.isYou, let me = online.profile { return PlayerAvatar(player: me, size: 44) }
+        if let p = friends.first(where: { (f: PlayerProfile) -> Bool in f.id == r.id }) { return PlayerAvatar(player: p, size: 44) }
+        return PlayerAvatar(initials: String(r.name.prefix(1)).uppercased(), colour: 0, icon: nil, isYou: r.isYou, size: 44)
+    }
+
     private var raceGroup: some View {
         OnlineGroup(title: "Weekly race", footer: "Friends race on how much their net worth grows this week. The top three win gold.") {
             if model.race.count < 2 {
-                Text("Add a friend to start a race.").textStyle(.body, tint: Theme.inkSoft).frame(minHeight: 56, alignment: .leading)
+                Text("Add a friend to start a race.").mbText(.body)
             } else {
-                ForEach(Array(model.race.prefix(8).enumerated()), id: \.element.id) { (i: Int, r: RaceEntry) in
-                    if i > 0 { Hairline() }
-                    HStack(spacing: Theme.Space.m) {
-                        Text("\(i + 1)").textStyle(.headline, tint: i < 3 ? Theme.gold : Theme.inkFaint, numeric: true).frame(width: 24, alignment: .leading)
-                        Text(r.isYou ? "You" : r.name).textStyle(.body, tint: r.isYou ? Theme.accent : Theme.ink).lineLimit(1)
-                        Spacer(minLength: Theme.Space.s)
-                        Text(percent(r.growth)).textStyle(.caption, tint: r.growth < 0 ? Theme.loss : Theme.inkSoft, numeric: true)
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    RacePodium(entries: Array(model.race.prefix(3)), avatar: { (r: RaceEntry) -> PlayerAvatar in avatar(r) })
+                    ForEach(Array(model.race.prefix(8).enumerated().dropFirst(3)), id: \.element.id) { (i: Int, r: RaceEntry) in
+                        MBRow(title: r.isYou ? "You" : r.name, leading: {
+                            Text("\(i + 1)").mbText(.rowFigure, color: MB.inkFaint).monospacedDigit().frame(width: 24, alignment: .leading)
+                        }, trailing: {
+                            MBPill(text: percent(r.growth), direction: direction(r.growth))
+                        })
                     }
-                    .frame(minHeight: 44)
-                    .accessibilityElement(children: .combine)
                 }
+                .animation(MBMotion.enter, value: model.race.map { (r: RaceEntry) -> String in r.id })
             }
             if model.lastReward > 0, let place = model.lastPlace {
-                Hairline()
                 HStack {
-                    Text("Last week you came \(place).").textStyle(.body)
-                    Spacer(minLength: Theme.Space.s)
+                    Text("Last week you came \(place).").mbText(.body)
+                    Spacer(minLength: MB.Space.s)
                     Button("Claim \(model.lastReward) gold") { claimRace() }
-                        .buttonStyle(PrimaryButtonStyle(size: .compact))
+                        .buttonStyle(MBPrimaryButtonStyle(size: .small))
                         .accessibilityIdentifier("friends-race-claim")
                 }
-                .frame(minHeight: 52)
+                .padding(.top, MB.Space.m)
+                .transition(.opacity)
             }
         }
+        .animation(MBMotion.exit, value: model.lastReward)
         .accessibilityIdentifier("friends-race")
     }
 
@@ -59,17 +74,19 @@ struct FriendPlayGroups: View {
             let fraction: Double = min(1, g.total / max(1, g.target))
             let prize: String = GoldCosmetics.cosmetic(g.reward)?.item.title ?? ""
             OnlineGroup(title: "Shared goal", footer: prize.isEmpty ? "You already own every reward on offer." : "Everyone who plays adds the units they sold. Reach the target together for \(prize).") {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    Text("Sell \(Int(saturating: g.target)) units together this week").textStyle(.body)
-                    ProgressLine(fraction: fraction, tint: Theme.gold, height: 5)
-                    Text("\(Int(saturating: g.total)) of \(Int(saturating: g.target)) units").textStyle(.caption, numeric: true)
-                    if model.goalClaimable {
-                        Button("Claim \(prize)") { claimGoal() }
-                            .buttonStyle(PrimaryButtonStyle(size: .compact))
-                            .accessibilityIdentifier("friends-goal-claim")
+                HStack(spacing: MB.Space.l) {
+                    MBRingGauge(value: fraction, label: "Shared goal", tone: .brass, size: .s64, centreText: "\(Int(fraction * 100))%")
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        Text("Sell \(Int(saturating: g.target)) units together this week").mbText(.body)
+                        Text("\(Int(saturating: g.total)) of \(Int(saturating: g.target)) units").mbText(.caption).monospacedDigit()
+                        if model.goalClaimable {
+                            Button("Claim \(prize)") { claimGoal() }
+                                .buttonStyle(MBPrimaryButtonStyle(size: .small))
+                                .accessibilityIdentifier("friends-goal-claim")
+                        }
                     }
+                    Spacer(minLength: 0)
                 }
-                .padding(.vertical, Theme.Space.s)
             }
             .accessibilityIdentifier("friends-goal")
         }
@@ -79,38 +96,53 @@ struct FriendPlayGroups: View {
         Task { @MainActor in
             let gold: Int = await FriendPlayModel.shared.claimRace()
             guard gold > 0 else { return }
-            MBHaptics.play(.rewardRise)
-            store.tell("Race reward", "+\(gold) gold for last week's race.", tone: "good")
+            events.post(MBEvent(id: "race.claim", level: .toast, family: .reward, title: "", text: "+\(gold) gold for last week's race.",
+                                feel: .rewardRise, sound: .reward))
         }
     }
 
     private func claimGoal() {
         Task { @MainActor in
             guard let name = await FriendPlayModel.shared.claimGoal(service: online.service) else { return }
-            MBHaptics.play(.rewardRise)
-            store.tell("Shared goal reached", "You and your friends earned \(name).", tone: "good")
+            events.post(MBEvent(id: "goal.claim", level: .toast, family: .reward, title: "", text: "You and your friends earned \(name).",
+                                feel: .rewardRise, sound: .reward))
         }
     }
 }
 
-struct GiftChoices: View {
-    var friend: PlayerProfile
-    var send: (ArtifactItem) -> Void
-    private var session: StoreSession { StoreSession.shared }
+struct RacePodium: View {
+    var entries: [RaceEntry]
+    var avatar: (RaceEntry) -> PlayerAvatar
+
+    private static let heights: [Int: CGFloat] = [1: 72, 2: 56, 3: 44]
 
     var body: some View {
-        let items: [ArtifactItem] = session.state.cabinet.items
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            if items.isEmpty {
-                Text("Your cabinet is empty. Open a box in the Store to find something to give.").popupText(.body)
-            } else {
-                Text("Pick one piece to send to \(friend.displayName). It leaves your cabinet.").popupText(.caption)
-                ForEach(items, id: \.id) { (item: ArtifactItem) in
-                    ChoiceCard(title: ArtifactCatalog.def(item.defID)?.name ?? "Piece", subtitle: ArtifactCatalog.label(item), selected: false) { send(item) }
+        let order: [Int] = [2, 1, 3].filter { $0 <= entries.count }
+        HStack(alignment: .bottom, spacing: MB.Space.s) {
+            ForEach(order, id: \.self) { (place: Int) in
+                let r: RaceEntry = entries[place - 1]
+                VStack(spacing: MB.Space.xs) {
+                    avatar(r)
+                    Text(r.isYou ? "You" : r.name).mbText(.caption).lineLimit(1)
+                    MBPill(text: String(format: "%+.1f%%", r.growth * 100), direction: r.growth > 0 ? .up : (r.growth < 0 ? .down : .flat))
+                    Text("\(place)").mbText(.cardFigure, color: place == 1 ? MB.brassHi : nil)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: Self.heights[place] ?? 44)
+                        .mbWell()
                 }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
             }
         }
-        .task { await StoreSession.shared.load() }
+        .animation(MBMotion.enter, value: entries.map { (r: RaceEntry) -> String in r.id })
+    }
+}
+
+enum GiftOptions {
+    static func options(from items: [ArtifactItem]) -> [MBChatOption] {
+        items.map { (item: ArtifactItem) -> MBChatOption in
+            MBChatOption(id: "gift:" + item.id, title: ArtifactCatalog.def(item.defID)?.name ?? "Piece", consequence: ArtifactCatalog.label(item))
+        }
     }
 }
 
@@ -121,7 +153,6 @@ struct GiftChoices: View {
         do {
             try await online.service.sendGift(to: friend.id, item: item, fromName: online.profile?.displayName ?? "A friend")
             FriendPlayModel.shared.markGift()
-            store.tell("Gift sent", "\(ArtifactCatalog.def(item.defID)?.name ?? "A piece") is on its way to \(friend.displayName).", tone: "good")
             return nil
         } catch {
             await StoreSession.shared.receiveGift(item)

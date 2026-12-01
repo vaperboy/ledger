@@ -11,17 +11,17 @@ enum OnlineWords {
     }
 }
 
-/// A spinner with one short line, for an online list that is still loading.
+/// Two card outlines for an online list that is still loading.
 struct OnlineLoading: View {
     var text: String = "Loading"
 
     var body: some View {
-        HStack(spacing: Theme.Space.s) {
-            ProgressView()
-            Text(text).textStyle(.body, tint: Theme.inkSoft)
+        VStack(spacing: MB.Space.s) {
+            MBSkeletonCard(kind: .strip)
+            MBSkeletonCard(kind: .strip)
         }
-        .frame(maxWidth: .infinity).padding(.vertical, Theme.Space.xl)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
     }
 }
 
@@ -34,17 +34,16 @@ struct OnlineListState: View {
     var body: some View {
         switch phase {
         case .loading:
-            // A wait that runs long turns into a retry message.
             OnlineWaiting(retry: retry)
         case .empty(let text):
-            EmptyState(glyph: Glyph.info, title: text)
+            MBEmptyState(drawing: .nothingYet, title: text)
         case .failed(let text):
-            EmptyState(glyph: Glyph.cloud, title: text, actionTitle: "Try again", action: retry)
+            MBEmptyState(drawing: .error, title: text, actionTitle: "Try again", action: retry)
         }
     }
 }
 
-/// A spinner that turns into a Try again prompt when nothing has arrived after a while.
+/// Loading outlines that turn into a Try again prompt when nothing has arrived after a while.
 struct OnlineWaiting: View {
     var seconds: Double = 12
     var retry: () -> Void
