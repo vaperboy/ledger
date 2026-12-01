@@ -369,7 +369,7 @@ struct ClubMarketView: View {
             let info = e.leagueInfo(countryCode: code)
             let cur = e.homeCurrency
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.l) {
+                LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
                     MoreHeader(glyph: Glyph.achievements, title: "A professional club",
                                blurb: "You own it and set budget, sponsors and ticket prices; the manager picks the players. Clubs carry debt and most lose money.")
                     PageGroup("League") {

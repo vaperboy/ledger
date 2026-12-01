@@ -22,13 +22,23 @@ struct SegmentPager<T: Hashable, Content: View>: View {
 
     private var paged: some View {
         let anim: Animation? = Motion.quick(reduceMotion)
+        let cur: Int = items.firstIndex(of: selection) ?? 0
         return TabView(selection: $selection) {
-            ForEach(items, id: \.self) { (item: T) in
-                content(item)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .environment(\.markerPageActive, outerActive && item == selection)
-                    .accessibilityHidden(item != selection)
-                    .tag(item)
+            ForEach(Array(items.enumerated()), id: \.element) { (pair: (offset: Int, element: T)) in
+                let near: Bool = abs(pair.offset - cur) <= 1
+                Group {
+                    if near {
+                        content(pair.element)
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("segment-page-\(pair.offset)")
+                    } else {
+                        Color.clear
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .environment(\.markerPageActive, outerActive && pair.element == selection)
+                .accessibilityHidden(pair.element != selection)
+                .tag(pair.element)
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
@@ -45,7 +55,10 @@ struct SegmentPager<T: Hashable, Content: View>: View {
             ZStack(alignment: .top) {
                 ForEach(Array(items.enumerated()), id: \.element) { (pair: (offset: Int, element: T)) in
                     let on: Bool = pair.element == selection
-                    content(pair.element)
+                    let near: Bool = abs(pair.offset - cur) <= 1
+                    Group {
+                        if near { content(pair.element) } else { Color.clear }
+                    }
                         .frame(width: w, height: geo.size.height, alignment: .top)
                         .offset(x: reduceMotion ? 0 : CGFloat(pair.offset - cur) * w)
                         .opacity(reduceMotion && !on ? 0 : 1)

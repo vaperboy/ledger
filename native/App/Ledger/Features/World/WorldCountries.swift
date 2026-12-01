@@ -78,7 +78,7 @@ struct CountryPage: View {
         Group {
             if let e = store.engine, let c = e.data.countries[countryCode] {
                 let here: [Company] = e.state.companies.filter { (co: Company) -> Bool in co.status.isLive && co.countryCode == countryCode }
-                ScrollScreen(spacing: Theme.Space.m, top: Theme.Space.s) {
+                ScrollScreen(spacing: Theme.Space.m, top: Theme.Space.s, lazy: true) {
                     hero(c, here)
                     figures(c)
                     yours(e, here)
@@ -186,7 +186,7 @@ struct WorldAroundView: View {
             let favours = e.favours().filter { $0.status == .open }
             let infl = e.mapInfluence()
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.l) {
+                LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
                     CardSection("Seen as") {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(img.label).textStyle(.headline, tint: Theme.accent, weight: .semibold)

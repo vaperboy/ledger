@@ -10,14 +10,21 @@ struct ScrollScreen<Content: View>: View {
     var top: CGFloat = 6
     var bottom: CGFloat = Theme.Space.xl
     var maxWidth: CGFloat = 760
+    var lazy: Bool = false
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: spacing) { content() }
-                .padding(.horizontal, Theme.Space.page).padding(.top, top).padding(.bottom, bottom)
-                .frame(maxWidth: maxWidth)
-                .frame(maxWidth: .infinity)
+            Group {
+                if lazy {
+                    LazyVStack(alignment: .leading, spacing: spacing) { content() }
+                } else {
+                    VStack(alignment: .leading, spacing: spacing) { content() }
+                }
+            }
+            .padding(.horizontal, Theme.Space.page).padding(.top, top).padding(.bottom, bottom)
+            .frame(maxWidth: maxWidth)
+            .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize)
