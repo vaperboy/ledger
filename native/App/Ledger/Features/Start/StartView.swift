@@ -12,7 +12,6 @@ struct StartView: View {
     private static let countryBook: [Country] = (try? CountryBook.bundled().countries) ?? []
 
     @Environment(GameStore.self) var store
-    @Environment(AdCoordinator.self) private var ads
     @Environment(\.mbMotion) private var motion
     @State private var phase: Phase = .title
     @State private var summary: SaveSummary?
@@ -42,10 +41,6 @@ struct StartView: View {
         go(Terms.accepted ? .founder : .terms)
     }
 
-    private func begin(country: String, trade: String, company: String, player: String, channel: SalesChannel) {
-        Task { _ = await store.newGame(name: player, countryCode: country, story: .fresh, tradeID: trade, companyName: company, channel: channel); ads.resetForNewSave() }
-    }
-
     private func refreshSummary() {
         let s = store.currentSaveSummary()
         summary = s
@@ -68,11 +63,8 @@ struct StartView: View {
                 })
                 .transition(phaseTransition)
             case .founder:
-                NewPlayerSetup(onClose: { go(.title) }, begin: { (country: String, trade: String, company: String, player: String, channel: SalesChannel) in
-                    begin(country: country, trade: trade, company: company, player: player, channel: channel)
-                })
-                .ledgerBackground()
-                .transition(phaseTransition)
+                FounderSetupScreen(onClose: { go(.title) })
+                    .transition(phaseTransition)
             }
         }
         .task { refreshSummary() }
