@@ -79,9 +79,14 @@ struct InboxMailRow: View {
 
     /// The same answer layout as every decision, in the compact size; a tap sends the answer's own index.
     private func inlineOptions(_ answer: @escaping (Int) -> Void) -> some View {
-        DecisionChoices(labels: message.options.map { (o: JSONValue) -> String in text(o["l"].string) }, compact: true,
-                        identifier: { (_: Int) -> String in "inbox-inline-option" }, pick: answer)
-            .padding(.leading, Self.avatar + Theme.Space.m - Theme.Space.s)
+        VStack(spacing: Theme.Space.s) {
+            ForEach(Array(message.options.enumerated()), id: \.offset) { (p: (offset: Int, element: JSONValue)) in
+                Button(text(p.element["l"].string)) { answer(p.offset) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    .accessibilityIdentifier("inbox-inline-option")
+            }
+        }
+        .padding(.leading, Self.avatar + Theme.Space.m - Theme.Space.s)
     }
 
     static let avatar: CGFloat = 36

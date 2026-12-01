@@ -208,7 +208,11 @@ struct DeskChoicePopup: View {
         GamePopup(title: today.item.title, showsClose: true, category: .medium, tone: .info, onClose: onClose) {
             PopupBody {
                 Text(today.text).popupText(.subtitle)
-                DecisionChoices(labels: today.item.options.map { (o: DeskStories.Option) -> String in o.label }, identifier: { (i: Int) -> String in "desk-choice-\(i)" }, pick: onPick)
+                ForEach(Array(today.item.options.enumerated()), id: \.offset) { (p: (offset: Int, element: DeskStories.Option)) in
+                    Button(p.element.label) { onPick(p.offset) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("desk-choice-\(p.offset)")
+                }
             }
         }
     }

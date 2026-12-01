@@ -298,8 +298,12 @@ struct BoardMeetingScreen: View {
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("boardroom-meeting-next")
             } else {
-                DecisionChoices(labels: ["Vote yes", "Vote no"], identifier: { (i: Int) -> String in i == 0 ? "boardroom-vote-yes" : "boardroom-vote-no" },
-                                pick: { (i: Int) in vote(i == 0) })
+                Button("Vote no") { vote(false) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("boardroom-vote-no")
+                Button("Vote yes") { vote(true) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("boardroom-vote-yes")
             }
         }
     }

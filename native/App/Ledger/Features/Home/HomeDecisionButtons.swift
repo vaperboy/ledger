@@ -29,11 +29,16 @@ struct HomeDecisionPopup: View {
             if m.companyID != 0, let co = e.state.company(m.companyID) {
                 Text(co.name).popupText(.caption)
             }
-            DecisionChoices(labels: DecisionAnswering.labels(e, m),
-                            identifier: { (i: Int) -> String in "home-decision-\(i)" },
-                            later: { store.laterDecision(m) },
-                            laterIdentifier: "home-decision-later",
-                            pick: { (i: Int) in DecisionAnswering.choose(store, e, m, i, ask: { (a: PendingAction) in pending = a }, done: { }) })
+            ForEach(Array(DecisionAnswering.labels(e, m).enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in
+                Button(p.element) {
+                    DecisionAnswering.choose(store, e, m, p.offset, ask: { (a: PendingAction) in pending = a }, done: { })
+                }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("home-decision-\(p.offset)")
+            }
+            Button("Later") { store.laterDecision(m) }
+                .buttonStyle(MBPostponeButtonStyle(size: .small))
+                .accessibilityIdentifier("home-decision-later")
         }
     }
 }

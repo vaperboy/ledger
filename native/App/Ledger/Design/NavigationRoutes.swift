@@ -21,6 +21,7 @@ enum NavRoute: Hashable {
     case seasonPass
     /// The hidden gallery of every moment, haptic and sound.
     case gallery
+    case decisionChat(Int)
 
     var key: String {
         switch self {
@@ -39,6 +40,7 @@ enum NavRoute: Hashable {
         case .customise: return "customise"
         case .seasonPass: return "seasonPass"
         case .gallery: return "gallery"
+        case .decisionChat(let id): return "decisionChat.\(id)"
         }
     }
 

@@ -456,8 +456,11 @@ struct MessageCard: View {
         if message.options.isEmpty {
             Text("Dealt with in the company.").popupText(.caption)
         } else {
-            DecisionChoices(labels: message.options.map { (o: JSONValue) -> String in text(o["l"].string) },
-                            identifier: { (_: Int) -> String in "inbox-option" }, pick: { (idx: Int) in ask(message, idx) })
+            ForEach(Array(message.options.enumerated()), id: \.offset) { (p: (offset: Int, element: JSONValue)) in
+                Button(text(p.element["l"].string)) { ask(message, p.offset) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("inbox-option")
+            }
         }
     }
 }

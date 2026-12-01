@@ -286,11 +286,19 @@ private struct PartnerAnswerFooter: View {
     var onLater: () -> Void
 
     var body: some View {
-        DecisionChoices(labels: [accept, "Decline"], identifier: { (i: Int) -> String in i == 0 ? "partner-accept" : "partner-decline" },
-                        later: onLater, laterIdentifier: "confirm-cancel",
-                        pick: { (i: Int) in if i == 0 { onAccept() } else { onDecline() } })
-            .disabled(busy)
-            .padding(.top, 8)
+        VStack(spacing: 12) {
+            Button(accept, action: onAccept)
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("partner-accept")
+            Button("Decline", action: onDecline)
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                .accessibilityIdentifier("partner-decline")
+            Button("Later", action: onLater)
+                .buttonStyle(MBPostponeButtonStyle(size: .small))
+                .accessibilityIdentifier("confirm-cancel")
+        }
+        .disabled(busy)
+        .padding(.top, 8)
     }
 }
 
