@@ -1,8 +1,6 @@
 import SwiftUI
 import UIKit
 
-struct MorningSummary: Equatable, Sendable { }
-
 struct RecapSummary: Equatable, Sendable { }
 
 struct DayTurnPayload: Sendable {
@@ -11,7 +9,7 @@ struct DayTurnPayload: Sendable {
     var recap: RecapSummary?
 
     static func make(_ r: DayResult, seasonReady: Int) -> DayTurnPayload {
-        DayTurnPayload(result: r, morning: nil, recap: nil)
+        DayTurnPayload(result: r, morning: MorningSummary.make(r), recap: nil)
     }
 }
 
