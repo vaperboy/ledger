@@ -112,7 +112,7 @@ public struct Company: JSONRecord, Identifiable {
     }
     public mutating func addTransaction(week: Int, amount: Double, label: String) {
         var t = transactions
-        t.insert(.object(["w": .number(Double(week)), "a": .number(amount), "l": .string(label)]), at: 0)
+        t.insert(.object(["w": .number(Double(week)), "a": .number(amount), "l": .string(label), "bal": .number(cash)]), at: 0)
         if t.count > 40 { t.removeLast(t.count - 40) }
         transactions = t
     }

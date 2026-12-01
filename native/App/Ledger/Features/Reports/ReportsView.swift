@@ -251,10 +251,10 @@ struct ReportDetailHost: View {
         case .line(let key):
             ReportLineDetail(report: r, history: all, key: key, currency: cur)
         case .movements:
-            MBScroll { ReportMovements(engine: e, report: r, companyID: nil) }
+            ReportMovements(reportID: r.id, kind: kind)
                 .mbScreen(title: dest.title, subtitle: r.title)
         case .bills:
-            MBScroll { ReportBills(engine: e, report: r, companyID: nil) }
+            ReportBills(reportID: r.id, kind: kind)
                 .mbScreen(title: dest.title, subtitle: r.title)
         case .worth:
             MBScroll { ReportWorthCards(report: r, currency: cur) }

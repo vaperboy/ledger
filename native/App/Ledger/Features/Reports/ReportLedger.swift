@@ -5,162 +5,274 @@ import Simulation
 
 enum ReportPage: String, CaseIterable, Hashable, Identifiable { case summary = "Summary", movements = "Transactions", bills = "Bills and payroll"; var id: String { rawValue } }
 
-@MainActor private struct MoneyText {
-    var store: GameStore
-    var engine: GameEngine
-    func short(_ v: Double, company id: Int) -> String {
-        if id != 0, let co = engine.state.company(id) { return store.short(v, in: co) }
-        return store.short(v)
+private extension GameEngine {
+    func reportCurrency(companyID id: Int) -> Currency {
+        if id != 0, let co = state.company(id) { return currency(for: co) }
+        return homeCurrency
+    }
+}
+
+struct MovementLine: Identifiable, Equatable {
+    var id: String
+    var title: String
+    var caption: String
+    var amount: Double
+    var currency: Currency
+    var balance: String?
+}
+
+struct MovementSlice: Equatable {
+    var inflow = 0.0
+    var outflow = 0.0
+    var lines: [MovementLine] = []
+}
+
+struct MovementsSummary: Equatable {
+    var currency: Currency
+    var showsFigures: Bool
+    var incomplete: Bool
+    var kinds: [CompanyMovement.Kind]
+    var counts: [CompanyMovement.Kind: Int]
+    var all: MovementSlice
+    var byKind: [CompanyMovement.Kind: MovementSlice]
+
+    func slice(_ kind: CompanyMovement.Kind?) -> MovementSlice {
+        guard let kind else { return all }
+        return byKind[kind] ?? MovementSlice()
+    }
+
+    static func make(_ e: GameEngine, report: PeriodReport) -> MovementsSummary {
+        let home = e.homeCurrency
+        let moves = e.companyMovements(companyID: nil, weeks: report.firstWeek...report.lastWeek)
+        let open = e.state.companies.filter { $0.isOpenOrClosed }
+        let single = open.allSatisfy { e.currency(for: $0).country.currencyCode == home.country.currencyCode }
+        let incomplete = open.contains { co in
+            let tx = co.transactions
+            return tx.count >= GameEngine.movementsKept && (tx.last?["w"].int ?? 0) > report.firstWeek
+        }
+        func line(_ m: CompanyMovement) -> MovementLine {
+            let cur = e.reportCurrency(companyID: m.companyID)
+            return MovementLine(id: m.id, title: m.label, caption: m.companyName + " · " + GameCalendar.dateString(week: m.week), amount: m.amount, currency: cur,
+                                balance: m.balanceAfter.map { cur.short($0).tidyMoney })
+        }
+        func add(_ s: inout MovementSlice, _ m: CompanyMovement) {
+            if m.amount > 0 { s.inflow += m.amount } else { s.outflow -= m.amount }
+            s.lines.append(line(m))
+        }
+        var all = MovementSlice()
+        var byKind: [CompanyMovement.Kind: MovementSlice] = [:]
+        var counts: [CompanyMovement.Kind: Int] = [:]
+        for m in moves {
+            add(&all, m)
+            add(&byKind[m.kind, default: MovementSlice()], m)
+            counts[m.kind, default: 0] += 1
+        }
+        return MovementsSummary(currency: home, showsFigures: single, incomplete: incomplete,
+                                kinds: CompanyMovement.Kind.allCases.filter { (counts[$0] ?? 0) > 0 }, counts: counts, all: all, byKind: byKind)
     }
 }
 
 struct ReportMovements: View {
     @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var report: PeriodReport
-    var companyID: Int?
-    @State private var kind: CompanyMovement.Kind? = nil
-    @State private var limit = 60
+    var reportID: Int
+    var kind: ReportKind
+    @State private var summary: MovementsSummary?
+    @State private var filter: CompanyMovement.Kind?
+    @State private var limit = 40
 
     var body: some View {
-        let fmt = MoneyText(store: store, engine: engine)
-        let all = engine.companyMovements(companyID: companyID, weeks: report.firstWeek...report.lastWeek)
-        let list = all.filter { kind == nil || $0.kind == kind }
-        let incomplete = isIncomplete
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            if companyID != nil || singleCurrency {
-                let inflow = list.filter { $0.amount > 0 }.reduce(0) { $0 + $1.amount }
-                let outflow = list.filter { $0.amount < 0 }.reduce(0) { $0 - $1.amount }
-                let id = companyID ?? 0
-                FigureCard(items: [
-                    .init(label: "Money in", value: fmt.short(inflow, company: id), tint: inflow > 0 ? Theme.gain : Theme.ivory),
-                    .init(label: "Money out", value: fmt.short(outflow, company: id)),
-                    .init(label: "Movements", value: "\(list.count)"),
-                ], columns: 3)
+        MBScroll {
+            if let summary {
+                content(summary, summary.slice(filter))
             }
-            WrapRow {
-                Group {
-                    Button("All") { kind = nil; limit = 60 }.buttonStyle(QuietButtonStyle(tint: kind == nil ? Theme.gold : Theme.ivoryFaint))
-                    ForEach(CompanyMovement.Kind.allCases, id: \.self) { k in
-                        let n = all.filter { $0.kind == k }.count
-                        if n > 0 {
-                            Button("\(k.title) · \(n)") { kind = k; limit = 60 }.buttonStyle(QuietButtonStyle(tint: kind == k ? Theme.gold : Theme.ivoryFaint))
+        }
+        .task(id: store.revision) { build() }
+    }
+
+    private func build() {
+        let all: [PeriodReport] = store.memo("reports." + kind.rawValue) { (g: GameEngine) -> [PeriodReport] in g.reports(kind) } ?? []
+        guard let e = store.engine, let r = all.first(where: { $0.id == reportID }) else { return }
+        summary = MovementsSummary.make(e, report: r)
+    }
+
+    @ViewBuilder private func content(_ s: MovementsSummary, _ slice: MovementSlice) -> some View {
+        if s.showsFigures {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
+                figure("Money in") { MBMoney(amount: slice.inflow, currency: s.currency, role: .cardFigure, kind: .change) }
+                figure("Money out") { MBMoney(amount: -slice.outflow, currency: s.currency, role: .cardFigure, kind: .change) }
+                figure("Movements") { Text("\(slice.lines.count)").mbText(.cardFigure, color: MB.inkBright).monospacedDigit() }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+        }
+        ScrollView(.horizontal) {
+            HStack(spacing: MB.Space.s) {
+                MBChip(title: "All · \(s.all.lines.count)", isSelected: filter == nil) { select(nil) }
+                ForEach(s.kinds, id: \.self) { k in
+                    MBChip(title: "\(k.title) · \(s.counts[k] ?? 0)", isSelected: filter == k) { select(k) }
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        if slice.lines.isEmpty {
+            MBEmptyState(drawing: .glyph(.emptyTray),
+                         title: s.all.lines.isEmpty ? "Nothing moved in this period, or it is older than what the companies keep." : "Nothing of this kind in this period.")
+        } else {
+            let shown = Array(slice.lines.prefix(limit))
+            LazyVStack(spacing: 0) {
+                ForEach(Array(shown.enumerated()), id: \.element.id) { i, m in
+                    if i > 0 { MBHairline() }
+                    MBRow(title: m.title, subtitle: m.caption) {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            MBMoney(amount: m.amount, currency: m.currency, role: .rowFigure, kind: .change)
+                            if let balance = m.balance { Text("Balance " + balance).mbText(.micro, color: MB.inkFaint) }
                         }
                     }
+                    .mbStagger(i)
+                    .onAppear { if i == shown.count - 1 && slice.lines.count > limit { limit += 40 } }
                 }
             }
-            CardSection(title: "Bank movements", trailing: { Text(report.range).textStyle(.caption, tint: Theme.inkFaint) }) {
-                if list.isEmpty {
-                    Text(all.isEmpty ? "Nothing moved in this period, or it is older than what the companies keep." : "Nothing of this kind in this period.")
-                        .textStyle(.caption, tint: Theme.inkFaint)
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(Array(list.prefix(limit).enumerated()), id: \.element.id) { i, m in
-                            if i > 0 { CardLine() }
-                            row(m, fmt)
-                        }
-                    }
-                    if list.count > limit {
-                        Button("Show \(min(60, list.count - limit)) more") { limit += 60 }.buttonStyle(QuietButtonStyle()).padding(.top, 6)
-                    }
-                }
-            }
-            Text(incomplete ? "Only each company's latest \(GameEngine.movementsKept) movements are kept, so this period may be incomplete. Sales and daily costs are in the profit and loss."
-                 : "Payroll, bills, tax, owner money and one-off payments. Sales and daily costs are in the profit and loss.")
-                .font(.caption2).foregroundStyle(Theme.ivoryFaint).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
         }
+        Text(s.incomplete ? "Only each company's latest \(GameEngine.movementsKept) movements are kept, so this period may be incomplete. Sales and daily costs are in the profit and loss."
+             : "Payroll, bills, tax, owner money and one-off payments. Sales and daily costs are in the profit and loss.")
+            .mbText(.caption, color: MB.inkFaint)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var singleCurrency: Bool {
-        let home = engine.homeCurrency.country.currencyCode
-        return engine.state.companies.filter { $0.isOpenOrClosed }.allSatisfy { engine.currency(for: $0).country.currencyCode == home }
+    private func select(_ k: CompanyMovement.Kind?) {
+        filter = k
+        limit = 40
     }
 
-    private var isIncomplete: Bool {
-        engine.state.companies.contains { co in
-            guard companyID == nil ? co.isOpenOrClosed : co.id == companyID else { return false }
-            let tx = co.transactions
-            return tx.count >= GameEngine.movementsKept && (tx.last?["w"].int ?? 0) > report.firstWeek
+    private func figure<V: View>(_ label: String, @ViewBuilder value: () -> V) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(label).mbText(.caption, color: MB.inkSoft)
+            value()
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
+}
 
-    private func row(_ m: CompanyMovement, _ fmt: MoneyText) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(m.label).textStyle(.body).lineLimit(2).multilineTextAlignment(.leading)
-                    Text((companyID == nil ? m.companyName + " · " : "") + GameCalendar.dateString(week: m.week))
-                        .textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                ArrowAmount(gain: m.amount, format: { (v: Double) -> String in fmt.short(v, company: m.companyID) })
-            }
-            .padding(.vertical, 8)
+struct BillLine: Identifiable, Equatable {
+    var id: String
+    var title: String
+    var caption: String
+    var amount: Double
+    var currency: Currency
+    var pill: String?
+    var pillState: MBStatusPill.State
+    var date: String
+}
+
+struct BillsSummary: Equatable {
+    var currency: Currency
+    var due: Double
+    var cash: Double
+    var shortfall: Double
+    var upcoming: [BillLine]
+    var paid: [BillLine]
+    var noun: String
+    var range: String
+
+    static func make(_ e: GameEngine, report: PeriodReport) -> BillsSummary {
+        let o = e.financeOverview(companyID: nil)
+        let moves = e.companyMovements(companyID: nil, weeks: report.firstWeek...report.lastWeek)
+            .filter { [CompanyMovement.Kind.payroll, .bills, .tax].contains($0.kind) }
+        let upcoming = o.upcoming.map { u -> BillLine in
+            let soon = u.daysAway <= 7
+            let pill = u.daysAway <= 0 ? "Due now" : u.daysAway == 1 ? "Tomorrow" : u.dateText
+            return BillLine(id: u.id, title: u.title.tidyMoney, caption: u.detail.tidyMoney, amount: u.amount, currency: e.reportCurrency(companyID: u.companyID),
+                            pill: soon ? pill : nil, pillState: .tight, date: soon ? "" : "\(u.dateText) · \(u.daysAway) days")
+        }
+        let paid = moves.map { m in
+            BillLine(id: m.id, title: m.label, caption: m.companyName + " · " + m.kind.title + " · " + GameCalendar.dateString(week: m.week), amount: m.amount,
+                     currency: e.reportCurrency(companyID: m.companyID), pill: "Paid", pillState: .ok, date: "")
+        }
+        return BillsSummary(currency: e.homeCurrency, due: o.dueWithin30Days, cash: o.cashAvailable, shortfall: o.shortfall,
+                            upcoming: upcoming, paid: paid, noun: report.kind.noun, range: report.range)
     }
 }
 
 struct ReportBills: View {
     @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var report: PeriodReport
-    var companyID: Int?
+    var reportID: Int
+    var kind: ReportKind
+    @State private var summary: BillsSummary?
 
     var body: some View {
-        let fmt = MoneyText(store: store, engine: engine)
-        let o = engine.financeOverview(companyID: companyID)
-        let paid = engine.companyMovements(companyID: companyID, weeks: report.firstWeek...report.lastWeek).filter { [CompanyMovement.Kind.payroll, .bills, .tax].contains($0.kind) }
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            FigureCard(items: [
-                .init(label: "Due in 30 days", value: fmt.short(o.dueWithin30Days, company: companyID ?? 0)),
-                .init(label: "Your cash", value: fmt.short(o.cashAvailable, company: companyID ?? 0)),
-                .init(label: "Short by", value: o.shortfall > 0 ? fmt.short(o.shortfall, company: companyID ?? 0) : "–", tint: o.shortfall > 0 ? Theme.loss : Theme.ivory),
-            ], columns: 3)
-            CardSection(title: "Coming due", trailing: { Text("\(o.upcoming.count)").textStyle(.caption, tint: Theme.inkFaint) }) {
-                if o.upcoming.isEmpty {
-                    Text("Nothing is due: no payroll, bills, tax or loan instalments are waiting.").textStyle(.caption, tint: Theme.inkFaint)
-                } else {
-                    VStack(spacing: 0) {
-                        ForEach(Array(o.upcoming.enumerated()), id: \.element.id) { i, u in
-                            if i > 0 { CardLine() }
-                            VStack(spacing: 0) {
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(u.title.tidyMoney).textStyle(.body).lineLimit(2).multilineTextAlignment(.leading)
-                                        Text(u.detail.tidyMoney).textStyle(.caption, tint: u.detail == "Needs your approval" ? Theme.caution : Theme.ivoryFaint).lineLimit(1)
-                                    }
-                                    Spacer(minLength: 8)
-                                    VStack(alignment: .trailing, spacing: 2) {
-                                        Text(fmt.short(u.amount, company: u.companyID)).textStyle(.body, numeric: true)
-                                        Text(u.daysAway <= 0 ? "Due now" : u.daysAway == 1 ? "Tomorrow" : "\(u.dateText) · \(u.daysAway) days")
-                                            .textStyle(.caption, tint: u.daysAway <= 7 ? Theme.caution : Theme.ivoryFaint)
-                                    }
-                                }
-                                .padding(.vertical, 8)
-                            }
-                        }
+        MBScroll {
+            if let summary { content(summary) }
+        }
+        .task(id: store.revision) { build() }
+    }
+
+    private func build() {
+        let all: [PeriodReport] = store.memo("reports." + kind.rawValue) { (g: GameEngine) -> [PeriodReport] in g.reports(kind) } ?? []
+        guard let e = store.engine, let r = all.first(where: { $0.id == reportID }) else { return }
+        summary = BillsSummary.make(e, report: r)
+    }
+
+    @ViewBuilder private func content(_ s: BillsSummary) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
+            figure("Due in 30 days") { MBMoney(amount: s.due, currency: s.currency, role: .cardFigure) }
+            figure("Your cash") { MBMoney(amount: s.cash, currency: s.currency, role: .cardFigure) }
+            figure("Short by") {
+                if s.shortfall > 0 {
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
+                        MBMoney(amount: -s.shortfall, currency: s.currency, role: .cardFigure, kind: .change)
+                        MBStatusPill(text: "Short", state: .bad)
                     }
-                }
-            }
-            CardSection(title: "Paid in this " + report.kind.noun, trailing: { Text(report.range).textStyle(.caption, tint: Theme.inkFaint) }) {
-                if paid.isEmpty {
-                    Text("No payroll, rent, bills or tax were paid by the companies in this period.").textStyle(.caption, tint: Theme.inkFaint)
                 } else {
-                    VStack(spacing: 0) {
-                        ForEach(Array(paid.enumerated()), id: \.element.id) { i, m in
-                            if i > 0 { CardLine() }
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(m.label).textStyle(.body).lineLimit(2)
-                                    Text((companyID == nil ? m.companyName + " · " : "") + m.kind.title + " · " + GameCalendar.dateString(week: m.week))
-                                        .textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
-                                }
-                                Spacer(minLength: 8)
-                                ArrowAmount(gain: m.amount, format: { (v: Double) -> String in fmt.short(v, company: m.companyID) })
-                            }
-                            .padding(.vertical, 8)
-                        }
-                    }
+                    Text("–").mbText(.cardFigure, color: MB.inkBright)
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        section("Coming due", count: "\(s.upcoming.count)", lines: s.upcoming, empty: "Nothing is due: no payroll, bills, tax or loan instalments are waiting.")
+        section("Paid in this " + s.noun, count: s.range, lines: s.paid, empty: "No payroll, rent, bills or tax were paid by the companies in this period.")
+    }
+
+    @ViewBuilder private func section(_ title: String, count: String, lines: [BillLine], empty: String) -> some View {
+        if lines.isEmpty {
+            MBEmptyState(drawing: .glyph(.emptyTray), title: empty)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(title).mbText(.cardTitle, color: MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    Text(count).mbText(.caption, color: MB.inkFaint)
+                }
+                .padding(.bottom, MB.Space.s)
+                ForEach(Array(lines.enumerated()), id: \.element.id) { i, b in
+                    if i > 0 { MBHairline() }
+                    MBRow(title: b.title, subtitle: b.caption) {
+                        VStack(alignment: .trailing, spacing: MB.Space.xs) {
+                            MBMoney(amount: b.amount, currency: b.currency, role: .rowFigure, kind: b.pillState == .ok ? .change : .amount)
+                            if let pill = b.pill {
+                                MBStatusPill(text: pill, state: b.pillState)
+                            } else if !b.date.isEmpty {
+                                Text(b.date).mbText(.micro, color: MB.inkFaint)
+                            }
+                        }
+                    }
+                    .mbStagger(i)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+        }
+    }
+
+    private func figure<V: View>(_ label: String, @ViewBuilder value: () -> V) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(label).mbText(.caption, color: MB.inkSoft)
+            value()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
