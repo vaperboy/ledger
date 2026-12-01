@@ -5,6 +5,43 @@ import Finance
 import Businesses
 import Simulation
 
+struct ShadowCompany: Equatable, Sendable, Identifiable {
+    let id: Int
+    let name: String
+    let active: [IllegalRoute]
+    let trickCosts: [ShadowTrickCost]
+}
+
+struct ShadowTrickCost: Equatable, Sendable, Identifiable {
+    let kind: DirtyTrick
+    let cost: Double
+    let costText: String
+    var id: String { kind.rawValue }
+}
+
+struct ShadowSummary: ScreenSummary {
+    let companies: [ShadowCompany]
+    let barred: Bool
+    let targets: [String]
+
+    static func make(_ e: GameEngine) -> ShadowSummary {
+        let world: GovernmentWorld = GovernmentBridge.world(e.state)
+        let targets: [String] = e.rivalsOpen
+            ? e.rivalMarkets().flatMap { (m: RivalMarket) -> [String] in m.cards.map { (c: RivalStories.Card) -> String in c.name } }
+            : []
+        let open: [Company] = e.state.companies.filter { $0.status == .open }
+        let companies: [ShadowCompany] = open.map { (co: Company) -> ShadowCompany in
+            let cur: Currency = e.context.currency(co.countryCode, e.state)
+            let costs: [ShadowTrickCost] = DirtyTrick.allCases.map { (k: DirtyTrick) -> ShadowTrickCost in
+                let cost: Double = GovernmentBridge.trickCost(e.state, kind: k, companyID: co.id, context: e.context)
+                return ShadowTrickCost(kind: k, cost: cost, costText: cur.tidyDisplay(cost))
+            }
+            return ShadowCompany(id: co.id, name: co.name, active: world.routes.active(co.id), trickCosts: costs)
+        }
+        return ShadowSummary(companies: companies, barred: world.justice.barred(world.account, .trade, week: e.state.week), targets: targets)
+    }
+}
+
 struct ShadowScreen: View {
     var e: GameEngine
     var back: () -> Void
@@ -20,38 +57,47 @@ struct ShadowScreen: View {
     @State private var companyID = 0
     @State private var act: Act? = nil
     @State private var step: Step = .list
-    @State private var warning: RouteWarning? = nil
+    @State private var warningText = ""
     @State private var target = ""
-    private let P: OutsidePalette = .shadow
 
-    private var openCompanies: [Company] { e.state.companies.filter { $0.status == .open } }
-    private var company: Company? { openCompanies.first { $0.id == companyID } ?? openCompanies.first }
-    private var world: GovernmentWorld { GovernmentBridge.world(e.state) }
-    /// Rival companies a trick can be aimed at; with none, only the routes are offered.
-    private var trickTargets: [String] { e.rivalsOpen ? e.rivalMarkets().flatMap { (m: RivalMarket) -> [String] in m.cards.map { (c: RivalStories.Card) -> String in c.name } } : [] }
+    private var summary: ShadowSummary {
+        store.summary("world.shadow") { (g: GameEngine) -> ShadowSummary in ShadowSummary.make(g) } ?? ShadowSummary.make(e)
+    }
+
+    private func company(_ s: ShadowSummary) -> ShadowCompany? {
+        s.companies.first { $0.id == companyID } ?? s.companies.first
+    }
 
     var body: some View {
-        CivicPage(spacing: 18) {
-            CivicHeader(title: title, subtitle: subtitle, onBack: { goBack() })
-            HazardStripe(a: P.accent, b: P.ground).frame(height: 8).clipShape(RoundedRectangle(cornerRadius: 2))
-            if let co = company, let a = act, step != .list {
-                switch step {
-                case .target: targetPage(co, a)
-                case .warning: warningPage(co, a)
-                case .confirm: confirmPage(co, a)
-                case .list: EmptyView()
+        let s: ShadowSummary = summary
+        return MBScroll {
+            WorldBackRow(action: goBack)
+            HazardStripe(a: MBAccent.shadow.color, b: MB.ground)
+                .frame(height: 8)
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous))
+            Group {
+                if let co = company(s), let a = act, step != .list {
+                    switch step {
+                    case .target: targetPage(co, a, s)
+                    case .warning: warningPage(a)
+                    case .confirm: confirmPage(co, a)
+                    case .list: EmptyView()
+                    }
+                } else if let co = company(s) {
+                    listPage(co, s)
+                } else {
+                    MBEmptyState(drawing: .glyph(.warning), title: "You need an open company. Nothing here works without one.", actionTitle: "Open a company", action: { store.push(.newCompany) })
                 }
-            } else if let co = company {
-                listPage(co)
-            } else {
-                Text("You need an open company to do this. Nothing here works without one.").textStyle(.body)
             }
+            .id(step)
+            .transition(.opacity.combined(with: .offset(x: 12)))
         }
-        .outsideScreen(.shadow)
+        .animation(MBMotion.enter, value: step)
+        .mbScreen(title: stepTitle, subtitle: stepSubtitle, accent: MBAccent.shadow, showsBack: false)
         .accessibilityIdentifier("world-shadow")
     }
 
-    private var title: String {
+    private var stepTitle: String {
         switch step {
         case .list: return "Off the books"
         case .target: return "Pick the target"
@@ -60,19 +106,17 @@ struct ShadowScreen: View {
         }
     }
 
-    private var subtitle: String {
+    private var stepSubtitle: String {
         switch step {
         case .list: return "These are crimes"
-        case .target: return act.map { actTitle($0) } ?? ""
-        case .warning: return act.map { actTitle($0) } ?? ""
-        case .confirm: return act.map { actTitle($0) } ?? ""
+        case .target, .warning, .confirm: return act.map { actTitle($0) } ?? ""
         }
     }
 
     private func goBack() {
         switch step {
         case .list: back()
-        case .target, .warning: step = .list; act = nil; warning = nil
+        case .target, .warning: step = .list; act = nil; warningText = ""
         case .confirm: step = .warning
         }
     }
@@ -81,218 +125,183 @@ struct ShadowScreen: View {
         switch a { case .route(let r): return r.title; case .trick(let k): return k.title }
     }
 
-    private func listPage(_ co: Company) -> some View {
-        let active: [IllegalRoute] = world.routes.active(co.id)
-        return VStack(alignment: .leading, spacing: 18) {
+    private func listPage(_ co: ShadowCompany, _ s: ShadowSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
             Text("None of this is allowed. If it is found out you lose what it earned, pay heavily, can lose the company and can be named in public. Think before you open a route.")
-                .textStyle(.body).fixedSize(horizontal: false, vertical: true)
-            if openCompanies.count > 1 { companyChips(co) }
-            if !active.isEmpty { running(co, active) }
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Routes for \(co.name)").textStyle(.label)
-                ForEach(IllegalRoute.allCases.filter { !active.contains($0) }, id: \.rawValue) { (rt: IllegalRoute) in routeRow(co, rt, active: active) }
+                .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if s.companies.count > 1 {
+                ScrollView(.horizontal) {
+                    HStack(spacing: MB.Space.s) {
+                        ForEach(s.companies) { (c: ShadowCompany) in
+                            MBChip(title: c.name, isSelected: c.id == co.id) {
+                                MBHaptics.play(.select)
+                                companyID = c.id
+                            }
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
             }
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Dirty tricks").textStyle(.label)
-                if trickTargets.isEmpty {
-                    Text("A trick needs a rival company to aim at. None is in the market yet, so only the routes above are open to you.").textStyle(.caption, tint: P.inkFaint)
-                        .fixedSize(horizontal: false, vertical: true)
+            if !co.active.isEmpty { running(co) }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Routes for \(co.name)").mbText(.cardTitle, color: MB.ink)
+                VStack(spacing: 0) {
+                    ForEach(IllegalRoute.allCases.filter { !co.active.contains($0) }, id: \.rawValue) { (rt: IllegalRoute) in routeRow(co, rt, s) }
+                }
+                .frame(maxWidth: .infinity)
+                .mbCard()
+            }
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Dirty tricks").mbText(.cardTitle, color: MB.ink)
+                if s.targets.isEmpty {
+                    Text("A trick needs a rival company to aim at. None is in the market yet, so only the routes above are open to you.")
+                        .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
                 } else {
-                    ForEach(DirtyTrick.allCases, id: \.rawValue) { (k: DirtyTrick) in trickRow(co, k) }
+                    VStack(spacing: 0) {
+                        ForEach(co.trickCosts) { (t: ShadowTrickCost) in trickRow(t) }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .mbCard()
                 }
                 Text("One a week, no more than \(DirtyTrick.perAccountPerWindow) in \(DirtyTrick.windowWeeks) weeks, and a target never loses more than \(Int(DirtyTrick.targetCap)) reputation points in that time.")
-                    .textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true)
+                    .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private func companyChips(_ co: Company) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(openCompanies) { (c: Company) in
-                    Button {
-                        MBHaptics.play(.select)
-                        companyID = c.id
-                    } label: {
-                        Text(c.name).font(.system(size: 13, weight: .semibold)).foregroundStyle(c.id == co.id ? P.onAccent : P.inkSoft)
-                            .padding(.horizontal, 14).frame(minHeight: 40)
-                            .background(Capsule().fill(c.id == co.id ? P.accent : Color.clear))
-                            .overlay(Capsule().strokeBorder(c.id == co.id ? Color.clear : P.lineStrong, lineWidth: 1))
+    private func running(_ co: ShadowCompany) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Running now").mbText(.cardTitle, color: MB.ink)
+            ForEach(co.active, id: \.rawValue) { (rt: IllegalRoute) in
+                MBRow(title: rt.title, subtitle: "Adds about \(CivicWords.pct(rt.gainRate)) of a week's sales") {
+                    HStack(spacing: MB.Space.s) {
+                        MBStatusPill(text: "Running", state: .live)
+                        Button("Stop") { stop(co, rt) }.buttonStyle(MBSecondaryButtonStyle(size: .small))
                     }
-                    .buttonStyle(PressableStyle())
                 }
+                .frame(maxWidth: .infinity)
+                .mbCard()
+                .transition(.opacity.combined(with: .offset(y: 8)))
             }
         }
-        .scrollIndicators(.hidden)
+        .animation(MBMotion.enter, value: co.active)
     }
 
-    private func running(_ co: Company, _ active: [IllegalRoute]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Running now").textStyle(.label, tint: P.loss)
-            ForEach(active, id: \.rawValue) { (rt: IllegalRoute) in
-                HStack(alignment: .center, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(rt.title).font(.system(size: 17, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-                        Text("Adds about \(CivicWords.pct(rt.gainRate)) of a week's sales").textStyle(.caption)
-                    }
-                    Spacer(minLength: 8)
-                    Button("Stop") { stop(co, rt) }.buttonStyle(SecondaryButtonStyle(size: .compact, tint: P.loss))
-                }
-                .padding(14)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(P.card))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(P.loss.opacity(0.6), lineWidth: 1))
-            }
-            Text("Stopping does not wipe what it earned from the record. Risk cools only slowly.").textStyle(.caption, tint: P.inkFaint)
-        }
-    }
-
-    private func routeRow(_ co: Company, _ rt: IllegalRoute, active: [IllegalRoute]) -> some View {
-        let full: Bool = active.count >= RouteRules.maxRoutesPerCompany
-        let banned: Bool = world.justice.barred(world.account, .trade, week: e.state.week)
+    private func routeRow(_ co: ShadowCompany, _ rt: IllegalRoute, _ s: ShadowSummary) -> some View {
+        let full: Bool = co.active.count >= RouteRules.maxRoutesPerCompany
+        let reason: String? = s.barred ? "You are banned from trading" : full ? "Two routes run here already" : nil
         return Button {
             MBHaptics.play(.tick)
-            begin(.route(rt), co)
+            act = .route(rt)
+            openWarning(.route(rt), co)
         } label: {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(rt.title).font(.system(size: 17, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-                    Text("Adds about \(CivicWords.pct(rt.gainRate)) of a week's sales").textStyle(.caption)
-                }
-                Spacer(minLength: 8)
-                CivicTag(text: CivicWords.severity(rt), tint: rt.severity == 3 ? P.loss : P.accent)
-                GlyphView(glyph: Glyph.chevron, size: 14, weight: 2, tint: P.inkFaint)
+            MBRow(title: rt.title, subtitle: reason ?? "Adds about \(CivicWords.pct(rt.gainRate)) of a week's sales", chevron: reason == nil) {
+                MBStatusPill(text: CivicWords.severity(rt), state: rt.severity == 3 ? .bad : .tight)
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(P.card))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(P.line, lineWidth: 1))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle())
-        .disabled(full || banned)
-        .opacity(full || banned ? 0.45 : 1)
-        .accessibilityHint(full ? "Two routes are open already" : banned ? "You are banned from trading" : "Opens the warning")
+        .buttonStyle(MBRowButtonStyle())
+        .disabled(reason != nil)
     }
 
-    private func trickRow(_ co: Company, _ k: DirtyTrick) -> some View {
-        let cost: Double = GovernmentBridge.trickCost(e.state, kind: k, companyID: co.id, context: e.context)
-        let cur: Currency = e.context.currency(co.countryCode, e.state)
-        return Button {
+    private func trickRow(_ t: ShadowTrickCost) -> some View {
+        Button {
             MBHaptics.play(.tick)
-            act = .trick(k)
+            act = .trick(t.kind)
             target = ""
             step = .target
         } label: {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(k.title).font(.system(size: 17, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-                    Text("Costs \(cur.tidyDisplay(cost)). The target loses up to \(Int(k.hit)) reputation points.").textStyle(.caption)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 8)
-                GlyphView(glyph: Glyph.chevron, size: 14, weight: 2, tint: P.inkFaint)
+            MBRow(title: t.kind.title, subtitle: "The target loses up to \(Int(t.kind.hit)) reputation points", chevron: true) {
+                Text(t.costText).mbText(.rowFigure, color: MB.ink).monospacedDigit()
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(P.card))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(P.line, lineWidth: 1))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(MBRowButtonStyle())
     }
 
-    private func targetPage(_ co: Company, _ a: Act) -> some View {
-        let names: [String] = trickTargets
-        let clean: String = target.trimmingCharacters(in: .whitespacesAndNewlines)
-        return VStack(alignment: .leading, spacing: 14) {
-            Text("Who is it aimed at?").textStyle(.body)
-            TextField("Name", text: $target)
-                .font(.system(size: 18, weight: .medium)).foregroundStyle(P.ink).tint(P.accent)
-                .padding(.horizontal, 14).frame(minHeight: 52)
-                .background(RoundedRectangle(cornerRadius: 12).fill(P.cardDeep))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(P.lineStrong, lineWidth: 1))
-            if !names.isEmpty {
-                ForEach(Array(names.prefix(6).enumerated()), id: \.offset) { (_: Int, n: String) in
-                    Button { target = n; MBHaptics.play(.select) } label: {
-                        HStack {
-                            Text(n).textStyle(.body)
-                            Spacer(minLength: 8)
-                            if target == n { GlyphView(glyph: Glyph.check, size: 16, weight: 2, tint: P.accent) }
-                        }
-                        .frame(minHeight: 44).contentShape(Rectangle())
+    private func targetPage(_ co: ShadowCompany, _ a: Act, _ s: ShadowSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            Text("Who is it aimed at?").mbText(.body, color: MB.inkSoft)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: MB.Space.s)], alignment: .leading, spacing: MB.Space.s) {
+                ForEach(Array(s.targets.prefix(12).enumerated()), id: \.offset) { (_: Int, n: String) in
+                    MBChip(title: n, isSelected: target == n) {
+                        MBHaptics.play(.select)
+                        target = n
                     }
-                    .buttonStyle(PressableStyle())
                 }
             }
-            PrimaryAction(title: "Continue", blockedReason: clean.isEmpty ? "Name the target." : nil, identifier: "shadow-target") { issueWarning(co, a) }
+            Button("Continue") { openWarning(a, co) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                .disabled(target.isEmpty)
+                .accessibilityIdentifier("shadow-target")
         }
     }
 
-    private func begin(_ a: Act, _ co: Company) {
+    private func openWarning(_ a: Act, _ co: ShadowCompany) {
+        var st: GameState = e.state
+        let w: RouteWarning?
+        switch a {
+        case .route(let rt): w = GovernmentBridge.routeWarning(&st, route: rt, companyID: co.id)
+        case .trick(let k): w = GovernmentBridge.trickWarning(&st, kind: k, companyID: co.id)
+        }
+        guard let w else { return }
         act = a
-        issueWarning(co, a)
+        warningText = w.text
+        step = .warning
     }
 
-    private func issueWarning(_ co: Company, _ a: Act) {
-        var issued: RouteWarning? = nil
-        let id: Int = co.id
-        store.act { (en: inout GameEngine) -> Void in
-            en.update { (s: inout GameState, _: GameData, _: FinanceContext) -> Void in
-                switch a {
-                case .route(let rt): issued = GovernmentBridge.routeWarning(&s, route: rt, companyID: id)
-                case .trick(let k): issued = GovernmentBridge.trickWarning(&s, kind: k, companyID: id)
-                }
+    private func warningPage(_ a: Act) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            HStack(spacing: MB.Space.m) {
+                MBIconView(.warning, size: MB.Icon.l, color: MBAccent.shadow.color)
+                    .frame(width: 64, height: 64)
+                    .mbWell(radius: 32)
+                Text("This is a crime.").mbText(.momentTitle, color: MB.ink)
             }
-        }
-        warning = issued
-        step = issued == nil ? .list : .warning
-    }
-
-    private func warningPage(_ co: Company, _ a: Act) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 12) {
-                GlyphView(glyph: Glyph.warning, size: 40, weight: 1.6, tint: P.accent)
-                Text("This is a crime.").font(.system(size: 30, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-            }
-            Text(warning?.text ?? "").font(.system(size: 17)).foregroundStyle(P.ink).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+            Text(warningText).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             if case .trick = a {
-                Text("A trick can be traced back to you and your company.").textStyle(.body, tint: P.inkSoft)
+                Text("A trick can be traced back to you and your company.").mbText(.body, color: MB.inkSoft)
             }
-            Button("I would rather not") { goBack() }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
-            Button("I have read this. Continue") { step = .confirm }.buttonStyle(SecondaryButtonStyle(fullWidth: true, tint: P.inkSoft, passive: true))
+            Button("I would rather not") { step = .list; act = nil; warningText = "" }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+            Button("I have read this. Continue") { step = .confirm }
+                .buttonStyle(MBQuietButtonStyle())
         }
-        .padding(18)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(P.card))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(P.accent.opacity(0.7), lineWidth: 1.5))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MBAccent.shadow.color, lineWidth: 1.5))
     }
 
-    private func confirmPage(_ co: Company, _ a: Act) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("If you do this, this will happen").font(.system(size: 24, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-            VStack(alignment: .leading, spacing: 0) {
-                let lines: [(String, Bool)] = consequences(co, a)
-                ForEach(Array(lines.enumerated()), id: \.offset) { (i: Int, l: (String, Bool)) in
-                    if i > 0 { Rectangle().fill(P.hairline).frame(height: 1) }
-                    HStack(alignment: .top, spacing: 12) {
-                        Text(l.1 ? "GAIN" : "RISK").font(.system(size: 10, weight: .bold)).tracking(1.2)
-                            .foregroundStyle(l.1 ? P.gain : P.loss).frame(width: 40, alignment: .leading).padding(.top, 3)
-                        Text(l.0).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.vertical, 12)
+    private func confirmPage(_ co: ShadowCompany, _ a: Act) -> some View {
+        let lines: [(String, Bool)] = consequences(co, a)
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            Text("If you do this").mbText(.cardTitle, color: MB.ink)
+            consequenceCard("What you gain", lines.filter { $0.1 }.map { $0.0 }, MB.gain)
+            consequenceCard("What you risk", lines.filter { !$0.1 }.map { $0.0 }, MB.loss)
+            MBHoldButton(title: holdTitle(a), doneTitle: "Done", tone: .danger, identifier: "shadow-confirm") { go(co, a) }
+            Button("Never mind") { step = .list; act = nil; warningText = "" }
+                .buttonStyle(MBQuietButtonStyle())
+            Text("The warning is valid for one week, once.").mbText(.caption, color: MB.inkFaint)
+        }
+    }
+
+    private func consequenceCard(_ title: String, _ rows: [String], _ dot: Color) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(title).mbText(.cardTitle, color: MB.ink)
+            ForEach(Array(rows.enumerated()), id: \.offset) { (_: Int, t: String) in
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
+                    Circle().fill(dot).frame(width: 6, height: 6)
+                    Text(t).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, 16)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(P.card))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(P.loss.opacity(0.6), lineWidth: 1))
-            CivicHoldButton(title: holdWord(a), tint: P.loss, ink: P.ink, identifier: "shadow-confirm") { go(co, a) }
-            Button("Never mind") { step = .list; act = nil; warning = nil }.buttonStyle(TertiaryButtonStyle(fullWidth: true, tint: P.inkSoft))
-            Text("The warning is valid for one week, once.").textStyle(.caption, tint: P.inkFaint)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private func holdWord(_ a: Act) -> String {
-        switch a { case .route: return "start it"; case .trick: return "do it" }
+    private func holdTitle(_ a: Act) -> String {
+        switch a { case .route: return "Hold to start it"; case .trick: return "Hold to do it" }
     }
 
-    private func consequences(_ co: Company, _ a: Act) -> [(String, Bool)] {
+    private func consequences(_ co: ShadowCompany, _ a: Act) -> [(String, Bool)] {
         switch a {
         case .route(let rt):
             let back: Double = RouteRules.backMultiple
@@ -308,49 +317,54 @@ struct ShadowScreen: View {
                 ("\(CivicWords.severity(rt)) crimes are met harder. A second offence is met harder again. At most \(RouteRules.maxRoutesPerCompany) routes can run at one company.", false)
             ]
         case .trick(let k):
-            let cost: Double = GovernmentBridge.trickCost(e.state, kind: k, companyID: co.id, context: e.context)
-            let cur: Currency = e.context.currency(co.countryCode, e.state)
-            let clean: String = target.trimmingCharacters(in: .whitespacesAndNewlines)
+            let cost: String = co.trickCosts.first { $0.kind == k }?.costText ?? ""
             return [
-                ("\(clean) loses up to \(Int(k.hit)) reputation points, if it is a company in this game.", true),
-                ("\(co.name) pays \(cur.tidyDisplay(cost)) for it, whatever happens.", false),
+                ("\(target) loses up to \(Int(k.hit)) reputation points, if it is a company in this game.", true),
+                ("\(co.name) pays \(cost) for it, whatever happens.", false),
                 ("It can be traced back to you. Then \(co.name) pays a fine several times its cost, you are banned from trading for a short time, and a conviction goes on your record.", false),
                 ("Every trick adds to the risk your company is watched.", false)
             ]
         }
     }
 
-    private func go(_ co: Company, _ a: Act) {
-        guard let w = warning else { step = .list; return }
+    private func go(_ co: ShadowCompany, _ a: Act) {
         let id: Int = co.id
-        let token: Int = w.token
-        let who: String = target.trimmingCharacters(in: .whitespacesAndNewlines)
+        let who: String = target
         var out: TrickOutcome? = nil
+        var issued = false
         let ok: Bool = store.govRun { (s: inout GameState, _: GameData, c: FinanceContext) -> Void in
             switch a {
-            case .route(let rt): try GovernmentBridge.beginRoute(&s, route: rt, companyID: id, token: token, confirmed: true)
-            case .trick(let k): out = try GovernmentBridge.trick(&s, kind: k, companyID: id, target: who, token: token, confirmed: true, context: c)
+            case .route(let rt):
+                guard let w = GovernmentBridge.routeWarning(&s, route: rt, companyID: id) else { return }
+                issued = true
+                try GovernmentBridge.beginRoute(&s, route: rt, companyID: id, token: w.token, confirmed: true)
+            case .trick(let k):
+                guard let w = GovernmentBridge.trickWarning(&s, kind: k, companyID: id) else { return }
+                issued = true
+                out = try GovernmentBridge.trick(&s, kind: k, companyID: id, target: who, token: w.token, confirmed: true, context: c)
             }
         }
         step = .list
         act = nil
-        warning = nil
-        guard ok else { return }
+        warningText = ""
+        guard ok, issued else { return }
         switch a {
-        case .route(let rt):
-            store.outcome(chosen: "Started: \(rt.title)", result: "It is running now. Extra takings arrive each week. Watch your Inbox.")
-        case .trick(let k):
-            let traced: Bool = out?.detected ?? false
-            store.outcome(chosen: "Done: \(k.title)", result: traced ? "It was traced back to you. See your Inbox." : "It was carried out. So far no one knows.")
+        case .route:
+            store.tell("", "It is running now. Extra takings arrive each week. Watch your Inbox.", tone: "n")
+        case .trick:
+            if !(out?.detected ?? false) { store.tell("", "It was carried out. So far no one knows.", tone: "n") }
         }
     }
 
-    private func stop(_ co: Company, _ rt: IllegalRoute) {
+    private func stop(_ co: ShadowCompany, _ rt: IllegalRoute) {
         let id: Int = co.id
         let ok: Bool = store.govRun { (s: inout GameState, _: GameData, _: FinanceContext) -> Void in
             GovernmentBridge.stopRoute(&s, route: rt, companyID: id)
         }
-        if ok { MBHaptics.play(.tick) }
+        if ok {
+            MBHaptics.play(.tick)
+            store.tell("", "Stopped. What it earned stays on the record.", tone: "n")
+        }
     }
 }
 

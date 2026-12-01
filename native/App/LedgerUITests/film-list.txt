@@ -92,3 +92,7 @@ testF96_ProfileOpen 3 1
 testF97_Wardrobe 5 1
 testF98_StoreOpen 4 1
 testF99_MissionClaim 4 1
+testF8cI1_Donate 8 4
+testF8cI2_Record 4 4
+testF8cI3_Shadow 8 4
+testF8cI4_DonateReduced 6 4

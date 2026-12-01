@@ -4,194 +4,246 @@ import Countries
 import Businesses
 import Simulation
 
+struct RecordBan: Equatable, Sendable, Identifiable {
+    let id: Int
+    let title: String
+    let until: Int?
+    let untilText: String?
+}
+
+struct RecordFact: Equatable, Sendable, Identifiable {
+    let id: Int
+    let label: String
+    let value: String
+}
+
+struct RecordCase: Equatable, Sendable, Identifiable {
+    let id: Int
+    let number: String
+    let offence: String
+    let summary: String
+    let grave: Bool
+    let quashed: Bool
+    let fine: Double
+    let decided: String
+    let bans: [RecordFact]
+    let tradeUntil: Int?
+    let officeUntil: Int?
+    let voteUntil: Int?
+}
+
+struct RecordWatch: Equatable, Sendable, Identifiable {
+    let id: Int
+    let name: String
+    let offence: String
+    let summary: String
+    let listed: String
+}
+
+struct RecordSummary: ScreenSummary {
+    let week: Int
+    let saveID: String
+    let bans: [RecordBan]
+    let cases: [RecordCase]
+    let standing: Int
+    let watchlist: [RecordWatch]
+
+    static func make(_ e: GameEngine, _ r: WorldRead) -> RecordSummary {
+        let justice: Justice = r.world.justice
+        let own: [PlayerConviction] = justice.own(r.account)
+        let scopes: [(String, Justice.Scope)] = [("Trading", .trade), ("Standing for office", .office), ("Voting", .vote)]
+        let bans: [RecordBan] = scopes.enumerated().map { (i: Int, row: (String, Justice.Scope)) -> RecordBan in
+            let ends: [Int] = own.compactMap { (c: PlayerConviction) -> Int? in
+                guard !c.quashed else { return nil }
+                switch row.1 { case .trade: return c.tradeBanUntil; case .office: return c.officeBanUntil; case .vote: return c.voteBanUntil }
+            }
+            let end: Int? = ends.max()
+            let on: Bool = justice.barred(r.account, row.1, week: r.week)
+            let until: Int? = on ? end : nil
+            return RecordBan(id: i, title: row.0, until: until, untilText: until.map { CivicWords.date($0) })
+        }
+        func banText(_ until: Int, _ c: PlayerConviction) -> String {
+            if c.quashed { return "Ended, conviction quashed" }
+            return until > r.week ? "Until \(CivicWords.date(until))" : "Served"
+        }
+        let cases: [RecordCase] = own.map { (c: PlayerConviction) -> RecordCase in
+            var facts: [RecordFact] = []
+            if let t = c.tradeBanUntil { facts.append(RecordFact(id: 0, label: "Trading ban", value: banText(t, c))) }
+            if let o = c.officeBanUntil { facts.append(RecordFact(id: 1, label: "Office ban", value: banText(o, c))) }
+            if let v = c.voteBanUntil { facts.append(RecordFact(id: 2, label: "Voting ban", value: banText(v, c))) }
+            return RecordCase(
+                id: c.id, number: "Case No. " + String(format: "%04d", c.id), offence: CivicWords.offence(c.kind), summary: c.summary,
+                grave: c.grave, quashed: c.quashed, fine: c.fine, decided: CivicWords.date(c.week), bans: facts,
+                tradeUntil: c.quashed ? nil : c.tradeBanUntil, officeUntil: c.quashed ? nil : c.officeBanUntil, voteUntil: c.quashed ? nil : c.voteBanUntil
+            )
+        }
+        let watch: [RecordWatch] = justice.watchlist.map { (w: WatchlistEntry) -> RecordWatch in
+            RecordWatch(id: w.id, name: r.shown(w.name, account: w.account), offence: CivicWords.offence(w.kind), summary: w.summary, listed: "Listed " + CivicWords.date(w.week))
+        }
+        return RecordSummary(week: r.week, saveID: GameStore.saveID(e.state), bans: bans, cases: cases, standing: justice.count(r.account), watchlist: watch)
+    }
+}
+
 struct RecordScreen: View {
+    enum Tab: Int, Hashable { case mine, watch }
+
     var e: GameEngine
     var r: WorldRead
     var back: () -> Void
-    @State private var tab = 0
-    private let P: OutsidePalette = .docket
-    private let mono: Font = .system(size: 12, weight: .semibold, design: .monospaced)
+    @Environment(GameStore.self) var store
+    @State private var tab: Tab = .mine
+    @State private var fresh: Set<Int> = []
+    @State private var newlyQuashed: Set<Int> = []
+    @State private var entered = true
+    @State private var settled = true
 
-    private var justice: Justice { r.world.justice }
+    private var summary: RecordSummary {
+        store.summary("world.record") { (g: GameEngine) -> RecordSummary in RecordSummary.make(g, r) } ?? RecordSummary.make(e, r)
+    }
 
     var body: some View {
-        CivicPage(spacing: 18) {
-            CivicHeader(title: "Record", subtitle: "Convictions and the public watchlist", onBack: back)
-            tabs
-            if tab == 0 { mine } else { watch }
+        let s: RecordSummary = summary
+        return MBScroll {
+            WorldBackRow(action: back)
+            MBSegmented(selection: $tab, items: [Tab.mine, Tab.watch], title: { (t: Tab) -> String in t == .mine ? "My record" : "Watchlist" }, style: .tabs, label: "Record view")
+            Group {
+                if tab == .mine { mine(s) } else { watch(s) }
+            }
+            .transition(.opacity)
         }
-        .outsideScreen(.docket)
+        .animation(MBMotion.tabContent, value: tab)
+        .mbScreen(title: "Record", subtitle: "Convictions and the public watchlist", accent: MBAccent.docket, showsBack: false)
         .accessibilityIdentifier("world-record")
+        .task(id: s.saveID + String(s.cases.count) + String(s.cases.filter(\.quashed).count)) { markSeen(s) }
     }
 
-    private var tabs: some View {
-        HStack(spacing: 0) {
-            tabButton(0, "My record", Glyph.gavel)
-            tabButton(1, "Watchlist", Glyph.watchEye)
+    private func markSeen(_ s: RecordSummary) {
+        let key: String = "world.casesSeen." + s.saveID
+        var seen: [Int: Bool] = [:]
+        if let data = UserDefaults.standard.data(forKey: key), let decoded = try? JSONDecoder().decode([Int: Bool].self, from: data) { seen = decoded }
+        let hadAny: Bool = UserDefaults.standard.data(forKey: key) != nil
+        let isFresh: Set<Int> = hadAny ? Set(s.cases.filter { seen[$0.id] == nil }.map(\.id)) : []
+        let isQuashed: Set<Int> = Set(s.cases.filter { $0.quashed && seen[$0.id] == false }.map(\.id))
+        if !isFresh.isEmpty || !isQuashed.isEmpty {
+            fresh = isFresh
+            newlyQuashed = isQuashed
+            entered = false
+            settled = isQuashed.isEmpty
+            withAnimation(MBMotion.enter) { entered = true }
+            withAnimation(MBMotion.fade.delay(0.2 * MBMotion.speed)) { settled = true }
         }
-        .padding(4)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(P.cardDeep))
+        var next: [Int: Bool] = [:]
+        for c in s.cases { next[c.id] = c.quashed }
+        if let data = try? JSONEncoder().encode(next) { UserDefaults.standard.set(data, forKey: key) }
     }
 
-    private func tabButton(_ i: Int, _ title: String, _ glyph: String) -> some View {
-        Button {
-            MBHaptics.play(.select)
-            tab = i
-        } label: {
-            HStack(spacing: 8) {
-                GlyphView(glyph: glyph, size: 16, weight: 1.8, tint: tab == i ? P.onAccent : P.inkSoft)
-                Text(title).font(.system(size: 14, weight: .semibold)).foregroundStyle(tab == i ? P.onAccent : P.inkSoft)
-            }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(tab == i ? P.accent2 : Color.clear))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityAddTraits(tab == i ? .isSelected : [])
-    }
-
-    private var mine: some View {
-        let list: [PlayerConviction] = justice.own(r.account)
-        let standing: Int = justice.count(r.account)
-        return VStack(alignment: .leading, spacing: 16) {
-            bans
+    private func mine(_ s: RecordSummary) -> some View {
+        VStack(spacing: MB.Space.gutter) {
+            bans(s)
             HStack {
-                Text("CASES").font(mono).tracking(2).foregroundStyle(P.inkFaint)
-                Spacer(minLength: 8)
-                Text("\(standing) standing").font(mono).foregroundStyle(standing > 0 ? P.loss : P.inkFaint)
+                Text("Cases").mbText(.cardTitle, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text("\(s.standing) standing").mbText(.caption, color: s.standing > 0 ? MB.loss : MB.inkSoft)
             }
-            if list.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("A clean record").font(.system(size: 20, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-                    Text("No convictions stand against you.").textStyle(.body)
-                }
-                .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 8).fill(P.card))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(P.line, lineWidth: 1))
+            if s.cases.isEmpty {
+                MBEmptyState(drawing: .glyph(.check), title: "A clean record. No convictions stand against you.")
             } else {
-                ForEach(list) { (c: PlayerConviction) in caseCard(c) }
+                ForEach(s.cases) { (c: RecordCase) in caseCard(c) }
             }
             Text("Other players see only how many convictions stand against you. Only grave cases are named on the watchlist.")
-                .textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true)
+                .mbText(.caption, color: MB.inkFaint).frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private var bans: some View {
-        let rows: [(String, Justice.Scope)] = [("Trading", .trade), ("Standing for office", .office), ("Voting", .vote)]
-        return VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { (i: Int, row: (String, Justice.Scope)) in
-                let on: Bool = justice.barred(r.account, row.1, week: r.week)
-                if i > 0 { Rectangle().fill(P.hairline).frame(height: 1) }
-                HStack {
-                    Text(row.0).textStyle(.body)
-                    Spacer(minLength: 8)
-                    if on, let until = banEnd(row.1) {
-                        CivicTag(text: "Barred until \(CivicWords.date(until))", tint: P.loss)
+    private func bans(_ s: RecordSummary) -> some View {
+        VStack(spacing: 0) {
+            ForEach(s.bans) { (b: RecordBan) in
+                let before: Int? = settled ? nil : priorEnd(b, s)
+                let shownUntil: Int? = before ?? b.until
+                MBRow(title: b.title) {
+                    if let u = shownUntil {
+                        MBStatusPill(text: "Barred until \(CivicWords.date(u))", state: .bad)
                     } else {
-                        CivicTag(text: "Free", tint: P.gain)
+                        MBStatusPill(text: "Free", state: .ok)
                     }
                 }
-                .padding(.vertical, 12)
             }
         }
-        .padding(.horizontal, 16)
-        .background(RoundedRectangle(cornerRadius: 8).fill(P.card))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(P.line, lineWidth: 1))
+        .frame(maxWidth: .infinity)
+        .mbCard()
     }
 
-    private func banEnd(_ scope: Justice.Scope) -> Int? {
-        let ends: [Int] = justice.own(r.account).compactMap { (c: PlayerConviction) -> Int? in
-            guard !c.quashed else { return nil }
-            switch scope { case .trade: return c.tradeBanUntil; case .office: return c.officeBanUntil; case .vote: return c.voteBanUntil }
+    private func priorEnd(_ b: RecordBan, _ s: RecordSummary) -> Int? {
+        let ends: [Int] = s.cases.filter { newlyQuashed.contains($0.id) }.compactMap { (c: RecordCase) -> Int? in
+            let q: Int? = b.id == 0 ? c.tradeUntil : b.id == 1 ? c.officeUntil : c.voteUntil
+            return q
         }
-        return ends.max()
+        return ([b.until].compactMap { $0 } + ends.filter { $0 > s.week }).max()
     }
 
-    private func caseCard(_ c: PlayerConviction) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private func caseCard(_ c: RecordCase) -> some View {
+        let isFresh: Bool = fresh.contains(c.id)
+        let isNewQuash: Bool = newlyQuashed.contains(c.id)
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack {
-                Text("CASE No. " + String(format: "%04d", c.id)).font(mono).tracking(1.5).foregroundStyle(P.inkFaint)
-                Spacer(minLength: 8)
-                if c.grave { CivicTag(text: "Grave", tint: P.loss, filled: true, onFill: P.onAccent) }
+                Text(c.number).mbText(.micro, color: MB.inkFaint).monospacedDigit()
+                Spacer(minLength: MB.Space.s)
+                if c.grave { MBStatusPill(text: "Grave", state: .bad) }
             }
-            Text(CivicWords.offence(c.kind)).font(.system(size: 22, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-            Text(c.summary).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-            Rectangle().fill(P.hairline).frame(height: 1)
-            fact("Decided", CivicWords.date(c.week))
-            fact("Fine", c.fine > 0 ? r.cur.tidyDisplay(c.fine) : "None")
-            if let t = c.tradeBanUntil { fact("Trading ban", banText(t, c)) }
-            if let o = c.officeBanUntil { fact("Office ban", banText(o, c)) }
-            if let v = c.voteBanUntil { fact("Voting ban", banText(v, c)) }
+            Text(c.offence).mbText(.cardTitle, color: MB.ink)
+            Text(c.summary).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            MBRow(title: "Decided") { Text(c.decided).mbText(.rowFigure, color: MB.ink).monospacedDigit() }
+            MBRow(title: "Fine") {
+                if c.fine > 0 { MBMoney(amount: c.fine, currency: r.cur, role: .rowFigure, kind: .amount) } else { Text("None").mbText(.rowFigure, color: MB.ink) }
+            }
+            ForEach(c.bans) { (f: RecordFact) in
+                MBRow(title: f.label) { Text(f.value).mbText(.rowFigure, color: MB.ink).multilineTextAlignment(.trailing) }
+            }
         }
-        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(P.card))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(P.lineStrong.opacity(0.5), lineWidth: 1))
+        .mbCard()
         .overlay(alignment: .topTrailing) {
             if c.quashed {
-                Text("QUASHED").font(.system(size: 20, weight: .heavy)).tracking(3).foregroundStyle(P.gain)
-                    .padding(.horizontal, 10).padding(.vertical, 4)
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(P.gain, lineWidth: 2.5))
-                    .rotationEffect(.degrees(-9)).padding(.top, 40).padding(.trailing, 14)
+                MBSeal(text: "Quashed", tone: .gold, feel: isNewQuash ? .sealThud : nil, cue: isNewQuash ? .stamp : nil)
+                    .padding(.top, MB.Space.xl).padding(.trailing, MB.Space.l)
+            } else if isFresh {
+                MBSeal(text: "Guilty", tone: .alarm)
+                    .padding(.top, MB.Space.xl).padding(.trailing, MB.Space.l)
+                    .transition(.opacity)
             }
         }
         .opacity(c.quashed ? 0.8 : 1)
+        .opacity(isFresh && !entered ? 0 : 1)
+        .offset(y: isFresh && !entered ? 8 : 0)
     }
 
-    private func banText(_ until: Int, _ c: PlayerConviction) -> String {
-        if c.quashed { return "Ended, conviction quashed" }
-        return until > r.week ? "Until \(CivicWords.date(until))" : "Served"
-    }
-
-    private func fact(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label).textStyle(.caption)
-            Spacer(minLength: 8)
-            Text(value).font(.system(size: 14, weight: .medium).monospacedDigit()).foregroundStyle(P.ink).multilineTextAlignment(.trailing)
-        }
-    }
-
-    private var watch: some View {
-        let list: [WatchlistEntry] = justice.watchlist
-        return VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    GlyphView(glyph: Glyph.watchEye, size: 20, weight: 1.6, tint: P.accent)
-                    Text("PUBLIC WATCHLIST").font(mono).tracking(2).foregroundStyle(P.accent)
-                }
-                Text("Anyone convicted of a grave offence is named here. A conviction that is overturned removes the name.")
-                    .textStyle(.body).fixedSize(horizontal: false, vertical: true)
-            }
-            if list.isEmpty {
-                Text("No one is on the list.").textStyle(.body)
-                    .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 8).fill(P.card))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(P.line, lineWidth: 1))
+    private func watch(_ s: RecordSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            Text("Anyone convicted of a grave offence is named here. A conviction that is overturned removes the name.")
+                .mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if s.watchlist.isEmpty {
+                Text("No one is on the list.").mbText(.body, color: MB.inkSoft)
             } else {
-                ForEach(list) { (w: WatchlistEntry) in entry(w) }
+                VStack(spacing: 0) {
+                    ForEach(s.watchlist) { (w: RecordWatch) in
+                        MBRow(title: w.name, subtitle: nil, leading: {
+                            MBIconView(.person, size: MB.Icon.m, color: MB.inkSoft)
+                                .frame(width: 36, height: 36)
+                                .mbWell(radius: 18)
+                        }, trailing: { EmptyView() })
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(w.offence).mbText(.caption, color: MB.loss)
+                            Text(w.summary).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                            Text(w.listed).mbText(.caption, color: MB.inkFaint)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 36 + MB.Space.m)
+                        .padding(.bottom, MB.Space.m)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .mbCard()
             }
         }
-    }
-
-    private func entry(_ w: WatchlistEntry) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            ZStack {
-                Rectangle().fill(P.cardDeep)
-                GlyphView(glyph: Glyph.person, size: 30, weight: 1.4, tint: P.inkDim)
-            }
-            .frame(width: 64, height: 76)
-            .overlay(Rectangle().strokeBorder(P.lineStrong.opacity(0.5), lineWidth: 1))
-            VStack(alignment: .leading, spacing: 4) {
-                Text(r.shown(w.name, account: w.account)).font(.system(size: 19, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-                Text(CivicWords.offence(w.kind).uppercased()).font(mono).tracking(1.5).foregroundStyle(P.loss)
-                Text(w.summary).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-                Text("Listed " + CivicWords.date(w.week)).textStyle(.caption, tint: P.inkFaint)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 8).fill(P.card))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(P.line, lineWidth: 1))
-        .accessibilityElement(children: .combine)
     }
 }
