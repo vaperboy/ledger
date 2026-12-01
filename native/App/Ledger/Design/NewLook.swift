@@ -253,10 +253,17 @@ struct AppIconTile: View {
     var body: some View {
         if let tint, picture?.hasPrefix("phoneicon.") == true {
             flatTile(tint)
-        } else if let img = painted {
-            img.resizable().interpolation(.high).scaledToFit().frame(width: size, height: size)
         } else {
-            glyphTile
+            ArtLoaded(source: paintedSource, size: CGSize(width: size, height: size)) { phase in
+                switch phase {
+                case .image(let img):
+                    img.resizable().interpolation(.high).scaledToFit().frame(width: size, height: size)
+                case .loading:
+                    ArtPlaceholder(shape: .rounded(Theme.Radius.appIcon / 62)).frame(width: size, height: size)
+                case .missing:
+                    glyphTile
+                }
+            }
         }
     }
 
@@ -270,11 +277,8 @@ struct AppIconTile: View {
             .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
     }
 
-    private var painted: Image? {
-        #if canImport(UIKit)
-        if let n = picture, let ui = ArtLibrary.droppedImage(n) { return Image(uiImage: ui) }
-        #endif
-        return nil
+    private var paintedSource: ArtSource? {
+        picture.flatMap { ArtIndex.url($0) }.map { .file($0) }
     }
 
     private var glyphTile: some View {

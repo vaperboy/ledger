@@ -120,7 +120,7 @@ struct SeasonView: View {
             .padding(.vertical, 8)
         }
         .buttonStyle(PressableStyle())
-        .background(.ultraThinMaterial)
+        .background(Theme.page.opacity(0.96))
         .accessibilityIdentifier("unlock-battle-pass")
     }
 

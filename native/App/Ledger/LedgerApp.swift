@@ -6,7 +6,6 @@ struct LedgerApp: App {
     @UIApplicationDelegateAdaptor(PushAppDelegate.self) private var pushDelegate
     @State private var store = GameStore()
     @Environment(\.scenePhase) private var scenePhase
-    @ObservedObject private var statusBar = StatusBarScheme.shared
     @State private var entitlements: Entitlements
     @State private var purchases: PurchaseManager
     @State private var ads: AdCoordinator
@@ -60,7 +59,7 @@ struct LedgerApp: App {
                     Task { await PushAlerts.sync(service: online.service, signedIn: online.isSignedIn) }
                 }
                 .onOpenURL { url in if TestHookRunner.handle(url, store: store, ent: entitlements) { return }; if online.receive(url: url) { store.openApp(.profile) } }
-                .preferredColorScheme(statusBar.light ? .light : .dark)
+                .preferredColorScheme(.dark)
                 .tint(Theme.gold)
                 .toggleStyle(LedgerToggleStyle())
                 .onChange(of: scenePhase) { _, phase in
