@@ -97,9 +97,9 @@ struct CarDealerSection: View {
             }
             supplierBlock(cur)
         }
-        .centerSheet(item: $carSheet, title: "Car", category: .compact, tone: .info) { (c: CarSheetID) in CarPriceSheet(companyID: company.id, carID: c.id).environmentObject(store) }
-        .centerSheet(isPresented: $ordering, title: "Order cars", category: .medium, tone: .info) { CarOrderSheet(companyID: company.id).environmentObject(store) }
-        .centerSheet(isPresented: $brandScreen, title: "Brand contract", size: .tallBleed, category: .detail, tone: .investment) { CarBrandScreen(companyID: company.id).environmentObject(store) }
+        .mbSheet(item: $carSheet, title: "Car", detent: .fit) { (c: CarSheetID) in CarPriceSheet(companyID: company.id, carID: c.id).environmentObject(store) }
+        .mbSheet(isPresented: $ordering, title: "Order cars", detent: .fit) { CarOrderSheet(companyID: company.id).environmentObject(store) }
+        .mbSheet(isPresented: $brandScreen, title: "Brand contract", detent: .full, bleed: true) { CarBrandScreen(companyID: company.id).environmentObject(store) }
     }
 
     private func supplierBlock(_ cur: Currency) -> some View {

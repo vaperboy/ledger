@@ -36,7 +36,7 @@ struct PublicCompanyCard: View {
             InfoLine("While public, big moves need a vote of all shareholders.", title: "Public company limits",
                      full: "While the shares are public, closing the company, selling its equipment or property, and taking a very large loan need a vote of all shareholders, so they are not possible.")
         }
-        .centerSheet(isPresented: $policyOpen) { DividendPolicySheet(companyID: company.id).environmentObject(store) }
+        .mbSheet(isPresented: $policyOpen, detent: .fit) { DividendPolicySheet(companyID: company.id).environmentObject(store) }
     }
 
     private func change(_ c: Double) -> String {

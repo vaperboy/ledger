@@ -68,7 +68,7 @@ struct CompanyStaffRoster: View {
             if !q.isEmpty && shown.isEmpty { EmptyState(glyph: Glyph.search, title: "No one matches \"\(query)\"", centered: false) }
             layOffRow(cur)
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func group<C: View>(_ title: String, tint: Color? = nil, @ViewBuilder _ content: () -> C) -> some View {

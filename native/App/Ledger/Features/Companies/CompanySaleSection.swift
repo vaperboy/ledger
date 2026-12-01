@@ -35,11 +35,11 @@ struct CompanySaleSection: View {
                 }
                 SaleToPlayersCard(companyID: company.id)
             }
-            .centerSheet(item: Binding(get: { talking.map { TalkID(id: $0) } }, set: { talking = $0?.id })) { t in
+            .mbSheet(item: Binding(get: { talking.map { TalkID(id: $0) } }, set: { talking = $0?.id }), detent: .fit) { t in
                 BuyerTalkSheet(companyID: company.id, offerID: t.id) { o in laterAsk(o) }
             }
-            .centerSheet(isPresented: $sellOpen, category: .medium, tone: .investment) { CompanySellSheet(companyID: company.id).environmentObject(store) }
-            .confirmAction($pending)
+            .mbSheet(isPresented: $sellOpen, detent: .fit) { CompanySellSheet(companyID: company.id).environmentObject(store) }
+            .mbConfirm($pending)
         }
     }
 

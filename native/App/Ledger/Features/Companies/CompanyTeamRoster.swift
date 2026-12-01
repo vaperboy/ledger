@@ -188,7 +188,7 @@ struct CompanyTeamRoster: View {
                     }
                 }
             }
-            .centerSheet(item: $openSlot, category: .detail, tone: .info) { ref in
+            .mbSheet(item: $openSlot, detent: .fit) { ref in
                 TeamSlotSheet(companyID: company.id, slotID: ref.id, candidates: Binding(get: { candidates[ref.id] ?? [] }, set: { candidates[ref.id] = $0 }))
                     .environmentObject(store)
             }
@@ -230,7 +230,7 @@ struct TeamSlotSheet: View {
                 Text("This post no longer exists.").popupText(.body)
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     @ViewBuilder private func filled(_ slot: ManagerModel.TeamSlot, _ p: Person, _ co: Company, _ cur: Currency) -> some View {

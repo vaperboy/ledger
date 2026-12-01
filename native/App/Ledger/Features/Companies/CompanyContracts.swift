@@ -38,7 +38,7 @@ struct CompanyContracts: View {
         }
         .navigationDestination(isPresented: $showTenders) {
             SettingsPage(title: "Tenders", subtitle: company.name) { tenders(openVolumeTenders) }
-                .confirmAction($pending)
+                .mbConfirm($pending)
         }
     }
 

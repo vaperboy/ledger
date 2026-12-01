@@ -21,7 +21,7 @@ struct CompanyFinanceBook: View {
                 case .fund: fund(b, cur)
                 }
             }
-            .confirmAction($pending)
+            .mbConfirm($pending)
         } else {
             CardSection("Book") { Text("This company has no book of business to show yet.").textStyle(.body, tint: Theme.inkSoft) }
         }

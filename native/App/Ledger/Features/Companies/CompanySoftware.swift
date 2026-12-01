@@ -24,7 +24,7 @@ struct CompanySoftwareSection: View {
             Text("Software").capsLabel(Theme.inkFaint)
             if let p = engine.softwareProduct(companyID: company.id) { product(company, p) } else { start(company) }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func start(_ co: Company) -> some View {

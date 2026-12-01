@@ -62,8 +62,8 @@ struct ChainView: View {
             .appScreen(title: sum.name, subtitle: subtitle(e, sum), tab: .group) {
                 SmallOutlineButton(title: "Rename") { newName = sum.name; renaming = true }
             }
-            .confirmAction($pending)
-            .centerSheet(isPresented: $renaming, title: "Rename the chain") {
+            .mbConfirm($pending)
+            .mbSheet(isPresented: $renaming, title: "Rename the chain", detent: .fit) {
                 renamePopup(sum, cur)
             }
         } else {
@@ -252,7 +252,7 @@ struct ChainStoreComparison: View {
             }
             .orgArrivals(summary.stores.map { $0.id }, fresh: $freshStores)
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func askClose(_ id: Int) {
@@ -369,8 +369,8 @@ struct ChainRulesSection: View {
                 knobRules
             }
         }
-        .confirmAction($pending)
-        .centerSheet(item: $proposal, title: "Board decision") { (p: BoardProposal) in BoardProposalSheet(proposal: p).environmentObject(store) }
+        .mbConfirm($pending)
+        .mbSheet(item: $proposal, title: "Board decision", detent: .fit) { (p: BoardProposal) in BoardProposalSheet(proposal: p).environmentObject(store) }
     }
 
     private var priceRule: some View {

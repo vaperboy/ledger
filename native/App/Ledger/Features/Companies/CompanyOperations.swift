@@ -44,7 +44,7 @@ struct CompanyOperations: View {
             runRows
             CompanyOtherSections(engine: engine, company: company)
         }
-        .centerSheet(item: $sheet, category: .medium, tone: .info) { kind in OpsSettingSheet(kind: kind, companyID: company.id) }
+        .mbSheet(item: $sheet, detent: .fit) { kind in OpsSettingSheet(kind: kind, companyID: company.id) }
     }
 
     private var runRows: some View {

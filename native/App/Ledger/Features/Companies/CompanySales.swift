@@ -29,8 +29,8 @@ struct CompanySales: View {
                 marketingRow
             }
         }
-        .centerSheet(isPresented: $showMarketing, title: "Marketing", category: .detail, tone: .investment) { MarketingSheet(companyID: company.id) }
-        .centerSheet(item: Binding(get: { addingService.map { (v: Bool) -> NewItemPick in NewItemPick(id: v) } }, set: { (v: NewItemPick?) in addingService = v?.id }), category: .medium, tone: .info) { (p: NewItemPick) in
+        .mbSheet(isPresented: $showMarketing, title: "Marketing", detent: .fit) { MarketingSheet(companyID: company.id) }
+        .mbSheet(item: Binding(get: { addingService.map { (v: Bool) -> NewItemPick in NewItemPick(id: v) } }, set: { (v: NewItemPick?) in addingService = v?.id }), detent: .fit) { (p: NewItemPick) in
             NewItemSheet(companyID: company.id, isService: p.id, onClose: { addingService = nil },
                          onHireAdvisor: { addingService = nil; showHire = true },
                          onAdded: { (name: String) in
@@ -38,7 +38,7 @@ struct CompanySales: View {
                              if let id { itemChosen(id) }
                          })
         }
-        .centerSheet(item: $priceFor, category: .detail, tone: .investment) { (p: SalesItemPick) in
+        .mbSheet(item: $priceFor, detent: .fit) { (p: SalesItemPick) in
             ItemPriceSheet(companyID: company.id, itemID: p.id, onClose: { priceFor = nil })
         }
         .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "advisor") }

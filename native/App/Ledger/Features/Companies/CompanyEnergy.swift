@@ -44,7 +44,7 @@ struct CompanyEnergy: View {
                 oil
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private var plant: some View {

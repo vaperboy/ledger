@@ -27,7 +27,7 @@ struct CompanyInventorySection: View {
                         row(e, i)
                     }
                 }
-                .confirmAction($pending)
+                .mbConfirm($pending)
             }
         }
     }

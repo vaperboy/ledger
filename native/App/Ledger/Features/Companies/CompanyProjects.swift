@@ -274,7 +274,7 @@ private struct DevelopmentList: View {
                 }
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func devItems(_ active: [ProjectBoard.DevelopmentRow]) -> [KeyFigures.Item] {
