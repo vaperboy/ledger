@@ -93,10 +93,6 @@ enum ArtLibrary {
     }
 
     static func trophySource(_ key: String) -> ArtSource? { cellSource(.trophies, key) }
-
-    static func animationURL(_ category: ArtCategory, _ id: String) -> URL? {
-        ArtIndex.clip(artStem(category, id) + ".anim.mp4")
-    }
     #endif
 
     /// The items-sheet cell for a vehicle picture key; empty when that model has no picture yet.

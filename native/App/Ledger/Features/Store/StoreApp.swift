@@ -72,7 +72,7 @@ struct StoreApp: View {
     private func boxRow(_ kinds: [BoxKind], paid: Bool) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3), spacing: Theme.Space.s) {
             ForEach(kinds, id: \.self) { (kind: BoxKind) in
-                NavigationLink { BoxView(kind: kind, paidBoxesAllowed: paid) } label: { BoxTile(kind: kind) }
+                NavigationLink { BoxView(kind: kind) } label: { BoxTile(kind: kind) }
                     .buttonStyle(PressableStyle())
                     .accessibilityIdentifier("store-box-" + kind.rawValue)
             }
@@ -120,7 +120,7 @@ struct StoreApp: View {
                 StoreBand(title: "Your boxes", tint: StoreColors.cyan).padding(.top, Theme.Space.s)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Theme.Space.s), count: 3), spacing: Theme.Space.s) {
                     ForEach(stock, id: \.self) { (kind: BoxKind) in
-                        NavigationLink { BoxView(kind: kind, paidBoxesAllowed: paid) } label: { StockBoxTile(kind: kind, count: session.state.count(kind)) }
+                        NavigationLink { BoxView(kind: kind) } label: { StockBoxTile(kind: kind, count: session.state.count(kind)) }
                             .buttonStyle(PressableStyle())
                             .accessibilityIdentifier("store-stock-" + kind.rawValue)
                     }
