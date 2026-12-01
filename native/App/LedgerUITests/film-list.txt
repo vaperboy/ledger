@@ -92,3 +92,4 @@ testF96_ProfileOpen 3 1
 testF97_Wardrobe 5 1
 testF98_StoreOpen 4 1
 testF99_MissionClaim 4 1
+testF8cN1_Gallery 6 4

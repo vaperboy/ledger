@@ -506,6 +506,7 @@ enum GalleryCatalog {
                 skinReveal("gallery-skins-reveal-bg", "Background reveal", "screen.aurorapeaks"),
             ]),
             GallerySection(id: "eventRows", title: "Event rows", entries: eventRows),
+            stage8c,
         ]
     }
 }
