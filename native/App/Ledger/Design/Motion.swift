@@ -153,27 +153,3 @@ extension View {
         scrollBounceBehavior(.basedOnSize, axes: .horizontal).clipped()
     }
 }
-
-/// Rolls the digits when a money value changes. No colour flash: it needed an offscreen pass on every figure.
-struct MoneyFlash: ViewModifier {
-    var value: Double
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .contentTransition(Motion.still(reduceMotion) ? .identity : .numericText(value: value))
-            .animation(Motion.reveal(reduceMotion), value: value)
-    }
-}
-
-struct LiveFigure: View {
-    var value: Double
-    var text: String
-    var body: some View {
-        Text(text).monospacedDigit().moneyFlash(value)
-    }
-}
-
-extension View {
-    func moneyFlash(_ value: Double) -> some View { modifier(MoneyFlash(value: value)) }
-}

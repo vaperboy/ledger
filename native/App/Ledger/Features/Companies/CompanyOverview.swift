@@ -48,7 +48,7 @@ struct CompanyHero: View {
         if let live, let liveFormat {
             HStack(spacing: Theme.Space.s) {
                 if let gain, abs(gain) >= 0.5 { StockArrow(up: gain > 0, good: gain > 0, side: size * 0.4) }
-                RollingMoney(value: live, format: liveFormat)
+                MBRollingFigure(value: live, format: liveFormat, delta: true)
                     .font(.system(size: size, weight: .medium, design: .serif))
                     .foregroundStyle(tint ?? P.ink).lineLimit(2).minimumScaleFactor(0.8)
             }
@@ -62,7 +62,7 @@ struct CompanyHero: View {
     @ViewBuilder private var plainFigure: some View {
         let t = Text(value.tidyText).font(.system(size: size, weight: .medium, design: .serif).monospacedDigit())
             .foregroundStyle(tint ?? P.ink).lineLimit(2).minimumScaleFactor(0.8)
-        if let live { t.moneyFlash(live) } else { t }
+        t
     }
 
     private var contextLine: some View {

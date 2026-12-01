@@ -64,16 +64,16 @@ struct ArrowAmount: View {
 
     @ViewBuilder private func figure(_ tint: Color) -> some View {
         if roll && live {
-            RollingMoney(value: size, betterWhenHigher: gain >= 0, format: format).foregroundStyle(tint.inPalette(P))
+            MBRollingFigure(value: size, format: format, tint: tint.inPalette(P), delta: true)
                 .modifier(OptionalFont(font: font, step: step, weight: weight))
         } else if let font {
             if live {
-                CountedFigure(value: size, format: format, tint: tint.inPalette(P), instant: instant).font(font)
+                MBRollingFigure(value: size, format: format, tint: tint.inPalette(P), duration: instant ? 0 : nil).font(font)
             } else {
                 Text(format(size)).font(font).foregroundStyle(tint.inPalette(P))
             }
         } else if live {
-            CountedFigure(value: size, format: format, tint: tint.inPalette(P), instant: instant).textStyle(step, numeric: true, weight: weight)
+            MBRollingFigure(value: size, format: format, tint: tint.inPalette(P), duration: instant ? 0 : nil).textStyle(step, numeric: true, weight: weight)
         } else {
             Text(format(size)).textStyle(step, tint: tint, numeric: true, weight: weight)
         }

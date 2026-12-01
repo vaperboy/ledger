@@ -141,7 +141,7 @@ struct Figure: View {
         let textAlign: TextAlignment = alignment == .center ? .center : (alignment == .trailing ? .trailing : .leading)
         VStack(alignment: alignment, spacing: Theme.Space.xxs) {
             if !label.isEmpty { labelText.lineLimit(1).minimumScaleFactor(0.8) }
-            if let live { valueText.moneyFlash(live) } else { valueText }
+            valueText
             if !note.isEmpty {
                 Text(note.tidyText).textStyle(.caption, tint: P.inkFaint).lineLimit(2).multilineTextAlignment(textAlign)
             }

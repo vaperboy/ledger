@@ -190,3 +190,29 @@ struct MBCoin: View {
         .accessibilityHidden(true)
     }
 }
+
+struct MBDeltaLabel: View {
+    var amount: Double
+    var text: String
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var progress: Double = 0
+    @State private var reducedShown: Bool = false
+
+    var body: some View {
+        Text(text)
+            .mbText(.smallFigure, color: amount >= 0 ? MB.gain : MB.loss)
+            .offset(y: reduceMotion ? 0 : -12 * progress)
+            .opacity(reduceMotion ? (reducedShown ? 1 : 0) : 1 - progress)
+            .onAppear {
+                if reduceMotion {
+                    withAnimation(MBMotion.fade) { reducedShown = true }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                        withAnimation(MBMotion.fade) { reducedShown = false }
+                    }
+                } else {
+                    withAnimation(MBMotion.delta) { progress = 1 }
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}

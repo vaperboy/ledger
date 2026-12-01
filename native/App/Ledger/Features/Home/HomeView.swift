@@ -145,7 +145,7 @@ struct NetWorthCard: View {
                     }
                 }
                 HeldValue(live: nw.total) { (v: Double) in
-                    RollingMoney(value: v) { (x: Double) -> String in store.money(x) }
+                    MBRollingFigure(value: v, format: { (x: Double) -> String in store.money(x) }, delta: true, feedback: true, netWorthBefore: v)
                         .font(.hero(heroSize))
                         .foregroundStyle(v < 0 ? Theme.loss : Theme.ink)
                         .minimumScaleFactor(0.8).lineLimit(2)
@@ -202,7 +202,7 @@ struct NetWorthCard: View {
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                 Text("Your account").textStyle(.caption, tint: Theme.inkFaint).lineLimit(1).minimumScaleFactor(0.8)
                 HeldValue(live: personal) { (v: Double) in
-                    RollingMoney(value: v) { (x: Double) -> String in store.short(x) }
+                    MBRollingFigure(value: v, format: { (x: Double) -> String in store.short(x) }, delta: true)
                         .textStyle(.body, tint: v < 0 ? Theme.loss : Theme.ink, numeric: true, weight: .medium).lineLimit(1)
                 }
                 if held >= 0.5 {

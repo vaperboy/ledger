@@ -54,7 +54,7 @@ private struct GalleryCountSample: View {
     @State private var value: Double = 0
 
     var body: some View {
-        CountedFigure(value: value, format: { (v: Double) -> String in Int(v.rounded()).formatted() }, tint: Theme.gold, duration: 0.9)
+        MBRollingFigure(value: value, format: { (v: Double) -> String in Int(v.rounded()).formatted() }, tint: Theme.gold)
             .font(.system(size: 28, weight: .semibold))
             .task { value = 48_000 }
     }
