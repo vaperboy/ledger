@@ -540,4 +540,125 @@ final class FilmTests: XCTestCase {
         url("event?name=week")
         hold(6)
     }
+
+    func firstLoanRow() -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bank-loan-' AND NOT identifier IN {'bank-loan-choose','bank-loan-continue','bank-loan-sign'}")).firstMatch
+    }
+
+    func testF8A_01_OpenBank() {
+        launch(["-ui-open", "phone", "-ui-slow", "4"])
+        hold(1.5)
+        app.buttons["phone-app-Bank"].tap()
+        hold(4)
+    }
+
+    func testF8A_02_OpenBankReduced() {
+        launch(["-ui-open", "phone", "-ui-slow", "4", "-ui-reduce-motion", "YES"])
+        hold(1.5)
+        app.buttons["phone-app-Bank"].tap()
+        hold(3)
+    }
+
+    func testF8A_03_PhoneWake() {
+        launch(["-ui-slow", "4"])
+        hold(1.5)
+        app.buttons["tab-Phone"].tap()
+        hold(3)
+    }
+
+    func testF8A_04_Unlock() {
+        launch(["-ui-open", "phone", "-phone.seenOpenApps", "bank,stats,inbox", "-ui-slow", "4"])
+        hold(1.5)
+        hold(3)
+    }
+
+    func testF8A_05_PayPart() {
+        launch(["-ui-open", "app:bank", "-ui-slow", "4"])
+        hold(1.5)
+        app.buttons["bank-tab-Loans"].tap()
+        firstLoanRow().tap()
+        app.buttons["loan-pay-part"].tap()
+        hold(1.5)
+        app.buttons["Half"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Hold to pay back'")).firstMatch.press(forDuration: 1.5)
+        hold(5)
+    }
+
+    func testF8A_06_LoanApproved() {
+        launch(["-ui-open", "app:bank", "-ui-slow", "4"])
+        hold(1.5)
+        app.buttons["bank-apply-loan"].tap()
+        app.buttons["bank-loan-choose"].tap()
+        app.buttons["bank-loan-continue"].tap()
+        app.buttons["bank-loan-sign"].press(forDuration: 1.5)
+        hold(3)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        hold(12)
+    }
+
+    func testF8A_07_LoanApprovedReduced() {
+        launch(["-ui-open", "app:bank", "-ui-slow", "4", "-ui-reduce-motion", "YES"])
+        hold(1.5)
+        url("event?name=bank.loanApproved")
+        hold(4)
+    }
+
+    func testF8A_08_StatementEarlier() {
+        launch(["-ui-open", "app:bank", "-ui-slow", "4"])
+        hold(1.5)
+        app.buttons["bank-tab-Statements"].tap()
+        hold(1.5)
+        app.buttons["bank-statement-earlier"].tap()
+        hold(3)
+    }
+
+    func testF8A_09_ActivityFilter() {
+        launch(["-ui-open", "app:stats", "-ui-slow", "4"])
+        hold(1.5)
+        app.buttons["stats-money"].tap()
+        hold(1.5)
+        app.buttons["activity-kind-Wages"].tap()
+        hold(3)
+    }
+
+    func testF8A_10_DeskPick() {
+        launch(["-ui-open", "app:desk", "-ui-slow", "4"])
+        hold(1.5)
+        app.buttons["desk-choice-0"].tap()
+        hold(3)
+    }
+
+    func testF8A_11_NewsEdition() {
+        launch(["-ui-open", "app:news", "-news.lastEditionSeen", "none", "-ui-slow", "4"])
+        hold(3)
+    }
+
+    func testF8A_12_WeatherSky() {
+        launch(["-ui-open", "app:news", "-ui-slow", "1"])
+        hold(1.5)
+        app.buttons["news-section-weather"].tap()
+        hold(2)
+    }
+
+    func testF8A_13_WeatherSkyReduced() {
+        launch(["-ui-open", "app:news", "-ui-slow", "1", "-ui-reduce-motion", "YES"])
+        hold(1.5)
+        app.buttons["news-section-weather"].tap()
+        hold(2)
+    }
+
+    func testF8A_14_RankClimb() {
+        launch(["-ui-open", "app:rankings", "-rankings.lastRank.netWorth", "60", "-rankings.lastWeek.netWorth", "-1", "-ui-slow", "4"])
+        hold(4)
+    }
+
+    func testF8A_15_RankClimbReduced() {
+        launch(["-ui-open", "app:rankings", "-rankings.lastRank.netWorth", "60", "-rankings.lastWeek.netWorth", "-1", "-ui-slow", "4", "-ui-reduce-motion", "YES"])
+        hold(3)
+    }
+
+    func testF8A_16_ReviewStars() {
+        launch(["-ui-open", "app:competition", "-ui-slow", "4"])
+        hold(3)
+    }
 }
