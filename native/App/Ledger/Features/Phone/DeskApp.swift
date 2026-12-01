@@ -235,7 +235,7 @@ struct WeeklyPlanCard: View {
                     }
                     Text(sum.perkText).textStyle(.caption)
                     if let id = sum.openMessageID {
-                        Button("Plan this week") { MBHaptics.play(.tick); store.decisionPopup = id }
+                        Button("Plan this week") { MBHaptics.play(.tick); store.openMessage(id) }
                             .buttonStyle(SecondaryButtonStyle(fullWidth: true))
                     } else {
                         Text("A plan for next week comes with the weekly report. Skipping one takes nothing away.").textStyle(.caption, tint: Theme.inkFaint)

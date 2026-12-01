@@ -54,16 +54,6 @@ enum AppRequest: Equatable {
     case reports(ReportKind)
 }
 
-struct Toast: Identifiable, Equatable {
-    let id = UUID()
-    var title: String = ""
-    var text: String
-    var tone: String
-    var style = ""
-    var subtitle = ""
-    var rows: [String] = []
-}
-
 struct OutcomeNote: Identifiable, Equatable {
     let id = UUID()
     var chosen: String
@@ -130,16 +120,8 @@ final class GameStore {
     func netWorthSeriesNow(days: Int) -> [Double] { memo("nws\(days)") { $0.netWorthSeries(days: days) } ?? [] }
     var suggestionsNow: [Suggestion] { memo("sugg8") { $0.suggestions(limit: 8) } ?? [] }
     var teamOverviewNow: TeamOverview? { memo("team") { $0.teamOverview() } }
-    private(set) var notices: [Toast] = []
-    private(set) var redAlerts: [Message] = []
-    func dismissRedAlert() {
-        if !redAlerts.isEmpty { redAlerts.removeFirst() }
-        requestRatingIfDue()
-    }
-    var toast: Toast? { notices.first }
     private(set) var outcomes: [OutcomeNote] = []
     @ObservationIgnored var outcomeCapture: OutcomeCapture?
-    var decisionPopup: Int?
     var errorText: String?
 
     // Set by the day turn in GameStore+DayTurn.swift.
@@ -155,7 +137,6 @@ final class GameStore {
     @ObservationIgnored var turnTask: Task<Void, Never>?
     @ObservationIgnored var premiumOpen: Bool = false
     private(set) var reportSheet: ReportDigest?
-    private(set) var celebrationQueue: [Celebration] = []
     var homeCliffhanger: Int = 0
     /// Opens Goals on a tab and row. When Goals is already the top screen only the request changes, so it never stacks twice.
     func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
@@ -207,7 +188,6 @@ final class GameStore {
             self.engine = e
         }
     }
-    var unlockQueue: [UnlockPrompt] = []
     private(set) var dayChip: DayChip?
     private(set) var lastDayChanges = DayChanges()
     private(set) var paymentNotice: PaymentNotice?
@@ -675,11 +655,6 @@ final class GameStore {
         }
     }
 
-    func dismissCelebration() {
-        if !celebrationQueue.isEmpty { celebrationQueue.removeFirst() }
-        requestRatingIfDue()
-    }
-
     func commit(_ next: GameEngine) {
         guard !isAdvancing, let old = engine, next.state != old.state else { return }
         var e = next
@@ -834,15 +809,8 @@ final class GameStore {
         requestRatingIfDue()
     }
 
-    func dismissNotice() {
-        if !notices.isEmpty { notices.removeFirst() }
-        requestRatingIfDue()
-    }
-
     func go(popup action: Suggestion.Action) {
-        if case .openMessage(let id) = action, engine?.state.inbox.contains(where: { $0.id == id && $0.status == "open" }) == true {
-            MBHaptics.play(.tick); decisionPopup = id
-        } else { go(action) }
+        if case .openMessage(let id) = action { MBHaptics.play(.tick); openMessage(id) } else { go(action) }
     }
 
     var returnInfo: ReturnInfo? { nil }
@@ -1035,7 +1003,7 @@ final class GameStore {
     private func resetNavigation() {
         tab = .company
         stacks = [:]; rootTokens = [:]; appRequest = nil
-        reportSheet = nil; dailySheet = nil; decisionPopup = nil; workerPopup = nil; seedUpdateMarks(); outcomes = []; dayChip = nil; events.resetAll()
+        reportSheet = nil; dailySheet = nil; workerPopup = nil; seedUpdateMarks(); outcomes = []; dayChip = nil; events.resetAll()
     }
 
     func go(_ action: Suggestion.Action) {
@@ -1054,8 +1022,6 @@ final class GameStore {
 
     var unreadCount: Int { memo("unread") { $0.state.inbox.filter { !$0.isRead || $0.status == "open" }.count } ?? 0 }
     var openDecisionCount: Int { memo("openDecisions") { $0.ownerDecisions.count } ?? 0 }
-
-    var phoneAlerts: [PhoneAlert] { engine.map { PhoneAlerts.all(engine: $0, formatter: self) } ?? [] }
 }
 
 extension Int {

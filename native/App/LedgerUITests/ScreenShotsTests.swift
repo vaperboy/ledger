@@ -6,7 +6,7 @@ final class ScreenShotsTests: FeatureTourCase {
                                       "firstRun.appHelp.competition", "firstRun.appHelp.techPro", "firstRun.appHelp.airStay", "firstRun.appHelp.luxury",
                                       "firstRun.appHelp.marketplace", "firstRun.appHelp.auctions"]
     static let coachIDs: [String] = ["coach-skip", "coach-next"]
-    static let closeFirst: [String] = ["report-continue", "daily-continue", "locked-ok", "recap-ok", "review-later", "purchase-notice-dismiss"]
+    static let closeFirst: [String] = ["report-continue", "daily-continue", "review-later", "purchase-notice-dismiss"]
 
     // The showcase game with every first-visit coach tour marked as seen, so the screens are not dimmed.
     // The key and value pairs come first so the bare flags after them cannot be read as a value.

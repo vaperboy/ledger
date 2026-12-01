@@ -103,10 +103,10 @@ class FeatureTourCase: XCTestCase {
     static var zeroReported: Set<String> = []
 
     static let popupIDs: [String] = ["popup-backdrop", "popup-close", "confirm-go", "confirm-cancel", "report-continue", "report-open", "celebration-dismiss",
-                                     "celebration-claim", "celebration-next-goal", "alert-continue", "error-ok", "notice-ok", "outcome-ok", "unlock-skip", "unlock-go", "ambition-later",
+                                     "celebration-claim", "celebration-next-goal", "alert-continue", "error-ok", "unlock-go", "ambition-later", "alarm-choice-0",
                                      "paywall-pass"]
     static let closeIDs: [String] = ["popup-close", "confirm-cancel", "report-continue", "celebration-dismiss", "celebration-claim", "celebration-next-goal", "alert-continue", "error-ok",
-                                     "notice-ok", "outcome-ok", "unlock-skip", "ambition-later", "paywall-pass"]
+                                     "ambition-later", "alarm-choice-0", "paywall-pass"]
 
     override func setUp() {
         super.setUp()

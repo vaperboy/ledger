@@ -63,22 +63,7 @@ extension GameStore {
         }
     }
 
-    var unlockReady: UnlockPrompt? { nil }
-
-    func dismissUnlock(_ p: UnlockPrompt) {
-        let cid: Int = p.companyID
-        let fid: String = p.featureID
-        if cid == 0 {
-            act { (e: inout GameEngine) -> Bool in e.markNoticeSeen(id: fid); return true }
-        } else {
-            act { (e: inout GameEngine) -> Bool in e.markUnlockShown(id: fid, companyID: cid); return true }
-        }
-        unlockQueue.removeAll(where: { (x: UnlockPrompt) -> Bool in x.id == p.id })
-        requestRatingIfDue()
-    }
-
     func goToUnlock(_ p: UnlockPrompt) {
-        dismissUnlock(p)
         if p.companyID == 0 { openNoticeTarget(p.target) } else { openUnlockTarget(p.target, companyID: p.companyID) }
     }
 
@@ -88,63 +73,6 @@ extension GameStore {
         case "marketplace": openMarket(companyID: companyID)
         default: openGroupEntity(companyID: companyID, section: target)
         }
-    }
-}
-
-struct UnlockPopup: View {
-    @Environment(GameStore.self) var store
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    var prompt: UnlockPrompt
-    @State private var shown = false
-
-    var body: some View {
-        VStack(spacing: PopupSpace.block) {
-            ring.confettiBurst()
-            Text("\(prompt.title) unlocked")
-                .popupText(.figure, variant: .reward).multilineTextAlignment(.center)
-                .opacity(shown || reduceMotion ? 1 : 0)
-                .scaleEffect(shown || reduceMotion ? 1 : 0.9)
-            Text(prompt.line)
-                .popupText(.subtitle).multilineTextAlignment(.center)
-            if let purpose = GatePurposes.purpose(prompt.featureID) {
-                Text(purpose).textStyle(.caption, tint: Theme.inkSoft).multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            VStack(spacing: 6) {
-                if prompt.target.isEmpty {
-                    Button { MBHaptics.play(.tick); store.dismissUnlock(prompt) } label: {
-                        Text("Got it").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("unlock-skip")
-                } else {
-                    Button { MBHaptics.play(.tick); store.goToUnlock(prompt) } label: {
-                        Text("Take me there").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("unlock-go")
-                    Button { store.dismissUnlock(prompt) } label: { Text("Skip") }
-                        .buttonStyle(PlainTextButtonStyle()).accessibilityIdentifier("unlock-skip")
-                }
-            }
-            .padding(.top, 4)
-        }
-        .frame(maxWidth: .infinity)
-        .centerSheetTitle(prompt.title)
-        .centerSheetLocked()
-        .onAppear {
-            Motion.animate(Motion.moveAnimation) { shown = true }
-            SoundCues.play(.unlock)
-        }
-    }
-
-    private var ring: some View {
-        let on: Bool = shown || reduceMotion
-        return ZStack {
-            Circle().fill(Theme.accentWash.opacity(on ? 1 : 0))
-            LedgerGlyph(glyph: Glyph.achievements, size: Theme.Icon.large, tint: Theme.accent)
-        }
-        .frame(width: 84, height: 84)
-        .scaleEffect(on ? 1 : 0.8)
-        .accessibilityHidden(true)
     }
 }
 

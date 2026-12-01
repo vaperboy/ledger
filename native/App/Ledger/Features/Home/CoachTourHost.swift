@@ -25,7 +25,7 @@ private struct CoachTourLayer: View {
     @State private var idleKey: String = ""
 
     private var blocked: Bool {
-        host.hasVisible || store.popupOpen || !store.unlockQueue.isEmpty || store.workerPopup != nil || store.isAdvancing
+        host.hasVisible || store.popupOpen || store.workerPopup != nil || store.isAdvancing
     }
 
     /// Supplier pages are a side trip: the player looks or chooses there, so no guide mark covers them.

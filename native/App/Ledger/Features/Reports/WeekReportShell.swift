@@ -55,7 +55,6 @@ struct WeekReportShell<More: View>: View {
             AnyView(extras(r))
             AnyView(nextCard(r))
             AnyView(recordLine(r))
-            AnyView(goalsBlock)
             AnyView(moreBlock(r))
         })
     }
@@ -63,39 +62,7 @@ struct WeekReportShell<More: View>: View {
     private var plainContent: AnyView {
         AnyView(VStack(alignment: .leading, spacing: PopupSpace.card) {
             AnyView(more())
-            AnyView(goalsBlock)
         })
-    }
-
-    private var foldedGoals: [Celebration] {
-        Array(store.celebrationQueue.prefix(while: { (c: Celebration) -> Bool in CelebrationPopup.foldsIntoReport(c) }))
-    }
-
-    @ViewBuilder private var goalsBlock: some View {
-        let goals: [Celebration] = foldedGoals
-        if !goals.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text(goals.count == 1 ? "Goal reached" : "Goals reached").capsLabel()
-                ForEach(goals) { (g: Celebration) in
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                        LedgerGlyph(glyph: Glyph.check, size: Theme.Icon.small, tint: Theme.gain)
-                        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                            Text(g.title).popupText(.body)
-                            if !g.reward.isEmpty { Text(g.reward).popupText(.caption) }
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .padding(.top, Theme.Space.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .top) { Hairline() }
-        }
-    }
-
-    private func dismissFolded() {
-        let ids: Set<Int> = Set(foldedGoals.map { (c: Celebration) -> Int in c.id })
-        while let first = store.celebrationQueue.first, ids.contains(first.id) { store.dismissCelebration() }
     }
 
     private var footer: some View {
@@ -111,9 +78,8 @@ struct WeekReportShell<More: View>: View {
         let isWeek: Bool = digest.kind == .week
         let week: Int = store.engine?.state.week ?? 0
         let m4: Bool = store.engine.map { (e: GameEngine) -> Bool in PlayerGoals.ladder(e.state)?.first(where: { (g: PlayerGoals.LadderGoal) -> Bool in g.id == "M4" })?.done ?? true } ?? true
-        dismissFolded()
         store.dismissReportSheet()
-        let blocking: Bool = store.blockingMessageID != nil || !store.celebrationQueue.isEmpty || !store.unlockQueue.isEmpty
+        let blocking: Bool = store.blockingMessageID != nil
         if isWeek { Task { await ads.weekReportContinued(reportWeek: week, m4Done: m4, blockingInboxOpen: blocking) } }
     }
 
@@ -258,8 +224,7 @@ struct WeekReportShell<More: View>: View {
                 Text(n.detail.tidyMoney).popupText(.subtitle)
                 Button {
                     MBHaptics.play(.tick)
-                    dismissFolded()
-                    store.dismissReportSheet()
+                                store.dismissReportSheet()
                     store.go(popup: n.action)
                 } label: {
                     Text(n.buttonTitle)
