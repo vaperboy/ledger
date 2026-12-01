@@ -1,5 +1,4 @@
 import SwiftUI
-import Charts
 import Countries
 import Simulation
 
@@ -48,130 +47,51 @@ struct ReportChangeText {
     var tint: Color
 
     init(now: Double, before: Double?, isCost: Bool, format: ReportFormat) {
-        guard let before else { text = ""; tint = Theme.ivoryFaint; return }
+        guard let before else { text = ""; tint = MB.inkFaint; return }
         let d = now - before
-        if abs(d) < 0.5 { text = "– no change"; tint = Theme.ivoryFaint; return }
-        let arrow = d > 0 ? "↑ " : "↓ "
-        text = arrow + (ReportMath.share(now, before).map { format.percent($0) } ?? format.signed(d))
-        tint = Theme.change(isCost ? -d : d)
+        if abs(d) < 0.5 { text = "no change"; tint = MB.inkFaint; return }
+        let size = ReportMath.share(now, before).map { format.percent($0) } ?? format.signed(d)
+        text = (d > 0 ? "up " : "down ") + size
+        tint = MB.change(isCost ? -d : d)
     }
 }
 
-enum ReportChartMetric: String, CaseIterable, Hashable { case profit = "Profit after tax", worth = "Net worth" }
+enum ReportChartMetric: String, CaseIterable, Hashable { case profit = "Profit", worth = "Net worth" }
 
-struct ReportHistoryChart: View {
-    var reports: [PeriodReport]
-    var selectedID: Int
-    var metric: ReportChartMetric
-    var format: ReportFormat
-
-    private struct Bar: Identifiable { var id: Int; var index: Int; var label: String; var value: Double }
-
-    private func label(_ r: PeriodReport) -> String {
-        switch r.kind {
-        case .week: return r.title.replacingOccurrences(of: "Week ", with: "W")
-        case .month: return String(r.title.prefix(3))
-        case .year: return r.title
-        }
-    }
-
-    private func value(_ r: PeriodReport) -> Double { metric == .profit ? r.group.pnl.netProfit : r.netWorthEnd.total }
-
+struct ReportDivider: View {
     var body: some View {
-        let bars = reports.enumerated().map { Bar(id: $0.element.id, index: $0.offset, label: label($0.element), value: value($0.element)) }
-        if bars.count >= 2 {
-            Chart {
-                ForEach(bars) { b in
-                    // a fixed width: on a number axis a ratio width collapses to a hairline
-                    BarMark(x: .value("Period", b.index), y: .value("Amount", b.value), width: .fixed(max(3, min(18, 220 / CGFloat(bars.count)))))
-                        .foregroundStyle(b.id == selectedID ? Theme.gold : Theme.gold.opacity(0.32))
-                        .cornerRadius(3)
-                }
-                RuleMark(y: .value("Zero", 0)).foregroundStyle(Theme.ivoryFaint.opacity(0.5)).lineStyle(StrokeStyle(lineWidth: 0.5))
-            }
-            .chartXAxis {
-                AxisMarks(values: bars.map { $0.index }) { v in
-                    AxisValueLabel {
-                        if let i = v.as(Int.self), i < bars.count, bars.count <= 8 || i % 2 == bars.count % 2 {
-                            Text(bars[i].label).font(ChartPalette.axisFont).foregroundStyle(ChartPalette.axis)
-                        }
-                    }
-                }
-            }
-            .chartYAxis {
-                AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { v in
-                    AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Theme.hairline)
-                    AxisValueLabel { if let d = v.as(Double.self) { Text(format.short(d)).font(ChartPalette.axisFont).foregroundStyle(ChartPalette.axis) } }
-                }
-            }
-            .frame(height: 150)
-            // room for the top axis label, which otherwise sits under the metric switch above
-            .padding(.top, Theme.Space.s)
-            .accessibilityLabel("\(metric.rawValue) over the last \(bars.count) periods")
-        } else {
-            Text("The chart appears once two reports exist.").font(.caption).foregroundStyle(Theme.ivoryFaint)
-                .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-        }
+        Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
     }
 }
 
-struct ReportChartCard: View {
-    var reports: [PeriodReport]
-    var selectedID: Int
-    var kind: ReportKind
-    var format: ReportFormat
-    @State private var metric: ReportChartMetric = .profit
+struct ReportCard<Content: View>: View {
+    var title: String? = nil
+    @ViewBuilder var content: Content
 
     var body: some View {
-        Card(padding: 14, radius: Theme.Radius.hero) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Last \(kind.noun)s".uppercased()).capsLabel()
-                SegmentedPill(items: ReportChartMetric.allCases, title: { $0.rawValue }, selection: $metric)
-                ReportHistoryChart(reports: reports, selectedID: selectedID, metric: metric, format: format)
-                    .id(metric)
+        VStack(alignment: .leading, spacing: 0) {
+            if let title {
+                Text(title).mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.s)
             }
+            content
         }
-    }
-}
-
-struct ReportStoryRows: View {
-    var lines: [String]
-
-    private func glyph(_ s: String) -> String {
-        let t = s.lowercased()
-        if t.contains("worth") || t.contains("wealth") { return Glyph.richList }
-        if t.contains("did best") || t.contains("did worst") { return Glyph.group }
-        if t.contains("% of revenue") || t.contains("costs were") { return Glyph.stats }
-        if t.contains("customer") { return Glyph.team }
-        return Glyph.market
-    }
-
-    var body: some View {
-        let shown = Array(lines.prefix(5))
-        VStack(alignment: .leading, spacing: 8) {
-            Text("IN SHORT").capsLabel()
-            ForEach(Array(shown.enumerated()), id: \.offset) { _, s in
-                Card(padding: 10, radius: Theme.Radius.row) {
-                    HStack(alignment: .top, spacing: 10) {
-                        IconCircle(glyph: glyph(s), size: 32)
-                        Text(s.tidyMoney).textStyle(.body).lineSpacing(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-            }
-        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 }
 
 struct ReportLineDetail: View {
+    @Environment(GameStore.self) var store
     var report: PeriodReport
     var history: [PeriodReport]
     var key: ReportLineKey
-    var showCompanies: Bool
-    var format: ReportFormat
+    var currency: Currency
 
     private struct Entry: Identifiable { var id: Int; var name: String; var now: Double; var before: Double? }
+
+    private var format: ReportFormat {
+        ReportFormat(short: { store.short($0) }, money: { store.money($0) })
+    }
 
     private func entries() -> [Entry] {
         report.companies.compactMap { c in
@@ -184,70 +104,41 @@ struct ReportLineDetail: View {
     var body: some View {
         let now = key.value(report.group.pnl)
         let before = report.previous.map { key.value($0.pnl) }
-        let change = ReportChangeText(now: now, before: before, isCost: key.isCost, format: format)
         let past = Array(history.filter { $0.id <= report.id }.suffix(12))
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            OverviewFigureCard(label: key.title, value: format.short(now), note: note(change, before), noteTint: change.tint)
-            lineChart(past)
-            if showCompanies { byCompany() }
-        }
-    }
-
-    private func note(_ change: ReportChangeText, _ before: Double?) -> String {
-        guard let b = before else { return "Nothing earlier to compare with." }
-        return "\(change.text) vs " + format.short(b) + " " + (report.previous?.title ?? "before")
-    }
-
-    @ViewBuilder private func lineChart(_ past: [PeriodReport]) -> some View {
-        if past.count >= 2 {
-            Card(padding: 14, radius: Theme.Radius.hero) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Last \(report.kind.noun)s".uppercased()).capsLabel()
-                    Chart {
-                        ForEach(Array(past.enumerated()), id: \.element.id) { i, r in
-                            BarMark(x: .value("Period", i), y: .value("Amount", key.value(r.group.pnl)), width: .ratio(0.62))
-                                .foregroundStyle(r.id == report.id ? Theme.gold : Theme.gold.opacity(0.32))
-                                .cornerRadius(3)
-                        }
-                    }
-                    .chartXAxis(.hidden)
-                    .chartYAxis {
-                        AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { v in
-                            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Theme.hairline)
-                            AxisValueLabel { if let d = v.as(Double.self) { Text(format.short(d)).font(ChartPalette.axisFont).foregroundStyle(ChartPalette.axis) } }
-                        }
-                    }
-                    .frame(height: 120)
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func byCompany() -> some View {
         let rows = entries()
-        if !rows.isEmpty {
-            Card(padding: 14, radius: Theme.Radius.hero) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("BY COMPANY").capsLabel()
+        MBScroll {
+            MBHeroFigure(label: key.title, amount: now, currency: currency,
+                         delta: before.map { now - $0 }, deltaCaption: before == nil ? "" : "on last " + report.kind.noun)
+                .mbCard()
+                .mbStagger(0)
+            if before == nil {
+                Text("Nothing earlier to compare with.").mbText(.caption, color: MB.inkFaint)
+            }
+            if past.count >= 2 {
+                ReportCard(title: "Last \(report.kind.noun)s") {
+                    MBBarSlots(values: past.map { Optional(key.value($0.group.pnl)) },
+                               labels: past.map { ReportsSummary.shortTitle($0) },
+                               currentIndex: past.firstIndex(where: { $0.id == report.id }) ?? past.count - 1,
+                               spoken: key.title + " over the last \(past.count) " + report.kind.noun + "s. " + report.title + ": " + store.short(now))
+                }
+                .mbStagger(1)
+            }
+            if !rows.isEmpty {
+                ReportCard(title: "By company") {
                     ForEach(Array(rows.enumerated()), id: \.element.id) { i, e in
-                        if i > 0 { CardLine() }
-                        companyRow(e)
+                        if i > 0 { ReportDivider() }
+                        let change = ReportChangeText(now: e.now, before: e.before, isCost: key.isCost, format: format)
+                        MBRow(title: e.name) {
+                            VStack(alignment: .trailing, spacing: 2) {
+                                MBMoney(amount: e.now, currency: currency, role: .rowFigure)
+                                if !change.text.isEmpty { Text(change.text).mbText(.caption, color: change.tint) }
+                            }
+                        }
+                        .mbStagger(min(i, 12))
                     }
                 }
             }
         }
-    }
-
-    private func companyRow(_ e: Entry) -> some View {
-        return HStack {
-            Text(e.name).textStyle(.body).lineLimit(1)
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 1) {
-                ArrowAmount(gain: key.isCost ? -e.now : e.now, amount: e.now, format: format.short)
-                ChangeNote(now: e.now, before: e.before, isCost: key.isCost, against: "last " + report.kind.noun, format: format.short)
-            }
-        }
-        .padding(.vertical, 6)
-        .accessibilityElement(children: .combine)
+        .mbScreen(title: key.title, subtitle: report.title)
     }
 }

@@ -404,6 +404,10 @@ enum GalleryCatalog {
                                                        text: "An invoice was paid in full.", amount: 12400, isLarge: true))
                              }),
             ]),
+            GallerySection(id: "reports", title: "Reports", entries: [
+                GalleryEntry(id: "gallery-reports-week", title: "Reports: week", note: "The week overview.", changesGame: false,
+                             run: { s, _ in s.openApp(.stats, request: .reports(.week)) }),
+            ]),
         ]
     }
 }

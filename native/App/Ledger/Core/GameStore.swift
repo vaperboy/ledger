@@ -51,6 +51,7 @@ enum AppRequest: Equatable {
     case goals(tab: GoalsTab, focus: String?)
     /// World on one of its government pages.
     case world(WorldSection)
+    case reports(ReportKind)
 }
 
 struct Toast: Identifiable, Equatable {
