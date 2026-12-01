@@ -106,7 +106,7 @@ final class GameStore {
         }
     }
     @ObservationIgnored private var memoBox: [String: Any] = [:]
-    static func saveID(_ s: GameState) -> String { "seed" + String(s.seed) }
+    nonisolated static func saveID(_ s: GameState) -> String { "seed" + String(s.seed) }
     func memo<T>(_ key: String, _ compute: (GameEngine) -> T) -> T? {
         guard let e = engine else { return nil }
         // Look the key up first: a missing key cast straight to an optional T reads as a stored nil and nothing is ever computed.
@@ -209,6 +209,8 @@ final class GameStore {
     private(set) var loadProblem: String?
     /// True from launch until the saved game has been read, so the first frame never waits for the file.
     private(set) var isLoadingSave: Bool = false
+
+    private enum SwitchResult { case engine(GameEngine), refused(String) }
     private(set) var adminShown: Bool = false
     func noteAdmin(_ on: Bool) {
         if adminShown != on { adminShown = on }
@@ -343,11 +345,19 @@ final class GameStore {
     func money(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).display(v) ?? String(Int(saturating: v))).tidyMoney }
     func short(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).short(v) ?? String(Int(saturating: v))).tidyMoney }
 
-    func loadCurrent() {
+    func loadCurrent() async {
         guard let saves else { return }
-        writer?.flush()
-        do { try start(with: saves.load()); talks.load(from: saves.directory); loadProblem = nil; resetNavigation(); restoreEvents() }
-        catch { noteLoadFailure(error, saves: saves) }
+        isLoadingSave = true
+        defer { isLoadingSave = false }
+        await writer?.flush()
+        let r: Result<GameEngine, Error> = await Task.detached(priority: .userInitiated) { Result { try GameStore.buildEngine(saves.load()) } }.value
+        switch r {
+        case .success(var e):
+            if !isShowcase { ProfileStore.adopt(into: &e) }
+            engine = e; talks.load(from: saves.directory); loadProblem = nil; resetNavigation(); restoreEvents()
+        case .failure(let error):
+            noteLoadFailure(error, saves: saves)
+        }
     }
 
     /// Reads the saved game off the main thread, after the first frame is on screen.
@@ -383,7 +393,7 @@ final class GameStore {
         saves?.slots().first { $0.slot == "current" }?.summary
     }
 
-    static func describe(_ error: Error) -> String {
+    nonisolated static func describe(_ error: Error) -> String {
         switch error {
         case SaveError.notAGameSave: return "The file is not a Ledger save."
         case SaveError.newerThanThisApp(let v): return "It was saved by a newer version of Ledger (save format \(v)). Update the app to open it."
@@ -393,10 +403,15 @@ final class GameStore {
         }
     }
 
-    private func start(with state: GameState) throws {
+    private nonisolated static func buildEngine(_ state: GameState) throws -> GameEngine {
         let (data, events, marketing) = try GameEngine.loadResources()
         var e = GameEngine(state: state, data: data, events: events, marketing: marketing)
         if e.state.rest["dayHist"] == nil { e.recordDay() }
+        return e
+    }
+
+    private func start(with state: GameState) throws {
+        var e = try Self.buildEngine(state)
         if !isShowcase { ProfileStore.adopt(into: &e) }
         engine = e
     }
@@ -426,27 +441,48 @@ final class GameStore {
     func slotList() -> [(slot: String, summary: SaveSummary?)] { saves?.slots() ?? [] }
 
     /// Slots are separate careers: the current one is parked under its own name and the chosen one continues from its latest state.
-    func switchCareer(to slot: String) {
+    func switchCareer(to slot: String) async {
         guard !isShowcase, let saves, slot != "current", saves.hasSave(slot: slot) else { return }
-        saveNow()
-        do {
-            if saves.hasSave() { guard try saves.park(as: careerName) != nil else { errorIsSave = false; errorText = "Your career could not be put aside."; return } }
-            guard try saves.unpark(slot) else { errorIsSave = false; errorText = "That career could not be opened."; return }
-            try start(with: saves.load()); loadProblem = nil; resetNavigation(); restoreEvents(); save()
+        isLoadingSave = true
+        defer { isLoadingSave = false }
+        save()
+        await writer?.flush()
+        let name: String = careerName
+        let r: SwitchResult = await Task.detached(priority: .userInitiated) { () -> SwitchResult in
+            do {
+                if saves.hasSave() { guard try saves.park(as: name) != nil else { return .refused("Your career could not be put aside.") } }
+                guard try saves.unpark(slot) else { return .refused("That career could not be opened.") }
+                return .engine(try GameStore.buildEngine(saves.load()))
+            } catch { return .refused("That career could not be opened. " + GameStore.describe(error)) }
+        }.value
+        switch r {
+        case .engine(var e):
+            if !isShowcase { ProfileStore.adopt(into: &e) }
+            engine = e; loadProblem = nil; resetNavigation(); restoreEvents(); save()
             refreshPending()
-        } catch { errorIsSave = false; errorText = "That career could not be opened. " + Self.describe(error) }
+        case .refused(let text):
+            errorIsSave = false; errorText = text
+        }
     }
 
-    /// Puts the current career aside in its own slot and returns to the start screen for a new one.
     @discardableResult
-    func parkForNewCareer() -> Bool {
+    func parkForNewCareer() async -> Bool {
         guard !isShowcase, let saves, engine != nil else { return false }
-        saveNow()
-        do {
-            guard try saves.park(as: careerName) != nil else { return false }
+        isLoadingSave = true
+        defer { isLoadingSave = false }
+        save()
+        await writer?.flush()
+        let name: String = careerName
+        let r: Result<Bool, Error> = await Task.detached(priority: .userInitiated) { Result { try saves.park(as: name) != nil } }.value
+        switch r {
+        case .success(let parked):
+            guard parked else { return false }
             resetNavigation(); engine = nil
             return true
-        } catch { errorIsSave = false; errorText = "Your career could not be put aside. " + Self.describe(error); return false }
+        case .failure(let error):
+            errorIsSave = false; errorText = "Your career could not be put aside. " + Self.describe(error)
+            return false
+        }
     }
 
     private var careerName: String {
@@ -459,10 +495,14 @@ final class GameStore {
     @discardableResult
     func renameSlot(_ slot: String, to raw: String) -> Bool { (try? saves?.renameSlot(slot, to: raw)) ?? false }
 
-    func newGame(name: String, countryCode: String, story: LifeStory = .loan, cityID: String? = nil, ambition: String? = nil, tradeID: String? = nil, companyName: String? = nil, channel: SalesChannel? = nil) {
+    @discardableResult
+    func newGame(name: String, countryCode: String, story: LifeStory = .loan, cityID: String? = nil, ambition: String? = nil, tradeID: String? = nil, companyName: String? = nil, channel: SalesChannel? = nil) async -> Bool {
         RememberedDetails.clearAll()
-        do {
-            var e = try GameEngine.newGame(countryCode: countryCode, playerName: name, cityID: cityID, story: story, ambition: ambition, tradeID: tradeID, companyName: companyName, chooseFirstItem: true, channel: channel)
+        let r: Result<GameEngine, Error> = await Task.detached(priority: .userInitiated) {
+            Result { try GameEngine.newGame(countryCode: countryCode, playerName: name, cityID: cityID, story: story, ambition: ambition, tradeID: tradeID, companyName: companyName, chooseFirstItem: true, channel: channel) }
+        }.value
+        switch r {
+        case .success(var e):
             ProfileStore.adopt(into: &e)
             if let old = engine, !isShowcase { SeasonModel.shared.succeed(save: Self.saveID(old.state), with: Self.saveID(e.state)) }
             engine = e
@@ -471,34 +511,49 @@ final class GameStore {
             restoreEvents()
             save()
             refreshPending()
-        } catch { errorIsSave = false; errorText = "Could not start a game: \(error)" }
+            return true
+        case .failure(let error):
+            errorIsSave = false; errorText = "Could not start a game: \(error)"
+            return false
+        }
     }
 
-    /// Restores the cloud copy only when it is newer than every copy of that career on this phone, so a backup never rolls a career back.
-    func restoreBackup(text: String) -> String? {
+    func restoreBackup(text: String) async -> String? {
         guard let saves else { return "Saving is not available." }
-        do {
-            let state: GameState = try saves.importLegacy(text: text)
-            let id: String = Self.saveID(state)
-            for row in saves.slots() where row.slot != "current" {
-                if let parked = try? saves.load(slot: row.slot), Self.saveID(parked) == id { return "This career is in the slot \(row.slot). Open it there." }
-            }
-            if engine != nil { saveNow() }
-            writer?.flush()
-            var here: GameState? = engine?.state
-            if here == nil, saves.hasSave() { here = try? saves.load() }
-            if let here {
-                if Self.saveID(here) == id {
-                    guard (state.week, state.day) > (here.week, here.day) else { return "This phone already has this career at the same point or later." }
-                } else {
-                    let name: String = SaveStore.cleanSlotName(here.companies.first?.name ?? here.player.name) ?? "Career"
-                    guard try saves.park(as: name) != nil else { return "Your career could not be put aside." }
+        isLoadingSave = true
+        defer { isLoadingSave = false }
+        if engine != nil { save() }
+        await writer?.flush()
+        let current: GameState? = engine?.state
+        let r: SwitchResult = await Task.detached(priority: .userInitiated) { () -> SwitchResult in
+            do {
+                let state: GameState = try saves.importLegacy(text: text)
+                let id: String = GameStore.saveID(state)
+                for row in saves.slots() where row.slot != "current" {
+                    if let parked = try? saves.load(slot: row.slot), GameStore.saveID(parked) == id { return .refused("This career is in the slot \(row.slot). Open it there.") }
                 }
-            }
-            try start(with: state); loadProblem = nil; resetNavigation(); restoreEvents(); save()
+                var here: GameState? = current
+                if here == nil, saves.hasSave() { here = try? saves.load() }
+                if let here {
+                    if GameStore.saveID(here) == id {
+                        guard (state.week, state.day) > (here.week, here.day) else { return .refused("This phone already has this career at the same point or later.") }
+                    } else {
+                        let name: String = SaveStore.cleanSlotName(here.companies.first?.name ?? here.player.name) ?? "Career"
+                        guard try saves.park(as: name) != nil else { return .refused("Your career could not be put aside.") }
+                    }
+                }
+                return .engine(try GameStore.buildEngine(state))
+            } catch { return .refused("That backup could not be restored. " + GameStore.describe(error)) }
+        }.value
+        switch r {
+        case .engine(var e):
+            if !isShowcase { ProfileStore.adopt(into: &e) }
+            engine = e; loadProblem = nil; resetNavigation(); restoreEvents(); save()
             refreshPending()
             return nil
-        } catch { return "That backup could not be restored. " + Self.describe(error) }
+        case .refused(let text):
+            return text
+        }
     }
 
     func backupText() -> String? {
@@ -506,7 +561,11 @@ final class GameStore {
         return String(data: d, encoding: .utf8)
     }
 
-    func quitToMenu() { saveNow(); resetNavigation(); events.resetAll(); gameOverShown = false; gameOverPreview = false; engine = nil }
+    func quitToMenu() async {
+        save()
+        await writer?.flush()
+        resetNavigation(); events.resetAll(); gameOverShown = false; gameOverPreview = false; engine = nil
+    }
 
     // Set by the day turn in GameStore+DayTurn.swift.
     @ObservationIgnored var idleWork: [() -> Void] = []

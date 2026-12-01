@@ -134,7 +134,7 @@ struct GameOverView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: MB.Space.s) {
                 Text("This career starts again from zero.").mbText(.caption, color: MB.inkFaint)
-                Button("New career") { store.quitToMenu() }
+                Button("New career") { Task { await store.quitToMenu() } }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large))
                     .accessibilityIdentifier("game-over-start")
             }

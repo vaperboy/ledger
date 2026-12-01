@@ -100,13 +100,13 @@ struct SaveSlotsView: View {
     private func askNewCareer() {
         guard rows.count < limit else { store.show("All \(limit) slots are used. Delete one first.", tone: "warn"); return }
         pending = PendingAction(title: "Start a new career?", message: "This career moves to its own slot and waits there.", button: "Start a new career", alwaysAsk: true) {
-            if !store.parkForNewCareer() { store.show("This career could not be put aside.", tone: "warn") }
+            Task { if !(await store.parkForNewCareer()) { store.show("This career could not be put aside.", tone: "warn") } }
         }
     }
 
     private func askSwitch(_ r: SlotRow) {
         pending = PendingAction(title: "Continue \(r.id)?", message: "This career moves to its own slot and waits there.", button: "Continue \(r.id)", alwaysAsk: true) {
-            store.switchCareer(to: r.id); reload()
+            Task { await store.switchCareer(to: r.id); reload() }
         }
     }
 
@@ -149,8 +149,10 @@ struct SaveSlotsView: View {
     private func askRestore() {
         guard let text = CloudBackup.restoreText() else { store.show("No backup found.", tone: "warn"); return }
         pending = PendingAction(title: "Restore the backup?", message: "For a new phone: the backup opens only if it is newer than what this phone has.", button: "Restore backup", alwaysAsk: true) {
-            if let problem = store.restoreBackup(text: text) { store.show(problem, tone: "warn") } else { store.show("Backup restored.", tone: "good") }
-            reload()
+            Task {
+                if let problem = await store.restoreBackup(text: text) { store.show(problem, tone: "warn") } else { store.show("Backup restored.", tone: "good") }
+                reload()
+            }
         }
     }
 }
