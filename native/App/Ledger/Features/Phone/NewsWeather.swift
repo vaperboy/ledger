@@ -4,102 +4,194 @@ import Businesses
 import Simulation
 import Countries
 
+struct WeatherPlace: Equatable, Sendable {
+    let code: String
+    let label: String
+}
+
+struct WeatherWarningLine: Equatable, Sendable {
+    let id: String
+    let title: String
+    let kind: String
+    let names: String
+}
+
+struct WeatherNowLine: Equatable, Sendable {
+    let city: String
+    let kind: String
+    let temperature: Double
+    let word: String
+    let rainyLine: String
+    let normalNote: String
+}
+
+struct WeatherWeekLine: Equatable, Sendable {
+    let id: Int
+    let dateText: String
+    let kind: String
+    let word: String
+    let uncertain: Bool
+    let range: String
+    let isStorm: Bool
+}
+
+struct WeatherCompanyLine: Equatable, Sendable {
+    let id: Int
+    let name: String
+    let kind: String
+    let effects: String
+    let customers: Double?
+}
+
+struct WeatherSummary: ScreenSummary {
+    let countries: [WeatherPlace]
+    let selected: String
+    let warnings: [WeatherWarningLine]
+    let now: WeatherNowLine
+    let ahead: [WeatherWeekLine]
+    let companies: [WeatherCompanyLine]
+
+    static func key(_ country: String?) -> String { "news.weather.\(country ?? "")" }
+
+    static func make(_ e: GameEngine, country: String?) -> WeatherSummary {
+        var codes: [String] = [e.state.homeCountryCode]
+        for co in e.state.companies where co.status == .open && !codes.contains(co.countryCode) { codes.append(co.countryCode) }
+        let cc: String = country ?? codes.first ?? e.state.homeCountryCode
+        let places: [WeatherPlace] = codes.map { WeatherPlace(code: $0, label: WeatherCity.name(e, $0) + ", " + (e.data.countries[$0]?.name ?? $0)) }
+        let forecast = e.weatherForecast(countryCode: cc)
+        let big: [WeatherEvents.BigWarning] = e.bigWeatherWarnings()
+        let warnings: [WeatherWarningLine] = big.map { w in
+            WeatherWarningLine(
+                id: w.countryCode,
+                title: w.title,
+                kind: w.kind,
+                names: w.companyIDs.compactMap { e.state.company($0)?.name }.joined(separator: ", ")
+            )
+        }
+        let againstNormal: Double = forecast.now.againstNormal
+        let note: String = againstNormal > 0.1 ? "Nicer than usual" : (againstNormal < -0.1 ? "Worse than usual" : "Usual for the month")
+        let days: Int = forecast.now.rainyDays
+        let now = WeatherNowLine(
+            city: WeatherCity.name(e, cc),
+            kind: forecast.now.kind,
+            temperature: forecast.now.temperature,
+            word: WeatherText.word(forecast.now.kind),
+            rainyLine: "\(days) rainy day\(days == 1 ? "" : "s") this week",
+            normalNote: note
+        )
+        let ahead: [WeatherWeekLine] = forecast.ahead.map { d in
+            WeatherWeekLine(
+                id: d.week,
+                dateText: GameCalendar.dateString(week: d.week),
+                kind: d.kind,
+                word: WeatherText.word(d.kind),
+                uncertain: d.uncertain,
+                range: "\(Int(saturating: d.temperatureLow.rounded()))–\(Int(saturating: d.temperatureHigh.rounded()))°",
+                isStorm: d.kind == "storm"
+            )
+        }
+        let open: [Company] = e.state.companies.filter { $0.status == .open && $0.countryCode == cc }
+        let companies: [WeatherCompanyLine] = open.map { co in
+            let line = e.weatherLine(companyID: co.id)
+            return WeatherCompanyLine(id: co.id, name: co.name, kind: line?.kind ?? "mixed", effects: effects(line), customers: line?.weather)
+        }
+        return WeatherSummary(countries: places, selected: cc, warnings: warnings, now: now, ahead: ahead, companies: companies)
+    }
+
+    private static func effects(_ l: (weather: Double, tourists: Double, workingTime: Double, kind: String)?) -> String {
+        guard let l else { return "Its first weather reading arrives on Monday" }
+        var parts: [String] = []
+        if abs(l.weather - 1) >= 0.03 { parts.append("customers \(WeatherText.pct(l.weather)) from the weather") }
+        if abs(l.tourists - 1) >= 0.03 { parts.append("visitors \(WeatherText.pct(l.tourists))") }
+        if l.workingTime < 0.97 { parts.append("working time \(WeatherText.pct(l.workingTime))") }
+        if parts.isEmpty { return "Not moved by much this week" }
+        let text: String = parts.joined(separator: " · ")
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+}
+
 struct WeatherSection: View {
     @Environment(GameStore.self) var store
-    var engine: GameEngine
     @State private var chosen: String? = nil
 
     var body: some View {
-        let list: [String] = countries(engine)
-        let cc: String = chosen ?? list.first ?? engine.state.homeCountryCode
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            WeatherWarningCards(engine: engine)
-            WeatherCityBar(engine: engine, countries: list, selection: Binding(get: { cc }, set: { chosen = $0 }))
-            WeatherNowCard(engine: engine, country: cc)
-            WeatherWeeksCard(engine: engine, country: cc)
-            WeatherHourlyCard(engine: engine, country: cc)
-            WeatherCompaniesCard(engine: engine, country: cc)
+        let s: WeatherSummary? = store.summary(WeatherSummary.key(chosen)) { WeatherSummary.make($0, country: chosen) }
+        VStack(spacing: MB.Space.gutter) {
+            if let s {
+                ForEach(s.warnings, id: \.id) { warning in WeatherWarningCard(line: warning) }
+                if s.countries.count > 1 {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: MB.Space.s) {
+                            ForEach(s.countries, id: \.code) { place in
+                                MBChip(title: place.label, isSelected: place.code == s.selected) { chosen = place.code }
+                                    .accessibilityIdentifier("weather-city-\(place.code)")
+                            }
+                        }
+                    }
+                }
+                WeatherNowCard(line: s.now)
+                weeks(s)
+                companies(s)
+            }
         }
         .onAppear { store.noteVisit("weather") }
         .accessibilityIdentifier("weather-app")
     }
 
-    private func countries(_ e: GameEngine) -> [String] {
-        var out: [String] = [e.state.homeCountryCode]
-        for co in e.state.companies where co.status == .open && !out.contains(co.countryCode) { out.append(co.countryCode) }
-        return out
+    private func weeks(_ s: WeatherSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("The weeks ahead").mbText(.cardTitle)
+            if s.ahead.isEmpty {
+                Text("The forecast for the weeks ahead arrives on Monday.").mbText(.body, color: MB.inkSoft)
+            }
+            ForEach(s.ahead, id: \.id) { d in
+                MBRow(
+                    title: "Week of " + d.dateText,
+                    subtitle: d.word + (d.uncertain ? " · uncertain" : ""),
+                    leading: { WeatherIconWell(kind: d.kind, tint: d.isStorm ? MB.loss : MB.inkSoft) },
+                    trailing: { Text(d.range).mbText(.rowFigure).monospacedDigit() }
+                )
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func companies(_ s: WeatherSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Your companies here").mbText(.cardTitle)
+            if s.companies.isEmpty {
+                Text("You have no open company in this country. The forecast above is for the city itself.").mbText(.body, color: MB.inkSoft)
+            }
+            ForEach(s.companies, id: \.id) { c in
+                MBRow(
+                    title: c.name,
+                    subtitle: c.effects,
+                    leading: { WeatherIconWell(kind: c.kind, tint: MB.inkSoft) },
+                    trailing: {
+                        if let customers = c.customers, abs(customers - 1) >= 0.03 {
+                            MBPill(text: WeatherText.pct(customers), direction: customers >= 1 ? .up : .down)
+                        }
+                    }
+                )
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 }
 
 enum WeatherText {
     static func word(_ kind: String) -> String { WeatherEvents.kindWords[kind] ?? kind.capitalized }
     static func pct(_ f: Double) -> String { (f >= 1 ? "+" : "−") + "\(Int(saturating: (abs(f - 1) * 100).rounded()))%" }
-    static func deg(_ t: Double) -> String { "\(Int(saturating: t.rounded()))°" }
-    static func hourly(mean: Double, hour: Int) -> Double { mean + 2.5 * sin((Double(hour) - 9) / 24 * 2 * Double.pi) }
-}
-
-struct WeatherWarningCards: View {
-    @Environment(\.outsidePalette) private var P
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-
-    var body: some View {
-        let list: [WeatherEvents.BigWarning] = engine.bigWeatherWarnings()
-        VStack(spacing: Theme.Space.s) {
-            ForEach(list, id: \.countryCode) { w in card(w) }
+    static func icon(_ kind: String) -> MBIcon {
+        switch kind {
+        case "sun", "heat": return .sun
+        case "rain": return .rain
+        case "snow", "cold": return .snow
+        case "storm": return .storm
+        default: return .cloud
         }
-    }
-
-    private func card(_ w: WeatherEvents.BigWarning) -> some View {
-        let names: [String] = w.companyIDs.compactMap { engine.state.company($0)?.name }
-        let glyph: String = w.kind == "storm" ? Glyph.storm : (w.kind == "heat" ? Glyph.sun : Glyph.rain)
-        return Card(padding: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 12) {
-                    IconCircle(glyph: glyph, size: 36, tint: P.loss)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("WARNING").textStyle(.caption, tint: P.loss, weight: .semibold)
-                        Text(w.title).textStyle(.body, weight: .semibold).multilineTextAlignment(.leading)
-                    }
-                    Spacer(minLength: 0)
-                }
-                Text("Can hit: " + names.joined(separator: ", ")).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .newMarker(.news, "w" + w.title, style: .capsule, important: true, alignment: .topTrailing)
-    }
-}
-
-struct WeatherCityBar: View {
-    @Environment(\.outsidePalette) private var P
-    var engine: GameEngine
-    var countries: [String]
-    @Binding var selection: String
-
-    var body: some View {
-        if countries.count > 1 {
-            Menu {
-                ForEach(countries, id: \.self) { cc in
-                    Button(label(cc)) { selection = cc }
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    GlyphView(glyph: Glyph.world, size: 16, weight: 1.5)
-                    Text(label(selection)).textStyle(.body)
-                    Spacer(minLength: 0)
-                    Text("Change city").textStyle(.caption, tint: P.inkFaint)
-                    GlyphView(glyph: Glyph.chevron, size: 12, weight: 2, tint: P.inkDim)
-                }
-                .padding(.horizontal, 14).padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).fill(P.card))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).strokeBorder(P.line, lineWidth: 1))
-            }
-            .accessibilityIdentifier("weather-city-switcher")
-        }
-    }
-
-    private func label(_ cc: String) -> String {
-        WeatherCity.name(engine, cc) + ", " + (engine.data.countries[cc]?.name ?? cc)
     }
 }
 
@@ -110,130 +202,164 @@ enum WeatherCity {
     }
 }
 
-struct WeatherNowCard: View {
-    @Environment(\.outsidePalette) private var P
-    var engine: GameEngine
-    var country: String
+private struct WeatherIconWell: View {
+    let kind: String
+    let tint: Color
 
     var body: some View {
-        let f = engine.weatherForecast(countryCode: country)
-        let note: String = f.now.againstNormal > 0.1 ? "Nicer than usual" : (f.now.againstNormal < -0.1 ? "Worse than usual" : "Usual for the month")
-        return Card(padding: 18) {
-            VStack(spacing: 6) {
-                Text(WeatherCity.name(engine, country)).textStyle(.title)
-                GlyphView(glyph: Glyph.weather(f.now.kind), size: 34, weight: 1.4)
-                Text(WeatherText.deg(f.now.temperature)).font(.serifTitle(64)).foregroundStyle(P.ink).monospacedDigit()
-                Text(WeatherText.word(f.now.kind)).textStyle(.headline, tint: P.inkSoft)
-                Text("\(f.now.rainyDays) rainy day\(f.now.rainyDays == 1 ? "" : "s") this week · \(note)").textStyle(.caption, tint: P.inkFaint)
+        MBIconView(WeatherText.icon(kind), size: MB.Icon.m, color: tint)
+            .frame(width: 36, height: 36)
+            .mbWell(radius: 18)
+    }
+}
+
+private struct WeatherWarningCard: View {
+    @Environment(GameStore.self) var store
+    let line: WeatherWarningLine
+
+    var body: some View {
+        let icon: MBIcon = line.kind == "storm" ? .storm : (line.kind == "heat" ? .sun : .rain)
+        HStack(spacing: MB.Space.m) {
+            MBIconView(icon, size: MB.Icon.l, color: MB.caution)
+                .frame(width: 44, height: 44)
+                .mbWell(radius: 22)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                HStack(spacing: MB.Space.s) {
+                    MBStatusPill(text: "Warning", state: .tight)
+                    if store.isNew(.news, "w" + line.title) { MBNewDot() }
+                }
+                Text(line.title).mbText(.name).multilineTextAlignment(.leading)
+                Text("Can hit: " + line.names).mbText(.caption, color: MB.inkSoft)
             }
-            .frame(maxWidth: .infinity)
+            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .overlay(alignment: .leading) { Rectangle().fill(MB.caution).frame(width: 2) }
         .accessibilityElement(children: .combine)
     }
 }
 
-struct WeatherHourlyCard: View {
-    @Environment(\.outsidePalette) private var P
-    var engine: GameEngine
-    var country: String
+private struct WeatherNowCard: View {
+    let line: WeatherNowLine
 
     var body: some View {
-        let f = engine.weatherForecast(countryCode: country)
-        let hours: [Int] = [0, 3, 6, 9, 12, 15, 18, 21]
-        return CardSection(title: "Typical day (illustration, not a forecast)", trailing: { EmptyView() }) {
-            HStack(spacing: 0) {
-                ForEach(hours, id: \.self) { h in
-                    VStack(spacing: 8) {
-                        Text(String(format: "%02d", h)).textStyle(.caption, tint: P.inkFaint, numeric: true)
-                        GlyphView(glyph: Glyph.weather(f.now.kind), size: 18, weight: 1.4, tint: P.inkSoft)
-                        Text(WeatherText.deg(WeatherText.hourly(mean: f.now.temperature, hour: h))).textStyle(.body, numeric: true)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
+        let degrees: Int = Int(saturating: line.temperature.rounded())
+        VStack(spacing: MB.Space.xs) {
+            Text(line.city).mbText(.cardTitle)
+            MBIconView(WeatherText.icon(line.kind), size: MB.Icon.l, color: MB.ink)
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text("\(degrees)").mbText(.heroFigure).monospacedDigit()
+                Text("°").mbText(.caption)
             }
-            .padding(.vertical, 6)
+            Text(line.word).mbText(.name, color: MB.inkSoft)
+            Text(line.rainyLine + " · " + line.normalNote).mbText(.caption)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .mbCard()
+        .background { WeatherSky(kind: line.kind).clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)) }
+        .frame(height: 220)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(line.city), \(degrees) degrees, \(line.word.lowercased()), \(line.rainyLine.lowercased()), \(line.normalNote.lowercased())")
     }
 }
 
-struct WeatherWeeksCard: View {
-    @Environment(\.outsidePalette) private var P
-    var engine: GameEngine
-    var country: String
+private struct WeatherSky: View {
+    let kind: String
+    @Environment(\.mbAmbient) private var ambient
+    @State private var visible = true
+
+    private enum Family { case sun, cloud, rain, snow, storm }
+
+    private var family: Family {
+        switch kind {
+        case "sun", "heat": return .sun
+        case "rain": return .rain
+        case "snow", "cold": return .snow
+        case "storm": return .storm
+        default: return .cloud
+        }
+    }
+
+    private var tint: Color {
+        switch family {
+        case .sun: return MB.brassHi
+        case .rain, .storm: return MB.info
+        case .snow: return MB.ink
+        case .cloud: return MB.inkFaint
+        }
+    }
 
     var body: some View {
-        let f = engine.weatherForecast(countryCode: country)
-        return CardSection(title: "The weeks ahead", trailing: { EmptyView() }) {
-            if f.ahead.isEmpty {
-                Text("The forecast for the weeks ahead arrives on Monday.").textStyle(.body, tint: P.inkSoft)
+        let running: Bool = ambient.isRunning && visible
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !running)) { context in
+            let t: Double = running ? context.date.timeIntervalSinceReferenceDate : 0
+            Canvas { gc, size in
+                draw(&gc, size: size, t: t)
             }
-            VStack(spacing: 0) {
-                ForEach(f.ahead, id: \.week) { d in
-                    row(d)
-                    if d.week != f.ahead.last?.week { CardLine() }
-                }
+        }
+        .background(LinearGradient(colors: [tint.opacity(0.18), .clear], startPoint: .top, endPoint: .bottom))
+        .onScrollVisibilityChange(threshold: 0.2) { visible = $0 }
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+
+    private func unit(_ i: Int, _ salt: Double) -> Double {
+        let v: Double = sin(Double(i) * 12.9898 + salt * 78.233) * 43758.5453
+        return v - v.rounded(.down)
+    }
+
+    private func draw(_ gc: inout GraphicsContext, size: CGSize, t: Double) {
+        switch family {
+        case .sun:
+            let breath: Double = 0.8 + 0.2 * sin(t / 6 * 2 * Double.pi)
+            let center = CGPoint(x: size.width - 20, y: 20)
+            let glow = Path(ellipseIn: CGRect(x: center.x - 80, y: center.y - 80, width: 160, height: 160))
+            gc.fill(glow, with: .radialGradient(Gradient(colors: [MB.brassHi.opacity(0.45 * breath), .clear]), center: center, startRadius: 0, endRadius: 80))
+        case .cloud:
+            drawClouds(&gc, size: size, t: t)
+        case .rain:
+            drawRain(&gc, size: size, t: t)
+        case .storm:
+            drawRain(&gc, size: size, t: t)
+            let p: Double = t.truncatingRemainder(dividingBy: 6)
+            if p < 0.3 {
+                let a: Double = p < 0.06 ? 0.22 * p / 0.06 : 0.22 * (1 - (p - 0.06) / 0.24)
+                gc.fill(Path(CGRect(origin: .zero, size: size)), with: .color(MB.inkBright.opacity(a)))
+            }
+        case .snow:
+            for i in 0..<30 {
+                let x0: Double = unit(i, 1) * size.width
+                let y0: Double = unit(i, 2) * size.height
+                let r: Double = 1 + unit(i, 3)
+                let y: Double = (y0 + t * 30).truncatingRemainder(dividingBy: size.height + 4)
+                let x: Double = x0 + 6 * sin(t * 0.8 + Double(i))
+                gc.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(MB.ink.opacity(0.5)))
             }
         }
     }
 
-    private func row(_ d: WeatherEvents.Forecast) -> some View {
-        let storm: Bool = d.kind == "storm"
-        return HStack(spacing: 10) {
-            IconCircle(glyph: Glyph.weather(d.kind), size: 30, tint: storm ? P.loss : P.inkSoft)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Week of " + GameCalendar.dateString(week: d.week)).textStyle(.body)
-                Text(WeatherText.word(d.kind) + (d.uncertain ? " · uncertain" : "")).textStyle(.caption, tint: storm ? P.loss : P.inkFaint)
-            }
-            Spacer(minLength: 8)
-            Text("\(Int(saturating: d.temperatureLow.rounded()))–\(Int(saturating: d.temperatureHigh.rounded()))°").textStyle(.body, tint: P.inkSoft, numeric: true)
-        }
-        .padding(.vertical, 8)
-    }
-}
-
-struct WeatherCompaniesCard: View {
-    @Environment(\.outsidePalette) private var P
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var country: String
-
-    var body: some View {
-        let open: [Company] = engine.state.companies.filter { $0.status == .open && $0.countryCode == country }
-        return CardSection(title: "Your companies here", trailing: { EmptyView() }) {
-            if open.isEmpty {
-                Text("You have no open company in this country. The forecast above is for the city itself.").textStyle(.body, tint: P.inkSoft)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(open, id: \.id) { co in
-                        row(co)
-                        if co.id != open.last?.id { CardLine() }
-                    }
-                }
-            }
+    private func drawClouds(_ gc: inout GraphicsContext, size: CGSize, t: Double) {
+        for i in 0..<3 {
+            let r: Double = 40 + unit(i, 4) * 20
+            let x: Double = unit(i, 5) * size.width + 12 * sin(t / 14 * 2 * Double.pi + Double(i))
+            let y: Double = 20 + unit(i, 6) * size.height * 0.5
+            gc.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(MB.ink.opacity(0.06)))
         }
     }
 
-    private func row(_ co: Company) -> some View {
-        let line = engine.weatherLine(companyID: co.id)
-        return HStack(spacing: 10) {
-            IconCircle(glyph: Glyph.weather(line?.kind ?? "mixed"), size: 32, tint: P.inkSoft)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(co.name).textStyle(.body)
-                Text(effects(line)).textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
+    private func drawRain(_ gc: inout GraphicsContext, size: CGSize, t: Double) {
+        let slant: Double = 12 * Double.pi / 180
+        let span: Double = size.height + 20
+        for i in 0..<40 {
+            let x0: Double = unit(i, 7) * size.width
+            let y0: Double = unit(i, 8) * span
+            let y: Double = (y0 + t * 260).truncatingRemainder(dividingBy: span) - 10
+            let x: Double = x0 + y * tan(slant)
+            var p = Path()
+            p.move(to: CGPoint(x: x, y: y))
+            p.addLine(to: CGPoint(x: x + 10 * sin(slant), y: y + 10 * cos(slant)))
+            gc.stroke(p, with: .color(MB.info.opacity(0.35)), lineWidth: 1)
         }
-        .padding(.vertical, 8)
-    }
-
-    private func effects(_ l: (weather: Double, tourists: Double, workingTime: Double, kind: String)?) -> String {
-        guard let l else { return "Its first weather reading arrives on Monday" }
-        var parts: [String] = []
-        if abs(l.weather - 1) >= 0.03 { parts.append("customers \(WeatherText.pct(l.weather)) from the weather") }
-        if abs(l.tourists - 1) >= 0.03 { parts.append("visitors \(WeatherText.pct(l.tourists))") }
-        if l.workingTime < 0.97 { parts.append("working time \(WeatherText.pct(l.workingTime))") }
-        if parts.isEmpty { return "Not moved by much this week" }
-        let text: String = parts.joined(separator: " · ")
-        return text.prefix(1).uppercased() + text.dropFirst()
     }
 }

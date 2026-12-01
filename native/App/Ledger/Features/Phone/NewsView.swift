@@ -91,7 +91,7 @@ struct NewsView: View {
         case .government:
             GovernmentNewsSection(engine: e)
         case .weather:
-            WeatherSection(engine: e)
+            WeatherSection()
         }
     }
 
