@@ -230,6 +230,7 @@ struct MBField: View {
     var suffix: String = ""
     var message: String? = nil
     var isAmount = false
+    var placeholder = ""
 
     @FocusState private var focused: Bool
     @State private var shakes = 0
@@ -246,7 +247,7 @@ struct MBField: View {
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 if !prefix.isEmpty { Text(prefix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
-                TextField("", text: $text)
+                TextField(placeholder, text: $text)
                     .textFieldStyle(.plain)
                     .keyboardType(isAmount ? .decimalPad : .default)
                     .focused($focused)

@@ -3,9 +3,9 @@ import SwiftUI
 struct PlayerProfileView: View {
     var playerID: String
     var preset: PlayerProfile?
-    /// A name already known from a list row. If the profile cannot load, the card is drawn from this and the directory instead.
     var knownName: String? = nil
     @Environment(OnlineSession.self) private var online
+    @Environment(GameStore.self) private var store
     @State private var profile: PlayerProfile?
     @State private var failure: String?
     @State private var loading = false
@@ -14,8 +14,8 @@ struct PlayerProfileView: View {
     @State private var pending: PendingAction?
     @State private var reporting: ReportTarget?
     @State private var reportSent = false
+    @State private var showAbout = false
 
-    /// Longest a profile may take to load before the player is offered a retry.
     private static let loadLimit: UInt64 = 12_000_000_000
 
     init(playerID: String, preset: PlayerProfile? = nil, knownName: String? = nil) {
@@ -26,38 +26,50 @@ struct PlayerProfileView: View {
     }
 
     var body: some View {
-        PhonePageScroll(spacing: Theme.Space.l) {
+        MBScroll {
             if profile == nil, let p = fallback {
-                header(p)
+                MBFounderCard(summary: PlayerCardData(profile: p), stage: .live)
                 loadStatus
             } else if let p = profile {
-                header(p)
+                MBFounderCard(summary: PlayerCardData(profile: p), stage: .live)
                 if p.relation == .blocked {
-                    Text("You blocked this player. They cannot send you requests.").textStyle(.body, tint: Theme.inkSoft).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                    Text("You blocked this player. They cannot send you requests.").mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 } else {
                     detailGroups(p)
                 }
                 if preset == nil || isFillIn { actions(p) }
             } else if failure != nil {
-                loadStatus.padding(.top, Theme.Space.xl)
+                loadStatus
             } else {
-                ProgressView().frame(maxWidth: .infinity).padding(.top, Theme.Space.xl)
+                MBSkeletonCard(kind: .hero)
             }
         }
-        .appScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "")
+        .animation(MBMotion.resolved(.fade), value: profile == nil)
+        .animation(MBMotion.resolved(.fade), value: profile?.relation)
+        .mbScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline() ?? "", accent: PhoneApp.profile.mbAccent)
         .task { if preset == nil { await load() } }
         .mbConfirm($pending)
+        .mbSheet(isPresented: $showAbout, title: "Adding a friend", detent: .fit) {
+            Text("If you add \(profile?.displayName ?? fallback?.displayName ?? "this player"), they get a request. Friends see the companies you run (as your privacy setting allows) and can be invited into a joint venture. You can remove them any time.")
+                .mbText(.body, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+        }
         .mbSheet(item: $reporting, title: "Report player", detent: .fit) { (t: ReportTarget) in
-            ReportSheet(target: t) { reason, note in
-                Task {
-                    try? await online.service.report(t.id, reason: reason, note: note)
-                    reportSent = true
-                }
+            ReportSheet(target: t, onSend: send)
+        }
+    }
+
+    private func send(_ target: ReportTarget, _ reason: ReportReason, _ note: String) {
+        Task {
+            do {
+                try await online.service.report(target.id, reason: reason, note: note)
+                store.tell("", "Report sent. Thank you.", tone: "good")
+                reportSent = true
+            } catch {
+                store.show(OnlineWords.friendly(error), tone: "warn")
             }
         }
     }
 
-    /// What is already known about this player, used while the profile loads or when it cannot be loaded.
     private var fallback: PlayerProfile? {
         if let known = OnlineDirectoryCache.players.first(where: { (q: PlayerProfile) -> Bool in q.id == playerID }) { return known }
         guard let name = knownName, !name.isEmpty else { return nil }
@@ -65,39 +77,30 @@ struct PlayerProfileView: View {
                              privacy: .everyone, companyCount: nil, companies: nil, gameWeek: nil, tradesCompleted: nil, relation: .none)
     }
 
-    /// Shown under a card drawn from known data, or alone when there is nothing to draw: loading, or what went wrong with a retry.
     @ViewBuilder private var loadStatus: some View {
         if let failure {
-            VStack(spacing: Theme.Space.s) {
-                Text(failure).textStyle(.body, tint: Theme.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                Button("Try again") { MBHaptics.play(.tick); Task { await load() } }
-                    .buttonStyle(SecondaryButtonStyle(size: .compact))
-                    .accessibilityIdentifier("profile-retry")
-            }
-            .frame(maxWidth: .infinity)
+            MBEmptyState(drawing: .error, title: failure, actionTitle: "Try again", action: { Task { await load() } }, kind: .error)
+                .accessibilityIdentifier("profile-retry")
         } else if loading {
-            HStack(spacing: Theme.Space.s) {
-                ProgressView()
-                Text("Loading the rest of the profile").textStyle(.caption, tint: Theme.inkSoft)
+            VStack(spacing: MB.Space.s) {
+                Text("Loading the rest of the profile").mbText(.caption, color: MB.inkSoft)
+                MBSkeletonCard(kind: .strip)
             }
             .frame(maxWidth: .infinity)
         }
     }
 
-    /// A supplier's owner built on the device: requests and blocks are kept locally and always succeed.
     private var isFillIn: Bool { playerID.hasPrefix("supplier:") }
 
-    private func relate(_ p: PlayerProfile, _ r: FriendRelation, _ call: @escaping () async throws -> Void) {
+    private func relate(_ p: PlayerProfile, _ r: FriendRelation, done: String, feel: MBFeel? = nil, _ call: @escaping () async throws -> Void) {
         if isFillIn {
             FillInFriends.set(p.id, r)
             profile?.relation = r
+            store.tell("", done)
+            if let feel { MBHaptics.play(feel) }
         } else {
-            run(call)
+            run(done: done, feel: feel, call)
         }
-    }
-
-    private func header(_ p: PlayerProfile) -> some View {
-        PlayerCard(data: PlayerCardData(profile: p))
     }
 
     @ViewBuilder private func detailGroups(_ p: PlayerProfile) -> some View {
@@ -105,13 +108,14 @@ struct PlayerProfileView: View {
             OnlineGroup(title: "Companies and how they are doing") {
                 OnlineCompanyList(companies: Array(list.prefix(3)))
                 if list.count > 3 {
-                    Hairline()
-                    NavigationLink { FriendCompaniesView(player: p) } label: { OnlineLine(glyph: Glyph.group, title: "All \(list.count) companies", chevron: true) }
-                        .buttonStyle(PressableStyle())
+                    NavigationLink { FriendCompaniesView(player: p) } label: {
+                        MBRow(title: "All \(list.count) companies", chevron: true, leading: { EmptyView() }, trailing: { EmptyView() })
+                    }
+                    .buttonStyle(MBRowButtonStyle())
                 }
             }
         } else if p.privacy != .onlyMe || p.relation == .you {
-            Text(hiddenNote(p)).textStyle(.caption, tint: Theme.inkFaint).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            Text(hiddenNote(p)).mbText(.caption, color: MB.inkFaint).multilineTextAlignment(.center).frame(maxWidth: .infinity)
         }
     }
 
@@ -125,64 +129,54 @@ struct PlayerProfileView: View {
     }
 
     private func actions(_ p: PlayerProfile) -> some View {
-        VStack(spacing: Theme.Space.s) {
+        VStack(spacing: MB.Space.s) {
             switch p.relation {
             case .none:
-                Button("Add friend") {
-                    pending = PendingAction.online(title: "Add \(p.displayName)?",
-                                                   effect: "a friend request is sent to \(p.displayName). If they accept, you become friends and can see each other's companies as your privacy settings allow.",
-                                                   button: "Send request", tone: .info, icon: "person.fill.badge.plus") { relate(p, .requestSent) { try await online.service.sendFriendRequest(to: p.id) } }
+                HStack(spacing: MB.Space.s) {
+                    Button("Add friend") {
+                        relate(p, .requestSent, done: "Friend request sent.") { try await online.service.sendFriendRequest(to: p.id) }
+                    }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large)).accessibilityIdentifier("profile-add-friend")
+                    MBRoundButton(icon: .info, label: "About adding a friend") { showAbout = true }
                 }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true)).accessibilityIdentifier("profile-add-friend")
-                InfoLine("They get a request. Once they accept, you are friends.", title: "Adding a friend",
-                         full: "If you add \(p.displayName), they get a request. Friends see the companies you run (as your privacy setting allows) and can be invited into a joint venture. You can remove them any time.")
             case .requestSent:
-                Text("Friend request sent").textStyle(.body, tint: Theme.inkSoft)
+                Text("Friend request sent").mbText(.body, color: MB.inkSoft)
                 Button("Cancel request") {
-                    pending = PendingAction.online(title: "Cancel the request?", effect: "your request to \(p.displayName) is withdrawn. You can send it again later.",
-                                                   button: "Cancel request", tone: .neutral, icon: "xmark.circle") { relate(p, .none) { try await online.service.cancelFriendRequest(to: p.id) } }
-                }.buttonStyle(SecondaryButtonStyle(fullWidth: true))
+                    relate(p, .none, done: "Removed.") { try await online.service.cancelFriendRequest(to: p.id) }
+                }.buttonStyle(MBSecondaryButtonStyle())
             case .requestReceived:
                 Button("Accept request") {
-                    pending = PendingAction.online(title: "Accept \(p.displayName)?", effect: "you become friends and each of you can see the other's companies as your privacy settings allow.",
-                                                   button: "Accept", tone: .success, icon: "person.fill.checkmark") { run { try await online.service.acceptFriendRequest(from: p.id) } }
-                }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
+                    run(done: "You are friends now.", feel: .personJoin) { try await online.service.acceptFriendRequest(from: p.id) }
+                }.buttonStyle(MBPrimaryButtonStyle(size: .large))
                 Button("Decline") {
-                    pending = PendingAction.online(title: "Decline \(p.displayName)?", effect: "the request is removed and they are not told. They can send another one later.",
-                                                   button: "Decline", tone: .neutral, icon: "person.fill.xmark") { run { try await online.service.declineFriendRequest(from: p.id) } }
-                }.buttonStyle(SecondaryButtonStyle(fullWidth: true))
+                    run(done: "Removed.") { try await online.service.declineFriendRequest(from: p.id) }
+                }.buttonStyle(MBSecondaryButtonStyle())
             case .friend:
                 Button("Remove friend") {
-                    pending = PendingAction.online(title: "Remove \(p.displayName)?", effect: "you are no longer friends and they no longer see your companies. You can add them again later.",
-                                                   button: "Remove friend", tone: .warning, icon: "person.fill.xmark") { relate(p, .none) { try await online.service.removeFriend(p.id) } }
-                }.buttonStyle(SecondaryButtonStyle(fullWidth: true))
+                    relate(p, .none, done: "Removed.") { try await online.service.removeFriend(p.id) }
+                }.buttonStyle(MBSecondaryButtonStyle())
             case .blocked:
                 Button("Unblock") {
-                    pending = PendingAction.online(title: "Unblock \(p.displayName)?", effect: "they can find you in search and send you requests again. You are not made friends again.",
-                                                   button: "Unblock", tone: .info, icon: "person.fill.checkmark") { relate(p, .none) { try await online.service.unblockPlayer(p.id) } }
-                }.buttonStyle(SecondaryButtonStyle(fullWidth: true))
+                    relate(p, .none, done: "Unblocked.") { try await online.service.unblockPlayer(p.id) }
+                }.buttonStyle(MBSecondaryButtonStyle())
             case .you:
                 EmptyView()
             }
             if p.relation != .blocked && p.relation != .you {
                 Button("Block") {
                     pending = PendingAction.online(title: "Block \(p.displayName)?", effect: "they are removed from your friends and requests, and cannot find you in search or send you requests.",
-                                                   button: "Block", destructive: true, tone: .danger, icon: "hand.raised") { relate(p, .blocked) { try await online.service.blockPlayer(p.id) } }
-                }.buttonStyle(TertiaryButtonStyle(tint: Theme.loss))
+                                                   button: "Block", destructive: true, tone: .danger, icon: "hand.raised") { relate(p, .blocked, done: "Blocked.") { try await online.service.blockPlayer(p.id) } }
+                }.buttonStyle(MBQuietButtonStyle(role: .cancel)).foregroundStyle(MB.loss)
             }
-            if p.relation != .you {
-                if reportSent {
-                    Text("Report sent. Thank you.").textStyle(.caption, tint: Theme.inkSoft)
-                } else {
-                    Button("Report") { reporting = ReportTarget(id: p.id, name: p.displayName) }.buttonStyle(TertiaryButtonStyle(tint: Theme.inkSoft))
-                }
+            if p.relation != .you && !reportSent {
+                Button("Report") { reporting = ReportTarget(id: p.id, name: p.displayName) }.buttonStyle(MBQuietButtonStyle())
             }
-            if let failure, profile != nil { Text(failure).textStyle(.caption, tint: Theme.loss) }
+            if let failure, profile != nil { Text(failure).mbText(.caption, color: MB.loss) }
         }
+        .environment(\.mbButtonLoading, busy)
         .disabled(busy)
     }
 
-    /// Loads the profile. A request that never answers is cut off after `loadLimit` so the screen never spins forever.
     private func load() async {
         let mine: UUID = UUID()
         attempt = mine
@@ -207,10 +201,19 @@ struct PlayerProfileView: View {
         if attempt == mine { loading = false }
     }
 
-    private func run(_ call: @escaping () async throws -> Void) {
+    private func run(done: String, feel: MBFeel? = nil, _ call: @escaping () async throws -> Void) {
         busy = true
         Task {
-            do { try await call(); failure = nil } catch { failure = (error as? LocalizedError)?.errorDescription ?? "That did not work. Try again." }
+            do {
+                try await call()
+                failure = nil
+                store.tell("", done)
+                if let feel { MBHaptics.play(feel) }
+            } catch {
+                let text = OnlineWords.friendly(error)
+                failure = text
+                store.show(text, tone: "warn")
+            }
             await load()
             busy = false
         }
@@ -221,34 +224,30 @@ struct ReportTarget: Identifiable { var id: String; var name: String }
 
 struct ReportSheet: View {
     var target: ReportTarget
-    var onSend: (ReportReason, String) -> Void
+    var onSend: (ReportTarget, ReportReason, String) -> Void
     @Environment(\.popupClose) private var popupClose
     @State private var reason: ReportReason?
     @State private var note = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: PopupSpace.block) {
-            Text("Why are you reporting \(target.name)?").popupText(.body)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Why are you reporting \(target.name)?").mbText(.body)
             ForEach(ReportReason.allCases, id: \.self) { (r: ReportReason) in
-                Button { MBHaptics.play(.tick); reason = r } label: {
-                    HStack {
-                        Text(r.title).popupText(.body)
-                        Spacer()
-                        Image(systemName: reason == r ? "largecircle.fill.circle" : "circle").foregroundStyle(reason == r ? Theme.accent : Theme.inkFaint)
-                    }
-                    .frame(minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(reason == r ? .isSelected : [])
+                MBChip(title: r.title, icon: nil, isSelected: reason == r) { reason = r }
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            TextField("Add detail (optional)", text: $note).popupField()
-            Text("If you send this, the report goes to the moderators with your name on it. \(target.name) is not told who reported them.").popupText(.caption)
+            MBField(text: $note, placeholder: "Add detail (optional)")
+            Text("If you send this, the report goes to the moderators with your name on it. \(target.name) is not told who reported them.").mbText(.caption, color: MB.inkSoft)
         }
         .mbSheetTitle("Report player")
         .mbSheetFooter {
-            PopupFooter(action: "Send report", onCancel: { popupClose?() }, onAction: {
-                if let r = reason { onSend(r, note); popupClose?() }
-            }, actionEnabled: reason != nil)
+            VStack(spacing: MB.Space.s) {
+                Button("Send report") {
+                    if let r = reason { onSend(target, r, note); popupClose?() }
+                }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular)).disabled(reason == nil)
+                Button("Cancel") { popupClose?() }.buttonStyle(MBQuietButtonStyle(role: .cancel))
+            }
         }
     }
 }
@@ -257,11 +256,11 @@ struct FriendCompaniesView: View {
     var player: PlayerProfile
 
     var body: some View {
-        PhonePageScroll(spacing: Theme.Space.l) {
+        MBScroll {
             OnlineGroup(title: "Companies", footer: "How a company is doing is shown in words. Figures stay private.") {
                 OnlineCompanyList(companies: player.companies ?? [])
             }
         }
-        .appScreen(title: player.displayName, subtitle: "Companies")
+        .mbScreen(title: player.displayName, subtitle: "Companies", accent: PhoneApp.profile.mbAccent)
     }
 }
