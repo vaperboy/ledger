@@ -82,3 +82,13 @@ testF8A_13_WeatherSkyReduced 2 1
 testF8A_14_RankClimb 4 4
 testF8A_15_RankClimbReduced 3 4
 testF8A_16_ReviewStars 3 4
+testF90_HomeClaimAll 5 1
+testF91_BoxFull 9 1
+testF92_BoxRepeat 6 1
+testF93_BoxTen 10 1
+testF94_BoxReduced 5 1
+testF95_SeasonClaimAll 4 1
+testF96_ProfileOpen 3 1
+testF97_Wardrobe 5 1
+testF98_StoreOpen 4 1
+testF99_MissionClaim 4 1
