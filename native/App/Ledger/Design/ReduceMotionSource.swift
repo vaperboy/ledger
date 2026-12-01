@@ -17,6 +17,11 @@ struct ReduceMotionSource: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var system
 
     func body(content: Content) -> some View {
-        content.environment(\.ledgerReduceMotion, TestHooks.shared.reduceMotion ?? system)
+        content
+            .environment(\.ledgerReduceMotion, TestHooks.shared.reduceMotion ?? system)
+            .environment(\.mbMotion, MBMotionContext.shared)
+            .onChange(of: TestHooks.shared.reduceMotion ?? system, initial: true) { _, v in
+                MBMotionContext.shared.reduceMotion = v
+            }
     }
 }

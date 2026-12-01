@@ -57,7 +57,7 @@ struct GuidePointer: View {
     var handAbove: Bool = false
     @State private var on: Bool = false
 
-    private var still: Bool { reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled }
+    private var still: Bool { reduceMotion || MBMotionContext.shared.lowPower }
 
     var body: some View {
         let moving: Bool = on && !still

@@ -56,7 +56,7 @@ struct ConfettiBurst: View {
 
     var body: some View {
         Group {
-            if !finished && !PowerMode.isLow {
+            if !finished && !MBMotionContext.shared.lowPower {
                 TimelineView(.animation) { timeline in
                     canvas(elapsed: Motion.elapsed(timeline.date, since: start))
                 }

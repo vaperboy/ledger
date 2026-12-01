@@ -1,35 +1,23 @@
-/// The game's one set of motion curves; Reduce Motion turns movement into a short cross-fade.
 import Foundation
 import Observation
 import SwiftUI
 import UIKit
 
-/// Reads the system Reduce Motion and Low Power settings, and the test override, for every motion curve.
+/// Holds the Reduce Motion and Low Power state every motion curve reads.
 @MainActor @Observable
 final class MBMotionContext {
     static let shared = MBMotionContext()
 
-    private(set) var systemReduceMotion: Bool = UIAccessibility.isReduceMotionEnabled
-    private(set) var lowPower: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
+    var reduceMotion: Bool = false
+    var lowPower: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
+    var decorates: Bool { !reduceMotion && !lowPower }
 
-    /// The test switch wins so a recorded clip shows the Reduce Motion version on any device.
-    var reduceMotion: Bool { TestHooks.shared.reduceMotion ?? systemReduceMotion }
-
-    // The shared context lives for the whole app run, so the observers are never removed.
-    private init() {
+    init() {
         NotificationCenter.default.addObserver(
-            forName: UIAccessibility.reduceMotionStatusDidChangeNotification,
+            forName: NSNotification.Name.NSProcessInfoPowerStateDidChange,
             object: nil, queue: .main
-        ) { _ in
-            Task { @MainActor in MBMotionContext.shared.systemReduceMotion = UIAccessibility.isReduceMotionEnabled }
-        }
-        NotificationCenter.default.addObserver(
-            forName: Notification.Name.NSProcessInfoPowerStateDidChange,
-            object: nil, queue: .main
-        ) { _ in
-            Task { @MainActor in
-                MBMotionContext.shared.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-            }
+        ) { [weak self] _ in
+            Task { @MainActor in self?.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled }
         }
     }
 }
@@ -45,43 +33,47 @@ extension EnvironmentValues {
     }
 }
 
-/// Named motion curves; read them through the static members, which apply Reduce Motion.
+/// Named motion curves; read them through the static members, which apply Reduce Motion and the slow factor.
 @MainActor
 enum MBMotion {
     enum Curve: CaseIterable {
         case enter, exit, pressDown, release, zoom, pill, tabContent, roll
         case gauge, reward, flashIn, flashOut, delta, draw, fade
+    }
 
-        var animation: Animation {
-            switch self {
-            case .enter: return .spring(response: 0.40, dampingFraction: 0.94)
-            case .exit: return .spring(response: 0.32, dampingFraction: 1.0)
-            case .pressDown: return .easeOut(duration: 0.09)
-            case .release: return .spring(response: 0.30, dampingFraction: 1.0)
-            case .zoom: return .spring(response: 0.42, dampingFraction: 0.86)
-            case .pill: return .spring(response: 0.38, dampingFraction: 0.92)
-            case .tabContent: return .spring(response: 0.40, dampingFraction: 0.90)
-            case .roll: return .spring(response: 0.50, dampingFraction: 0.82)
-            case .gauge: return .spring(response: 0.60, dampingFraction: 0.90)
-            case .reward: return .spring(response: 0.45, dampingFraction: 0.65)
-            case .flashIn: return .easeOut(duration: 0.12)
-            case .flashOut: return .easeInOut(duration: 0.48)
-            case .delta: return .easeOut(duration: 0.90)
-            case .draw: return .easeOut(duration: 0.60)
-            case .fade: return .easeInOut(duration: 0.15)
-            }
+    static func base(_ c: Curve) -> Animation {
+        switch c {
+        case .enter: return .spring(response: 0.40, dampingFraction: 0.94)
+        case .exit: return .spring(response: 0.32, dampingFraction: 1.0)
+        case .pressDown: return .easeOut(duration: 0.09)
+        case .release: return .spring(response: 0.30, dampingFraction: 1.0)
+        case .zoom: return .spring(response: 0.42, dampingFraction: 0.86)
+        case .pill: return .spring(response: 0.38, dampingFraction: 0.92)
+        case .tabContent: return .spring(response: 0.40, dampingFraction: 0.90)
+        case .roll: return .spring(response: 0.50, dampingFraction: 0.82)
+        case .gauge: return .spring(response: 0.60, dampingFraction: 0.90)
+        case .reward: return .spring(response: 0.45, dampingFraction: 0.65)
+        case .flashIn: return .easeOut(duration: 0.12)
+        case .flashOut: return .easeInOut(duration: 0.48)
+        case .delta: return .easeOut(duration: 0.90)
+        case .draw: return .easeOut(duration: 0.60)
+        case .fade: return .easeInOut(duration: 0.15)
         }
     }
 
-    /// Colour flashes and press feedback keep their own timing, because they are feedback rather than movement.
-    static func resolved(_ c: Curve, context: MBMotionContext = .shared) -> Animation {
-        if context.reduceMotion {
+    static let stagger: Double = 0.035
+
+    static var speed: Double { 1 / TestHooks.shared.slow }
+
+    static func resolved(_ c: Curve, _ ctx: MBMotionContext = .shared) -> Animation {
+        var curve = c
+        if ctx.reduceMotion {
             switch c {
             case .flashIn, .flashOut, .pressDown, .release: break
-            default: return Curve.fade.animation
+            default: curve = .fade
             }
         }
-        return c.animation
+        return base(curve).speed(speed)
     }
 
     static var enter: Animation { resolved(.enter) }
@@ -99,7 +91,4 @@ enum MBMotion {
     static var delta: Animation { resolved(.delta) }
     static var draw: Animation { resolved(.draw) }
     static var fade: Animation { resolved(.fade) }
-
-    /// Delay between the contents of consecutive rows, in seconds.
-    static let stagger: Double = 0.035
 }

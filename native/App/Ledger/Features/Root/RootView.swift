@@ -13,7 +13,6 @@ struct RootView: View {
     private static let showcase: Bool = ProcessInfo.processInfo.arguments.contains("-showcase")
 
     var body: some View {
-        let slow: Double = TestHooks.shared.slow
         Group {
             if !termsAccepted && !Self.showcase {
                 TermsView { termsAccepted = true }
@@ -24,13 +23,10 @@ struct RootView: View {
             } else { StartView() }
         }
         .background(Theme.page.ignoresSafeArea())
-        // The slow-motion switch stretches every SwiftUI animation; window layers are slowed for UIKit pushes and sheets.
-        .transaction { t in if slow > 1, let a = t.animation { t.animation = a.speed(1 / slow) } }
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
         .overlay { MotionOverlay() }
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
-        .transaction { t in if reduceMotion { t.animation = nil } }
         .centerSheet(item: $store.workerPopup, category: .detail, tone: .info) { (w: WorkerPopupRef) -> AnyView in
             AnyView(WorkerProfileSheet(companyID: w.companyID, employeeID: w.id).environmentObject(store))
         }
@@ -45,7 +41,6 @@ struct RootView: View {
         .overlay { PopupHostLayer(host: popups) }
         .environment(\.popupHost, popups)
         .environment(\.outcomeStore, store)
-        .transaction { t in if PowerMode.isLow { t.animation = nil; t.disablesAnimations = true } }
     }
 }
 
