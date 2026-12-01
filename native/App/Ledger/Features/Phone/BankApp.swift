@@ -28,57 +28,19 @@ enum BankGlyph {
 }
 
 struct BankApp: View {
-    private var P: OutsidePalette { .bank }
     @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var systemDismiss
-    @Environment(\.popupClose) private var popupClose
-    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     @State private var tab: BankTab = .loans
 
     var body: some View {
-        Group {
-            BankAccountScreen(id: .personal, tab: $tab)
-        }
-        .navigationBarBackButtonHidden(true)
-        .toolbar(.hidden, for: .navigationBar)
-        .swipeBackEnabled()
-        .ledgerBackground()
-        .safeAreaInset(edge: .top, spacing: 0) {
-            VStack(spacing: 0) {
-                header
-                    .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 10)
-                    .environment(\.outsidePalette, P.isLight ? OutsidePalette.forest : P)
-            }
-            .background((P.isLight ? FinanceColor.forest : P.ground).ignoresSafeArea(edges: .top))
-        }
-        .onAppear { take() }
-        .onChange(of: store.appRequest) { _, _ in take() }
-        .environment(\.outsidePalette, P)
-    }
-
-    private var header: some View {
-        AppHeader(title: "Bank", subtitle: "", onBack: { dismiss() }, backLabel: "Back to Phone")
+        BankAccountScreen(tab: $tab)
+            .mbScreen(title: "Bank", subtitle: "Private banking", accent: PhoneApp.bank.mbAccent, showsBack: true)
+            .onAppear { take() }
+            .onChange(of: store.appRequest) { _, _ in take() }
     }
 
     private func take() {
         guard let r = store.takeBankRequest() else { return }
         if let amount = r.applyLoan { store.pendingLoanApply = amount }
         tab = r.tab
-    }
-}
-
-struct BankCard<Content: View>: View {
-    @Environment(\.outsidePalette) private var P
-    var title: String = ""
-    var trailing: String = ""
-    @ViewBuilder var content: () -> Content
-    var body: some View {
-        if title.isEmpty {
-            Card(padding: 14) { VStack(alignment: .leading, spacing: Theme.Space.s) { content() } }
-        } else {
-            CardSection(title: title, trailing: {
-                if !trailing.isEmpty { Text(trailing.tidyText).textStyle(.caption, tint: P.inkFaint) }
-            }) { content() }
-        }
     }
 }
