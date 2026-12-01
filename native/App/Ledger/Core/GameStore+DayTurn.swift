@@ -1,0 +1,128 @@
+import SwiftUI
+import UIKit
+
+struct MorningSummary: Equatable, Sendable { }
+
+struct RecapSummary: Equatable, Sendable { }
+
+struct DayTurnPayload: Sendable {
+    var result: DayResult
+    var morning: MorningSummary?
+    var recap: RecapSummary?
+
+    static func make(_ r: DayResult, seasonReady: Int) -> DayTurnPayload {
+        DayTurnPayload(result: r, morning: nil, recap: nil)
+    }
+}
+
+extension GameStore {
+    var holdsHomeFigures: Bool {
+        isDayTurning || morning != nil || recap != nil || !celebrationQueue.isEmpty || !unlockQueue.isEmpty
+    }
+
+    func beginDayTurn() {
+        isDayTurning = true
+        dayTurn.reset()
+        dayTurn.set(.dusk)
+        events.hold()
+        ambient?.dayTurnBegan()
+        MBHaptics.play(.dayTurn)
+        MBSound.play(.dayTurn)
+        turnTask = Task { @MainActor [weak self] in await self?.playDayTurn() }
+    }
+
+    private func playDayTurn() async {
+        let reduced: Bool = motion?.reduceMotion == true
+        await Motion.sleep(reduced ? 0.15 : 0.35)
+        if turnPayload == nil {
+            dayTurn.set(.night)
+            var waited: Double = 0
+            while turnPayload == nil && !Task.isCancelled {
+                await Motion.sleep(0.05)
+                waited += 0.05
+                if waited >= 0.65 { dayTurn.setHolding(true) }
+            }
+        }
+        guard !Task.isCancelled else { return }
+        if reduced {
+            swapInDay()
+            dayTurn.set(.dawn)
+            ambient?.dawn()
+            events.releaseCards()
+            await Motion.sleep(0.45)
+            guard !Task.isCancelled else { return }
+            finishDayTurn()
+            return
+        }
+        await Motion.sleep(0.05)
+        guard !Task.isCancelled else { return }
+        swapInDay()
+        dayTurn.set(.posting)
+        await Motion.sleep(0.65)
+        guard !Task.isCancelled else { return }
+        dayTurn.set(.dawn)
+        ambient?.dawn()
+        events.releaseCards()
+        await Motion.sleep(0.35)
+        guard !Task.isCancelled else { return }
+        finishDayTurn()
+    }
+
+    func arrive(_ p: DayTurnPayload) {
+        turnPayload = p
+    }
+
+    private func swapInDay() {
+        guard let p = turnPayload else { return }
+        applyDay(p.result)
+        dayTurn.openGate()
+    }
+
+    func skipDayTurn() {
+        guard dayTurn.canSkip else { return }
+        dayTurn.markSkipped()
+        turnTask?.cancel()
+        events.releaseCards()
+        finishDayTurn()
+    }
+
+    func finishDayTurn() {
+        dayTurn.set(.idle)
+        isAdvancing = false
+        isDayTurning = false
+        ambient?.dayTurned()
+        let held: [MBEvent] = events.takeHeldToasts()
+        events.endHold()
+        var spoken: String = ""
+        if let r = turnPayload?.recap {
+            recap = r
+            events.setCovered(true)
+        } else if let m = turnPayload?.morning {
+            morning = m
+            events.setCovered(true)
+        }
+        if recap == nil, let e = engine, let co = e.state.companies.first {
+            let profit: Double = turnPayload?.result.daily.profit ?? 0
+            spoken = MBMoneyFormat.parts(profit, currency: e.currency(for: co), signed: true, short: false).spoken
+        }
+        let showsRecap: Bool = recap != nil
+        turnPayload = nil
+        let work = idleWork
+        idleWork = []
+        for w in work { w() }
+        _ = held
+        let day: Int = (engine?.state.day ?? 0) + 1
+        let line: String = showsRecap ? "Day \(day) of 7. Week closed." : "Day \(day) of 7. Profit today \(spoken)."
+        AccessibilityNotification.Announcement(line).post()
+    }
+
+    func dismissMorning() {
+        morning = nil
+        events.setCovered(false)
+        requestRatingIfDue()
+    }
+
+    func seasonRewardsReady() -> Int {
+        SeasonModel.shared.pass.claimableCount(isPlus: premiumOpen)
+    }
+}

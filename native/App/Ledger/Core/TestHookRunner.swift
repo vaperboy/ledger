@@ -16,11 +16,15 @@ enum TestEvent: String, CaseIterable {
     case reward = "reward"
     case alert = "alert"
     case gameOver = "gameOver"
+    case decision = "decision"
+    case month = "month"
+    case year = "year"
+    case morning = "morning"
 
     /// True for events that play the real game forward or change saved state.
     var changesGame: Bool {
         switch self {
-        case .day, .week, .alert, .reward: return true
+        case .day, .week, .alert, .reward, .decision, .month, .year, .morning: return true
         default: return false
         }
     }
@@ -56,6 +60,20 @@ enum TestHookRunner {
             return store.debugAlert()
         case .gameOver:
             TestHooks.shared.showGameOver = true
+        case .decision:
+            guard let co = store.engine?.state.companies.first(where: { $0.status.isLive }) else { return false }
+            store.act { (e: inout GameEngine) -> Void in e.update { s, _, _ in _ = s.addMessage(kind: "decision", from: "Maria Lopez, shop manager", title: "Take on a weekend shift?", body: "Two regulars asked for Saturday hours. It adds a wage and some sales.", companyID: co.id, status: "open", options: [.object(["l": .string("Not now")]), .object(["l": .string("Yes")])], expiresWeek: s.week + 2, route: .decision) } }
+        case .month:
+            store.act { (e: inout GameEngine) -> Void in for _ in 0..<420 { var probe = e; _ = probe.nextDay(); if probe.pendingReportPrompt()?.kind == .month { return }; if let r = probe.pendingReportPrompt() { probe.dismissReportPrompt(r) }; e = probe } }
+            store.nextDay()
+        case .year:
+            store.act { (e: inout GameEngine) -> Void in for _ in 0..<420 { var probe = e; _ = probe.nextDay(); if probe.pendingReportPrompt()?.kind == .year { return }; if let r = probe.pendingReportPrompt() { probe.dismissReportPrompt(r) }; e = probe } }
+            store.nextDay()
+        case .morning:
+            if (store.engine?.state.day ?? 0) >= 6 {
+                store.act { (e: inout GameEngine) -> Void in _ = e.nextDay(); if let r = e.pendingReportPrompt() { e.dismissReportPrompt(r) } }
+            }
+            store.nextDay()
         }
         return true
     }

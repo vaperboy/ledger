@@ -117,6 +117,7 @@ final class GameStore {
     private(set) var engine: GameEngine? {
         didSet {
             memoBox.removeAll(keepingCapacity: true)
+            revision &+= 1
             if let e = engine, !isShowcase {
                 ProfileStore.record(PlayerLevel.profile(of: e.state))
                 SeasonModel.shared.activate(save: Self.saveID(e.state))
@@ -150,7 +151,18 @@ final class GameStore {
     var decisionPopup: Int?
     var errorText: String?
 
-    private(set) var isAdvancing = false
+    // Set by the day turn in GameStore+DayTurn.swift.
+    var isAdvancing = false
+    var isDayTurning = false
+    var morning: MorningSummary?
+    var recap: RecapSummary?
+    private(set) var revision: Int = 0
+    let dayTurn = MBDayTurn()
+    @ObservationIgnored var ambient: MBAmbient?
+    @ObservationIgnored var motion: MBMotionContext?
+    @ObservationIgnored var turnPayload: DayTurnPayload?
+    @ObservationIgnored var turnTask: Task<Void, Never>?
+    @ObservationIgnored var premiumOpen: Bool = false
     private(set) var reportSheet: ReportDigest?
     private(set) var celebrationQueue: [Celebration] = []
     var homeCliffhanger: Int = 0
@@ -535,7 +547,8 @@ final class GameStore {
 
     func quitToMenu() { saveNow(); resetNavigation(); engine = nil }
 
-    @ObservationIgnored private var idleWork: [() -> Void] = []
+    // Set by the day turn in GameStore+DayTurn.swift.
+    @ObservationIgnored var idleWork: [() -> Void] = []
     @ObservationIgnored private var dayTask: UIBackgroundTaskIdentifier = .invalid
 
     /// Runs `work` now, or right after the day being computed has been applied, so no write lands on an engine about to be replaced.
@@ -544,8 +557,9 @@ final class GameStore {
     }
 
     func nextDay() {
-        guard !isAdvancing, blockingMessageID == nil, reportSheet == nil, celebrationQueue.isEmpty, unlockQueue.isEmpty, let start = engine else { return }
+        guard !isAdvancing, blockingMessageID == nil, !isDayTurning, morning == nil, recap == nil, celebrationQueue.isEmpty, unlockQueue.isEmpty, let start = engine else { return }
         isAdvancing = true
+        beginDayTurn()
         seedUpdateMarks()
         let span = Perf.begin(.dayAdvance)
         let today: Int = GameStore.calendarDay()
@@ -554,7 +568,9 @@ final class GameStore {
         Task { @MainActor [weak self] in
             let result: DayResult = await Task.detached(priority: .userInitiated) { DayCompute.run(start, today: today, mark: mark) }.value
             guard let self else { return }
-            self.applyDay(result)
+            let seasonReady: Int = self.seasonRewardsReady()
+            let payload: DayTurnPayload = await Task.detached(priority: .userInitiated) { DayTurnPayload.make(result, seasonReady: seasonReady) }.value
+            self.arrive(payload)
             DispatchQueue.main.async { Perf.end(.dayAdvance, span) }
             self.endDayTask()
         }
@@ -576,20 +592,14 @@ final class GameStore {
     func applyDay(_ r: DayResult) {
         let span = Perf.begin(.dayApply)
         defer { Perf.end(.dayApply, span) }
-        if !r.celebrations.isEmpty { SoundCues.play(.goal) }
-        if r.turnedTight && !r.outcome.gameOver { MBHaptics.play(.cashLow); SoundCues.play(.warning) }
         engine = r.engine
         SeasonModel.shared.observe(r.engine.state)
         StoreSession.shared.receiveLevel(r.engine.playerLevel.level)
-        MBHaptics.play(.dayTurn)
-        SoundCues.play(r.outcome.completedWeek ? .weekReport : .dayClose)
         report(r.outcome.newMessages)
         if UIApplication.shared.applicationState == .background { saveForBackground() } else if r.outcome.completedWeek { save(backup: r.engine.state.week % 4 == 0) } else { save() }
-        if r.outcome.gameOver { MBHaptics.play(.alarm) }
         celebrationQueue.append(contentsOf: r.celebrations)
         queueNotices()
         if r.outcome.completedWeek { queueUnlocks() }
-        reportSheet = r.digest
         let weekClosed: Bool = r.outcome.completedWeek
         Task { @MainActor in
             await JointVentureCoordinator.shared.sync(self)
@@ -613,22 +623,10 @@ final class GameStore {
         for line in r.daily.wentWell.prefix(2) { logged.append(HomeEvent(glyph: Glyph.check, text: line.tidyMoney, day: r.daily.dateLabel)) }
         for c in r.celebrations.prefix(2) { logged.append(HomeEvent(glyph: Glyph.achievements, text: c.title, day: r.daily.dateLabel)) }
         logEvents(logged)
-        dailySheet = (r.digest == nil && !r.outcome.gameOver) ? r.daily : nil
-        if r.digest == nil, let nwAfter = r.engine.dayHistory.netWorth.last, let nwBefore = r.nwBefore {
-            let cashAfter: Double = r.engine.dayHistory.cash.last ?? 0
-            dayChip = DayChip(id: UUID(), day: r.engine.state.day + 1, netWorthChange: nwAfter - nwBefore, cashChange: cashAfter - (r.cashBefore ?? cashAfter), profit: r.daily.profit)
-        } else {
-            dayChip = nil
-        }
-        isAdvancing = false
-        let work = idleWork
-        idleWork = []
-        for w in work { w() }
     }
 
     func refreshPending() {
         guard var e = engine, !isAdvancing else { return }
-        if reportSheet == nil { reportSheet = e.pendingReportDigest() }
         let taken: [Celebration] = e.takeCelebrations()
         if !taken.isEmpty {
             engine = e
@@ -647,7 +645,6 @@ final class GameStore {
         }
         reportSheet = nil
         if d.kind == .week { notificationsWaiting = true; requestRatingIfDue() }
-        if let e = engine, SessionHooks.cliffhanger(e.state) { homeCliffhanger += 1 }
     }
 
     func dismissDailySheet() {

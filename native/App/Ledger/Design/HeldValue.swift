@@ -1,11 +1,5 @@
 import SwiftUI
 
-extension GameStore {
-    var holdsHomeFigures: Bool {
-        isAdvancing || reportSheet != nil || dailySheet != nil || !celebrationQueue.isEmpty || !unlockQueue.isEmpty
-    }
-}
-
 struct HeldValue<Content: View>: View {
     @Environment(GameStore.self) var store
     @Environment(\.scenePhase) private var scenePhase
