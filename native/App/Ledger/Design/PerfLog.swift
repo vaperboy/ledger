@@ -2,33 +2,109 @@ import Foundation
 import QuartzCore
 import os
 
-/// Debug-only timing for main tab switches: a signpost interval for Instruments plus one log line in milliseconds.
+enum Perf {
+    static let subsystem = "Ledger"
+    static let category = "Perf"
+    static let signposter = OSSignposter(subsystem: subsystem, category: category)
+
+    enum Span { case dayAdvance, dayCompute, dayApply, screenOpen, tabSwitch, popupShow, imageDecode, avatarFlatten, launch, saveFlush }
+    enum Mark { case actRefused }
+
+    @MainActor private static var launchState: OSSignpostIntervalState?
+    @MainActor private static var launchDone = false
+
+    static func begin(_ span: Span) -> OSSignpostIntervalState {
+        let id = signposter.makeSignpostID()
+        switch span {
+        case .dayAdvance: return signposter.beginInterval("DayAdvance", id: id)
+        case .dayCompute: return signposter.beginInterval("DayCompute", id: id)
+        case .dayApply: return signposter.beginInterval("DayApply", id: id)
+        case .screenOpen: return signposter.beginInterval("ScreenOpen", id: id)
+        case .tabSwitch: return signposter.beginInterval("TabSwitch", id: id)
+        case .popupShow: return signposter.beginInterval("PopupShow", id: id)
+        case .imageDecode: return signposter.beginInterval("ImageDecode", id: id)
+        case .avatarFlatten: return signposter.beginInterval("AvatarFlatten", id: id)
+        case .launch: return signposter.beginInterval("Launch", id: id)
+        case .saveFlush: return signposter.beginInterval("SaveFlush", id: id)
+        }
+    }
+
+    static func end(_ span: Span, _ state: OSSignpostIntervalState) {
+        switch span {
+        case .dayAdvance: signposter.endInterval("DayAdvance", state)
+        case .dayCompute: signposter.endInterval("DayCompute", state)
+        case .dayApply: signposter.endInterval("DayApply", state)
+        case .screenOpen: signposter.endInterval("ScreenOpen", state)
+        case .tabSwitch: signposter.endInterval("TabSwitch", state)
+        case .popupShow: signposter.endInterval("PopupShow", state)
+        case .imageDecode: signposter.endInterval("ImageDecode", state)
+        case .avatarFlatten: signposter.endInterval("AvatarFlatten", state)
+        case .launch: signposter.endInterval("Launch", state)
+        case .saveFlush: signposter.endInterval("SaveFlush", state)
+        }
+    }
+
+    static func event(_ mark: Mark) {
+        switch mark {
+        case .actRefused: signposter.emitEvent("ActRefused")
+        }
+    }
+}
+
+@MainActor
+extension Perf {
+    static func launchBegan() {
+        guard launchState == nil, !launchDone else { return }
+        launchState = begin(.launch)
+    }
+
+    static func launchEnded() {
+        guard !launchDone, let state = launchState else { return }
+        launchDone = true
+        launchState = nil
+        Task { @MainActor in
+            end(.launch, state)
+        }
+    }
+}
+
 @MainActor
 enum TabSwitchTimer {
-    #if DEBUG
-    private static let signposter = OSSignposter(subsystem: "Ledger", category: "Navigation")
-    private static let logger = Logger(subsystem: "Ledger", category: "Navigation")
     private static var started: (tab: AppTab, at: CFTimeInterval, state: OSSignpostIntervalState)?
+    #if DEBUG
+    private static let logger = Logger(subsystem: "Ledger", category: "Navigation")
     #endif
 
     static func begin(_ tab: AppTab) {
-        #if DEBUG
-        let state: OSSignpostIntervalState = signposter.beginInterval("TabSwitch", id: signposter.makeSignpostID())
-        started = (tab: tab, at: CACurrentMediaTime(), state: state)
-        #endif
+        started = (tab: tab, at: CACurrentMediaTime(), state: Perf.begin(.tabSwitch))
     }
 
-    /// Called when the new tab appears; the end is taken on the next main-actor turn, after the frame is committed.
     static func end(_ tab: AppTab) {
-        #if DEBUG
         guard let s = started, s.tab == tab else { return }
         started = nil
         Task { @MainActor in
-            signposter.endInterval("TabSwitch", s.state)
+            Perf.end(.tabSwitch, s.state)
+            #if DEBUG
             let ms: Double = (CACurrentMediaTime() - s.at) * 1000
             let text: String = String(format: "%.1f", ms)
             logger.debug("Tab switch to \(tab.rawValue, privacy: .public): \(text, privacy: .public) ms")
+            #endif
         }
-        #endif
+    }
+}
+
+@MainActor
+enum ScreenOpenTimer {
+    private static var pending: [String: OSSignpostIntervalState] = [:]
+
+    static func begin(_ key: String) {
+        pending[key] = Perf.begin(.screenOpen)
+    }
+
+    static func end(_ key: String) {
+        guard let state = pending.removeValue(forKey: key) else { return }
+        Task { @MainActor in
+            Perf.end(.screenOpen, state)
+        }
     }
 }
