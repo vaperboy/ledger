@@ -87,7 +87,7 @@ struct TechProApp: View {
 
     var body: some View {
         page
-            .confirmAction($pending)
+            .mbConfirm($pending)
             .outsideScreen(P)
             .swipeBackEnabled(canStep: { !showsTabs }, step: { back() })
             .safeAreaInset(edge: .top, spacing: 0) { VStack(spacing: 0) { band; if showsTabs { tabBar } } }

@@ -19,7 +19,7 @@ struct BankLoansTab: View {
                 if account != .investments { applyCard(e) }
                 loansFor(e)
             }
-            .centerSheet(isPresented: $applying, size: .tallBleed) { BankLoanApplyFlow(prefill: prefill) }
+            .mbSheet(isPresented: $applying, detent: .full, bleed: true) { BankLoanApplyFlow(prefill: prefill) }
             .onAppear { openWithAmount() }
             .onChange(of: store.pendingLoanApply) { _, _ in openWithAmount() }
         }
@@ -77,7 +77,7 @@ struct BankAccountLoans: View {
             }
             loansCard(e, personal)
         }
-        .centerSheet(item: $repaying, title: "Loan details") { l in LoanDetailSheet(loanID: l.id) }
+        .mbSheet(item: $repaying, title: "Loan details", detent: .fit) { l in LoanDetailSheet(loanID: l.id) }
     }
 
     private func loansCard(_ e: GameEngine, _ loans: [Loan]) -> some View {

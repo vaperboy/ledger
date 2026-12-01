@@ -44,7 +44,7 @@ struct AbroadOptionsView: View {
             }
             .scrollIndicators(.hidden)
             .appScreen(title: "Where to?", subtitle: "Pick the country for \(co.name)", tab: .company)
-            .confirmAction($pending)
+            .mbConfirm($pending)
         } else {
             EmptyState(glyph: Glyph.world, title: "Nothing to expand yet", message: "Your first week's data arrives on Monday. Then you can pick a country here.")
                 .padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()

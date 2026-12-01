@@ -83,7 +83,7 @@ struct MarketplaceListingPage: View {
                 .environment(\.outsidePalette, P)
         }
         .onAppear { blocked = store.marketRefused(listingID: listing.id, companyID: companyID) }
-        .centerSheet(isPresented: $talking, title: "Message seller", category: .medium, tone: .info) {
+        .mbSheet(isPresented: $talking, title: "Message seller", detent: .fit) {
             MarketplaceDealView(listing: listing, cur: cur, companyID: companyID, onRefused: { (id: String) in
                 blocked = true
                 onRefused(id)
@@ -199,7 +199,7 @@ struct MarketplaceDealView: View {
         }
         .padding(Theme.Space.l)
         .frame(maxWidth: .infinity)
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .onAppear { begin() }
     }
 

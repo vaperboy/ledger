@@ -55,7 +55,7 @@ struct MarketplaceApp: View {
             .overlay(alignment: .bottom) {
                 if showsNew { MarketNewButton { picking = true }.padding(.bottom, Theme.Space.l) }
             }
-            .centerSheet(isPresented: $picking, title: "New listing", category: .medium, tone: .info) {
+            .mbSheet(isPresented: $picking, title: "New listing", detent: .fit) {
                 MarketPickItemSheet(model: players, onPick: { (id: String) in picking = false; itemID = id })
                     .environmentObject(store)
             }

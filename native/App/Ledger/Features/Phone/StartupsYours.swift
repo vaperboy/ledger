@@ -46,7 +46,7 @@ struct YourStartupsSection: View {
                 }
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func row(_ f: Startups.Founded) -> some View {
@@ -239,8 +239,8 @@ struct FoundStartupSheet: View {
                 }
             }
         }
-        .confirmAction($pending)
-        .centerSheetTitle("Open a startup")
+        .mbConfirm($pending)
+        .mbSheetTitle("Open a startup")
         .onChange(of: sectorID) { _, _ in productID = ""; modelID = "" }
     }
 
@@ -347,8 +347,8 @@ struct OpenToInvestorsSheet: View {
         Group {
             if let e = store.engine, let f = Startups.founded(e.state, id: companyID), f.live { content(e, f) } else { Text("This startup is no longer running.").popupText(.body) }
         }
-        .confirmAction($pending)
-        .centerSheetTitle("Open to investors")
+        .mbConfirm($pending)
+        .mbSheetTitle("Open to investors")
     }
 
     @ViewBuilder private func content(_ e: GameEngine, _ f: Startups.Founded) -> some View {
@@ -442,7 +442,7 @@ struct StartupLaunchSheet: View {
                 }
             }
         }
-        .centerSheetTitle(launched ? "Change the price" : "Launch")
+        .mbSheetTitle(launched ? "Change the price" : "Launch")
         .onAppear { priceStep = Self.nearestStep(current: f.price, base: f.listPrice > 0 ? f.listPrice : f.price) }
     }
 

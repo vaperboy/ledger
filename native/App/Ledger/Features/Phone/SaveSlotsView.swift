@@ -30,7 +30,7 @@ struct SaveSlotsView: View {
             if CloudConfig.iCloudReady { cloud }
         }
         .onAppear { reload() }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func reload() {

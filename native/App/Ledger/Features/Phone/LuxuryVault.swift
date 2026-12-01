@@ -111,7 +111,7 @@ struct LuxuryInspectSheet: View {
             .background(P.ground.ignoresSafeArea())
             .environment(\.outsidePalette, P)
             .preferredColorScheme(.dark)
-            .confirmAction($pending)
+            .mbConfirm($pending)
         }
     }
 

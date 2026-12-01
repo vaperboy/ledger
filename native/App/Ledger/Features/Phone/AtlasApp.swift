@@ -22,7 +22,7 @@ struct AtlasApp: View {
 
     var body: some View {
         page
-            .confirmAction($pending)
+            .mbConfirm($pending)
             .outsideScreen(P)
             .swipeBackEnabled(canStep: { step != .home }, step: { back() })
             .safeAreaInset(edge: .top, spacing: 0) { band }

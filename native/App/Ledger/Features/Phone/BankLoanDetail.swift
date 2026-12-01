@@ -26,8 +26,8 @@ struct LoanDetailSheet: View {
                 Text("This loan is paid off.").foregroundStyle(P.inkSoft)
             }
         }
-        .confirmAction($pending)
-        .centerSheet(isPresented: $partial, title: "Pay back") { partialSheet }
+        .mbConfirm($pending)
+        .mbSheet(isPresented: $partial, title: "Pay back", detent: .fit) { partialSheet }
     }
 
     private func record(_ e: GameEngine, _ l: Loan) -> LoanRecord? {
@@ -49,7 +49,7 @@ struct LoanDetailSheet: View {
             if showSchedule { scheduleCard(e, rec, cur) }
             guarantee(e, rec)
         }
-        .popupFooter { actions(e, rec, cur) }
+        .mbSheetFooter { actions(e, rec, cur) }
     }
 
     private func termsCard(_ rec: LoanRecord, _ cur: Currency) -> some View {

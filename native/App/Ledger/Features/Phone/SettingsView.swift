@@ -37,7 +37,7 @@ struct SettingsView: View {
         .onChange(of: haptics) { _, v in MBHaptics.enabled = v; if v { MBHaptics.play(.pressMain) }; store.saved("haptic feedback " + (v ? "on" : "off")) }
         .onChange(of: sounds) { _, v in SoundCues.enabled = v; store.saved("sounds " + (v ? "on" : "off")) }
         .onChange(of: reminders) { _, v in Reminders.enabled = v; store.saved("reminders " + (v ? "on" : "off")) }
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .navigationDestination(isPresented: $showAdmin) { AdminAccessView() }
     }
 
