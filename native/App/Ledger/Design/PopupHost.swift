@@ -263,7 +263,7 @@ struct PopupCarriedEnvironment: ViewModifier {
     var markerBudget: MarkerBudget?
     var markerPageActive: Bool
     var tabBarClearance: CGFloat
-    var openHire: (HireRequest) -> Void
+    var openHire: ((HireRequest) -> Void)?
     var hidesRootBack: Bool
 
     func body(content: Content) -> some View {
