@@ -119,20 +119,27 @@ enum ClipGrade {
     }
 }
 
-/// Plays a box's opening clip once in two speeds: slowly up to the moment the lid moves, stretched over `lead` seconds, then
-/// the burst over `burst` seconds. Frames are recoloured by `look` and drawn on black; screen-blended over a dark background
-/// the black falls away.
+@MainActor
+final class ClipDriver {
+    weak var view: OneShotView?
+
+    func play(rate: Float) { view?.play(rate: rate) }
+    func pause() { view?.pause() }
+    func rewind(over seconds: Double) { view?.rewind(over: seconds) }
+    func setRate(_ rate: Float) { view?.setRate(rate) }
+}
+
 struct OneShotClip: UIViewRepresentable {
     var clip: OpeningClip
-    var lead: Double
-    var burst: Double
     var look: ClipLook
+    var driver: ClipDriver
 
     func makeUIView(context: Context) -> OneShotView {
         let v: OneShotView = OneShotView()
         v.backgroundColor = .clear
         v.isOpaque = false
-        v.start(clip: clip, lead: lead, burst: burst, look: look)
+        v.prepare(clip: clip, look: look)
+        driver.view = v
         return v
     }
 
@@ -144,11 +151,11 @@ struct OneShotClip: UIViewRepresentable {
 final class OneShotView: UIView {
     override class var layerClass: AnyClass { AVPlayerLayer.self }
     private var player: AVPlayer?
-    private var speedUp: Task<Void, Never>?
+    private var rewinding: Task<Void, Never>?
 
     private var playerLayer: AVPlayerLayer? { layer as? AVPlayerLayer }
 
-    func start(clip: OpeningClip, lead: Double, burst: Double, look: ClipLook) {
+    func prepare(clip: OpeningClip, look: ClipLook) {
         let item: AVPlayerItem = AVPlayerItem(url: clip.url)
         item.videoComposition = AVVideoComposition(asset: item.asset, applyingCIFiltersWithHandler: { (request: AVAsynchronousCIImageFilteringRequest) in
             request.finish(with: ClipGrade.apply(request.sourceImage, seconds: request.compositionTime.seconds, look: look), context: nil)
@@ -161,19 +168,31 @@ final class OneShotView: UIView {
         playerLayer?.player = p
         playerLayer?.videoGravity = .resizeAspect
         playerLayer?.compositingFilter = "screenBlendMode"
-        let slow: Float = Float(max(0.15, min(2, clip.lead / max(0.3, lead))))
-        let fast: Float = Float(max(0.5, min(2.5, (clip.peak - clip.lead) / max(0.3, burst))))
-        p.playImmediately(atRate: slow)
-        speedUp = Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: UInt64(max(0, lead) * 1_000_000_000))
+        p.preroll(atRate: 1) { _ in }
+    }
+
+    func play(rate: Float) {
+        rewinding?.cancel()
+        player?.rate = rate
+    }
+
+    func pause() { player?.rate = 0 }
+
+    func setRate(_ rate: Float) { player?.rate = rate }
+
+    func rewind(over seconds: Double) {
+        rewinding?.cancel()
+        player?.rate = 0
+        rewinding = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * 1_000_000_000))
             if Task.isCancelled { return }
-            self?.player?.rate = fast
+            await self?.player?.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
         }
     }
 
     func stop() {
-        speedUp?.cancel()
-        speedUp = nil
+        rewinding?.cancel()
+        rewinding = nil
         player?.pause()
         playerLayer?.player = nil
         player = nil

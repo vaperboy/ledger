@@ -1,108 +1,68 @@
 import SwiftUI
 import Simulation
 
-/// The pace of an opening: a quiet build-up that ends in a burst, a little longer for rarer prizes, then a face-down card
-/// that waits before it flips.
 enum LootTiming {
-    /// The whole build-up, from the box sitting still to the lid bursting open.
-    static func buildUp(_ r: BoxRarity) -> Double {
-        switch r {
-        case .common: return 3.6
-        case .rare: return 3.8
-        case .epic: return 4.1
-        case .legendary: return 4.5
-        }
-    }
+    static let holdFull: Double = 1.4
+    static let holdRepeat: Double = 0.5
+    static let burstFull: Double = 1.0
+    static let burstShort: Double = 0.4
+    static let faceDownFull: Double = 0.45
+    static let faceDownShort: Double = 0.15
+    static let flipFull: Double = 0.75
+    static let flipShort: Double = 0.4
+    static let fanDeal: Double = 0.04
+    static let fanStep: Double = 0.18
+    static let fanFlip: Double = 0.45
+    static let drumTick: Double = 0.08
+    static let drumTicks: Int = 5
+    static let waitCaption: Double = 1.0
+    static let timeout: Double = 10.0
 
-    /// The last part of the build-up: the lid opens and the light turns to the rarity colour.
-    static let burst: Double = 1.5
-
-    static func hold(_ r: BoxRarity) -> Double {
-        switch r {
-        case .common: return 0.35
-        case .rare: return 0.45
-        case .epic: return 0.7
-        case .legendary: return 1.1
-        }
-    }
-
-    /// How far the shaking has come at `t`: the shakes come in beats that follow each other faster and faster.
     static func shakePhase(_ t: Double, lead: Double) -> Double {
         t * (0.9 + 1.1 * t / max(0.1, lead))
     }
+}
 
-    /// The moments the box jolts hardest during the quiet part (the first fifth stays still).
-    static func beats(_ r: BoxRarity) -> [Double] {
-        let lead: Double = buildUp(r) - burst
-        let a: Double = 1.1 / lead
-        var out: [Double] = []
-        for n in 0..<12 {
-            let t: Double = (-0.9 + (0.81 + 4 * a * (Double(n) + 0.5)).squareRoot()) / (2 * a)
-            if t >= lead { break }
-            if t >= lead * 0.2 { out.append(t) }
-        }
-        return out
+enum LootLight {
+    static let brass: (red: Double, green: Double, blue: Double) = (red: 0.941, green: 0.831, blue: 0.604)
+
+    static func shade(_ k: Double) -> Color {
+        let x: Double = min(1, max(0, k))
+        return Color(red: ClipGrade.smokeRed + (brass.red - ClipGrade.smokeRed) * x,
+                     green: ClipGrade.smokeGreen + (brass.green - ClipGrade.smokeGreen) * x,
+                     blue: ClipGrade.smokeBlue + (brass.blue - ClipGrade.smokeBlue) * x)
     }
 }
 
-@MainActor
-enum LootHaptics {
-    /// Waits out the build-up that began at `start`, tapping on each jolt of the box and harder as the lid bursts.
-    /// False when the task was cancelled or `stopped` says the player skipped ahead.
-    static func buildUp(_ r: BoxRarity, from start: Date, stopped: () -> Bool) async -> Bool {
-        let total: Double = LootTiming.buildUp(r)
-        let lead: Double = total - LootTiming.burst
-        let marks: [Double] = LootTiming.beats(r) + [lead, lead + 0.5, lead + 1.0, total]
-        for at in marks {
-            let wait: Double = at - Date().timeIntervalSince(start)
-            if wait > 0 { try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000)) }
-            if Task.isCancelled || stopped() { return false }
-            if at >= total { break }
-            MBHaptics.play(at >= lead * 0.6 ? .press : .step)
-        }
-        return true
-    }
-
-    static func flip(_ r: BoxRarity) async {
-        MBHaptics.play(.boxBurst(MBRarity(r)))
-    }
-}
-
-/// Where an opening is at one moment: how hard the box shakes, how much gas leaks, how far the colour has turned.
 struct LootPulse {
-    /// 0 to 1 over the quiet part.
     var build: Double
-    /// 0 to 1 over the burst.
     var burst: Double
-    /// Shake strength, 0 while the box sits still.
     var shake: Double
-    /// The swing of the shake right now, -1 to 1.
     var wobble: Double
-    /// How thick and bright the gas is.
     var gas: Double
-    /// 0 is smoke grey, 1 the rarity colour; it turns in the last second so the colour is the reveal.
     var colour: Double
-    /// The white-out as the lid bursts.
     var flash: Double
 
-    init(t: Double, rarity: BoxRarity) {
-        let total: Double = LootTiming.buildUp(rarity)
-        let lead: Double = total - LootTiming.burst
-        let now: Double = min(total, max(0, t))
-        let quiet: Double = min(1, now / lead)
-        let open: Double = min(1, max(0, (now - lead) / LootTiming.burst))
-        // Once the burst is over the box stops: the last swing must not freeze as a tilt.
-        let still: Bool = t >= total
-        let phase: Double = LootTiming.shakePhase(min(now, lead), lead: lead)
+    init(hold p: Double, strain s: Double, burst b: Double) {
+        let now: Double = Date().timeIntervalSinceReferenceDate
+        let phase: Double = LootTiming.shakePhase(p * LootTiming.holdFull, lead: LootTiming.holdFull)
         let jolt: Double = 0.5 - 0.5 * cos(2 * Double.pi * phase)
-        let envelope: Double = open > 0 ? max(jolt * jolt, min(1, open * 4)) : jolt * jolt
-        build = quiet
-        burst = open
-        shake = still ? 0 : LootPulse.smooth((quiet - 0.2) / 0.8)
-        wobble = still ? 0 : sin(now * 42) * envelope
-        gas = 0.14 + 0.36 * quiet * quiet + 0.5 * LootPulse.smooth(open * 1.4)
-        colour = LootPulse.smooth((now - (total - 1.3)) / 0.85)
-        flash = LootPulse.smooth((now - (total - 0.24)) / 0.24)
+        let envelope: Double = b > 0 ? max(jolt * jolt, min(1, b * 4)) : jolt * jolt
+        let force: Double
+        if b > 0 {
+            force = 1 - 0.75 * b
+        } else if s > 0 {
+            force = 1
+        } else {
+            force = LootPulse.smooth((p - 0.15) / 0.85)
+        }
+        build = p
+        burst = b
+        shake = force
+        wobble = sin(now * 42) * (s > 0 && b == 0 ? 1 : envelope)
+        gas = 0.14 + 0.36 * p * p + 0.5 * LootPulse.smooth(b * 1.4) + 0.05 * s * sin(now * 2 * Double.pi / 1.2)
+        colour = LootPulse.smooth((b - 0.1) / 0.5)
+        flash = LootPulse.smooth((b - 0.76) / 0.24)
     }
 
     static func smooth(_ x: Double) -> Double {
@@ -111,69 +71,55 @@ struct LootPulse {
     }
 }
 
-/// The box opening. The box sits still with faint grey wisps, shakes harder and harder while the gas thickens, then the lid
-/// bursts and the gas turns to the colour of the best rarity inside. The clip is the box's own or a shared one, drawn straight
-/// on the popup with no frame around it. With Reduce Motion or Low Power Mode it is the still box under a glow that fades in.
 struct BoxShake: View {
     var kind: BoxKind
-    var rarity: BoxRarity
-    var start: Date
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    @State private var lowPower: Bool = MBMotionContext.shared.lowPower
+    var pulse: LootPulse
+    var t: Double
+    var clip: OpeningClip?
+    var driver: ClipDriver
+    var calm: Bool
+    var side: CGFloat
 
     var body: some View {
-        let calm: Bool = reduceMotion || lowPower
-        let clip: OpeningClip? = calm ? nil : ArtLibrary.openingClip(kind)
-        return GeometryReader { (g: GeometryProxy) in
-            TimelineView(.animation(minimumInterval: calm ? 1.0 / 20.0 : 1.0 / 60.0)) { (tl: TimelineViewDefaultContext) in
-                scene(LootPulse(t: tl.date.timeIntervalSince(start), rarity: rarity), t: tl.date.timeIntervalSince(start), size: g.size, clip: clip, calm: calm)
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: Notification.Name.NSProcessInfoPowerStateDidChange)) { (_: Notification) in
-            lowPower = MBMotionContext.shared.lowPower
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
-    private func scene(_ pulse: LootPulse, t: Double, size: CGSize, clip: OpeningClip?, calm: Bool) -> some View {
-        let glow: LootGlow = LootGlow(rarity)
-        let side: CGFloat = max(80, min(size.width, size.height, 300))
-        let shade: Color = glow.shade(pulse.colour)
-        let seam: CGPoint = CGPoint(x: size.width / 2, y: size.height / 2 - side * 0.06)
-        let thick: Double = pulse.gas * glow.power
-        return ZStack {
-            RadialGradient(colors: [shade.opacity(0.4 * thick), shade.opacity(0)], center: .center, startRadius: 0, endRadius: side * 0.8)
+        let shade: Color = LootLight.shade(pulse.colour)
+        let seam: CGPoint = CGPoint(x: side / 2, y: side / 2 - side * 0.06)
+        ZStack {
+            RadialGradient(colors: [shade.opacity(0.4 * pulse.gas), shade.opacity(0)], center: .center, startRadius: 0, endRadius: side * 0.8)
             if calm {
                 BoxPicture(kind: kind, size: side * 0.6)
             } else {
-                LootGas(t: t, amount: thick, color: shade, front: false, seam: seam, reach: side * 0.5)
-                chest(pulse, side: side, clip: clip, glow: glow)
-                LootGas(t: t, amount: thick, color: shade, front: true, seam: seam, reach: side * 0.5)
-                LootSparks(t: t, rise: pulse.burst * glow.power, color: shade, count: glow.flashy ? 26 : 14, center: seam, reach: side * 0.5)
-                RadialGradient(colors: [Color.white.opacity(0.9 * pulse.flash), shade.opacity(0.7 * pulse.flash), shade.opacity(0)],
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { (_: TimelineViewDefaultContext) in
+                    LootGas(t: t, amount: pulse.gas, color: shade, front: false, seam: seam, reach: side * 0.5)
+                }
+                chest
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { (_: TimelineViewDefaultContext) in
+                    ZStack {
+                        LootGas(t: t, amount: pulse.gas, color: shade, front: true, seam: seam, reach: side * 0.5)
+                        LootSparks(t: t, rise: pulse.burst, color: shade, count: 20, center: seam, reach: side * 0.5)
+                    }
+                }
+                RadialGradient(colors: [Color.white.opacity(0.9 * pulse.flash), MB.brassHi.opacity(0.7 * pulse.flash), MB.brassHi.opacity(0)],
                                center: .center, startRadius: 0, endRadius: side * (0.3 + 0.6 * CGFloat(pulse.flash)))
                     .blendMode(.plusLighter)
             }
         }
-        .frame(width: size.width, height: size.height)
+        .frame(width: side, height: side)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
-    private func chest(_ pulse: LootPulse, side: CGFloat, clip: OpeningClip?, glow: LootGlow) -> some View {
-        // the shaking settles as the lid opens
-        let force: Double = pulse.shake * glow.power * (1 - 0.75 * pulse.burst)
-        return art(side: side, clip: clip, glow: glow)
+    private var chest: some View {
+        let force: Double = pulse.shake
+        return art
             .scaleEffect(1 + 0.04 * force + 0.06 * pulse.burst)
             .rotationEffect(.degrees(pulse.wobble * (0.15 + 4.5 * force)))
             .offset(x: CGFloat(pulse.wobble * (0.2 + 3.5 * force)))
     }
 
-    @ViewBuilder private func art(side: CGFloat, clip: OpeningClip?, glow: LootGlow) -> some View {
+    @ViewBuilder private var art: some View {
         if let clip {
-            let lead: Double = LootTiming.buildUp(rarity) - LootTiming.burst
-            OneShotClip(clip: clip, lead: lead, burst: LootTiming.burst, look: look(clip, glow: glow))
+            OneShotClip(clip: clip, look: look(clip), driver: driver)
                 .frame(width: side, height: side)
-                // feathered edge, then screened onto the popup: no rectangle, circle or backdrop of the clip is left
                 .mask(RadialGradient(stops: [Gradient.Stop(color: .white, location: 0), Gradient.Stop(color: .white, location: 0.74), Gradient.Stop(color: .clear, location: 1)],
                                      center: .center, startRadius: 0, endRadius: side * 0.5))
                 .blendMode(.screen)
@@ -182,45 +128,10 @@ struct BoxShake: View {
         }
     }
 
-    /// The clip's own light follows the same colour turn as the gas, timed in the clip's seconds.
-    private func look(_ clip: OpeningClip, glow: LootGlow) -> ClipLook {
-        let fast: Double = (clip.peak - clip.lead) / LootTiming.burst
-        return ClipLook(red: glow.red, green: glow.green, blue: glow.blue,
-                        from: clip.lead + (LootTiming.burst - 1.3) * fast, to: clip.lead + (LootTiming.burst - 0.45) * fast,
-                        keepsOwnLight: rarity == .legendary && clip.goldGlow)
-    }
-}
-
-/// The opening colour of a rarity: grey, blue, purple or gold; rarer ones shake harder, leak more gas and throw more sparks.
-struct LootGlow {
-    var color: Color
-    var red: Double
-    var green: Double
-    var blue: Double
-    var strength: Double
-    var power: Double
-    var flashy: Bool
-
-    init(_ r: BoxRarity) {
-        switch r {
-        case .common: strength = 0.55; power = 0.7; flashy = false
-        case .rare: strength = 0.75; power = 0.8; flashy = false
-        case .epic: strength = 1.0; power = 0.9; flashy = true
-        case .legendary: strength = 1.0; power = 1.0; flashy = true
-        }
-        let c = MBRarity(r).vivid.resolve(in: EnvironmentValues())
-        color = MBRarity(r).vivid
-        red = Double(c.red)
-        green = Double(c.green)
-        blue = Double(c.blue)
-    }
-
-    /// Smoke grey at 0, the rarity colour at 1.
-    func shade(_ k: Double) -> Color {
-        let x: Double = min(1, max(0, k))
-        return Color(red: ClipGrade.smokeRed + (red - ClipGrade.smokeRed) * x,
-                     green: ClipGrade.smokeGreen + (green - ClipGrade.smokeGreen) * x,
-                     blue: ClipGrade.smokeBlue + (blue - ClipGrade.smokeBlue) * x)
+    private func look(_ clip: OpeningClip) -> ClipLook {
+        let fast: Double = (clip.peak - clip.lead) / LootTiming.burstFull
+        return ClipLook(red: LootLight.brass.red, green: LootLight.brass.green, blue: LootLight.brass.blue,
+                        from: clip.lead + 0.1 * fast, to: clip.lead + 0.6 * fast, keepsOwnLight: clip.goldGlow)
     }
 }
 
@@ -264,38 +175,34 @@ struct LootGas: View {
     private static func unit(_ x: Double) -> Double { x - x.rounded(.down) }
 }
 
-/// Gas that keeps drifting up behind a revealed prize in its rarity colour. It fades to nothing toward its edge on every
-/// side, so no straight edge of its drawing area shows. Still with Reduce Motion or Low Power Mode.
 struct LootMist: View {
     var color: Color
     var amount: Double
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    var side: CGFloat
+    @Environment(\.mbMotion) private var motion
     @State private var start: Date = Date()
-    @State private var lowPower: Bool = MBMotionContext.shared.lowPower
 
     var body: some View {
+        let half: CGFloat = side / 2
         Group {
-            if !reduceMotion && !lowPower {
-                GeometryReader { (g: GeometryProxy) in
-                    let half: CGFloat = min(g.size.width, g.size.height) / 2
-                    TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { (tl: TimelineViewDefaultContext) in
-                        LootGas(t: tl.date.timeIntervalSince(start), amount: amount, color: color, front: false,
-                                seam: CGPoint(x: g.size.width / 2, y: g.size.height * 0.66), reach: half * 0.9)
-                    }
-                    .mask(RadialGradient(stops: [Gradient.Stop(color: .white, location: 0), Gradient.Stop(color: .white, location: 0.42), Gradient.Stop(color: .clear, location: 1)],
-                                         center: .center, startRadius: 0, endRadius: half))
+            if motion.reduceMotion || motion.lowPower {
+                LootGas(t: 0, amount: amount, color: color, front: false, seam: CGPoint(x: half, y: side * 0.66), reach: half * 0.9)
+            } else {
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { (tl: TimelineViewDefaultContext) in
+                    LootGas(t: tl.date.timeIntervalSince(start), amount: amount, color: color, front: false,
+                            seam: CGPoint(x: half, y: side * 0.66), reach: half * 0.9)
                 }
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: Notification.Name.NSProcessInfoPowerStateDidChange)) { (_: Notification) in
-            lowPower = MBMotionContext.shared.lowPower
-        }
+        .frame(width: side, height: side)
+        .mask(RadialGradient(stops: [Gradient.Stop(color: .white, location: 0), Gradient.Stop(color: .white, location: 0.42), Gradient.Stop(color: .clear, location: 1)],
+                             center: .center, startRadius: 0, endRadius: half))
+        .opacity(0.5)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-/// The burst of light a prize arrives in: it swells and fades once, then is gone.
 struct LootFlash: View {
     var color: Color
     @State private var gone: Bool = false
@@ -312,7 +219,7 @@ struct LootFlash: View {
 }
 
 /// Sparks thrown from the lid seam as the box bursts open.
-private struct LootSparks: View {
+struct LootSparks: View {
     var t: Double
     var rise: Double
     var color: Color
@@ -340,15 +247,18 @@ private struct LootSparks: View {
     }
 }
 
-/// A view that turns around the vertical axis. The face switches at the half turn, so it works while the angle animates.
 struct FlipFaces<Front: View, Back: View>: View, Animatable {
     var angle: Double
     var front: Front
     var back: Back
+    var onHalfTurn: (() -> Void)?
 
     var animatableData: Double {
         get { angle }
-        set { angle = newValue }
+        set {
+            if angle < 90 && newValue >= 90, let onHalfTurn { DispatchQueue.main.async { onHalfTurn() } }
+            angle = newValue
+        }
     }
 
     var body: some View {
@@ -363,66 +273,106 @@ struct FlipFaces<Front: View, Back: View>: View, Animatable {
     }
 }
 
-private struct LootCardBack: View {
-    var tint: Color
+struct LootCardBack: View {
     var width: CGFloat
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: width * 0.14, style: .continuous)
         ZStack {
-            shape.fill(LinearGradient(colors: [Color(hex: 0x2A2C31), Color(hex: 0x15161A)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            shape.strokeBorder(tint.opacity(0.7), lineWidth: 1.5)
-            RoundedRectangle(cornerRadius: width * 0.1, style: .continuous).strokeBorder(tint.opacity(0.22), lineWidth: 1).padding(width * 0.08)
-            Image(systemName: "questionmark").font(.system(size: width * 0.36, weight: .semibold)).foregroundStyle(tint.opacity(0.85))
+            shape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))
+            shape.strokeBorder(MB.brassEdge, lineWidth: 1.5)
+            RoundedRectangle(cornerRadius: width * 0.1, style: .continuous).strokeBorder(MB.hair, lineWidth: 1).padding(width * 0.08)
+            MBIconView(.ledgerMark, size: width * 0.36, color: MB.brass)
         }
         .frame(width: width, height: width * 1.4)
     }
 }
 
-/// The face of a prize card: the prize itself fills it (worn on the player's character when it is clothing, behind the
-/// character when it is a backdrop), in a frame of its rarity colour. Name and kind are printed by the popup below it.
-private struct LootCardFront: View {
+struct LootCardFront: View {
     var entry: HaulEntry
     var width: CGFloat
+    var lit: Bool
+
+    @State private var sheen: Bool = false
+
+    private var rarity: MBRarity { MBRarity(entry.rarity) }
+    private var glow: CGFloat {
+        switch rarity {
+        case .common: return 0
+        case .rare: return 6
+        case .epic: return 10
+        case .legendary: return 14
+        }
+    }
 
     var body: some View {
-        let tint: Color = entry.rarity.tint
         let shape = RoundedRectangle(cornerRadius: width * 0.14, style: .continuous)
         let inset: CGFloat = width * 0.05
         RewardStage(item: entry.unlockable, size: CGSize(width: width - inset * 2, height: width * 1.4 - inset * 2), framed: false)
             .clipShape(RoundedRectangle(cornerRadius: width * 0.1, style: .continuous))
             .frame(width: width, height: width * 1.4)
-            .background(shape.fill(LinearGradient(colors: [tint.opacity(0.55), tint.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing)))
-            .overlay(shape.strokeBorder(tint, lineWidth: 1.5))
+            .background(shape.fill(MB.cardBottom))
+            .overlay(shape.strokeBorder(rarity.vivid, lineWidth: 1.5).opacity(lit ? 1 : 0))
+            .overlay {
+                if rarity == .legendary {
+                    LinearGradient(colors: [.clear, Color.white.opacity(0.4), .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: width * 0.4)
+                        .rotationEffect(.degrees(20))
+                        .offset(x: sheen ? width : -width)
+                        .allowsHitTesting(false)
+                }
+            }
             .clipShape(shape)
-            .shadow(color: tint.opacity(entry.rarity >= .epic ? 0.7 : 0.35), radius: entry.rarity >= .epic ? width * 0.18 : width * 0.1)
+            .shadow(color: rarity.vivid.opacity(lit && glow > 0 ? 0.5 : 0), radius: glow * 1.5)
+            .animation(.easeOut(duration: 0.25), value: lit)
+            .onChange(of: lit) { _, now in
+                guard now, rarity == .legendary else { return }
+                withAnimation(.easeInOut(duration: 0.8)) { sheen = true }
+            }
     }
 }
 
-/// A reward as a card: face down at first, then it turns to show the item, its rarity colour and its name.
-/// With Reduce Motion it cross-fades instead of turning.
 struct LootFlipCard: View {
     var entry: HaulEntry
     var faceUp: Bool
     var width: CGFloat = 124
+    var duration: Double = LootTiming.flipFull
+    var onFace: (() -> Void)? = nil
     @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var lit: Bool = false
+    @State private var fired: Bool = false
 
     var body: some View {
-        let tint: Color = entry.rarity.tint
         Group {
             if reduceMotion {
                 ZStack {
-                    LootCardBack(tint: tint, width: width).opacity(faceUp ? 0 : 1)
-                    LootCardFront(entry: entry, width: width).opacity(faceUp ? 1 : 0)
+                    LootCardBack(width: width).opacity(faceUp ? 0 : 1)
+                    LootCardFront(entry: entry, width: width, lit: faceUp).opacity(faceUp ? 1 : 0)
                 }
-                .animation(.easeInOut(duration: 0.4), value: faceUp)
+                .animation(MBMotion.fade, value: faceUp)
+                .onChange(of: faceUp) { _, up in
+                    if up { onFace?() }
+                }
             } else {
-                FlipFaces(angle: faceUp ? 180 : 0, front: LootCardFront(entry: entry, width: width), back: LootCardBack(tint: tint, width: width))
-                    .animation(.easeInOut(duration: 0.75), value: faceUp)
+                FlipFaces(angle: faceUp ? 180 : 0, front: LootCardFront(entry: entry, width: width, lit: lit), back: LootCardBack(width: width), onHalfTurn: halfTurn)
+                    .animation(.easeInOut(duration: duration), value: faceUp)
+                    .onChange(of: faceUp) { _, up in
+                        if !up {
+                            lit = false
+                            fired = false
+                        }
+                    }
             }
         }
         .frame(width: width, height: width * 1.4)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(faceUp ? entry.title + ", " + entry.rarity.title : "Face-down card")
+    }
+
+    private func halfTurn() {
+        guard faceUp, !fired else { return }
+        fired = true
+        lit = true
+        onFace?()
     }
 }

@@ -3,6 +3,8 @@ import Businesses
 import Simulation
 
 enum BoxStageRequest: Identifiable, Equatable {
+    static func == (a: BoxStageRequest, b: BoxStageRequest) -> Bool { a.id == b.id }
+
     case open(BoxKind, count: Int)
     case resume(BoxOpening)
     case scanned(BoxKind)
@@ -39,7 +41,6 @@ final class BoxStageModel {
     var kind: BoxKind
     var count: Int
     var phase: Phase = .ready
-    var opening: BoxOpening?
     var opened = 0
     var holdStart: Date?
     var holdDuration = LootTiming.holdFull
@@ -50,31 +51,114 @@ final class BoxStageModel {
     var problem: String?
     var bundleLeft = 0
     var needsGold = false
+    var leaveRequested = false
+    var results: [BoxResult] = []
+    var completed: [ArtifactCollection] = []
+    var entries: [HaulEntry] = []
+    var rest: [HaulEntry] = []
+    var pieces: [ArtifactItem] = []
+    var summary = ""
+    var chestGone = false
+    var cardIn = false
+    var lit = false
+    var detailsOn = false
+    var footerOn = false
+    var figureOn = false
+    var goldShown = 0
+    var slow = false
+    var bestLifted = false
+    var flashBrass = 0
+    var flashRarity = 0
+    var sparkStart: Date?
+    var sparkCount = 0
+    var claimed: Set<String> = []
+    var skipping = false
+    var calm = false
+    var reduce = false
+    var releasedAt: Date?
+    var releasedFrom = 0.0
+    let appeared = Date()
+    let driver = ClipDriver()
+    let desk = PieceDesk()
+    let bundleTotal: Int
+    private var burstLength = LootTiming.burstFull
+    private var revealed = false
+    private var banked: [BoxResult] = []
+    private var bankedDone: [ArtifactCollection] = []
+    private var script: Task<Void, Never>?
+    private var watch: Task<Void, Never>?
     private let session = StoreSession.shared
 
     init(request: BoxStageRequest) {
         self.request = request
         switch request {
-        case .open(let k, let n): kind = k; count = n
-        case .resume(let o): kind = o.kind; count = o.results.count
-        case .scanned(let k): kind = k; count = 1
-        case .bundle(let k, let n): kind = k; count = 1; bundleLeft = n
+        case .open(let k, let n): kind = k; count = n; bundleTotal = 0
+        case .resume(let o): kind = o.kind; count = o.results.count; bundleTotal = 0
+        case .scanned(let k): kind = k; count = 1; bundleTotal = 0
+        case .bundle(let k, let n): kind = k; count = 1; bundleLeft = n; bundleTotal = n
         }
     }
 
     var short: Bool { opened >= 1 && count == 1 }
-
+    var isBundle: Bool { bundleTotal > 0 }
+    var isScan: Bool { if case .scanned = request { return true } else { return false } }
     var plan: BoxPlan { BoxPlan(kind: kind, count: count, stock: session.state.count(kind), gold: session.available) }
+    var nextShort: Bool { count == 1 && (opened >= 1 || phase == .details) }
+    var holdLength: Double { nextShort ? LootTiming.holdRepeat : LootTiming.holdFull }
+    var chestActive: Bool { !chestGone && (phase == .ready || phase == .holding || phase == .waiting || phase == .burst || phase == .failed) }
+    var single: Bool { results.count == 1 }
+    var bestRarity: BoxRarity { results.map(\.rarity).max() ?? .common }
+
+    var clip: OpeningClip? {
+        if calm || short { return nil }
+        return ArtLibrary.openingClip(kind)
+    }
+
+    func cancelAll() {
+        script?.cancel()
+        watch?.cancel()
+    }
+
+    func pulse(at date: Date) -> LootPulse {
+        if reduce { var p = LootPulse(hold: 0, strain: 0, burst: 0); p.gas = 0.3; p.shake = 0; p.wobble = 0; return p }
+        switch phase {
+        case .holding:
+            let p: Double = min(1, max(0, date.timeIntervalSince(holdStart ?? date) / max(0.1, holdDuration)))
+            return LootPulse(hold: p, strain: 0, burst: 0)
+        case .waiting:
+            return LootPulse(hold: 1, strain: 1, burst: 0)
+        case .burst:
+            let b: Double = min(1, max(0, date.timeIntervalSince(burstStart ?? date) / burstLength))
+            return LootPulse(hold: 1, strain: 0, burst: b)
+        default:
+            if let at = releasedAt {
+                let k: Double = date.timeIntervalSince(at) / 0.2
+                if k < 1 { return LootPulse(hold: releasedFrom * (1 - k), strain: 0, burst: 0) }
+            }
+            if chestActive, phase != .failed, burstStart != nil, !chestGone, phase == .burst {
+                return LootPulse(hold: 1, strain: 0, burst: 1)
+            }
+            return LootPulse(hold: 0, strain: 0, burst: 0)
+        }
+    }
 
     func holdPhase(_ p: MBHoldPhase) {
         switch p {
         case .began(let at, let duration):
+            if phase == .details || phase == .failed { prepareNext() }
+            releasedAt = nil
             holdStart = at
             holdDuration = duration
             phase = .holding
+            if let clip, !short {
+                driver.play(rate: Float(min(2.0, max(0.15, clip.lead / max(0.3, duration)))))
+            }
         case .cancelled:
+            releasedFrom = min(1, max(0, Date().timeIntervalSince(holdStart ?? Date()) / max(0.1, holdDuration)))
+            releasedAt = Date()
             holdStart = nil
             phase = .ready
+            driver.rewind(over: 0.2)
         case .landed:
             break
         }
@@ -83,17 +167,20 @@ final class BoxStageModel {
     func begin() {
         switch request {
         case .resume(let o):
-            opening = o
-            Task {
+            script = Task {
                 try? await Task.sleep(nanoseconds: 250_000_000)
+                if Task.isCancelled { return }
+                arrive(o.results, completed: o.completed)
                 burst()
             }
         case .scanned(let k):
             Task {
                 if let out = await session.buyScan(k) {
-                    opening = out
-                    cardStart = Date()
+                    arrive(out.results, completed: out.completed)
                     phase = .cardBack
+                    cardStart = Date()
+                    chestGone = true
+                    script = Task { await playCard(from: 0) }
                 } else {
                     fail(session.problem)
                 }
@@ -105,22 +192,36 @@ final class BoxStageModel {
 
     func commit() {
         guard phase == .holding || phase == .ready else { return }
+        if isScan, opened > 0 {
+            leaveRequested = true
+            return
+        }
         phase = .waiting
         problem = nil
+        slow = false
+        driver.pause()
         let asked: BoxKind = kind
         let n: Int = count
         let started: Date = Date()
+        let fromBundle: Bool = isBundle
+        watch?.cancel()
+        watch = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(LootTiming.waitCaption * 1_000_000_000))
+            guard !Task.isCancelled, let self, self.phase == .waiting else { return }
+            withAnimation(MBMotion.fade) { self.slow = true }
+        }
         Task {
             let timeout: Task<Void, Never> = Task { [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(LootTiming.timeout * 1_000_000_000))
-                guard !Task.isCancelled, let self, self.phase == .waiting, self.opening == nil else { return }
+                guard !Task.isCancelled, let self, self.phase == .waiting, self.results.isEmpty else { return }
                 self.fail("No answer from the Store. Nothing was taken.")
             }
-            let out: BoxOpening? = await session.openBoxes(asked, count: n, paidBoxesAllowed: bundleLeft > 0 ? false : StoreGate.paidBoxesAllowed)
+            let out: BoxOpening? = await session.openBoxes(asked, count: n, paidBoxesAllowed: fromBundle ? false : StoreGate.paidBoxesAllowed)
             timeout.cancel()
+            watch?.cancel()
             guard phase == .waiting, Date().timeIntervalSince(started) < LootTiming.timeout else { return }
             if let out {
-                opening = out
+                arrive(out.results, completed: out.completed)
                 burst()
             } else if kind.isPaid && session.available < plan.cost {
                 needsGold = true
@@ -130,16 +231,245 @@ final class BoxStageModel {
         }
     }
 
+    func arrive(_ list: [BoxResult], completed done: [ArtifactCollection]) {
+        banked.append(contentsOf: list)
+        bankedDone.append(contentsOf: done)
+        results = list
+        completed = done
+        let order: [BoxResult] = list.enumerated().sorted { (a: (offset: Int, element: BoxResult), b: (offset: Int, element: BoxResult)) -> Bool in
+            if a.element.rarity.rank != b.element.rarity.rank { return a.element.rarity.rank < b.element.rarity.rank }
+            return a.offset < b.offset
+        }.map(\.element)
+        let shown: [BoxResult] = Array(order.suffix(10))
+        entries = shown.compactMap { (r: BoxResult) -> HaulEntry? in HaulEntry.group([r]).first }
+        rest = HaulEntry.group(Array(order.dropLast(10)))
+        pieces = list.compactMap { (r: BoxResult) -> ArtifactItem? in
+            if case .artifact(let item) = r.content { return item } else { return nil }
+        }
+        summary = Self.summary(list)
+        if isBundle { withAnimation(MBMotion.exit) { bundleLeft = max(0, bundleLeft - (skipping ? list.count : 1)) } }
+        count = list.count
+        revealed = false
+        goldShown = 0
+        if list.count == 1, case .gold(let g, _) = list[0].content { goldTotal = g } else { goldTotal = 0 }
+        withAnimation(MBMotion.fade) { pick = list.count > 1 ? entries.last?.id : nil }
+    }
+
+    var goldTotal = 0
+
+    static func summary(_ list: [BoxResult]) -> String {
+        let h: BoxHaul = BoxHaul(list)
+        var parts: [String] = []
+        if !h.artifacts.isEmpty { parts.append(h.artifacts.count == 1 ? "1 artifact" : "\(h.artifacts.count) artifacts") }
+        if !h.cosmetics.isEmpty { parts.append(h.cosmetics.count == 1 ? "1 cosmetic" : "\(h.cosmetics.count) cosmetics") }
+        if h.gold > 0 { parts.append(StoreText.gold(h.gold)) }
+        let cash: Int = list.filter { (r: BoxResult) -> Bool in if case .money = r.content { return true } else { return false } }.count
+        if cash > 0 { parts.append(cash == 1 ? "1 cash prize" : "\(cash) cash prizes") }
+        return parts.joined(separator: ", ") + "."
+    }
+
     func burst() {
         burstStart = Date()
+        burstLength = short ? LootTiming.burstShort : LootTiming.burstFull
         phase = .burst
+        if let clip, !short {
+            let rate: Float = Float(min(2.5, max(0.5, (clip.peak - clip.lead) / LootTiming.burstFull)))
+            driver.setRate(rate)
+            driver.play(rate: rate)
+        }
+        script?.cancel()
+        script = Task { await playOpening() }
+    }
+
+    private func wait(_ s: Double) async -> Bool {
+        try? await Task.sleep(nanoseconds: UInt64(max(0, s) * 1_000_000_000))
+        return !Task.isCancelled
+    }
+
+    private func playOpening() async {
+        if reduce {
+            await playReduced()
+            return
+        }
+        let full: Bool = !short
+        let lid: Double = full ? 0.55 : 0.2
+        let back: Double = full ? 1.0 : 0.4
+        guard await wait(lid) else { return }
         MBHaptics.play(.boxBurst(.common))
         MBSound.play(.boxBurst)
+        guard await wait(back - lid) else { return }
+        withAnimation(.easeOut(duration: 0.15)) { chestGone = true }
+        if count > 1 {
+            await playFan()
+            return
+        }
+        phase = .cardBack
+        cardStart = Date()
+        withAnimation(MBMotion.reward) { cardIn = true }
+        flashBrass += 1
+        await playCard(from: back)
+    }
+
+    private func playCard(from back: Double) async {
+        let full: Bool = !short
+        let flipAt: Double = full ? 1.45 : 0.55
+        let flipDur: Double = full ? LootTiming.flipFull : LootTiming.flipShort
+        if isScan {
+            withAnimation(MBMotion.reward) { cardIn = true }
+            guard await wait(LootTiming.faceDownFull) else { return }
+        } else {
+            guard await wait(flipAt - back) else { return }
+        }
+        phase = .faceUp
+        flipped = 1
+        guard await wait(flipDur) else { return }
+        await land(full: full || isScan)
+    }
+
+    private func land(full: Bool) async {
+        withAnimation(MBMotion.enter) {
+            phase = .details
+            detailsOn = true
+            if !full { footerOn = true }
+        }
+        if full {
+            guard await wait(0.15) else { return }
+            figureOn = true
+            if goldTotal > 0 { withAnimation(.easeOut(duration: 0.7)) { goldShown = goldTotal } }
+            guard await wait(0.25) else { return }
+            withAnimation(MBMotion.enter) { footerOn = true }
+        } else {
+            figureOn = true
+            if goldTotal > 0 { withAnimation(.easeOut(duration: 0.7)) { goldShown = goldTotal } }
+        }
+    }
+
+    private func playFan() async {
+        phase = .fan
+        flipped = 0
+        cardStart = Date()
+        MBHaptics.play(.cardLand)
+        guard await wait(0.6) else { return }
+        for i in 0..<max(0, entries.count - 1) {
+            flipped = i + 1
+            guard await wait(LootTiming.fanStep) else { return }
+        }
+        guard await wait(0.27) else { return }
+        withAnimation(MBMotion.enter) { bestLifted = true }
+        for _ in 0..<LootTiming.drumTicks {
+            MBHaptics.play(.step)
+            guard await wait(LootTiming.drumTick) else { return }
+        }
+        flipped = entries.count
+        guard await wait(LootTiming.flipFull) else { return }
+        await landFan()
+    }
+
+    private func landFan() async {
+        withAnimation(MBMotion.enter) {
+            phase = .details
+            detailsOn = true
+            footerOn = true
+        }
+        pick = entries.last?.id
+    }
+
+    private func playReduced() async {
+        MBHaptics.play(.boxBurst(.common))
+        MBSound.play(.boxBurst)
+        guard await wait(0.15) else { return }
+        withAnimation(MBMotion.fade) { chestGone = true; cardIn = true }
+        if count > 1 {
+            phase = .fan
+            flipped = entries.count
+            bestLifted = true
+            guard await wait(0.2) else { return }
+            await landFan()
+            return
+        }
+        phase = .faceUp
+        flipped = 1
+        guard await wait(0.3) else { return }
+        goldShown = goldTotal
+        figureOn = true
+        withAnimation(MBMotion.fade) {
+            phase = .details
+            detailsOn = true
+            footerOn = true
+        }
+    }
+
+    func skipAhead() {
+        guard !reduce else { return }
+        switch phase {
+        case .cardBack where count == 1:
+            script?.cancel()
+            phase = .faceUp
+            flipped = 1
+            script = Task {
+                guard await wait(0.3) else { return }
+                await land(full: true)
+            }
+        case .fan:
+            script?.cancel()
+            script = Task {
+                flipped = max(0, entries.count - 1)
+                withAnimation(MBMotion.enter) { bestLifted = true }
+                guard await wait(0.4) else { return }
+                flipped = entries.count
+                guard await wait(LootTiming.flipFull) else { return }
+                await landFan()
+            }
+        default:
+            break
+        }
+    }
+
+    func faceShown(_ index: Int?) {
+        let best: Bool = index == nil
+        let r: BoxRarity = best ? (entries.last?.rarity ?? bestRarity) : (entries[safe: index ?? 0]?.rarity ?? .common)
+        if !best {
+            if r == .common { MBHaptics.play(.tick) } else { MBHaptics.play(.boxBurst(MBRarity(r))) }
+            return
+        }
+        guard !revealed else { return }
+        revealed = true
+        session.acknowledgeOpening()
+        lit = true
+        flashRarity += 1
+        sparkStart = Date()
+        switch r {
+        case .common: sparkCount = 0
+        case .rare: sparkCount = 20
+        case .epic: sparkCount = 28
+        case .legendary: sparkCount = 36
+        }
+        if r == .common { MBHaptics.play(.cardLand) } else { MBHaptics.play(.boxBurst(MBRarity(r))) }
+        switch r {
+        case .common:
+            MBSound.play(.toast)
+        case .rare:
+            MBSound.play(.reward)
+        case .epic:
+            MBSound.play(.reward)
+            later(0.15) { MBSound.play(.figureLand) }
+        case .legendary:
+            MBSound.play(.reward)
+            later(0.15) { MBSound.play(.momentRise) }
+        }
+    }
+
+    private func later(_ s: Double, _ work: @escaping @MainActor () -> Void) {
+        Task {
+            try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000))
+            work()
+        }
     }
 
     func fail(_ text: String?) {
         problem = text ?? "The box did not open. Nothing was taken."
         phase = .failed
+        driver.pause()
         MBHaptics.play(.refuse)
         MBSound.play(.refuse)
     }
@@ -147,18 +477,87 @@ final class BoxStageModel {
     func retry() {
         problem = nil
         phase = .ready
+        driver.rewind(over: 0.2)
     }
 
-    func startAgain() {
+    private func prepareNext() {
+        script?.cancel()
         opened += 1
-        opening = nil
+        results = []
+        entries = []
+        rest = []
+        pieces = []
         pick = nil
         flipped = 0
         burstStart = nil
         cardStart = nil
-        holdDuration = short ? LootTiming.holdRepeat : LootTiming.holdFull
-        commit()
+        revealed = false
+        problem = nil
+        withAnimation(MBMotion.exit) {
+            cardIn = false
+            lit = false
+            detailsOn = false
+            footerOn = false
+            bestLifted = false
+            chestGone = false
+        }
+        figureOn = false
+        goldShown = 0
+        sparkStart = nil
+        if isBundle || count == 10 { count = isBundle ? 1 : 10 }
     }
+
+    func skipToEnd() {
+        guard isBundle, bundleLeft > 0, !skipping else { return }
+        skipping = true
+        script?.cancel()
+        withAnimation(MBMotion.exit) {
+            detailsOn = false
+            footerOn = false
+            cardIn = false
+        }
+        phase = .waiting
+        Task {
+            session.acknowledgeOpening()
+            var todo: Int = min(bundleLeft, session.state.count(kind))
+            var more: [BoxResult] = []
+            var done: [ArtifactCollection] = bankedDone
+            while todo > 0 {
+                guard let out = await session.openBoxes(kind, count: min(10, todo), paidBoxesAllowed: false) else { break }
+                session.acknowledgeOpening()
+                more.append(contentsOf: out.results)
+                done.append(contentsOf: out.completed)
+                todo -= out.results.count
+            }
+            let all: [BoxResult] = banked + more
+            if all.count == banked.count {
+                skipping = false
+                fail(session.problem)
+                return
+            }
+            arrive(all, completed: done)
+            banked = all
+            bankedDone = done
+            bundleLeft = 0
+            skipping = false
+            count = all.count
+            flipped = 0
+            withAnimation(.easeOut(duration: 0.15)) { chestGone = true }
+            script = Task {
+                if reduce { await playReduced() } else { await playFan() }
+            }
+        }
+    }
+
+    func claim(_ c: ArtifactCollection) {
+        guard !claimed.contains(c.id) else { return }
+        claimed.insert(c.id)
+        SeasonModel.shared.grantOwned(c.rewardID)
+    }
+}
+
+private extension Array {
+    subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
 }
 
 struct BoxStage: View {
@@ -185,6 +584,7 @@ struct BoxStage: View {
 
     var body: some View {
         GeometryReader { (g: GeometryProxy) in
+            let side: CGFloat = min(g.size.width - 64, 300)
             ZStack {
                 MB.groundDeep.ignoresSafeArea()
                 if !calm { MBGoldDust(layer: .far).ignoresSafeArea() }
@@ -192,31 +592,51 @@ struct BoxStage: View {
                     header
                     Spacer(minLength: 0)
                 }
-                chestArea(g)
-                    .position(x: g.size.width / 2, y: g.size.height * 0.42)
-                caption(g)
-                    .position(x: g.size.width / 2, y: g.size.height * 0.42 + min(g.size.width - 64, 300) / 2 + 28)
-                details
-                    .frame(maxWidth: .infinity)
-                    .position(x: g.size.width / 2, y: g.size.height * 0.42 + min(g.size.width - 64, 300) / 2 + 120)
+                pallet(side: side)
+                    .position(x: 36 + MB.Space.page, y: g.size.height * 0.42 - side / 2 + 20)
+                area(g, side: side)
+                    .position(x: g.size.width / 2, y: g.size.height * (model.entries.count > 1 ? 0.40 : 0.42))
+                caption
+                    .position(x: g.size.width / 2, y: g.size.height * 0.42 + side / 2 + 28)
+                details(g, side: side)
                 VStack { Spacer(); footer.padding(.horizontal, 26).padding(.bottom, 50) }
             }
+            .contentShape(Rectangle())
+            .onTapGesture { model.skipAhead() }
         }
         .opacity(opacity)
         .onAppear {
+            model.calm = calm
+            model.reduce = motion.reduceMotion
             store.events.beginTask("boxStage")
             withAnimation(.easeOut(duration: fade)) { opacity = 1 }
             model.begin()
         }
-        .onDisappear { store.events.endTask("boxStage") }
+        .onDisappear {
+            model.cancelAll()
+            store.events.endTask("boxStage")
+        }
         .onChange(of: model.needsGold) { _, short in
             guard short else { return }
             model.needsGold = false
             leave { }
         }
+        .onChange(of: model.leaveRequested) { _, now in
+            guard now else { return }
+            leave { }
+        }
         .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .fit) {
             ShortOfGoldCard(needed: model.plan.cost, onPacks: { showShort = false; showPacks = true })
         }
+        .environment(\.rewardPlaceOpener, { (place: RewardPlace) in
+            leave {
+                switch place {
+                case .cabinet: store.push(.cabinet)
+                case .wardrobe: store.push(.customise)
+                case .wallet, .bank, .pass: store.open(place)
+                }
+            }
+        })
     }
 
     private func leave(_ then: @escaping () -> Void) {
@@ -242,93 +662,242 @@ struct BoxStage: View {
     }
 
     private var headerLine: String {
-        if case .bundle(_, let total) = request { return "Box \(min(total, model.opened + 1)) of \(total)" }
+        if model.isBundle { return "Box \(min(model.bundleTotal, model.opened + 1)) of \(model.bundleTotal)" }
         return model.kind.title
     }
 
-    @ViewBuilder private func chestArea(_ g: GeometryProxy) -> some View {
-        let side: CGFloat = min(g.size.width - 64, 300)
+    @ViewBuilder private func pallet(side: CGFloat) -> some View {
+        if model.isBundle {
+            let copies: Int = min(5, model.bundleLeft)
+            ZStack(alignment: .topTrailing) {
+                ForEach(0..<copies, id: \.self) { (i: Int) in
+                    BoxPicture(kind: model.kind, size: 36)
+                        .offset(y: CGFloat(i) * -4)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+                if copies > 0 {
+                    MBBadge(count: model.bundleLeft).offset(x: 8, y: CGFloat(copies - 1) * -4 - 8)
+                }
+            }
+            .frame(width: 44, height: 60, alignment: .bottom)
+            .animation(MBMotion.exit, value: copies)
+            .accessibilityLabel("\(model.bundleLeft) boxes left")
+        }
+    }
+
+    @ViewBuilder private func area(_ g: GeometryProxy, side: CGFloat) -> some View {
         ZStack {
-            switch model.phase {
-            case .ready, .holding, .waiting, .burst, .failed:
-                BoxPicture(kind: model.kind, size: side)
-            default:
-                if let r = model.opening?.results.first, model.count == 1 {
-                    LootFlipCard(entry: HaulEntry.group([r]).first ?? placeholderEntry, faceUp: model.phase != .cardBack, width: min(side * 0.6, 180))
+            if model.chestActive {
+                TimelineView(.animation(minimumInterval: 1.0 / 120.0, paused: !model.chestActive)) { (tl: TimelineViewDefaultContext) in
+                    BoxShake(kind: model.kind, pulse: model.pulse(at: tl.date), t: tl.date.timeIntervalSince(model.appeared),
+                             clip: model.clip, driver: model.driver, calm: calm, side: side)
+                }
+                .transition(.opacity)
+            }
+            if model.entries.count > 1, model.phase == .fan || model.phase == .details {
+                BoxFan(entries: model.entries, flipped: model.flipped, bestLifted: model.bestLifted, pick: $model.pick,
+                       onBestFace: { model.faceShown(nil) }, onFace: { (i: Int) in model.faceShown(i) })
+                    .frame(width: g.size.width, height: 220)
+            } else if model.single, model.phase == .cardBack || model.phase == .faceUp || model.phase == .details, let e = model.entries.first {
+                card(e, side: side)
+            }
+        }
+        .frame(width: model.entries.count > 1 ? g.size.width : side, height: model.entries.count > 1 ? 220 : side)
+    }
+
+    private func card(_ e: HaulEntry, side: CGFloat) -> some View {
+        let width: CGFloat = min(side * 0.6, 180)
+        let rarity: MBRarity = MBRarity(e.rarity)
+        let tint: Color = model.lit ? rarity.vivid : MB.brassHi
+        return ZStack {
+            LootMist(color: tint, amount: 0.9, side: side)
+            if model.lit, rarity >= .epic, !calm {
+                MBRays().frame(width: side, height: side).opacity(0.8).transition(.opacity)
+            }
+            LootFlipCard(entry: e, faceUp: model.flipped > 0, width: width, duration: model.short ? LootTiming.flipShort : LootTiming.flipFull,
+                         onFace: { model.faceShown(nil) })
+                .scaleEffect(model.cardIn ? 1 : 0.3)
+                .opacity(model.cardIn ? 1 : 0)
+            if !calm {
+                ForEach([model.flashBrass], id: \.self) { (n: Int) in
+                    if n > 0 { LootFlash(color: MB.brassHi).id("b\(n)") }
+                }
+                ForEach([model.flashRarity], id: \.self) { (n: Int) in
+                    if n > 0 { LootFlash(color: rarity.vivid).id("r\(n)") }
+                }
+                if let at = model.sparkStart, model.sparkCount > 0 {
+                    TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { (tl: TimelineViewDefaultContext) in
+                        let t: Double = tl.date.timeIntervalSince(at)
+                        LootSparks(t: t, rise: max(0, 1 - t / 0.5), color: rarity.vivid, count: model.sparkCount,
+                                   center: CGPoint(x: side / 2, y: side / 2), reach: side * 0.5)
+                    }
+                    .frame(width: side, height: side)
                 }
             }
         }
         .frame(width: side, height: side)
     }
 
-    private var placeholderEntry: HaulEntry {
-        HaulEntry(id: "g|common", kind: .gold, title: "Gold", rarity: .common)
-    }
-
-    @ViewBuilder private func caption(_ g: GeometryProxy) -> some View {
+    @ViewBuilder private var caption: some View {
         switch model.phase {
         case .ready: Text("Hold to open").mbText(.caption, color: MB.inkSoft)
+        case .waiting where model.slow: Text("Opening").mbText(.caption, color: MB.inkSoft).transition(.opacity)
         case .failed: Text(model.problem ?? "").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).padding(.horizontal, MB.Space.page)
         default: EmptyView()
         }
     }
 
-    @ViewBuilder private var details: some View {
-        if model.phase == .details, let r = model.opening?.results.first, model.count == 1 {
-            let rarity: MBRarity = MBRarity(r.rarity)
-            let entry: HaulEntry = HaulEntry.group([r]).first ?? placeholderEntry
-            VStack(spacing: MB.Space.xs) {
+    @ViewBuilder private func details(_ g: GeometryProxy, side: CGFloat) -> some View {
+        if model.detailsOn, model.phase == .details {
+            if model.single, let r = model.results.first, let entry = model.entries.first {
+                single(r, entry)
+                    .frame(maxWidth: .infinity)
+                    .position(x: g.size.width / 2, y: g.size.height * 0.42 + side / 2 + 130)
+                    .transition(.opacity.combined(with: .offset(y: 10)))
+            } else if model.entries.count > 1 {
+                let top: CGFloat = g.size.height * 0.40 + 120
+                let room: CGFloat = max(120, g.size.height - top - 190)
+                ScrollView {
+                    VStack(spacing: MB.Space.s) {
+                        BoxHaulPanel(entry: model.entries.first { (e: HaulEntry) -> Bool in e.id == model.pick }, summary: model.summary,
+                                     rest: model.rest, pieces: model.pieces, desk: model.desk)
+                        collections
+                    }
+                    .padding(.horizontal, MB.Space.page)
+                }
+                .frame(height: room)
+                .position(x: g.size.width / 2, y: top + room / 2)
+                .transition(.opacity.combined(with: .offset(y: 10)))
+            }
+        }
+    }
+
+    private func single(_ r: BoxResult, _ entry: HaulEntry) -> some View {
+        let rarity: MBRarity = MBRarity(r.rarity)
+        return VStack(spacing: MB.Space.xs) {
+            HStack(spacing: MB.Space.xs) {
                 Text(r.rarity.title)
                     .mbText(.pill, color: rarity.ink)
                     .padding(.horizontal, MB.Space.s)
                     .padding(.vertical, 3)
                     .background(Capsule().fill(rarity.vivid))
-                Text(entry.title).mbText(.screenTitle)
-                Text(entry.detail).mbText(.caption, color: MB.inkSoft)
-                if r.guaranteed { Text("This was your guaranteed rare.").mbText(.caption, color: MB.brass) }
-                ForEach(model.opening?.completed ?? [], id: \.id) { (c: ArtifactCollection) in
-                    Text("Collection complete: \(c.name)").mbText(.caption, color: MB.gain)
-                }
+                if !extra(r).isEmpty { Text(extra(r)).mbText(.caption, color: MB.inkSoft) }
             }
-            .transition(.opacity.combined(with: .offset(y: 10)))
+            Text(entry.title).mbText(.screenTitle)
+            Text(Unlockable(r).kindLine).mbText(.caption, color: MB.inkSoft)
+            figure(r)
+            prizeActions(r)
+            if r.guaranteed { Text("This was your guaranteed rare.").mbText(.caption, color: MB.brass) }
+            collections
         }
+        .padding(.horizontal, MB.Space.page)
     }
 
-    @ViewBuilder private var footer: some View {
-        switch model.phase {
-        case .ready:
-            MBHoldButton(title: "Hold to open" + priceSuffix, doneTitle: "Opening", tone: .gold, duration: model.short ? LootTiming.holdRepeat : LootTiming.holdFull,
-                         riseSound: .boxBuild, landSound: nil, onPhase: model.holdPhase, action: model.commit)
-        case .details, .failed:
-            VStack(spacing: MB.Space.s) {
-                if model.phase == .failed {
-                    Button { model.retry() } label: { Text("Try again").frame(maxWidth: .infinity) }
-                        .buttonStyle(MBSecondaryButtonStyle(size: .large))
-                } else if model.plan.needsGold {
-                    Button { showShort = true } label: { Text("Get gold").frame(maxWidth: .infinity) }
-                        .buttonStyle(MBPrimaryButtonStyle(size: .large))
-                } else {
-                    MBHoldButton(title: againTitle, doneTitle: "Opening", tone: .gold, duration: LootTiming.holdRepeat,
-                                 riseSound: .boxBuild, landSound: nil, onPhase: model.holdPhase, action: model.startAgain)
+    @ViewBuilder private func figure(_ r: BoxResult) -> some View {
+        switch r.content {
+        case .gold:
+            HStack(spacing: MB.Space.xs) {
+                MBIconView(.coin, size: 18, color: MB.brass)
+                Text(model.goldShown.formatted()).mbText(.cardFigure).contentTransition(.numericText())
+            }
+        case .money(let amount):
+            VStack(spacing: 2) {
+                if model.figureOn {
+                    MBRollingFigure(value: Double(amount), format: { (v: Double) -> String in session.money(Int(v)) }, start: .zero, duration: 0.7)
+                        .mbText(.cardFigure)
                 }
-                Button { leave { } } label: { Text(model.phase == .failed ? "Close" : "Done") }
-                    .buttonStyle(MBQuietButtonStyle())
+                Text("Paid into your personal account.").mbText(.caption, color: MB.inkSoft)
             }
         default:
             EmptyView()
         }
     }
 
-    private var priceSuffix: String {
-        let cost: Int = model.plan.cost
-        return cost > 0 ? " · " + StoreText.gold(cost) : ""
+    private func extra(_ r: BoxResult) -> String {
+        switch r.content {
+        case .artifact(let item): return ArtifactCatalog.label(item)
+        case .cosmetic: return "New"
+        case .gold(_, let doubled): return doubled ? "Doubled" : ""
+        case .money: return ""
+        }
     }
 
-    private var againTitle: String {
+    private func prizeActions(_ r: BoxResult) -> some View {
+        VStack(spacing: MB.Space.xs) {
+            if case .artifact(let piece) = r.content {
+                if model.desk.fates[piece.id] == nil { RewardUseBar(item: Unlockable(r)) }
+                PieceActions(item: piece, desk: model.desk)
+            } else {
+                RewardUseBar(item: Unlockable(r))
+            }
+        }
+        .frame(maxWidth: 320)
+    }
+
+    @ViewBuilder private var collections: some View {
+        ForEach(model.completed, id: \.id) { (c: ArtifactCollection) in
+            HStack {
+                Text("Collection complete: \(c.name)").mbText(.caption, color: MB.gain)
+                Button { model.claim(c) } label: { Text(model.claimed.contains(c.id) ? "Claimed" : "Claim") }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .disabled(model.claimed.contains(c.id))
+            }
+        }
+    }
+
+    private var showHold: Bool {
+        switch model.phase {
+        case .ready, .holding, .waiting: return !(model.isBundle && model.bundleLeft == 0 && model.opened > 0)
+        case .details: return model.footerOn && !(model.isBundle && model.bundleLeft == 0)
+        default: return false
+        }
+    }
+
+    @ViewBuilder private var footer: some View {
+        VStack(spacing: MB.Space.s) {
+            if model.phase == .failed {
+                Button { model.retry() } label: { Text("Try again").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .large))
+                Button { leave { } } label: { Text("Close") }
+                    .buttonStyle(MBQuietButtonStyle())
+            } else if model.phase == .details, model.footerOn, model.plan.needsGold, !model.isBundle {
+                Button { showShort = true } label: { Text("Get gold").frame(maxWidth: .infinity) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                Button { leave { } } label: { Text("Done") }
+                    .buttonStyle(MBQuietButtonStyle())
+            } else {
+                if showHold {
+                    MBHoldButton(title: holdTitle, doneTitle: "Opening", tone: .gold, duration: model.holdLength,
+                                 riseSound: .boxBuild, landSound: nil, onPhase: model.holdPhase, action: model.commit)
+                }
+                if model.phase == .details, model.footerOn {
+                    if model.isBundle, model.bundleLeft == 0 {
+                        let stock: Int = session.state.count(model.kind)
+                        if stock > 0 { Text("\(stock) left in your stock.").mbText(.caption, color: MB.inkSoft) }
+                    }
+                    Button { leave { } } label: { Text("Done") }
+                        .buttonStyle(MBQuietButtonStyle())
+                    if model.isBundle, model.bundleLeft > 0 {
+                        Button { model.skipToEnd() } label: { Text("Skip to the end (\(model.bundleLeft) more)") }
+                            .buttonStyle(MBQuietButtonStyle())
+                    }
+                }
+            }
+        }
+    }
+
+    private var holdTitle: String {
+        if model.opened == 0 && model.phase != .details { return "Hold to open" + priceSuffix }
         let stock: Int = session.state.count(model.kind)
-        if case .scanned = request { return "Hold to scan the next box" }
+        if model.isScan { return "Hold to scan the next box" }
+        if model.isBundle { return "Hold to open the next box (\(model.bundleLeft) left)" }
         if model.count == 10 { return "Hold to open 10 more · " + StoreText.gold(model.kind.price * 10) }
         if stock > 0 { return "Hold to open another (\(stock) in stock)" }
         return "Hold to open another · " + StoreText.gold(model.kind.price)
+    }
+
+    private var priceSuffix: String {
+        let cost: Int = model.plan.cost
+        return cost > 0 ? " · " + StoreText.gold(cost) : ""
     }
 }

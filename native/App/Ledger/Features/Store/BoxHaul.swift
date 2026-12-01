@@ -24,7 +24,6 @@ final class PieceDesk {
         let prices: [String: Int] = Dictionary(uniqueKeysWithValues: todo.map { ($0.id, session.quickPrice($0)) })
         if await session.quickSell(todo) != nil {
             for item in todo where !session.state.cabinet.contains(item.id) { fates[item.id] = .sold(prices[item.id] ?? 0) }
-            MBHaptics.play(.rewardRise)
         }
         busy = false
     }
@@ -42,17 +41,28 @@ struct PieceActions: View {
     var body: some View {
         if let fate = desk.fates[item.id] {
             switch fate {
-            case .sold(let price): Text("Sold for \(session.money(price)). The cash is in your account.").textStyle(.caption, tint: Theme.gain).multilineTextAlignment(.center)
-            case .listed: Text("Up for auction. Follow it in the Auctions app.").textStyle(.caption, tint: Theme.gain).multilineTextAlignment(.center)
+            case .sold(let price):
+                VStack(spacing: MB.Space.xs) {
+                    HStack(spacing: MB.Space.s) {
+                        MBPill(text: "Sold", direction: .flat)
+                        MBRollingFigure(value: Double(price), format: { (v: Double) -> String in session.money(Int(v)) }, start: .zero, feedback: true)
+                            .mbText(.cardFigure)
+                    }
+                    Text("The cash is in your account.").mbText(.caption, color: MB.inkSoft)
+                }
+            case .listed:
+                VStack(spacing: MB.Space.xs) {
+                    MBPill(text: "At auction", direction: .flat)
+                    Text("Follow it in the Auctions app.").mbText(.caption, color: MB.inkSoft)
+                }
             }
         } else if item.isBound {
             LockNote(text: "Bound to your account: it cannot be sold or traded.")
         } else if session.canSellForCash && StoreGate.access(countryCode: nil) != .hidden {
-            HStack(spacing: Theme.Space.s) {
+            HStack(spacing: MB.Space.s) {
                 sell
                 auction
             }
-            // The listing opens right here, over the prize, so it never depends on another screen being reached.
             .mbSheet(item: $listing, title: "Put it up for auction", detent: .fit) { (piece: ArtifactItem) in
                 ListingCard(item: piece) { (listed: Bool) in
                     listing = nil
@@ -60,27 +70,25 @@ struct PieceActions: View {
                 }
             }
         } else {
-            Text("Open a game to sell it for cash.").textStyle(.caption).multilineTextAlignment(.center)
+            Text("Open a game to sell it for cash.").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
         }
     }
 
-    /// Selling is the main action for a collection piece; a card has "Use now" above it, so its Sell is the quieter button.
     @ViewBuilder private var sell: some View {
         let label = Text("Sell for \(session.money(session.quickPrice(item)))").lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
         if CardCatalog.def(forItem: item.id) != nil {
             Button { Task { await desk.sell([item]) } } label: { label }
-                .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .disabled(desk.busy)
                 .accessibilityIdentifier("piece-sell")
         } else {
             Button { Task { await desk.sell([item]) } } label: { label }
-                .buttonStyle(PrimaryButtonStyle(size: .compact, fullWidth: true))
+                .buttonStyle(MBPrimaryButtonStyle(size: .small))
                 .disabled(desk.busy)
                 .accessibilityIdentifier("piece-sell")
         }
     }
 
-    /// Auction opens the listing. While the auction house is shut or still locked by level, the button says so instead.
     @ViewBuilder private var auction: some View {
         if !session.auctionsOpen {
             off("Auctions closed")
@@ -88,7 +96,7 @@ struct PieceActions: View {
             off("Auction at level \(FeatureUnlocks.unlockLevel(.auctions))")
         } else {
             Button { MBHaptics.play(.tick); listing = item } label: { Text("Auction").frame(maxWidth: .infinity) }
-                .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true))
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 .disabled(desk.busy)
                 .accessibilityIdentifier("piece-auction")
         }
@@ -96,8 +104,9 @@ struct PieceActions: View {
 
     private func off(_ text: String) -> some View {
         Button {} label: { Text(text).lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity) }
-            .buttonStyle(SecondaryButtonStyle(size: .compact, fullWidth: true, passive: true))
+            .buttonStyle(MBSecondaryButtonStyle(size: .small))
             .disabled(true)
+            .accessibilityHint(text)
             .accessibilityIdentifier("piece-auction-off")
     }
 }
