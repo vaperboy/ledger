@@ -29,7 +29,7 @@ struct BankAccountScreen: View {
                         switch t {
                         case .loans: BankLoansTab(account: id, loans: d.loans)
                         case .statements:
-                            BankStatementsTab(account: id, detail: d)
+                            BankStatementsTab()
                             givingLink
                         }
                     }
@@ -54,16 +54,5 @@ struct BankAccountScreen: View {
         }
         .buttonStyle(PressableStyle())
         .accessibilityIdentifier("bank-giving")
-    }
-}
-
-struct BankTransactionRow: View {
-    @Environment(\.outsidePalette) private var P
-    var transaction: BankTransaction
-    var fmt: BankFmt
-    var body: some View {
-        let sign: String = transaction.amount >= 0 ? "+" : "−"
-        LedgerRow(title: transaction.label, subtitle: transaction.dateText, value: sign + fmt.short(abs(transaction.amount)),
-                  valueTint: P.change(transaction.amount), density: .compact)
     }
 }
