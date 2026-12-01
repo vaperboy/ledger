@@ -50,7 +50,7 @@ struct AdminApp: View {
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await model.load() }
         .outsideScreen(P)
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .task { if StoreSession.shared.isAdmin { await model.load() } }
         .accessibilityIdentifier("admin-app")
     }

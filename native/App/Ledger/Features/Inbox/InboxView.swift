@@ -119,8 +119,8 @@ struct InboxView: View {
         .onChange(of: store.appRequest) { _, _ in takeRequest() }
         .onChange(of: query) { _, _ in limit = Self.page }
         .onChange(of: store.depth(store.tab)) { _, _ in detailID = nil }
-        .centerSheet(isPresented: Binding(get: { detailID != nil }, set: { if !$0 { detailID = nil } }), category: .medium, tone: detailTone) { detailSheet }
-        .confirmAction(listPending)
+        .mbSheet(isPresented: Binding(get: { detailID != nil }, set: { if !$0 { detailID = nil } }), detent: .fit) { detailSheet }
+        .mbConfirm(listPending)
         .ledgerBackground()
         .appScreen(title: "Inbox", subtitle: waitingCount > 0 ? "\(waitingCount) waiting for you" : "Decisions, offers and warnings") { optionsMenu }
         .environment(\.outsidePalette, P)
@@ -221,8 +221,8 @@ struct InboxView: View {
                 .onAppear { store.markRead(m.id) }
         } else if let e = store.engine, let id = detailID, let m = e.state.inbox.first(where: { $0.id == id }) {
             MessageCard(message: m, week: e.state.week, full: true, ask: { (msg: Message, i: Int) in ask(msg, i) })
-                .centerSheetTitle("Message")
-                .confirmAction($pending)
+                .mbSheetTitle("Message")
+                .mbConfirm($pending)
         } else {
             Color.clear.onAppear { detailID = nil }
         }

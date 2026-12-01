@@ -46,8 +46,8 @@ struct PlayerProfileView: View {
         }
         .appScreen(title: profile?.displayName ?? fallback?.displayName ?? "Player", subtitle: profile?.subline ?? "")
         .task { if preset == nil { await load() } }
-        .confirmAction($pending)
-        .centerSheet(item: $reporting, title: "Report player", category: .medium) { (t: ReportTarget) in
+        .mbConfirm($pending)
+        .mbSheet(item: $reporting, title: "Report player", detent: .fit) { (t: ReportTarget) in
             ReportSheet(target: t) { reason, note in
                 Task {
                     try? await online.service.report(t.id, reason: reason, note: note)
@@ -244,8 +244,8 @@ struct ReportSheet: View {
             TextField("Add detail (optional)", text: $note).popupField()
             Text("If you send this, the report goes to the moderators with your name on it. \(target.name) is not told who reported them.").popupText(.caption)
         }
-        .centerSheetTitle("Report player")
-        .popupFooter {
+        .mbSheetTitle("Report player")
+        .mbSheetFooter {
             PopupFooter(action: "Send report", onCancel: { popupClose?() }, onAction: {
                 if let r = reason { onSend(r, note); popupClose?() }
             }, actionEnabled: reason != nil)

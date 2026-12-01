@@ -17,7 +17,7 @@ struct InfoSheetButton: View {
         .buttonStyle(PressableStyle())
         .accessibilityLabel(label.isEmpty ? "About " + title : label)
         .accessibilityIdentifier(identifier)
-        .centerSheet(isPresented: $open, title: title, size: .fit) {
+        .mbSheet(isPresented: $open, title: title, detent: .fit) {
             Text(text).popupText(.subtitle)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }

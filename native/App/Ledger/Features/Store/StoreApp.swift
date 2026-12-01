@@ -41,13 +41,13 @@ struct StoreApp: View {
             AdGoldBubble().padding(.trailing, Theme.Space.m).padding(.bottom, Theme.Space.m)
         }
         .appScreen(title: "Store", subtitle: "") { StoreGoldChip(amount: session.gold) }
-        .confirmAction($pending)
-        .centerSheet(isPresented: $shortOfGold, title: "Not enough gold") {
+        .mbConfirm($pending)
+        .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
             ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false })
         }
-        .centerSheet(isPresented: $showInfo, title: "Odds and rules", size: .tallBleed) { LootBoxInfoSheet(kind: .cabinet, others: [.grand, .elite] + BoxKind.cardPacks) }
-        .centerSheet(item: $bundleRun, title: "Opening your bundle", size: .tallBleed) { (r: BundleRun) in BundleOpenSequence(run: r) }
-        .centerSheet(isPresented: $showRedeem, title: "Redeem a code") {
+        .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) { LootBoxInfoSheet(kind: .cabinet, others: [.grand, .elite] + BoxKind.cardPacks) }
+        .mbSheet(item: $bundleRun, title: "Opening your bundle", detent: .full, bleed: true) { (r: BundleRun) in BundleOpenSequence(run: r) }
+        .mbSheet(isPresented: $showRedeem, title: "Redeem a code", detent: .fit) {
             RedeemCodeCard(startCode: redeemStart,
                            onGift: { (reward: ServerGiftReward) in showRedeem = false; StorePurchase.afterPopup { store.showRewards("Gift received", reward.unlockables) } },
                            onAppleCode: purchases.offerCodesAvailable ? { showRedeem = false; StorePurchase.afterPopup { showAppleCode = true } } : nil)

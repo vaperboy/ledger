@@ -91,7 +91,7 @@ struct PurchaseNoticeCard: View {
             nudgesLink = true
             UserDefaults.standard.set(true, forKey: Self.linkNudgeKey)
         }
-        .popupFooter {
+        .mbSheetFooter {
             if let item = notice.retry {
                 VStack(spacing: Theme.Space.s) {
                     Button { close(); Task { await purchases.buy(item) } } label: { Text("Retry payment") }
@@ -117,8 +117,8 @@ struct PurchaseHost: ViewModifier {
         let confirmation: Binding<PendingAction?> = Binding(get: { purchases.confirmation }, set: { purchases.confirmation = $0 })
         let notice: Binding<PurchaseNotice?> = Binding(get: { purchases.notice }, set: { purchases.notice = $0 })
         return content
-            .confirmAction(confirmation)
-            .centerSheet(item: notice, title: "Purchase", category: .compact, tone: .prestige) { (n: PurchaseNotice) in
+            .mbConfirm(confirmation)
+            .mbSheet(item: notice, title: "Purchase", detent: .fit) { (n: PurchaseNotice) in
                 PurchaseNoticeCard(notice: n)
             }
     }

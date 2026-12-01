@@ -25,7 +25,7 @@ struct ProPlansView: View {
             case .legal: legal
             }
         }
-        .centerSheet(item: $pick) { (p: Plan) in sheet(p) }
+        .mbSheet(item: $pick, detent: .fit) { (p: Plan) in sheet(p) }
         .task { await session.load(); await purchases.loadProducts() }
     }
 
@@ -142,7 +142,7 @@ struct ProPlansView: View {
             options(p)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .centerSheetTitle(title(p))
+        .mbSheetTitle(title(p))
     }
 
     @ViewBuilder private func options(_ p: Plan) -> some View {

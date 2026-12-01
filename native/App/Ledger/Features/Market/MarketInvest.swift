@@ -96,7 +96,7 @@ struct PositionPage: View {
                 .safeAreaInset(edge: .bottom, spacing: 0) { actions(p).padding(.horizontal, Theme.Space.page).padding(.vertical, Theme.Space.s).background(P.ground.opacity(0.96)) }
                 .appScreen(title: p.name, subtitle: "\(p.ownerName) \u{00B7} \(p.assetClass.word)")
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
-                .centerSheet(isPresented: Binding(get: { fundSale != nil }, set: { if !$0 { fundSale = nil } }), category: .medium, tone: .investment) {
+                .mbSheet(isPresented: Binding(get: { fundSale != nil }, set: { if !$0 { fundSale = nil } }), detent: .fit) {
                     if let id = fundSale { FundSellSheet(fundID: id).environmentObject(store) }
                 }
             } else {

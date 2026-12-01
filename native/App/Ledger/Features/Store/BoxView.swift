@@ -83,18 +83,18 @@ struct BoxView: View {
             if xray { await session.loadScans() }
             if opened == nil, let unseen = session.pendingOpening { opened = OpenedBox(opening: unseen) }
         }
-        .confirmAction($pending)
-        .centerSheet(isPresented: $showInfo, title: "Odds and rules", size: .tallBleed) { LootBoxInfoSheet(kind: kind) }
-        .centerSheet(item: sheet(batch: false), title: xray ? "Your item" : "You opened a box", size: .fitFixed, category: .detail) { (o: OpenedBox) in
+        .mbConfirm($pending)
+        .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) { LootBoxInfoSheet(kind: kind) }
+        .mbSheet(item: sheet(batch: false), title: xray ? "Your item" : "You opened a box", detent: .fit) { (o: OpenedBox) in
             BoxResultCard(opened: o, paidBoxesAllowed: paidAllowed, onShort: { short(for: 1) }, onNew: { opened = $0 }, onRevealed: seen,
                           known: xray, onNext: { Task { await scanBox() } })
                 .environment(\.rewardPlaceOpener, { (place: RewardPlace) in show(place) })
         }
-        .centerSheet(item: sheet(batch: true), title: "You opened 10 boxes", size: .tall) { (o: OpenedBox) in
+        .mbSheet(item: sheet(batch: true), title: "You opened 10 boxes", detent: .full) { (o: OpenedBox) in
             BoxBatchCard(opened: o, paidBoxesAllowed: paidAllowed, onShort: { short(for: 10) }, onNew: { opened = $0 }, onRevealed: seen)
                 .environment(\.rewardPlaceOpener, { (place: RewardPlace) in show(place) })
         }
-        .centerSheet(isPresented: $shortOfGold, title: "Not enough gold") {
+        .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
             ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; showPacks = true })
         }
         .navigationDestination(isPresented: $showPacks) { StoreApp() }
@@ -300,8 +300,8 @@ struct BoxResultCard: View {
         .frame(maxWidth: .infinity)
         .frame(minHeight: 0, idealHeight: room, maxHeight: room)
         .overlay(alignment: .topTrailing) { LootInfoButton { Motion.animate(.easeInOut(duration: 0.2)) { showInfo = true } } }
-        .centerSheetLocked(!shown)
-        .popupFooter {
+        .mbSheetLocked(!shown)
+        .mbSheetFooter {
             PopupFooter(cancel: "Done", action: againTitle, onCancel: { if shown { close() } else { reveal(r) } }, onAction: { another() },
                         actionEnabled: canAgain && !working && shown && faceUp)
         }
@@ -524,7 +524,7 @@ struct PieceActions: View {
                 auction
             }
             // The listing opens right here, over the prize, so it never depends on another screen being reached.
-            .centerSheet(item: $listing, title: "Put it up for auction") { (piece: ArtifactItem) in
+            .mbSheet(item: $listing, title: "Put it up for auction", detent: .fit) { (piece: ArtifactItem) in
                 ListingCard(item: piece) { (listed: Bool) in
                     listing = nil
                     if listed { desk.markListed(piece) }
@@ -666,7 +666,7 @@ struct BoxBatchCard: View {
             main
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .centerSheetLocked(!shown)
+        .mbSheetLocked(!shown)
         .task(id: opened.id) { await play() }
     }
 
@@ -674,7 +674,7 @@ struct BoxBatchCard: View {
         Group {
             if showInfo { info } else if shown && haulOpen { results } else if shown { cards } else { shaking }
         }
-        .popupFooter {
+        .mbSheetFooter {
             PopupFooter(cancel: "Done", action: againTitle, onCancel: { if shown { close() } else { reveal() } }, onAction: { again() },
                         actionEnabled: canAgain && !working && shown && haulOpen && !showInfo)
         }
@@ -962,7 +962,7 @@ struct ShortOfGoldCard: View {
             Text("Gold from the Season Pass counts too. You confirm the price before anything is bought.").textStyle(.caption).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .popupFooter {
+        .mbSheetFooter {
             PopupFooter(cancel: "Not now", action: "See all packs", onCancel: { close() }, onAction: { onPacks() })
         }
     }

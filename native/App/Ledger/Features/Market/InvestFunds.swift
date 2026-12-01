@@ -33,7 +33,7 @@ struct InvestOffersSection: View {
                 }
             }
         }
-        .centerSheet(item: $fundOffer, title: "", category: .medium, tone: .investment) { (s: FundSheetID) in FundCommitSheet(offerID: s.id).environmentObject(store) }
+        .mbSheet(item: $fundOffer, title: "", detent: .fit) { (s: FundSheetID) in FundCommitSheet(offerID: s.id).environmentObject(store) }
     }
 
     private func offerRow(_ o: PrivateEquity.Offer, _ cur: Currency) -> some View {

@@ -189,7 +189,7 @@ struct DecisionPopup: View {
                 Color.clear.frame(width: 0, height: 0).onAppear { store.decisionPopup = nil }
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func card(_ e: GameEngine, _ m: Message) -> some View {

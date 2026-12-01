@@ -33,13 +33,13 @@ struct AuctionsApp: View {
             }
         }
         .appScreen(title: "Auctions", subtitle: "Artifacts and cards, bought and sold for cash")
-        .centerSheet(item: $listing, title: "Put it up for auction") { (item: ArtifactItem) in
+        .mbSheet(item: $listing, title: "Put it up for auction", detent: .fit) { (item: ArtifactItem) in
             ListingCard(item: item) { (listed: Bool) in
                 if listed { tab = .mine }
                 listing = nil
             }
         }
-        .centerSheet(item: $opened, title: "") { (o: OpenAuction) in AuctionPopup(auctionID: o.id, onDone: { opened = nil }) }
+        .mbSheet(item: $opened, title: "", detent: .fit) { (o: OpenAuction) in AuctionPopup(auctionID: o.id, onDone: { opened = nil }) }
         .task {
             await session.load()
             if let id = store.takeAuctionListing(), let item = session.state.cabinet.items.first(where: { (i: ArtifactItem) -> Bool in i.id == id }) { listing = item }
@@ -335,8 +335,8 @@ struct AuctionPopup: View {
                 Text("This auction is no longer listed.").textStyle(.body, tint: Theme.inkSoft).frame(maxWidth: .infinity)
             }
         }
-        .confirmAction($pending)
-        .popupFooter { footer(auction) }
+        .mbConfirm($pending)
+        .mbSheetFooter { footer(auction) }
     }
 
     @ViewBuilder private func page(_ a: Auction, now: Double) -> some View {
@@ -542,7 +542,7 @@ struct ListingCard: View {
                 startPrice = base; reserve = base * 2; buyNow = min(base * 3, maxAsk); seeded = true
             }
         }
-        .popupFooter {
+        .mbSheetFooter {
             PopupFooter(cancel: "Cancel", action: "Put it up for \(duration.title)", onCancel: { finish(false) }, onAction: {
                 Task {
                     if await session.list(itemID: item.id, startPrice: startPrice, reserve: useReserve ? reserve : nil, buyNow: useBuyNow ? buyNow : nil, duration: duration) {

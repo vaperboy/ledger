@@ -34,7 +34,7 @@ struct ProfileView: View {
             }
         }
         .appScreen(title: "Profile", subtitle: "")
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .usernameChange(isPresented: $renaming)
         .task(id: online.isSignedIn) { await syncOnline(); await loadFriends() }
     }
@@ -124,7 +124,7 @@ struct ProfileView: View {
             }
         }
         .task { await session.load() }
-        .centerSheet(item: $detail, title: "") { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
+        .mbSheet(item: $detail, title: "", detent: .fit) { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
     }
 
     private var playerGroupsSection: some View {

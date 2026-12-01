@@ -52,7 +52,7 @@ struct AdminScreen: View {
         .scrollIndicators(.hidden).noSidewaysDrag()
         .refreshable { await load() }
         .outsideScreen(P)
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .task { if online.isAdmin { await load() } }
         .accessibilityIdentifier("admin-screen")
     }

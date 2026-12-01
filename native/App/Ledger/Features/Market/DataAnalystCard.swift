@@ -40,7 +40,7 @@ struct DataAnalystCard: View {
                     }
                 }
             }
-            .confirmAction($pending)
+            .mbConfirm($pending)
         }
     }
 }

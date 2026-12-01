@@ -96,7 +96,7 @@ struct TaxEstimateCard: View {
         let owed: Double = engine.state.tax.pending
         if b.annual > 0 || b.total > 0 || owed > 0 {
             card(b, owed: owed)
-                .centerSheet(isPresented: $open, title: "How the tax adds up") {
+                .mbSheet(isPresented: $open, title: "How the tax adds up", detent: .fit) {
                     TaxTable(title: "Estimate if the year ended now", breakdown: b, country: engine.context.homeCountry(engine.state))
                         .environmentObject(store)
                 }

@@ -14,7 +14,7 @@ struct CabinetView: View {
         }
         .appScreen(title: "Artifacts", subtitle: "What you own")
         .task { await session.load() }
-        .centerSheet(item: $detail, title: "") { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
+        .mbSheet(item: $detail, title: "", detent: .fit) { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
     }
 
     private func collections(_ cabinet: Cabinet) -> some View {
@@ -109,8 +109,8 @@ struct ArtifactDetailCard: View {
             }
             if let problem { Text(problem).textStyle(.body, tint: Theme.loss) }
         }
-        .confirmAction($pending)
-        .centerSheetTitle(card?.name ?? def?.name ?? "Artifact")
+        .mbConfirm($pending)
+        .mbSheetTitle(card?.name ?? def?.name ?? "Artifact")
     }
 
     @ViewBuilder private func info(_ def: ArtifactDef?, _ card: CardDef?) -> some View {

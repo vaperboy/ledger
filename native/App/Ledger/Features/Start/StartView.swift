@@ -45,8 +45,8 @@ struct StartView: View {
         }
         .ledgerBackground()
         .onAppear { summary = store.currentSaveSummary() }
-        .confirmAction($pending)
-        .centerSheet(isPresented: $showSettings, title: "Settings", size: .tall, category: .detail, tone: .info) { SettingsView(embedded: true) }
+        .mbConfirm($pending)
+        .mbSheet(isPresented: $showSettings, title: "Settings", detent: .full) { SettingsView(embedded: true) }
     }
 
     private var home: some View {

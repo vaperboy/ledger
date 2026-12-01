@@ -19,9 +19,9 @@ struct FriendsScreen: View {
         PhonePageScroll(spacing: Theme.Space.l) {
             if online.isSignedIn && !online.awaitingAdultConfirmation { signedIn } else { AccountSettingsGroup() }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .appScreen(title: "Friends", subtitle: "Requests, search and your friends")
-        .centerSheet(isPresented: $giftOpen, title: "Send a gift", size: .tall) {
+        .mbSheet(isPresented: $giftOpen, title: "Send a gift", detent: .full) {
             if let f = giftFriend { GiftChoices(friend: f) { (item: ArtifactItem) in sendGift(item, to: f) } }
         }
         .task(id: online.isSignedIn) { await reload() }
