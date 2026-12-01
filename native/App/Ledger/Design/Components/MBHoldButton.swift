@@ -9,11 +9,13 @@ struct MBHoldButton: View {
     var tone: Tone = .gold
     var duration: Double = 1.1
     let action: () -> Void
+    var awaited: (() async -> Bool)? = nil
 
     var identifier = "confirm-go"
     @State private var progress: Double = 0
     @State private var holding = false
     @State private var landed = false
+    @State private var working = false
     @State private var scale: CGFloat = 1
     @Environment(\.isEnabled) private var isEnabled
 
@@ -24,6 +26,16 @@ struct MBHoldButton: View {
         self.duration = duration
         self.identifier = identifier
         self.action = action
+    }
+
+    init(title: String, doneTitle: String, tone: Tone = .gold, duration: Double = 1.1, awaits: Bool, identifier: String = "confirm-go", action: @escaping () async -> Bool) {
+        self.title = title
+        self.doneTitle = doneTitle
+        self.tone = tone
+        self.duration = duration
+        self.identifier = identifier
+        self.action = {}
+        self.awaited = awaits ? action : nil
     }
 
     private var colour: Color { tone == .gold ? MB.brass : MB.loss }
@@ -44,10 +56,15 @@ struct MBHoldButton: View {
     private var face: some View {
         let shape = Capsule()
         return HStack(spacing: MB.Space.s) {
-            Text(landed ? doneTitle : title)
-                .mbText(.buttonL, color: colour)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
+            Group {
+                if working {
+                    HStack(spacing: 6) { ForEach(0..<3, id: \.self) { _ in Circle().fill(colour).frame(width: 7, height: 7) } }
+                        .phaseAnimator([0.3, 1.0]) { dots, o in dots.opacity(o) } animation: { _ in .easeInOut(duration: 0.45) }
+                } else {
+                    Text(landed ? doneTitle : title).mbText(.buttonL, color: colour).lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity)
             ring
         }
         .padding(.leading, 20)
@@ -82,7 +99,7 @@ struct MBHoldButton: View {
     }
 
     private func pressing(_ down: Bool) {
-        guard isEnabled, !landed else { return }
+        guard isEnabled, !landed, !working else { return }
         if down {
             holding = true
             withAnimation(MBMotion.pressDown) { scale = 0.98 }
@@ -100,7 +117,26 @@ struct MBHoldButton: View {
     }
 
     private func land() {
-        guard isEnabled, !landed else { return }
+        guard isEnabled, !landed, !working else { return }
+        if let awaited {
+            holding = false
+            working = true
+            progress = 1
+            MBSound.stop(.holdRise)
+            MBHaptics.play(.holdLand)
+            Task { @MainActor in
+                let ok = await awaited()
+                working = false
+                if ok {
+                    landed = true
+                } else {
+                    withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
+                    MBHaptics.play(.refuse)
+                    MBSound.play(.refuse)
+                }
+            }
+            return
+        }
         holding = false
         landed = true
         progress = 1

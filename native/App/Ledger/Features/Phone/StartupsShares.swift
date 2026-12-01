@@ -6,84 +6,141 @@ import Finance
 import Events
 import Simulation
 
+struct SharesSummary: ScreenSummary {
+    struct Holding: Equatable, Identifiable, Sendable {
+        var id: String
+        var name: String
+        var tradeKey: String
+        var detail: String
+        var value: Double
+        var gain: Double
+    }
+
+    var holdings: [Holding]
+}
+
 /// Every share the player holds in someone else's startup: in players' startups, and stakes backed before founders' pitches were retired.
 struct StartupSharesSection: View {
     @Environment(GameStore.self) var store
+    @Environment(\.mbMotion) private var motion
     @ObservedObject private var market = StartupMarketStore.shared
     var engine: GameEngine
     @Binding var sheet: StartupSheet?
+    var onBrowse: () -> Void = {}
     @State private var open: Int?
+
+    private func summary() -> SharesSummary {
+        let held: [CrowdHolding] = market.service.myHoldings()
+        let rows: [SharesSummary.Holding] = held.compactMap { (h: CrowdHolding) -> SharesSummary.Holding? in
+            guard let s = market.service.startup(h.startupID) else { return nil }
+            let value: Double = s.status == .failed || s.status == .closed ? 0 : CrowdStartupRules.fairPrice(s, percent: h.percent)
+            return SharesSummary.Holding(id: s.id, name: s.name, tradeKey: StartupText.tradeKey(s.trade, engine),
+                                         detail: String(format: "%.1f%% \u{00B7} ", h.percent) + StartupText.stageName(s), value: value, gain: value - h.paid)
+        }
+        return SharesSummary(holdings: rows)
+    }
 
     var body: some View {
         let cur: Currency = engine.homeCurrency
-        let held: [CrowdHolding] = market.service.myHoldings()
+        let data = summary()
         let stakes: [Startups.Stake] = engine.startupStakes.filter { (s: Startups.Stake) -> Bool in s.live }
-        return VStack(alignment: .leading, spacing: Theme.Space.xl) {
-            if held.isEmpty && stakes.isEmpty {
-                EmptyState(glyph: Glyph.ventures, title: "You hold no startup shares",
-                           message: "Back a startup under Browse. Your shares show here with what they are worth, and you can sell them after the lock-up.", centered: false)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if data.holdings.isEmpty && stakes.isEmpty {
+                MBEmptyState(drawing: .nothingYet, title: "You hold no startup shares. Back one under Browse.", actionTitle: "Browse", action: onBrowse)
             }
-            if !held.isEmpty {
-                LedgerSection("In players' startups") {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(held.enumerated()), id: \.element.id) { (n: Int, h: CrowdHolding) in
-                            if n > 0 { Hairline() }
-                            if let s = market.service.startup(h.startupID) { holdingRow(s, h, cur) }
-                        }
-                    }
+            if !data.holdings.isEmpty {
+                Text("In players' startups").mbText(.overline, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
+                LazyVStack(spacing: MB.Space.m) {
+                    ForEach(data.holdings) { (h: SharesSummary.Holding) in holdingCard(h, cur) }
                 }
             }
             if !stakes.isEmpty {
-                LedgerSection("Earlier stakes") {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(stakes.enumerated()), id: \.element.id) { item in
-                            if item.offset > 0 { Hairline() }
-                            stakeRow(item.element, cur)
-                        }
-                    }
+                Text("Earlier stakes").mbText(.overline, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
+                LazyVStack(spacing: MB.Space.m) {
+                    ForEach(stakes) { (st: Startups.Stake) in stakeCard(st, cur) }
                 }
             }
         }
     }
 
-    private func holdingRow(_ s: CrowdStartup, _ h: CrowdHolding, _ cur: Currency) -> some View {
-        let value: Double = s.status == .failed || s.status == .closed ? 0 : CrowdStartupRules.fairPrice(s, percent: h.percent)
-        return NavigationLink {
-            StartupPageView(startupID: s.id).environment(\.outsidePalette, OutsidePalette.game)
-        } label: {
-            LedgerRow(leading: .thumb(ThumbSpec(kind: .trade, key: s.trade, glyph: Glyph.ventures, initials: s.name, shape: .square)),
-                      title: s.name, subtitle: String(format: "%.1f%% \u{00B7} ", h.percent) + StartupText.stageName(s),
-                      gain: value - h.paid, gainFormat: { (v: Double) -> String in cur.tidyShort(abs(v)) }, chevron: true, identifier: "startups-share-\(s.id)")
-        }
-        .buttonStyle(AcctPressStyle())
+    private func pill(_ gain: Double, _ cur: Currency) -> MBPill {
+        MBPill(text: (gain >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(gain)), direction: gain > 0 ? .up : gain < 0 ? .down : .flat)
     }
 
-    private func stakeRow(_ st: Startups.Stake, _ cur: Currency) -> some View {
+    private func holdingCard(_ h: SharesSummary.Holding, _ cur: Currency) -> some View {
+        Button { store.push(.startup(h.id)) } label: {
+            HStack(spacing: MB.Space.m) {
+                MBCrestWell(art: .file("trade." + h.tradeKey), size: .s44, label: h.name)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(h.name).mbText(.name).lineLimit(1)
+                    Text(h.detail).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: MB.Space.xs) {
+                    MBMoney(amount: h.value, currency: cur)
+                    pill(h.gain, cur)
+                }
+            }
+            .padding(MB.Space.l)
+            .mbCard(lift: .flat)
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .mbGrowSource(.startup(h.id))
+        .accessibilityIdentifier("startups-share-\(h.id)")
+    }
+
+    private func stakeCard(_ st: Startups.Stake, _ cur: Currency) -> some View {
         let gain: Double = st.value - st.invested
         let isOpen: Bool = open == st.id
-        return VStack(alignment: .leading, spacing: 0) {
-            LedgerRow(leading: .thumb(ThumbSpec(kind: .trade, key: st.sector, glyph: Glyph.ventures, initials: st.name, shape: .square)),
-                      title: st.name,
-                      subtitle: "\(st.sector) \u{00B7} \(st.stageName) \u{00B7} \(String(format: "%.1f", st.ownership))%" + (st.boardSeat ? " \u{00B7} board seat" : ""),
-                      value: cur.tidyShort(st.value),
-                      valueNote: (gain >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(gain)) + " on \(cur.tidyShort(st.invested))",
-                      valueNoteTint: Theme.change(gain),
-                      chevron: false, identifier: "startups-stake-\(st.id)") { open = isOpen ? nil : st.id }
-            if isOpen {
-                WrapRow {
-                    Group {
-                        if st.boardSeat {
-                            Button("Help the team") {
-                                let ok = store.act { $0.helpStartupOnBoard(stakeID: st.id) } ?? false
-                                store.show(ok ? "You spent time with the team." : "You helped recently.", tone: ok ? "good" : "n")
-                            }.buttonStyle(SecondaryButtonStyle(size: .compact))
-                        }
-                        Button("Sell part") { sheet = .sellStake(st.id) }.buttonStyle(SecondaryButtonStyle(size: .compact))
-                            .accessibilityIdentifier("startups-stake-sell-\(st.id)")
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            Button {
+                withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.enter) { open = isOpen ? nil : st.id }
+            } label: {
+                HStack(spacing: MB.Space.m) {
+                    MBCrestWell(art: .file("trade." + StartupText.tradeKey(st.sector, engine)), size: .s44, label: st.name)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(st.name).mbText(.name).lineLimit(1)
+                        Text("\(st.sector) \u{00B7} \(st.stageName) \u{00B7} \(String(format: "%.1f", st.ownership))%" + (st.boardSeat ? " \u{00B7} board seat" : ""))
+                            .mbText(.caption, color: MB.inkSoft).lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: MB.Space.xs) {
+                        MBMoney(amount: st.value, currency: cur)
+                        pill(gain, cur)
                     }
                 }
-                .padding(.bottom, Theme.Space.m)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("startups-stake-\(st.id)")
+            if isOpen {
+                HStack(spacing: MB.Space.s) {
+                    if st.boardSeat {
+                        Button("Help the team") { help(st) }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                            .mbStagger(0)
+                    }
+                    Button("Sell part") { sheet = .sellStake(st.id) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                        .mbStagger(1)
+                        .accessibilityIdentifier("startups-stake-sell-\(st.id)")
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.l)
+        .mbCard(lift: .flat)
+    }
+
+    private func help(_ st: Startups.Stake) {
+        let ok = store.act { $0.helpStartupOnBoard(stakeID: st.id) } ?? false
+        if ok {
+            MBHaptics.play(.outcomeGood)
+            store.show("You spent time with the team.", tone: "good")
+        } else {
+            store.show("You helped recently. Try again next week.", tone: "n")
         }
     }
 }
@@ -95,69 +152,109 @@ struct SellStakeSheet: View {
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var stakeID: Int
     @State private var fraction = 0.5
-    @State private var multiplier = 1.0
+    @State private var chosen: Double?
     @State private var reply: VentureSale.Outcome?
-    @State private var pending: PendingAction?
+    @State private var phase: MBOrderPhase = .idle
 
     var body: some View {
         Group {
             if let e = store.engine, let st = e.startupStakes.first(where: { (x: Startups.Stake) -> Bool in x.id == stakeID && x.live }) {
                 content(e, st)
             } else {
-                Text("This stake is no longer held.").popupText(.body)
+                MBEmptyState(drawing: .nothingYet, title: "This stake is no longer held.")
             }
         }
-        .mbConfirm($pending)
         .mbSheetTitle("Sell shares")
     }
 
-    private func content(_ e: GameEngine, _ st: Startups.Stake) -> some View {
+    @ViewBuilder private func content(_ e: GameEngine, _ st: Startups.Stake) -> some View {
         let cur: Currency = e.homeCurrency
         let q: VentureSale.Quote = e.startupStakeSellQuote(stakeID: st.id, fraction: fraction)
-        let ask: Double = (q.proceeds * multiplier).rounded()
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text(st.name).popupText(.figure)
-            PopupRow(label: "You hold", value: String(format: "%.1f%% worth ", st.ownership) + cur.tidyShort(st.value))
-            SegmentedPill(items: [0.25, 0.5, 0.75, 1.0], title: { (f: Double) -> String in "\(Int(saturating: (f * 100).rounded()))%" }, selection: $fraction)
-            if q.ok {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    PopupRow(label: "Fair value of these shares", value: cur.tidyShort(q.fairValue))
-                    PopupRow(label: "Buyer pays at the quote", value: cur.tidyShort(q.proceeds))
-                    VenturesAskControl(quote: q, cur: cur, multiplier: $multiplier)
-                    PopupRow(label: "Against what you put in", value: (ask >= q.costBasis ? "+" : "\u{2212}") + cur.tidyShort(abs(ask - q.costBasis)))
-                    PopupRow(label: "You hold after", value: q.closesStake ? "Nothing" : String(format: "%.1f%%", q.remainingPercent))
-                    Text("Shares sold early go for \(Int(saturating: ((1 - q.factor) * 100).rounded()))% under their fair value. A gain is taxed." + (st.boardSeat && !q.keepsBoardSeat && !q.closesStake ? " Under 20% you lose the board seat." : ""))
-                        .popupText(.caption).fixedSize(horizontal: false, vertical: true)
-                    VenturesSaleReply(reply: reply, cur: cur) { (c: Double) in sell(st, cur, multiplier: c / max(1, q.proceeds)) }
-                    Button("Ask \(cur.tidyShort(ask))") { askConfirm(st, q, ask, cur) }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                        .accessibilityIdentifier("ventures-sell-go")
+        if q.ok {
+            let low: Double = q.proceeds * 0.8
+            let high: Double = q.proceeds * 1.3
+            let ask = Binding<Double>(get: { min(max(chosen ?? q.proceeds, low), high) }, set: { (v: Double) in chosen = v })
+            let price: Double = ask.wrappedValue.rounded()
+            let against: Double = price - q.costBasis
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                MBOrderTicket(
+                    subject: st.name,
+                    crest: .file("trade." + StartupText.tradeKey(st.sector, e)),
+                    caption: String(format: "You hold %.1f%% worth ", st.ownership) + cur.tidyShort(st.value),
+                    amount: ask,
+                    range: high > low ? low...high : nil,
+                    step: max(1, (q.fairValue * 0.01).rounded()),
+                    marks: [(q.fairValue, "Fair")],
+                    currencyCode: e.homeCurrencyCode,
+                    lines: [
+                        .init(id: "fair", label: "Fair value", amount: q.fairValue, text: nil),
+                        .init(id: "quote", label: "Buyer pays at the quote", amount: q.proceeds, text: nil),
+                        .init(id: "against", label: "Against what you put in", amount: nil, text: (against >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(against))),
+                        .init(id: "after", label: "You hold after", amount: nil, text: q.closesStake ? "Nothing" : String(format: "%.1f%%", q.remainingPercent)),
+                    ],
+                    holdTitle: "Hold to sell",
+                    doneTitle: "Sold",
+                    tone: .danger,
+                    phase: $phase,
+                    onHold: {
+                        let out = run(st, multiplier: price / max(1, q.proceeds))
+                        reply = out
+                        switch out {
+                        case .sold(let v): return .filled("Sold for \(cur.tidyShort(v)).")
+                        case .counter: return .refused("The buyer offers less.")
+                        case .declined(let why), .unavailable(let why): return .refused(why)
+                        }
+                    },
+                    onFilled: { (words: String) in
+                        store.show(words, tone: "good")
+                        dismiss()
+                    }
+                ) {
+                    MBSegmented(selection: $fraction, items: [0.25, 0.5, 0.75, 1.0], title: { (f: Double) -> String in "\(Int(saturating: (f * 100).rounded()))%" }, style: .range, label: "How much")
                 }
-            } else {
-                Text(q.reason).popupText(.risk).fixedSize(horizontal: false, vertical: true)
+                Text("Shares sold early go for \(Int(saturating: ((1 - q.factor) * 100).rounded()))% under their fair value. A gain is taxed. A sale cannot be undone."
+                     + (st.boardSeat && !q.keepsBoardSeat && !q.closesStake ? " Under 20% you lose the board seat." : ""))
+                    .mbText(.caption, color: MB.inkSoft)
+                    .fixedSize(horizontal: false, vertical: true)
+                if case .counter(let c)? = reply {
+                    counter(c, st, q, cur)
+                }
             }
-        }
-        .onChange(of: fraction) { _, _ in reply = nil }
-    }
-
-    private func askConfirm(_ st: Startups.Stake, _ q: VentureSale.Quote, _ ask: Double, _ cur: Currency) {
-        let m: Double = multiplier
-        pending = PendingAction(title: "Sell \(Int(saturating: (q.fraction * 100).rounded()))% of your stake in \(st.name)?",
-                                message: "You ask \(cur.tidyShort(ask)). The buyer may take it, offer less, or refuse. A sale cannot be undone.",
-                                button: "Sell", destructive: true, tone: .investment, icon: "arrow.up.right") {
-            sell(st, cur, multiplier: m)
+            .onChange(of: fraction) { _, _ in
+                reply = nil
+                chosen = nil
+                phase = .idle
+            }
+        } else {
+            MBEmptyState(drawing: .nothingYet, title: q.reason)
         }
     }
 
-    private func sell(_ st: Startups.Stake, _ cur: Currency, multiplier m: Double) {
+    private func counter(_ c: Double, _ st: Startups.Stake, _ q: VentureSale.Quote, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("The buyer offers this instead, the most they will pay this week.").mbText(.caption, color: MB.inkSoft)
+            MBRollingFigure(value: c, currency: cur, role: .bigFigure, kind: .amount, start: .zero)
+            Button("Take \(cur.tidyShort(c))") {
+                phase = .working
+                let out = run(st, multiplier: c / max(1, q.proceeds))
+                if case .sold(let v) = out {
+                    phase = .filled("Sold for \(cur.tidyShort(v)).")
+                } else {
+                    reply = out
+                    phase = .refused("That sale could not be made.")
+                }
+            }
+            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            .accessibilityIdentifier("ventures-take-counter")
+        }
+        .transition(.opacity)
+    }
+
+    private func run(_ st: Startups.Stake, multiplier m: Double) -> VentureSale.Outcome {
         let f: Double = fraction
         let id: Int = st.id
-        let out: VentureSale.Outcome = store.act { (e: inout GameEngine) -> VentureSale.Outcome in
+        return store.act { (e: inout GameEngine) -> VentureSale.Outcome in
             e.sellStartupStake(stakeID: id, fraction: f, askingMultiplier: m)
         } ?? .unavailable("That stake could not be sold.")
-        if case .sold(let v) = out {
-            store.show("Sold for \(cur.tidyShort(v)).", tone: "good"); dismiss()
-        } else {
-            MBHaptics.play(.refuse); reply = out
-        }
     }
 }

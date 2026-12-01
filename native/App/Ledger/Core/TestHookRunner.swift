@@ -145,6 +145,7 @@ enum TestHookRunner {
             TestHooks.shared.gallerySection = arg
             store.selectTab(.phone)
             store.push(.gallery)
+        case "galleryEmpire": GalleryViewPresenter.present(GalleryEmpireStartups(id: arg ?? ""), store: store, ent: ent)
         case "gameOver": TestHooks.shared.showGameOver = true
         default: return false
         }

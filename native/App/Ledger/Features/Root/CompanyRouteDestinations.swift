@@ -46,6 +46,7 @@ struct CompanyRouteDestination: View {
             case .gallery: GalleryScreen()
             case .decisionChat(let id): DecisionChatHost(id: id)
             case .abroad(let id): AbroadOptionsView(companyID: id)
+            case .startup(let id): StartupPageView(startupID: id).environment(\.outsidePalette, OutsidePalette.game)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }
