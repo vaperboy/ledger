@@ -4,315 +4,348 @@ import Countries
 import Businesses
 import Simulation
 
+struct AtlasPolicy: Equatable, Identifiable, Sendable {
+    let id: String
+    let name: String
+    let blurb: String
+    let isOn: Bool
+    let yearly: Double
+    let weekly: Double
+    let number: String
+    let art: ArtSource?
+}
+
+struct AtlasSummary: ScreenSummary {
+    var live: [BrandPayer]
+    var policies: [AtlasPolicy]
+    var activeCount: Int
+    var count: Int
+    var yearlyTotal: Double
+    var insurerName: String?
+    var deductible: Double
+    var startText: String
+    var cash: Double
+    var currencyCode: String
+    var askBelow: Double
+    var dateText: String
+    var hasOverview: Bool
+
+    static func make(_ e: GameEngine, companyID: Int) -> AtlasSummary {
+        let companies: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
+        let live: [BrandPayer] = companies.map { (c: Company) -> BrandPayer in
+            BrandPayer(id: c.id, name: c.name, cash: c.cash, after: c.cash, currencyCode: e.currency(for: c).country.currencyCode,
+                       shortBy: 0, note: e.tradeName(c))
+        }
+        let co: Company? = e.state.company(companyID)
+        let cur: Currency = co.map { e.currency(for: $0) } ?? e.homeCurrency
+        let date: String = BrandMoney.dateText(week: e.state.week, day: e.state.day)
+        let o: CoverageOverview? = e.coverageOverview(companyID: companyID)
+        let rows: [InsurancePolicyRow] = o?.policies ?? []
+        let policies: [AtlasPolicy] = rows.map { (p: InsurancePolicyRow) -> AtlasPolicy in
+            AtlasPolicy(id: p.id, name: p.name, blurb: p.blurb.tidyMoney, isOn: p.isOn, yearly: p.weeklyPremium * 52, weekly: p.weeklyPremium,
+                        number: e.policyRecord(companyID: companyID, product: p.id)?.number ?? "",
+                        art: ArtLibrary.cellSource(.items, ArtLibrary.itemKey(group: "insurance", familyKey: p.id, seed: p.id) ?? ""))
+        }
+        return AtlasSummary(live: live, policies: policies, activeCount: o?.activeCount ?? 0, count: rows.count,
+                            yearlyTotal: (o?.weeklyPremiums ?? 0) * 52, insurerName: o?.insurer?.name, deductible: cur.scaledPrice(10000),
+                            startText: date, cash: co?.cash ?? 0, currencyCode: cur.country.currencyCode,
+                            askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: cur), dateText: date, hasOverview: o != nil)
+    }
+}
+
 struct AtlasApp: View {
-    private let P = OutsidePalette.atlas
     @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var systemDismiss
-    @Environment(\.popupClose) private var popupClose
-    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private enum Step: Equatable { case home, checkout, activated }
-
-    @State private var step: Step = .home
     @State private var companyID = 0
-    @State private var policyID = ""
-    @State private var receiptID = 0
-    @State private var outcome: InsuranceOutcome?
-    @State private var pending: PendingAction?
+    @State private var quoting: AtlasPolicy?
+    @State private var covering: AtlasPolicy?
+    @State private var shownActive = 0
+    @State private var locking = false
+    @State private var seal = false
+    private let center = MBReceiptCenter.shared
+    private let app = PhoneApp.atlas
+
+    private var liveID: Int? {
+        guard let e = store.engine else { return nil }
+        let live = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
+        if live.contains(where: { (c: Company) -> Bool in c.id == companyID }) { return companyID }
+        return live.first?.id
+    }
+
+    private var summary: AtlasSummary? {
+        guard let id = liveID else { return nil }
+        return store.summary("atlas.\(id)") { (e: GameEngine) -> AtlasSummary in AtlasSummary.make(e, companyID: id) }
+    }
+
+    private var currency: Currency? {
+        guard let e = store.engine, let s = summary else { return nil }
+        return BrandMoney.currency(s.currencyCode, in: e)
+    }
+
+    private var accent: Color { app.mbAccent.color }
 
     var body: some View {
-        page
-            .mbConfirm($pending)
-            .outsideScreen(P)
-            .swipeBackEnabled(canStep: { step != .home }, step: { back() })
-            .safeAreaInset(edge: .top, spacing: 0) { band }
+        content
+            .mbScreen(title: "Atlas", subtitle: "Insurance", accent: app.mbAccent) {
+                if let s = summary, let name = payerName(s) {
+                    MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode, spokenOwner: name)
+                }
+            }
+            .mbSheet(item: $quoting, title: quoting?.name ?? "", detent: .fit) { (p: AtlasPolicy) in quoteSheet(p) }
+            .mbSheet(item: $covering, title: covering?.name ?? "", detent: .fit) { (p: AtlasPolicy) in policySheet(p) }
             .onAppear { start() }
             .onChange(of: store.appRequest) { _, _ in take() }
-    }
-
-    private var band: some View {
-        ShopBand(title: "Atlas", glyph: Glyph.atlas, color: P.accent, onBack: { back() }, backLabel: step == .home ? "Back to Phone" : "Back")
-            .environment(\.outsidePalette, P)
-    }
-
-    @ViewBuilder private var page: some View {
-        if let e = store.engine {
-            if let co = current(e) {
-                switch step {
-                case .home: homeView(e, co)
-                case .checkout: checkoutView(e, co)
-                case .activated: activatedView(e, co)
-                }
-            } else {
-                EmptyState(glyph: Glyph.atlas, title: "Nothing to insure", message: "Start a company to insure it.")
-                    .padding(.horizontal, Theme.Space.page)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onChange(of: summary?.activeCount) { _, _ in sync() }
+            .onChange(of: center.current?.id) { _, id in
+                if id == nil, locking { lock() }
             }
+    }
+
+    private func payerName(_ s: AtlasSummary) -> String? {
+        s.live.first { (p: BrandPayer) -> Bool in p.id == liveID }?.name
+    }
+
+    @ViewBuilder private var content: some View {
+        if store.engine == nil {
+            VStack(spacing: MB.Space.l) {
+                MBSkeletonCard(kind: .hero)
+                HStack(spacing: MB.Space.m) {
+                    MBSkeletonCard(kind: .half)
+                    MBSkeletonCard(kind: .half)
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+        } else if let s = summary, !s.live.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
+                if s.live.count > 1 {
+                    Text("Insured company").mbText(.overline, color: MB.inkSoft).padding(.horizontal, MB.Space.page)
+                    BrandPayerChips(choices: s.live, selected: liveID ?? 0, accent: accent, fresh: freshIDs(s)) { (id: Int) in companyID = id }
+                }
+                shieldCard(s).padding(.horizontal, MB.Space.page)
+                if s.hasOverview {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], spacing: MB.Space.m) {
+                        ForEach(s.policies) { (p: AtlasPolicy) in policyCard(p) }
+                    }
+                    .padding(.horizontal, MB.Space.page)
+                }
+            }
+            .accessibilityIdentifier("atlas-home")
         } else {
-            Color.clear
+            MBEmptyState(drawing: .nothingYet, title: "Start a company to insure it.", action: nil)
         }
     }
 
-    private func back() {
-        switch step {
-        case .home: dismiss()
-        case .checkout: step = .home
-        case .activated: step = .home
+    private func freshIDs(_ s: AtlasSummary) -> Set<Int> {
+        Set(s.live.map { $0.id }.filter { (id: Int) -> Bool in !store.messageItemIDs(.atlas, companyID: id).isEmpty })
+    }
+
+    private func shieldCard(_ s: AtlasSummary) -> some View {
+        let full = s.count > 0 && shownActive == s.count
+        return HStack(spacing: MB.Space.l) {
+            ZStack {
+                MBRingGauge(value: Double(shownActive) / Double(max(1, s.count)), label: "Cover", tone: full ? .gain : .brass, size: .s96,
+                            style: .segments(max(1, s.count)))
+                MBIconView(.shield, size: MB.Icon.l, color: accent)
+                if seal {
+                    MBSeal(text: "Covered", feel: .sealThud, cue: .stamp)
+                        .transition(.opacity.combined(with: .scale(scale: reduceMotion ? 1 : 1.3)))
+                }
+            }
+            .mbReceiptTarget("atlas-shield")
+            .accessibilityIdentifier("atlas-shield")
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                if s.hasOverview {
+                    Text(s.count > 0 && s.activeCount == s.count ? "Fully covered" : "\(s.activeCount) of \(s.count) covered").mbText(.screenTitle)
+                    if let cur = currency {
+                        MBMoney(amount: s.yearlyTotal, currency: cur, role: .rowFigure, kind: .cost)
+                    }
+                    Text("a year, paid weekly").mbText(.caption, color: MB.inkSoft)
+                    if s.activeCount < s.count {
+                        Text("Uninsured losses come out of your account").mbText(.caption, color: MB.caution)
+                    }
+                } else {
+                    Text("Cover opens with your first week").mbText(.body)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func policyCard(_ p: AtlasPolicy) -> some View {
+        Button {
+            MBHaptics.play(.tick)
+            if p.isOn { covering = p } else { quoting = p }
+        } label: {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                art(p, size: 44)
+                Text(p.name).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
+                HStack(spacing: MB.Space.xs) {
+                    if let cur = currency { MBMoney(amount: p.yearly, currency: cur, role: .rowFigure) }
+                    Text("/yr").mbText(.caption, color: MB.inkSoft)
+                }
+                if p.isOn { MBStatusPill(text: "In force", state: .ok) } else { MBStatusPill(text: "Not covered", state: .closed) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(MB.Space.l)
+            .mbCard(lift: .flat)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(p.isOn ? "atlas-cancel-\(p.id)" : "atlas-policy-\(p.id)")
+    }
+
+    private func art(_ p: AtlasPolicy, size: CGFloat) -> some View {
+        ArtImage(source: p.art, size: CGSize(width: size, height: size), shape: .rounded(MB.Radius.slot / size)) {
+            MBIconView(.shield, size: size * 0.5, color: accent)
+                .frame(width: size, height: size)
         }
     }
 
-    private func current(_ e: GameEngine) -> Company? {
-        if let c = e.state.company(companyID), c.status.isLive { return c }
-        return e.state.companies.first { (c: Company) -> Bool in c.status.isLive }
+    private func quoteSheet(_ p: AtlasPolicy) -> some View {
+        let s = summary
+        let company = s.flatMap { payerName($0) } ?? ""
+        let insurer = s?.insurerName
+        let cur = currency
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            HStack(spacing: MB.Space.l) {
+                art(p, size: 64)
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    if let cur { MBMoney(amount: p.yearly, currency: cur, role: .bigFigure, kind: .cost) }
+                    Text("a year").mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("What is covered").mbText(.overline, color: MB.inkSoft)
+                MBRow(title: p.blurb, leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
+                if let cur, let s {
+                    MBRow(title: "A covered loss is paid after a deductible of about \(cur.tidyShort(s.deductible)).", leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
+                }
+                if let insurer {
+                    MBRow(title: "Insurer: \(insurer)", leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
+                } else {
+                    MBRow(title: "No insurer chosen for \(company)", leading: { MBIconView(.check, size: MB.Icon.m, color: MB.caution) })
+                }
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                fact("Starts", s?.startText ?? "")
+                fact("Runs", "Until you switch it off")
+                if let cur { fact("Paid weekly", cur.tidyShort(p.weekly)) }
+                fact("Paid from", company)
+            }
+            if insurer == nil, let id = liveID {
+                Button("Choose an insurer") {
+                    quoting = nil
+                    store.openCompany(id, section: .operations, part: OpsPart.insurance.rawValue)
+                }
+                .buttonStyle(MBQuietButtonStyle())
+            }
+            if let s {
+                BrandPayBar(total: p.yearly, currencyCode: s.currencyCode, caption: "a year, paid weekly from " + company,
+                            holdTitle: "Hold to buy cover",
+                            blockedReason: insurer == nil ? "Choose an insurer for \(company) first." : nil,
+                            askBelow: s.askBelow, identifier: "atlas-confirm") { buy(p, s, company) }
+            }
+        }
+        .padding(.horizontal, MB.Space.page)
+    }
+
+    private func fact(_ label: String, _ value: String) -> some View {
+        MBRow(title: label) { Text(value).mbText(.caption, color: MB.inkSoft) }
+    }
+
+    private func policySheet(_ p: AtlasPolicy) -> some View {
+        let s = summary
+        let cur = currency
+        let month: String = cur?.tidyShort(p.yearly / 12) ?? ""
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            HStack(spacing: MB.Space.l) {
+                art(p, size: 64)
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(p.name).mbText(.name)
+                    if !p.number.isEmpty { Text(p.number).mbText(.caption, color: MB.inkSoft) }
+                }
+            }
+            Text("In force since " + (s?.startText ?? "")).mbText(.body)
+            if let cur { MBMoney(amount: p.yearly, currency: cur, role: .bigFigure, kind: .cost) }
+            MBHoldButton(title: "Hold to cancel", doneTitle: "Cancelled", tone: .danger, identifier: "atlas-cancel") {
+                cancel(p, month: month)
+            }
+        }
+        .padding(.horizontal, MB.Space.page)
+    }
+
+    private func buy(_ p: AtlasPolicy, _ s: AtlasSummary, _ company: String) -> BrandPayResult {
+        guard let id = liveID else { return .refused("That cover could not be bought.") }
+        let product = p.id
+        locking = true
+        let outcome: InsuranceOutcome? = store.act { $0.buyInsurance(companyID: id, product: product, receiptCompanyID: id) }
+        guard let outcome else {
+            locking = false
+            return .refused("That cover could not be bought.")
+        }
+        switch outcome.result {
+        case .done:
+            quoting = nil
+            return .paid(MBReceiptSummary(app: .atlas, brand: "Atlas Insurance",
+                                          lines: [MBReceiptLine(id: product, name: p.name + " policy", amount: p.yearly)],
+                                          total: p.yearly, totalCaption: "A year, paid weekly", currencyCode: s.currencyCode,
+                                          dateText: s.dateText, reference: outcome.number, targetID: "atlas-shield"))
+        case .needInsurer:
+            locking = false
+            return .refused("Choose an insurer for \(company) first.")
+        default:
+            locking = false
+            return .refused("That cover could not be bought.")
+        }
+    }
+
+    private func cancel(_ p: AtlasPolicy, month: String) {
+        guard let id = liveID else { return }
+        let product = p.id
+        let r = store.act { $0.toggleInsurancePolicy(companyID: id, product: product) }
+        if case .done? = r {
+            covering = nil
+            store.show("\(p.name) cancelled. You save about \(month) a month.", tone: "n")
+        } else {
+            store.show("That policy could not be cancelled.", tone: "bad")
+        }
     }
 
     private func start() {
-        if let e = store.engine, let c = current(e) {
-            if companyID != c.id { companyID = c.id }
-            if receiptID == 0 { receiptID = c.id }
-        }
+        if let id = liveID { companyID = id }
+        shownActive = summary?.activeCount ?? 0
         take()
     }
 
     private func take() {
         guard let id = store.takeAtlasRequest(), let e = store.engine, let c = e.state.company(id), c.status.isLive else { return }
         companyID = c.id
-        receiptID = c.id
-        step = .home
     }
 
-    private func money(_ v: Double, _ co: Company) -> String { store.short(v, in: co) }
+    private func sync() {
+        guard !locking, center.current == nil, let n = summary?.activeCount else { return }
+        withAnimation(MBMotion.gauge) { shownActive = n }
+    }
 
-    private func homeView(_ e: GameEngine, _ co: Company) -> some View {
-        let o: CoverageOverview? = e.coverageOverview(companyID: co.id)
-        let live: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
-        return ShopPage {
-            ShopCompanyMenu(caption: "Insured company", choices: live.map { (c: Company) -> ShopCompanyMenu.Choice in
-                ShopCompanyMenu.Choice(id: c.id, name: c.name, detail: e.tradeName(c))
-            }, selected: co.id, identifier: "atlas-change", idPrefix: "atlas-company") { (id: Int) in
-                companyID = id
-                receiptID = id
-            }
-            .newGroupMarker(.atlas, store.messageItemIDs(.atlas, companyID: co.id), style: .capsule, alignment: .topTrailing)
-            if let o {
-                coverageHero(co, o)
-                policiesSection(e, co, o)
+    private func lock() {
+        guard let s = summary else { return }
+        locking = false
+        let full = s.count > 0 && s.activeCount == s.count
+        withAnimation(MBMotion.gauge, completionCriteria: .logicallyComplete) {
+            shownActive = s.activeCount
+        } completion: {
+            if full {
+                withAnimation(MBMotion.reward) { seal = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.6 * TestHooks.shared.slow) {
+                    withAnimation(MBMotion.exit) { seal = false }
+                }
             } else {
-                EmptyState(glyph: Glyph.atlas, title: "Cover opens with your first week", message: "Your first week's data arrives on Monday. Then the policies for \(co.name) show up here.")
+                MBHaptics.play(.stamp)
+                MBSound.play(.stamp)
             }
         }
-        .accessibilityIdentifier("atlas-home")
-    }
-
-    private func coverageHero(_ co: Company, _ o: CoverageOverview) -> some View {
-        let yearly: Double = o.weeklyPremiums * 52
-        let off: Int = o.policies.count - o.activeCount
-        let next: InsurancePolicyRow? = o.policies.first { (p: InsurancePolicyRow) -> Bool in !p.isOn }
-        let state: String = o.policies.isEmpty ? "No cover on offer" : (off == 0 ? "Fully covered" : "\(o.activeCount) of \(o.policies.count) covered")
-        let note: String = off == 0 ? "\(money(yearly, co)) a year, paid weekly from your account"
-            : (o.activeCount == 0 ? "Nothing is insured: every loss comes out of your account" : "\(money(yearly, co)) a year \u{00B7} uninsured losses come out of your account")
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            ShopHero(label: "Your cover", value: state, note: note, noteTint: off > 0 ? P.caution : nil, valueTint: off == 0 && !o.policies.isEmpty ? P.gain : nil)
-            if !o.policies.isEmpty {
-                ProgressLine(fraction: Double(o.activeCount) / Double(max(1, o.policies.count)), tint: off == 0 ? P.gain : P.accent)
-            }
-            if next != nil {
-                PrimaryAction(title: "Get a quote", identifier: "atlas-get-quote") {
-                    if let next { quote(next.id) }
-                }
-                .padding(.top, Theme.Space.xs)
-            }
-        }
-    }
-
-    private func policiesSection(_ e: GameEngine, _ co: Company, _ o: CoverageOverview) -> some View {
-        let on: [InsurancePolicyRow] = o.policies.filter { (p: InsurancePolicyRow) -> Bool in p.isOn }
-        let off: [InsurancePolicyRow] = o.policies.filter { (p: InsurancePolicyRow) -> Bool in !p.isOn }
-        return VStack(alignment: .leading, spacing: 28) {
-            if !on.isEmpty {
-                ShopSection(title: "In force", trailing: "\(on.count)") {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(on.enumerated()), id: \.element.id) { (n: Int, p: InsurancePolicyRow) in
-                            if n > 0 { Hairline().padding(.leading, 56) }
-                            policyRow(e, co, p, isOn: true)
-                        }
-                    }
-                }
-            }
-            if !off.isEmpty {
-                ShopSection(title: "Not covered", trailing: "\(off.count)") {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(off.enumerated()), id: \.element.id) { (n: Int, p: InsurancePolicyRow) in
-                            if n > 0 { Hairline().padding(.leading, 56) }
-                            policyRow(e, co, p, isOn: false)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder private func policyIcon(_ p: InsurancePolicyRow, size: CGFloat, glyphSize: CGFloat, tint: Color) -> some View {
-        let key: String = ArtLibrary.itemKey(group: "insurance", familyKey: p.id, seed: p.id) ?? ""
-        #if canImport(UIKit)
-        ArtLoaded(source: ArtLibrary.cellSource(.items, key), size: CGSize(width: size, height: size)) { phase in
-            switch phase {
-            case .image(let img):
-                img.resizable().scaledToFill().frame(width: size, height: size).clipped()
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)).accessibilityHidden(true)
-            case .loading:
-                ArtPlaceholder(shape: .rounded(0.22)).frame(width: size, height: size)
-            case .missing:
-                LedgerGlyph(glyph: Glyph.opsShield, size: glyphSize, tint: tint)
-                    .frame(width: size, height: size).background(Circle().fill(tint.opacity(0.12)))
-            }
-        }
-        #else
-        LedgerGlyph(glyph: Glyph.opsShield, size: glyphSize, tint: tint)
-            .frame(width: size, height: size).background(Circle().fill(tint.opacity(0.12)))
-        #endif
-    }
-
-    private func policyRow(_ e: GameEngine, _ co: Company, _ p: InsurancePolicyRow, isOn: Bool) -> some View {
-        let number: String = e.policyRecord(companyID: co.id, product: p.id)?.number ?? ""
-        let sub: String = isOn ? (number.isEmpty ? "In force" : "In force \u{00B7} " + number) : "Not covered"
-        let content = HStack(spacing: Theme.Space.m) {
-            policyIcon(p, size: 44, glyphSize: Theme.Icon.medium, tint: isOn ? P.gain : P.accent)
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(p.name).textStyle(.headline).multilineTextAlignment(.leading)
-                Text(sub).textStyle(.caption, tint: isOn ? P.gain : P.inkFaint).multilineTextAlignment(.leading)
-            }
-            Spacer(minLength: Theme.Space.s)
-            VStack(alignment: .trailing, spacing: 0) {
-                Text(money(p.weeklyPremium * 52, co) + "/yr").textStyle(.headline, numeric: true).lineLimit(1)
-                if isOn {
-                    Button("Cancel") { askToCancel(co, p) }
-                        .buttonStyle(TertiaryButtonStyle(size: .compact, tint: P.loss))
-                        .padding(.trailing, -Theme.Space.s)
-                        .accessibilityIdentifier("atlas-cancel-\(p.id)")
-                }
-            }
-            if !isOn { LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.inkDim) }
-        }
-        .padding(.vertical, Theme.Space.s)
-        .contentShape(Rectangle())
-        return Group {
-            if isOn {
-                content
-            } else {
-                Button {
-                    MBHaptics.play(.tick)
-                    quote(p.id)
-                } label: { content }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityIdentifier("atlas-policy-\(p.id)")
-            }
-        }
-    }
-
-    private func askToCancel(_ co: Company, _ p: InsurancePolicyRow) {
-        let id: Int = co.id
-        let name: String = p.name
-        let saving: String = store.short(p.weeklyPremium * 52 / 12, in: co)
-        pending = PendingAction(title: "Cancel \(name)?", message: "You save about \(saving) a month, but losses of this kind are no longer covered and come out of your account.",
-                                button: "Cancel policy", destructive: false, tone: .warning, icon: "shield.slash") {
-            switch store.act({ $0.toggleInsurancePolicy(companyID: id, product: p.id) }) {
-            case .done?: store.show("\(name) cancelled.", tone: "n")
-            default: MBHaptics.play(.refuse); store.show("That policy could not be cancelled.", tone: "warn")
-            }
-        }
-    }
-
-    private func quote(_ id: String) {
-        policyID = id
-        if receiptID == 0 { receiptID = companyID }
-        step = .checkout
-    }
-
-    private func checkoutView(_ e: GameEngine, _ co: Company) -> some View {
-        guard let o = e.coverageOverview(companyID: co.id), let p = o.policies.first(where: { (x: InsurancePolicyRow) -> Bool in x.id == policyID }) else {
-            return AnyView(ShopEmptyNote(text: "This cover is not on offer.", glyph: Glyph.opsShield, buttonTitle: "Back to My Insurance") { step = .home }
-                .padding(Theme.Space.page).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top))
-        }
-        let cur: Currency = e.currency(for: co)
-        let companies: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
-        return AnyView(ShopPage {
-            policyHeader(co, p)
-            includesSection(co, o, p, cur)
-            ShopSection(title: "Policy") {
-                ShopFacts(facts: [
-                    (label: "Starts", value: GameCalendar.dateString(week: e.state.week, dayOffset: e.state.day)),
-                    (label: "Runs", value: "Until you switch it off"),
-                    (label: "Paid weekly", value: cur.tidyShort(p.weeklyPremium)),
-                    (label: "Paid from", value: "\(co.name), balance \(money(co.cash, co))")
-                ])
-            }
-            .accessibilityIdentifier("atlas-account")
-            ShopReceiptPicker(companies: companies, selection: $receiptID, idPrefix: "atlas")
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            ShopBottomAction {
-                PrimaryAction(title: "Confirm purchase", identifier: "atlas-confirm") { askToBuy(e, co, p, cur) }
-            }
-            .environment(\.outsidePalette, P)
-        })
-    }
-
-    private func policyHeader(_ co: Company, _ p: InsurancePolicyRow) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            policyIcon(p, size: 56, glyphSize: Theme.Icon.large, tint: P.accent)
-            ShopHero(label: p.name, value: money(p.weeklyPremium * 52, co) + " a year", note: "Your quote for \(co.name)")
-        }
-    }
-
-    private func includesSection(_ co: Company, _ o: CoverageOverview, _ p: InsurancePolicyRow, _ cur: Currency) -> some View {
-        ShopSection(title: "What is covered") {
-            includeLine(p.blurb.tidyMoney)
-            includeLine("A covered loss is paid after a deductible of about \(cur.tidyShort(cur.scaledPrice(10000))).")
-            includeLine("Insurer: Atlas Insurance")
-        }
-    }
-
-    private func includeLine(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: Theme.Space.s) {
-            LedgerGlyph(glyph: Glyph.check, size: Theme.Icon.small, tint: P.gain).padding(.top, Theme.Space.xxs)
-            Text(text).textStyle(.body).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func askToBuy(_ e: GameEngine, _ co: Company, _ p: InsurancePolicyRow, _ cur: Currency) {
-        let id: Int = co.id
-        let rid: Int = receiptID
-        let product: String = p.id
-        let yearly: Double = p.weeklyPremium * 52
-        let message: String = "About \(cur.tidyShort(yearly)) a year, paid every week (\(cur.tidyShort(p.weeklyPremium)) a week) from \(co.name)'s account, starting now, until you switch it off."
-        pending = PendingAction(title: "Buy \(p.name)?", message: message.tidyMoney, button: "Buy cover", amount: yearly, currency: cur, tone: .info, icon: "checkmark.shield") {
-            let r: InsuranceOutcome? = store.act { $0.buyInsurance(companyID: id, product: product, receiptCompanyID: rid) }
-            if let r, r.result == .done {
-                MBHaptics.play(.outcomeGood)
-                outcome = r
-                step = .activated
-            } else if r?.result == .needInsurer {
-                MBHaptics.play(.refuse)
-                store.show("Choose an insurer first.", tone: "warn")
-            } else {
-                MBHaptics.play(.refuse)
-                store.show("That cover could not be bought.", tone: "warn")
-            }
-        }
-    }
-
-    private func activatedView(_ e: GameEngine, _ co: Company) -> some View {
-        let r: InsuranceOutcome? = outcome
-        let policy: String = e.coverageOverview(companyID: co.id)?.policies.first(where: { (x: InsurancePolicyRow) -> Bool in x.id == policyID })?.name ?? "The policy"
-        let facts: [(label: String, value: String)] = [
-            (label: "Policy number", value: r?.number ?? ""),
-            (label: "Coverage period", value: (r?.startText ?? "") + ", until switched off"),
-            (label: "Insured company", value: co.name),
-            (label: "Receipt filed with", value: e.state.company(receiptID)?.name ?? co.name)
-        ]
-        return ShopSuccess(title: "Insurance active", message: "\(policy) is now active for \(co.name).", facts: facts,
-                           primary: "Go to My Insurance", secondary: "Back to Phone",
-                           onPrimary: { step = .home }, onSecondary: { dismiss() })
     }
 }
