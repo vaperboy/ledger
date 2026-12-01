@@ -2,11 +2,11 @@ import SwiftUI
 import UIKit
 
 enum Motion {
-    static var tapAnimation: Animation { .easeOut(duration: 0.12).speed(MBMotion.speed) }
-    static var quickAnimation: Animation { .easeInOut(duration: 0.22).speed(MBMotion.speed) }
-    static var moveAnimation: Animation { .spring(response: 0.32, dampingFraction: 0.86).speed(MBMotion.speed) }
-    static var revealAnimation: Animation { .easeOut(duration: 0.6).speed(MBMotion.speed) }
-    static var sizeAnimation: Animation { .spring(response: 0.38, dampingFraction: 0.82).speed(MBMotion.speed) }
+    @MainActor static var tapAnimation: Animation { .easeOut(duration: 0.12).speed(MBMotion.speed) }
+    @MainActor static var quickAnimation: Animation { .easeInOut(duration: 0.22).speed(MBMotion.speed) }
+    @MainActor static var moveAnimation: Animation { .spring(response: 0.32, dampingFraction: 0.86).speed(MBMotion.speed) }
+    @MainActor static var revealAnimation: Animation { .easeOut(duration: 0.6).speed(MBMotion.speed) }
+    @MainActor static var sizeAnimation: Animation { .spring(response: 0.38, dampingFraction: 0.82).speed(MBMotion.speed) }
     static let quickSeconds: Double = 0.22
     static let sheetLeaveSeconds: Double = 0.45
     static let hiddenScale: CGFloat = 0.94
