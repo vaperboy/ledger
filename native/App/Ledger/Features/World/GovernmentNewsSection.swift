@@ -2,65 +2,109 @@ import SwiftUI
 import GameCore
 import Simulation
 
+struct GovNewsSummary: ScreenSummary {
+    struct Line: Equatable, Sendable, Identifiable {
+        var id: Int
+        var text: String
+        var tone: String
+        var toneWord: String
+        var date: String
+    }
+
+    var lines: [Line]
+    var saveID: String
+
+    static func make(_ read: WorldRead?, saveID: String) -> GovNewsSummary {
+        let items: [GovNews] = read.map { (r: WorldRead) -> [GovNews] in Array(r.gov.news.prefix(40)) } ?? []
+        let lines: [Line] = items.map { (n: GovNews) -> Line in
+            Line(id: n.id, text: n.text, tone: n.tone, toneWord: toneWord(n.tone), date: GameCalendar.dateString(week: n.week))
+        }
+        return GovNewsSummary(lines: lines, saveID: saveID)
+    }
+
+    static func toneWord(_ tone: String) -> String { tone == "good" ? "Good news" : tone == "bad" ? "Warning" : "Notice" }
+}
+
 struct GovernmentNewsSection: View {
     var engine: GameEngine
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
+    @State private var summary: GovNewsSummary?
+    @State private var seenBefore: Int
+
+    init(engine: GameEngine) {
+        self.engine = engine
+        _seenBefore = State(initialValue: UserDefaults.standard.integer(forKey: "news.govSeen." + GameStore.saveID(engine.state)))
+    }
 
     var body: some View {
-        let read: WorldRead? = store.cachedWorldRead ?? engine.worldRead()
-        let list: [GovNews] = read.map { (r: WorldRead) -> [GovNews] in Array(r.gov.news.prefix(40)) } ?? []
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Source: the government. Rates, inflation, elections, terms of office and the courts, as it announces them.")
-                .textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true).padding(.bottom, 12)
-            if let lead = list.first {
-                leadStory(lead)
-                ForEach(Array(list.dropFirst().enumerated()), id: \.element.id) { (_: Int, n: GovNews) in
-                    Rectangle().fill(P.hairline).frame(height: 1)
-                    item(n)
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            if let summary {
+                if let lead = summary.lines.first {
+                    Text("Source: the government. Rates, inflation, elections, terms of office and the courts, as it announces them.")
+                        .mbText(.caption, color: MB.inkFaint)
+                        .fixedSize(horizontal: false, vertical: true)
+                    leadStory(lead, order: 0)
+                    ForEach(Array(summary.lines.dropFirst().enumerated()), id: \.element.id) { (pair: (offset: Int, element: GovNewsSummary.Line)) in
+                        item(pair.element, order: pair.offset + 1)
+                    }
+                } else {
+                    MBEmptyState(drawing: .nothingYet, title: "No announcements yet.")
                 }
-            } else {
-                Text("No announcements yet.").textStyle(.body, tint: P.inkSoft)
-                    .frame(maxWidth: .infinity).padding(.vertical, 36)
-            }
-            Button { store.openApp(.world) } label: {
-                HStack(spacing: 6) {
-                    Text("Open the World app").textStyle(.caption, tint: P.accent, weight: .semibold)
-                    GlyphView(glyph: Glyph.chevron, size: 11, weight: 2, tint: P.accent)
-                    Spacer(minLength: 0)
+                Button { store.openApp(.world) } label: {
+                    MBRow(title: "Open the World app", chevron: true)
                 }
-                .frame(minHeight: 44).contentShape(Rectangle())
+                .buttonStyle(MBRowButtonStyle())
             }
-            .buttonStyle(PressableStyle())
-            .padding(.top, 8)
         }
         .accessibilityIdentifier("news-government")
-    }
-
-    private func toneWord(_ tone: String) -> String { tone == "good" ? "Good news" : tone == "bad" ? "Warning" : "Notice" }
-    private func toneColor(_ tone: String) -> Color { tone == "good" ? P.gain : tone == "bad" ? P.loss : P.inkFaint }
-
-    private func leadStory(_ n: GovNews) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(toneWord(n.tone).uppercased()).font(.system(size: 10.5, weight: .bold)).tracking(1.4).foregroundStyle(toneColor(n.tone))
-            Text(n.text).font(.system(size: 26, weight: .semibold, design: .serif)).foregroundStyle(P.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(GameCalendar.dateString(week: n.week)).textStyle(.caption, tint: P.inkFaint)
+        .task(id: store.cachedWorldRead?.gov.news.first?.id) {
+            summary = GovNewsSummary.make(store.cachedWorldRead, saveID: GameStore.saveID(engine.state))
         }
-        .padding(.bottom, 14)
-        .accessibilityElement(children: .combine)
+        .onAppear { markSeen() }
+        .onChange(of: summary) { markSeen() }
     }
 
-    private func item(_ n: GovNews) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Text(GameCalendar.dateString(week: n.week)).font(.system(size: 11, weight: .semibold)).foregroundStyle(P.inkFaint).frame(width: 74, alignment: .leading)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(n.text).font(.system(size: 15, weight: .medium, design: .serif)).foregroundStyle(P.ink).fixedSize(horizontal: false, vertical: true)
-                if n.tone != "n" { Text(toneWord(n.tone)).textStyle(.caption, tint: toneColor(n.tone), weight: .semibold) }
+    private func markSeen() {
+        guard let newest = summary?.lines.map({ (l: GovNewsSummary.Line) -> Int in l.id }).max() else { return }
+        UserDefaults.standard.set(newest, forKey: "news.govSeen." + GameStore.saveID(engine.state))
+    }
+
+    private func toneColor(_ tone: String) -> Color { tone == "good" ? MB.gain : tone == "bad" ? MB.loss : MB.inkFaint }
+
+    @ViewBuilder private func staggered<V: View>(_ view: V, id: Int, order: Int) -> some View {
+        if id > seenBefore { view.mbStagger(order) } else { view }
+    }
+
+    private func leadStory(_ n: GovNewsSummary.Line, order: Int) -> some View {
+        staggered(
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                MBTag(text: n.toneWord + " \u{00B7} " + n.date)
+                Text(n.text).mbText(.momentTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
-        }
-        .padding(.vertical, 12)
-        .accessibilityElement(children: .combine)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .overlay(alignment: .topTrailing) {
+                MBIconView(.dome, size: 120, color: MB.brass.opacity(0.08))
+                    .padding(MB.Space.m)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .accessibilityElement(children: .combine),
+            id: n.id, order: order)
+    }
+
+    private func item(_ n: GovNewsSummary.Line, order: Int) -> some View {
+        staggered(
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                Text(n.date).mbText(.micro, color: MB.inkFaint).frame(width: 74, alignment: .leading)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(n.text).mbText(.bodyStrong, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    if n.tone != "n" { Text(n.toneWord).mbText(.caption, color: toneColor(n.tone)) }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.vertical, MB.Space.s)
+            .accessibilityElement(children: .combine),
+            id: n.id, order: order)
     }
 }
