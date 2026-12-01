@@ -58,7 +58,7 @@ private struct MBThreadCurve: Shape {
     }
 }
 
-private struct MBFourPoint: Shape {
+struct MBFourPoint: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
         let c = CGPoint(x: r.midX, y: r.midY)
