@@ -40,19 +40,19 @@ struct MarketStockPage: View {
     }
 
     private func hero(_ e: GameEngine, _ row: ExchangeRow, _ cur: Currency) -> some View {
-        let history: [Double] = ExchangeUI.history(e, row.id)
+        let history: [Double] = (ExchangeBook(e.state).instruments[row.id]?.history ?? [])
         var context: String = MarketFormat.percent(row.change, decimals: 2) + " on the day"
         if row.mine > 0 { context += " \u{00B7} you hold \(row.mine.formatted())" }
-        return MarketHero(label: "Last close", value: ExchangeUI.price(row.close, cur), context: context, contextTint: P.change(row.change),
+        return MarketHero(label: "Last close", value: MBMoneyFormat.price(row.close, cur), context: context, contextTint: P.change(row.change),
                           series: history, seriesTint: row.change >= 0 ? P.gain : P.loss, identifier: "stock-hero")
     }
 
     private func figures(_ e: GameEngine, _ row: ExchangeRow, _ cur: Currency) -> some View {
-        ExchangeCard {
-            ExchangeBandBar(low: row.low, high: row.high, dayLow: row.dayLow, dayHigh: row.dayHigh, close: row.close)
-            ValueRow(label: "Value per share", value: ExchangeUI.price(row.nav, cur), tint: P.ink)
-            ValueRow(label: "Price band", value: ExchangeUI.price(row.low, cur) + " to " + ExchangeUI.price(row.high, cur), tint: P.ink)
-            ValueRow(label: "Next close can land", value: ExchangeUI.price(row.dayLow, cur) + " to " + ExchangeUI.price(row.dayHigh, cur), tint: P.ink)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            MarketBandBar(low: row.low, high: row.high, dayLow: row.dayLow, dayHigh: row.dayHigh, close: row.close, style: .hero, currency: cur)
+            ValueRow(label: "Value per share", value: MBMoneyFormat.price(row.nav, cur), tint: P.ink)
+            ValueRow(label: "Price band", value: MBMoneyFormat.price(row.low, cur) + " to " + MBMoneyFormat.price(row.high, cur), tint: P.ink)
+            ValueRow(label: "Next close can land", value: MBMoneyFormat.price(row.dayLow, cur) + " to " + MBMoneyFormat.price(row.dayHigh, cur), tint: P.ink)
             ValueRow(label: "Traded at last close", value: row.volume.formatted() + " shares", tint: P.ink)
             if row.mine > 0 { ValueRow(label: "Your shares", value: row.mine.formatted() + " \u{00B7} " + cur.tidyShort(row.value), tint: P.accent) }
             Text("The closing price moves at most \(Int(saturating: ExchangeRules.dayMoveShare * 100))% a day and stays within \(Int(saturating: ExchangeRules.bandShare * 100))% of the value per share.")
@@ -60,14 +60,14 @@ struct MarketStockPage: View {
             if row.kind == "own", let b = row.blocked {
                 Text(b.tidyText).textStyle(.caption, tint: P.caution).fixedSize(horizontal: false, vertical: true)
             }
-        }
+        }.frame(maxWidth: .infinity, alignment: .leading).mbCard()
     }
 
     @ViewBuilder private func ticket(_ e: GameEngine, _ row: ExchangeRow, _ cur: Currency) -> some View {
-        MarketLabel(title: "Order ticket", note: "Settled at " + ExchangeUI.closeWord(day: e.state.day))
+        MarketLabel(title: "Order ticket", note: "Settled at " + MarketBoardWords.closeWord(day: e.state.day))
         SegmentedPill(items: [ExchangeSide.buy, ExchangeSide.sell], title: { (s: ExchangeSide) -> String in s == .buy ? "Buy" : "Sell" },
                       selection: $side, identifier: { (s: ExchangeSide) -> String in "ticket-side-\(s.rawValue)" })
-        ExchangeCard {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             field("Shares", text: $sharesText, unit: "shares", focused: .shares, pad: .numberPad)
             chips(row, e)
             field("Limit price", text: $limitText, unit: cur.country.currencySymbol, focused: .limit, pad: .decimalPad)
@@ -76,7 +76,7 @@ struct MarketStockPage: View {
                 priceChip("Last close", row.close, cur, .toNearestOrEven)
                 priceChip("Band high", row.high, cur, .down)
             }
-        }
+        }.frame(maxWidth: .infinity, alignment: .leading).mbCard()
         consequence(e, row, cur)
     }
 
@@ -155,7 +155,7 @@ struct MarketStockPage: View {
     private func consequence(_ e: GameEngine, _ row: ExchangeRow, _ cur: Currency) -> some View {
         let result: OrderResult = trial(e, cur)
         let p = parsed(cur)
-        return ExchangeCard {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("If you do this, this will happen").textStyle(.label, tint: P.inkFaint)
             switch result {
             case .refused(let why):
@@ -172,12 +172,12 @@ struct MarketStockPage: View {
                     }
                 }
             }
-        }
+        }.frame(maxWidth: .infinity, alignment: .leading).mbCard()
     }
 
     private func refusalText(_ why: OrderRefusal, _ e: GameEngine, _ cur: Currency) -> String {
         switch why {
-        case .outsideBand(let lo, let hi): return why.words + " Today that is " + ExchangeUI.price(lo, cur) + " to " + ExchangeUI.price(hi, cur) + "."
+        case .outsideBand(let lo, let hi): return why.words + " Today that is " + MBMoneyFormat.price(lo, cur) + " to " + MBMoneyFormat.price(hi, cur) + "."
         case .notEnoughCash(let n): return why.words + " It needs " + cur.tidyShort(n) + " with the fee."
         case .tooSmall(let m): return why.words + " The smallest is " + cur.tidyShort(m) + "."
         case .positionLimit(let m): return why.words + " The most is " + cur.tidyShort(m) + "."
@@ -187,16 +187,16 @@ struct MarketStockPage: View {
 
     private func happenings(_ e: GameEngine, _ row: ExchangeRow, _ cur: Currency, shares: Int, limit: Double) -> [String] {
         var out: [String] = []
-        let when: String = ExchangeUI.closeWord(day: e.state.day)
+        let when: String = MarketBoardWords.closeWord(day: e.state.day)
         let px: Double = ExchangeRules.round4(limit)
         let gross: Double = Double(shares) * px
         let fee: Double = ExchangeRules.fee(gross, currency: cur)
         if side == .buy {
-            out.append("Your order waits for \(when). It fills only if the price closes at or below " + ExchangeUI.price(px, cur) + ".")
+            out.append("Your order waits for \(when). It fills only if the price closes at or below " + MBMoneyFormat.price(px, cur) + ".")
             out.append("The most you pay is " + cur.tidyShort(gross + fee) + ", fee of " + cur.tidyShort(fee) + " included. The cash leaves your account only if it fills.")
-            if px < row.dayLow { out.append("Your price is under the lowest close allowed next time (" + ExchangeUI.price(row.dayLow, cur) + "), so it cannot fill at the next close.") }
+            if px < row.dayLow { out.append("Your price is under the lowest close allowed next time (" + MBMoneyFormat.price(row.dayLow, cur) + "), so it cannot fill at the next close.") }
         } else {
-            out.append("Your order waits for \(when). It fills only if the price closes at or above " + ExchangeUI.price(px, cur) + ".")
+            out.append("Your order waits for \(when). It fills only if the price closes at or above " + MBMoneyFormat.price(px, cur) + ".")
             let net: Double = gross - fee
             if row.kind == "own" {
                 out.append("At least " + cur.tidyShort(net) + " comes to you after the fee. The shares leave your stake, and you always keep a majority. The whole sale counts as a gain for tax.")
@@ -205,7 +205,7 @@ struct MarketStockPage: View {
                 let gain: Double = net - basis
                 out.append("At least " + cur.tidyShort(net) + " comes to you after the fee: " + MarketFormat.money(gain, cur) + " against what they cost. Gains are taxed.")
             }
-            if px > row.dayHigh { out.append("Your price is above the highest close allowed next time (" + ExchangeUI.price(row.dayHigh, cur) + "), so it cannot fill at the next close.") }
+            if px > row.dayHigh { out.append("Your price is above the highest close allowed next time (" + MBMoneyFormat.price(row.dayHigh, cur) + "), so it cannot fill at the next close.") }
         }
         return out
     }
@@ -221,7 +221,7 @@ struct MarketStockPage: View {
             }
             switch r {
             case .placed?:
-                store.show("Order placed. It is settled at \(ExchangeUI.closeWord(day: e.state.day)).")
+                store.show("Order placed. It is settled at \(MarketBoardWords.closeWord(day: e.state.day)).")
                 dismiss()
             case .refused(let why)?:
                 MBHaptics.play(.refuse)

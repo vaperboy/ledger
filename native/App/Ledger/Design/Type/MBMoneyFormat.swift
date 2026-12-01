@@ -20,6 +20,16 @@ enum MBMoneyFormat {
         "MXN": "pesos", "BRL": "reais", "AED": "dirhams"
     ]
 
+    static func price(_ v: Double, _ cur: Currency) -> String {
+        let local: Double = v / cur.rate
+        if abs(local) >= 100 { return cur.tidyDisplay(v) }
+        let sy: String = cur.country.currencySymbol
+        let behind: Bool = (sy.count == 3 && sy.allSatisfy { (c: Character) -> Bool in c.isUppercase && c.isASCII }) || sy == "kr" || sy == "z\u{0142}"
+        let digits: String = String(format: "%.2f", abs(local))
+        let sign: String = local < -0.004 ? "\u{2212}" : ""
+        return behind ? sign + digits + "\u{00A0}" + sy : sign + sy + digits
+    }
+
     static func parts(_ amount: Double, currency: Currency, signed: Bool, short: Bool) -> MBMoneyParts {
         let magnitude = abs(amount)
         var text = short ? currency.tidyShort(magnitude) : currency.tidyDisplay(magnitude)

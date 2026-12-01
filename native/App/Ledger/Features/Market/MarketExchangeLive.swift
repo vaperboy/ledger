@@ -6,12 +6,13 @@ import Businesses
 import Simulation
 import OnlineLogic
 
-/// Reads and orders on the player exchange. The server owns prices, hours, matching and money; this only shows what it sends.
 @MainActor final class ExchangeLiveModel: ObservableObject {
     @Published var board: [LiveListing] = []
     @Published var me: LiveMe = LiveMe(holdings: [], orders: [])
     @Published var failed = false
     @Published var loaded = false
+    @Published private(set) var lastGood: Date?
+    @Published private(set) var history: [String: [Double]] = [:]
     let service: any ExchangeLiveService = OnlineBackend.exchangeLive
 
     var live: Bool { service.isLive }
@@ -19,29 +20,72 @@ import OnlineLogic
     func refresh() async {
         guard service.isLive else { loaded = true; return }
         do {
-            board = try await service.board()
+            let fresh: [LiveListing] = try await service.board()
             me = try await service.me()
+            board = fresh
+            record(fresh)
             failed = false
+            lastGood = Date()
         } catch {
             failed = true
         }
         loaded = true
     }
+
+    private func record(_ listings: [LiveListing]) {
+        for l in listings {
+            var points: [Double] = history[l.id] ?? []
+            if points.last != l.price {
+                points.append(l.price)
+                history[l.id] = Array(points.suffix(20))
+            }
+        }
+    }
+
+    func reportOwnValues(_ values: [String: Double]) async {
+        guard service.isLive else { return }
+        for l in board where l.mine {
+            guard let v = values[l.companyKey], v > 0 else { continue }
+            let current: Double = l.navPerShare * Double(l.totalShares)
+            let target: Double = min(current * 1.1, max(current * 0.9, v))
+            if current > 0, abs(target / current - 1) >= 0.01 { try? await service.reportValue(listingID: l.id, value: target.rounded()) }
+        }
+    }
 }
 
-enum ExchangeLive {
-    /// The currency a listing is quoted in; the home currency if the code is unknown.
+struct LiveOwnValuesSummary: ScreenSummary {
+    var values: [String: Double]
+
+    static func make(_ e: GameEngine) -> LiveOwnValuesSummary {
+        var out: [String: Double] = [:]
+        for co in e.state.companies where co.status == .open {
+            let cur: Currency = e.currency(for: co)
+            out["own.\(co.id)"] = Valuation.companyValue(co, state: e.state, trades: e.data.catalog) / max(cur.rate, 0.000001)
+        }
+        return LiveOwnValuesSummary(values: out)
+    }
+}
+
+@MainActor enum ExchangeLive {
+    private static var formatters: [String: DateFormatter] = [:]
+
     static func currency(_ code: String, _ e: GameEngine) -> Currency {
         guard let c = e.data.countries.countries.first(where: { (x: Country) -> Bool in x.currencyCode == code }) else { return e.homeCurrency }
         return Currency(country: c, rates: e.context.rates(e.state))
     }
 
-    static func price(_ v: Double, _ cur: Currency) -> String { ExchangeUI.price(v * cur.rate, cur) }
+    static func price(_ v: Double, _ cur: Currency) -> String { MBMoneyFormat.price(v * cur.rate, cur) }
 
     static func clock(_ d: Date, tz: String) -> String {
-        let f = DateFormatter()
-        f.dateFormat = "EEE HH:mm"
-        f.timeZone = TimeZone(identifier: tz) ?? TimeZone.current
+        let f: DateFormatter
+        if let cached = formatters[tz] {
+            f = cached
+        } else {
+            f = DateFormatter()
+            f.dateFormat = "EEE HH:mm"
+            f.timeZone = TimeZone(identifier: tz) ?? TimeZone.current
+            formatters[tz] = f
+        }
         return f.string(from: d)
     }
 
@@ -51,35 +95,91 @@ enum ExchangeLive {
     }
 }
 
+struct LiveListingCard: View {
+    var listing: LiveListing
+    var currency: Currency
+    var history: [Double]
+    var action: () -> Void
+
+    private var spoken: String {
+        let price: String = MBMoneyFormat.parts(listing.price * currency.rate, currency: currency, signed: false, short: false).spoken
+        let pct: String = String(format: "%.1f", abs(listing.change * 100))
+        return listing.name.tidyText + ", " + price + ", " + (listing.change >= 0 ? "up " : "down ") + pct + " percent"
+    }
+
+    var body: some View {
+        Button {
+            MBHaptics.play(.tick)
+            action()
+        } label: {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        if listing.mine {
+                            MBStatusPill(text: "Yours", state: .live)
+                        } else {
+                            Text(listing.ownerName).mbText(.micro, color: MB.inkSoft).lineLimit(1)
+                        }
+                        Text(listing.name.tidyText).mbText(.name, color: MB.ink).lineLimit(1)
+                    }
+                    Spacer(minLength: MB.Space.s)
+                    MarketPriceFigure(value: listing.price * currency.rate, currency: currency, role: .rowFigure)
+                    MBPill(text: MarketFormat.percent(listing.change, decimals: 2), direction: marketDirection(listing.change))
+                }
+                HStack(spacing: MB.Space.m) {
+                    if history.count >= 2 {
+                        MBSparkline(points: history, tone: marketTone(listing.change >= 0)).frame(width: 64, height: 28)
+                    }
+                    Text("Cap " + currency.tidyShort(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.formatted())
+                        .mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("exchange-live-\(listing.id)")
+    }
+}
+
 struct ExchangeLivePage: View {
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
     @StateObject private var model = ExchangeLiveModel()
     @State private var ticket: LiveListing? = nil
     @State private var listCandidate: Company? = nil
 
     var body: some View {
         if let e = store.engine {
-            Group {
+            let own: LiveOwnValuesSummary? = store.summary("market.live.values", { (g: GameEngine) -> LiveOwnValuesSummary in LiveOwnValuesSummary.make(g) })
+            MBScroll {
                 if !model.live {
-                    EmptyState(glyph: Glyph.stats, title: "The players' exchange is offline",
-                               message: "Connect and sign in to buy and sell shares of other players' companies. Your own shares are under Positions.")
+                    MBEmptyState(drawing: .glyph(.cloudOff), title: "The players' exchange is offline. Sign in to trade other players' shares.")
                 } else if !model.loaded {
-                    ProgressView().frame(maxWidth: .infinity).padding(Theme.Space.l)
+                    MBSkeletonCard(kind: .half)
+                    MBSkeletonCard(kind: .half)
                 } else if model.failed && model.board.isEmpty {
-                    EmptyState(glyph: Glyph.stats, title: "Could not reach the exchange", message: "Check your connection. This page tries again by itself.")
+                    MBEmptyState(drawing: .error, title: "Could not reach the exchange. This page tries again by itself.")
                 } else {
                     content(e)
                 }
             }
-            .task { await model.refresh() }
+            .task {
+                while !Task.isCancelled {
+                    await model.refresh()
+                    try? await Task.sleep(nanoseconds: 15_000_000_000)
+                }
+            }
+            .task(id: own?.values ?? [:]) { await model.reportOwnValues(own?.values ?? [:]) }
             .mbLive(topics: [.exchange], screen: .marketOrExchange) { await model.refresh() }
             .sheet(item: $ticket) { (l: LiveListing) in
                 ExchangeTicketSheet(listing: l, model: model).environment(store)
                     .mbLive(topics: [.exchange, .exchangeBook(l.id)], screen: .marketOrExchange) { await model.refresh() }
             }
             .sheet(item: $listCandidate) { (c: Company) in
-                ExchangeListSheet(company: c, model: model).environment(store)
+                ExchangeListingSheet(company: c, model: model).environment(store)
             }
         }
     }
@@ -87,114 +187,97 @@ struct ExchangeLivePage: View {
     @ViewBuilder private func content(_ e: GameEngine) -> some View {
         let others: [LiveListing] = model.board.filter { (l: LiveListing) -> Bool in !l.mine }
         let mine: [LiveListing] = model.board.filter { (l: LiveListing) -> Bool in l.mine }
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            if !model.me.orders.isEmpty { orders(e) }
-            if !model.me.holdings.isEmpty { holdings(e) }
-            MarketLabel(title: "Companies of other players", note: others.isEmpty ? "" : "\(others.count)")
-            if others.isEmpty {
-                EmptyState(glyph: Glyph.stats, title: "No other company is listed yet", message: "When another player lists a company, its shares can be bought here.")
-            } else {
-                ForEach(others) { (l: LiveListing) in card(e, l) }
-            }
-            MarketLabel(title: "Your companies")
-            ForEach(mine) { (l: LiveListing) in card(e, l) }
-            listable(e, mine)
-        }
-    }
-
-    private func card(_ e: GameEngine, _ l: LiveListing) -> some View {
-        let cur: Currency = ExchangeLive.currency(l.currency, e)
-        return Button {
-            MBHaptics.play(.tick)
-            ticket = l
-        } label: {
-            cardLabel(l, cur)
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("exchange-live-\(l.id)")
-    }
-
-    /// Split from `card` so the compiler type-checks each part quickly.
-    private func cardLabel(_ l: LiveListing, _ cur: Currency) -> some View {
-        let bid: String = l.bestBid.map { (v: Double) -> String in ExchangeLive.price(v, cur) } ?? "none"
-        let ask: String = l.bestAsk.map { (v: Double) -> String in ExchangeLive.price(v, cur) } ?? "none"
-        let cap: String = "Market cap " + cur.tidyShort(l.marketCap * cur.rate)
-        let day: String = "Day " + ExchangeLive.price(l.dayLow, cur) + " to " + ExchangeLive.price(l.dayHigh, cur)
-        let quotes: String = "Bid " + bid + " \u{00B7} Ask " + ask
-        return VStack(alignment: .leading, spacing: 0) {
-            ExchangeCard {
-                HStack(alignment: .top, spacing: Theme.Space.m) {
-                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                        Text(l.mine ? "YOURS" : l.ownerName.uppercased()).textStyle(.label, tint: l.mine ? P.accent : P.inkFaint).lineLimit(1)
-                        Text(l.name.tidyText).textStyle(.headline).lineLimit(1)
-                    }
-                    Spacer(minLength: Theme.Space.s)
-                    VStack(alignment: .trailing, spacing: Theme.Space.xxs) {
-                        Text(ExchangeLive.price(l.price, cur)).textStyle(.figure, numeric: true).lineLimit(1).minimumScaleFactor(0.7)
-                        ExchangeChangeTag(change: l.change)
-                    }
-                }
-                HStack {
-                    Text(cap).textStyle(.caption, numeric: true).lineLimit(1)
-                    Spacer(minLength: Theme.Space.s)
-                    Text("Volume \(l.volume.formatted())").textStyle(.caption, numeric: true).lineLimit(1)
-                }
-                HStack {
-                    Text(day).textStyle(.caption, numeric: true).lineLimit(1)
-                    Spacer(minLength: Theme.Space.s)
-                    if l.myShares > 0 { Text("You hold \(l.myShares.formatted())").textStyle(.caption, tint: P.accent, numeric: true, weight: .semibold) }
-                }
-                HStack {
-                    Text(quotes).textStyle(.caption, numeric: true).lineLimit(1)
-                }
-                Text(ExchangeLive.status(l)).textStyle(.caption, tint: l.isOpen ? P.gain : P.caution)
+        statusRow
+        if !model.me.orders.isEmpty { orders(e) }
+        if !model.me.holdings.isEmpty { holdings(e) }
+        Text("Companies of other players").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
+        if others.isEmpty {
+            MBEmptyState(drawing: .nothingYet, title: "No other company is listed yet. When another player lists a company, its shares can be bought here.")
+        } else {
+            LazyVStack(spacing: MB.Space.s) {
+                ForEach(others) { (l: LiveListing) in listing(e, l) }
             }
         }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        Text("Your companies").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
+        LazyVStack(spacing: MB.Space.s) {
+            ForEach(mine) { (l: LiveListing) in listing(e, l) }
+        }
+        listable(e, mine)
+    }
+
+    private func listing(_ e: GameEngine, _ l: LiveListing) -> some View {
+        LiveListingCard(listing: l, currency: ExchangeLive.currency(l.currency, e), history: model.history[l.id] ?? []) { ticket = l }
+    }
+
+    private var statusRow: some View {
+        let fresh: Bool = model.lastGood.map { (d: Date) -> Bool in Date().timeIntervalSince(d) < 30 } ?? false
+        let next: LiveListing? = model.board.first { (l: LiveListing) -> Bool in (l.isOpen ? l.closesAt : l.opensAt).map { (d: Date) -> Bool in d > Date() } ?? false }
+        return HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+            if model.failed, let last = model.lastGood {
+                MBStatusPill(text: "Not up to date", state: .tight)
+                Text("Last update " + last.formatted(.relative(presentation: .named))).mbText(.caption, color: MB.inkSoft)
+            } else if fresh && !model.failed {
+                MBStatusPill(text: "Live", state: .live)
+            }
+            Spacer(minLength: MB.Space.s)
+            if let next, let at = next.isOpen ? next.closesAt : next.opensAt {
+                Text(next.isOpen ? "Closes in" : "Opens in").mbText(.caption, color: MB.inkSoft)
+                Text(timerInterval: Date()...at, countsDown: true).mbText(.smallFigure, color: MB.inkBright)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func orders(_ e: GameEngine) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            MarketLabel(title: "Your open orders", note: "\(model.me.orders.count)")
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack {
+                Text("Your open orders").mbText(.cardTitle, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text("\(model.me.orders.count)").mbText(.caption, color: MB.inkSoft)
+            }
             ForEach(model.me.orders) { (o: LiveOrder) in
                 let l: LiveListing? = model.board.first { (x: LiveListing) -> Bool in x.id == o.listingID }
                 let cur: Currency = ExchangeLive.currency(l?.currency ?? "", e)
-                ExchangeCard {
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                        Text(o.side == "buy" ? "BUY" : "SELL").textStyle(.caption, tint: o.side == "buy" ? P.gain : P.loss, weight: .bold)
-                        Text(o.name.tidyText).textStyle(.headline).lineLimit(1)
-                        Spacer(minLength: Theme.Space.s)
-                        Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).textStyle(.body, numeric: true).lineLimit(1)
+                let buy: Bool = o.side == "buy"
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                        MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
+                        Text(o.name.tidyText).mbText(.name, color: MB.ink).lineLimit(1)
+                        Spacer(minLength: MB.Space.s)
+                        Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
                     }
-                    if o.queued { Text("Waits for the market to open.").textStyle(.caption, tint: P.caution) }
+                    if o.queued { Text("Waits for the market to open.").mbText(.caption, color: MB.caution) }
                     HStack {
                         Spacer()
-                        Button("Cancel order") { cancel(o) }.buttonStyle(SmallOutlineButtonStyle())
+                        Button("Cancel") { cancel(o) }.buttonStyle(MBQuietButtonStyle())
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
             }
         }
     }
 
     private func holdings(_ e: GameEngine) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            MarketLabel(title: "Your shares")
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Your shares").mbText(.cardTitle, color: MB.ink)
             ForEach(model.me.holdings) { (h: LiveHolding) in
                 let cur: Currency = ExchangeLive.currency(h.currency, e)
                 let result: Double = h.value - h.cost
-                ExchangeCard {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(h.name.tidyText).textStyle(.headline).lineLimit(1)
-                        Spacer(minLength: Theme.Space.s)
-                        Text(cur.tidyShort(h.value * cur.rate)).textStyle(.headline, numeric: true)
+                        Text(h.name.tidyText).mbText(.name, color: MB.ink).lineLimit(1)
+                        Spacer(minLength: MB.Space.s)
+                        MBMoney(amount: h.value * cur.rate, currency: cur, role: .rowFigure)
                     }
                     HStack(alignment: .firstTextBaseline) {
-                        Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.tidyShort(h.cost * cur.rate)).textStyle(.caption, numeric: true).lineLimit(1)
-                        Spacer(minLength: Theme.Space.s)
-                        Text(MarketFormat.money(result * cur.rate, cur)).textStyle(.caption, tint: P.change(result), numeric: true, weight: .semibold).lineLimit(1)
+                        Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.tidyShort(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Spacer(minLength: MB.Space.s)
+                        MBMoney(amount: result * cur.rate, currency: cur, role: .caption, kind: .change)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
             }
         }
     }
@@ -202,17 +285,13 @@ struct ExchangeLivePage: View {
     @ViewBuilder private func listable(_ e: GameEngine, _ mine: [LiveListing]) -> some View {
         let listed: Set<String> = Set(mine.map { (l: LiveListing) -> String in l.companyKey })
         let free: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status == .open && !listed.contains("own.\(c.id)") }
-        if !free.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                ForEach(free) { (c: Company) in
-                    ExchangeCard {
-                        HStack {
-                            Text(c.name.tidyText).textStyle(.headline).lineLimit(1)
-                            Spacer(minLength: Theme.Space.s)
-                            Button("List on the exchange") { MBHaptics.play(.tick); listCandidate = c }.buttonStyle(SmallOutlineButtonStyle())
-                        }
-                    }
+        ForEach(free) { (c: Company) in
+            MBRow(title: c.name.tidyText) {
+                Button("List") {
+                    MBHaptics.play(.tick)
+                    listCandidate = c
                 }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
             }
         }
     }
@@ -369,7 +448,7 @@ struct ExchangeTicketSheet: View {
     }
 }
 
-struct ExchangeListSheet: View {
+struct ExchangeListingSheet: View {
     var company: Company
     @ObservedObject var model: ExchangeLiveModel
     @Environment(GameStore.self) var store

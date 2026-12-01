@@ -92,3 +92,7 @@ testF96_ProfileOpen 3 1
 testF97_Wardrobe 5 1
 testF98_StoreOpen 4 1
 testF99_MissionClaim 4 1
+testF8cD1_ClosingBell 12 4
+testF8cD2_ClosingBellReduced 8 4
+testF8cD3_Prices 4 4
+testF8cD4_Players 4 4
