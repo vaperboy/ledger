@@ -56,7 +56,7 @@ private struct AdGoldBubbleBody: View {
                     ProgressView().controlSize(.small).tint(.white)
                 } else if let paid {
                     Text("+\(paid)").font(.system(size: 15, weight: .heavy)).monospacedDigit()
-                    StoreCoin(size: 18)
+                    MBCoin(size: 18)
                 } else if left == 0 {
                     Image(systemName: "moon.zzz.fill").font(.system(size: 13, weight: .bold))
                     Text("Tomorrow").font(.system(size: 13, weight: .bold))
@@ -66,12 +66,12 @@ private struct AdGoldBubbleBody: View {
                 } else {
                     Image(systemName: "play.fill").font(.system(size: 12, weight: .black))
                     Text("+\(gold)").font(.system(size: 15, weight: .heavy)).monospacedDigit()
-                    StoreCoin(size: 18)
+                    MBCoin(size: 18)
                 }
             }
             .foregroundStyle(.white)
             .padding(.horizontal, 14).frame(minHeight: 44)
-            .background(Capsule().fill(ready || paid != nil ? StoreColors.purple : StoreColors.purple.opacity(0.55)))
+            .background(Capsule().fill(ready || paid != nil ? MB.brass : MB.brass.opacity(0.55)))
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
             .shadow(color: Color.black.opacity(0.25), radius: 6, y: 2)
         }

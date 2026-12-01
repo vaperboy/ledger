@@ -165,7 +165,7 @@ struct GoalsPassStrip: View {
                     Text("Battle pass").textStyle(.label, tint: Theme.gold)
                     Text("Season \(pass.seasonNumber)").textStyle(.caption)
                     Spacer(minLength: Theme.Space.s)
-                    if open > 0 { StoreTag(text: open == 1 ? "1 reward ready" : "\(open) rewards ready", tint: Theme.gain) }
+                    if open > 0 { MBStatusPill(text: open == 1 ? "1 reward ready" : "\(open) rewards ready", state: .ok) }
                     else { Text(left == 1 ? "Ends tomorrow" : "\(left) days left").textStyle(.caption) }
                 }
                 HStack(alignment: .firstTextBaseline) {
@@ -184,7 +184,7 @@ struct GoalsPassStrip: View {
             }
             .padding(Theme.Space.m)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-            .background(StoreSurface(tint: Theme.gold, radius: Theme.Radius.card))
+            .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())

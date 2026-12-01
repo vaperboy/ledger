@@ -88,7 +88,7 @@ extension Unlockable {
 
     /// The colour of the frame: the rarity, or the colour of the currency.
     var tint: Color {
-        if let r = rarity { return r.tint }
+        if let r = rarity { return MBRarity(r).color }
         switch self {
         case .gold, .box: return Theme.gold
         case .cash: return Theme.gain
@@ -221,7 +221,7 @@ struct RewardPicture: View {
             // The same chest picture as the Store tile and the opening.
             BoxArt(kind: k, size: size / 1.1)
         case .gold(let n):
-            pictured(RewardPicture.fileSource("reward.gold.\(RewardPicture.goldTier(n))")) { StoreCoin(size: size * 0.62) }
+            pictured(RewardPicture.fileSource("reward.gold.\(RewardPicture.goldTier(n))")) { MBCoin(size: size * 0.62) }
         case .cash:
             pictured(RewardPicture.fileSource("moneypack.handful")) { symbol("banknote.fill") }
         case .xp(let n):
@@ -707,7 +707,7 @@ struct RewardFacts: View {
     var body: some View {
         VStack(spacing: Theme.Space.xxs) {
             HStack(spacing: Theme.Space.s) {
-                if let r = rarity ?? item.rarity { RarityTag(rarity: r) }
+                if let r = rarity ?? item.rarity { Text(r.title).mbText(.caption, color: MBRarity(r).color) }
                 if !extra.isEmpty { Text(extra).textStyle(.caption, tint: item.tint, numeric: true, weight: .semibold) }
             }
             Text(item.title).textStyle(.title).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)

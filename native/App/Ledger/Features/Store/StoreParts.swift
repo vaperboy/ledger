@@ -1,12 +1,6 @@
 import SwiftUI
 import Simulation
 
-extension BoxRarity {
-    var tint: Color {
-        MBRarity(self).color
-    }
-}
-
 extension StoreError {
     var isShortOfGold: Bool { if case .notEnoughGold = self { return true }; return false }
 }
@@ -25,34 +19,14 @@ enum StoreText {
     static let goldRule = "Gold buys cosmetics, boxes, extra slots and in-game money. It cannot be cashed out, and money bought with gold stays in the game. Artifacts are traded for cash in auctions, which take a \(AuctionRules.feePercent)% fee out of the economy."
 }
 
-struct RarityTag: View {
-    var rarity: BoxRarity
-    var body: some View { Text(rarity.title).textStyle(.caption, tint: rarity.tint, weight: .semibold) }
-}
-
-struct GoldAmount: View {
-    var amount: Int
-    var style: TextStep = .headline
-    var body: some View {
-        HStack(spacing: Theme.Space.xs) {
-            MBCoin(size: 16)
-            Text(amount.formatted()).textStyle(style, tint: Theme.ink, numeric: true)
-            Text("gold").textStyle(.caption)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(StoreText.gold(amount))
-    }
-}
-
 struct LockNote: View {
     var text: String
 
     var body: some View {
-        HStack(spacing: Theme.Space.xs) {
-            Image(systemName: "lock.fill").font(.caption.weight(.semibold))
-            Text(text).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: MB.Space.xs) {
+            MBIconView(.lock, size: 14, color: MB.inkSoft)
+            Text(text).mbText(.caption).fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(Theme.inkSoft)
         .accessibilityElement(children: .combine)
     }
 }
@@ -63,23 +37,21 @@ struct ArtifactRow: View {
 
     var body: some View {
         let def: ArtifactDef? = ArtifactCatalog.def(item.defID)
-        HStack(spacing: Theme.Space.m) {
+        MBRow(title: def?.name ?? "Artifact", subtitle: subtitle(def)) {
             if let def { ItemArt(artifact: def, size: 40) }
-            else { RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).fill(Theme.inset).frame(width: 40, height: 40) }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(def?.name ?? "Artifact").textStyle(.headline).lineLimit(2)
-                HStack(spacing: Theme.Space.xs) {
-                    if let r = def?.rarity { RarityTag(rarity: r) }
-                    Text(ArtifactCatalog.label(item)).textStyle(.caption)
-                    if item.isFirstOwner { Text("First owner").textStyle(.caption, tint: Theme.gold, weight: .semibold) }
-                    if item.isBound { Image(systemName: "lock.fill").font(.caption2).foregroundStyle(Theme.inkFaint).accessibilityLabel("Bound to your account") }
-                }
-            }
-            Spacer(minLength: Theme.Space.s)
-            if !trailing.isEmpty { Text(trailing).textStyle(.body, tint: Theme.inkSoft, numeric: true) }
+            else { RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous).fill(MB.well).frame(width: 40, height: 40) }
+        } trailing: {
+            if !trailing.isEmpty { Text(trailing).mbText(.rowFigure).monospacedDigit() }
         }
-        .padding(.vertical, Theme.Space.s).frame(minHeight: 56)
-        .accessibilityElement(children: .combine)
+    }
+
+    private func subtitle(_ def: ArtifactDef?) -> String {
+        var parts: [String] = []
+        if let r = def?.rarity { parts.append(r.title) }
+        parts.append(ArtifactCatalog.label(item))
+        if item.isFirstOwner { parts.append("First owner") }
+        if item.isBound { parts.append("Bound") }
+        return parts.joined(separator: " \u{00B7} ")
     }
 }
 
@@ -92,7 +64,7 @@ struct BoxOddsTable: View {
             let rarities: [(rarity: BoxRarity, percent: Double)] = BoxOdds.rarityPercent(kind)
             ForEach(0..<rarities.count, id: \.self) { (i: Int) in
                 HStack {
-                    RarityTag(rarity: rarities[i].rarity)
+                    Text(rarities[i].rarity.title).mbText(.caption, color: MBRarity(rarities[i].rarity).vivid)
                     Spacer()
                     Text(String(format: "%.2f%%", rarities[i].percent)).textStyle(.body, numeric: true)
                 }

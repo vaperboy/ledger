@@ -56,7 +56,13 @@ struct BoxView: View {
             VStack(spacing: Theme.Space.s) {
                 Text(kind.blurb).textStyle(.body).multilineTextAlignment(.center).lineLimit(3).fixedSize(horizontal: false, vertical: true)
                 if xray { xrayPanel }
-                if kind.isPaid && stock == 0 { GoldAmount(amount: kind.price, style: .figure) }
+                if kind.isPaid && stock == 0 { HStack(spacing: MB.Space.xs) {
+                    MBCoin(size: 16)
+                    Text(kind.price.formatted()).mbText(.cardFigure).monospacedDigit()
+                    Text("gold").mbText(.caption)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(StoreText.gold(kind.price)) }
                 Text(statusLine(stock)).textStyle(.caption).multilineTextAlignment(.center).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 if xray, let why = session.problem { Text(why).textStyle(.caption, tint: Theme.loss).multilineTextAlignment(.center) }
             }
@@ -400,7 +406,7 @@ struct BoxResultCard: View {
     }
 
     private func stageBody(_ r: BoxResult, size: CGSize) -> some View {
-        let tint: Color = r.rarity.tint
+        let tint: Color = MBRarity(r.rarity).color
         // the prize card is as tall as the stage allows, so the picture on it is big
         let cardWidth: CGFloat = max(60, min(190, (size.height - 16) / 1.4, size.width * 0.62))
         let spread: CGFloat = min(size.width, cardWidth * 2.1)
@@ -412,10 +418,6 @@ struct BoxResultCard: View {
                     .allowsHitTesting(false)
                 LootMist(color: tint, amount: faceUp ? 0.9 : 0.5)
                     .frame(width: spread, height: spread)
-                if faceUp {
-                    StoreRays(tint: tint, size: spread, strength: r.rarity >= .epic ? 0.6 : 0.32)
-                        .transition(.opacity)
-                }
                 if let entry = HaulEntry.group([r]).first {
                     LootFlipCard(entry: entry, faceUp: faceUp, width: cardWidth)
                         .transition(.scale(scale: 0.3).combined(with: .opacity))
@@ -802,7 +804,7 @@ struct BoxBatchCard: View {
     }
 
     private func panel(_ e: HaulEntry) -> some View {
-        let tint: Color = e.rarity.tint
+        let tint: Color = MBRarity(e.rarity).color
         return VStack(spacing: Theme.Space.s) {
             HStack(spacing: Theme.Space.s) {
                 RewardThumb(item: e.unlockable, size: 52)
@@ -848,7 +850,7 @@ struct BoxBatchCard: View {
     }
 
     private func tile(_ e: HaulEntry, chosen: Bool) -> some View {
-        let tint: Color = e.rarity.tint
+        let tint: Color = MBRarity(e.rarity).color
         let fate: PieceFate? = sold(e)
         return Button { MBHaptics.play(.select); pick = e.id } label: {
             VStack(alignment: .leading, spacing: 2) {
@@ -946,7 +948,7 @@ struct ShortOfGoldCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: Theme.Space.s) {
                             Text(p.name).textStyle(.headline)
-                            if p.id == StorePurchase.bestPack?.id { StoreTag(text: "Best value") }
+                            if p.id == StorePurchase.bestPack?.id { MBStatusPill(text: "Best value", state: .live) }
                         }
                         Text("\(StoreText.gold(GoldStore.totalGold(p, firstPurchase: first)))\(short > 0 && GoldStore.totalGold(p, firstPurchase: first) >= short ? ", covers it" : "")")
                             .textStyle(.caption, tint: Theme.ink)
@@ -955,7 +957,8 @@ struct ShortOfGoldCard: View {
                     PurchaseButton(item: .goldPack(p.id), minHeight: 36, leave: { close() })
                 }
                 .padding(Theme.Space.m)
-                .background(StoreSurface(tint: Theme.gold, glow: p.id == StorePurchase.bestPack?.id, radius: Theme.Radius.card))
+                .background(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).fill(MB.well))
+                .overlay(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous).strokeBorder(MB.brass.opacity(p.id == StorePurchase.bestPack?.id ? 0.75 : 0.3), lineWidth: 1))
                 .accessibilityElement(children: .contain)
             }
             Text("Gold from the Season Pass counts too. You confirm the price before anything is bought.").textStyle(.caption).multilineTextAlignment(.center)

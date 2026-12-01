@@ -121,7 +121,7 @@ struct LevelLadderView: View {
                 }
             }
             Spacer(minLength: 0)
-            if current { StoreTag(text: "You are here") }
+            if current { MBStatusPill(text: "You are here", state: .live) }
         }
         .padding(notable || current ? Theme.Space.m : Theme.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)

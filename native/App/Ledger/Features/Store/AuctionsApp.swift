@@ -185,7 +185,7 @@ struct AuctionTile: View {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 HStack(spacing: Theme.Space.s) {
                     Text(card?.name ?? def?.name ?? "Artifact").textStyle(.headline).lineLimit(1).minimumScaleFactor(0.8)
-                    if let r = def?.rarity ?? card?.rarity { RarityTag(rarity: r) }
+                    if let r = def?.rarity ?? card?.rarity { Text(r.title).mbText(.caption, color: MBRarity(r).color) }
                     Spacer(minLength: 0)
                     if let s = stance { Text(s).textStyle(.caption, tint: AuctionLook.stanceTint(s), weight: .semibold) }
                 }
@@ -354,7 +354,7 @@ struct AuctionPopup: View {
             HStack(spacing: Theme.Space.s) {
                 Text(title).textStyle(.title).lineLimit(2)
                 if let r = def?.rarity ?? card?.rarity {
-                    RarityTag(rarity: r).padding(.horizontal, Theme.Space.s).padding(.vertical, 4).background(Capsule().fill(Theme.inset))
+                    Text(r.title).mbText(.caption, color: MBRarity(r).color).padding(.horizontal, Theme.Space.s).padding(.vertical, 4).background(Capsule().fill(Theme.inset))
                 }
                 Spacer(minLength: 0)
             }

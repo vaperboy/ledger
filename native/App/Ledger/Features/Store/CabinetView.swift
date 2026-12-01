@@ -69,7 +69,7 @@ struct CabinetView: View {
                     else { RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).fill(Theme.inset).frame(width: 64, height: 64) }
                 }
                 .frame(height: 70)
-                .shadow(color: rarity.tint.opacity(rarity == .common ? 0 : 0.5), radius: 8)
+                .shadow(color: MBRarity(rarity).color.opacity(rarity == .common ? 0 : 0.5), radius: 8)
                 Text(card?.name ?? def?.name ?? "Artifact").textStyle(.caption, tint: Theme.ink).lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity)
@@ -117,7 +117,7 @@ struct ArtifactDetailCard: View {
         HStack(spacing: Theme.Space.l) {
             if let card { CardThumb(def: card, width: 110) } else if let def { ItemArt(artifact: def, size: 96) }
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                if let r = def?.rarity ?? card?.rarity { RarityTag(rarity: r) }
+                if let r = def?.rarity ?? card?.rarity { Text(r.title).mbText(.caption, color: MBRarity(r).color) }
                 Text(ArtifactCatalog.label(item)).textStyle(.caption)
                 if item.isFirstOwner { Text("First owner").textStyle(.caption, tint: Theme.gold, weight: .semibold) }
             }
@@ -462,7 +462,7 @@ struct CompanyCardView: View {
                         .shadow(color: Color.black.opacity(0.5), radius: 4, x: 0, y: 1)
                 }
                 Spacer(minLength: 0)
-                if let def { RarityTag(rarity: def.rarity) }
+                if let def { Text(def.rarity.title).mbText(.caption, color: MBRarity(def.rarity).color) }
             }
             .padding(Theme.Space.m)
             .frame(minHeight: 64)

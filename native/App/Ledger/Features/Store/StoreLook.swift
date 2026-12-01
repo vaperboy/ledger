@@ -1,70 +1,8 @@
 import SwiftUI
 import Simulation
 
-/// Store colours, drawn from the game's rarity and brass tokens.
-enum StoreColors {
-    static let purple = MBRarity.epic.vivid
-    static let violet = MBRarity.epic.vivid
-    static let blue = MBRarity.rare.vivid
-    static let cyan = MB.info
-    static let green = MB.gain
-    static let orange = MBRarity.legendary.vivid
-    static let red = MB.loss
-    static let pink = MBRarity.epic.color
-    static let yellow = MB.brassHi
-    static let priceInk = MB.brassInk
-    static let night = MB.groundDeep
-    static let corner: CGFloat = MB.Radius.card
-
-    static func gradient(_ c: Color) -> LinearGradient {
-        LinearGradient(colors: [c, c.opacity(0.78)], startPoint: .topLeading, endPoint: .bottomTrailing)
-    }
-}
-
-extension BoxRarity {
-    /// The bright card colour of a rarity on the Store shelf.
-    var storeTint: Color {
-        MBRarity(self).vivid
-    }
-}
-
-/// A yellow price button: a gold price, or any label such as an App Store price. Tiles use the lower one.
-struct StorePriceLabel: View {
-    var text: String
-    var gold: Bool = false
-    var minHeight: CGFloat = 48
-
-    var body: some View {
-        let small: Bool = minHeight < 44
-        HStack(spacing: small ? 4 : 6) {
-            if gold { MBCoin(size: small ? 15 : 20) }
-            Text(text).mbText(small ? .buttonS : .button, color: MB.brassInk).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-        }
-        .padding(.horizontal, small ? Theme.Space.s : Theme.Space.m)
-        .frame(maxWidth: .infinity, minHeight: minHeight)
-        .background(Capsule().fill(MB.litBrass))
-    }
-}
-
-/// The time left on a real deadline, as "Ends in 5h 12m".
-struct StoreTimer: View {
-    var ends: Date
-    /// Plain text for a section title; the dark chip is for a timer that sits on a picture.
-    var bare: Bool = false
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { tl in
-            let s: Double = ends.timeIntervalSince(tl.date)
-            HStack(spacing: 4) {
-                Image(systemName: "timer").font(.caption.weight(.bold))
-                Text("Ends in " + StoreTimer.text(s)).mbText(.pill).monospacedDigit()
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, bare ? 0 : 8).padding(.vertical, 4)
-            .background(Capsule().fill(Color.black.opacity(bare ? 0 : 0.45)))
-        }
-    }
-
+/// Time left on a real deadline.
+enum StoreTimer {
     static func text(_ seconds: Double) -> String {
         let m: Int = max(0, Int(seconds / 60))
         if m >= 1_440 { return "\(m / 1_440)d \((m % 1_440) / 60)h" }
@@ -81,59 +19,220 @@ struct StoreTimer: View {
     }
 }
 
-/// The angled colour cut across a tile.
-struct StoreCut: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: rect.minX, y: rect.minY + rect.height * 0.30))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + rect.height * 0.58))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        p.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-        p.closeSubpath()
-        return p
+struct StoreSectionHeader: View {
+    var title: String
+    var ends: Date? = nil
+    var info: (() -> Void)? = nil
+
+    var body: some View {
+        HStack(spacing: MB.Space.s) {
+            Text(title).mbText(.cardTitle).lineLimit(1).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            if let ends {
+                TimelineView(.periodic(from: .now, by: 60)) { tl in
+                    MBStatusPill(text: "Ends in " + StoreTimer.text(ends.timeIntervalSince(tl.date)), state: .live)
+                }
+            }
+            if let info {
+                MBRoundButton(icon: .info, label: "Odds and rules", size: 32, action: info)
+                    .accessibilityIdentifier("box-info")
+            }
+        }
+        .frame(height: 44)
     }
 }
 
-/// The backing of every Store tile: its colour lit from above with a darker angled cut, so no tile is a flat block.
-struct StoreTileBack: View {
-    var tint: Color
+struct StorePricePill: View {
+    private enum Content {
+        case gold(Int)
+        case text(String)
+    }
+
+    private let content: Content
+
+    init(gold: Int) { content = .gold(gold) }
+    init(text: String) { content = .text(text) }
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [tint, tint.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            RadialGradient(colors: [Color.white.opacity(0.4), Color.white.opacity(0)], center: UnitPoint(x: 0.5, y: 0.3), startRadius: 2, endRadius: 120)
-            StoreCut().fill(LinearGradient(colors: [StoreColors.night.opacity(0.35), StoreColors.night.opacity(0.8)], startPoint: .top, endPoint: .bottom))
+        HStack(spacing: 4) {
+            switch content {
+            case .gold(let n):
+                MBIconView(.coin, size: 14, color: MB.brassInk)
+                Text(n.formatted()).mbText(.buttonS, color: MB.brassInk).monospacedDigit()
+            case .text(let t):
+                Text(t).mbText(.buttonS, color: MB.brassInk).monospacedDigit()
+            }
+        }
+        .lineLimit(1)
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .background(Capsule().fill(MB.litBrass))
+        .overlay(alignment: .top) { Capsule().fill(Color.white.opacity(0.7)).frame(height: 1).padding(.horizontal, 10) }
+        .accessibilityHidden(true)
+    }
+}
+
+extension BoxKind {
+    var storeRarity: MBRarity? {
+        switch self {
+        case .elite, .eventElite: return .legendary
+        case .grand, .cardElite, .eventPremium: return .epic
+        case .cardPremium: return .rare
+        default: return nil
         }
     }
 }
 
-/// The dark fade that carries a tile's overlaid name.
-struct StoreScrim: View {
+struct StoreCard<Picture: View>: View {
+    enum Size {
+        case half
+        case wide
+    }
+
+    var size: Size = .half
+    var name: String
+    var fact: String = ""
+    var counter: String = ""
+    var tag: String? = nil
+    var rarity: MBRarity? = nil
+    var edge: Color? = nil
+    var soldOutBack: String? = nil
+    var scene: MBArtKey? = nil
+    var flat = false
+    var price: StorePricePill? = nil
+    var owned = false
+    var action: () -> Void
+    @ViewBuilder var picture: () -> Picture
+    @Environment(GameStore.self) private var store
+
+    private var pictureHeight: CGFloat { size == .wide ? 112 : 96 }
+    private var height: CGFloat { size == .wide ? 200 : 168 }
+
     var body: some View {
-        LinearGradient(stops: [Gradient.Stop(color: Color.black.opacity(0), location: 0),
-                               Gradient.Stop(color: Color.black.opacity(0.55), location: 0.55),
-                               Gradient.Stop(color: Color.black.opacity(0.85), location: 1)],
-                       startPoint: .top, endPoint: .bottom)
+        let radius: CGFloat = MB.Radius.card
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        let closed: Bool = soldOutBack != nil
+        Button(action: tap) {
+            VStack(alignment: .leading, spacing: 0) {
+                pictureArea(closed: closed)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).mbText(.name).lineLimit(1).minimumScaleFactor(0.8)
+                    if !fact.isEmpty { Text(fact).mbText(.caption, color: MB.brass).lineLimit(1) }
+                    Spacer(minLength: 0)
+                    HStack(spacing: MB.Space.s) {
+                        if !counter.isEmpty { Text(counter).mbText(.micro).lineLimit(1).minimumScaleFactor(0.8) }
+                        Spacer(minLength: 0)
+                        if owned { MBStatusPill(text: "Owned", state: .ok) } else if !closed, let price { price }
+                    }
+                }
+                .padding(MB.Space.m)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: height)
+            .padding(-MB.Space.l)
+            .mbCard(radius: radius, lift: flat ? .flat : .card)
+            .overlay { if let rarity { RarityEdge(rarity: rarity, shape: shape) } else if let edge { shape.strokeBorder(edge, lineWidth: 1.5) } }
+        }
+        .buttonStyle(MBPressStyle())
+        .disabled(owned)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label(closed: closed))
+    }
+
+    @ViewBuilder private func pictureArea(closed: Bool) -> some View {
+        ZStack(alignment: .top) {
+            if let scene {
+                MBPictureBand(art: scene, kind: "", height: pictureHeight)
+            } else {
+                Ellipse()
+                    .fill(RadialGradient(colors: [MB.brassHi.opacity(0.14), .clear], center: .center, startRadius: 0, endRadius: 60))
+                    .frame(width: 120, height: 80)
+                picture().frame(width: 80, height: 80).frame(height: pictureHeight)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: pictureHeight)
+        .saturation(closed ? 0.3 : 1)
+        .overlay(alignment: .topLeading) {
+            if let tag { MBStatusPill(text: tag, state: .live, overPicture: true).padding(9) }
+        }
+        .overlay(alignment: .topTrailing) {
+            if let back = soldOutBack { MBStatusPill(text: back, state: .closed, overPicture: true).padding(9) }
+        }
+    }
+
+    private func tap() {
+        if let back = soldOutBack {
+            MBHaptics.play(.refuse)
+            store.tell("", "Sold out. " + back + ".", tone: "warn")
+        } else {
+            action()
+        }
+    }
+
+    private func label(closed: Bool) -> String {
+        var parts: [String] = [name]
+        if !fact.isEmpty { parts.append(fact) }
+        if closed, let back = soldOutBack { parts.append("Sold out, " + back) } else if !counter.isEmpty { parts.append(counter) }
+        return parts.joined(separator: ", ")
+    }
+}
+
+private struct RarityEdge: View {
+    var rarity: MBRarity
+    var shape: RoundedRectangle
+
+    var body: some View {
+        shape.strokeBorder(rarity.vivid, lineWidth: 1.5)
+            .shadow(color: rarity.vivid.opacity(rarity.glowOpacity * 1.5), radius: rarity.glowRadius)
+            .modifier(RaritySheen(on: rarity == .legendary))
             .allowsHitTesting(false)
     }
 }
 
-/// A scene picture cropped to fill the space it is given.
-struct StoreFill: View {
-    var source: ArtSource
+private struct RaritySheen: ViewModifier {
+    var on: Bool
+
+    func body(content: Content) -> some View {
+        if on { content.mbSheen(cornerRadius: MB.Radius.card, period: 3) } else { content }
+    }
+}
+
+struct StoreOfferCard<Inside: View, Actions: View>: View {
+    var title: String
+    var fact: String
+    var art: String = ""
+    var tag: String? = nil
+    @ViewBuilder var inside: () -> Inside
+    @ViewBuilder var actions: () -> Actions
 
     var body: some View {
         GeometryReader { geo in
-            ArtLoaded(source: source, size: geo.size) { phase in
-                switch phase {
-                case .image(let picture): Color.clear.overlay { picture.resizable().scaledToFill() }
-                case .loading: Color.clear.overlay { ArtPlaceholder(shape: .rounded(0.22)) }
-                case .missing: EmptyView()
+            let side: CGFloat = geo.size.width * 0.42
+            ZStack(alignment: .topTrailing) {
+                if let source = StoreArt.source(art) {
+                    ArtLoaded(source: source, size: CGSize(width: side, height: side)) { phase in
+                        if let picture = phase.image {
+                            picture.resizable().scaledToFit().frame(width: side, height: side)
+                                .mask(LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: UnitPoint(x: 0.35, y: 0.5)))
+                        }
+                    }
+                    .accessibilityHidden(true)
                 }
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    if let tag { MBStatusPill(text: tag, state: .live) }
+                    Text(title).mbText(.screenTitle, color: MB.brassInk).lineLimit(2)
+                    Text(fact).mbText(.caption, color: MB.brassInkSoft).lineLimit(2)
+                    inside()
+                    actions()
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(MB.Space.l)
             }
         }
-        .clipped()
-        .accessibilityHidden(true)
+        .frame(minHeight: 238)
+        .mbFeatureCard()
+        .accessibilityElement(children: .contain)
     }
 }
 
@@ -163,18 +262,17 @@ struct StoreInsideRow: View {
     var size: CGFloat = 24
 
     var body: some View {
-        HStack(spacing: Theme.Space.s) {
+        HStack(spacing: MB.Space.s) {
             ForEach(items) { (i: StoreInside) in
                 HStack(spacing: 3) {
                     if let item = i.item {
                         RewardThumb(item: item, size: size, opensPreview: false)
                     } else {
-                        Image(systemName: i.symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.white)
+                        Image(systemName: i.symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(MB.brassInk)
                             .frame(width: size, height: size)
-                            .background(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous).fill(Color.black.opacity(0.35)))
+                            .background(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous).fill(MB.brassInk.opacity(0.15)))
                     }
-                    Text(i.amount).font(.caption.weight(.heavy)).monospacedDigit().foregroundStyle(.white).lineLimit(1)
-                        .shadow(color: .black.opacity(0.6), radius: 2)
+                    Text(i.amount).mbText(.smallFigure, color: MB.brassInk).monospacedDigit().lineLimit(1)
                 }
             }
         }
@@ -182,184 +280,7 @@ struct StoreInsideRow: View {
     }
 }
 
-/// The bar along the bottom of a tile: what is left on the dark side, the price on the yellow side.
-struct StoreTileBar<Price: View>: View {
-    var left: String = ""
-    var height: CGFloat = 36
-    @ViewBuilder var price: () -> Price
-
-    var body: some View {
-        HStack(spacing: 0) {
-            if !left.isEmpty {
-                Text(left).mbText(.micro, color: .white).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-                    .padding(.horizontal, Theme.Space.s)
-                    .frame(maxHeight: .infinity)
-                    .background(StoreColors.night)
-            }
-            price().frame(maxWidth: .infinity)
-        }
-        .frame(height: height)
-        .background(StoreColors.night)
-    }
-}
-
-/// A picture-first tile: the art fills it with the name, one key fact and what is inside over it,
-/// and a bar along the bottom with what is left and the price.
-struct StoreTile<Art: View, Price: View>: View {
-    var title: String
-    var fact: String = ""
-    var inside: [StoreInside] = []
-    /// The dark side of the bottom bar, such as "REMAINING 2/3".
-    var left: String = ""
-    var tag: String? = nil
-    var tagTint: Color = StoreColors.yellow
-    var tint: Color
-    var height: CGFloat = 172
-    /// A scene picture covers the whole tile; an item picture stands in its upper part.
-    var fills: Bool = false
-    var ring: Bool = false
-    /// A full-width tile prints its name larger.
-    var wide: Bool = false
-    var barHeight: CGFloat = 36
-    @ViewBuilder var art: () -> Art
-    @ViewBuilder var price: () -> Price
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous)
-        let face: CGFloat = height - barHeight
-        VStack(spacing: 0) {
-            ZStack(alignment: .bottomLeading) {
-                StoreTileBack(tint: tint)
-                art()
-                    .frame(maxWidth: .infinity)
-                    .frame(height: fills ? face : face * 0.78)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                StoreScrim().frame(height: face * 0.6).frame(maxHeight: .infinity, alignment: .bottom)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).mbText(.cardTitle, color: .white)
-                        .lineLimit(2).minimumScaleFactor(0.7).multilineTextAlignment(.leading)
-                        .shadow(color: Color.black.opacity(0.7), radius: 2, y: 1)
-                    if !fact.isEmpty {
-                        Text(fact).mbText(.smallFigure, color: MB.brassHi).monospacedDigit()
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                    }
-                    if !inside.isEmpty { StoreInsideRow(items: inside, size: wide ? 30 : 22) }
-                }
-                .padding(.horizontal, 7).padding(.bottom, 5)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(height: face)
-            .clipped()
-            StoreTileBar(left: left, height: barHeight, price: price)
-        }
-        .frame(maxWidth: .infinity)
-        .overlay(alignment: .topLeading) {
-            if let tag {
-                Text(tag).mbText(.pill, color: MB.brassInk)
-                    .padding(.horizontal, 8).padding(.vertical, 3)
-                    .background(Capsule().fill(MB.litBrass))
-            }
-        }
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(ring ? StoreColors.yellow : Color.white.opacity(0.18), lineWidth: ring ? 2 : 1))
-        .contentShape(Rectangle())
-    }
-}
-
-/// A full-width offer: its picture across the top, the name, one key fact and what is inside on the fade over it,
-/// the buttons below. The longer description stays behind the info button.
-struct StoreHero<Actions: View>: View {
-    var title: String
-    var fact: String = ""
-    var inside: [StoreInside] = []
-    var tint: Color
-    var tag: String? = nil
-    var ends: Date? = nil
-    var art: String = ""
-    /// An item picture for an offer that has no scene picture of its own.
-    var item: String = ""
-    /// Height kept clear for the picture above the name.
-    var top: CGFloat = 96
-    var infoID: String = ""
-    var info: (() -> Void)? = nil
-    @ViewBuilder var actions: () -> Actions
-
-    @ViewBuilder private func artLayer(_ source: ArtSource?, piece: Bool) -> some View {
-        ArtLoaded(source: source, size: CGSize(width: 430, height: 430)) { phase in
-            switch phase {
-            case .image(let img):
-                if piece {
-                    img.resizable().scaledToFit().frame(height: top + 44)
-                        .frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, Theme.Space.m).padding(.top, Theme.Space.xs)
-                } else {
-                    Color.clear.aspectRatio(2, contentMode: .fit).overlay { img.resizable().scaledToFill() }.clipped()
-                }
-            case .loading:
-                if piece {
-                    Color.clear.frame(height: top + 44)
-                } else {
-                    Color.clear.aspectRatio(2, contentMode: .fit).overlay { ArtPlaceholder(shape: .rounded(0.22)) }.clipped()
-                }
-            case .missing: EmptyView()
-            }
-        }
-    }
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: StoreColors.corner, style: .continuous)
-        let source: ArtSource? = StoreArt.source(art) ?? StoreArt.source(item)
-        let isPiece = StoreArt.source(art) == nil
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Color.clear.frame(height: source == nil ? min(top, 34) : top)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).mbText(.momentTitle, color: .white)
-                    .lineLimit(2).minimumScaleFactor(0.7).fixedSize(horizontal: false, vertical: true)
-                    .shadow(color: Color.black.opacity(0.7), radius: 3, y: 1)
-                if !fact.isEmpty {
-                    Text(fact).mbText(.smallFigure, color: MB.brassHi).lineLimit(1).minimumScaleFactor(0.7)
-                }
-                if !inside.isEmpty { StoreInsideRow(items: inside, size: 30).padding(.top, 2) }
-            }
-            actions()
-        }
-        .padding(Theme.Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(alignment: .top) {
-            ZStack(alignment: .top) {
-                StoreTileBack(tint: tint)
-                artLayer(source, piece: isPiece)
-                StoreScrim()
-            }
-            .accessibilityHidden(true)
-        }
-        .overlay(alignment: .topLeading) {
-            HStack(spacing: 0) {
-                if let tag {
-                    Text(tag).mbText(.pill, color: MB.brassInk)
-                        .padding(.horizontal, 8).padding(.vertical, 4).background(Capsule().fill(MB.litBrass))
-                }
-                if let ends { StoreTimer(ends: ends) }
-            }
-        }
-        .overlay(alignment: .topTrailing) {
-            if let info {
-                Button { MBHaptics.play(.tick); info() } label: {
-                    Image(systemName: "info.circle.fill").font(.title3).symbolRenderingMode(.palette).foregroundStyle(.white, Color.black.opacity(0.45))
-                        .frame(width: 44, height: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(PressableStyle())
-                .accessibilityLabel("About " + title)
-                .accessibilityIdentifier(infoID)
-            }
-        }
-        .clipShape(shape)
-        .overlay(shape.strokeBorder(Color.white.opacity(0.18), lineWidth: 1))
-        .accessibilityElement(children: .contain)
-        .padding(.horizontal, Theme.Space.m)
-    }
-}
-
-/// An item picture standing in a tile, or a white symbol while the picture is missing.
+/// An item picture standing in a card, or a symbol while the picture is missing.
 struct StoreItemPicture: View {
     var name: String
     var symbol: String
@@ -371,7 +292,7 @@ struct StoreItemPicture: View {
             case .image(let picture): picture.resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
             case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: size, height: size).accessibilityHidden(true)
             case .missing:
-                Image(systemName: symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.white)
+                Image(systemName: symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(MB.ink)
                     .frame(width: size, height: size).accessibilityHidden(true)
             }
         }
@@ -430,15 +351,9 @@ enum SupporterBadge {
 
 struct SupporterMark: View {
     var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "heart.fill").font(.caption2.weight(.bold))
-            Text(SupporterBadge.name).font(.caption2.weight(.heavy))
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 7).padding(.vertical, 3)
-        .background(Capsule().fill(StoreColors.pink))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(SupporterBadge.name)
-        .accessibilityIdentifier("supporter-mark")
+        MBStatusPill(text: SupporterBadge.name, state: .live)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(SupporterBadge.name)
+            .accessibilityIdentifier("supporter-mark")
     }
 }

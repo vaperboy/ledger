@@ -386,7 +386,7 @@ private struct LootCardFront: View {
     var width: CGFloat
 
     var body: some View {
-        let tint: Color = entry.rarity.tint
+        let tint: Color = MBRarity(entry.rarity).color
         let shape = RoundedRectangle(cornerRadius: width * 0.14, style: .continuous)
         let inset: CGFloat = width * 0.05
         RewardStage(item: entry.unlockable, size: CGSize(width: width - inset * 2, height: width * 1.4 - inset * 2), framed: false)
@@ -408,7 +408,7 @@ struct LootFlipCard: View {
     @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     var body: some View {
-        let tint: Color = entry.rarity.tint
+        let tint: Color = MBRarity(entry.rarity).color
         Group {
             if reduceMotion {
                 ZStack {
