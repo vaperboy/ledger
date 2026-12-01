@@ -147,20 +147,21 @@ struct MBSwitch: View {
 struct MBStepper: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
+    var step: Double = 1
     var label: String = ""
 
     @State private var repeating: Task<Void, Never>?
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
-            button(.minus, delta: -1)
+            button(.minus, delta: -step)
             Text(value, format: .number)
                 .mbText(.rowFigure)
                 .contentTransition(.numericText(value: value))
                 .animation(MBMotion.roll, value: value)
                 .frame(minWidth: 36)
                 .lineLimit(1)
-            button(.plus, delta: 1)
+            button(.plus, delta: step)
         }
         .padding(.horizontal, 3)
         .frame(height: 40)
@@ -171,8 +172,8 @@ struct MBStepper: View {
         .accessibilityValue(value.formatted())
         .accessibilityAdjustableAction { direction in
             switch direction {
-            case .increment: change(1)
-            case .decrement: change(-1)
+            case .increment: change(step)
+            case .decrement: change(-step)
             @unknown default: break
             }
         }
