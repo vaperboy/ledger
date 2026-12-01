@@ -58,6 +58,8 @@ extension MBRow where Leading == EmptyView {
 }
 
 extension MBRow where Trailing == EmptyView {
+    /// Disfavoured so an unlabeled trailing closure binds to the trailing slot.
+    @_disfavoredOverload
     init(title: String, subtitle: String? = nil, chevron: Bool = false, isNew: Bool = false, @ViewBuilder leading: () -> Leading) {
         self.init(title: title, subtitle: subtitle, chevron: chevron, isNew: isNew, leading: leading, trailing: { EmptyView() })
     }
