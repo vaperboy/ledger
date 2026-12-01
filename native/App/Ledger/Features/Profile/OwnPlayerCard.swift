@@ -4,6 +4,7 @@ import Events
 import Finance
 import Businesses
 import Simulation
+import Countries
 
 extension PlayerCardData {
     /// Your own card. `trial` holds items being tried on (kind to item id, empty id for none) and `trialLook` an avatar look being tried.
@@ -27,6 +28,25 @@ extension PlayerCardData {
                               hallOfFame: e.inHallOfFame,
                               exclusiveBadges: badges,
                               supporter: StoreSession.shared.isSupporter)
+    }
+}
+
+extension PlayerCardData {
+    /// What the founder card shows for the current career.
+    @MainActor static func founderSummary(_ e: GameEngine, store: GameStore) -> MBFounderCard.Summary {
+        let local: ProfileLocal = ProfileLocal.shared
+        let country: Country = e.homeCountry
+        let trade: String = e.state.companies.first(where: { (c: Company) -> Bool in c.status.isLive }).flatMap { (c: Company) -> String? in e.data.catalog[c.type]?.name } ?? ""
+        return MBFounderCard.Summary(name: local.name.isEmpty ? e.state.player.name : local.name,
+                                     look: local.avatar,
+                                     flag: country.flag,
+                                     country: country.name,
+                                     tradeLine: trade,
+                                     founderSince: GameCalendar.dateString(week: 0),
+                                     netWorth: e.netWorth.total,
+                                     currencyCode: e.homeCurrency.country.currencyCode,
+                                     level: e.playerLevel.level,
+                                     trophies: [])
     }
 }
 

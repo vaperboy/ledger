@@ -9,7 +9,6 @@ import Finance
 
 struct StartView: View {
     @Environment(GameStore.self) var store
-    @Environment(AdCoordinator.self) private var ads
     @State private var summary: SaveSummary?
     @State private var pending: PendingAction?
     @State private var settingUp = false
@@ -22,23 +21,16 @@ struct StartView: View {
         return "The saved game that could not be opened will be replaced."
     }
 
-    private func replacingSave(_ title: String, button: String, _ body: @escaping () -> Void) {
-        guard store.hasSavedGame else { body(); return }
-        pending = PendingAction(title: title, message: replacedLine + " The copy before it is kept as a backup file, but the game will no longer open it.",
-                                button: button, alwaysAsk: true, tone: .warning, icon: "arrow.counterclockwise", run: body)
-    }
-
-    private func begin(country: String, trade: String, company: String, player: String, channel: SalesChannel) {
-        replacingSave("Start a new game?", button: "Start new game") {
-            store.newGame(name: player, countryCode: country, story: .fresh, tradeID: trade, companyName: company, channel: channel)
-            ads.resetForNewSave()
-        }
+    private func startNew() {
+        guard store.hasSavedGame else { settingUp = true; return }
+        pending = PendingAction(title: "Start a new game?", message: replacedLine + " The copy before it is kept as a backup file, but the game will no longer open it.",
+                                button: "Start new game", alwaysAsk: true, tone: .warning, icon: "arrow.counterclockwise", run: { settingUp = true })
     }
 
     var body: some View {
         Group {
             if settingUp {
-                NewPlayerSetup(onClose: { settingUp = false }, begin: { (country: String, trade: String, company: String, player: String, channel: SalesChannel) in begin(country: country, trade: trade, company: company, player: player, channel: channel) })
+                FounderSetupScreen(onClose: { settingUp = false })
             } else {
                 home
             }
@@ -92,7 +84,7 @@ struct StartView: View {
                 Button("Continue") { MBHaptics.play(.tick); store.loadCurrent() }
                     .buttonStyle(PrimaryButtonStyle(fullWidth: true))
                     .accessibilityIdentifier("start-continue")
-                Button("New game") { MBHaptics.play(.tick); settingUp = true }
+                Button("New game") { MBHaptics.play(.tick); startNew() }
                     .buttonStyle(TertiaryButtonStyle(fullWidth: true, tint: Theme.inkSoft))
                     .accessibilityIdentifier("start-new")
             } else {

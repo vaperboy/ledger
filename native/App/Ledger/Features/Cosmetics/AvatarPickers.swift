@@ -70,6 +70,7 @@ private func pick(_ title: String, _ itemID: String, _ owned: Bool, _ apply: @es
 /// Skin tone first, then the four faces of that tone. Changing the tone keeps the same place among the four.
 struct AvatarFacePicker: View {
     var look: AvatarLook
+    var ownedOnly: Bool = false
     var onPick: (AvatarPick) -> Void
     @ObservedObject private var avatars = AvatarModel.shared
     @ObservedObject private var season = SeasonModel.shared
@@ -77,7 +78,7 @@ struct AvatarFacePicker: View {
     var body: some View {
         let own: AvatarOwnership = AvatarOwnership()
         let shown: Set<String> = AvatarParts.shown()
-        let rows = ownedFirst(AvatarParts.toneFaces(look.skin), itemID: { (f: FaceDef) -> String in f.itemID }, own: own, shown: shown)
+        let rows = ownedFirst(AvatarParts.toneFaces(look.skin), itemID: { (f: FaceDef) -> String in f.itemID }, own: own, shown: shown).filter { (r: PickRow<FaceDef>) -> Bool in !ownedOnly || r.owned }
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 Text("Skin colour").textStyle(.label, tint: Theme.inkFaint)
@@ -99,7 +100,7 @@ struct AvatarFacePicker: View {
     }
 
     @MainActor private func tones(own: AvatarOwnership, shown: Set<String>) -> some View {
-        let rows = ownedFirst(AvatarParts.skins, itemID: { (s: SkinDef) -> String in s.itemID }, own: own, shown: shown)
+        let rows = ownedFirst(AvatarParts.skins, itemID: { (s: SkinDef) -> String in s.itemID }, own: own, shown: shown).filter { (r: PickRow<SkinDef>) -> Bool in !ownedOnly || r.owned }
         return HStack(spacing: Theme.Space.s) {
             ForEach(rows) { (row: PickRow<SkinDef>) in
                 let t: SkinDef = row.item
@@ -126,12 +127,13 @@ struct AvatarFacePicker: View {
 
 struct AvatarHairPicker: View {
     var look: AvatarLook
+    var ownedOnly: Bool = false
     var onPick: (AvatarPick) -> Void
     @ObservedObject private var avatars = AvatarModel.shared
     @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
-        let rows = ownedFirst(AvatarParts.hairStyles, itemID: { (h: HairStyleDef) -> String in h.itemID }, own: AvatarOwnership(), shown: AvatarParts.shown())
+        let rows = ownedFirst(AvatarParts.hairStyles, itemID: { (h: HairStyleDef) -> String in h.itemID }, own: AvatarOwnership(), shown: AvatarParts.shown()).filter { (r: PickRow<HairStyleDef>) -> Bool in !ownedOnly || r.owned }
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 Text("Style").textStyle(.label, tint: Theme.inkFaint)
@@ -172,12 +174,13 @@ struct AvatarHairPicker: View {
 
 struct AvatarOutfitPicker: View {
     var look: AvatarLook
+    var ownedOnly: Bool = false
     var onPick: (AvatarPick) -> Void
     @ObservedObject private var avatars = AvatarModel.shared
     @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
-        let rows = ownedFirst(AvatarParts.outfits, itemID: { (o: OutfitDef) -> String in o.itemID }, own: AvatarOwnership(), shown: AvatarParts.shown())
+        let rows = ownedFirst(AvatarParts.outfits, itemID: { (o: OutfitDef) -> String in o.itemID }, own: AvatarOwnership(), shown: AvatarParts.shown()).filter { (r: PickRow<OutfitDef>) -> Bool in !ownedOnly || r.owned }
         LazyVGrid(columns: avatarColumns, spacing: Theme.Space.s) {
             ForEach(rows) { (row: PickRow<OutfitDef>) in
                 let o: OutfitDef = row.item
