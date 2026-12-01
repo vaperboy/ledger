@@ -23,5 +23,13 @@ public enum LevelRewards {
     public static func isLevelOutfit(_ id: String) -> Bool { outfitIDs.contains(id) }
 
     /// Level outfits a player of this level owns.
-    public static func outfits(upTo level: Int) -> [String] { all.filter { $0.level <= level }.compactMap { $0.outfit } }
+    public static func outfits(upTo level: Int) -> [String] {
+        all.filter { $0.level <= level }.compactMap { $0.outfit } + skins(upTo: level)
+    }
+
+    public static func skins(upTo level: Int) -> [String] {
+        GoldCosmetics.everything.filter { (c: GoldCosmetic) -> Bool in
+            c.source == .level && (c.item.kind == .bankCard || c.item.kind == .screenBackground) && (Int(c.value) ?? Int.max) <= level
+        }.map { (c: GoldCosmetic) -> String in c.id }
+    }
 }

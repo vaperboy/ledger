@@ -154,7 +154,11 @@ struct SeasonView: View {
             let locked: Bool = track == .premium && !premium
             // The picture opens the preview; the words beside it claim the tier.
             HStack(alignment: .center, spacing: 8) {
-                RewardThumb(item: Unlockable(r), size: 44, dimmed: claimed, lock: claimed ? nil : lockNote(t, ready: ready, locked: locked))
+                if let skin = MBSkinCatalog.item(r.id) {
+                    SkinFace(item: skin, width: 40).opacity(claimed ? 0.5 : 1).frame(width: 44, height: 44)
+                } else {
+                    RewardThumb(item: Unlockable(r), size: 44, dimmed: claimed, lock: claimed ? nil : lockNote(t, ready: ready, locked: locked))
+                }
                 Button { tap(track, t) } label: {
                     HStack(alignment: .center, spacing: 4) {
                         VStack(alignment: .leading, spacing: 2) {

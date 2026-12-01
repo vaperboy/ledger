@@ -9,7 +9,7 @@ import Simulation
 private struct StartupPopup {
     static func ask(title: String, lines: [String], button: String, risk: String, run: @escaping () -> Void) -> PendingAction {
         PendingAction(title: title, message: (["If you do this, this will happen:"] + lines.map { "\u{2022} " + $0 }).joined(separator: "\n"), button: button,
-                      alwaysAsk: true, risk: risk, tone: .investment, icon: "chart.pie", waitsForAnswer: true, run: run)
+                      alwaysAsk: true, risk: risk, tone: .investment, icon: "chart.pie", run: run)
     }
 }
 
@@ -79,8 +79,8 @@ struct InvestStartupSheet: View {
         ], button: "Invest \(cur.tidyShort(amt))", risk: "In total you would have \(cur.tidyShort(total)) in this startup, the most one investor may put in is \(cur.tidyShort(CrowdStartupRules.perInvestorCap(st.plan))).") {
             Task { @MainActor in
                 switch await market.invest(store, online: online, startupID: st.id, amount: amt) {
-                case .done(let words): MBHaptics.play(.sealThud); MBSound.play(.stamp); store.tell("You invested in \(st.name)", words, tone: "good"); dismiss()
-                case .refused(let why): MBHaptics.play(.refuse); MBSound.play(.refuse); store.tell("Not invested", why, tone: "warn")
+                case .done(let words): store.tell("You invested in \(st.name)", words, tone: "good"); dismiss()
+                case .refused(let why): MBHaptics.play(.refuse); store.tell("Not invested", why, tone: "warn")
                 }
             }
         }
@@ -140,8 +140,8 @@ struct BuySharesSheet: View {
         ], button: "Buy for \(cur.tidyShort(q.buyerPays))", risk: "Buying and selling back loses the taxes each time.") {
             Task { @MainActor in
                 switch await market.buy(store, online: online, offer: o) {
-                case .done(let words): MBHaptics.play(.sealThud); MBSound.play(.stamp); store.tell("You bought shares in \(st.name)", words, tone: "good"); dismiss()
-                case .refused(let why): MBHaptics.play(.refuse); MBSound.play(.refuse); store.tell("Not bought", why, tone: "warn")
+                case .done(let words): store.tell("You bought shares in \(st.name)", words, tone: "good"); dismiss()
+                case .refused(let why): MBHaptics.play(.refuse); store.tell("Not bought", why, tone: "warn")
                 }
             }
         }
@@ -215,8 +215,8 @@ struct SellSharesSheet: View {
         ], button: (offering ? "Offer for " : "Sell for ") + cur.tidyShort(price), risk: "A loss gets no tax back.") {
             Task { @MainActor in
                 switch await market.sell(store, online: online, startupID: st.id, percent: pct, price: price) {
-                case .done(let words): MBHaptics.play(.sealThud); MBSound.play(.stamp); store.tell(offering ? "Shares on offer" : "Shares sold", words, tone: "good"); dismiss()
-                case .refused(let why): MBHaptics.play(.refuse); MBSound.play(.refuse); store.tell("Not sold", why, tone: "warn")
+                case .done(let words): store.tell(offering ? "Shares on offer" : "Shares sold", words, tone: "good"); dismiss()
+                case .refused(let why): MBHaptics.play(.refuse); store.tell("Not sold", why, tone: "warn")
                 }
             }
         }

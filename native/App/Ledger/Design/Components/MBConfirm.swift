@@ -168,7 +168,6 @@ struct PendingAction: Identifiable {
     var risk = ""
     var tone: PopupTone? = nil
     var icon: String? = nil
-    var waitsForAnswer = false
     var run: () -> Void
 }
 

@@ -22,6 +22,7 @@ struct StoreShelfView: View {
                 .id(session.priceVersion)
                 .padding(.horizontal, Theme.Space.m)
             }
+            SkinShelfSection(pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
             NavigationLink { PhonePageScroll(spacing: 14) { SaveSlotsView() }.appScreen(title: "Save slots", subtitle: "Your careers") } label: {
                 Text("Open your saved careers").textStyle(.body, tint: Theme.accent, weight: .semibold).frame(minHeight: 44)
             }

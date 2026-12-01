@@ -389,7 +389,13 @@ private struct LootCardFront: View {
         let tint: Color = entry.rarity.tint
         let shape = RoundedRectangle(cornerRadius: width * 0.14, style: .continuous)
         let inset: CGFloat = width * 0.05
-        RewardStage(item: entry.unlockable, size: CGSize(width: width - inset * 2, height: width * 1.4 - inset * 2), framed: false)
+        Group {
+            if let skin = entry.cosmetic.flatMap({ (c: GoldCosmetic) -> MBSkinItem? in MBSkinCatalog.item(c.id) }) {
+                SkinFace(item: skin, width: width - inset * 2)
+            } else {
+                RewardStage(item: entry.unlockable, size: CGSize(width: width - inset * 2, height: width * 1.4 - inset * 2), framed: false)
+            }
+        }
             .clipShape(RoundedRectangle(cornerRadius: width * 0.1, style: .continuous))
             .frame(width: width, height: width * 1.4)
             .background(shape.fill(LinearGradient(colors: [tint.opacity(0.55), tint.opacity(0.14)], startPoint: .topLeading, endPoint: .bottomTrailing)))

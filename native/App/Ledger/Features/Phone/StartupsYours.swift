@@ -317,13 +317,13 @@ struct FoundStartupSheet: View {
         pending = PendingAction(title: "Open a \(sec.name) startup?",
                                 message: "\(cur.tidyDisplay(q.total)) leaves your cash now; \(cur.tidyShort(q.entryCost)) of it is the entry cost and is gone for good. Other players are asked for \(cur.tidyShort(q.plan.investorTarget)) in three stages, held in escrow until each milestone.",
                                 button: "Open it for \(cur.tidyShort(q.total))", alwaysAsk: true, amount: q.total, currency: cur,
-                                risk: "Most startups fail and your own money is lost.", tone: .investment, icon: "lightbulb", waitsForAnswer: true) {
+                                risk: "Most startups fail and your own money is lost.", tone: .investment, icon: "lightbulb") {
             Task { @MainActor in
                 let r: StartupMarketResult = await market.found(store, online: online, sector: sec.id, product: productID, model: modelID, who: whoNow,
                                                                 seed: seedNow, planFactor: factorNow, pitch: text)
                 switch r {
-                case .done(let words): MBHaptics.play(.sealThud); MBSound.play(.stamp); store.tell("Your startup is open", words, tone: "good"); dismiss()
-                case .refused(let why): MBHaptics.play(.refuse); MBSound.play(.refuse); store.tell("Not opened", why, tone: "warn")
+                case .done(let words): store.tell("Your startup is open", words, tone: "good"); dismiss()
+                case .refused(let why): MBHaptics.play(.refuse); store.tell("Not opened", why, tone: "warn")
                 }
             }
         }
@@ -381,11 +381,11 @@ struct OpenToInvestorsSheet: View {
         let factorNow: Double = factor, text: String = pitch
         pending = PendingAction(title: "Open \(f.name) to investors?",
                                 message: "\(cur.tidyDisplay(entry)) entry cost leaves your cash and is not refunded. Players' money waits in escrow and reaches the company at each milestone; their shares make yours smaller.",
-                                button: "Open it", alwaysAsk: true, amount: entry, currency: cur, tone: .investment, icon: "lightbulb", waitsForAnswer: true) {
+                                button: "Open it", alwaysAsk: true, amount: entry, currency: cur, tone: .investment, icon: "lightbulb") {
             Task { @MainActor in
                 switch await market.open(store, online: online, companyID: f.id, planFactor: factorNow, pitch: text) {
-                case .done(let words): MBHaptics.play(.sealThud); MBSound.play(.stamp); store.tell("Open to investors", words, tone: "good"); dismiss()
-                case .refused(let why): MBHaptics.play(.refuse); MBSound.play(.refuse); store.tell("Not opened", why, tone: "warn")
+                case .done(let words): store.tell("Open to investors", words, tone: "good"); dismiss()
+                case .refused(let why): MBHaptics.play(.refuse); store.tell("Not opened", why, tone: "warn")
                 }
             }
         }

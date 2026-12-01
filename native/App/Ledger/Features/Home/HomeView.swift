@@ -167,6 +167,7 @@ struct NetWorthCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityHint(ent.isPro ? "Opens Insights" : "Opens Insights, part of Ledger Pro")
         .accessibilityIdentifier("home-insights")
+        .coachAnchor(.happened)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.events.heroFrame = $0 }
         .onAppear { if snap == nil { snap = takeSnap() } }
         .onChange(of: nw.total) { _, _ in if !store.holdsHomeFigures { snap = takeSnap() } }

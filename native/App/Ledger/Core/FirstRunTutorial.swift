@@ -28,9 +28,8 @@ extension GameStore {
         noteTutorialDone()
     }
 
-    func tutorialFinish(quiet: Bool = false) {
+    func tutorialFinish() {
         guard tutorialActive else { return }
-        if quiet, let e = engine { UserDefaults.standard.set(true, forKey: "firstRun.tutorialDone." + GameStore.saveID(e.state)) }
         act { (e: inout GameEngine) in e.tutorialFinish() }
         noteTutorialDone()
     }
@@ -40,12 +39,6 @@ extension GameStore {
     }
 
     func noteTutorialDone() {
-        guard tutorialStep == nil, let e = engine else { return }
-        let key: String = "firstRun.tutorialDone." + GameStore.saveID(e.state)
-        guard !UserDefaults.standard.bool(forKey: key) else { return }
-        UserDefaults.standard.set(true, forKey: key)
-        MBHaptics.play(.outcomeGood)
-        MBSound.play(.outcomeGood)
-        tell("", "Tutorial done. Play out your first week.", tone: "good")
+        if tutorialStep == nil { FirstRunFlags.mark(FirstRunFlags.tour) }
     }
 }
