@@ -24,6 +24,7 @@ struct CompaniesView: View {
                 if let e = store.engine {
                     let rows: [(co: Company, h: CompanyHealth)] = store.memo("homeRows." + sort.rawValue) { (g: GameEngine) in g.state.companies.filter { $0.status.isLive }.map { (co: $0, h: g.companyHealth($0)) }.sorted(by: order) } ?? []
                     homeScreen(e, rows: rows)
+                    .modifier(WelcomeBackHost())
                     .id(store.rootToken(.company))
                     .mbSheet(isPresented: $showAll, title: "All companies", detent: .full, bleed: true) {
                         AllCompaniesList(engine: e, rows: rows) { (id: Int) in
