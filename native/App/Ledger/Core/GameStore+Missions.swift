@@ -2,6 +2,19 @@ import Foundation
 import GameCore
 import Simulation
 
+struct RewardClaim: Equatable {
+    let id: String
+    let title: String
+    let xp: Int
+    let cash: Double
+    let gold: Int
+    let item: Unlockable?
+
+    static func == (a: RewardClaim, b: RewardClaim) -> Bool {
+        a.id == b.id && a.title == b.title && a.xp == b.xp && a.cash == b.cash && a.gold == b.gold && a.item?.title == b.item?.title
+    }
+}
+
 // Missions on the phone: draw and progress through the engine, claims here so gold reaches the wallet.
 extension GameStore {
     /// Draws missions that are due and moves their progress. Saves only when something changed.
@@ -31,34 +44,26 @@ extension GameStore {
         return (xp, cash, gold)
     }
 
-    private func rewardLine(xp: Int, cash: Double, gold: Int) -> String {
-        var parts: [String] = ["+\(xp) XP"]
-        if cash > 0 { parts.append("+" + short(cash)) }
-        if gold > 0 { parts.append("+\(gold) gold") }
-        return parts.joined(separator: "  ")
+    @discardableResult
+    func claimMission(_ e: PlayMissions.Entry) -> RewardClaim? {
+        guard let got = payMission(e) else { return nil }
+        return RewardClaim(id: e.id, title: e.title, xp: got.xp, cash: got.cash, gold: got.gold, item: nil)
     }
 
-    /// Claims one finished mission. Returns false when it was not ready.
     @discardableResult
-    func claimMission(_ e: PlayMissions.Entry) -> Bool {
-        guard let got = payMission(e) else { return false }
-        MBHaptics.play(.rewardRise)
-        tell("Mission done", e.title + "\n" + rewardLine(xp: got.xp, cash: got.cash, gold: got.gold), tone: "good")
-        return true
+    func claimGoal(_ kind: GoalClaims.Kind, id: String) -> RewardClaim? {
+        guard case .claimed(let title, let reward, let cash)? = act({ $0.claimGoal(kind: kind, id: id) }) else { return nil }
+        let prize: Unlockable = Unlockable.goalReward(reward)
+        var item: Unlockable?
+        if case .reward = prize { item = prize }
+        return RewardClaim(id: kind.rawValue + ":" + id, title: title, xp: 0, cash: cash, gold: 0, item: item)
     }
 
     /// Claims everything that is ready: missions first, then goal rewards.
-    func claimAllRewards() {
-        var xp: Int = 0, gold: Int = 0, count: Int = 0
-        var cash: Double = 0
-        for e in missionsReady {
-            guard let got = payMission(e) else { continue }
-            xp += got.xp; cash += got.cash; gold += got.gold; count += 1
-        }
-        if count > 0 {
-            MBHaptics.play(.rewardRise)
-            tell(count == 1 ? "Mission done" : "\(count) missions done", rewardLine(xp: xp, cash: cash, gold: gold), tone: "good")
-        }
-        for c in openGoalClaims { claimGoal(c.kind, id: c.goalID) }
+    func claimAllRewards() -> [RewardClaim] {
+        var out: [RewardClaim] = []
+        for e in missionsReady { if let c = claimMission(e) { out.append(c) } }
+        for c in openGoalClaims { if let r = claimGoal(c.kind, id: c.goalID) { out.append(r) } }
+        return out
     }
 }

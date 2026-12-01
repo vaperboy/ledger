@@ -585,6 +585,7 @@ final class GameStore {
         for line in r.daily.wentWell.prefix(2) { logged.append(HomeEvent(glyph: Glyph.check, text: line.tidyMoney, day: r.daily.dateLabel)) }
         for c in r.celebrations.prefix(2) { logged.append(HomeEvent(glyph: Glyph.achievements, text: c.title, day: r.daily.dateLabel)) }
         logEvents(logged)
+        syncMissions()
     }
 
     func refreshPending() {
@@ -693,23 +694,6 @@ final class GameStore {
     }
 
     var claimableGoals: [GoalClaims.Claimable] { engine?.claimableGoals(now: Date()) ?? [] }
-
-    func claimGoal(_ kind: GoalClaims.Kind, id: String) {
-        guard case .claimed(let title, let reward, let cash)? = act({ $0.claimGoal(kind: kind, id: id) }) else { return }
-        MBHaptics.play(.rewardRise)
-        // A goal that gives an outfit shows it with its picture, ready to put on.
-        let prize: Unlockable = Unlockable.goalReward(reward)
-        if case .reward = prize {
-            var items: [Unlockable] = [prize]
-            if cash > 0, let cur = engine?.homeCurrency { items.append(.cash("+" + cur.display(cash))) }
-            showRewards("Reward claimed", items)
-            return
-        }
-        var parts: [String] = [title]
-        if !reward.isEmpty { parts.append(reward) }
-        if cash > 0, let cur = engine?.homeCurrency { parts.append("+" + cur.display(cash)) }
-        tell("Reward claimed", parts.joined(separator: ". "), tone: "good")
-    }
 
     func answer(_ message: Message, option: Int) {
         act { $0.answer(messageID: message.id, option: option) }

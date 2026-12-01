@@ -232,7 +232,7 @@ struct ProgressLine: View {
             }
         }
         .frame(height: height)
-        .animation(Motion.fill(reduceMotion), value: fraction)
+        .animation(MBMotion.gauge, value: fraction)
     }
 }
 
