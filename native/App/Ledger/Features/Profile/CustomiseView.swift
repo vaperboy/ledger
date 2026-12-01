@@ -99,7 +99,7 @@ struct CustomiseView: View {
             .scrollIndicators(.hidden)
         }
         .appScreen(title: "Customise", subtitle: "Tap a part of your card")
-        .confirmAction($pending)
+        .mbConfirm($pending)
         .task {
             await session.load()
             if let e = store.engine { avatars.note(rank: e.careerStatus.rank.index, badges: e.careerCosmetics, level: e.playerLevel.level) }

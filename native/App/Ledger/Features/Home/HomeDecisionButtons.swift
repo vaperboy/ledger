@@ -19,7 +19,7 @@ struct HomeDecisionPopup: View {
                 }
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func content(_ e: GameEngine, _ m: Message) -> some View {

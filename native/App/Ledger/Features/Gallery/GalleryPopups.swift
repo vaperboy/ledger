@@ -22,9 +22,9 @@ struct GalleryPopups: View {
                 open(id)
                 request.id = nil
             }
-            .confirmAction($pending)
-            .centerSheet(isPresented: $medium, title: "Supplier wants cash", category: .medium, tone: .warning) { mediumBody }
-            .centerSheet(isPresented: $detail, title: "Buy Bakery Oslo", category: .detail, tone: .investment) { detailBody }
+            .mbConfirm($pending)
+            .mbSheet(isPresented: $medium, title: "Supplier wants cash", detent: .fit) { mediumBody }
+            .mbSheet(isPresented: $detail, title: "Buy Bakery Oslo", detent: .fit) { detailBody }
     }
 
     private func open(_ id: String) {
@@ -62,7 +62,7 @@ struct GalleryPopups: View {
             }
             Text("The seller's manager stays for a year. Two buyers are bidding.").font(.system(size: 15)).foregroundStyle(Theme.inkSoft)
         }
-        .popupFooter {
+        .mbSheetFooter {
             Button("Make an offer") { detail = false }.buttonStyle(PopupPrimaryCapsuleStyle(tone: .investment)).accessibilityIdentifier("gallery-offer")
         }
     }

@@ -429,6 +429,6 @@ struct StoreFreeGoldSection: View {
                 }
             }
         }
-        .centerSheet(item: $detail) { (d: StoreDetail) in StoreDetailCard(detail: d) }
+        .mbSheet(item: $detail, detent: .fit) { (d: StoreDetail) in StoreDetailCard(detail: d) }
     }
 }

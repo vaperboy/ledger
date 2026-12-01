@@ -30,8 +30,8 @@ struct StoreShelfView: View {
             .accessibilityIdentifier("shelf-look")
         }
         .appScreen(title: "Save slots", subtitle: "Bought with gold")
-        .confirmAction($pending)
-        .centerSheet(isPresented: $shortOfGold, title: "Not enough gold") {
+        .mbConfirm($pending)
+        .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
             ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; dismiss() })
         }
         .task { await session.load() }

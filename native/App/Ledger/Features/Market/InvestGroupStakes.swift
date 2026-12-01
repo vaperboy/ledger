@@ -47,7 +47,7 @@ struct BigMeetingOfferBlock: View {
                 .padding(.bottom, Theme.Space.m)
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func askBuy(_ o: BigMeeting.Offer, _ own: Double, _ cur: Currency) {

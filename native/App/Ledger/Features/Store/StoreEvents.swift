@@ -21,7 +21,7 @@ struct EventBoxesSection: View {
             }
             .padding(.horizontal, Theme.Space.m)
         }
-        .centerSheet(isPresented: $showInfo, title: "Odds and rules", size: .tallBleed) {
+        .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) {
             LootBoxInfoSheet(kind: .eventBasic, others: [.eventPremium, .eventElite])
         }
     }
@@ -102,7 +102,7 @@ struct BundleOpenSequence: View {
                             .accessibilityIdentifier("bundle-skip")
                     }
                 }
-                .centerSheetTitle("Box \(count) of \(max(run.total, count))")
+                .mbSheetTitle("Box \(count) of \(max(run.total, count))")
             } else {
                 VStack(spacing: Theme.Space.m) {
                     ProgressView()
@@ -171,7 +171,7 @@ struct BundleOpenSequence: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .centerSheetTitle("Everything you won")
-        .popupFooter { PopupFooter(cancel: "Back to the Store", action: "Done", onCancel: { close() }, onAction: { close() }) }
+        .mbSheetTitle("Everything you won")
+        .mbSheetFooter { PopupFooter(cancel: "Back to the Store", action: "Done", onCancel: { close() }, onAction: { close() }) }
     }
 }

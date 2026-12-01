@@ -11,7 +11,7 @@ struct AccountSettingsGroup: View {
         VStack(spacing: Theme.Space.l) {
             if online.isLinked { linked } else { unlinked }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private var unlinked: some View {
@@ -116,7 +116,7 @@ struct DeleteAccountGroup: View {
                     Text(problem).textStyle(.caption, tint: Theme.loss).padding(.bottom, Theme.Space.s)
                 }
             }
-            .confirmAction($pending)
+            .mbConfirm($pending)
         }
     }
 

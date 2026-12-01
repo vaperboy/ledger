@@ -573,7 +573,7 @@ struct RewardUseBar: View {
                     .accessibilityAddTraits(.isStaticText)
             }
         }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private func useButton(inUse: Bool, _ action: @escaping () -> Void) -> some View {
@@ -757,7 +757,7 @@ struct RewardRevealCard: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .centerSheetTitle(reveal.title.isEmpty ? (items.count == 1 ? "" : "Rewards") : reveal.title)
+        .mbSheetTitle(reveal.title.isEmpty ? (items.count == 1 ? "" : "Rewards") : reveal.title)
     }
 }
 

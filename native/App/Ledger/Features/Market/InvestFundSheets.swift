@@ -23,8 +23,8 @@ struct FundCommitSheet: View {
                 Text("This fund is no longer open.").popupText(.body)
             }
         }
-        .confirmAction($pending)
-        .centerSheetTitle("Commit to a fund")
+        .mbConfirm($pending)
+        .mbSheetTitle("Commit to a fund")
     }
 
     private func content(_ e: GameEngine, _ o: PrivateEquity.Offer) -> some View {
@@ -88,8 +88,8 @@ struct FundSellSheet: View {
                 Text("This fund stake is no longer held.").popupText(.body)
             }
         }
-        .confirmAction($pending)
-        .centerSheetTitle("Sell a fund stake")
+        .mbConfirm($pending)
+        .mbSheetTitle("Sell a fund stake")
     }
 
     private func content(_ e: GameEngine, _ f: PrivateEquity.Fund) -> some View {

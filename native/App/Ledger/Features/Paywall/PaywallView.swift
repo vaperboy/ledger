@@ -51,7 +51,7 @@ struct PaywallHost: ViewModifier {
 
     func body(content: Content) -> some View {
         let binding: Binding<PaywallRequest?> = Binding(get: { ent.paywall }, set: { ent.paywall = $0 })
-        return content.centerSheet(item: binding, title: "Ledger Pro", category: .detail, tone: .prestige) { (request: PaywallRequest) in
+        return content.mbSheet(item: binding, title: "Ledger Pro", detent: .fit) { (request: PaywallRequest) in
             PaywallView(request: request).environmentObject(store)
         }
     }

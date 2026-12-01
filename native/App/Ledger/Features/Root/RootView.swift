@@ -26,7 +26,7 @@ struct RootView: View {
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
-        .centerSheet(item: $store.workerPopup, category: .detail, tone: .info) { (w: WorkerPopupRef) -> AnyView in
+        .mbSheet(item: $store.workerPopup, detent: .full) { (w: WorkerPopupRef) -> AnyView in
             AnyView(WorkerProfileSheet(companyID: w.companyID, employeeID: w.id).environmentObject(store))
         }
         .rewardRevealPopup(store)

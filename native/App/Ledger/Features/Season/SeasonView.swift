@@ -44,7 +44,7 @@ struct SeasonView: View {
         }
         .ledgerBackground()
         .safeAreaInset(edge: .bottom) { if !premium { unlockBar } }
-        .confirmAction($pending)
+        .mbConfirm($pending)
     }
 
     private var summaryCard: some View {
