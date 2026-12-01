@@ -9,17 +9,19 @@ struct MBSegmented<T: Hashable>: View {
     let title: (T) -> String
     var style: Style = .tabs
     var label: String
+    var identifier: ((T) -> String)? = nil
 
     @Namespace private var ns
     @State private var position: T?
     @Environment(\.mbAccent) private var accent
 
-    init(selection: Binding<T>, items: [T], title: @escaping (T) -> String, style: Style = .tabs, label: String) {
+    init(selection: Binding<T>, items: [T], title: @escaping (T) -> String, style: Style = .tabs, label: String, identifier: ((T) -> String)? = nil) {
         _selection = selection
         self.items = items
         self.title = title
         self.style = style
         self.label = label
+        self.identifier = identifier
     }
 
     private var scrolls: Bool { items.count > 5 }
@@ -80,6 +82,7 @@ struct MBSegmented<T: Hashable>: View {
         }
         .buttonStyle(MBSegmentPressStyle())
         .accessibilityLabel(title(item))
+        .accessibilityIdentifier(identifier?(item) ?? "")
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
