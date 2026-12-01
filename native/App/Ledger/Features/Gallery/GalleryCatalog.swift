@@ -492,6 +492,7 @@ enum GalleryCatalog {
                              }),
             ]),
             GallerySection(id: "eventRows", title: "Event rows", entries: eventRows),
+            GallerySection(id: "empireSale", title: "Selling", entries: GalleryEmpireSale.entries),
         ]
     }
 }

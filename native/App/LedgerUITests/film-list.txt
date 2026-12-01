@@ -66,3 +66,6 @@ testS5_Still_misconduct 4 1
 testS4_J_Month 14 4
 testS4_J_Year 16 4
 testS4_J_WeekReduced 6 4
+testF7CC01_Ladder 6 4
+testF7CC02_SoldMoment 10 4
+testF7CC03_SellSheet 5 1

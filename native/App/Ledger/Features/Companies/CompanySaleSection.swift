@@ -421,6 +421,7 @@ extension MBTalkRouter {
 
 struct BuyerTalkSheet: View {
     @Environment(GameStore.self) var store
+    @Environment(MBEventCenter.self) private var events
     var companyID: Int
     var offerID: Int
     @State private var asked: Set<String> = []
@@ -527,6 +528,7 @@ struct BuyerTalkSheet: View {
             return MBTalkStep(messages: [line(id, .system, s, "Your answer has gone to \(s.buyer).")], options: [], status: .resolved)
         }
         let alone: Bool = e.boardVote(kind: "sell", companyID: s.companyID).pushedThroughAlone
+        let soldPct: Int = CompanySale.listing(e.state, companyID: s.companyID)?.pct ?? 0
         let cid: Int = s.companyID
         let oid: Int = s.offerID
         let got: Double? = store.act { (g: inout GameEngine) -> Double? in
@@ -537,14 +539,25 @@ struct BuyerTalkSheet: View {
         let after: GameState? = store.engine?.state
         let done: Bool = s.stake ? (after.map { CompanySale.listing($0, companyID: cid) == nil } ?? false) : after?.company(cid)?.status == .sold
         guard done else {
-            _ = got
             MBHaptics.play(.refuse)
             store.show("The sale did not go through: the other owners may be blocking it.", tone: "warn")
             return MBTalkStep(messages: [line(id, .system, s, "The sale did not go through.")], options: MBTalkRouter.buyerOptions(s, cur, skipping: asked), status: .needsAnswer)
         }
         if alone { store.act { $0.recordPushedThrough(companyID: cid) } }
-        store.show("\(s.name) is sold to \(s.buyer)." + (alone ? " The other owners did not want this." : ""), tone: "good")
+        if s.stake {
+            store.show("\(soldPct)% of \(s.name) is sold to \(s.buyer).", tone: "good")
+        }
+        postSold(s, cur, proceeds: got ?? s.priceMine, engine: e)
         return MBTalkStep(messages: [line(id, .system, s, "Sold to \(s.buyer).")], options: [], status: .resolved)
+    }
+
+    private func postSold(_ s: BuyerTalkSummary, _ cur: Currency, proceeds: Double, engine e: GameEngine) {
+        let net: Double = max(0, proceeds - s.loansNotTakenOver)
+        events.post(MBEvent(id: "sold-\(s.companyID)-\(e.state.week)", level: .moment, family: .dealSigned, title: "Company sold",
+                            text: "\(s.name) is sold to \(s.buyer). You keep \(cur.tidyShort(net)) after the company's loans.",
+                            amount: proceeds, currencyCode: cur.country.currencyCode, companyID: s.companyID, face: nil,
+                            crest: EmpireArt.company(s.companyID, in: e), layout: .sale, seal: "Sold", painting: "moment.sold",
+                            feel: .sealThud, sound: .stamp, link: nil, choices: [], messageID: nil))
     }
 
     private func acceptOnline(_ s: BuyerTalkSummary, serverID: String) {

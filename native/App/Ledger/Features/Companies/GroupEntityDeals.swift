@@ -5,71 +5,76 @@ import Businesses
 import Events
 import Simulation
 
+struct GroupDealsSummary: ScreenSummary {
+    struct Ask: Equatable, Sendable, Identifiable {
+        var id: Int
+        var title: String
+        var body: String
+        var options: [String]
+        var sender: String
+    }
+
+    var asks: [Ask]
+    var franchisorIDs: [Int]
+
+    static func make(_ e: GameEngine, memberIDs: [Int]) -> GroupDealsSummary {
+        let ids: Set<Int> = Set(memberIDs)
+        let asks: [Ask] = e.state.inbox.filter { (m: Message) -> Bool in
+            m.status == "open" && ids.contains(m.companyID) && GroupEntityOwnership.isOwnerOffer(m)
+        }.map { (m: Message) -> Ask in
+            Ask(id: m.id, title: e.displayText(m.title, companyID: m.companyID), body: e.displayText(m.body, companyID: m.companyID),
+                options: m.options.map { (o: JSONValue) -> String in e.displayText(o["l"].string, companyID: m.companyID) }, sender: m.from)
+        }
+        let franchisors: [Int] = memberIDs.filter { (id: Int) -> Bool in e.isFranchisor(companyID: id) }
+        return GroupDealsSummary(asks: asks, franchisorIDs: franchisors)
+    }
+}
+
 struct GroupEntityOwnership: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var entity: GroupEntity
-    @State private var part: OwnPart = .owners
+    @State private var pending: PendingAction?
 
-    enum OwnPart: String, CaseIterable, Hashable { case owners = "Owners", sell = "Sell", offers = "Offers" }
-
-    var body: some View {
-        let cos: [Company] = entity.members.compactMap { (id: Int) -> Company? in engine.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            SegmentedPill(items: OwnPart.allCases, title: { (p: OwnPart) -> String in p.rawValue }, selection: $part, identifier: { (p: OwnPart) -> String in "group-ownership-\(p.rawValue)" })
-            switch part {
-            case .owners: owners(cos)
-            case .sell: sell(cos)
-            case .offers: offers(cos)
-            }
-        }
+    private var live: [Company] {
+        entity.members.compactMap { (id: Int) -> Company? in engine.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
     }
 
-    private func ownable(_ cos: [Company]) -> [Company] {
-        cos.filter { (c: Company) -> Bool in !engine.isBranch(companyID: c.id) }
+    private var summary: GroupDealsSummary? {
+        let ids: [Int] = live.map { (c: Company) -> Int in c.id }
+        return store.summary("groupDeals.\(entity.id)") { (e: GameEngine) -> GroupDealsSummary in GroupDealsSummary.make(e, memberIDs: ids) }
+    }
+
+    var body: some View {
+        let cos: [Company] = live
+        let list: [Company] = cos.filter { (c: Company) -> Bool in !engine.isBranch(companyID: c.id) }
+        VStack(alignment: .leading, spacing: MB.Space.xl) {
+            ForEach(list) { (c: Company) in
+                CompanyOwnershipSection(engine: engine, company: c)
+            }
+            ForEach(list) { (c: Company) in
+                CompanySaleSection(engine: engine, company: c)
+            }
+            branchNote(cos)
+            if let s = summary { offers(s) }
+        }
     }
 
     @ViewBuilder private func branchNote(_ cos: [Company]) -> some View {
         let n: Int = cos.filter { (c: Company) -> Bool in engine.isBranch(companyID: c.id) }.count
         if n > 0 {
             Text(n == cos.count ? "A branch has no shares: close or sell it on the chain page." : "\(n) \(n == 1 ? "branch has" : "branches have") no shares: close or sell on the chain page.")
-                .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    @ViewBuilder private func owners(_ cos: [Company]) -> some View {
-        let list: [Company] = ownable(cos)
-        if list.isEmpty {
-            EmptyState(glyph: Glyph.person, title: "You own this outright", message: "Sell shares to bring in owners.", centered: false)
-        }
-        ForEach(list) { (c: Company) in
-            if list.count > 1 { Text(c.name.uppercased()).capsLabel() }
-            CompanyOwnershipSection(engine: engine, company: c)
-        }
-        branchNote(cos)
-    }
-
-    @ViewBuilder private func sell(_ cos: [Company]) -> some View {
-        let sellable: [Company] = cos.filter { (c: Company) -> Bool in !engine.isBranch(companyID: c.id) }
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            ForEach(sellable) { (c: Company) in
-                if sellable.count > 1 { Text(c.name.uppercased()).capsLabel() }
-                CompanySaleSection(engine: engine, company: c)
+    @ViewBuilder private func offers(_ s: GroupDealsSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if s.asks.isEmpty && s.franchisorIDs.isEmpty && (engine.hostingVenues.isEmpty || engine.hostingGuests.isEmpty) {
+                MBEmptyState(drawing: .nothingYet, title: "No offers right now", action: nil)
             }
-            branchNote(cos)
-        }
-    }
-
-    @ViewBuilder private func offers(_ cos: [Company]) -> some View {
-        let franchisors: [Company] = cos.filter { (c: Company) -> Bool in engine.isFranchisor(companyID: c.id) }
-        let ids: Set<Int> = Set(cos.map { (c: Company) -> Int in c.id })
-        let asks: [Message] = engine.state.inbox.filter { (m: Message) -> Bool in m.status == "open" && ids.contains(m.companyID) && Self.isOwnerOffer(m) }
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            if asks.isEmpty && franchisors.isEmpty {
-                EmptyState(glyph: Glyph.inbox, title: "No offers right now")
-            }
-            if !asks.isEmpty { bids(asks) }
-            if !franchisors.isEmpty { applicants(franchisors) }
+            if !s.asks.isEmpty { bids(s.asks) }
+            if !s.franchisorIDs.isEmpty { applicants(s.franchisorIDs) }
             HostingSection(engine: engine)
         }
     }
@@ -79,46 +84,56 @@ struct GroupEntityOwnership: View {
     static func isOwnerOffer(_ m: Message) -> Bool {
         ownerActions.contains(m.actionID) || (m.actionID == StrategicDecisions.action && ownerDecisions.contains(m.value("data")["id"].string))
     }
-    @State private var pending: PendingAction?
 
-    private func bids(_ asks: [Message]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("BIDS AND DEMANDS").capsLabel()
-            ForEach(asks) { (m: Message) in
-                Card(padding: Theme.Space.m, radius: Theme.Radius.row, fill: Theme.surface) {
-                    VStack(alignment: .leading, spacing: Theme.Space.s) {
-                        Text(engine.displayText(m.title, companyID: m.companyID)).textStyle(.body, tint: Theme.ink, weight: .medium).fixedSize(horizontal: false, vertical: true)
-                        Text(engine.displayText(m.body, companyID: m.companyID)).textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                        ForEach(Array(m.options.enumerated()), id: \.offset) { (p: (offset: Int, element: JSONValue)) in
-                            Button(engine.displayText(p.element["l"].string, companyID: m.companyID)) { ask(m, p.offset) }
-                                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+    private func bids(_ asks: [GroupDealsSummary.Ask]) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Bids and demands").mbText(.cardTitle)
+            ForEach(asks) { (a: GroupDealsSummary.Ask) in
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    HStack(alignment: .top, spacing: MB.Space.m) {
+                        MBCrestWell(art: nil, size: .s44, label: a.sender)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(a.title).mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
+                            Text(a.body).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    HStack(spacing: MB.Space.s) {
+                        ForEach(Array(a.options.enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in
+                            MBChip(title: p.element) { ask(a.id, p.offset) }
                                 .accessibilityIdentifier("group-deal-\(p.offset)")
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard(lift: .flat)
             }
         }
         .mbConfirm($pending)
     }
 
-    private func ask(_ m: Message, _ i: Int) {
-        guard m.options.indices.contains(i) else { return }
+    private func ask(_ messageID: Int, _ i: Int) {
+        guard let m = store.engine?.state.inbox.first(where: { (x: Message) -> Bool in x.id == messageID }), m.options.indices.contains(i) else { return }
         let label: String = engine.displayText(m.options[i]["l"].string, companyID: m.companyID)
         let need: DecisionConfirmation = DecisionConfirm.confirmation(for: m, option: i)
-        let mid: Int = m.id
         let run: () -> Void = {
-            let ok: Bool = store.act { $0.answer(messageID: mid, option: i) } ?? false
-            if ok { store.show(label + ".", tone: "good") } else { MBHaptics.play(.refuse); store.show("That offer has already gone.", tone: "warn") }
+            let ok: Bool = store.act { $0.answer(messageID: messageID, option: i) } ?? false
+            if ok {
+                MBHaptics.play(.outcomeGood)
+                store.show(label + ".", tone: "good")
+            } else {
+                MBHaptics.play(.outcomeBad)
+                store.show("That offer has already gone.", tone: "warn")
+            }
         }
         if need.needsQuestion {
             pending = PendingAction(title: label, message: engine.displayText(m.title, companyID: m.companyID), button: label, destructive: need.irreversible, run: run)
         } else { run() }
     }
 
-    private func applicants(_ franchisors: [Company]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("FRANCHISING").capsLabel()
-            ForEach(franchisors) { (c: Company) in FranchisingEntry(companyID: c.id) }
+    private func applicants(_ ids: [Int]) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Franchising").mbText(.cardTitle)
+            ForEach(ids, id: \.self) { (id: Int) in FranchisingEntry(companyID: id) }
         }
     }
 }
