@@ -174,6 +174,7 @@ struct MBCardGrid<Cell: View>: View {
     @Namespace private var namespace
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.mbMotion) private var motion
+    @Environment(MBEventCenter.self) private var center
 
     init(items: [MBGridItem], @ViewBuilder cell: @escaping (MBGridItem) -> Cell) {
         #if DEBUG
@@ -187,12 +188,19 @@ struct MBCardGrid<Cell: View>: View {
     private var oneColumn: Bool { typeSize >= .accessibility1 }
 
     var body: some View {
+        let shown = pacer.shown
         MBGridLayout(oneColumn: oneColumn) {
-            ForEach(pacer.shown) { item in
+            ForEach(Array(shown.enumerated()), id: \.element.id) { offset, item in
                 cell(item)
                     .layoutValue(key: MBGridItemKey.self, value: item)
                     .matchedGeometryEffect(id: item.id, in: namespace)
                     .transition(.mbCard)
+                    .modifier(MBGridEffectModifier(
+                        itemID: item.id,
+                        rank: shown.count - 1 - offset,
+                        effect: center.gridEffect,
+                        reduceMotion: motion.reduceMotion
+                    ))
             }
         }
         .id(motion.reduceMotion ? pacer.version : 0)
@@ -209,5 +217,65 @@ struct MBCardGrid<Cell: View>: View {
         .onChange(of: items) { _, next in
             pacer.propose(next)
         }
+    }
+}
+
+private struct MBGridEffectModifier: ViewModifier {
+    let itemID: String
+    let rank: Int
+    let effect: MBGridEffect?
+    let reduceMotion: Bool
+
+    private var strikeStart: Date? {
+        if case .alarmStrike(_, let started)? = effect { return started }
+        return nil
+    }
+
+    private var strikeTargetID: String? {
+        if case .alarmStrike(let companyID, _)? = effect { return companyID.map { "company.\($0)" } }
+        return nil
+    }
+
+    private var isStrikeTarget: Bool { strikeStart != nil && strikeTargetID == itemID }
+    private var greyed: Bool { strikeStart != nil && !isStrikeTarget }
+    private var powered: Bool {
+        if case .powerDown? = effect { return true }
+        return false
+    }
+    private var hidden: Bool { powered && itemID == "networth" }
+
+    private var greyAnimation: Animation {
+        .easeInOut(duration: reduceMotion ? 0.15 : 0.3).speed(MBMotion.speed)
+    }
+
+    private var powerAnimation: Animation {
+        if reduceMotion { return .easeInOut(duration: 0.3).speed(MBMotion.speed) }
+        return .easeInOut(duration: 0.25).delay(Double(min(rank, 7)) * 0.09).speed(MBMotion.speed)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .saturation(greyed ? 0 : 1)
+            .animation(greyAnimation, value: greyed)
+            .saturation(powered ? 0 : 1)
+            .brightness(powered ? -0.5 : 0)
+            .animation(powerAnimation, value: powered)
+            .opacity(hidden ? 0 : 1)
+            .animation(MBMotion.fade.delay(0.9), value: hidden)
+            .keyframeAnimator(initialValue: 0.0, trigger: strikeStart) { view, value in
+                view.overlay {
+                    RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+                        .strokeBorder(MB.alarm, lineWidth: 2)
+                        .opacity(isStrikeTarget ? (reduceMotion ? 1 : value) : 0)
+                }
+            } keyframes: { _ in
+                KeyframeTrack {
+                    LinearKeyframe(0, duration: 0.1)
+                    LinearKeyframe(1, duration: 0.125)
+                    LinearKeyframe(0, duration: 0.125)
+                    LinearKeyframe(1, duration: 0.125)
+                    LinearKeyframe(0, duration: 0.125)
+                }
+            }
     }
 }
