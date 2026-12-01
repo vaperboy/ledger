@@ -152,7 +152,7 @@ struct GalleryMotionView: View {
                 }
             }
         case "gallery-motion-drawOn":
-            GalleryWaveLine().fill(MB.brass).frame(height: 60).mbDrawOn()
+            GalleryWaveLine().mbDrawOn().foregroundStyle(MB.brass).frame(height: 60)
         case "gallery-motion-sealLand":
             GalleryTriggered { (on: Bool) in Circle().fill(MB.brass).frame(width: 56, height: 56).mbSealLand(on) }
         case "gallery-motion-crestPop":
