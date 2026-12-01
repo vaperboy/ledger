@@ -122,7 +122,7 @@ struct MBHeader: View {
                 .accessibilityLabel("\(info.name), level \(info.level)")
                 .accessibilityHint("Opens your profile")
                 Spacer(minLength: MB.Space.s)
-                goldPill(info, onGold: onGold)
+                MBGoldPill(id: "home")
             }
         }
     }
@@ -149,26 +149,6 @@ struct MBHeader: View {
                     .offset(x: 6, y: 4)
             }
             .accessibilityHidden(true)
-    }
-
-    private func goldPill(_ info: MBHomeHeaderInfo, onGold: @escaping () -> Void) -> some View {
-        let session = StoreSession.shared
-        let gold = session.loaded ? session.gold : info.gold
-        return HStack(spacing: MB.Space.s) {
-            MBCoin(size: 24)
-            Text(gold, format: .number)
-                .mbText(.button, color: MB.brassPale)
-                .contentTransition(.numericText())
-                .lineLimit(1)
-            MBRoundButton(icon: .plus, label: "Get gold", size: 32, lit: true, action: onGold)
-        }
-        .padding(.leading, 8)
-        .padding(.trailing, 2)
-        .frame(height: 40)
-        .background(Capsule().fill(Color.clear).mbGlass(Capsule()))
-        .overlay(Capsule().strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair).allowsHitTesting(false))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(gold) gold")
     }
 }
 

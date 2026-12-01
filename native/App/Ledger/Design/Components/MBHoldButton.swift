@@ -1,5 +1,11 @@
 import SwiftUI
 
+enum MBHoldPhase {
+    case began(Date, duration: Double)
+    case cancelled
+    case landed
+}
+
 /// Hold to confirm: a capsule that fills while the finger stays down and acts only when the fill is full.
 struct MBHoldButton: View {
     enum Tone { case gold, danger }
@@ -9,6 +15,9 @@ struct MBHoldButton: View {
     var tone: Tone = .gold
     var duration: Double = 1.1
     let action: () -> Void
+    var riseSound: MBSoundCue = .holdRise
+    var landSound: MBSoundCue? = .stamp
+    var onPhase: ((MBHoldPhase) -> Void)?
 
     var identifier = "confirm-go"
     @State private var progress: Double = 0
@@ -17,12 +26,17 @@ struct MBHoldButton: View {
     @State private var scale: CGFloat = 1
     @Environment(\.isEnabled) private var isEnabled
 
-    init(title: String, doneTitle: String, tone: Tone = .gold, duration: Double = 1.1, identifier: String = "confirm-go", action: @escaping () -> Void) {
+    init(title: String, doneTitle: String, tone: Tone = .gold, duration: Double = 1.1, identifier: String = "confirm-go",
+         riseSound: MBSoundCue = .holdRise, landSound: MBSoundCue? = .stamp, onPhase: ((MBHoldPhase) -> Void)? = nil,
+         action: @escaping () -> Void) {
         self.title = title
         self.doneTitle = doneTitle
         self.tone = tone
         self.duration = duration
         self.identifier = identifier
+        self.riseSound = riseSound
+        self.landSound = landSound
+        self.onPhase = onPhase
         self.action = action
     }
 
@@ -88,14 +102,16 @@ struct MBHoldButton: View {
             withAnimation(MBMotion.pressDown) { scale = 0.98 }
             withAnimation(.linear(duration: duration * TestHooks.shared.slow)) { progress = 1 }
             MBHaptics.play(.holdClimb, duration: duration)
-            MBSound.play(.holdRise)
+            MBSound.play(riseSound)
+            onPhase?(.began(Date(), duration: duration * TestHooks.shared.slow))
         } else if holding {
             holding = false
             withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
             withAnimation(MBMotion.release) { scale = 1 }
             MBHaptics.stop(.holdClimb)
             MBHaptics.play(.holdCancel)
-            MBSound.stop(.holdRise)
+            MBSound.stop(riseSound)
+            onPhase?(.cancelled)
         }
     }
 
@@ -104,11 +120,12 @@ struct MBHoldButton: View {
         holding = false
         landed = true
         progress = 1
-        MBSound.stop(.holdRise)
+        MBSound.stop(riseSound)
         scale = 0.96
         withAnimation(MBMotion.reward) { scale = 1 }
         MBHaptics.play(.holdLand)
-        MBSound.play(.stamp)
+        if let landSound { MBSound.play(landSound) }
+        onPhase?(.landed)
         DispatchQueue.main.async { action() }
         // The button stays usable if the screen does not leave: the fill and label return after a moment.
         Task { @MainActor in

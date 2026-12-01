@@ -79,7 +79,7 @@ struct HomeTopLine: View {
                 Text(name).textStyle(.title).lineLimit(1).minimumScaleFactor(0.6)
             }
             Spacer(minLength: Theme.Space.xxs)
-            HomeGoldChip()
+            MBGoldPill(id: "home")
             HomeRoundButton(glyph: Glyph.inbox, label: "Inbox", badge: store.appBadge(.inbox), identifier: "home-inbox") { store.openApp(.inbox) }
         }
     }

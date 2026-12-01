@@ -45,6 +45,8 @@ struct CompanyRouteDestination: View {
             case .seasonPass: SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")
             case .gallery: GalleryScreen()
             case .decisionChat(let id): DecisionChatHost(id: id)
+            case .box(let kind): BoxView(kind: kind, paidBoxesAllowed: StoreGate.access(countryCode: nil) == .open(true))
+            case .trophies: TrophyShowcase()
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

@@ -1,0 +1,99 @@
+import SwiftUI
+
+struct MBGoldPill: View {
+    let id: String
+    var showsPlus: Bool = true
+
+    @Environment(GameStore.self) private var store
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    private let session = StoreSession.shared
+    @State private var shown: Int
+    @State private var bump = false
+    @State private var delta: Delta?
+
+    private struct Delta: Equatable {
+        let id = UUID()
+        let amount: Int
+    }
+
+    init(id: String, showsPlus: Bool = true) {
+        self.id = id
+        self.showsPlus = showsPlus
+        _shown = State(initialValue: StoreSession.shared.gold)
+    }
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: MB.Space.s) {
+                MBCoin(size: 24)
+                figure
+                if showsPlus {
+                    MBRoundButton(icon: .plus, label: "Get gold", size: 30, lit: true, action: open)
+                        .allowsHitTesting(false)
+                }
+            }
+            .padding(.leading, MB.Space.s)
+            .padding(.trailing, 5)
+            .frame(height: 40)
+            .background(Capsule().fill(Color.clear).mbGlass(Capsule()))
+            .overlay(Capsule().strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair).allowsHitTesting(false))
+            .scaleEffect(bump ? 1.08 : 1)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(MBPressStyle())
+        .onAppear { shown = session.gold }
+        .onChange(of: session.gold) { old, new in roll(from: old, to: new) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(session.isAdmin ? "Unlimited gold" : StoreText.gold(session.gold))
+        .accessibilityHint("Opens the Store")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("gold-pill-\(id)")
+    }
+
+    @ViewBuilder private var figure: some View {
+        Group {
+            if session.isAdmin {
+                Text("Unlimited").mbText(.button, color: MB.brassPale)
+            } else {
+                Text(shown, format: .number)
+                    .mbText(.button, color: MB.brassPale)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(shown)))
+            }
+        }
+        .lineLimit(1)
+        .overlay(alignment: .topTrailing) {
+            if let delta {
+                MBDeltaLabel(amount: Double(delta.amount), text: deltaText(delta.amount))
+                    .id(delta.id)
+                    .fixedSize()
+                    .offset(x: 6, y: -14)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func deltaText(_ n: Int) -> String {
+        (n > 0 ? "+" : "\u{2212}") + abs(n).formatted()
+    }
+
+    private func open() {
+        guard store.tab != .custom else { return }
+        store.selectTab(.custom)
+    }
+
+    private func roll(from old: Int, to new: Int) {
+        guard old != new else { return }
+        withAnimation(reduceMotion ? MBMotion.fade : MBMotion.roll) { shown = new }
+        let item = Delta(amount: new - old)
+        delta = item
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.0 * TestHooks.shared.slow))
+            if delta == item { delta = nil }
+        }
+        guard new > old, !reduceMotion else { return }
+        withAnimation(MBMotion.reward) { bump = true } completion: {
+            withAnimation(MBMotion.reward) { bump = false }
+        }
+    }
+}

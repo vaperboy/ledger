@@ -43,6 +43,7 @@ struct RootView: View {
         .overlay { PopupLayer() }
         .overlay { MBTravelLayer() }
         .overlay { PopupHostLayer(host: popups) }
+        .overlay { MBRewardFlightHost() }
         .overlay { MBMomentStage() }
         .overlay { MBAlarmStage() }
         .overlay { if store.events.gameOverStarted != nil && !store.gameOverShown { MBGameOverStage() } }

@@ -32,33 +32,6 @@ struct HomeProfileButton: View {
     }
 }
 
-struct HomeGoldChip: View {
-    @Environment(GameStore.self) var store
-    private let session = StoreSession.shared
-
-    var body: some View {
-        Button { MBHaptics.play(.tick); store.openApp(.store) } label: {
-            HStack(spacing: Theme.Space.xs) {
-                MBCoin(size: 18)
-                Text(session.gold.formatted()).textStyle(.body, tint: Theme.ink, numeric: true, weight: .semibold).lineLimit(1)
-                Image(systemName: "plus").font(.caption2.weight(.bold)).foregroundStyle(Theme.gold).accessibilityHidden(true)
-            }
-            .padding(.horizontal, Theme.Space.s)
-            .frame(height: 36)
-            .background(Capsule().fill(Theme.surfaceRaised))
-            .overlay(Capsule().strokeBorder(Theme.gold.opacity(0.35), lineWidth: 1))
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .task { await session.load() }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(session.gold) gold")
-        .accessibilityHint("Opens the Store")
-        .accessibilityIdentifier("home-gold")
-    }
-}
-
 struct HomeRoundButton: View {
     var glyph: String
     var label: String
