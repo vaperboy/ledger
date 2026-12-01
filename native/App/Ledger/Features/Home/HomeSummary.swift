@@ -86,6 +86,7 @@ struct HomeSummary: Equatable, Sendable {
     var events: [MBEvent]
     var moreEvents: Int
     var goal: GoalCardSummary?
+    var firstWeek: FirstWeekGoal?
     var bar: NextDayBarSummary
     var grid: [MBGridItem]
     var canStartCompany: Bool
@@ -103,7 +104,7 @@ struct HomeSummary: Equatable, Sendable {
                 numberLine: "", holder: "", holderCaption: "HOLDER", expCaption: "EXP", expText: "", spoken: "Net worth"),
             total: 0, currencyCode: "", series: [:], change: [:], labels: [:], valueLabels: [:], spoken: [:]),
         week: WeekCardSummary(profit: 0, slots: Array(repeating: nil, count: 7), labels: ["M", "T", "W", "T", "F", "S", "S"], currentIndex: 0, spoken: "", inProfit: nil),
-        rewards: nil, companies: [], decisions: [], moreDecisions: 0, events: [], moreEvents: 0, goal: nil,
+        rewards: nil, companies: [], decisions: [], moreDecisions: 0, events: [], moreEvents: 0, goal: nil, firstWeek: nil,
         bar: .placeholder,
         grid: [MBGridItem(id: "networth", span: .full, kind: .hero, priority: 100)],
         canStartCompany: false)
@@ -135,6 +136,7 @@ struct HomeSummary: Equatable, Sendable {
             header: makeHeader(e), netWorth: netWorth, week: week, rewards: rewards, companies: companies,
             decisions: decisions, moreDecisions: max(0, allDecisions.count - decisions.count),
             events: events, moreEvents: max(0, newest.count - events.count), goal: goal,
+            firstWeek: FirstWeekGoal.make(e),
             bar: NextDayBarSummary.make(e), grid: [], canStartCompany: canStart)
         summary.grid = summary.makeGrid()
         return summary
@@ -171,7 +173,11 @@ struct HomeSummary: Equatable, Sendable {
             }
         }
         if collapsed { add("companies.all", .half, .half) }
-        if goal != nil { add("goal", .full, .strip) }
+        if firstWeek != nil {
+            out.append(MBGridItem(id: "firstWeek", span: .full, kind: .strip, priority: 0))
+        } else if goal != nil {
+            add("goal", .full, .strip)
+        }
         if companies.isEmpty { add("start", .full, .fit) }
         return out
     }

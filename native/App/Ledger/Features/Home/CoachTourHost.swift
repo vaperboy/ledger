@@ -5,10 +5,13 @@ import Simulation
 
 struct CoachTourHost: ViewModifier {
     @Environment(\.popupHost) private var popupHost
+    @Environment(GameStore.self) private var store
 
     func body(content: Content) -> some View {
         content.overlayPreferenceValue(CoachAnchorKey.self) { (anchors: [CoachStop: Anchor<CGRect>]) in
-            if let host = popupHost { CoachTourLayer(host: host, anchors: anchors) }
+            if let host = popupHost, store.tutorialStep != nil || TutorialTours.anyUnseen {
+                CoachTourLayer(host: host, anchors: anchors)
+            }
         }
     }
 }
@@ -19,16 +22,14 @@ private struct CoachTourLayer: View {
     var anchors: [CoachStop: Anchor<CGRect>]
     @State private var seen: Set<String> = Set(CoachTours.all.filter { (t: CoachTour) -> Bool in FirstRunFlags.seen(t.key) }.map { (t: CoachTour) -> String in t.id })
     @State private var cursor: [String: Int] = [:]
-    @State private var passed: [String: Int] = [:]
     @State private var activeID: String?
     @State private var readyKey: String = ""
     @State private var idleKey: String = ""
 
     private var blocked: Bool {
-        host.hasVisible || store.popupOpen || store.workerPopup != nil || store.isAdvancing
+        host.hasVisible || store.popupOpen || store.events.stage != nil || store.isAdvancing || store.workerPopup != nil
     }
 
-    /// Supplier pages are a side trip: the player looks or chooses there, so no guide mark covers them.
     private var onSupplierPage: Bool {
         guard let r = store.path(for: store.tab).last else { return false }
         switch r {
@@ -81,20 +82,9 @@ private struct CoachTourLayer: View {
         return list.first
     }
 
-    private func remaining(_ t: CoachTour, after i: Int, _ geo: GeometryProxy) -> Int {
-        var n: Int = 0
-        var k: Int = i + 1
-        while k < t.marks.count {
-            if available(t.marks[k], geo) { n += 1 }
-            k += 1
-        }
-        return n
-    }
-
-    /// The most exact mark of the step whose control is on screen now.
     private func guideMark(_ step: TutorialStep, _ geo: GeometryProxy) -> (mark: CoachMark, hole: CGRect)? {
         for m in CoachTours.tutorial(step) {
-            if let r = onScreen(m, geo) { return (m, r.insetBy(dx: -4, dy: -4)) }
+            if let r = onScreen(m, geo) { return (m, r) }
         }
         return nil
     }
@@ -109,17 +99,12 @@ private struct CoachTourLayer: View {
             let key: String = blocked ? "" : (step != nil ? (onSupplierPage ? "" : guideKey) : (tour?.id ?? ""))
             let drawn: Bool = !key.isEmpty && readyKey == key
             ZStack {
-                if drawn, let s = step, let g = guide {
-                    GuideMarkView(mark: g.mark, hole: g.hole, size: geo.size,
-                                  position: (TutorialStep.allCases.firstIndex(of: s) ?? 0) + 1, total: Tutorial.stepCount,
-                                  pointing: idleKey == key, onSkip: { store.tutorialFinish() })
-                } else if let t = tour, let i = index {
-                    let later: Int = remaining(t, after: i, geo)
-                    let done: Int = passed[t.id] ?? 0
-                    CoachMarks(marks: [shownMark(t, i, last: later == 0)], anchors: anchors, step: 0, visible: drawn,
-                               position: done + 1, total: done + 1 + later,
-                               onNext: { advance(t, from: i, geo) }, onSkip: { finish(t) })
-                        .allowsHitTesting(drawn)
+                if drawn, let g = guide, step != nil {
+                    MBSpotlight(hole: g.hole, advice: g.mark.text, actionTitle: nil, idle: idleKey == key, onSkip: skipTutorial)
+                } else if drawn, let t = tour, let i = index, let hole = onScreen(shownMark(t, i), geo) {
+                    let mark: CoachMark = shownMark(t, i)
+                    MBSpotlight(hole: hole, advice: mark.text, actionTitle: mark.button, idle: false,
+                                onAction: { advance(t, from: i, geo) }, onSkip: { finish(t) })
                 }
             }
             .task(id: key) { await settle(key) }
@@ -133,33 +118,37 @@ private struct CoachTourLayer: View {
         }
     }
 
-    /// Shows a mark after a short settle; a guide mark then points at its control once the player has waited.
     private func settle(_ key: String) async {
-        readyKey = ""
         idleKey = ""
-        guard !key.isEmpty else { return }
+        guard !key.isEmpty else {
+            readyKey = ""
+            return
+        }
         let guide: Bool = key.hasPrefix("tutorial.")
-        let wait: UInt64 = guide ? GuideTiming.settleNanos : UInt64((CoachTours.all.first(where: { (t: CoachTour) -> Bool in t.id == key })?.delay ?? 0.6) * 1_000_000_000)
-        try? await Task.sleep(nanoseconds: wait)
-        guard !Task.isCancelled else { return }
-        readyKey = key
+        if guide && readyKey.hasPrefix("tutorial.") {
+            readyKey = key
+        } else {
+            readyKey = ""
+            let wait: Double = guide ? 0.3 : (CoachTours.all.first(where: { (t: CoachTour) -> Bool in t.id == key })?.delay ?? 0.6)
+            await Motion.sleep(wait)
+            guard !Task.isCancelled else { return }
+            readyKey = key
+        }
         guard guide else { return }
-        try? await Task.sleep(nanoseconds: GuideTiming.idleNanos)
+        await Motion.sleep(5)
         guard !Task.isCancelled else { return }
         idleKey = key
     }
 
-    private func shownMark(_ t: CoachTour, _ i: Int, last: Bool) -> CoachMark {
+    private func shownMark(_ t: CoachTour, _ i: Int) -> CoachMark {
         var m: CoachMark = t.marks[i]
         if anchors[m.stop] == nil, let f = m.fallback { m.stop = f }
-        if last && m.button == "Next" { m.button = "Done" }
         return m
     }
 
     private func advance(_ t: CoachTour, from i: Int, _ geo: GeometryProxy) {
         if nextIndex(t, from: i + 1, geo) != nil {
             cursor[t.id] = i + 1
-            passed[t.id] = (passed[t.id] ?? 0) + 1
         } else {
             finish(t)
         }
@@ -169,5 +158,10 @@ private struct CoachTourLayer: View {
         FirstRunFlags.mark(t.key)
         seen.insert(t.id)
         activeID = nil
+    }
+
+    private func skipTutorial() {
+        store.tutorialFinish(quiet: true)
+        store.tell("", "Tutorial skipped. Replay it in Settings.", tone: "n")
     }
 }
