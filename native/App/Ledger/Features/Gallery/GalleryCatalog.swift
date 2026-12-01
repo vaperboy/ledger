@@ -430,6 +430,7 @@ enum GalleryCatalog {
                 "home", "phone", "app:bank", "app:market", "app:auctions", "world:election", "world:president", "world:donate", "world:record",
                 "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "entity:0:boardroom", "paywall", "gameOver",
             ].map { (route: String) -> GalleryEntry in screen(route) }),
+            people,
             GallerySection(id: "colour", title: "Colour", entries: [], page: .colour),
             GallerySection(id: "type", title: "Type", entries: [], page: .type),
             GallerySection(id: "surfaces", title: "Surfaces", entries: [], page: .surfaces),

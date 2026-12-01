@@ -25,10 +25,12 @@ struct MBPortrait: View {
     var ring: Ring = .mood
     var state: State = .rest
     var count: Int? = nil
+    var onNotice: Bool = false
 
     @SwiftUI.State private var flashes = 0
+    @SwiftUI.State private var noticeDim = false
 
-    init(face: MBArtKey?, name: String = "", mood: Double?, size: Size, label: String, ring: Ring = .mood, state: State = .rest, count: Int? = nil) {
+    init(face: MBArtKey?, name: String = "", mood: Double?, size: Size, label: String, ring: Ring = .mood, state: State = .rest, count: Int? = nil, onNotice: Bool = false) {
         self.source = .face(face)
         self.name = name
         self.mood = mood
@@ -37,9 +39,10 @@ struct MBPortrait: View {
         self.ring = ring
         self.state = state
         self.count = count
+        self.onNotice = onNotice
     }
 
-    init(look: AvatarLook, mood: Double?, size: Size, label: String, ring: Ring = .mood, state: State = .rest, count: Int? = nil) {
+    init(look: AvatarLook, mood: Double?, size: Size, label: String, ring: Ring = .mood, state: State = .rest, count: Int? = nil, onNotice: Bool = false) {
         self.source = .look(look)
         self.name = ""
         self.mood = mood
@@ -48,6 +51,7 @@ struct MBPortrait: View {
         self.ring = ring
         self.state = state
         self.count = count
+        self.onNotice = onNotice
     }
 
     private var diameter: CGFloat { size.rawValue }
@@ -75,6 +79,7 @@ struct MBPortrait: View {
                 .clipShape(Circle())
                 .saturation(state == .leaving ? 0 : 1)
             ringView
+                .opacity(onNotice && noticeDim ? 0.35 : 1)
             Circle()
                 .strokeBorder(MB.brassHi, lineWidth: MB.Stroke.rim)
                 .keyframeAnimator(initialValue: 0.0, trigger: flashes) { view, value in
@@ -94,10 +99,34 @@ struct MBPortrait: View {
             }
         }
         .opacity(state == .leaving ? 0.5 : 1)
-        .onAppear { if state == .new { flashes += 1 } }
+        .onAppear {
+            if state == .new { flashes += 1 }
+            startNotice()
+        }
+        .onChange(of: onNotice) { _, _ in startNotice() }
         .onChange(of: state) { _, new in if new == .new { flashes += 1 } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(moodWord.map { "\(label), mood \($0)" } ?? label)
+    }
+
+    private func startNotice() {
+        guard onNotice else {
+            noticeDim = false
+            return
+        }
+        withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { noticeDim = true }
+    }
+
+    static func vacant(size: Size) -> some View {
+        let d = size.rawValue
+        return ZStack {
+            Circle().fill(MB.well)
+            Circle().strokeBorder(MB.hairStrong, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            MBIconView(.personPlus, size: d * 0.4, color: MB.inkFaint)
+        }
+        .frame(width: d, height: d)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Vacant seat")
     }
 
     @ViewBuilder
