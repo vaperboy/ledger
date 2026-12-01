@@ -4,26 +4,12 @@ import Countries
 import Businesses
 import Simulation
 
-struct SignaturePad: View {
-    @Binding var strokes: [[CGPoint]]
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: PopupRadius.inner, style: .continuous).fill(Color.white.opacity(0.94))
-            Canvas { ctx, _ in
-                for s in strokes where s.count > 1 {
-                    var p = Path(); p.addLines(s)
-                    ctx.stroke(p, with: .color(Color(red: 0.08, green: 0.1, blue: 0.3)), style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round))
-                }
-            }
-            if strokes.isEmpty { Text("Sign here with your finger").font(.system(size: 13)).foregroundStyle(Color.black.opacity(0.35)) }
-        }
-        .frame(height: 110)
-        .gesture(DragGesture(minimumDistance: 0)
-            .onChanged { (v: DragGesture.Value) in
-                if v.translation == .zero || strokes.isEmpty { strokes.append([v.location]) } else { strokes[strokes.count - 1].append(v.location) }
-            })
-        .accessibilityLabel("Signature box")
-    }
+struct DocumentFormSummary: ScreenSummary {
+    var form: DocumentForm?
+}
+
+struct LicencesSummary: ScreenSummary {
+    var lines: [LicenceLine]
 }
 
 struct DocumentSignSheet: View {
@@ -31,30 +17,34 @@ struct DocumentSignSheet: View {
     var companyID: Int
     var documentID: String
     var onClose: () -> Void
+    var onApproved: (() -> Void)? = nil
 
     var body: some View {
+        let summary = store.summary("doc.\(companyID).\(documentID)") {
+            DocumentFormSummary(form: $0.documentForm(companyID: companyID, documentID: documentID))
+        }
         Group {
-            if let f = form, let co = store.engine?.state.company(companyID) {
+            if let f = summary?.form, let co = store.engine?.state.company(companyID) {
                 SignPopup(title: f.name, to: f.issuer.tidyText, note: f.note,
                           fee: f.fee > 0 ? store.short(f.fee, in: co) : "Free",
-                          wait: "at once",
+                          wait: f.weeks == 0 ? "at once" : "in about \(f.weeks) weeks",
                           button: f.status == "rejected" ? "Sign and apply again" : "Sign and send",
-                          caption: "The authority approves it as soon as you send it.",
+                          caption: f.weeks == 0 ? "The authority approves it as soon as you send it." : "The authority answers in about \(f.weeks) weeks.",
                           closesFirst: false, onSend: { send(f, co) }, onClose: onClose)
             }
         }
-        .mbSheetTitle(form?.name ?? "Application")
-        .mbSheetLocked()
     }
-
-    private var form: DocumentForm? { store.engine?.documentForm(companyID: companyID, documentID: documentID) }
 
     private func send(_ f: DocumentForm, _ co: Company) {
         let r = store.act { $0.applyForDocument(companyID: companyID, documentID: documentID) }
         switch r {
-        case .ok?: store.show("\(f.name): approved.", tone: "good")
-        case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash in \(co.name) for the \(store.short(f.fee, in: co)) fee.", tone: "warn")
-        default: MBHaptics.play(.refuse); store.show("That application is already in.", tone: "warn")
+        case .ok?:
+            store.show("\(f.name): approved.", tone: "good")
+            onApproved?()
+        case .notEnoughCash?:
+            store.show("Not enough cash in \(co.name) for the \(store.short(f.fee, in: co)) fee.", tone: "warn")
+        default:
+            store.show("That application is already in.", tone: "warn")
         }
         onClose()
     }
@@ -65,59 +55,97 @@ struct CompanyLicences: View {
     var engine: GameEngine
     var company: Company
     @State private var signing: String?
+    @State private var stamped: String?
+    @State private var sealShown = false
 
     var body: some View {
-        let lines: [LicenceLine] = engine.licences(companyID: company.id)
-        let held: Int = lines.filter { $0.form.status == "ok" }.count
-        VStack(alignment: .leading, spacing: Theme.Space.xxl) {
-            TeamHero(value: "\(held) of \(lines.count)", unit: "held",
-                     context: "Licences let the company sell things it could not sell before.")
+        let lines = store.summary("licences.\(company.id)") {
+            LicencesSummary(lines: $0.licences(companyID: company.id))
+        }?.lines ?? []
+        let held = lines.filter { $0.form.status == "ok" }.count
+        let formName = lines.first { $0.id == signing }?.form.name ?? ""
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            head(held: held, total: lines.count)
             if lines.isEmpty {
-                Text("This business has no licences to add.").textStyle(.caption)
+                MBEmptyState(drawing: .nothingYet, title: "This business has no licences to add.")
             } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(lines.enumerated()), id: \.element.id) { (n: Int, l: LicenceLine) in
-                        if n > 0 { Hairline() }
-                        card(l)
-                    }
-                }
+                ForEach(lines) { l in card(l) }
             }
         }
-        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } })) {
-            if let id = signing { DocumentSignSheet(companyID: company.id, documentID: id) { signing = nil }.environment(\.outsidePalette, OutsidePalette.game).presentationBackground(.clear) }
+        .onChange(of: stamped) { _, id in
+            guard id != nil else { return }
+            sealShown = false
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                withAnimation(MBMotion.reward) { sealShown = true }
+                try? await Task.sleep(for: .milliseconds(2400))
+                withAnimation(MBMotion.exit) { sealShown = false }
+                stamped = nil
+            }
+        }
+        .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), title: formName, detent: .fit) {
+            if let id = signing {
+                DocumentSignSheet(companyID: company.id, documentID: id, onClose: { signing = nil }, onApproved: { stamped = id })
+            }
         }
     }
 
-    private func statusText(_ f: DocumentForm) -> (String, Color) {
+    private func head(held: Int, total: Int) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(alignment: .center, spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
+                        Text("\(held) of \(total)").mbText(.bigFigure).monospacedDigit()
+                        Text("held").mbText(.caption)
+                    }
+                    Text("Licences let the company sell things it could not sell before.").mbText(.caption)
+                }
+                Spacer(minLength: MB.Space.s)
+                MBRingGauge(value: Double(held) / Double(max(1, total)), label: "Licences held", tone: .brass, size: .s64,
+                            style: .segments(max(1, total)))
+            }
+        }
+        .padding(MB.Space.l)
+        .mbCard()
+    }
+
+    private func status(_ f: DocumentForm) -> (String, MBStatusPill.State) {
         switch f.status {
-        case "ok": return ("Held", Theme.gain)
-        case "applied": return ("Under review" + (f.answerWeek.map { " \u{00B7} answer in week \($0)" } ?? ""), Theme.warn)
-        case "rejected": return ("Refused: apply again", Theme.loss)
-        case "lapsed": return ("Lapsed: apply again", Theme.loss)
-        default: return ("Not applied", Theme.inkSoft)
+        case "ok": return ("Held", .ok)
+        case "applied": return ("Under review" + (f.answerWeek.map { " · answer by " + GameCalendar.dateString(week: $0) } ?? ""), .tight)
+        case "rejected": return ("Refused: apply again", .bad)
+        case "lapsed": return ("Lapsed: apply again", .bad)
+        default: return ("Not applied", .closed)
         }
     }
 
     private func card(_ l: LicenceLine) -> some View {
-        let s = statusText(l.form)
-        let fee: String = l.form.fee > 0 ? store.short(l.form.fee, in: company) : "Free"
-        return VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                Text(l.form.name.tidyText).textStyle(.headline)
-                Spacer(minLength: Theme.Space.s)
-                Text(fee).textStyle(.headline, numeric: true)
-            }
-            Text(("Unlocks " + l.unlocks.joined(separator: ", ") + " \u{00B7} approved as soon as you send it").tidyText)
-                .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: Theme.Space.s) {
-                Text(s.0).textStyle(.caption, tint: s.1, weight: .medium)
-                Spacer(minLength: Theme.Space.s)
+        let held = l.form.status == "ok"
+        let s = status(l.form)
+        let unlock = "Unlocks " + l.unlocks.joined(separator: ", ") + (l.form.weeks == 0 ? " · approved as soon as you send it" : " · answer in about \(l.form.weeks) weeks")
+        return HStack(alignment: .top, spacing: MB.Space.m) {
+            MBIconView(.licence, size: MB.Icon.m, color: held ? MB.gain : MB.brass)
+                .frame(width: 36, height: 36)
+                .mbWell(radius: 18)
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(l.form.name.tidyText).mbText(.name)
+                Text(unlock.tidyText).mbText(.caption)
+                MBStatusPill(text: s.0, state: s.1)
                 if ["", "rejected", "lapsed"].contains(l.form.status) {
-                    Button(l.form.status == "" ? "Fill in and apply" : "Apply again") { MBHaptics.play(.tick); signing = l.id }.buttonStyle(TertiaryButtonStyle(size: .compact))
+                    Button(l.form.status == "" ? "Apply" : "Apply again") { signing = l.id }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                        .accessibilityIdentifier("licence-apply-\(l.id)")
                 }
             }
+            Spacer(minLength: MB.Space.s)
+            Text(l.form.fee > 0 ? store.short(l.form.fee, in: company) : "Free").mbText(.rowFigure)
         }
-        .padding(.vertical, Theme.Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.m)
+        .mbCard(lift: .flat)
+        .overlay {
+            if stamped == l.id && sealShown {
+                MBSeal(text: "Approved").transition(.opacity)
+            }
+        }
     }
 }
