@@ -17,7 +17,7 @@ struct PlayerBackdropTile: View {
     var size: CGFloat = 44
 
     var body: some View {
-        PlayerAvatar(initials: ArtLibrary.initials(name), colour: colour, icon: nil, isYou: false, size: size, seed: name, look: look)
+        PlayerAvatar(colour: colour, size: size, seed: name, look: look)
     }
 }
 

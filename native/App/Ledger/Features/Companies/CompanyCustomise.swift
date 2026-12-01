@@ -171,7 +171,7 @@ struct CompanyCustomiseView: View {
             LazyVGrid(columns: columns, spacing: Theme.Space.s) {
                 ForEach(owned + shut) { (r: SeasonReward) in
                     let isOpen: Bool = season.pass.owned.contains(r.id)
-                    let how: String = CustomiseView.how(r)
+                    let how: String = WardrobeSummary.how(r)
                     LookTile(title: r.title, note: isOpen ? "" : how, worn: current == r.id, wornText: "On this company", locked: !isOpen, id: "company-banner-" + r.id,
                              art: ItemArt(reward: r, rarity: GoldCosmetics.cosmetic(r.id)?.rarity, size: 48, wide: true)) {
                         if !isOpen { MBHaptics.play(.refuse); note = r.title + ": " + how; return }

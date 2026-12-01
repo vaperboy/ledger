@@ -2,370 +2,307 @@ import SwiftUI
 import GameCore
 import Simulation
 
-/// One screen to dress your player card. It opens on the live card: tap any part of the card (backdrop, avatar, flair), or an
-/// empty "+" slot, to open the matching tab. Items you do not own yet can be tried on and show on the card.
 struct CustomiseView: View {
-    enum Part: String, CaseIterable, Identifiable {
-        case character, backdrop, flair
-
-        var id: String { rawValue }
-
-        init(card: CardPart) {
-            switch card {
-            case .character: self = .character
-            case .backdrop: self = .backdrop
-            case .flair: self = .flair
-            }
-        }
-
-        var title: String {
-            switch self {
-            case .character: return "Character"
-            case .backdrop: return "Backdrop"
-            case .flair: return "Flair"
-            }
-        }
-
-        var hint: String {
-            switch self {
-            case .character: return "Your face, skin, hair and outfit. Other players see them."
-            case .backdrop: return "Fills your whole card."
-            case .flair: return "Sits beside your name."
-            }
-        }
-
-        var kind: SeasonReward.Kind? {
-            switch self {
-            case .backdrop: return .backdrop
-            case .flair: return .richListFlair
-            case .character: return nil
-            }
-        }
-    }
-
-    enum Look: String, CaseIterable, Identifiable {
-        case face, hair, outfit
-
-        var id: String { rawValue }
-
-        var title: String {
-            switch self {
-            case .face: return "Face"
-            case .hair: return "Hair"
-            case .outfit: return "Outfit"
-            }
-        }
-    }
-
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
+    @Environment(\.mbMotion) private var motion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ObservedObject private var season = SeasonModel.shared
     @ObservedObject private var avatars = AvatarModel.shared
     @ObservedObject private var local = ProfileLocal.shared
     private let session = StoreSession.shared
-    @State private var part: Part?
-    @State private var look: Look = .face
+    @State private var tab: WardrobeTab = .outfit
+    @State private var summary: WardrobeSummary?
+    @State private var centred: String?
+    @State private var landed: String?
+    @State private var changeKey = 0
     @State private var pending: PendingAction?
-    @State private var note = ""
     @State private var trial: [String: String] = [:]
     @State private var trialLook: AvatarLook?
 
-    static let barClearance: CGFloat = 130
-    // top-aligned, so a tile with a shorter note does not sit lower than its neighbours
-    private let columns: [GridItem] = [GridItem(.adaptive(minimum: 92), spacing: Theme.Space.s, alignment: .top)]
+    private let backdropKey: String = SeasonReward.Kind.backdrop.rawValue
+    private let flairKey: String = SeasonReward.Kind.richListFlair.rawValue
+    private let cardKey: String = SeasonPass.profileCardKey
+
+    private var bigType: Bool { typeSize >= .accessibility1 }
+    private var shownLook: AvatarLook { trialLook ?? local.avatar }
+    private var trying: Bool { !trial.isEmpty || trialLook != nil }
+
+    private var buildKey: String {
+        let equipped: String = season.pass.equipped.sorted { (a: (key: String, value: String), b: (key: String, value: String)) -> Bool in a.key < b.key }
+            .map { (e: (key: String, value: String)) -> String in e.key + "=" + e.value }.joined(separator: ",")
+        return "\(season.pass.owned.count)|\(equipped)|\(local.avatar.code)|\(session.state.cabinet.items.count)|\(shownLook.skin)"
+    }
+
+    private var items: [WardrobeItem] { summary?.items(tab) ?? [] }
+    private var current: WardrobeItem? { items.first { (i: WardrobeItem) -> Bool in i.id == centred } }
 
     var body: some View {
-        let cabinet: Cabinet = session.state.cabinet
-        ScrollViewReader { (proxy: ScrollViewProxy) in
-            ScrollView {
-                VStack(spacing: Theme.Space.m) {
-                    if let e = store.engine {
-                        PlayerCard(data: PlayerCardData.mine(e, store: store, trial: trial, trialLook: trialLook, badges: ProfileBadge.ids(isAdmin: online.isAdmin, isBeta: online.isBetaTester)), onPart: { (c: CardPart) in
-                            choosePart(Part(card: c))
-                            withAnimation { proxy.scrollTo("customise-chips", anchor: .center) }
-                        })
-                    }
-                    if let current = part {
-                        chips(current).id("customise-chips")
-                        hintLine(current)
-                        content(current, cabinet)
-                    } else {
-                        overview
-                    }
-                }
-                .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Self.barClearance)
-                .frame(maxWidth: 760).frame(maxWidth: .infinity)
+        Group {
+            if bigType {
+                MBScroll { content }
+            } else {
+                content
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.top, MB.Space.s)
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
-            .scrollIndicators(.hidden)
         }
-        .appScreen(title: "Customise", subtitle: "Tap a part of your card")
+        .mbScreen(title: "Wardrobe", subtitle: "Swipe to try on", accent: PhoneApp.profile.mbAccent)
         .mbConfirm($pending)
         .task {
             await session.load()
             if let e = store.engine { avatars.note(rank: e.careerStatus.rank.index, badges: e.careerCosmetics, level: e.playerLevel.level) }
         }
+        .task(id: buildKey) {
+            summary = WardrobeSummary.make(local: local, season: season, avatars: avatars, cabinet: session.state.cabinet, look: shownLook)
+            if current == nil { place() }
+        }
+        .onChange(of: tab) { _, _ in place() }
         .onChange(of: LookSync.signature) { _, _ in LookSync.push(online) }
     }
 
-    private func choosePart(_ p: Part) {
-        part = p
-        note = ""
-    }
-
-    // MARK: Overview
-
-    private var overview: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("What do you want to change?").textStyle(.label, tint: Theme.inkFaint).frame(maxWidth: .infinity, alignment: .leading)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.Space.s), GridItem(.flexible(), spacing: Theme.Space.s)], spacing: Theme.Space.s) {
-                ForEach(Part.allCases) { (p: Part) in partTile(p) }
-            }
-        }
-    }
-
-    private func partTile(_ p: Part) -> some View {
-        let status: String? = wornTitle(p)
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous)
-        return Button { MBHaptics.play(.select); choosePart(p) } label: {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                HStack {
-                    Text(p.title).textStyle(.headline, tint: Theme.ink)
-                    Spacer(minLength: 0)
-                    if status == nil { Image(systemName: "plus.circle.fill").foregroundStyle(Theme.accent) }
-                }
-                Text(status ?? "Empty. Tap to add one.").textStyle(.caption, tint: status == nil ? Theme.accent : Theme.inkSoft).lineLimit(2)
-            }
-            .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading).padding(Theme.Space.m)
-            .background(shape.fill(Theme.inset))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("customise-part-" + p.rawValue)
-    }
-
-    /// The title of what is worn for a part, or nil when the slot is empty. The character is always set.
-    private func wornTitle(_ p: Part) -> String? {
-        switch p {
-        case .character: return "Face, skin, hair and outfit"
-        case .backdrop:
-            if let id = season.pass.equipped[SeasonReward.Kind.backdrop.rawValue], let r = LookKit.item(id) { return r.title }
-            if let id = season.pass.equipped[SeasonPass.profileCardKey], let d = CardCatalog.def(forItem: id) { return d.name }
-            return nil
-        case .flair: return season.pass.equipped[SeasonReward.Kind.richListFlair.rawValue].flatMap { (id: String) -> String? in LookKit.item(id)?.title }
-        }
-    }
-
-    // MARK: Header
-
-    private func chips(_ current: Part) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: Theme.Space.s) {
-                ForEach(Part.allCases) { (p: Part) in
-                    let on: Bool = p == current
-                    Button { MBHaptics.play(.select); part = on ? nil : p; note = "" } label: {
-                        Text(p.title).textStyle(.body, tint: on ? Theme.ink : Theme.inkSoft, weight: on ? .semibold : .regular)
-                            .padding(.horizontal, Theme.Space.l).frame(minHeight: 44)
-                            .background(Capsule().fill(on ? Theme.accentWash : Theme.inset))
-                    }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                    .accessibilityIdentifier("customise-part-" + p.rawValue)
-                }
-            }
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    private func hintLine(_ current: Part) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-            Text(note.isEmpty ? current.hint : note).textStyle(.caption, tint: note.isEmpty ? Theme.inkSoft : Theme.accent)
-                .frame(maxWidth: .infinity, alignment: .leading).lineLimit(2)
-            if !trial.isEmpty || trialLook != nil {
-                Button("Stop trying") { MBHaptics.play(.tick); trial = [:]; trialLook = nil; note = "" }
-                    .buttonStyle(TertiaryButtonStyle(size: .compact))
-                    .accessibilityIdentifier("customise-stop-trying")
-            }
-        }
-        .frame(minHeight: 32)
-    }
-
-    @ViewBuilder private func content(_ current: Part, _ cabinet: Cabinet) -> some View {
-        switch current {
-        case .character: characterContent
-        case .backdrop: backdropContent(cabinet)
-        case .flair: rewardGrid(current.kind ?? .richListFlair)
-        }
-    }
-
-    // MARK: Character
-
-    private var characterContent: some View {
-        let shown: AvatarLook = trialLook ?? local.avatar
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            SegmentedPill(items: Look.allCases, title: { (l: Look) -> String in l.title }, selection: $look, identifier: { (l: Look) -> String in "customise-look-" + l.rawValue })
-            switch look {
-            case .face: AvatarFacePicker(look: shown, onPick: { (p: AvatarPick) in choose(p) })
-            case .hair: AvatarHairPicker(look: shown, onPick: { (p: AvatarPick) in choose(p) })
-            case .outfit: AvatarOutfitPicker(look: shown, onPick: { (p: AvatarPick) in choose(p) })
-            }
-        }
-    }
-
-    /// An item you have is worn; one you do not have is tried on the card and says where to get it.
-    private func choose(_ p: AvatarPick) {
-        if p.owned {
-            var next: AvatarLook = local.avatar
-            p.apply(&next)
-            trialLook = nil
-            wear(next)
-        } else {
-            var tried: AvatarLook = trialLook ?? local.avatar
-            p.apply(&tried)
-            trialLook = tried
-            note = "Trying " + p.title + ". " + p.how + "."
-        }
-    }
-
-    private func wear(_ look: AvatarLook) {
-        local.setAvatar(look)
-        note = ""
-    }
-
-    // MARK: Backdrop and flair
-
-    /// Profile backdrops only for the card; a company backdrop worn from before the split stays listed so it can be taken off.
-    private func rewards(_ kind: SeasonReward.Kind) -> [SeasonReward] {
-        var seen = Set<String>()
-        let worn: String? = season.pass.equipped[kind.rawValue]
-        return (SeasonRewards.all + GoldCosmetics.all.map { (g: GoldCosmetic) -> SeasonReward in g.item })
-            .filter { (r: SeasonReward) -> Bool in r.kind == kind && (r.fitsPlayerCard || r.id == worn) && seen.insert(r.id).inserted }
-    }
-
-    private func rewardGrid(_ kind: SeasonReward.Kind) -> some View {
-        let all: [SeasonReward] = rewards(kind)
-        let owned: [SeasonReward] = all.filter { (r: SeasonReward) -> Bool in season.pass.owned.contains(r.id) }.sorted { $0.title < $1.title }
-        let shut: [SeasonReward] = all.filter { (r: SeasonReward) -> Bool in !season.pass.owned.contains(r.id) }
-        return LazyVGrid(columns: columns, spacing: Theme.Space.s) {
-            ForEach(owned + shut) { (r: SeasonReward) in rewardTile(r) }
-        }
-    }
-
-    @ViewBuilder private func tileArt(_ r: SeasonReward) -> some View {
-        ItemArt(reward: r, rarity: GoldCosmetics.cosmetic(r.id)?.rarity, size: 48, wide: true)
-    }
-
-    private func rewardTile(_ r: SeasonReward) -> some View {
-        let isOpen: Bool = season.pass.owned.contains(r.id)
-        let worn: Bool = trial[r.kind.rawValue] == nil && season.pass.equipped[r.kind.rawValue] == r.id
-        let trying: Bool = trial[r.kind.rawValue] == r.id
-        let how: String = CustomiseView.how(r)
-        return LookTile(title: r.title, note: isOpen ? "" : how, worn: worn || trying, wornText: trying ? "Trying" : "Equipped", locked: !isOpen, id: "reward-" + r.id,
-                        art: tileArt(r)) {
-            if !isOpen {
-                MBHaptics.play(.select)
-                trial[r.kind.rawValue] = trying ? nil : r.id
-                note = trying ? "" : "Trying " + r.title + ". " + how + "."
-                return
-            }
-            MBHaptics.play(.outcomeGood)
-            trial[r.kind.rawValue] = nil
-            note = ""
-            if worn { season.unequip(r.kind) } else { season.equipAsking(r.id, pending: $pending) }
-        }
-    }
-
-    @ViewBuilder private func backdropContent(_ cabinet: Cabinet) -> some View {
-        let current: String? = season.pass.equipped[SeasonPass.profileCardKey]
-        let owned: [ArtifactItem] = cabinet.sorted.filter { (i: ArtifactItem) -> Bool in CardCatalog.def(forItem: i.id)?.kind == .profile }
-        let shut: [CardDef] = CardCatalog.all.filter { (d: CardDef) -> Bool in d.kind == .profile && !cabinet.owns(d.id) }
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            rewardGrid(.backdrop)
-            Text("Cards").textStyle(.label, tint: Theme.inkFaint)
-            LazyVGrid(columns: columns, spacing: Theme.Space.s) {
-                ForEach(owned) { (item: ArtifactItem) in
-                    if let d = CardCatalog.def(forItem: item.id) {
-                        let on: Bool = trial[SeasonPass.profileCardKey] == nil && current == item.id
-                        LookTile(title: d.name, note: d.isAnimated ? "Animated" : "", worn: on, locked: false, id: "card-" + item.id, art: CardThumb(def: d, width: 72)) {
-                            MBHaptics.play(.outcomeGood)
-                            trial = [:]
-                            note = ""
-                            if on {
-                                season.equipProfileCardAsking(nil, pending: $pending)
-                            } else {
-                                season.unequip(.backdrop)
-                                season.equipProfileCardAsking(item.id, pending: $pending)
-                            }
-                        }
+    private var content: some View {
+        VStack(spacing: MB.Space.m) {
+            WardrobeStage(look: shownLook, backdrop: stageBackdrop, card: stageCard, flair: stageFlair, trying: trying, changeKey: changeKey)
+                .overlay(alignment: .bottomTrailing) {
+                    if trying {
+                        Button("Stop trying") { MBHaptics.play(.tick); stopTrying() }
+                            .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                            .padding(MB.Space.m)
+                            .accessibilityIdentifier("customise-stop-trying")
                     }
                 }
-                ForEach(shut) { (d: CardDef) in
-                    let trying: Bool = trial[SeasonPass.profileCardKey] == d.id
-                    LookTile(title: d.name, note: CustomiseView.how(d), worn: trying, wornText: "Trying", locked: true, id: "card-" + d.id, art: CardThumb(def: d, width: 72)) {
-                        MBHaptics.play(.select)
-                        trial[SeasonPass.profileCardKey] = trying ? nil : d.id
-                        if !trying { trial[SeasonReward.Kind.backdrop.rawValue] = "" }
-                        note = trying ? "" : "Trying " + d.name + ". " + CustomiseView.how(d) + "."
+            MBSegmented(selection: $tab, items: WardrobeTab.allCases, title: { (t: WardrobeTab) -> String in t.rawValue }, style: .tabs, label: "Wardrobe")
+            swatchRow
+            if items.isEmpty {
+                MBEmptyState(drawing: .nothingYet, title: tab == .flair ? "Flairs come from the rich list and the Season Pass." : "Nothing to try on here yet.")
+            } else {
+                carousel
+                actionRow
+            }
+            if !bigType { Spacer(minLength: 0) }
+        }
+    }
+
+    private var stageBackdrop: SeasonReward? {
+        if let t = trial[backdropKey] { return t.isEmpty ? nil : LookKit.item(t) }
+        if trial[cardKey] != nil { return nil }
+        return season.pass.equipped[backdropKey].flatMap { (id: String) -> SeasonReward? in LookKit.item(id) }
+    }
+
+    private var stageCard: CardDef? {
+        if let t = trial[cardKey] { return CardCatalog.def(t) }
+        if let t = trial[backdropKey], !t.isEmpty { return nil }
+        return season.pass.equipped[cardKey].flatMap { (id: String) -> CardDef? in CardCatalog.def(forItem: id) }
+    }
+
+    private var stageFlair: SeasonReward? {
+        if let t = trial[flairKey] { return t.isEmpty ? nil : LookKit.item(t) }
+        return season.pass.equipped[flairKey].flatMap { (id: String) -> SeasonReward? in LookKit.item(id) }
+    }
+
+    private var swatchRow: some View {
+        let list: [WardrobeItem] = summary?.swatches(tab) ?? []
+        return HStack(spacing: MB.Space.s) {
+            ForEach(list) { (s: WardrobeItem) in
+                let on: Bool = shownLook.applying(s) == shownLook
+                Button { MBHaptics.play(.select); try_(look: shownLook.applying(s)) } label: {
+                    ZStack {
+                        Circle().fill(MB.well)
+                        if case .swatch(let hex) = s.art { Circle().fill(Color(hex: UInt32(truncatingIfNeeded: hex))).frame(width: 24, height: 24).opacity(s.owned ? 1 : 0.5) }
                     }
+                    .frame(width: 36, height: 36)
+                    .overlay(Circle().strokeBorder(on ? MB.selectedEdge : Color.clear, lineWidth: 1.5))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(MBPressStyle())
+                .accessibilityLabel(s.title + (s.owned ? "" : ", locked"))
+                .accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityIdentifier("wardrobe-swatch-" + s.id)
             }
         }
+        .frame(maxWidth: .infinity)
     }
 
-    static func how(_ r: SeasonReward) -> String {
-        if let s = SeasonRewards.all.first(where: { (x: SeasonReward) -> Bool in x.id == r.id }) { return "Season Pass tier \(s.tier)" + (s.premium ? ", premium track" : "") }
-        guard let g = GoldCosmetics.cosmetic(r.id) else { return "Not available yet" }
-        switch g.source {
-        case .store: return g.price.map { (p: Int) -> String in "Store, " + StoreText.gold(p) } ?? "Store"
-        case .box: return "Cosmetic boxes"
-        case .collection: return "Complete a collection"
-        case .plan: return "Ledger plans"
-        case .free: return "Free"
-        case .level: return "Reach level " + g.value
-        case .rank: return "Reach rank " + g.value
-        case .goal: return "Career goal"
-        case .mission: return "Sometimes found with a mission reward"
-        case .season: return "Battle Pass reward"
-        case .event: return EventBoxes.home(of: g.id).map { (s: EventSet) -> String in "Event box: " + s.title } ?? "Event boxes"
+    private var carousel: some View {
+        GeometryReader { (g: GeometryProxy) in
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: MB.Space.s) {
+                    ForEach(items) { (item: WardrobeItem) in tile(item) }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $centred, anchor: .center)
+            .contentMargins(.horizontal, max(0, (g.size.width - 96) / 2), for: .scrollContent)
+            .onScrollPhaseChange { (_: ScrollPhase, phase: ScrollPhase) in
+                if phase == .idle { settle() }
+            }
         }
+        .frame(height: 168)
+        .padding(.horizontal, -MB.Space.page)
     }
 
-    static func how(_ d: CardDef) -> String {
-        if let l = CardCatalog.levelRewards.first(where: { (x: CardCatalog.LevelReward) -> Bool in x.defID == d.id }) { return "Reach level \(l.level)" }
-        if let s = SeasonRewards.all.first(where: { (x: SeasonReward) -> Bool in x.id == d.id }) { return "Season Pass tier \(s.tier)" + (s.premium ? ", premium track" : "") }
-        return "Card packs"
-    }
-}
-
-struct LookTile<Art: View>: View {
-    var title: String
-    var note: String
-    var worn: Bool
-    var wornText: String = "Equipped"
-    var locked: Bool
-    var id: String
-    var art: Art
-    var action: () -> Void
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
-        Button(action: action) {
-            VStack(spacing: 4) {
-                art
-                    .saturation(locked ? 0 : 1).opacity(locked ? 0.45 : 1)
+    private func tile(_ item: WardrobeItem) -> some View {
+        let isCentred: Bool = centred == item.id
+        let locked: Bool = !item.owned
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous)
+        return Button { MBHaptics.play(.tick); withAnimation(MBMotion.enter) { centred = item.id } } label: {
+            VStack(spacing: MB.Space.xs) {
+                art(item)
+                    .frame(width: 96, height: 120)
+                    .saturation(locked ? 0 : 1)
+                    .opacity(locked ? 0.45 : 1)
                     .overlay(alignment: .bottomTrailing) {
-                        if locked { LedgerGlyph(glyph: Glyph.lock, size: 11, tint: Theme.ink).padding(3).background(Circle().fill(Theme.surfaceRaised)) }
+                        if locked { MBIconView(.lock, size: 14, color: MB.inkSoft).padding(MB.Space.xs) }
                     }
-                Text(title).textStyle(.caption, tint: locked ? Theme.inkFaint : Theme.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
-                Text(worn ? wornText : note).textStyle(.caption, tint: worn ? Theme.gain : Theme.inkFaint).lineLimit(3).multilineTextAlignment(.center)
+                    .padding(-MB.Space.l)
+                    .mbCard(radius: MB.Radius.well, lift: .flat)
+                    .overlay(shape.strokeBorder(item.worn ? MB.brassHi : (item.rarity?.color ?? Color.clear), lineWidth: 1.5))
+                    .overlay(alignment: .top) {
+                        if item.worn { MBStatusPill(text: "Wearing", state: .ok, overPicture: true).offset(y: -11) }
+                    }
+                Text(item.title).mbText(.caption, color: locked ? MB.inkFaint : MB.inkSoft).lineLimit(1).frame(width: 96)
             }
-            .frame(maxWidth: .infinity, minHeight: 104, alignment: .top).padding(.vertical, Theme.Space.xs)
-            .background(shape.fill(worn ? Theme.accentWash : Color.clear))
-            .overlay(shape.strokeBorder(worn ? Theme.accent : Color.clear, lineWidth: 1))
+            .scaleEffect(motion.reduceMotion ? 1 : (isCentred ? 1.06 : 0.94))
+            .animation(MBMotion.enter, value: isCentred)
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel(title + (worn ? ", " + wornText : (locked ? ", locked. " + note : "")))
-        .accessibilityAddTraits(worn ? .isSelected : [])
-        .accessibilityIdentifier("customise-" + id)
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel(item.title + (item.worn ? ", wearing" : (locked ? ", locked. " + item.how : "")))
+        .accessibilityAddTraits(isCentred ? .isSelected : [])
+        .accessibilityIdentifier("wardrobe-item-" + item.id)
+    }
+
+    @ViewBuilder private func art(_ item: WardrobeItem) -> some View {
+        switch item.art {
+        case .outfit(let id):
+            if let r = LookKit.item(id) { RewardPicture(item: Unlockable(r), size: 72) } else { Color.clear }
+        case .head(let l): AvatarHead(look: l, size: 64)
+        case .backdrop(let r): BackdropFill(reward: r, scrim: 0.2).frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
+        case .card(let d): CardThumb(def: d, width: 72)
+        case .flair(let r): ItemArt(reward: r, rarity: nil, size: 56, wide: false)
+        case .swatch(let hex): Circle().fill(Color(hex: UInt32(truncatingIfNeeded: hex))).frame(width: 48, height: 48)
+        }
+    }
+
+    private var dirtyColour: Bool { tab == .hair && shownLook.hairColour != local.avatar.hairColour }
+
+    @ViewBuilder private var actionRow: some View {
+        if let item = current {
+            VStack(spacing: MB.Space.s) {
+                if item.owned && (!item.worn || dirtyColour) {
+                    Button("Wear") { wear(item) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("wardrobe-wear")
+                } else if item.owned {
+                    HStack(spacing: MB.Space.m) {
+                        MBStatusPill(text: "Wearing", state: .ok)
+                        if canTakeOff(item) { Button("Take off") { takeOff(item) }.buttonStyle(MBQuietButtonStyle(textOnly: true)) }
+                    }
+                } else {
+                    Text(item.how).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+                    lockedButton(item)
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    @ViewBuilder private func lockedButton(_ item: WardrobeItem) -> some View {
+        switch item.source {
+        case .store:
+            Button("See in the Store") { StoreFocus.shared.target = "store-shelf"; store.tab = .custom }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
+        case .pass:
+            Button("See the Season Pass") { store.push(.seasonPass) }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
+        case .boxes:
+            Button("See boxes") { StoreFocus.shared.target = "store-boxes"; store.tab = .custom }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
+        case .other:
+            EmptyView()
+        }
+    }
+
+    private func canTakeOff(_ item: WardrobeItem) -> Bool {
+        switch item.art {
+        case .backdrop, .card, .flair: return true
+        default: return false
+        }
+    }
+
+    private func place() {
+        let list: [WardrobeItem] = items
+        let id: String? = list.first { (i: WardrobeItem) -> Bool in i.worn }?.id ?? list.first?.id
+        landed = id
+        centred = id
+    }
+
+    private func settle() {
+        guard let id = centred, id != landed, let item = items.first(where: { (i: WardrobeItem) -> Bool in i.id == id }) else { return }
+        landed = id
+        MBHaptics.play(.select)
+        switch item.art {
+        case .outfit, .head:
+            if item.worn { trialLook = nil } else { trialLook = shownLook.applying(item) }
+        case .backdrop(let r):
+            trial[cardKey] = nil
+            trial[backdropKey] = item.worn ? nil : r.id
+        case .card(let d):
+            if item.worn { trial[cardKey] = nil; trial[backdropKey] = nil } else { trial[cardKey] = d.id; trial[backdropKey] = "" }
+        case .flair(let r):
+            trial[flairKey] = item.worn ? nil : r.id
+        case .swatch:
+            break
+        }
+        changeKey += 1
+    }
+
+    private func try_(look: AvatarLook) {
+        trialLook = look == local.avatar ? nil : look
+        changeKey += 1
+    }
+
+    private func stopTrying() {
+        trial = [:]
+        trialLook = nil
+        changeKey += 1
+        place()
+    }
+
+    private func wear(_ item: WardrobeItem) {
+        switch item.art {
+        case .outfit, .head:
+            var next: AvatarLook = local.avatar.applying(item)
+            if tab == .hair { next.hairColour = shownLook.hairColour }
+            local.setAvatar(next)
+            trialLook = nil
+        case .backdrop:
+            trial[backdropKey] = nil
+            trial[cardKey] = nil
+            season.equipAsking(item.id, pending: $pending)
+        case .card:
+            trial[backdropKey] = nil
+            trial[cardKey] = nil
+            season.unequip(.backdrop)
+            season.equipProfileCardAsking(item.id, pending: $pending)
+        case .flair:
+            trial[flairKey] = nil
+            season.equipAsking(item.id, pending: $pending)
+        case .swatch:
+            break
+        }
+    }
+
+    private func takeOff(_ item: WardrobeItem) {
+        switch item.art {
+        case .backdrop: season.unequip(.backdrop)
+        case .card: season.equipProfileCardAsking(nil, pending: $pending)
+        case .flair: season.unequip(.richListFlair)
+        default: break
+        }
     }
 }

@@ -234,8 +234,8 @@ struct PlayerListingTile: View {
     var body: some View {
         MarketCard(photoKey: ListingFormat.photoKey(listing.family, listing.itemID), photo: ListingFormat.photo(listing.family), badge: ListingFormat.condition(of: listing), title: listing.title,
                    detail: ListingFormat.detail(listing), price: ListingFormat.money(listing.price, listing.currency), seller: listing.sellerName,
-                   avatar: PlayerAvatar(initials: ArtLibrary.initials(listing.sellerName), colour: listing.avatarColour ?? AvatarCatalog.colour(for: listing.sellerName),
-                                        icon: listing.avatarIcon, size: 30),
+                   avatar: PlayerAvatar(colour: listing.avatarColour ?? AvatarCatalog.colour(for: listing.sellerName),
+                                        size: 30, seed: ArtLibrary.initials(listing.sellerName)),
                    online: listing.sellerOnline, note: listing.mine ? "Your listing" : "")
     }
 }
@@ -293,7 +293,7 @@ struct PlayerListingPage: View {
             ShopSection(title: "Seller") {
                 sellerLink(l) {
                     HStack(spacing: Theme.Space.m) {
-                        PlayerAvatar(initials: ArtLibrary.initials(l.sellerName), colour: l.avatarColour ?? AvatarCatalog.colour(for: l.sellerName), icon: l.avatarIcon, size: 40)
+                        PlayerAvatar(colour: l.avatarColour ?? AvatarCatalog.colour(for: l.sellerName), size: 40, seed: ArtLibrary.initials(l.sellerName))
                             .overlay(alignment: .bottomTrailing) {
                                 Circle().fill(l.sellerOnline ? P.gain : P.inkDim).frame(width: 11, height: 11)
                                     .overlay(Circle().strokeBorder(P.surface, lineWidth: 2))

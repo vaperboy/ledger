@@ -1,4 +1,5 @@
 import SwiftUI
+import Simulation
 
 /// First step of a new game: build a half-body avatar and pick a unique username.
 struct AvatarSetupStep: View {
@@ -18,6 +19,7 @@ struct AvatarSetupStep: View {
     @State private var username = ""
     @State private var part: Part = .face
     @State private var note = ""
+    @State private var wardrobe: WardrobeSummary?
     @FocusState private var typing: Bool
 
     private var nameOK: Bool { checker.canUse || (checker.verdict == .unchanged && ProfileRules.problem(with: username) == nil) }
@@ -52,6 +54,9 @@ struct AvatarSetupStep: View {
             look = local.avatar
             checker.check(username, current: local.name, online: online)
         }
+        .task(id: look.skin) {
+            wardrobe = WardrobeSummary.make(local: local, season: SeasonModel.shared, avatars: AvatarModel.shared, cabinet: Cabinet(), look: look)
+        }
     }
 
     /// A valid starting username, so a new player can continue at once and change it if they like.
@@ -77,9 +82,9 @@ struct AvatarSetupStep: View {
 
     @ViewBuilder private var picker: some View {
         switch part {
-        case .face: AvatarFacePicker(look: look, onPick: { (p: AvatarPick) in choose(p) })
-        case .hair: AvatarHairPicker(look: look, onPick: { (p: AvatarPick) in choose(p) })
-        case .outfit: AvatarOutfitPicker(look: look, onPick: { (p: AvatarPick) in choose(p) })
+        case .face: AvatarFacePicker(look: look, skins: wardrobe?.skins ?? [], faces: wardrobe?.faces ?? [], onPick: { (p: AvatarPick) in choose(p) })
+        case .hair: AvatarHairPicker(look: look, styles: wardrobe?.hairStyles ?? [], colours: wardrobe?.hairColours ?? [], onPick: { (p: AvatarPick) in choose(p) })
+        case .outfit: AvatarOutfitPicker(look: look, outfits: wardrobe?.outfits ?? [], onPick: { (p: AvatarPick) in choose(p) })
         }
     }
 

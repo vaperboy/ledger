@@ -135,17 +135,11 @@ final class AvatarModel: ObservableObject {
         UserDefaults.standard.set(Array(owned), forKey: Key.owned)
     }
 
-    func equip(_ id: String) {
-        equipped = id
-        UserDefaults.standard.set(id, forKey: Key.equipped)
-    }
 }
 
 /// A player's head portrait: their own look for you, the shared look for others, a stable generated look for the rest.
 struct PlayerAvatar: View {
-    var initials: String
     var colour: Int
-    var icon: String?
     var isYou: Bool = false
     var size: CGFloat = 44
     var seed: String = ""
@@ -155,18 +149,18 @@ struct PlayerAvatar: View {
     @ObservedObject private var local = ProfileLocal.shared
     @ObservedObject private var season = SeasonModel.shared
 
-    init(initials: String, colour: Int, icon: String?, isYou: Bool = false, size: CGFloat = 44, seed: String = "", look: String? = nil, framed: Bool = true) {
-        self.initials = initials; self.colour = colour; self.icon = icon; self.isYou = isYou; self.size = size
-        self.seed = seed.isEmpty ? initials : seed; self.look = look; self.framed = framed
+    init(colour: Int, isYou: Bool = false, size: CGFloat = 44, seed: String, look: String? = nil, framed: Bool = true) {
+        self.colour = colour; self.isYou = isYou; self.size = size
+        self.seed = seed; self.look = look; self.framed = framed
     }
 
     init(player: PlayerProfile, size: CGFloat = 44) {
-        self.init(initials: player.initials, colour: player.avatarColour, icon: player.avatarIcon, isYou: player.relation == .you, size: size,
+        self.init(colour: player.avatarColour, isYou: player.relation == .you, size: size,
                   seed: player.displayName, look: player.avatarLook)
     }
 
     init(name: String, isYou: Bool, size: CGFloat = 36) {
-        self.init(initials: ArtLibrary.initials(name), colour: AvatarCatalog.colour(for: name), icon: nil, isYou: isYou, size: size, seed: name)
+        self.init(colour: AvatarCatalog.colour(for: name), isYou: isYou, size: size, seed: name)
     }
 
     private var resolved: AvatarLook {
