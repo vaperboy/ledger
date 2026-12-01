@@ -12,6 +12,11 @@ private extension GameEngine {
     }
 }
 
+/// Lets report summaries that carry a currency be compared.
+extension Currency: @retroactive Equatable {
+    public static func == (a: Currency, b: Currency) -> Bool { a.country == b.country && a.rate == b.rate }
+}
+
 struct MovementLine: Identifiable, Equatable {
     var id: String
     var title: String
