@@ -20,6 +20,8 @@ public struct DecisionAnswer: Equatable, Sendable {
     public var applied: Bool
     public var lines: [String]
     public var link: DecisionLink?
+    public var good: Bool = true
+    public var cashChange: Double = 0
 }
 
 public enum DecisionLinks {
@@ -74,7 +76,8 @@ public extension GameEngine {
         var lines: [String] = Self.effectLines(fx, worked: worked, currency: cur)
         let newNotes: [JSONValue] = Array((state.rest["rep"]?["ev"].array ?? []).dropFirst(notes))
         lines += newNotes.map { (n: JSONValue) -> String in n["t"].string }
-        lines += Self.feedAdded(feed, state.feedLines).map { (l: FeedLine) -> String in l.text }
+        let added: [FeedLine] = Self.feedAdded(feed, state.feedLines)
+        lines += added.map { (l: FeedLine) -> String in l.text }
         lines += state.inbox.filter { (x: Message) -> Bool in !ids.contains(x.id) }.map { (x: Message) -> String in x.title }
         var seen: Set<String> = []
         lines = lines.filter { (l: String) -> Bool in !l.isEmpty && DecisionStory.isPlain(l) && seen.insert(l).inserted }
@@ -88,7 +91,8 @@ public extension GameEngine {
             lines.append(DecisionStory.costLine(spent, homeCurrency))
         }
         if lines.isEmpty { lines = ["Nothing changes for now."] }
-        return DecisionAnswer(applied: true, lines: lines, link: link)
+        let good: Bool = worked != false && !added.contains { (l: FeedLine) -> Bool in l.tone == "bad" }
+        return DecisionAnswer(applied: true, lines: lines, link: link, good: good, cashChange: state.cash - cashBefore)
     }
 
     /// The option's effects as they turned out, in plain words: the gamble's branch that came up, then the rest.
