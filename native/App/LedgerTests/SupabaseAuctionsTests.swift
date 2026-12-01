@@ -92,6 +92,6 @@ final class SupabaseAuctionsTests: XCTestCase {
 
     func testAuctionRefusalsReadPlainly() {
         let body = Data(#"{"code":"P0001","message":"auction_cash"}"#.utf8)
-        XCTAssertEqual(SupabaseWire.mapError(status: 400, body: body), .rejected(AuctionWireText.message("auction_cash")))
+        XCTAssertEqual(SupabaseWire.mapError(status: 400, body: body), .rejected(ConflictVoice.voice(serverKey: "auction_cash", amount: "", context: .none).text))
     }
 }

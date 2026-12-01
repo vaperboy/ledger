@@ -179,6 +179,7 @@ struct LinkRewardResult: Codable, Equatable, Sendable {
 struct WorldPulse: Decodable, Equatable, Sendable {
     var online: Int
     var players: Int
+    var now: Double? = nil
 }
 
 struct FriendActivityItem: Decodable, Equatable, Identifiable, Sendable {

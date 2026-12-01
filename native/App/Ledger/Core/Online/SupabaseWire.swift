@@ -113,6 +113,9 @@ enum SupabaseWire {
         case "cannot_target_self": return .cannotTargetYourself
         case "adult_required": return .adultRequired
         case "not_admin": return .notAdmin
+        case "not_live", "auction_low", "auction_cash", "too_low", "already_leading", "market_refund", "listing_closed", "offer_expired", "not_enough_gold", "rate_limited",
+             "other_device", "save_conflict", "changed_meanwhile", "gone", "message_rejected", "not_your_thread":
+            return .rejected(ConflictVoice.voice(serverKey: key, amount: amount, context: .none).text)
         case "reason_required": return .rejected("Give a reason of at least three characters.")
         case "outside_hard_limits": return .rejected("That value is outside the fixed limits of this rule.")
         case "rules_conflict": return .rejected("That would make two rules contradict each other.")
@@ -151,13 +154,9 @@ enum SupabaseWire {
         case "too_small": return .rejected("The company is too small for this.")
         case "invalid_order", "invalid_amount", "invalid_listing", "invalid_application", "invalid_reserve", "invalid_units", "invalid_progress": return .rejected("Check the figures and try again.")
         case "not_reportable", "invalid_event": return .rejected("That cannot be reported.")
-        case "rate_limited": return .rejected("Too many requests. Try again later.")
         case "start_price_too_low": return .rejected("The starting price is too low.")
-        case "too_low": return .rejected(amount.isEmpty ? "The bid is too low." : "The lowest bid now is \(amount).")
         case "not_enough_cash": return .rejected(amount.isEmpty ? "You cannot cover that bid." : "That is \(amount) more than you can bid for now.")
         case "seller_cannot_bid": return .rejected("You cannot bid on your own piece or one listed by a linked account.")
-        case "already_leading": return .rejected("You already lead this auction.")
-        case "not_live": return .rejected("This auction has ended.")
         case "has_bids": return .rejected("Someone has bid, so the listing cannot be taken back.")
         case "already_listed": return .rejected("This is already on offer.")
         case "gift_limit": return .rejected("You have already sent a gift today.")
@@ -178,7 +177,6 @@ enum SupabaseWire {
         case "price_not_lower": return .rejected("The new price has to be lower than the asking price.")
         case "already_discussing": return .rejected("A price is already on the table.")
         case "invalid_action": return .rejected("That cannot be done now.")
-        case "listing_closed": return .rejected("This listing is closed.")
         case "not_friends": return .rejected("Only a friend can be invited as a partner.")
         case "already_partner": return .rejected("That player is a partner already.")
         case "too_many_partners": return .rejected("The company has as many partners as it can have.")
@@ -198,12 +196,10 @@ enum SupabaseWire {
         case "meeting_open": return .rejected("An emergency meeting is already open. Let it finish first.")
         case "agenda_full": return .rejected("The next board meeting is full. Try again after it.")
         case "vote_closed", "already_closed": return .rejected("Voting has closed.")
-        case "offer_expired": return .rejected("That offer is no longer open.")
         case "already_set": return .rejected("That is already how it is set.")
         case "no_partners": return .rejected("There is no board yet: the company has no partners.")
         case "invalid_agenda", "too_many_settings": return .rejected("That cannot be put to the board.")
         case "barred": return .rejected("Your account cannot trade with other players right now.")
-        case "not_enough_gold": return .rejected(amount.isEmpty ? "You do not have enough gold." : "You need \(amount) more gold.")
         case "in_debt": return .rejected("A refunded purchase left \(amount.isEmpty ? "some" : amount) gold owed. Spending opens again once new gold has covered it.")
         case "weekly_limit": return .rejected(amount == "0" || amount.isEmpty ? "You have bought all the money allowed this week. Try again in a few days." : "This week you can spend \(amount) more gold on money.")
         case "daily_limit": return .rejected("That is all for today. Come back tomorrow.")

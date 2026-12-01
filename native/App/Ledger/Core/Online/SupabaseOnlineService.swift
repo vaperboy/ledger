@@ -82,12 +82,16 @@ actor SupabaseOnlineService: OnlineService {
         return try await savedGame(as: try await liveSession())
     }
 
-    func saveAccountGame(_ text: String) async throws {
-        let me: String = try await liveSession().userID
-        let stamp: String = ISO8601DateFormatter().string(from: Date())
-        let body: Data = try JSONSerialization.data(withJSONObject: ["user_id": me, "slot": Self.gameSlot, "payload": text, "version": 1, "updated_at": stamp])
-        _ = try await raw(path: "/rest/v1/save_blobs", method: "POST", query: [URLQueryItem(name: "on_conflict", value: "user_id,slot")], body: body,
-                          prefer: "resolution=merge-duplicates,return=minimal")
+    func saveAccountGame(_ text: String, expect: Int?, force: Bool) async throws -> Int? {
+        let device: String = await DeviceIdentity.current
+        var params: [String: Any] = ["p_slot": Self.gameSlot, "p_payload": text, "p_force": force, "p_device": device]
+        if let expect { params["p_expect"] = expect }
+        return try decode(Int?.self, try await rpcData("save_game", params))
+    }
+
+    func claimDevice(takeover: Bool) async throws {
+        let device: String = await DeviceIdentity.current
+        _ = try await rpcData("claim_device", ["p_device": device, "p_takeover": takeover])
     }
 
     func deletionPreview() async throws -> DeletionPreview { try decode(DeletionPreview.self, try await rpcData("account_deletion_preview")) }
@@ -230,7 +234,10 @@ actor SupabaseOnlineService: OnlineService {
 
     func friendActivity() async throws -> FriendActivity { try decode(FriendActivity.self, try await rpcData("friend_activity", ["p_limit": 40])) }
 
-    func pendingSettlements() async throws -> [OnlineSettlementRow] { try decode([OnlineSettlementRow].self, try await rpcData("pending_settlements")) }
+    func pendingSettlements() async throws -> [OnlineSettlementRow] {
+        let device: String = await DeviceIdentity.current
+        return try decode([OnlineSettlementRow].self, try await rpcData("reserve_settlements", ["p_device": device]))
+    }
 
     func acknowledgeSettlements(_ ids: [String]) async throws {
         guard !ids.isEmpty else { return }

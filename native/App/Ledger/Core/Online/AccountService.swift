@@ -43,7 +43,8 @@ protocol AccountService: Sendable {
     func completeSwitch() async throws -> OnlineAccount
     func cancelSwitch() async
     func accountGame() async throws -> String?
-    func saveAccountGame(_ text: String) async throws
+    func saveAccountGame(_ text: String, expect: Int?, force: Bool) async throws -> Int?
+    func claimDevice(takeover: Bool) async throws
     func deletionPreview() async throws -> DeletionPreview
 }
 
@@ -55,7 +56,8 @@ extension AccountService {
     func completeSwitch() async throws -> OnlineAccount { throw OnlineError.notSignedIn }
     func cancelSwitch() async {}
     func accountGame() async throws -> String? { nil }
-    func saveAccountGame(_ text: String) async throws {}
+    func saveAccountGame(_ text: String, expect: Int?, force: Bool) async throws -> Int? { nil }
+    func claimDevice(takeover: Bool) async throws {}
     func deletionPreview() async throws -> DeletionPreview { DeletionPreview(items: []) }
 }
 

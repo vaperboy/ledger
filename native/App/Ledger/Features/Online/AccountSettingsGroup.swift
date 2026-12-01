@@ -12,6 +12,9 @@ struct AccountSettingsGroup: View {
             if online.isLinked { linked } else { unlinked }
         }
         .mbConfirm($pending)
+        .mbSheet(item: Binding(get: { online.leaseIssue }, set: { online.leaseIssue = $0 }), title: "Open on another phone", detent: .fit) { (issue: LeaseIssue) in
+            DeviceLeaseSheet(issue: issue)
+        }
     }
 
     private var unlinked: some View {

@@ -443,16 +443,16 @@ struct AuctionPopup: View {
     }
 
     @ViewBuilder private func footer(_ auction: Auction?) -> some View {
-        if let a = auction, a.isLive(at: Date().timeIntervalSince1970) {
+        if let a = auction, a.isLive(at: OnlineLink.shared.serverNow.timeIntervalSince1970) {
             let access: StoreAccess.Access = StoreGate.access(countryCode: nil)
             if a.seller == GoldVault.meID {
                 PopupFooter(cancel: "Close", action: "Take it off sale", onCancel: { onDone() }, onAction: { askCancel(a) }, actionEnabled: a.bids.isEmpty)
             } else if a.leader == GoldVault.meID {
                 PopupFooter(cancel: "Close", action: "You lead", onCancel: { onDone() }, onAction: {}, actionEnabled: false)
             } else {
-                let p = AuctionRules.preview(a, amount: amount, bidder: GoldVault.meID, cash: session.cash, held: session.heldCash, now: Date().timeIntervalSince1970)
-                PopupFooter(cancel: a.canBuyNow(at: Date().timeIntervalSince1970) ? "Buy now" : "Close", action: "Bid \(session.money(max(0, amount)))", onCancel: {
-                    if a.canBuyNow(at: Date().timeIntervalSince1970), let price = a.buyNow { askBuyNow(a, price: price) } else { onDone() }
+                let p = AuctionRules.preview(a, amount: amount, bidder: GoldVault.meID, cash: session.cash, held: session.heldCash, now: OnlineLink.shared.serverNow.timeIntervalSince1970)
+                PopupFooter(cancel: a.canBuyNow(at: OnlineLink.shared.serverNow.timeIntervalSince1970) ? "Buy now" : "Close", action: "Bid \(session.money(max(0, amount)))", onCancel: {
+                    if a.canBuyNow(at: OnlineLink.shared.serverNow.timeIntervalSince1970), let price = a.buyNow { askBuyNow(a, price: price) } else { onDone() }
                 }, onAction: {
                     Task { if await session.bid(a.id, amount: amount) { MBHaptics.play(.outcomeGood) } }
                 }, actionEnabled: p.allowed && access != .hidden)

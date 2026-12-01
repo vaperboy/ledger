@@ -53,8 +53,6 @@ enum AuctionWireText {
         case "auction_limit": return "You have as many auctions and bids running as you can. Wait for some to end."
         case "auction_bound": return "This piece is bound to your account and cannot be sold."
         case "auction_value": return "No price or bid can be above three times the market value."
-        case "auction_low": return "That is below the lowest bid now."
-        case "auction_cash": return "Not enough money, counting what is held in your bids."
         case "auction_no_buy_now": return "This piece cannot be bought outright now."
         default: return "That did not work. Try again."
         }
