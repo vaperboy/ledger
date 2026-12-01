@@ -6,29 +6,33 @@ import Businesses
 import Simulation
 
 struct CompanyLabourCard: View {
-    @Environment(\.outsidePalette) private var P
     var engine: GameEngine
     var company: Company
+    @State private var about = false
 
     var body: some View {
         let cur = engine.currency(for: company)
         let rules = LabourRules(country: cur.country)
-        LedgerSection(title: "Rules", trailing: { Text(cur.country.name).textStyle(.caption, tint: P.inkFaint) }) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(rules.summary(currency: cur).enumerated()), id: \.offset) { n, row in
-                    if n > 0 { Hairline() }
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                        Text(row.label.tidyText).textStyle(.body)
-                        Spacer(minLength: Theme.Space.s)
-                        Text(row.value.tidyText).textStyle(.body, tint: P.inkSoft, numeric: true).multilineTextAlignment(.trailing)
-                    }
-                    .padding(.vertical, Theme.Space.s)
-                    .accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
+                Text("Rules in \(cur.country.name)").mbText(.cardTitle, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text(cur.country.flag).mbText(.body)
+                MBRoundButton(icon: .info, label: "About the rules", size: 32) { about = true }
+            }
+            MBRowStack {
+                ForEach(Array(rules.summary(currency: cur).enumerated()), id: \.offset) { (_: Int, row: (label: String, value: String)) in
+                    MBRow(title: row.label.tidyText, trailing: { Text(row.value.tidyText).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.trailing) })
                 }
-                InfoLine("Minimum pay, overtime and severance rules apply.", title: "Pay rules",
-                         full: "Offers below the minimum are raised to it. Hours over the standard week cost the overtime premium and tire people. Letting someone go pays notice and severance by years of service.", tint: P.inkFaint)
-                    .padding(.top, Theme.Space.s)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .mbSheet(isPresented: $about, title: "Pay rules", detent: .fit) {
+            Text("Offers below the minimum are raised to it. Hours over the standard week cost the overtime premium and tire people. Letting someone go pays notice and severance by years of service.")
+                .mbText(.body, color: MB.inkSoft)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityIdentifier("finances-rules")
     }
 }
