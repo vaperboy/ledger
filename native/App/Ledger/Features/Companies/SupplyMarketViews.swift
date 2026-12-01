@@ -14,10 +14,19 @@ enum SupplyMarketWords {
 
     static func tint(_ w: DeliveryWord) -> Color {
         switch w {
-        case .reliable: return Theme.gain
-        case .mostlyReliable: return Theme.inkSoft
-        case .unproven: return Theme.caution
-        case .struggling: return Theme.loss
+        case .reliable: return MB.gain
+        case .mostlyReliable: return MB.inkSoft
+        case .unproven: return MB.caution
+        case .struggling: return MB.loss
+        }
+    }
+
+    static func state(_ w: DeliveryWord) -> MBStatusPill.State {
+        switch w {
+        case .reliable: return .ok
+        case .mostlyReliable: return .closed
+        case .unproven: return .tight
+        case .struggling: return .bad
         }
     }
 }
@@ -29,48 +38,63 @@ struct SupplyListingCard: View {
     var landed: SupplyLanded.Row?
     var currency: Currency?
     var landedPriced = false
+    var selected = false
     var action: () -> Void
 
     init(listing: SupplyListing, known: Bool, availability: SupplyAvailability, landed: SupplyLanded.Row? = nil, currency: Currency? = nil, landedPriced: Bool = false,
-         action: @escaping () -> Void) {
+         selected: Bool = false, action: @escaping () -> Void) {
         self.listing = listing
         self.known = known
         self.availability = availability
         self.landed = landed
         self.currency = currency
         self.landedPriced = landedPriced
+        self.selected = selected
         self.action = action
     }
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         Button {
-            MBHaptics.play(.tick)
+            MBHaptics.play(.select)
             action()
         } label: {
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                    Text(listing.ownerName).textStyle(.headline).lineLimit(1)
-                    if known { Chip(text: "Known supplier", tint: Theme.gold) }
-                    if let tag = FriendTies.tag(friend: listing.isFriend) { Chip(text: tag, tint: Theme.gold) }
-                    Spacer(minLength: Theme.Space.s)
-                    Chip(text: listing.word.rawValue, tint: SupplyMarketWords.tint(listing.word))
-                }
-                Text("\(listing.companyName) · \(listing.tradeName) · \(SupplyMarketWords.place(listing))").textStyle(.caption, tint: Theme.inkSoft).lineLimit(1)
-                Text("\(listing.lineName) · \(SupplyMarketWords.price(listing.priceTier)) · \(SupplyMarketWords.quality(listing.qualityTier))")
-                    .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
-                Text("\(SupplyGuards.effectiveCapacity(listing)) units/week · \(SupplyMarketWords.lead(listing.leadDays)) · minimum \(listing.minOrder)")
-                    .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
-                if let landed, let currency { LandedCostLines(row: landed, currency: currency, priced: landedPriced) }
-                if let limit = SupplyGuards.limitText(listing) { Text(limit).textStyle(.caption, tint: Theme.caution) }
-                if let why = availability.message, availability != .available {
-                    Text(why).textStyle(.caption, tint: Theme.loss)
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                MBCrestWell(art: EmpireArt.logo(listing.logoID), size: .s44, label: listing.companyName.isEmpty ? listing.ownerName : listing.companyName)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                        Text(listing.ownerName + (listing.companyName.isEmpty ? "" : " \u{00B7} " + listing.companyName)).mbText(.name, color: MB.ink).lineLimit(2)
+                        Spacer(minLength: MB.Space.s)
+                        MBStatusPill(text: listing.word.rawValue, state: SupplyMarketWords.state(listing.word))
+                    }
+                    if known || FriendTies.tag(friend: listing.isFriend) != nil {
+                        HStack(spacing: MB.Space.xs) {
+                            if known { MBStatusPill(text: "Known supplier", state: .live) }
+                            if let tag = FriendTies.tag(friend: listing.isFriend) { MBStatusPill(text: tag, state: .live) }
+                        }
+                    }
+                    Text("\(listing.tradeName) \u{00B7} \(SupplyMarketWords.place(listing))").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Text("\(listing.lineName) \u{00B7} \(SupplyMarketWords.price(listing.priceTier)) \u{00B7} \(SupplyMarketWords.quality(listing.qualityTier))")
+                        .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                    Text("\(SupplyGuards.effectiveCapacity(listing)) units/week \u{00B7} \(SupplyMarketWords.lead(listing.leadDays)) \u{00B7} minimum \(listing.minOrder)")
+                        .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
+                    if let landed, let currency { LandedCostLines(row: landed, currency: currency, priced: landedPriced) }
+                    if let limit = SupplyGuards.limitText(listing) { Text(limit).mbText(.caption, color: MB.caution) }
+                    if let why = availability.message, availability != .available {
+                        Text(why).mbText(.caption, color: MB.loss)
+                    }
                 }
             }
-            .padding(.vertical, Theme.Space.m)
+            .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
+            .background {
+                shape.fill(selected ? AnyShapeStyle(LinearGradient(colors: [MB.selectedTop, MB.selectedBottom], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle(Color.clear))
+            }
+            .overlay { shape.strokeBorder(selected ? MB.selectedEdge : MB.cardHair, lineWidth: selected ? 1.5 : MB.Stroke.hair) }
+            .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

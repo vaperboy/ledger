@@ -89,7 +89,6 @@ struct PlayerProfileView: View {
 
     private func relate(_ p: PlayerProfile, _ r: FriendRelation, _ call: @escaping () async throws -> Void) {
         if isFillIn {
-            FillInFriends.set(p.id, r)
             profile?.relation = r
         } else {
             run(call)

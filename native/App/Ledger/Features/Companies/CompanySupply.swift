@@ -5,50 +5,72 @@ import Finance
 import Businesses
 import Simulation
 
+struct SupplyPageSummary: ScreenSummary {
+    struct Group: Equatable, Identifiable {
+        var id: String
+        var name: String
+        var facts: [SupplierFacts]
+    }
+
+    var items: [SupplierFacts]
+    var groups: [Group]
+    var ships: [InTransitSection.Ship]
+    var canOrder: Bool
+
+    @MainActor static func build(_ e: GameEngine, _ co: Company, market: SupplyMarketStore) -> SupplyPageSummary {
+        let lines: [SupplyGroup] = e.supplyLines(companyID: co.id)
+        let rows: [SupplyRow] = lines.flatMap { (g: SupplyGroup) -> [SupplyRow] in g.rows }
+        let inputs: [SupplierInput] = e.supplierInputs(companyID: co.id)
+        let items: [SupplierFacts] = e.salesItems(companyID: co.id).compactMap { (it: SalesItem) -> SupplierFacts? in
+            SupplierFacts.make(e, co, .item(it.id), market: market)
+        }
+        let groups: [Group] = lines.map { (g: SupplyGroup) -> Group in
+            Group(id: g.id, name: g.name, facts: g.rows.compactMap { (r: SupplyRow) -> SupplierFacts? in
+                SupplierFacts.make(e, co, .line(r.id), market: market, rows: rows, inputs: inputs)
+            })
+        }
+        let cur: Currency = e.currency(for: co)
+        let ships: [InTransitSection.Ship] = e.shipmentsOnTheWay(companyID: co.id).map { (r: Shipments.Row) -> InTransitSection.Ship in
+            InTransitSection.Ship(row: r, goods: cur.tidyShort(r.goods))
+        }
+        return SupplyPageSummary(items: items, groups: groups, ships: ships, canOrder: e.stockOrderBasis(companyID: co.id) != nil)
+    }
+}
+
 struct CompanySupply: View {
     @Environment(GameStore.self) var store
     @ObservedObject private var market: SupplyMarketStore = SupplyMarketStore.shared
-    @Environment(\.outsidePalette) private var P
     var engine: GameEngine
     var company: Company
     @State private var ordering = false
 
     var body: some View {
-        let groups: [SupplyGroup] = engine.supplyLines(companyID: company.id)
-        let rows: [SupplyRow] = groups.flatMap { (g: SupplyGroup) -> [SupplyRow] in g.rows }
-        let inputs: [SupplierInput] = engine.supplierInputs(companyID: company.id)
-        let items: [SupplierFacts] = engine.salesItems(companyID: company.id).compactMap { (it: SalesItem) -> SupplierFacts? in
-            SupplierFacts.make(engine, company, .item(it.id), market: market)
+        let summary: SupplyPageSummary? = store.summary("supply.\(company.id).\(market.revision)") { (e: GameEngine) -> SupplyPageSummary in
+            SupplyPageSummary.build(e, company, market: market)
         }
-        return VStack(alignment: .leading, spacing: Theme.Space.xl) {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
             yourSupply()
-            if !items.isEmpty {
-                SupplySection(title: "Items") {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { (n: Int, f: SupplierFacts) in
-                        if n > 0 { RowRule(inset: 0) }
-                        supplierRow(f)
-                    }
+            if let summary {
+                if !summary.items.isEmpty {
+                    SupplyPageSummary.section("Items", summary.items) { (f: SupplierFacts) in supplierRow(f) }
+                }
+                ForEach(summary.groups) { (g: SupplyPageSummary.Group) in
+                    SupplyPageSummary.section(g.name, g.facts) { (f: SupplierFacts) in supplierRow(f) }
+                }
+                if summary.items.isEmpty && summary.groups.isEmpty {
+                    MBEmptyState(drawing: .nothingYet, title: "Nothing to supply yet. Add a product or service and its suppliers show here.", action: nil)
+                }
+                InTransitSection(rows: summary.ships)
+                if summary.canOrder {
+                    Button("Order stock once") { ordering = true }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                        .frame(maxWidth: .infinity)
+                        .accessibilityIdentifier("suppliers-order")
                 }
             }
-            ForEach(groups) { (g: SupplyGroup) in
-                let facts: [SupplierFacts] = g.rows.compactMap { (r: SupplyRow) -> SupplierFacts? in
-                    SupplierFacts.make(engine, company, .line(r.id), market: market, rows: rows, inputs: inputs)
-                }
-                SupplySection(title: g.name) {
-                    ForEach(Array(facts.enumerated()), id: \.element.id) { (n: Int, f: SupplierFacts) in
-                        if n > 0 { RowRule(inset: 0) }
-                        supplierRow(f)
-                    }
-                }
-            }
-            if items.isEmpty && groups.isEmpty {
-                EmptyState(glyph: Glyph.suppliers, title: "Nothing to supply yet", message: "Add a product or service and its suppliers show here.", centered: false)
-            }
-            InTransitSection(rows: engine.shipmentsOnTheWay(companyID: company.id), currency: engine.currency(for: company))
-            more
         }
-        .navigationDestination(isPresented: $ordering) {
-            SettingsPage(title: "Order stock", subtitle: company.name) { StockOrderPopup(companyID: company.id, onDone: { ordering = false }).environment(store) }
+        .mbSheet(isPresented: $ordering, title: "Order stock", detent: .full) {
+            StockOrderPopup(companyID: company.id, onDone: { ordering = false }).environment(store)
         }
         .task { market.sync(store) }
         .onChange(of: store.engine?.state.week) { _, _ in market.sync(store) }
@@ -64,38 +86,34 @@ struct CompanySupply: View {
             market.service.listings(lineID: line).filter { (l: SupplyListing) -> Bool in l.companyID == company.id }
         }
         if !mine.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("You supply").textStyle(.headline, tint: P.ink)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("You supply").mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                 ForEach(mine) { (l: SupplyListing) in
-                    VStack(alignment: .leading, spacing: Theme.Space.s) {
-                        HStack(spacing: Theme.Space.m) {
-                            SupplierLogo(logoID: l.logoID, name: l.companyName, size: 56)
-                            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                                Text(l.lineName.tidyText).textStyle(.headline).lineLimit(2)
-                                Text(l.companyName.tidyText).textStyle(.caption, tint: P.inkSoft).lineLimit(1)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        Hairline()
+                    VStack(alignment: .leading, spacing: 0) {
+                        MBRow(title: l.lineName.tidyText, subtitle: l.companyName.tidyText, leading: {
+                            SupplierLogo(logoID: l.logoID, name: l.companyName)
+                        }, trailing: {
+                            MBStatusPill(text: l.paused ? "Paused" : "Open for orders", state: l.paused ? .tight : .ok)
+                        })
                         SupplierFact(label: "Price", value: SupplyMarketWords.price(l.priceTier))
                         SupplierFact(label: "Capacity", value: "\(SupplyGuards.effectiveCapacity(l)) units a week")
                         SupplierFact(label: "Lead time", value: SupplyMarketWords.lead(l.leadDays))
-                        SupplierFact(label: "Status", value: l.paused ? "Paused" : "Open for orders", tint: l.paused ? P.caution : P.gain)
                     }
-                    .padding(Theme.Space.m)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous).fill(P.card))
                     .accessibilityElement(children: .combine)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
         }
     }
+}
 
-    @ViewBuilder private var more: some View {
-        if engine.stockOrderBasis(companyID: company.id) != nil {
-            PageGroup("More") {
-                LedgerRow(leading: .glyph(Glyph.suppliers), leadingTint: P.inkSoft, title: "Order stock once",
-                          subtitle: "Compare price and transport, then order", identifier: "suppliers-order") { ordering = true }
+extension SupplyPageSummary {
+    @ViewBuilder static func section<Row: View>(_ title: String, _ facts: [SupplierFacts], @ViewBuilder row: @escaping (SupplierFacts) -> Row) -> some View {
+        SupplySection(title: title) {
+            ForEach(Array(facts.enumerated()), id: \.element.id) { (n: Int, f: SupplierFacts) in
+                if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
+                row(f)
             }
         }
     }
