@@ -16,22 +16,16 @@ struct PopupLayer: View {
             .hostedPopup(key: "decision-\(store.decisionPopup ?? 0)", priority: .decision, active: store.decisionPopup != nil, onClose: { store.decisionPopup = nil }) {
                 DecisionPopup(messageID: store.decisionPopup ?? 0).environment(store)
             }
-            .hostedPopup(key: "alert-\(store.redAlerts.first?.id ?? 0)", priority: .alert, active: !store.redAlerts.isEmpty, onClose: { }) {
+            .hostedPopup(key: "alert-\(store.redAlerts.first?.id ?? 0)", priority: .alert, active: !store.redAlerts.isEmpty && !store.isDayTurning, onClose: { }) {
                 if let a = store.redAlerts.first { RedAlertPopup(message: a).environment(store) }
             }
-            .hostedPopup(key: "notice-\(store.toast?.id.uuidString ?? "")", priority: .notice, active: store.toast != nil, onClose: { store.dismissNotice() }) {
+            .hostedPopup(key: "notice-\(store.toast?.id.uuidString ?? "")", priority: .notice, active: store.toast != nil && !store.isDayTurning && store.morning == nil && store.recap == nil, onClose: { store.dismissNotice() }) {
                 if let n = store.toast { NoticePopup(notice: n).environment(store) }
             }
             .hostedPopup(key: "outcome-\(store.outcomes.first?.id.uuidString ?? "")", priority: .notice, active: !store.outcomes.isEmpty, onClose: { store.dismissOutcome() }) {
                 if let n = store.outcomes.first { OutcomePopup(note: n).environment(store) }
             }
-            .hostedPopup(key: "report-\(store.reportSheet?.reportID ?? 0)", priority: .report, active: store.reportSheet != nil, onClose: { }) {
-                if let r = store.reportSheet { ReportDigestSheet(digest: r).environment(store) }
-            }
-            .hostedPopup(key: "daily", priority: .report, active: store.dailySheet != nil && store.reportSheet == nil, onClose: { }) {
-                if let d = store.dailySheet { DailyReportPopup(digest: d).environment(store) }
-            }
-            .hostedPopup(key: "celebration-\(store.celebrationQueue.first?.id ?? 0)", priority: .celebration, active: !store.celebrationQueue.isEmpty, onClose: { }) {
+            .hostedPopup(key: "celebration-\(store.celebrationQueue.first?.id ?? 0)", priority: .celebration, active: !store.celebrationQueue.isEmpty && !store.isDayTurning && store.morning == nil && store.recap == nil, onClose: { }) {
                 if let c = store.celebrationQueue.first { CelebrationPopup(item: c).environment(store) }
             }
             .modifier(unlockRegistration)
@@ -42,7 +36,7 @@ struct PopupLayer: View {
     private var unlockRegistration: HostedPopupModifier<AnyView> {
         let ready: UnlockPrompt? = store.unlockReady
         let s: GameStore = store
-        return HostedPopupModifier(key: "unlock-" + (ready?.id ?? ""), priority: .celebration, active: ready != nil,
+        return HostedPopupModifier(key: "unlock-" + (ready?.id ?? ""), priority: .celebration, active: ready != nil && !store.isDayTurning && store.morning == nil && store.recap == nil,
                                    draw: .card(title: "", size: .fit),
                                    onClose: { if let p = s.unlockReady { s.dismissUnlock(p) } }, onDismiss: nil,
                                    card: { () -> AnyView in
