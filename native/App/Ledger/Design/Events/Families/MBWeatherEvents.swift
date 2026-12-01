@@ -1,4 +1,5 @@
 import Foundation
+import GameCore
 import Simulation
 
 @MainActor
@@ -50,6 +51,8 @@ enum MBWeatherEvents {
             var e = MBEvent(id: "ev-stormComing", level: .card, family: .weather, title: "Storm coming", text: "Albion Ltd should prepare for a storm this week.")
             e.row = .stormComing
             e.tone = .warn
+            e.companyID = 1
+            e.crest = .file("trade.cafe")
             e.lead = .glyph(.storm)
             e.painting = "moment.storm"
             e.feel = .rumble
