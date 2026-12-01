@@ -1,4 +1,6 @@
 import SwiftUI
+import GameCore
+import Simulation
 
 struct FoundingRequest: Equatable {
     var tradeID: String

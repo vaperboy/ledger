@@ -226,11 +226,11 @@ struct MBStepper: View {
 /// A text field on a well: a prefix and suffix, a focus ring in the screen's accent and a shaking invalid state.
 struct MBField: View {
     @Binding var text: String
+    var placeholder: String = ""
     var prefix: String = ""
     var suffix: String = ""
     var message: String? = nil
     var isAmount = false
-    var placeholder: String = ""
 
     @FocusState private var focused: Bool
     @State private var shakes = 0
