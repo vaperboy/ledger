@@ -302,6 +302,12 @@ enum GalleryCatalog {
         GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { s, ent in GalleryChatPresenter.present(talk, store: s, ent: ent) })
     }
 
+    private static func decisionCard(_ id: String, _ title: String, _ note: String, _ state: DecisionCardState) -> GalleryEntry {
+        GalleryEntry(id: id, title: title, note: note, changesGame: false, run: { s, ent in
+            GalleryViewPresenter.present(GalleryDecisionHost(state: state), store: s, ent: ent)
+        })
+    }
+
     private static func screen(_ route: String) -> GalleryEntry {
         GalleryEntry(id: "gallery-open-" + route.replacingOccurrences(of: ":", with: "-"), title: route, note: "Opens this screen.", changesGame: false,
                      run: { s, ent in _ = TestHookRunner.open(route, store: s, ent: ent) })
@@ -420,6 +426,14 @@ enum GalleryCatalog {
                 chat("gallery-chat-haggle", "Chat: haggle", "A Marketplace offer with the composer.", MBTalkSamples.haggle),
                 chat("gallery-chat-resolved", "Chat: resolved", "A read-only closed thread.", MBTalkSamples.resolved),
             ]),
+            GallerySection(id: "decisions", title: "Decisions", entries: [
+                decisionCard("gallery-decision-card", "Decision card", "A question waiting for a reply.", .asked),
+                decisionCard("gallery-decision-good", "Decision folded: good", "The card folds into a green line.",
+                             .resolved(ResolvedLine(good: true, text: "Two regulars start on Saturday.", amount: -120, currencyCode: "GBP", link: nil))),
+                decisionCard("gallery-decision-bad", "Decision folded: bad", "The card folds into a red line.",
+                             .resolved(ResolvedLine(good: false, text: "The deal fell through.", amount: nil, currencyCode: "GBP", link: nil))),
+                chat("gallery-decision-chat", "Decision chat", "The decision as a chat with the asker.", MBTalkSamples.decision),
+            ]),
         ]
     }
 }
@@ -431,6 +445,34 @@ private struct GalleryChatHost: View {
     var body: some View {
         MBChatScreen(talk: talk, onAnswer: { (option: MBChatOption) -> MBTalkStep? in MBTalkSamples.advance(talk, with: option) },
                      onSend: talk.allowsFreeText ? { (_: String) -> Void in } : nil, onBack: close)
+    }
+}
+
+private struct GalleryDecisionHost: View {
+    let state: DecisionCardState
+
+    private static let summary = DecisionCardSummary(
+        id: 1, sender: "Maria Lopez", role: "shop manager", face: nil, companyName: "Corner Shop", companyID: 0,
+        question: "The freezer broke down. Repair it for 400 or replace it for 2,100?", expiry: 0.5,
+        expiryText: "Expires in 2 weeks", isStrategic: false, isQuiet: false, talkID: "decision.1")
+
+    var body: some View {
+        MBDecisionCard(summary: Self.summary, state: state, currencyCode: "GBP", onOpen: {}, onLater: {}, onOpenLink: { _ in })
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(MB.cardBottom)
+    }
+}
+
+@MainActor
+enum GalleryViewPresenter {
+    static func present<V: View>(_ view: V, store: GameStore, ent: Entitlements) {
+        let scenes: [UIWindowScene] = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard var top: UIViewController = scenes.flatMap({ $0.windows }).first(where: { $0.isKeyWindow })?.rootViewController else { return }
+        while let next = top.presentedViewController { top = next }
+        let controller = UIHostingController(rootView: view.environment(store).environment(ent))
+        controller.modalPresentationStyle = .pageSheet
+        top.present(controller, animated: true)
     }
 }
 

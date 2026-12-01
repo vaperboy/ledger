@@ -89,8 +89,11 @@ struct GroupEntityOwnership: View {
                     VStack(alignment: .leading, spacing: Theme.Space.s) {
                         Text(engine.displayText(m.title, companyID: m.companyID)).textStyle(.body, tint: Theme.ink, weight: .medium).fixedSize(horizontal: false, vertical: true)
                         Text(engine.displayText(m.body, companyID: m.companyID)).textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                        DecisionChoices(labels: m.options.map { (o: JSONValue) -> String in engine.displayText(o["l"].string, companyID: m.companyID) }, compact: true,
-                                        identifier: { (i: Int) -> String in "group-deal-\(i)" }, pick: { (i: Int) in ask(m, i) })
+                        ForEach(Array(m.options.enumerated()), id: \.offset) { (p: (offset: Int, element: JSONValue)) in
+                            Button(engine.displayText(p.element["l"].string, companyID: m.companyID)) { ask(m, p.offset) }
+                                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                                .accessibilityIdentifier("group-deal-\(p.offset)")
+                        }
                     }
                 }
             }

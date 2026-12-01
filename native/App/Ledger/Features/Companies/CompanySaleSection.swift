@@ -144,13 +144,9 @@ struct CompanySaleSection: View {
                         Text(cur.tidyShort(l.pct < 100 ? o.price : o.price * company.ownership / 100)).textStyle(.body, tint: Theme.accent, numeric: true)
                     }
                     Text(o.note + " Open until " + GameCalendar.dateString(week: o.expiresWeek) + ".").textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
-                    DecisionChoices(labels: ["Accept…", "Talk to the buyer", "Decline"], compact: true, pick: { (i: Int) in
-                        switch i {
-                        case 0: askToSell(o)
-                        case 1: talking = o.id
-                        default: decline(o)
-                        }
-                    })
+                    Button("Accept…") { askToSell(o) }.buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    Button("Talk to the buyer") { talking = o.id }.buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    Button("Decline") { decline(o) }.buttonStyle(MBSecondaryButtonStyle(size: .small))
                 }.padding(.vertical, Theme.Space.s)
             }
             Button("Take it off the market") {

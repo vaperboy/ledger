@@ -196,8 +196,11 @@ struct DecisionPopup: View {
         PopupBody {
             let intro: String = e.displayText(m.body, companyID: m.companyID)
             if !intro.isEmpty { Text(intro.tidyMoney).popupText(.subtitle) }
-            DecisionChoices(labels: DecisionAnswering.labels(e, m), identifier: { (i: Int) -> String in "decision-\(i)" },
-                            pick: { (i: Int) in choose(e, m, i) })
+            ForEach(Array(DecisionAnswering.labels(e, m).enumerated()), id: \.offset) { (p: (offset: Int, element: String)) in
+                Button(p.element) { choose(e, m, p.offset) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("decision-\(p.offset)")
+            }
         }
     }
 

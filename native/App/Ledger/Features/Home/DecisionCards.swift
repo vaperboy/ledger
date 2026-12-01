@@ -1,0 +1,121 @@
+import SwiftUI
+import Observation
+import GameCore
+import Events
+import Simulation
+
+struct ResolvedLine: Equatable, Sendable {
+    var good: Bool
+    var text: String
+    var amount: Double?
+    var currencyCode: String
+    var link: NavRoute?
+}
+
+enum DecisionCardState: Equatable {
+    case asked
+    case resolved(ResolvedLine)
+    case expired(ResolvedLine)
+}
+
+struct DecisionCardSummary: Equatable, Sendable, Identifiable {
+    var id: Int
+    var sender: String
+    var role: String
+    var face: MBArtKey?
+    var companyName: String?
+    var companyID: Int
+    var question: String
+    var expiry: Double?
+    var expiryText: String
+    var isStrategic: Bool
+    var isQuiet: Bool
+    var talkID: String
+
+    @MainActor
+    static func make(_ m: Message, in e: GameEngine) -> DecisionCardSummary {
+        let parts: [String] = m.from.split(separator: ",", maxSplits: 1).map { String($0).trimmingCharacters(in: .whitespaces) }
+        let day: Int = e.state.week * 7 + e.state.day
+        var fraction: Double? = nil
+        var text = ""
+        if let exp = m.expiresWeek {
+            let total = Double(max(1, exp - m.week) * 7)
+            let left = Double(exp * 7 - day)
+            fraction = min(1, max(0, left / total))
+            let weeks = Int((max(0, left) / 7).rounded(.up))
+            text = weeks <= 1 ? "Expires this week" : "Expires in \(weeks) weeks"
+        }
+        return DecisionCardSummary(
+            id: m.id, sender: parts.first ?? "", role: parts.count > 1 ? parts[1] : "",
+            face: m.inboxFace(e).map { MBArtKey.face($0) },
+            companyName: m.companyID != 0 ? e.state.company(m.companyID)?.name : nil, companyID: m.companyID,
+            question: e.displayText(m.title, companyID: m.companyID).tidyMoney,
+            expiry: fraction, expiryText: text,
+            isStrategic: m.sev >= 3 && m.kind == "decision",
+            isQuiet: m.flag(DailyBeat.fillerKey), talkID: "decision.\(m.id)")
+    }
+
+    @MainActor
+    static func homeDecisions(_ e: GameEngine) -> [DecisionCardSummary] {
+        e.popupDecisions
+            .sorted { (a: Message, b: Message) -> Bool in
+                switch (a.expiresWeek, b.expiresWeek) {
+                case (let x?, let y?): return x != y ? x < y : a.id < b.id
+                case (_?, nil): return true
+                case (nil, _?): return false
+                case (nil, nil): return a.id < b.id
+                }
+            }
+            .map { (m: Message) -> DecisionCardSummary in make(m, in: e) }
+    }
+}
+
+@MainActor @Observable
+final class DecisionBoard {
+    static let shared = DecisionBoard()
+
+    var states: [Int: DecisionCardState] = [:]
+    var resolved: [Int: ResolvedLine] = [:]
+
+    func clearResolved() {
+        resolved = [:]
+    }
+}
+
+extension DecisionAnswering {
+    @MainActor
+    static func applyOnCard(_ store: GameStore, messageID: Int, option: Int) -> DecisionAnswer? {
+        store.act { (g: inout GameEngine) -> DecisionAnswer in g.answerDecision(messageID: messageID, option: option) }
+    }
+}
+
+struct HomeDecisionCard: View, Equatable {
+    let summary: DecisionCardSummary
+    let board: DecisionBoard
+    let currencyCode: String
+
+    @Environment(GameStore.self) private var store
+
+    static func == (a: HomeDecisionCard, b: HomeDecisionCard) -> Bool {
+        a.summary == b.summary && a.currencyCode == b.currencyCode
+    }
+
+    private var state: DecisionCardState {
+        if let line = board.resolved[summary.id] { return .resolved(line) }
+        return board.states[summary.id] ?? .asked
+    }
+
+    var body: some View {
+        MBDecisionCard(summary: summary, state: state, currencyCode: currencyCode,
+                       onOpen: { store.push(.decisionChat(summary.id)) },
+                       onLater: later,
+                       onOpenLink: { (r: NavRoute) in store.push(r) })
+            .mbGrowSource(.decisionChat(summary.id))
+            .transition(.opacity.combined(with: .scale(scale: 0.97)))
+    }
+
+    private func later() {
+        guard let m = store.engine?.state.inbox.first(where: { (x: Message) -> Bool in x.id == summary.id }) else { return }
+        withAnimation(MBMotion.exit) { store.laterDecision(m) }
+    }
+}

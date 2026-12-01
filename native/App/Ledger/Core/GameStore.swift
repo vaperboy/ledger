@@ -261,6 +261,7 @@ final class GameStore {
     private let writer: SaveWriter?
 
     let saves: SaveStore?
+    @ObservationIgnored let talks = MBTalkArchive()
     private let isShowcase = ProcessInfo.processInfo.arguments.contains("-showcase")
     private static var showcaseTrades: [String] {
         let a: [String] = ProcessInfo.processInfo.arguments
@@ -388,7 +389,7 @@ final class GameStore {
     func loadCurrent() {
         guard let saves else { return }
         writer?.flush()
-        do { try start(with: saves.load()); loadProblem = nil; resetNavigation() }
+        do { try start(with: saves.load()); talks.load(from: saves.directory); loadProblem = nil; resetNavigation() }
         catch { noteLoadFailure(error, saves: saves) }
     }
 
@@ -407,7 +408,7 @@ final class GameStore {
         switch result {
         case .success(var e):
             if !isShowcase { ProfileStore.adopt(into: &e) }
-            engine = e; loadProblem = nil; resetNavigation()
+            engine = e; talks.load(from: saves.directory); loadProblem = nil; resetNavigation()
         case .failure(let error):
             noteLoadFailure(error, saves: saves)
         }
@@ -447,6 +448,7 @@ final class GameStore {
     func save(backup: Bool = false) {
         guard !isShowcase, let saves, let engine, let writer else { return }
         writer.schedule(engine.state, summary: saves.summary(of: engine.state, trades: engine.data.catalog), backup: backup)
+        talks.save(to: saves.directory)
     }
 
     /// Writes the save now. Used before leaving the app or touching save files.
