@@ -1,0 +1,87 @@
+import Foundation
+
+struct FakeSupabase: HTTPTransport {
+    private let model = FakeSupabaseModel()
+
+    func send(_ request: URLRequest) async throws -> (Data, Int) {
+        let path = request.url?.path ?? ""
+        let prefix = "/rest/v1/rpc/"
+        guard path.hasPrefix(prefix) else { return (Data("{\"message\":\"unknown_action\"}".utf8), 404) }
+        let name = String(path.dropFirst(prefix.count))
+        let body = (request.httpBody.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }) ?? [:]
+        let key = request.value(forHTTPHeaderField: "Idempotency-Key") ?? (body["p_key"] as? String)
+        return await model.answer(name, body, key: key)
+    }
+}
+
+private actor FakeSupabaseModel {
+    private let closing = ProcessInfo.processInfo.arguments.contains("-ui-sim-close")
+    private let otherDevice = ProcessInfo.processInfo.arguments.contains("-ui-sim-other-device")
+    private let started = Date()
+    private var price = 1515
+    private var liveCalls = 0
+    private var accepted = false
+    private var chat: [[String: Any]] = []
+    private var seen: [String: String] = [:]
+    private var clock: Double { Date().timeIntervalSince1970 }
+
+    func answer(_ name: String, _ body: [String: Any], key: String?) -> (Data, Int) {
+        if let key, let first = seen[key] { return (Data(first.utf8), 200) }
+        let (text, status) = respond(name, body)
+        guard status == 200 else { return (Data(text.utf8), status) }
+        if let key {
+            seen[key] = text.hasPrefix("{") ? "{\"replayed\":true," + text.dropFirst() : text
+        }
+        return (Data(text.utf8), 200)
+    }
+
+    private func profile(_ id: String, _ name: String, _ relation: String, seen: Double? = nil) -> String {
+        "{\"id\":\"\(id)\",\"code\":\"\(id.uppercased())\",\"displayName\":\"\(name)\",\"avatarColour\":2,\"countryCode\":\"GB\",\"level\":7,\"badges\":[],\"privacy\":\"friends\",\"relation\":\"\(relation)\"" + (seen.map { ",\"lastSeen\":\($0)" } ?? "") + "}"
+    }
+
+    private func auctions() -> String {
+        let t = clock
+        func lot(_ id: String, _ def: String, _ amount: Int, _ seller: String) -> String {
+            "{\"id\":\"\(id)\",\"bids\":[{\"at\":\(t - 30),\"amount\":\(amount),\"bidder\":\"sim-other\"}],\"defID\":\"\(def)\",\"value\":2000,\"buyNow\":4000,\"endsAt\":\(t + 3600),\"seller\":\"\(seller)\",\"serial\":7,\"status\":\"live\",\"reserve\":null,\"soldFor\":null,\"startsAt\":\(t - 60),\"extensions\":0,\"hasReserve\":false,\"minimumBid\":\(amount + 15),\"reserveMet\":true,\"startPrice\":1500,\"durationHours\":6}"
+        }
+        return "{\"me\":\"sim-me\",\"now\":\(t),\"names\":{\"sim-me\":\"You\",\"sim-other\":\"Bram Wells\"},\"settled\":[],\"auctions\":[" + lot("11111111-1111-4111-8111-111111111111", "abacus", price, "sim-other") + "," + lot("22222222-2222-4222-8222-222222222222", "seal", 20000, "sim-other") + "]}"
+    }
+
+    private func respond(_ name: String, _ body: [String: Any]) -> (String, Int) {
+        switch name {
+        case "heartbeat": return ("{\"now\":\(clock)}", 200)
+        case "server_now": return ("\(clock)", 200)
+        case "account_status": return ("{\"signedIn\":true,\"banned\":false}", 200)
+        case "view_profile": return (profile("sim-me", "You", "none"), 200)
+        case "my_friends":
+            let incoming = accepted ? "[]" : "[{\"player\":" + profile("sim-req", "Ines Duarte", "incoming") + ",\"sentAt\":\"2026-01-01T10:00:00Z\"}]"
+            let friends = [profile("sim-f1", "Ada Moreau", "friend", seen: clock), profile("sim-f2", "Kofi Mensah", "friend", seen: clock - 900)] + (accepted ? [profile("sim-req", "Ines Duarte", "friend")] : [])
+            return ("{\"friends\":[" + friends.joined(separator: ",") + "],\"incoming\":\(incoming),\"outgoing\":[]}", 200)
+        case "search_players": return ("[" + profile("sim-f3", "Mara Ito", "none") + "]", 200)
+        case "send_friend_request": return ("{\"ok\":true}", 200)
+        case "accept_friend_request": accepted = true; return ("{\"ok\":true}", 200)
+        case "friend_activity": return ("[]", 200)
+        case "friends_presence": return ("[{\"id\":\"sim-f1\",\"state\":\"online\"},{\"id\":\"sim-f2\",\"state\":\"idle\"}]", 200)
+        case "auctions_snapshot": return (auctions(), 200)
+        case "place_bid", "run_once":
+            if closing { return ("{\"message\":\"not_live\"}", 409) }
+            let amount = (body["p_amount"] as? Int) ?? Int((body["p_amount"] as? Double) ?? 0)
+            if amount == 1500 { return ("{\"message\":\"auction_low\"}", 409) }
+            if amount > price { price = amount }
+            return ("{\"ok\":true,\"price\":\(price)}", 200)
+        case "market_browse", "market_mine": return ("[]", 200)
+        case "request_status": return ("{\"status\":\"none\"}", 200)
+        case "claim_device": return (otherDevice ? "{\"holder\":\"other\"}" : "{\"holder\":\"me\"}", 200)
+        case "live_since":
+            liveCalls += 1
+            let due = Date().timeIntervalSince(started) >= 4 && liveCalls > 1
+            let ev = due ? "[{\"id\":1,\"kind\":\"bid\",\"topic\":\"auctions\",\"at\":\(clock)}]" : "[]"
+            return ("{\"events\":\(ev),\"cursor\":\(due ? 1 : 0)}", 200)
+        case "chat_since": return ("{\"messages\":[],\"cursor\":0}", 200)
+        case "send_chat": chat.append(body); return ("{\"ok\":true,\"id\":\"\(UUID().uuidString)\"}", 200)
+        case "chat_read": return ("{\"ok\":true}", 200)
+        case "chat_unread": return ("{\"count\":0}", 200)
+        default: return ("{\"message\":\"unknown_action\"}", 404)
+        }
+    }
+}
