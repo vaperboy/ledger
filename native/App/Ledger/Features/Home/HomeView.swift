@@ -33,7 +33,7 @@ struct HomeSummary<Companies: View>: View {
                 }
             }
             VStack(alignment: .leading, spacing: 0) {
-                HomeGoalStrip(engine: e)
+                HomeGoalCards()
                 HomePassCard()
                 HomeWorldStrip()
             }

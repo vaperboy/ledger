@@ -224,7 +224,7 @@ private struct LoanSummaryPanel: View {
                 ZStack(alignment: .leading) {
                     Capsule().fill(P.lineStrong.opacity(0.35))
                     Capsule().fill(P.accent).frame(width: geo.size.width * repaid)
-                        .animation(Motion.fill(reduceMotion), value: repaid)
+                        .animation(MBMotion.gauge, value: repaid)
                 }
             }
             .frame(height: 6)
