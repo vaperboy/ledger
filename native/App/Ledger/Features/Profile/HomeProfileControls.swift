@@ -81,8 +81,3 @@ struct HomeRoundButton: View {
         .accessibilityIdentifier(identifier)
     }
 }
-
-extension GameStore {
-    func openProfile() { openApp(.profile) }
-    func openSeason() { openApp(.season) }
-}
