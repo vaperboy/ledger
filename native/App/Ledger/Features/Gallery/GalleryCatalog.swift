@@ -430,6 +430,13 @@ enum GalleryCatalog {
                 "home", "phone", "app:bank", "app:market", "app:auctions", "world:election", "world:president", "world:donate", "world:record",
                 "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "entity:0:boardroom", "paywall", "gameOver",
             ].map { (route: String) -> GalleryEntry in screen(route) }),
+            GallerySection(id: "brands", title: "Brand apps", entries: [
+                GalleryEntry(id: "gallery-brand-receipt", title: "Receipt", note: "A purchase receipt stamping Paid.", changesGame: false, run: { _, _ in
+                    MBReceiptCenter.shared.show(MBReceiptSummary(id: "sample", app: .techPro, brand: "TechPro", lines: [MBReceiptLine(id: "a", name: "Espresso machine × 2", amount: 4_200), MBReceiptLine(id: "b", name: "Delivery", amount: 60)], total: 4_260, totalCaption: "Paid now", currencyCode: "GBP", dateText: "2 Feb 2027", reference: "TP-10442", targetID: "gallery-brand-receipt"))
+                }),
+            ] + ["airStay", "techPro", "atlas", "luxury", "marketplace", "auctions"].map { (raw: String) -> GalleryEntry in
+                GalleryEntry(id: "gallery-open-app-" + raw, title: raw, note: "Opens this app.", changesGame: false, run: { s, ent in _ = TestHookRunner.open("app:" + raw, store: s, ent: ent) })
+            }),
             GallerySection(id: "colour", title: "Colour", entries: [], page: .colour),
             GallerySection(id: "type", title: "Type", entries: [], page: .type),
             GallerySection(id: "surfaces", title: "Surfaces", entries: [], page: .surfaces),

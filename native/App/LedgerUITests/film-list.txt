@@ -66,3 +66,5 @@ testS5_Still_misconduct 4 1
 testS4_J_Month 14 4
 testS4_J_Year 16 4
 testS4_J_WeekReduced 6 4
+testF8bA_Receipt 7 4
+testF8bA_ReceiptReduced 5 4

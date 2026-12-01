@@ -47,6 +47,7 @@ struct RootView: View {
         .overlay { MBAlarmStage() }
         .overlay { if store.events.gameOverStarted != nil && !store.gameOverShown { MBGameOverStage() } }
         .overlay(alignment: .top) { MBToastHost() }
+        .overlay { MBReceiptHost() }
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
         .environment(\.popupHost, popups)
         .environment(\.outcomeStore, store)
