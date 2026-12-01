@@ -336,6 +336,11 @@ enum PhoneLayout {
     static func markSeenOpen(_ apps: Set<PhoneApp>) { write(apps, seenOpenKey) }
     static func rimApps() -> Set<PhoneApp> { read(rimKey) ?? [] }
     static func markRim(_ apps: Set<PhoneApp>) { write(apps, rimKey) }
+    static func clearRim(_ app: PhoneApp) {
+        var apps: Set<PhoneApp> = rimApps()
+        guard apps.remove(app) != nil else { return }
+        markRim(apps)
+    }
 
     static func saved() -> [PhoneApp] {
         let raw: [String] = UserDefaults.standard.stringArray(forKey: key) ?? []

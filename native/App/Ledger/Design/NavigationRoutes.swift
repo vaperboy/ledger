@@ -22,6 +22,8 @@ enum NavRoute: Hashable {
     /// The hidden gallery of every moment, haptic and sound.
     case gallery
     case decisionChat(Int)
+    /// Choosing a country to open a company abroad.
+    case abroad(Int)
 
     var key: String {
         switch self {
@@ -41,12 +43,13 @@ enum NavRoute: Hashable {
         case .seasonPass: return "seasonPass"
         case .gallery: return "gallery"
         case .decisionChat(let id): return "decisionChat.\(id)"
+        case .abroad(let id): return "abroad.\(id)"
         }
     }
 
     var companyID: Int? {
         switch self {
-        case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _): return id
+        case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .abroad(let id): return id
         default: return nil
         }
     }

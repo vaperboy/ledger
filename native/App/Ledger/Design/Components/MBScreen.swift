@@ -16,6 +16,64 @@ struct MBHomeHeaderInfo: Equatable {
     var look: AvatarLook
 }
 
+struct MBHeaderHelp: Equatable {
+    var title: String
+    var text: String
+    var key: String
+}
+
+private struct MBHeaderHelpKey: EnvironmentKey {
+    static let defaultValue: MBHeaderHelp? = nil
+}
+
+extension EnvironmentValues {
+    var mbHeaderHelp: MBHeaderHelp? {
+        get { self[MBHeaderHelpKey.self] }
+        set { self[MBHeaderHelpKey.self] = newValue }
+    }
+}
+
+private struct MBHeaderHelpButton: View {
+    let help: MBHeaderHelp
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    @State private var open = false
+    @State private var seen: Bool
+    @State private var dim = false
+
+    init(help: MBHeaderHelp) {
+        self.help = help
+        _seen = State(initialValue: FirstRunFlags.seen(help.key))
+    }
+
+    var body: some View {
+        MBRoundButton(icon: .info, label: "What this app does", size: 32) {
+            FirstRunFlags.mark(help.key)
+            seen = true
+            open = true
+        }
+        .overlay {
+            if !seen {
+                Circle()
+                    .strokeBorder(MB.brassHi, lineWidth: 1.5)
+                    .opacity(dim ? 0.4 : 1)
+                    .allowsHitTesting(false)
+                    .onAppear {
+                        guard !reduceMotion else { return }
+                        withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { dim = true }
+                    }
+            }
+        }
+        .mbSheet(isPresented: $open, title: help.title, detent: .fit) {
+            Text(help.text).mbText(.body)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbSheetFooter {
+                    Button("Got it") { open = false }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                }
+        }
+    }
+}
+
 /// The one header: a back button, a title block and a trailing slot, or the Home variant with the player's avatar and gold.
 struct MBHeader: View {
     private enum Content {
@@ -28,6 +86,7 @@ struct MBHeader: View {
     var accent: MBAccent
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.mbHeaderHelp) private var help
 
     init<Trailing: View>(title: String, subtitle: String = "", showsBack: Bool = true, scrolled: Bool = false,
                          accent: MBAccent = .brass, @ViewBuilder trailing: () -> Trailing) {
@@ -99,6 +158,7 @@ struct MBHeader: View {
                     }
                 }
                 Spacer(minLength: MB.Space.s)
+                if let help { MBHeaderHelpButton(help: help) }
                 trailing
             }
         case let .home(info, onProfile, onGold):

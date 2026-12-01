@@ -20,6 +20,7 @@ enum TestEvent: String, CaseIterable {
     case month = "month"
     case year = "year"
     case morning = "morning"
+    case bankLoanApproved = "bank.loanApproved"
 
     /// True for events that play the real game forward or change saved state.
     var changesGame: Bool {
@@ -56,6 +57,8 @@ enum TestHookRunner {
         case .reward:
             guard let item = Unlockable(itemID: "outfit.blazer") else { return false }
             store.showRewards("Sent to you", [item])
+        case .bankLoanApproved:
+            store.events.post(MBEvent(id: "loan.approved.test", level: .moment, family: .dealSigned, title: "Loan approved", text: "Northgate Bank lent you \u{00A3}48,000 over 36 months at 6.40% a year.", amount: 48_000, currencyCode: "GBP", companyID: nil, face: nil, crest: nil, layout: .contract, seal: "Approved", painting: "moment.loan", feel: .momentRise, sound: .momentRise, link: nil, choices: [], messageID: nil))
         case .alert:
             return store.debugAlert()
         case .gameOver:
@@ -110,6 +113,11 @@ enum TestHookRunner {
             guard let arg, let id = liveCompanyID(arg, store: store) else { return false }
             store.selectTab(.company)
             store.openCompany(id, section: extra.flatMap { CompanySection(key: $0) })
+        case "abroad":
+            guard let arg, let id = liveCompanyID(arg, store: store) else { return false }
+            store.selectTab(.company)
+            store.openCompany(id)
+            store.push(.abroad(id))
         case "hire":
             guard let arg, let id = liveCompanyID(arg, store: store) else { return false }
             store.selectTab(.company)
@@ -121,7 +129,13 @@ enum TestHookRunner {
             store.selectTab(.group)
             store.push(.entity(list[index].id, GroupSection.from(key: extra ?? "overview")))
         case "newCompany": store.push(.newCompany)
-        case "market": store.push(.market)
+        case "market":
+            if arg == "invest" {
+                store.selectTab(.phone)
+                store.openMarket(tab: .invest)
+            } else {
+                store.push(.market)
+            }
         case "suppliers": store.push(.suppliers)
         case "cabinet": store.push(.cabinet)
         case "customise": store.push(.customise)
