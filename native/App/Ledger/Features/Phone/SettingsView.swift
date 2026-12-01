@@ -7,64 +7,157 @@ struct SettingsView: View {
     @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @Environment(OnlineSession.self) private var online
+    @ObservedObject private var local = ProfileLocal.shared
     @State private var haptics = MBHaptics.enabled
-    @State private var sounds = SoundCues.enabled
+    @State private var sounds = MBSound.enabled
+    @State private var volume = MBSound.volume
     @State private var reminders: Bool = Reminders.enabled
     @State private var pushOn: Set<PushCategory> = Set(PushAlerts.enabledCategories)
     @State private var askStep = ConfirmThreshold.step
     @State private var pending: PendingAction?
     @State private var showAdmin = false
+    @State private var showAcknowledgements = false
+    @State private var acknowledgements = ""
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.xl) {
-                AccountSettingsGroup()
-                lookGroup
-                feelGroup
-                alertsGroup
-                if store.engine != nil { helpGroup }
-                if store.engine != nil && !embedded { savingGroup }
-                proGroup
-                gameGroup
-                DeleteAccountGroup()
+        Group {
+            if embedded {
+                MBScroll { cards }
+            } else {
+                MBScroll { cards }
+                    .mbScreen(title: "Settings", accent: PhoneApp.settings.mbAccent, showsBack: true)
             }
-            .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.l)
-            .frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
-        .scrollIndicators(.hidden)
-        .modifier(SettingsBackdrop(embedded: embedded))
-        .onChange(of: askStep) { _, v in ConfirmThreshold.step = v; store.saved("asking before spending: " + askLabel(v).lowercased()) }
-        .onChange(of: haptics) { _, v in MBHaptics.enabled = v; if v { MBHaptics.play(.pressMain) }; store.saved("haptic feedback " + (v ? "on" : "off")) }
-        .onChange(of: sounds) { _, v in SoundCues.enabled = v; store.saved("sounds " + (v ? "on" : "off")) }
-        .onChange(of: reminders) { _, v in Reminders.enabled = v; store.saved("reminders " + (v ? "on" : "off")) }
+        .onChange(of: askStep) { _, v in
+            ConfirmThreshold.step = v
+            store.saved("asking before spending: " + askLabel(v).lowercased())
+        }
+        .onChange(of: haptics) { _, v in
+            MBHaptics.enabled = v
+            if v { MBHaptics.play(.pressMain) }
+            store.saved("haptic feedback " + (v ? "on" : "off"))
+        }
+        .onChange(of: sounds) { _, v in
+            MBSound.enabled = v
+            if v { MBSound.play(.reward) }
+            store.saved("sounds " + (v ? "on" : "off"))
+        }
+        .onChange(of: volume) { _, v in
+            MBSound.volume = v
+            MBSound.play(.coinIn(.m))
+        }
+        .onChange(of: reminders) { _, v in
+            Reminders.enabled = v
+            if v { MBSound.play(.toast) }
+            store.saved("reminders " + (v ? "on" : "off"))
+        }
         .mbConfirm($pending)
         .navigationDestination(isPresented: $showAdmin) { AdminAccessView() }
+        .mbSheet(isPresented: $showAcknowledgements, title: "Acknowledgements", detent: .full) {
+            ScrollView { Text(acknowledgements).mbText(.body, color: MB.ink).padding(MB.Space.l) }
+        }
+        .task {
+            if let url = Bundle.main.url(forResource: "OFL-PlusJakartaSans", withExtension: "txt"),
+               let text = try? String(contentsOf: url, encoding: .utf8) { acknowledgements = text }
+        }
     }
 
-    private var lookGroup: some View {
-        group("Profile") {
-            if store.engine != nil {
-                Button { store.openProfile() } label: { plainRow(Glyph.person, "Profile", detail: "Your name, look, friend code and who can see you", chevron: true) }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityIdentifier("settings-profile")
+    @ViewBuilder private var cards: some View {
+        let hasGame: Bool = store.engine != nil
+        AccountSettingsGroup().mbStagger(0)
+        if hasGame { profileCard.mbStagger(1) }
+        soundsCard.mbStagger(2)
+        hapticsCard.mbStagger(3)
+        if hasGame { askCard.mbStagger(4) }
+        alertsCard.mbStagger(5)
+        if hasGame { tutorialCard.mbStagger(6) }
+        if hasGame && !embedded { savesCard.mbStagger(7) }
+        proCard.mbStagger(8)
+        acknowledgementsCard.mbStagger(9)
+        gameCard.mbStagger(10)
+        DeleteAccountGroup().mbStagger(11)
+    }
+
+    private func head(_ icon: MBIcon, _ title: String, _ caption: String) -> some View {
+        HStack(spacing: MB.Space.m) {
+            MBIconView(icon, size: 18, color: PhoneApp.settings.mbAccent.color)
+                .frame(width: 36, height: 36)
+                .mbWell(radius: 18)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).mbText(.cardTitle, color: MB.ink)
+                Text(caption).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: MB.Space.s)
+        }
+    }
+
+    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) { content() }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
+    }
+
+    private var profileCard: some View {
+        Button { store.openProfile() } label: {
+            HStack(spacing: MB.Space.m) {
+                AvatarHead(look: local.avatar, size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(local.name).mbText(.cardTitle, color: MB.ink)
+                    Text("Your look, name, friend code and who can see you").mbText(.caption, color: MB.inkSoft)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: MB.Space.s)
+                MBIconView(.chevron, size: 14, color: MB.inkFaint)
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings-profile")
+    }
+
+    private var soundsCard: some View {
+        card {
+            HStack(spacing: MB.Space.m) {
+                head(.sound, "Sounds", "Silent when the ringer is off.")
+                MBSwitch(isOn: $sounds, label: "Sounds").accessibilityIdentifier("settings-sounds")
+            }
+            if sounds {
+                HStack(spacing: MB.Space.m) {
+                    Text("Volume").mbText(.micro, color: MB.inkSoft)
+                    MBSlider(value: $volume, range: 0...1, step: 0.1, marks: [], label: "Volume")
+                    Text("\(Int((volume * 100).rounded()))%").mbText(.smallFigure, color: MB.ink)
+                        .frame(minWidth: 44, alignment: .trailing)
+                }
             }
         }
     }
 
-    private var feelGroup: some View {
-        group("Feel") {
-            toggleRow(Glyph.phone, "Haptic feedback", isOn: $haptics)
-            rule
-            toggleRow(Glyph.phone, "Sounds", detail: "Short cues, silent when the ringer is muted", isOn: $sounds)
+    private var hapticsCard: some View {
+        card {
+            HStack(spacing: MB.Space.m) {
+                head(.haptic, "Haptics", "Feel taps, money and events.")
+                MBSwitch(isOn: $haptics, label: "Haptics").accessibilityIdentifier("settings-haptics")
+            }
         }
     }
 
-    private var alertsGroup: some View {
-        group("Alerts", footer: "Push alerts arrive only on builds signed for notifications.") {
-            toggleRow(Glyph.clock, "Reminders", isOn: $reminders)
+    private var askCard: some View {
+        card {
+            head(.coin, "Ask before spending", "Spends under this amount go through without asking.")
+            MBSegmented(selection: $askStep, items: Array(ConfirmThreshold.sizes.indices), title: { askLabel($0) }, style: .tabs, label: "Ask before spending")
+        }
+    }
+
+    private var alertsCard: some View {
+        card {
+            head(.bell, "Reminders and alerts", "Alerts need notifications allowed for Ledger in iOS Settings.")
+            MBRow(title: "Reminders") { MBSwitch(isOn: $reminders, label: "Reminders") }
             ForEach(PushCategory.allCases) { (c: PushCategory) in
-                rule
-                toggleRow(c.glyph, c.title, detail: c.detail, isOn: pushBinding(c))
+                MBRow(title: c.title, subtitle: c.detail) { MBSwitch(isOn: pushBinding(c), label: c.title) }
             }
         }
     }
@@ -78,12 +171,12 @@ struct SettingsView: View {
         })
     }
 
-    private var helpGroup: some View {
-        group("Help") {
-            Button { askReplay() } label: {
-                plainRow(Glyph.info, "Replay the tutorial", detail: "\(Tutorial.stepCount) short steps on your own company", chevron: true)
-            }.buttonStyle(PressableStyle())
-            .accessibilityIdentifier("settings-replay-tutorial")
+    private var tutorialCard: some View {
+        card {
+            head(.info, "Tutorial", "\(Tutorial.stepCount) short steps on your own company.")
+            Button("Replay the tutorial") { askReplay() }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                .accessibilityIdentifier("settings-replay-tutorial")
         }
     }
 
@@ -95,32 +188,51 @@ struct SettingsView: View {
         }
     }
 
-    private var savingGroup: some View {
-        group("Saves", footer: "The game saves itself after every day.") {
-            NavigationLink {
-                PhonePageScroll(spacing: 14) { SaveSlotsView() }.appScreen(title: "Save slots", subtitle: "Your careers")
-            } label: {
-                plainRow(Glyph.save, "Save slots", detail: "Each slot is its own career", chevron: true)
-            }.buttonStyle(PressableStyle())
+    private var savesCard: some View {
+        Button { store.push(.saves) } label: {
+            HStack(spacing: MB.Space.m) {
+                head(.document, "Saved careers", currentCareer)
+                MBIconView(.chevron, size: 14, color: MB.inkFaint)
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("settings-saves")
     }
 
-    private var proGroup: some View {
-        group("Ledger Pro") {
-            plainRow(Glyph.lock, "Plan", value: planName)
-            if let end = ent.plusRenews {
-                rule
-                plainRow(Glyph.info, "Plus renews", value: end.formatted(date: .abbreviated, time: .omitted))
+    private var currentCareer: String {
+        let week: Int = (store.engine?.state.week ?? 0) + 1
+        return "\(local.name) \u{00B7} Week \(week)"
+    }
+
+    private var proCard: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.m) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Ledger Pro").mbText(.overline, color: MB.brassInk)
+                    Text(planName).mbText(.cardTitle, color: MB.brassInk)
+                    if let end = ent.plusRenews {
+                        Text("Renews " + end.formatted(date: .abbreviated, time: .omitted)).mbText(.caption, color: MB.brassInkSoft)
+                    }
+                }
+                Spacer(minLength: MB.Space.s)
+                if ent.isPlus {
+                    Button("Manage") { Task { await ent.manageSubscription() } }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: true))
+                } else {
+                    Button("See plans") { ent.paywall = PaywallRequest(title: "Ledger Pro", feature: nil) }
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: true))
+                }
             }
-            if ent.isPlus {
-                rule
-                Button { Task { await ent.manageSubscription() } } label: { plainRow(Glyph.settings, "Manage subscription", chevron: true) }
-                    .buttonStyle(PressableStyle())
-            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, minHeight: 96, alignment: .leading)
+            .mbFeatureCard()
             #if DEBUG
-            rule
-            Button { cycleDebugPlan() } label: { plainRow(Glyph.info, "Debug plan", value: ent.debugMode.rawValue) }
-                .buttonStyle(PressableStyle())
+            Button("Debug plan: " + ent.debugMode.rawValue) { cycleDebugPlan() }
+                .buttonStyle(MBQuietButtonStyle())
             #endif
         }
     }
@@ -140,17 +252,32 @@ struct SettingsView: View {
     }
     #endif
 
-    private var gameGroup: some View {
-        group("Game") {
-            if store.engine != nil || online.isSignedIn {
-                Button { askLeave() } label: {
-                    plainRow(Glyph.exit, leaveTitle, detail: store.engine != nil ? "Saved first" : "", tint: Theme.loss, chevron: true)
-                }.buttonStyle(PressableStyle())
-                .accessibilityIdentifier("settings-sign-out")
-                rule
+    private var acknowledgementsCard: some View {
+        Button { showAcknowledgements = true } label: {
+            HStack(spacing: MB.Space.m) {
+                head(.document, "Acknowledgements", "Plus Jakarta Sans, SIL Open Font License 1.1.")
+                MBIconView(.chevron, size: 14, color: MB.inkFaint)
             }
-            plainRow(Glyph.info, "Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
-                // Five taps on the version open the hidden gallery in debug and TestFlight builds.
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var gameCard: some View {
+        VStack(spacing: MB.Space.m) {
+            if store.engine != nil || online.isSignedIn {
+                Button(leaveTitle) { askLeave() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("settings-sign-out")
+                if store.engine != nil { Text("Saved first").mbText(.caption, color: MB.inkSoft) }
+            }
+            Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
+                .mbText(.micro, color: MB.inkFaint)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
                 .onTapGesture(count: 5) { if TestHooks.galleryAllowed && !embedded { MBHaptics.play(.tick); store.push(.gallery) } }
                 #if DEBUG
                 .onLongPressGesture(minimumDuration: 1.5) { if !embedded { MBHaptics.play(.tick); showAdmin = true } }
@@ -180,60 +307,6 @@ struct SettingsView: View {
 
     private func askLabel(_ step: Int) -> String {
         guard step > 0, let cur = store.engine?.homeCurrency else { return "Always ask" }
-        return "Under " + cur.tidyShort(ConfirmThreshold.limit(step: step, currency: cur)).tidyMoney
-    }
-
-    private var rule: some View { Hairline().padding(.leading, Theme.Icon.medium + Theme.Space.m) }
-
-    private func group<Content: View>(_ title: String, footer: String = "", @ViewBuilder _ content: () -> Content) -> some View {
-        let inner = content()
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text(title).capsLabel(Theme.inkFaint).padding(.horizontal, Theme.Space.m)
-            Card(padding: 0) {
-                VStack(alignment: .leading, spacing: 0) { inner }.padding(.horizontal, Theme.Space.m)
-            }
-            if !footer.isEmpty {
-                Text(footer).textStyle(.caption).padding(.horizontal, Theme.Space.m).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private func titleBlock(_ title: String, _ detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).textStyle(.headline).fixedSize(horizontal: false, vertical: true)
-            if !detail.isEmpty { Text(detail).textStyle(.caption).fixedSize(horizontal: false, vertical: true) }
-        }
-    }
-
-    private func toggleRow(_ glyph: String, _ title: String, detail: String = "", isOn: Binding<Bool>) -> some View {
-        HStack(spacing: Theme.Space.m) {
-            LedgerGlyph(glyph: glyph, tint: Theme.accent)
-            titleBlock(title, detail)
-            Spacer(minLength: Theme.Space.s)
-            LedgerSwitch(isOn: isOn)
-        }
-        .padding(.vertical, Theme.Space.s).frame(minHeight: 52)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func plainRow(_ glyph: String, _ title: String, detail: String = "", value: String = "", tint: Color = Theme.gold, chevron: Bool = false) -> some View {
-        HStack(spacing: Theme.Space.m) {
-            LedgerGlyph(glyph: glyph, tint: tint)
-            titleBlock(title, detail)
-            Spacer(minLength: Theme.Space.s)
-            if !value.isEmpty { Text(value).textStyle(.body, tint: Theme.inkSoft, numeric: true) }
-            if chevron { LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: Theme.inkFaint) }
-        }
-        .padding(.vertical, Theme.Space.s).frame(minHeight: 52)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-}
-
-private struct SettingsBackdrop: ViewModifier {
-    var embedded: Bool
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if embedded { content } else { content.ledgerBackground() }
+        return cur.tidyShort(ConfirmThreshold.limit(step: step, currency: cur)).tidyMoney
     }
 }
