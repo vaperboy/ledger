@@ -23,3 +23,7 @@ testF29_GrowCompany 8 4
 testF30_GrowApp 8 4
 testF31_GrowReduced 6 4
 testF32_Breathe 12 1
+testS4_I_DayTurn 6 4
+testS4_I_DayTurnReduced 4 4
+testS4_I_DayTurnSkip 4 1
+testS4_I_WeekClose 12 4

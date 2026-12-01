@@ -13,6 +13,10 @@ struct CompaniesView: View {
     @State private var ownInsets: EdgeInsets?
     @State private var sort: Sort = .attention
     @State private var showAll = false
+    @State private var player = HomeTurnPlayer()
+    @State private var barModel = HomeBarModel()
+
+    private var barSummary: NextDayBarSummary? { store.engine.map { NextDayBarSummary.make($0) } }
 
     var body: some View {
         NavigationStack(path: Binding(get: { store.path(for: .company) }, set: { store.setPath($0, for: .company) })) {
@@ -30,13 +34,41 @@ struct CompaniesView: View {
                     }
                 }
             }
-            .overlay(alignment: .bottomTrailing) {
-                if let e = store.engine { NextDayDock(engine: e).padding(.bottom, NextDayDock.gap) }
+            .overlay {
+                MB.scrimNight
+                    .opacity(player.nightOpacity)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
+            .overlay {
+                if store.dayTurn.canSkip {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .ignoresSafeArea()
+                        .onTapGesture {
+                            player.skip()
+                            barModel.summary = barSummary ?? barModel.summary
+                            store.skipDayTurn()
+                        }
+                }
+            }
+            .overlay(alignment: .bottom) {
+                NextDayBar(summary: barModel.summary, turning: store.isDayTurning, holding: store.dayTurn.holding, dialProgress: player.dialProgress)
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.bottom, NextDayBar.bottomOffset)
             }
             .overlay(alignment: .bottomLeading) {
                 AdGoldBubble()
-                    .padding(.leading, Theme.Space.page)
-                    .padding(.bottom, NextDayDock.gap + (NextDayDock.height - 44) / 2)
+                    .padding(.leading, MB.Space.page)
+                    .padding(.bottom, NextDayBar.bottomOffset + 60 + MB.Space.m)
+            }
+            .onAppear { if let s = barSummary { barModel.summary = s } }
+            .onChange(of: barSummary) { _, s in
+                if let s, !store.isDayTurning { barModel.summary = s }
+            }
+            .onChange(of: store.dayTurn.phase) { _, phase in player.phaseChanged(phase, reduceMotion: reduceMotion) }
+            .onChange(of: store.dayTurn.gate) { _, _ in
+                if let s = barSummary { barModel.summary = s }
             }
             .padding(.bottom, missingBottom)
             .ledgerBackground()
@@ -85,7 +117,7 @@ struct CompaniesView: View {
         HomeSummary(engine: e, compact: compact, fills: fills, chart: chart) {
             companiesBlock(e, rows: rows, limit: limit, compact: compact)
         }
-        .padding(.horizontal, Theme.Space.page).padding(.top, (compact ? Theme.Space.xs : Theme.Space.s) + missingTop).padding(.bottom, Theme.Space.m + NextDayDock.reserve)
+        .padding(.horizontal, Theme.Space.page).padding(.top, (compact ? Theme.Space.xs : Theme.Space.s) + missingTop).padding(.bottom, Theme.Space.m + NextDayBar.bottomOffset + NextDayBar.height + MB.Space.l)
         .frame(maxWidth: 1100).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 

@@ -220,4 +220,34 @@ final class FilmTests: XCTestCase {
         launch(["-ui-open", "gallery:controls", "-ui-slow", "1"])
         hold(12)
     }
+
+    func testS4_I_DayTurn() {
+        launch([])
+        hold(1.5)
+        app.buttons["next-day"].tap()
+        hold(6)
+    }
+
+    func testS4_I_DayTurnReduced() {
+        launch(["-ui-reduce-motion", "YES"])
+        hold(1.5)
+        app.buttons["next-day"].tap()
+        hold(4)
+    }
+
+    func testS4_I_DayTurnSkip() {
+        launch(["-ui-slow", "1"])
+        hold(1.5)
+        app.buttons["next-day"].tap()
+        hold(0.6)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        hold(4)
+    }
+
+    func testS4_I_WeekClose() {
+        launch([])
+        hold(1.5)
+        url("event?name=week")
+        hold(12)
+    }
 }
