@@ -97,7 +97,8 @@ struct PlayerProfileView: View {
     }
 
     private func header(_ p: PlayerProfile) -> some View {
-        PlayerCard(data: PlayerCardData(profile: p))
+        let data: PlayerCardData = PlayerCardData(profile: p)
+        return MBFounderCard(summary: data, stage: .live, backdrop: FounderBackdrop(worn: data.worn), badges: data.exclusiveBadges, badgeTexts: data.badgeTexts, supporter: data.supporter, hallOfFame: data.hallOfFame, strip: [], levelProgress: 0)
     }
 
     @ViewBuilder private func detailGroups(_ p: PlayerProfile) -> some View {

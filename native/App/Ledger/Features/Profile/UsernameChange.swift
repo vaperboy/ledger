@@ -52,6 +52,7 @@ private struct UsernameChange: ViewModifier {
     }
 
     private func apply(_ name: String, price: Int) async {
+        let previous: String = local.name
         if online.isSignedIn {
             switch await online.claimUsername(name) {
             case .ok?: break
@@ -60,9 +61,13 @@ private struct UsernameChange: ViewModifier {
             case nil: store.show("Could not reach the server. Try again.", tone: "warn"); return
             }
         }
-        if price > 0, !(await StoreSession.shared.buy(.username(price), paidBoxesAllowed: true)) { return }
-        MBHaptics.play(.outcomeGood)
+        if price > 0, !(await StoreSession.shared.buy(.username(price), paidBoxesAllowed: true)) {
+            if online.isSignedIn, !previous.isEmpty { _ = await online.claimUsername(previous) }
+            return
+        }
+        MBHaptics.play(.press)
         local.setName(name)
+        store.show("Username changed.", tone: "good")
     }
 }
 
