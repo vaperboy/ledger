@@ -92,3 +92,5 @@ testF96_ProfileOpen 3 1
 testF97_Wardrobe 5 1
 testF98_StoreOpen 4 1
 testF99_MissionClaim 4 1
+testF7CH01_FranchiseMap 4 1
+testF7CH02_BrandMeeting 5 1

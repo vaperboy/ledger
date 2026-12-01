@@ -170,10 +170,7 @@ struct TradeDetailView: View {
         CardSection("Franchise brands for this trade") {
             Text("A known brand brings customers and support, and takes an entry fee and a royalty. You apply, they answer in a week or three, you agree the terms, then you start under the brand.")
                 .textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-            ForEach(Array(brands.enumerated()), id: \.element.id) { n, b in
-                if n > 0 { CardLine() }
-                FranchiseBrandRow(brand: b)
-            }
+            FranchiseBrandShelf(brands: brands)
         }
     }
 
