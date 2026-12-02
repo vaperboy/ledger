@@ -1,0 +1,95 @@
+import SwiftUI
+import UIKit
+import XCTest
+@testable import Ledger
+
+@MainActor
+final class ContrastTests: XCTestCase {
+    private struct RGBA {
+        var r: Double
+        var g: Double
+        var b: Double
+        var a: Double
+    }
+
+    private func components(_ color: Color) -> RGBA {
+        var r: CGFloat = 0
+        var g: CGFloat = 0
+        var b: CGFloat = 0
+        var a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return RGBA(r: Double(r), g: Double(g), b: Double(b), a: Double(a))
+    }
+
+    private func composite(_ top: RGBA, _ bottom: RGBA) -> RGBA {
+        RGBA(r: top.r * top.a + bottom.r * (1 - top.a), g: top.g * top.a + bottom.g * (1 - top.a), b: top.b * top.a + bottom.b * (1 - top.a), a: 1)
+    }
+
+    private func linear(_ c: Double) -> Double {
+        c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+    }
+
+    private func luminance(_ c: RGBA) -> Double {
+        0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b)
+    }
+
+    private func ratio(_ fg: Color, _ bg: Color, over ground: Color = MB.ground) -> Double {
+        let base: RGBA = composite(components(ground), RGBA(r: 0, g: 0, b: 0, a: 1))
+        let back: RGBA = composite(components(bg), base)
+        let front: RGBA = composite(components(fg), back)
+        let l1: Double = luminance(front)
+        let l2: Double = luminance(back)
+        return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
+    }
+
+    private func expect(_ fg: Color, _ bg: Color, over ground: Color = MB.ground, _ name: String) {
+        let value: Double = ratio(fg, bg, over: ground)
+        XCTAssertGreaterThanOrEqual(value, 4.5, "\(name) \(value)")
+    }
+
+    func testInksOnCards() {
+        let inks: [(String, Color)] = [("ink", MB.ink), ("inkSoft", MB.inkSoft), ("inkFaint", MB.inkFaint), ("brass", MB.brass), ("brassHi", MB.brassHi), ("gain", MB.gain), ("loss", MB.loss), ("caution", MB.caution), ("info", MB.info)]
+        for (name, ink) in inks {
+            expect(ink, MB.cardTop, name + " on cardTop")
+            expect(ink, MB.cardBottom, name + " on cardBottom")
+        }
+    }
+
+    func testInkFaintOnWell() {
+        expect(MB.inkFaint, MB.well, over: MB.cardTop, "inkFaint on well")
+    }
+
+    func testInkOnLitBrass() {
+        expect(MB.brassInk, MB.litBrass, "brassInk on litBrass")
+        expect(MB.brassInkSoft, MB.litBrass, "brassInkSoft on litBrass")
+    }
+
+    func testInkOnFeatureTint() {
+        expect(MB.ink, MB.featureGold, over: MB.ground, "ink on featureGold")
+    }
+
+    func testAccents() {
+        let world: [(String, MBAccent)] = [("civic", .civic), ("pledge", .pledge), ("ballot", .ballot), ("oval", .oval), ("shadow", .shadow), ("docket", .docket), ("passport", .passport)]
+        let apps: [(String, MBAccent)] = PhoneApp.allCases.map { ($0.rawValue, $0.mbAccent) }
+        for (name, accent) in apps + world {
+            expect(accent.ink, accent.color, name + " ink on color")
+            expect(accent.color, MB.cardTop, name + " color on cardTop")
+        }
+    }
+
+    func testRarity() {
+        for rarity in MBRarity.allCases {
+            expect(rarity.ink, rarity.color, "\(rarity) ink on color")
+            expect(rarity.ink, rarity.vivid, "\(rarity) ink on vivid")
+        }
+    }
+
+    func testMeaningInks() {
+        expect(MB.gainInk, MB.gain, "gainInk on gain")
+        expect(MB.lossInk, MB.loss, "lossInk on loss")
+    }
+
+    func testAlarmSeal() {
+        expect(MB.alarmInk, MB.alarmLo, "alarmInk on alarmLo")
+    }
+}
