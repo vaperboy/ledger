@@ -152,7 +152,7 @@ public enum PrivateEquity {
             if yr >= 10 {
                 f["st"] = "done"; f["nav"] = 0
                 let mult = f["paid"].double > 0 ? f["dist"].double / f["paid"].double : 0
-                s.addMessage(from: f["n"].string, title: "The fund has closed", body: "You paid in \(Int(f["paid"].double)) and got back \(Int(f["dist"].double)) (\(String(format: "%.2f", mult))x).", tone: f["dist"].double >= f["paid"].double ? "good" : "bad")
+                s.addMessage(from: f["n"].string, title: "The fund has closed", body: "You paid in \(Int(f["paid"].double)) and got back \(Int(f["dist"].double)) (\(NumberStyle.home.number(mult, decimals: 2))x).", tone: f["dist"].double >= f["paid"].double ? "good" : "bad")
             }
             mine[k] = f
         }

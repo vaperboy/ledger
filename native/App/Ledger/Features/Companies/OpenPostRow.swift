@@ -27,7 +27,7 @@ struct OpenPostRow: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             header
             if let line = s?.hirerLine, !line.isEmpty {
-                Text(line.tidyText).mbText(.caption).fixedSize(horizontal: false, vertical: true)
+                Text(line).mbText(.caption).fixedSize(horizontal: false, vertical: true)
             }
             if let route = s?.route {
                 actions(route, cur)
@@ -49,8 +49,8 @@ struct OpenPostRow: View {
     private var header: some View {
         HStack(alignment: .center, spacing: MB.Space.s) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(vacancy.title.tidyText).mbText(.name).lineLimit(1)
-                Text(vacancy.detail.tidyText).mbText(.caption).fixedSize(horizontal: false, vertical: true)
+                Text(vacancy.title).mbText(.name).lineLimit(1)
+                Text(vacancy.detail).mbText(.caption).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: MB.Space.s)
             MBStatusPill(text: vacancy.needed ? "Needed now" : "Open", state: vacancy.needed ? .bad : .closed)
@@ -58,7 +58,7 @@ struct OpenPostRow: View {
     }
 
     @ViewBuilder private func actions(_ route: VacancyRoute, _ cur: Currency) -> some View {
-        let fee: String = cur.tidyShort(route.searchFee)
+        let fee: String = cur.short(route.searchFee)
         let people: [Person] = candidates.compactMap { (id: Int) -> Person? in engine.state.people[id] }.filter { (p: Person) -> Bool in p.employerID == 0 }
         if candidates.isEmpty {
             Button((vacancy.hirerName == nil ? "Find candidates" : "Search yourself") + " \u{00B7} \(fee)") { askToSearch(route, cur) }
@@ -74,7 +74,7 @@ struct OpenPostRow: View {
     }
 
     private func askToSearch(_ route: VacancyRoute, _ cur: Currency) {
-        let fee: String = cur.tidyShort(route.searchFee)
+        let fee: String = cur.short(route.searchFee)
         let v: TeamOverview.Vacancy = vacancy
         pending = PendingAction(title: "Start the search?", message: "Candidates for the post of \(route.roleTitle.lowercased()). The list stays until someone is hired.",
                                 button: "Pay \(fee) and search", amount: route.searchFee, currency: cur, risk: "None may suit, and the fee is not refunded.", tone: .info, icon: "magnifyingglass") {

@@ -233,7 +233,7 @@ struct UsedCarPageView: View {
             HStack {
                 Text("Asking price").mbText(.cardTitle, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                Text(s.cur.tidyShort(price)).mbText(.rowFigure, color: MB.inkSoft)
+                Text(s.cur.short(price)).mbText(.rowFigure, color: MB.inkSoft)
             }
             MBSlider(value: binding, range: s.lo...s.hi, step: s.step, marks: marks, label: "Asking price")
             MBField(text: $typed, suffix: "per car", isAmount: true)

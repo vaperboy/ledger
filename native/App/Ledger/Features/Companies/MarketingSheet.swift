@@ -45,18 +45,18 @@ struct MarketingSummary {
             var effect: String?
             var gain = true
             if let est = estimates[n] {
-                let customers: String = String(format: "\u{2248} %+.0f%% customers", est.demandLift * 100)
+                let customers: String = "\u{2248} " + NumberStyle.home.percent(est.demandLift, decimals: 0, signed: true) + " customers"
                 if est.atCapacity {
                     effect = customers + " \u{00B7} no room to serve them"
                     gain = false
                 } else {
-                    let net: String = (est.netPerWeek >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(est.netPerWeek)) + " a week after its cost"
+                    let net: String = (est.netPerWeek >= 0 ? "+" : "\u{2212}") + cur.short(abs(est.netPerWeek)) + " a week after its cost"
                     let payback: String = est.paybackWeeks.map { $0 > 0 ? " \u{00B7} pays back in \($0.weeksText)" : "" } ?? " \u{00B7} never pays back"
                     effect = customers + " \u{00B7} " + net + payback
                     gain = est.netPerWeek >= 0
                 }
             }
-            return Row(id: ch.id, name: ch.name, note: ch.note.tidyMoney, value: value,
+            return Row(id: ch.id, name: ch.name, note: ch.note, value: value,
                        lower: levels.last { $0 < value - 0.001 } ?? (value > 0 ? 0 : nil), higher: levels.first { $0 > value + 0.001 },
                        first: levels.first ?? 0, reason: reason, effect: effect, gain: gain,
                        reach: min(1, max(0, (estimates[n]?.demandLift ?? 0) / best)))
@@ -160,8 +160,8 @@ struct MarketingSheet: View {
             max(co.lastWeekRevenue, (co.monthlyHistory.last?.revenue ?? 0) / 4.33) } ?? 0
         let big: Bool = new > r.value && ((s.total > 0 && newTotal > s.total * 2) || (weekRevenue > 0 && newTotal > weekRevenue * 0.25))
         if big {
-            pending = PendingAction(title: "Spend \(cur.tidyDisplay(newTotal)) a week on marketing?",
-                                    message: "\(r.name) at \(cur.tidyDisplay(new)) a week: \(cur.tidyDisplay(newTotal - s.total)) a week more than now, from your account.",
+            pending = PendingAction(title: "Spend \(cur.display(newTotal)) a week on marketing?",
+                                    message: "\(r.name) at \(cur.display(new)) a week: \(cur.display(newTotal - s.total)) a week more than now, from your account.",
                                     button: "Spend it", alwaysAsk: true, tone: .warning, icon: "megaphone") { commit(r, new, cur: cur) }
         } else {
             commit(r, new, cur: cur)
@@ -178,6 +178,6 @@ struct MarketingSheet: View {
             return
         }
         guard res != nil else { return }
-        store.show(budget > 0 ? r.name + " at " + cur.tidyDisplay(budget) + " a week" : r.name + " stopped")
+        store.show(budget > 0 ? r.name + " at " + cur.display(budget) + " a week" : r.name + " stopped")
     }
 }

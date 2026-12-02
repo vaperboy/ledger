@@ -50,9 +50,9 @@ public enum Wealth {
         add("market", "Crypto and funds", nw.crypto + nw.funds, "Counted at today's market prices, in full.")
         add("exchange", "Shares on the exchange", nw.exchange, "Shares you hold in the World Bank, the World Index and other listings, at the last closing price.")
         add("listed", "Your listed company", listedMarket, listedNames.isEmpty ? "" :
-            "Your shares in \(listedNames.joined(separator: ", ")) at the last close, less \(Currency.percent(blockDiscount, decimals: 0)) because a whole block cannot be sold at once.")
-        add("private", "Private companies", privateCounted, "Your share of what your companies are worth is \(cur.display(privatePaper)). A private company cannot be sold in a day, so it counts at \(Currency.percent(1 - privateDiscount, decimals: 0)) of that.")
-        add("minority", "Stakes in other companies", minorityCounted, "Shares you hold in startups and other people's companies are worth \(cur.display(minority)) on paper. You do not control them, so they count at \(Currency.percent(1 - minorityDiscount, decimals: 0)).")
+            "Your shares in \(listedNames.joined(separator: ", ")) at the last close, less \(NumberStyle.home.percent(blockDiscount, decimals: 0)) because a whole block cannot be sold at once.")
+        add("private", "Private companies", privateCounted, "Your share of what your companies are worth is \(cur.display(privatePaper)). A private company cannot be sold in a day, so it counts at \(NumberStyle.home.percent(1 - privateDiscount, decimals: 0)) of that.")
+        add("minority", "Stakes in other companies", minorityCounted, "Shares you hold in startups and other people's companies are worth \(cur.display(minority)) on paper. You do not control them, so they count at \(NumberStyle.home.percent(1 - minorityDiscount, decimals: 0)).")
         add("luxury", "Things you own", nw.luxury, "Cars, watches and houses, at their current value.")
         add("debt", "Loans", -nw.debt, "Every loan you and your companies still owe. Company values are counted before their loans.")
         add("tax", "Tax to pay", -nw.pendingTax, "Tax assessed and not yet paid.")
@@ -62,7 +62,7 @@ public enum Wealth {
         let share = assets > 0 ? min(1, max(0, liquid / assets)) : 0
         var summary = "You are worth \(cur.display(total))."
         if assets > 0 {
-            summary += " \(Currency.percent(share, decimals: 0)) of it is money and shares you could sell this week"
+            summary += " \(NumberStyle.home.percent(share, decimals: 0)) of it is money and shares you could sell this week"
             summary += share < 0.999 ? "; the rest is tied up in companies and things, counted at a discount." : "."
         }
         return WealthStatement(lines: lines, total: total, discount: discount, liquidShare: share, summary: summary, plain: nw)

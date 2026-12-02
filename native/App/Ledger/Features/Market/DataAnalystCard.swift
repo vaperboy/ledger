@@ -13,7 +13,7 @@ struct AnalystSummary: ScreenSummary {
         guard let k = MarketMap.dataAnalyst(e.state), let id = Int(k.id) else { return nil }
         let staff: [JSONValue] = e.state.rest["office"]?["staff"].array ?? []
         let wage: Double = staff.first(where: { (v: JSONValue) -> Bool in v["role"].string == MarketMap.dataAnalystRole })?["wage"].double ?? 0
-        return AnalystSummary(name: k.name, personID: id, faceKey: e.state.people[id]?.faceKey, wageText: e.homeCurrency.tidyShort(wage))
+        return AnalystSummary(name: k.name, personID: id, faceKey: e.state.people[id]?.faceKey, wageText: e.homeCurrency.short(wage))
     }
 }
 

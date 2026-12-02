@@ -42,7 +42,7 @@ struct AtlasSummary: ScreenSummary {
         let o: CoverageOverview? = e.coverageOverview(companyID: companyID)
         let rows: [InsurancePolicyRow] = o?.policies ?? []
         let policies: [AtlasPolicy] = rows.map { (p: InsurancePolicyRow) -> AtlasPolicy in
-            AtlasPolicy(id: p.id, name: p.name, blurb: p.blurb.tidyMoney, isOn: p.isOn, yearly: p.weeklyPremium * 52, weekly: p.weeklyPremium,
+            AtlasPolicy(id: p.id, name: p.name, blurb: p.blurb, isOn: p.isOn, yearly: p.weeklyPremium * 52, weekly: p.weeklyPremium,
                         number: e.policyRecord(companyID: companyID, product: p.id)?.number ?? "",
                         art: ArtLibrary.cellSource(.items, ArtLibrary.itemKey(group: "insurance", familyKey: p.id, seed: p.id) ?? ""))
         }
@@ -224,7 +224,7 @@ struct AtlasApp: View {
                 Text("What is covered").mbText(.overline, color: MB.inkSoft)
                 MBRow(title: p.blurb, leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
                 if let cur, let s {
-                    MBRow(title: "A covered loss is paid after a deductible of about \(cur.tidyShort(s.deductible)).", leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
+                    MBRow(title: "A covered loss is paid after a deductible of about \(cur.short(s.deductible)).", leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
                 }
                 if let insurer {
                     MBRow(title: "Insurer: \(insurer)", leading: { MBIconView(.check, size: MB.Icon.m, color: MB.gain) })
@@ -235,7 +235,7 @@ struct AtlasApp: View {
             VStack(alignment: .leading, spacing: 0) {
                 fact("Starts", s?.startText ?? "")
                 fact("Runs", "Until you switch it off")
-                if let cur { fact("Paid weekly", cur.tidyShort(p.weekly)) }
+                if let cur { fact("Paid weekly", cur.short(p.weekly)) }
                 fact("Paid from", company)
             }
             if insurer == nil, let id = liveID {
@@ -262,7 +262,7 @@ struct AtlasApp: View {
     private func policySheet(_ p: AtlasPolicy) -> some View {
         let s = summary
         let cur = currency
-        let month: String = cur?.tidyShort(p.yearly / 12) ?? ""
+        let month: String = cur?.short(p.yearly / 12) ?? ""
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             HStack(spacing: MB.Space.l) {
                 art(p, size: 64)

@@ -81,16 +81,16 @@ struct GoalsSummary: ScreenSummary {
         let cur: Currency = e.homeCurrency
         func cards(_ p: PlayMissions.Period) -> [MissionCardSummary] {
             e.missionEntries(p).map { (m: PlayMissions.Entry) -> MissionCardSummary in
-                MissionCardSummary(id: m.id, title: m.title.tidyMoney, fraction: m.fraction, done: m.done, ready: m.ready, claimed: m.claimed,
-                                   xp: m.xp, cashText: ("+" + cur.short(m.cash)).tidyMoney, gold: m.gold, entry: m)
+                MissionCardSummary(id: m.id, title: m.title, fraction: m.fraction, done: m.done, ready: m.ready, claimed: m.claimed,
+                                   xp: m.xp, cashText: ("+" + cur.short(m.cash)), gold: m.gold, entry: m)
             }
         }
         let daily: [MissionCardSummary] = cards(.day)
         let claims: [GoalClaims.Claimable] = e.claimableGoals(now: Date()).filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily }
         func goal(_ l: GoalLine) -> GoalLineSummary {
             let cash: Double = l.claim?.cash ?? 0
-            return GoalLineSummary(id: l.id, title: l.title.tidyMoney, detail: l.detail.tidyMoney, progress: l.progress, done: l.done, current: l.current,
-                                   link: l.link, claim: l.claim, reward: l.reward, cashText: cash > 0 ? ("+" + cur.short(cash)).tidyMoney : "")
+            return GoalLineSummary(id: l.id, title: l.title, detail: l.detail, progress: l.progress, done: l.done, current: l.current,
+                                   link: l.link, claim: l.claim, reward: l.reward, cashText: cash > 0 ? ("+" + cur.short(cash)) : "")
         }
         let career = GoalsFeed.career(e, claims: claims)
         func ready(_ p: PlayMissions.Period) -> Int { e.missionsReady.filter { (m: PlayMissions.Entry) -> Bool in m.period == p }.count }

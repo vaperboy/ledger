@@ -26,7 +26,7 @@ struct SupplierRecordsSummary: ScreenSummary {
         let fmt = BankFmt(store: store, company: co)
         let lines: [Line] = records.map { (s: SupplierRecord) -> Line in
             var sub: String = s.relationship
-            if s.discount > 0.0001 { sub += " \u{00B7} " + Currency.percent(s.discount, decimals: 0) + " discount" }
+            if s.discount > 0.0001 { sub += " \u{00B7} " + NumberStyle.home.percent(s.discount, decimals: 0) + " discount" }
             if s.isCurrentGoodsSupplier { sub += " \u{00B7} goods" }
             if s.isCurrentRepairSupplier { sub += " \u{00B7} repairs" }
             let open: Bool = s.openInvoices > 0.5
@@ -133,13 +133,13 @@ struct CompanySupplierRecordPage: View {
         if s.isCurrentGoodsSupplier { roles.append("Supplies your goods") }
         if s.isCurrentRepairSupplier { roles.append("Services your equipment") }
         let role: String = roles.isEmpty ? "No standing arrangement" : roles.joined(separator: ", ")
-        let discount: String = s.discount > 0.0001 ? Currency.percent(s.discount, decimals: 1) : "None"
+        let discount: String = s.discount > 0.0001 ? NumberStyle.home.percent(s.discount, decimals: 1) : "None"
         return VStack(alignment: .leading, spacing: 0) {
             Text("Agreement and terms").mbText(.cardTitle, color: MB.ink).padding(.bottom, MB.Space.s)
             SupplierFact(label: "Arrangement", value: role)
             SupplierFact(label: "Agreement", value: s.agreement ?? "No written agreement")
             SupplierFact(label: "Discount", value: discount)
-            SupplierFact(label: "Rating", value: String(format: "%.1f", s.rating))
+            SupplierFact(label: "Rating", value: NumberStyle.home.number(s.rating, decimals: 1))
             SupplierFact(label: "Bought in total", value: fmt.full(s.purchasesTotal))
             SupplierFact(label: "Open bills", value: fmt.full(s.openInvoices), tint: s.openInvoices > 0.5 ? MB.caution : nil)
         }

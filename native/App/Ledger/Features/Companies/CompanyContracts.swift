@@ -49,7 +49,7 @@ extension MBTalkRouter {
     static func contractWithCustomer(_ c: ContractRow, currency: Currency? = nil) -> MBTalk {
         let party = MBTalkParty(name: c.customer, role: "Customer", icon: MBIcon.document)
         let id = "contract.\(c.id)"
-        func money(_ v: Double) -> String { currency?.display(v).tidyMoney ?? "\(Int(saturating: v))" }
+        func money(_ v: Double) -> String { currency?.display(v) ?? "\(Int(saturating: v))" }
         let details: [MBChatOffer.Detail] = [
             MBChatOffer.Detail(label: "Price per unit", value: money(c.price) + c.discountText),
             MBChatOffer.Detail(label: "Term left", value: c.weeksLeft.weeksText + c.extText),
@@ -60,10 +60,10 @@ extension MBTalkRouter {
         let messages: [MBChatMessage] = [
             MBChatMessage(id: id + ".0", kind: .theirs, sender: party, text: "How can I help?"),
             MBChatMessage(id: id + ".1", kind: .offer, offer: MBChatOffer(
-                kindLine: c.name.tidyText, amount: c.worthAYear / (currency?.rate ?? 1), symbol: currency?.country.currencySymbol ?? "",
+                kindLine: c.name, amount: c.worthAYear / (currency?.rate ?? 1), symbol: currency?.country.currencySymbol ?? "",
                 unit: "a year", details: details, termTotal: c.termMonths, termDone: c.monthsDone, decision: .signed))
         ]
-        return MBTalk(id: id, kind: .tender, party: party, title: c.name.tidyText, status: .needsAnswer, messages: messages, options: [
+        return MBTalk(id: id, kind: .tender, party: party, title: c.name, status: .needsAnswer, messages: messages, options: [
             MBChatOption(id: "end", title: "End the contract",
                          consequence: "Ending it now costs a penalty of about \(money(c.endPenalty)) and hurts your name.", role: .refusal, cost: c.endPenalty, holds: true),
             MBChatOption(id: "back", title: "Back", role: .postpone)
@@ -207,7 +207,7 @@ struct CompanyContracts: View {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Promised each week").mbText(.cardTitle)
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
-                        Text(String(format: "%.1f", s.units)).mbText(.bigFigure).monospacedDigit()
+                        Text(NumberStyle.home.number(s.units, decimals: 1)).mbText(.bigFigure).monospacedDigit()
                         Text("units").mbText(.caption, color: MB.inkSoft)
                     }
                 }
@@ -253,14 +253,14 @@ struct CompanyContracts: View {
     private func contractCard(_ c: ContractRow) -> some View {
         let isOpen = openContract == c.id
         let warned = c.warnings > 0
-        let sub = "\(c.customer)\(c.buyerIsPlayer ? " (a player)" : "") · \(String(format: "%.1f", c.unitsPerWeek)) a week · \(c.reliabilityWord.lowercased()) payer"
+        let sub = "\(c.customer)\(c.buyerIsPlayer ? " (a player)" : "") · \(NumberStyle.home.number(c.unitsPerWeek, decimals: 1)) a week · \(c.reliabilityWord.lowercased()) payer"
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
                 MBIconView(warned ? .warning : .document, size: MB.Icon.m, color: warned ? MB.caution : MB.brass)
                     .frame(width: 36, height: 36)
                     .mbWell(radius: 18)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(c.name.tidyText).mbText(.name).lineLimit(2)
+                    Text(c.name).mbText(.name).lineLimit(2)
                     Text(sub).mbText(.caption, color: MB.inkSoft).lineLimit(2)
                 }
                 Spacer(minLength: MB.Space.s)
@@ -317,7 +317,7 @@ struct CompanyContracts: View {
                 Text("Booked orders").mbText(.cardTitle)
             }
             ForEach(orders) { (o: OrderRow) in
-                MBRow(title: "\(o.customer) · \(String(format: "%.1f", o.units)) units") {
+                MBRow(title: "\(o.customer) · \(NumberStyle.home.number(o.units, decimals: 1)) units") {
                     Text(GameCalendar.dateString(week: o.week)).mbText(.caption, color: MB.inkSoft)
                 }
             }

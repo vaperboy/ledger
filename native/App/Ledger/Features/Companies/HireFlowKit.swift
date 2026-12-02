@@ -79,9 +79,9 @@ struct HireLine: Identifiable, Equatable {
 enum HireWords {
     static func hourly(_ v: Double, _ cur: Currency) -> String {
         let local: Double = v / cur.rate
-        if local >= 100 { return cur.tidyDisplay(v) }
+        if local >= 100 { return cur.display(v) }
         let sy: String = cur.country.currencySymbol
-        let number: String = String(format: "%.2f", local)
+        let number: String = NumberStyle.home.number(local, decimals: 2)
         let behind: Bool = (sy.count == 3 && sy.allSatisfy { $0.isUppercase && $0.isASCII }) || sy == "kr" || sy == "z\u{0142}"
         return behind ? number + "\u{00A0}" + sy : sy + number
     }
@@ -153,7 +153,7 @@ struct CandidateHireRow<Extra: View>: View {
     var body: some View {
         let gauges: CandidateGauges = CandidateGauges.of(person)
         let claim: String = claimWord(gauges.claims)
-        let spoken: String = person.name + ", asks " + currency.tidyShort(ask) + " a month, " + rateWord + ", CV claims " + claim + (gauges.years.map { ", " + yearsText($0) } ?? "")
+        let spoken: String = person.name + ", asks " + currency.short(ask) + " a month, " + rateWord + ", CV claims " + claim + (gauges.years.map { ", " + yearsText($0) } ?? "")
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.m) {
                 MBPortrait(face: person.faceKey.map { MBArtKey.face($0) }, name: person.name, mood: nil, size: .m, label: person.name)

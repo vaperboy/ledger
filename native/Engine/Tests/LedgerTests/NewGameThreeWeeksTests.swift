@@ -26,7 +26,6 @@ final class NewGameThreeWeeksTests: XCTestCase {
             _ = e.delegationLine(firstWeek: max(0, e.state.week - 1), lastWeek: e.state.week)
             _ = e.dailyDigest(fresh: [])
             _ = e.pendingReportDigest()
-            _ = e.groupBooksProfit
             for days in [7, 30, 90] {
                 let series = e.netWorthSeries(days: days)
                 XCTAssertTrue(series.allSatisfy { $0.isFinite }, "net worth series, day \(day)")

@@ -53,8 +53,8 @@ struct CompanyFinanceBook: View {
         return VStack(alignment: .leading, spacing: MB.Space.gutter) {
             tiles([
                 FigureTile(label: "Policies", text: String(Int(saturating: b.policies.rounded()))),
-                FigureTile(label: "Premiums a week", money: b.weeklyPremium, currency: cur, sub: cur.tidyShort(b.weeklyPremium * 52) + " a year"),
-                FigureTile(label: "Claims vs premiums", text: Currency.percent(b.lossRatio, decimals: 0), tint: b.lossRatio > 0.9 ? MB.loss : MB.inkBright, sub: "loss ratio"),
+                FigureTile(label: "Premiums a week", money: b.weeklyPremium, currency: cur, sub: cur.short(b.weeklyPremium * 52) + " a year"),
+                FigureTile(label: "Claims vs premiums", text: NumberStyle.home.percent(b.lossRatio, decimals: 0), tint: b.lossRatio > 0.9 ? MB.loss : MB.inkBright, sub: "loss ratio"),
                 FigureTile(label: "Solvency", text: b.solvency < 0.8 ? "Critical" : b.solvency < 1 ? "Too low" : b.solvency < 1.3 ? "Adequate" : "Comfortable", tint: b.solvency < 1 ? MB.loss : MB.inkBright, sub: "capital against claims"),
                 FigureTile(label: "Storm claims", money: b.claimsPaidByStorms, currency: cur, sub: "so far"),
             ])
@@ -62,7 +62,7 @@ struct CompanyFinanceBook: View {
                 Text("Products").mbText(.cardTitle, color: MB.ink)
                 ForEach(products) { (p: ProductRow) in
                     MBRow(title: p.name,
-                          subtitle: p.status + (p.isOffered ? " \u{00B7} verified sellers \(Int(saturating: p.verifiedSellers.rounded()))" : " \u{00B7} approval " + cur.tidyShort(p.approvalFee))) {
+                          subtitle: p.status + (p.isOffered ? " \u{00B7} verified sellers \(Int(saturating: p.verifiedSellers.rounded()))" : " \u{00B7} approval " + cur.short(p.approvalFee))) {
                         MBSwitch(isOn: Binding(get: { p.isOffered }, set: { _ in confirmToggle(p, cur) }), label: "Offered")
                     }
                 }
@@ -107,10 +107,10 @@ struct CompanyFinanceBook: View {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.l) {
                     MBRingGauge(value: b.requiredRatio > 0 ? b.capitalRatio / b.requiredRatio : 0, label: "Capital ratio", tone: under ? .caution : .gain, size: .s64,
-                                centre: Currency.percent(b.capitalRatio, decimals: 1))
+                                centre: NumberStyle.home.percent(b.capitalRatio, decimals: 1))
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("Capital ratio").mbText(.cardTitle, color: MB.ink)
-                        Text("minimum " + Currency.percent(b.requiredRatio, decimals: 0)).mbText(.caption, color: under ? MB.caution : MB.inkSoft)
+                        Text("minimum " + NumberStyle.home.percent(b.requiredRatio, decimals: 0)).mbText(.caption, color: under ? MB.caution : MB.inkSoft)
                     }
                     Spacer(minLength: 0)
                 }
@@ -126,10 +126,10 @@ struct CompanyFinanceBook: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             tiles([
                 FigureTile(label: "Assets managed", money: b.assetsUnderManagement, currency: cur, sub: "investors' money"),
-                FigureTile(label: "Fee income", money: b.assetsUnderManagement * b.managementFee / 52, currency: cur, sub: "a week, " + Currency.percent(b.managementFee, decimals: 1) + " a year"),
-                FigureTile(label: "Unit value", text: String(format: "%.3f", b.unitValue), tint: MB.change(b.unitValue - 1)),
-                FigureTile(label: "High-water mark", text: String(format: "%.3f", b.highWaterMark), sub: b.unitValue > b.highWaterMark * 1.04 ? "fee due at year end" : "fee above +4%"),
-                FigureTile(label: "Performance fee", text: Currency.percent(b.performanceFee, decimals: 0), sub: "of gains above the mark"),
+                FigureTile(label: "Fee income", money: b.assetsUnderManagement * b.managementFee / 52, currency: cur, sub: "a week, " + NumberStyle.home.percent(b.managementFee, decimals: 1) + " a year"),
+                FigureTile(label: "Unit value", text: NumberStyle.home.number(b.unitValue, decimals: 3), tint: MB.change(b.unitValue - 1)),
+                FigureTile(label: "High-water mark", text: NumberStyle.home.number(b.highWaterMark, decimals: 3), sub: b.unitValue > b.highWaterMark * 1.04 ? "fee due at year end" : "fee above +4%"),
+                FigureTile(label: "Performance fee", text: NumberStyle.home.percent(b.performanceFee, decimals: 0), sub: "of gains above the mark"),
             ])
             MBInfoLine("A weekly fee, plus a year-end fee when the fund beats its high-water mark.", title: "Fund income",
                      full: "You earn a fee on the assets every week and a performance fee at year end when the fund has beaten its high-water mark by 4%. Money flows in when returns are good and out when they are poor. The strategy and fee class under Manage decide your risk and how many investors you attract.")
@@ -140,7 +140,7 @@ struct CompanyFinanceBook: View {
         if p.isOffered {
             pending = PendingAction(title: "Stop selling \(p.name)?", message: "Existing policies run on, but no new ones are written. Selling again needs the regulator's approval and its fee again.", button: "Stop selling", destructive: true) { toggle(p) }
         } else {
-            pending = PendingAction(title: "Offer \(p.name)?", message: "Costs the approval fee of \(cur.tidyDisplay(p.approvalFee)) from your account. Sales start once the regulator approves and your salespeople are verified for it.", button: "Apply for \(cur.tidyShort(p.approvalFee))", amount: p.approvalFee, currency: cur) { toggle(p) }
+            pending = PendingAction(title: "Offer \(p.name)?", message: "Costs the approval fee of \(cur.display(p.approvalFee)) from your account. Sales start once the regulator approves and your salespeople are verified for it.", button: "Apply for \(cur.short(p.approvalFee))", amount: p.approvalFee, currency: cur) { toggle(p) }
         }
     }
 

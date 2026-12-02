@@ -412,7 +412,7 @@ final class JVCallFlow: Identifiable {
 
     private static func kindOptions(_ list: [JVRules.Kind], _ cur: Currency) -> [MBChatOption] {
         list.enumerated().map { (i: Int, k: JVRules.Kind) -> MBChatOption in
-            MBChatOption(id: "kind.\(i)", title: k.title, consequence: JVRules.effect(k, amount: 0, steps: -1, money: { cur.tidyDisplay($0) }), role: .neutral)
+            MBChatOption(id: "kind.\(i)", title: k.title, consequence: JVRules.effect(k, amount: 0, steps: -1, money: { cur.display($0) }), role: .neutral)
         }
     }
 
@@ -447,8 +447,8 @@ final class JVCallFlow: Identifiable {
                 }
                 let opts: [MBChatOption] = [0.25, 0.5, 0.75, 1].enumerated().map { (i: Int, f: Double) -> MBChatOption in
                     let a: Double = (cap * f).rounded()
-                    return MBChatOption(id: "amt.\(i)", title: currency.tidyDisplay(a),
-                                        consequence: JVRules.effect(.dividend, amount: a, steps: 0, money: { currency.tidyDisplay($0) }), role: .neutral)
+                    return MBChatOption(id: "amt.\(i)", title: currency.display(a),
+                                        consequence: JVRules.effect(.dividend, amount: a, steps: 0, money: { currency.display($0) }), role: .neutral)
                 }
                 return MBTalkStep(messages: [line("How much should be paid out?")], options: opts, status: .needsAnswer)
             default:

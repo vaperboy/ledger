@@ -59,7 +59,7 @@ struct AssociationConsequencePopup: View {
         let members: Int = AssociationStore.shared.pooledMembers(of: choice.club, includingYou: true)
         var lines: [String] = TradeAssociations.joinPreview(choice.club, members: members, standing: AssociationStanding(co))
         lines[0] = choice.club.monthlyFee > 0
-            ? "The first dues, \(cur.tidyShort(choice.club.monthlyFee)), are taken from \(co.name) now, then every fourth week."
+            ? "The first dues, \(cur.short(choice.club.monthlyFee)), are taken from \(co.name) now, then every fourth week."
             : "There are no dues."
         return lines
     }

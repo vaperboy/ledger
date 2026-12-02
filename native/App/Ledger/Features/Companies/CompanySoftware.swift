@@ -80,11 +80,11 @@ struct CompanySoftwareSection: View {
             }
             MBSegmented(selection: $model, items: SoftwareProducts.models.map(\.id),
                         title: { (id: String) -> String in SoftwareProducts.models.first { $0.id == id }?.name ?? id }, label: "Customers pay")
-            Text("List price \(cur.tidyShort(SoftwareProducts.listPrice(model, scale: cur.scaledPrice)))\(model == "once" ? " once" : " a year") · one coder, about \(cur.tidyShort(coder)) a month. A test version comes at half way; your companies can try it from the equipment shop.")
+            Text("List price \(cur.short(SoftwareProducts.listPrice(model, scale: cur.scaledPrice)))\(model == "once" ? " once" : " a year") · one coder, about \(cur.short(coder)) a month. A test version comes at half way; your companies can try it from the equipment shop.")
                 .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Start building") {
-                pending = PendingAction(title: "Build \(kindName) software in \(co.name)?", message: "It starts with one coder at about \(cur.tidyShort(coder)) a month from your account, until you change the team. Nothing sells until it is published.", button: "Start", amount: coder, currency: cur, tone: .investment, icon: "chevron.left.forwardslash.chevron.right") {
+                pending = PendingAction(title: "Build \(kindName) software in \(co.name)?", message: "It starts with one coder at about \(cur.short(coder)) a month from your account, until you change the team. Nothing sells until it is published.", button: "Start", amount: coder, currency: cur, tone: .investment, icon: "chevron.left.forwardslash.chevron.right") {
                     let ok = store.act { $0.startSoftware(companyID: co.id, type: type, model: model) } ?? false
                     if ok {
                         MBHaptics.play(.outcomeGood)
@@ -125,8 +125,8 @@ struct CompanySoftwareSection: View {
             }
             HStack(alignment: .top, spacing: MB.Space.m) {
                 figure("Customers", "\(p.customers)")
-                figure("Sales last week", cur.tidyShort(p.weeklyRevenue))
-                figure("Team cost a month", cur.tidyShort(Double(p.coders) * coder))
+                figure("Sales last week", cur.short(p.weeklyRevenue))
+                figure("Team cost a month", cur.short(Double(p.coders) * coder))
             }
             HStack {
                 Text("Coders").mbText(.caption, color: MB.inkSoft)

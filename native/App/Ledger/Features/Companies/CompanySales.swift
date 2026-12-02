@@ -100,7 +100,7 @@ struct CompanySales: View {
             salesCard(s, cur)
             productsArea(s, cur)
             HStack(alignment: .top, spacing: MB.Space.gutter) {
-                MBObjectCard(picture: nil, icon: .bell, name: "Marketing", detail: s.marketing > 0 ? cur.tidyShort(s.marketing) + " a week" : "No campaigns",
+                MBObjectCard(picture: nil, icon: .bell, name: "Marketing", detail: s.marketing > 0 ? cur.short(s.marketing) + " a week" : "No campaigns",
                              gauge: nil, statusText: nil, statusState: nil, action: { sheet = .marketing })
                     .accessibilityIdentifier("sales-marketing")
                 if s.supportsAddons {

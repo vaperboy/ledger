@@ -261,7 +261,7 @@ struct SupplierPopup: View {
         }
         let weeks: Int = e.itemRepickWeeksLeft(companyID: companyID, itemID: id)
         let fee: Double? = currentID == nil ? nil : e.itemCancelFee(companyID: companyID, itemID: id)
-        return SupplierSheet(title: "Who supplies \(p.item.name.tidyText)?", subtitle: "It needs about \(need) units a month. Pick who you buy them from.", currency: cur,
+        return SupplierSheet(title: "Who supplies \(p.item.name)?", subtitle: "It needs about \(need) units a month. Pick who you buy them from.", currency: cur,
                              choices: choices, governed: nil, weekly: 0, lineID: nil, lineTitle: p.item.name, goodsTier: false, need: "\(need) units a month",
                              cooldown: weeks, endFee: fee, itemID: id)
     }
@@ -278,7 +278,7 @@ struct SupplierPopup: View {
             if let w = o.weekly, let base = row.weekly, base > 0 { cost = w / base }
             var blocked: String? = o.blocked
             if blocked == nil && !o.isCurrent && o.fit == .cannot { blocked = "Cannot supply what you need" }
-            return SupplierChoice(id: "o:" + o.id, company: SupplierCompany.from(o, engine: e), price: o.weekly.map { cur.tidyShort($0) + " a week" } ?? "Paid per job",
+            return SupplierChoice(id: "o:" + o.id, company: SupplierCompany.from(o, engine: e), price: o.weekly.map { cur.short($0) + " a week" } ?? "Paid per job",
                                   trust: o.trust, delivery: Self.leadText(o.lead), cost: cost, current: o.isCurrent && contract == nil, blocked: blocked,
                                   action: .offer(o), fit: o.fit, quality: o.quality, modeName: Self.modeWord(o.detail))
         })
@@ -288,7 +288,7 @@ struct SupplierPopup: View {
         }
         if contract != nil, !choices.contains(where: { (c: SupplierChoice) -> Bool in c.current }),
            let o = row.offers.first(where: { (x: SupplyOfferRow) -> Bool in x.isCurrent && x.fillSlot == nil && !x.isOwn }) {
-            choices.append(SupplierChoice(id: "o:" + o.id, company: SupplierCompany.from(o, engine: e), price: o.weekly.map { cur.tidyShort($0) + " a week" } ?? "Paid per job",
+            choices.append(SupplierChoice(id: "o:" + o.id, company: SupplierCompany.from(o, engine: e), price: o.weekly.map { cur.short($0) + " a week" } ?? "Paid per job",
                                           trust: o.trust, delivery: Self.leadText(o.lead), cost: 1, current: true, blocked: nil, action: .offer(o), fit: o.fit, quality: o.quality))
         }
         return SupplierSheet(title: "Who supplies \(row.title.lowercased())?", subtitle: "You need about \(row.need) units a week. Pick who you buy them from.", currency: cur,
@@ -309,7 +309,7 @@ struct SupplierPopup: View {
             var price: String = SupplyMarketWords.price(l.priceTier)
             var delivery: [String] = []
             if let r {
-                price = cur.tidyShort(r.landedPerUnit * Double(max(1, row.need))) + " a week"
+                price = cur.short(r.landedPerUnit * Double(max(1, row.need))) + " a week"
                 if r.mode != nil { delivery.append("\(Int(saturating: r.distanceKm.rounded())) km" + (r.crossesBorder ? " abroad" : "")) }
             }
             if l.leadDays > 0 { delivery.append("\(l.leadDays) days") }
@@ -360,7 +360,7 @@ struct SupplierPopup: View {
                 }
                 .accessibilityIdentifier("supply-search")
             }
-            if let g = s.governed { Text(g.tidyText).mbText(.caption, color: MB.caution) }
+            if let g = s.governed { Text(g).mbText(.caption, color: MB.caution) }
             if s.goodsTier { goodsTier() }
             if s.cooldown > 0 {
                 Text("You changed this supplier recently. You can pick another one in \(s.cooldown) \(s.cooldown == 1 ? "week" : "weeks"). The first pick is free.")
@@ -373,7 +373,7 @@ struct SupplierPopup: View {
                     Button("End this supply") { askEnd(s, fee: fee) }
                         .buttonStyle(MBQuietButtonStyle())
                         .accessibilityIdentifier("supply-end")
-                    Text("Ending it costs two weeks of the order, about " + s.currency.tidyShort(fee) + ". Either side can end it.").mbText(.caption, color: MB.inkSoft)
+                    Text("Ending it costs two weeks of the order, about " + s.currency.short(fee) + ". Either side can end it.").mbText(.caption, color: MB.inkSoft)
                 }
             } else {
                 Text("No supplier chosen yet.").mbText(.caption, color: MB.caution)
@@ -422,14 +422,14 @@ struct SupplierPopup: View {
             HStack(spacing: MB.Space.s) {
                 Button("Decide later") { onClose() }
                     .buttonStyle(MBQuietButtonStyle()).accessibilityIdentifier("item-supplier-done")
-                Button("Keep \(n.name.tidyText)") { keep() }
+                Button("Keep \(n.name)") { keep() }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular)).accessibilityIdentifier("item-supplier-keep")
             }
         } else if asking, let c = sum.suggested {
             HStack(spacing: MB.Space.s) {
                 Button("Decide later") { onClose() }
                     .buttonStyle(MBQuietButtonStyle()).accessibilityIdentifier("item-supplier-done")
-                Button("Use \(c.name.tidyText)") { confirming = c; message = nil }
+                Button("Use \(c.name)") { confirming = c; message = nil }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular)).accessibilityIdentifier("item-supplier-use")
             }
         } else {
@@ -460,14 +460,14 @@ struct SupplierPopup: View {
         let open: Bool = opened == c.id
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             if c.current {
-                MBRow(title: c.name.tidyText, subtitle: subtitle(c), leading: { SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 36) },
+                MBRow(title: c.name, subtitle: subtitle(c), leading: { SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 36) },
                       trailing: { MBChip(title: "In use", isSelected: true) {} })
             } else {
                 Button {
                     MBHaptics.play(.tick)
                     withAnimation(MBMotion.enter) { opened = open ? nil : c.id }
                 } label: {
-                    MBRow(title: c.name.tidyText, subtitle: subtitle(c), leading: { SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 36) }, trailing: {
+                    MBRow(title: c.name, subtitle: subtitle(c), leading: { SupplierCrest(logoID: c.company.logoID, name: c.name, diameter: 36) }, trailing: {
                         HStack(spacing: MB.Space.xs) {
                             if c.company.isOwn { YoursMark() }
                             FitMark(fit: c.fit)
@@ -538,7 +538,7 @@ struct SupplierPopup: View {
             if let message { Text(message).mbText(.caption, color: MB.loss) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbSheetTitle("Use \(c.name.tidyText)?")
+        .mbSheetTitle("Use \(c.name)?")
         .mbSheetFooter {
             HStack(spacing: MB.Space.s) {
                 Button("Back") { confirming = nil; message = nil }

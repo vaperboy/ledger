@@ -441,7 +441,7 @@ public enum Rivals {
                     let wk = s.week; mutate(&s, key: k, id: id) { remember(&$0, week: wk, text: "You kept \(co.name)'s prices below theirs for a month.", change: -1) }
                 }
                 if known, co.int("rvN") >= 30, Reviews.rating(co) >= 4.5, !(s.rest["mk"]?[k]["riv"].array.first { $0["id"].int == id }?["rv31"].bool ?? true) {
-                    let wk = s.week; mutate(&s, key: k, id: id) { rr in rr["rv31"] = true; remember(&rr, week: wk, text: "\(co.name) beat them on reviews: \(String(format: "%.1f", Reviews.rating(co))) stars.", change: -2) }
+                    let wk = s.week; mutate(&s, key: k, id: id) { rr in rr["rv31"] = true; remember(&rr, week: wk, text: "\(co.name) beat them on reviews: \(NumberStyle.home.number(Reviews.rating(co), decimals: 1)) stars.", change: -2) }
                 }
             }
         }

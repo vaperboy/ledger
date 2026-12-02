@@ -87,11 +87,11 @@ struct ActivitySummary: ScreenSummary {
                   balance: Double?, currency: Currency) -> ActivityRow {
             let kind: ActivityKind = ActivityKind.classify(label, amount: amount)
             var sub: String = who + " \u{00B7} " + kind.why
-            if let balance { sub += " \u{00B7} balance " + home.short(balance).tidyMoney }
+            if let balance { sub += " \u{00B7} balance " + home.short(balance) }
             let sign: String = amount >= 0 ? "+" : "\u{2212}"
-            return ActivityRow(id: id, week: week, day: day, label: label.tidyText,
-                               lowerText: (label.tidyText + " " + who + " " + kind.title).lowercased(),
-                               amount: amount, amountText: sign + currency.short(abs(amount)).tidyMoney, who: who, scope: scope, kind: kind,
+            return ActivityRow(id: id, week: week, day: day, label: label,
+                               lowerText: (label + " " + who + " " + kind.title).lowercased(),
+                               amount: amount, amountText: sign + currency.short(abs(amount)), who: who, scope: scope, kind: kind,
                                subtitle: sub, currencyCode: currency.country.currencySymbol)
         }
         var out: [ActivityRow] = []

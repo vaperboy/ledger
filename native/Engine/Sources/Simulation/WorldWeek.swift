@@ -38,7 +38,7 @@ public enum WorldWeek {
                 let old = s.economy.policyRate
                 s.economy.policyRate = jsRound((old + (want > old ? 0.0025 : -0.0025)) * 10000) / 10000
                 let bank = home.pack["authorities"]["cb"].string
-                s.news("\(bank) \(s.economy.policyRate > old ? "raises" : "cuts") the policy rate to \(Currency.percent(s.economy.policyRate, decimals: 2)).", tone: s.economy.policyRate > old ? "bad" : "good")
+                s.news("\(bank) \(s.economy.policyRate > old ? "raises" : "cuts") the policy rate to \(NumberStyle.home.percent(s.economy.policyRate, decimals: 2)).", tone: s.economy.policyRate > old ? "bad" : "good")
             }
         }
     }

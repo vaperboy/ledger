@@ -238,7 +238,7 @@ extension TechProApp {
             return .paid(summary)
         case .notEnoughCash(let missing)?:
             let cur: Currency? = MBReceiptMoney.currency(s.currencyCode, store)
-            return .refused("\(s.companyName) is short by \(cur.map { (c: Currency) -> String in c.tidyShort(missing) } ?? String(Int(missing))).")
+            return .refused("\(s.companyName) is short by \(cur.map { (c: Currency) -> String in c.short(missing) } ?? String(Int(missing))).")
         default:
             return .refused("The order could not be placed. Something in it is not on offer any more.")
         }

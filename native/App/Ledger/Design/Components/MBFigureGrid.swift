@@ -30,9 +30,9 @@ struct MBFigureGrid: View {
 
     private func cell(_ it: MBFigureItem) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(it.label.tidyText).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-            Text(it.value.tidyText).mbText(.rowFigure, color: it.tint).lineLimit(1)
-            if !it.note.isEmpty { Text(it.note.tidyText).mbText(.micro, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true) }
+            Text(it.label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+            Text(it.value).mbText(.rowFigure, color: it.tint).lineLimit(1)
+            if !it.note.isEmpty { Text(it.note).mbText(.micro, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -47,7 +47,7 @@ struct MBCardSection<Content: View, Trailing: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title.tidyText).mbText(.overline, color: MB.inkFaint)
+                Text(title).mbText(.overline, color: MB.inkFaint)
                 Spacer(minLength: MB.Space.s)
                 trailing()
             }
@@ -73,7 +73,7 @@ struct MBStatusDot: View {
     var body: some View {
         HStack(spacing: MB.Space.xs) {
             Circle().fill(tint).frame(width: 6, height: 6)
-            Text(text.tidyText).mbText(.caption, color: tint)
+            Text(text).mbText(.caption, color: tint)
         }
     }
 }

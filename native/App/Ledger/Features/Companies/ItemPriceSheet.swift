@@ -6,7 +6,7 @@ import Simulation
 
 func itemAmount(_ v: Double, _ cur: Currency) -> String {
     let sym: String = cur.country.currencySymbol
-    let shown: String = String(format: "%.2f", abs(v) / cur.rate)
+    let shown: String = NumberStyle.home.number(abs(v) / cur.rate, decimals: 2)
     if shown == "0.00" && v != 0 { return "<" + sym + "0.01" }
     return sym + shown
 }
@@ -151,7 +151,7 @@ struct ItemPriceSheet: View {
         }
         .mbConfirm($pending)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbSheetTitle(pg.item.name.tidyText)
+        .mbSheetTitle(pg.item.name)
         .mbSheetFooter { footer(owner: setBy == nil, current: pg.item.price, cur: cur) }
     }
 
@@ -327,7 +327,7 @@ struct ItemPriceSheet: View {
 
     @ViewBuilder private func stopSelling(_ it: SalesItem) -> some View {
         if open {
-            let name: String = it.name.tidyText
+            let name: String = it.name
             Button("Stop selling this") {
                 MBHaptics.play(.tick)
                 pending = PendingAction(title: "Stop selling \(name)?",

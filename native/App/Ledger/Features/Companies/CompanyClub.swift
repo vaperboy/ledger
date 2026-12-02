@@ -84,7 +84,7 @@ struct CompanyClub: View {
 
     private func stadium(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
         let fill: Double = min(1, max(0, c.fill))
-        let gate: String = cur.tidyShort(c.weekly["match"] ?? 0)
+        let gate: String = cur.short(c.weekly["match"] ?? 0)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             MBRingGauge(value: fill, label: "Stadium full", tone: .brass, size: .s64, centre: c.fill > 0 ? "\(Int(saturating: (fill * 100).rounded()))%" : "–")
             Text("Stadium").mbText(.name, color: MB.ink)
@@ -113,7 +113,7 @@ struct CompanyClub: View {
             (.budget, .coinOut, "Wages \(Int(saturating: (c.wageShare * 100).rounded()))%"),
             (.people, .team, "Squad " + FootballModel.wordForStrength(c.squadStrength)),
             (.transfers, .personPlus, windowText),
-            (.sponsors, .signature, sponsorIncome > 0 ? cur.tidyShort(sponsorIncome) + " a week" : "No income"),
+            (.sponsors, .signature, sponsorIncome > 0 ? cur.short(sponsorIncome) + " a week" : "No income"),
             (.table, .stats, pos),
         ]
         return LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], spacing: MB.Space.m) {
@@ -153,7 +153,7 @@ struct CompanyClub: View {
         VStack(alignment: .leading, spacing: 0) {
             if c.debt > 0 {
                 MBRow(title: "Club debt", subtitle: "Taken over when you bought the club") {
-                    Text(cur.tidyShort(c.debt)).mbText(.rowFigure, color: MB.loss)
+                    Text(cur.short(c.debt)).mbText(.rowFigure, color: MB.loss)
                 }
             }
             if !c.seasons.isEmpty {
@@ -206,7 +206,7 @@ struct CompanyClub: View {
                 MBRow(title: "Wages share of revenue") {
                     Text("\(Int(saturating: (c.wageToRevenue * 100).rounded()))%").mbText(.rowFigure, color: c.wageToRevenue > 0.75 ? MB.loss : MB.ink)
                 }
-                MBRow(title: "Yearly revenue (about)") { Text(cur.tidyShort(c.yearlyRevenue)).mbText(.rowFigure, color: MB.ink) }
+                MBRow(title: "Yearly revenue (about)") { Text(cur.short(c.yearlyRevenue)).mbText(.rowFigure, color: MB.ink) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .mbCard()
@@ -214,7 +214,7 @@ struct CompanyClub: View {
     }
 
     private func budgetRow(_ title: String, _ value: Double, _ cur: Currency) -> some View {
-        MBRow(title: title) { Text(cur.tidyShort(value)).mbText(.rowFigure, color: MB.ink) }
+        MBRow(title: title) { Text(cur.short(value)).mbText(.rowFigure, color: MB.ink) }
     }
 
     private func people(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
@@ -236,7 +236,7 @@ struct CompanyClub: View {
             MBPortrait(face: nil, name: cd.name, mood: nil, size: .m, label: cd.name, ring: .none)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(cd.name).mbText(.name, color: MB.ink)
-                Text("Age \(cd.age) · \(cd.quality) · asks \(cur.tidyShort(cd.wage)) a week").mbText(.caption, color: MB.inkFaint)
+                Text("Age \(cd.age) · \(cd.quality) · asks \(cur.short(cd.wage)) a week").mbText(.caption, color: MB.inkFaint)
             }
             Spacer()
             Button("Hire") { hire(cd) }.buttonStyle(MBSecondaryButtonStyle(size: .small))
@@ -260,7 +260,7 @@ struct CompanyClub: View {
     }
 
     private func person(_ p: FootballModel.Coach?, kind: String, title: String, _ cur: Currency) -> some View {
-        let detail: String = p.map { "\($0.name)\($0.interim ? " (interim)" : "") · \($0.quality) · \(cur.tidyShort($0.wage)) a week" } ?? "Vacant"
+        let detail: String = p.map { "\($0.name)\($0.interim ? " (interim)" : "") · \($0.quality) · \(cur.short($0.wage)) a week" } ?? "Vacant"
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
                 MBPortrait(face: nil, name: p?.name ?? title, mood: nil, size: .m, label: p?.name ?? title, ring: .none)
@@ -299,12 +299,12 @@ struct CompanyClub: View {
             HStack {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Bought").mbText(.caption, color: MB.inkFaint)
-                    Text(cur.tidyShort(s.club.tradedIn)).mbText(.cardFigure, color: MB.ink)
+                    Text(cur.short(s.club.tradedIn)).mbText(.cardFigure, color: MB.ink)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     Text("Sold").mbText(.caption, color: MB.inkFaint)
-                    Text(cur.tidyShort(s.club.tradedOut)).mbText(.cardFigure, color: MB.ink)
+                    Text(cur.short(s.club.tradedOut)).mbText(.cardFigure, color: MB.ink)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -324,7 +324,7 @@ struct CompanyClub: View {
         let strength: String = t.strength < 2 ? "a small" : t.strength < 5 ? "a solid" : "a big"
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text(t.name).mbText(.name, color: MB.ink)
-            Text("\(cur.tidyShort(fee)) fee, written off over three years · \(strength) boost to the squad").mbText(.caption, color: MB.inkFaint)
+            Text("\(cur.short(fee)) fee, written off over three years · \(strength) boost to the squad").mbText(.caption, color: MB.inkFaint)
             MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) { sign(i, fee, cur) }
                 .disabled(!windowOpen)
         }
@@ -337,7 +337,7 @@ struct CompanyClub: View {
         switch store.act({ $0.signPlayer(companyID: company.id, tier: i) }) {
         case .ok?: store.show("Signed.", tone: "good")
         case .closed?: store.show("The transfer window is closed.", tone: "warn")
-        default: store.show("The club needs \(cur.tidyShort(fee)) in cash.", tone: "warn")
+        default: store.show("The club needs \(cur.short(fee)) in cash.", tone: "warn")
         }
     }
 
@@ -358,7 +358,7 @@ struct CompanyClub: View {
             }
             if let s = c.sponsors.first(where: { $0.slot == key }) {
                 MBRow(title: s.name, subtitle: String(format: "%.1f years left", s.yearsLeft)) {
-                    Text(cur.tidyShort(s.weekly) + " / wk").mbText(.rowFigure, color: MB.ink)
+                    Text(cur.short(s.weekly) + " / wk").mbText(.rowFigure, color: MB.ink)
                 }
             } else if let offers = c.offers[key], !offers.isEmpty {
                 ForEach(Array(offers.enumerated()), id: \.offset) { (_: Int, o: ClubOffer) in offerRow(o, key, cur) }
@@ -373,7 +373,7 @@ struct CompanyClub: View {
     private func offerRow(_ o: ClubOffer, _ key: String, _ cur: Currency) -> some View {
         let plural: String = o.years == 1 ? "" : "s"
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBRow(title: o.name, subtitle: "\(cur.tidyShort(o.weekly)) a week · \(o.years) year\(plural)")
+            MBRow(title: o.name, subtitle: "\(cur.short(o.weekly)) a week · \(o.years) year\(plural)")
             MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) {
                 if store.act({ $0.signSponsor(companyID: company.id, slot: key, offerID: o.id) }) == .ok {
                     MBHaptics.play(.stamp)

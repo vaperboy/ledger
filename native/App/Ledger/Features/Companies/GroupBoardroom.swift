@@ -167,7 +167,7 @@ final class OwnerReviewFlow {
 
     private func line(_ text: String) -> MBChatMessage {
         count += 1
-        return MBChatMessage(id: "\(talkID).m\(count)", kind: .theirs, sender: party, text: text.tidyMoney)
+        return MBChatMessage(id: "\(talkID).m\(count)", kind: .theirs, sender: party, text: text)
     }
 
     private func prompt(_ group: String) -> String { group == "direction" ? "Which way should the company go?" : "And how much may it spend?" }
@@ -175,7 +175,7 @@ final class OwnerReviewFlow {
     private func options(_ group: String) -> [MBChatOption] {
         let list: [OwnerMeetings.Choice] = (summary.scene?.choices ?? []).filter { (c: OwnerMeetings.Choice) -> Bool in c.group == group }
         return list.prefix(4).map { (c: OwnerMeetings.Choice) -> MBChatOption in
-            MBChatOption(id: c.id, title: c.label, consequence: c.preview.tidyMoney, role: .neutral)
+            MBChatOption(id: c.id, title: c.label, consequence: c.preview, role: .neutral)
         }
     }
 
@@ -309,8 +309,8 @@ final class BoardMeetingFlow {
 
     private func questionMessages() -> [MBChatMessage] {
         let d: ManagerModel.BoardDecision = points[index]
-        var out: [MBChatMessage] = [message(.theirs, d.title.tidyMoney + ": " + d.effect.tidyMoney)]
-        if !d.reason.isEmpty { out.append(message(.theirs, d.advisor + ": " + d.reason.tidyMoney)) }
+        var out: [MBChatMessage] = [message(.theirs, d.title + ": " + d.effect)]
+        if !d.reason.isEmpty { out.append(message(.theirs, d.advisor + ": " + d.reason)) }
         return out
     }
 
@@ -365,7 +365,7 @@ final class BoardMeetingFlow {
         var ballot = message(.vote)
         ballot.vote = MBChatVote(seats: seats, yesShare: r.yesPercent / 100, needed: 0.5, result: r.kind == .carried ? .carried : .rejected)
         settle(r)
-        return next([ballot, message(.system, r.line.tidyMoney)])
+        return next([ballot, message(.system, r.line)])
     }
 
     private func settle(_ r: ManagerModel.MeetingRuling) {

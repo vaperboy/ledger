@@ -507,7 +507,7 @@ struct StandForm: View {
         if let b = summary.standBlocked { return b }
         if chosen.count > summary.maxPromises { return "You can make up to \(summary.maxPromises) promises." }
         for d in chosen { if let p = problem(d) { return d.title + ": " + p } }
-        if let fee = summary.fee, summary.cash < fee { return "You need \(summary.currency.tidyDisplay(fee)) in cash." }
+        if let fee = summary.fee, summary.cash < fee { return "You need \(summary.currency.display(fee)) in cash." }
         return nil
     }
 
@@ -647,7 +647,7 @@ struct StandForm: View {
     private var consequences: [String] {
         var lines: [String] = []
         if let fee = summary.fee {
-            lines.append("You pay \(summary.currency.tidyDisplay(fee)) now.")
+            lines.append("You pay \(summary.currency.display(fee)) now.")
             lines.append("The fee is never returned: not if you lose, not if you withdraw.")
         } else {
             lines.append("Standing is free.")
@@ -671,7 +671,7 @@ struct StandForm: View {
             }
             filed = true
             try? await Task.sleep(for: .milliseconds(1200))
-            let text: String = summary.fee.map { "You paid \(summary.currency.tidyDisplay($0)). Your name is on the ballot." } ?? "Your name is on the ballot."
+            let text: String = summary.fee.map { "You paid \(summary.currency.display($0)). Your name is on the ballot." } ?? "Your name is on the ballot."
             store.tell("", text, tone: "good")
             done()
         }

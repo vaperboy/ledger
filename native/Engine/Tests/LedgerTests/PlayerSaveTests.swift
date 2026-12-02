@@ -18,7 +18,6 @@ final class PlayerSaveTests: XCTestCase {
             _ = e.unlockRoadmap()
             _ = e.dailyDigest(fresh: [])
             _ = e.pendingReportDigest()
-            _ = e.groupBooksProfit
             for c in e.state.companies {
                 _ = e.managerOrders(companyID: c.id)
                 _ = e.staffingPlan(companyID: c.id)

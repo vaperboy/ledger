@@ -13,8 +13,8 @@ struct MorningSummary: Equatable, Sendable, Identifiable {
     var id: Int
     var dateTitle: String
     var currencyCode: String
-    var profit: Double
-    var profitCaption: String
+    var moneyIn: Double
+    var moneyOut: Double
     var best: Best?
     var comingLine: String
     var comingWhen: String
@@ -29,8 +29,7 @@ struct MorningSummary: Equatable, Sendable, Identifiable {
         guard r.digest == nil, !r.outcome.gameOver else { return nil }
         let e: GameEngine = r.engine
         let cur: Currency = e.homeCurrency
-        let profit: Double = r.daily.profit ?? 0
-        let caption: String = "Sales \(plain(r.daily.revenue, cur)) · Cash \(signed(r.daily.cashChange ?? 0, cur))"
+        let net: Double = r.daily.moneyIn - r.daily.moneyOut
         let live: [Company] = e.state.liveCompanies
         var best: Best? = nil
         if r.daily.sales > 0 {
@@ -54,8 +53,8 @@ struct MorningSummary: Equatable, Sendable, Identifiable {
         let needs: Int = decisions + e.payrollAlerts().count
         let needsLine: String = needs == 0 ? "Nothing waits" : decisions == 0 ? "Payroll is late" : decisions == 1 ? "1 decision" : "\(decisions) decisions"
         var raw: [String] = []
-        if let p = r.payment { raw.append("Payments of \(plain(p.amount, cur)) from \(p.from)") }
-        if r.debtAfter - r.debtBefore < -0.5 { raw.append("Loans repaid by \(plain(r.debtBefore - r.debtAfter, cur))") }
+        if let p = r.payment { raw.append("Payments of \(cur.display(abs(p.amount))) from \(p.from)") }
+        if r.debtAfter - r.debtBefore < -0.5 { raw.append("Loans repaid by \(cur.display(r.debtBefore - r.debtAfter))") }
         raw += r.daily.handled.prefix(1)
         raw += r.daily.wentWell.prefix(2)
         raw += r.daily.staffMessages.prefix(1)
@@ -65,12 +64,14 @@ struct MorningSummary: Equatable, Sendable, Identifiable {
         let nw: [Double] = e.dayHistory.netWorth
         let diffs: [Double] = nw.count < 2 ? [] : Array(zip(nw.dropFirst(), nw).map { $0 - $1 }.suffix(7))
         let avg: Double = diffs.isEmpty ? 0 : diffs.reduce(0, +) / Double(diffs.count)
-        let quiet: Bool = needs == 0 && lines.isEmpty && abs(profit - avg) <= 0.1 * abs(avg)
+        let quiet: Bool = needs == 0 && lines.isEmpty && abs(net - avg) <= 0.1 * abs(avg)
         return MorningSummary(id: e.state.week * 7 + e.state.day, dateTitle: r.daily.dateLabel, currencyCode: cur.country.currencyCode,
-                              profit: profit, profitCaption: caption, best: best, comingLine: comingLine, comingWhen: comingWhen,
+                              moneyIn: r.daily.moneyIn, moneyOut: r.daily.moneyOut, best: best, comingLine: comingLine, comingWhen: comingWhen,
                               needsCount: needs, needsLine: needsLine, cashLow: r.turnedTight, lines: lines, isQuiet: quiet,
                               bestDay: r.daily.bestDayOfWeek)
     }
+
+    var net: Double { moneyIn - moneyOut }
 
     func adding(lines extra: [String]) -> MorningSummary {
         var copy: MorningSummary = self
@@ -81,14 +82,5 @@ struct MorningSummary: Equatable, Sendable, Identifiable {
     private static func dedup(_ items: [String]) -> [String] {
         var seen: Set<String> = []
         return items.filter { seen.insert($0).inserted }
-    }
-
-    private static func plain(_ amount: Double, _ cur: Currency) -> String {
-        let p: MBMoneyParts = MBMoneyFormat.parts(abs(amount), currency: cur, signed: false, short: false)
-        return p.symbolTrails ? p.digits + p.suffix + " " + p.symbol : p.symbol + p.digits + p.suffix
-    }
-
-    private static func signed(_ amount: Double, _ cur: Currency) -> String {
-        (amount < -0.5 ? "\u{2212}" : "") + plain(amount, cur)
     }
 }

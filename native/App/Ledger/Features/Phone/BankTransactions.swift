@@ -83,7 +83,7 @@ struct TransactionDetailSummary: ScreenSummary {
             let icon: MBIcon = l.kind == "loan" ? .bank : (l.kind == "supplier" ? .till : (l.kind == "payroll" ? .team : .document))
             link = TxLinkSummary(title: l.title, subtitle: subtitle, icon: icon)
         }
-        return TransactionDetailSummary(companyName: co.name, currency: currency, found: true, label: t.label.tidyText,
+        return TransactionDetailSummary(companyName: co.name, currency: currency, found: true, label: t.label,
                                         categoryText: t.category + " \u{00B7} " + t.dateText, amount: t.amount,
                                         icon: BankTxGlyphs.icon(t.categoryID),
                                         fields: d.fields.map { TxField(label: $0.0, value: $0.1) }, account: d.account,

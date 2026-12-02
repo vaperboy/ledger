@@ -49,12 +49,12 @@ struct LoanDetailSummary: ScreenSummary {
         let cur: Currency = rec.companyID == 0 ? e.homeCurrency : (e.state.company(rec.companyID).map { e.currency(for: $0) } ?? e.homeCurrency)
         var line: GuaranteeLine?
         if rec.personallyGuaranteed, let t = e.guaranteeTerms(loanID: loanID) {
-            line = GuaranteeLine(guaranteed: t.guaranteed, unavailable: t.unavailable?.tidyText, counter: t.counter, lastOffer: t.lastOffer)
+            line = GuaranteeLine(guaranteed: t.guaranteed, unavailable: t.unavailable?, counter: t.counter, lastOffer: t.lastOffer)
         }
         return LoanDetailSummary(
             name: rec.name, number: rec.number, balance: rec.balance, principal: rec.principal,
             repaid: rec.principal > 0 ? max(0, min(1, 1 - rec.balance / rec.principal)) : 0,
-            rateText: Currency.percent(rec.yearlyRate, decimals: 2) + " a year",
+            rateText: NumberStyle.home.percent(rec.yearlyRate, decimals: 2) + " a year",
             periodText: "\(rec.termMonths) months (\(rec.monthsLeft) left)",
             instalment: rec.instalment, thisMonthSettled: rec.thisMonthSettled, nextInstalmentText: rec.nextInstalmentText,
             lender: rec.lender, borrowerName: rec.borrowerName, arrangementFee: rec.arrangementFee,
@@ -132,7 +132,7 @@ struct LoanDetailSheet: View {
                     }
                 }
                 MBRollingFigure(value: paidOff ? 0 : s.balance, currency: s.currency, role: .heroFigure, kind: .cost)
-                Text("left to pay of " + s.currency.tidyDisplay(s.principal)).mbText(.caption)
+                Text("left to pay of " + s.currency.display(s.principal)).mbText(.caption)
             }
             .frame(maxWidth: .infinity)
             HStack(spacing: MB.Space.s) {
@@ -168,7 +168,7 @@ struct LoanDetailSheet: View {
             MBHairline()
             term("Repayment period", s.periodText)
             MBHairline()
-            term("Monthly payment", s.currency.tidyDisplay(s.instalment), subtitle: s.thisMonthSettled ? "This month's is paid" : nil)
+            term("Monthly payment", s.currency.display(s.instalment), subtitle: s.thisMonthSettled ? "This month's is paid" : nil)
             MBHairline()
             term("Next payment", s.nextInstalmentText)
             MBHairline()
@@ -176,7 +176,7 @@ struct LoanDetailSheet: View {
             MBHairline()
             term("Borrower", s.borrowerName)
             MBHairline()
-            term("Paid out into", "Your account", subtitle: s.arrangementFee > 0.5 ? "Arrangement fee " + s.currency.tidyShort(s.arrangementFee) : nil)
+            term("Paid out into", "Your account", subtitle: s.arrangementFee > 0.5 ? "Arrangement fee " + s.currency.short(s.arrangementFee) : nil)
             if s.personallyGuaranteed {
                 MBHairline()
                 term("Guarantee", "You are personally liable", color: MB.caution)
@@ -204,7 +204,7 @@ struct LoanDetailSheet: View {
                             MBRow(title: r.dateText, subtitle: "Payment \(r.number)") {
                                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                                     MBMoney(amount: r.payment, currency: s.currency, role: .rowFigure, kind: .cost)
-                                    Text("Left " + s.currency.tidyShort(r.balance)).mbText(.caption)
+                                    Text("Left " + s.currency.short(r.balance)).mbText(.caption)
                                 }
                             }
                             .mbStagger(n < 12 ? n : 0)
@@ -263,8 +263,8 @@ struct LoanDetailSheet: View {
                 tile("Left to pay", s.balance, s, kind: .cost, feedback: false)
             }
             .scaleEffect(settled ? 1 : 0.985)
-            Text("\(s.currency.tidyDisplay(s.instalment)) is taken today. It is not taken again at month end, and the loan keeps its schedule.").mbText(.caption)
-            MBHoldButton(title: "Hold to pay " + s.currency.tidyShort(s.instalment), doneTitle: "Paid", tone: .gold, action: payInstalment)
+            Text("\(s.currency.display(s.instalment)) is taken today. It is not taken again at month end, and the loan keeps its schedule.").mbText(.caption)
+            MBHoldButton(title: "Hold to pay " + s.currency.short(s.instalment), doneTitle: "Paid", tone: .gold, action: payInstalment)
         }
     }
 
@@ -303,9 +303,9 @@ struct LoanDetailSheet: View {
             HStack(spacing: MB.Space.s) {
                 tile("You pay now", pay, s, kind: .cost, feedback: false)
                 tile("Left after", max(0, s.balance - pay), s, kind: .cost, feedback: false)
-                tile("Available", s.accountBalance, s, kind: .amount, feedback: false, tint: short ? MB.loss : nil, short: short)
+                tile("Balance", s.accountBalance, s, kind: .amount, feedback: false, tint: short ? MB.loss : nil, short: short)
             }
-            MBHoldButton(title: pay > 0 ? "Hold to pay back " + s.currency.tidyShort(pay) : "Choose an amount", doneTitle: "Paid", tone: .gold, action: repayPart)
+            MBHoldButton(title: pay > 0 ? "Hold to pay back " + s.currency.short(pay) : "Choose an amount", doneTitle: "Paid", tone: .gold, action: repayPart)
                 .disabled(pay <= 0 || short)
             if short { Text("Not enough in your account.").mbText(.caption, color: MB.loss) }
         }
@@ -317,7 +317,7 @@ struct LoanDetailSheet: View {
         let id: Int = loanID
         let full: Bool = pay >= s.balance - 0.5
         if store.act({ (g: inout GameEngine) -> Bool in g.repayLoan(id: id, amount: pay) }) == true {
-            store.show(full ? "\(s.name) is paid off." : "\(s.currency.tidyShort(pay)) paid back.", tone: "good")
+            store.show(full ? "\(s.name) is paid off." : "\(s.currency.short(pay)) paid back.", tone: "good")
             if full { finishPaidOff() } else { go(.overview) }
         } else {
             store.show("Not enough money to pay that back.", tone: "warn")
@@ -344,8 +344,8 @@ struct LoanDetailSheet: View {
                 MBRow(title: "Total") { MBMoney(amount: q.total, currency: s.currency, role: .bigFigure, kind: .cost) }
             }
             Text("There is no early repayment fee, the interest still to come is saved and the loan ends today.").mbText(.caption)
-            tile("Available", s.accountBalance, s, kind: .amount, feedback: false, tint: short ? MB.loss : nil, short: short)
-            MBHoldButton(title: "Hold to pay off " + s.currency.tidyShort(q.total), doneTitle: "Paid off", tone: .gold, action: payOff)
+            tile("Balance", s.accountBalance, s, kind: .amount, feedback: false, tint: short ? MB.loss : nil, short: short)
+            MBHoldButton(title: "Hold to pay off " + s.currency.short(q.total), doneTitle: "Paid off", tone: .gold, action: payOff)
                 .disabled(short)
         }
     }
@@ -389,7 +389,7 @@ enum BankPay {
         let result: Banking.EarlyInstalment? = store.act({ (g: inout GameEngine) -> Banking.EarlyInstalment in g.payLoanInstalmentNow(loanID: loanID) })
         switch result {
         case .paid(let amount)?:
-            store.show("\(cur.tidyShort(amount)) paid on \(l.name). It is not taken again at month end.", tone: "good")
+            store.show("\(cur.short(amount)) paid on \(l.name). It is not taken again at month end.", tone: "good")
             return true
         case .alreadySettled?:
             store.show("This month's instalment of \(l.name) is already paid.", tone: "n")
@@ -409,7 +409,7 @@ extension MBTalkRouter {
 
     static func guaranteeOptions(_ margin: Double) -> [MBChatOption] {
         [
-            MBChatOption(id: "offer", title: "Offer \(Currency.percent(margin, decimals: 1)) a year", role: .positive, holds: true),
+            MBChatOption(id: "offer", title: "Offer \(NumberStyle.home.percent(margin, decimals: 1)) a year", role: .positive, holds: true),
             MBChatOption(id: "later", title: "Not now", role: .postpone),
         ]
     }
@@ -485,12 +485,12 @@ struct BankerTalkHost: View {
         })
         switch result {
         case .released(let m)?:
-            let pct: String = Currency.percent(m, decimals: 2)
+            let pct: String = NumberStyle.home.percent(m, decimals: 2)
             return MBTalkStep(messages: [line("The bank agreed: the guarantee is released for \(pct) a year extra."), card("Guarantee released", m, .signed)],
                               options: [], status: .resolved)
         case .counter(let m, let isFinal)?:
             offer = m
-            let pct: String = Currency.percent(m, decimals: 2)
+            let pct: String = NumberStyle.home.percent(m, decimals: 2)
             let text: String = "The bank would do it for \(pct) a year extra" + (isFinal ? " and will not go lower." : ".")
             var messages: [MBChatMessage] = [line(text), card("Bank counter", m, nil)]
             if !isFinal { messages.append(MBTalkRouter.guaranteeTrack(m, counter: m, id: base + ".track")) }
@@ -500,7 +500,7 @@ struct BankerTalkHost: View {
         case .walkedAway?:
             return MBTalkStep(messages: [line("The bank ended the talk. It will not discuss this again for now.")], options: [], status: .closed)
         case .notPossible(let why)?:
-            return MBTalkStep(messages: [line(why.tidyText)], options: [], status: .closed)
+            return MBTalkStep(messages: [line(why)], options: [], status: .closed)
         case nil:
             return MBTalkStep(messages: [MBChatMessage(id: base, kind: .system, text: "That offer could not be made right now.")],
                               options: MBTalkRouter.guaranteeOptions(margin), status: .needsAnswer)

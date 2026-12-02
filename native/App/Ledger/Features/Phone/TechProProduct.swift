@@ -143,14 +143,14 @@ struct TechProItemSummary: ScreenSummary {
         if key.hasPrefix("v"), let o = vehicles.first(where: { (x: EquipmentMarket.VehicleOffer) -> Bool in x.id == rest }) {
             let price: Double = e.vehiclePrice(modelID: o.modelID, factor: o.priceFactor)
             let sale: StoreDeals.Deal = e.vehicleDeal(modelID: o.modelID, factor: o.priceFactor)
-            facts = [TechFact(label: "Price new", value: cur.tidyShort(price)), TechFact(label: "Model", value: o.modelName),
+            facts = [TechFact(label: "Price new", value: cur.short(price)), TechFact(label: "Model", value: o.modelName),
                      TechFact(label: "Rating", value: ratingText(o.rating, o.reviews)), TechFact(label: "Reliability", value: reliabilityWord(o.reliability))]
             if sale.isOn { facts.append(TechFact(label: sale.label, value: "\u{2212}\(sale.percentOff)%", loss: true)) }
             canFinance = !lease
             let useFinance: Bool = finance && canFinance
             let pay: EquipmentMarket.Payment = lease ? .lease : (useFinance ? .finance : .cash)
             let line = StoreOrders.Line(kind: .vehicle, equipmentID: equipmentID, vehicleOfferID: o.id, payment: pay)
-            let value: String = lease ? cur.tidyShort(EquipmentMarket.vehicleLeaseMonthly(price: price)) + "/mo" : cur.tidyShort(useFinance ? price * 0.2 : price)
+            let value: String = lease ? cur.short(EquipmentMarket.vehicleLeaseMonthly(price: price)) + "/mo" : cur.short(useFinance ? price * 0.2 : price)
             let caption: String = lease ? "lease, 3 years" : (useFinance ? "down now, loan for the rest" : "total")
             purchase = TechPurchase(line: line, value: value, caption: caption, ok: e.storeQuote(companyID: companyID, lines: [line], delivery: .standard) != nil)
         } else if key.hasPrefix("n"), let o = offers.first(where: { (x: EquipmentMarket.Offer) -> Bool in String(x.index) == rest }) {
@@ -159,7 +159,7 @@ struct TechProItemSummary: ScreenSummary {
                     let line = StoreOrders.Line(kind: .plan, equipmentID: equipmentID, offerIndex: o.index, plan: p.index)
                     let users: String = p.maxUsers > 1_000_000 ? "Any number of users" : "Up to \(p.maxUsers) users"
                     let ok: Bool = e.storeQuote(companyID: companyID, lines: [line], delivery: .standard) != nil
-                    return TechPlan(index: p.index, name: p.name, detail: ok ? users : users + " \u{00B7} not on offer now", priceText: cur.tidyShort(p.monthlyFee) + "/mo", ok: ok,
+                    return TechPlan(index: p.index, name: p.name, detail: ok ? users : users + " \u{00B7} not on offer now", priceText: cur.short(p.monthlyFee) + "/mo", ok: ok,
                                     recommended: p.recommended, line: line)
                 }
             } else {
@@ -167,7 +167,7 @@ struct TechProItemSummary: ScreenSummary {
                 let sale: StoreDeals.Deal = e.equipmentDeal(equipmentID: equipmentID, vendorID: o.vendorID)
                 let perf: Int = Int(saturating: ((o.performance - 1) * 100).rounded())
                 let total: Double = unit * Double(qty)
-                facts = [TechFact(label: "Price each", value: cur.tidyShort(unit)), TechFact(label: "Seller", value: o.seller), TechFact(label: "Class", value: o.className),
+                facts = [TechFact(label: "Price each", value: cur.short(unit)), TechFact(label: "Seller", value: o.seller), TechFact(label: "Class", value: o.className),
                          TechFact(label: "Rating", value: ratingText(o.rating, o.reviews)), TechFact(label: "Output", value: (o.performance >= 1 ? "+" : "") + "\(perf)%"),
                          TechFact(label: "Reliability", value: reliabilityWord(o.reliability))]
                 if sale.isOn { facts.append(TechFact(label: sale.label, value: "\u{2212}\(sale.percentOff)%", loss: true)) }
@@ -175,19 +175,19 @@ struct TechProItemSummary: ScreenSummary {
                 let useFinance: Bool = finance && canFinance
                 let pay: EquipmentMarket.Payment = lease ? .lease : (useFinance ? .finance : .cash)
                 let line = StoreOrders.Line(kind: .new, equipmentID: equipmentID, quantity: qty, offerIndex: o.index, payment: pay)
-                let value: String = lease ? cur.tidyShort(EquipmentMarket.leaseMonthly(price: total)) + "/mo" : cur.tidyShort(useFinance ? total * 0.2 : total)
+                let value: String = lease ? cur.short(EquipmentMarket.leaseMonthly(price: total)) + "/mo" : cur.short(useFinance ? total * 0.2 : total)
                 let caption: String = lease ? "lease, 3 years, service included" : (useFinance ? "down now, loan for the rest" : (qty == 1 ? "total" : "total for \(qty)"))
                 purchase = TechPurchase(line: line, value: value, caption: caption, ok: e.storeQuote(companyID: companyID, lines: [line], delivery: .standard) != nil)
             }
         }
         let listings: [TechListing] = key == "co" ? mine.map { (l: OwnListing) -> TechListing in
-            TechListing(id: l.id, itemID: l.itemID, itemName: l.itemName, sellerID: l.sellerID, sellerName: l.sellerName, price: l.price, priceText: cur.tidyShort(l.price))
+            TechListing(id: l.id, itemID: l.itemID, itemName: l.itemName, sellerID: l.sellerID, sellerName: l.sellerName, price: l.price, priceText: cur.short(l.price))
         } : []
         let soft: [TechSoftOffer] = key == "own" ? ownSoft.map { (o: SoftwareProducts.Offer) -> TechSoftOffer in
             let producer: String = e.state.company(o.producerID)?.name ?? "your company"
             return TechSoftOffer(id: o.producerID, name: o.name, producer: producer,
                                  line: "Built by \(producer) \u{00B7} \(o.modelName.lowercased())" + (o.tested ? " \u{00B7} test version: less reliable" : ""),
-                                 priceText: o.cost == 0 ? "free" : cur.tidyShort(o.cost) + (o.monthly ? "/mo" : ""), cost: o.cost, tested: o.tested)
+                                 priceText: o.cost == 0 ? "free" : cur.short(o.cost) + (o.monthly ? "/mo" : ""), cost: o.cost, tested: o.tested)
         } : []
         let kind: String = EquipmentMarket.kindName(need.kind) + " \u{00B7} lasts about \(Int(need.lifeYears)) years" + (need.warrantyYears > 0 ? " \u{00B7} \(Int(need.warrantyYears)) yr warranty" : "")
         let ownedLine: String = need.need > 0 ? "You have \(have) of \(Int(need.need)) needed" : (have > 0 ? "You have \(have)" : "You have none yet")
@@ -202,7 +202,7 @@ struct TechProItemSummary: ScreenSummary {
                                   addBlocked: (purchase?.ok ?? true) ? nil : "Not on offer now.", equipmentID: equipmentID)
     }
 
-    private static func ratingText(_ r: Double, _ n: Int) -> String { String(format: "%.1f", r) + " (\(n))" }
+    private static func ratingText(_ r: Double, _ n: Int) -> String { NumberStyle.home.number(r, decimals: 1) + " (\(n))" }
 
     private static func reliabilityWord(_ r: Double) -> String { r < 0.85 ? "excellent" : r < 1.05 ? "good" : r < 1.25 ? "fair" : "poor" }
 
@@ -215,21 +215,21 @@ struct TechProItemSummary: ScreenSummary {
             for o in vehicles {
                 let p: Double = e.vehiclePrice(modelID: o.modelID, factor: o.priceFactor)
                 let sale: StoreDeals.Deal = e.vehicleDeal(modelID: o.modelID, factor: o.priceFactor)
-                out.append(TechSupplier(key: "v" + o.id, title: o.name, sub: o.modelName + " \u{00B7} reliability " + reliabilityWord(o.reliability), price: p, priceText: "from " + cur.tidyShort(p),
+                out.append(TechSupplier(key: "v" + o.id, title: o.name, sub: o.modelName + " \u{00B7} reliability " + reliabilityWord(o.reliability), price: p, priceText: "from " + cur.short(p),
                                         deal: sale.isOn ? sale.percentOff : 0, rating: o.rating, reviews: o.reviews, reliability: reliabilityWord(o.reliability),
                                         photo: ArtAsset.source(TechPhotos.vehicle(model: o.modelID)), icon: .truck))
             }
         } else if need.subscription {
             for o in offers where o.cls == 1 {
                 let low: Double = e.subscriptionPlans(companyID: co.id, equipmentID: need.equipmentID, offer: o).map { (p: EquipmentMarket.Plan) -> Double in p.monthlyFee }.min() ?? 0
-                out.append(TechSupplier(key: "n\(o.index)", title: o.name, sub: "\(o.reviews) reviews", price: low, priceText: "from " + cur.tidyShort(low) + "/mo", deal: 0,
+                out.append(TechSupplier(key: "n\(o.index)", title: o.name, sub: "\(o.reviews) reviews", price: low, priceText: "from " + cur.short(low) + "/mo", deal: 0,
                                         rating: o.rating, reviews: o.reviews, reliability: reliabilityWord(o.reliability), photo: photo, icon: icon))
             }
         } else {
             for o in offers {
                 let p: Double = e.equipmentPrice(companyID: co.id, equipmentID: need.equipmentID, factor: o.priceFactor, vendorID: o.vendorID)
                 let sale: StoreDeals.Deal = e.equipmentDeal(equipmentID: need.equipmentID, vendorID: o.vendorID)
-                out.append(TechSupplier(key: "n\(o.index)", title: o.name, sub: o.className + " \u{00B7} reliability " + reliabilityWord(o.reliability), price: p, priceText: "from " + cur.tidyShort(p),
+                out.append(TechSupplier(key: "n\(o.index)", title: o.name, sub: o.className + " \u{00B7} reliability " + reliabilityWord(o.reliability), price: p, priceText: "from " + cur.short(p),
                                         deal: sale.isOn ? sale.percentOff : 0, rating: o.rating, reviews: o.reviews, reliability: reliabilityWord(o.reliability), photo: photo, icon: icon))
             }
         }
@@ -241,12 +241,12 @@ struct TechProItemSummary: ScreenSummary {
         if !ownSoft.isEmpty {
             let low: Double = ownSoft.map { (o: SoftwareProducts.Offer) -> Double in o.cost }.min() ?? 0
             out.append(TechSupplier(key: "own", title: "Your own companies", sub: ownSoft.count == 1 ? "1 product" : "\(ownSoft.count) products", price: low,
-                                    priceText: low == 0 ? "free" : "from " + cur.tidyShort(low), deal: 0, rating: 5, reviews: 0, reliability: "", photo: photo, icon: icon))
+                                    priceText: low == 0 ? "free" : "from " + cur.short(low), deal: 0, rating: 5, reviews: 0, reliability: "", photo: photo, icon: icon))
         }
         if !mine.isEmpty {
             let low: Double = mine.map { (l: OwnListing) -> Double in l.price }.min() ?? 0
             out.append(TechSupplier(key: "co", title: "Your companies", sub: mine.count == 1 ? "1 item, profit stays in the group" : "\(mine.count) items, profit stays in the group", price: low,
-                                    priceText: "from " + cur.tidyShort(low), deal: 0, rating: 5, reviews: 0, reliability: "", photo: photo, icon: icon))
+                                    priceText: "from " + cur.short(low), deal: 0, rating: 5, reviews: 0, reliability: "", photo: photo, icon: icon))
         }
         return out
     }

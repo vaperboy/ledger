@@ -11,7 +11,7 @@ struct BigMeetingOfferBlock: View {
     var body: some View {
         let o: StakeOffer = offer
         let cur: Currency? = store.engine?.homeCurrency
-        let tidy: (Double) -> String = { (v: Double) -> String in cur?.tidyShort(v) ?? "" }
+        let tidy: (Double) -> String = { (v: Double) -> String in cur?.short(v) ?? "" }
         let holds: Bool = cur.map { o.own > ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: $0) } ?? false
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
@@ -67,7 +67,7 @@ struct BigMeetingOfferBlock: View {
             store.show("You bought \(o.pct)% of \(o.target).", tone: "good")
         case .needsOwnMoney(let need)?:
             MBHaptics.play(.refuse)
-            store.show("You need \(cur?.tidyShort(need) ?? "") in cash.", tone: "warn")
+            store.show("You need \(cur?.short(need) ?? "") in cash.", tone: "warn")
         default:
             store.show("The offer has gone.", tone: "warn")
         }

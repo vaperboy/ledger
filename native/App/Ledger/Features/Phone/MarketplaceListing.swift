@@ -210,7 +210,7 @@ struct MarketplaceDealView: View {
     }
 
     private func summary(opening: String, price p: Double, patience: Double, closed: Bool, canDiscuss: Bool) -> HaggleSummary {
-        HaggleSummary(listingID: listing.id, title: listing.title, seller: listing.sellerName, opening: opening, priceText: cur.tidyShort(p),
+        HaggleSummary(listingID: listing.id, title: listing.title, seller: listing.sellerName, opening: opening, priceText: cur.short(p),
                       amount: p / cur.rate, symbol: cur.country.currencySymbol, patience: patience, closedDoor: closed, canDiscuss: canDiscuss)
     }
 
@@ -264,7 +264,7 @@ struct MarketplaceDealView: View {
         if n.price < old - 0.0001 {
             MBHaptics.play(.outcomeGood)
             MBSound.play(.outcomeGood)
-            messages.append(MarketHaggle.offer(nextID("ask"), party, amount: s.amount, symbol: s.symbol, was: cur.tidyShort(old)))
+            messages.append(MarketHaggle.offer(nextID("ask"), party, amount: s.amount, symbol: s.symbol, was: cur.short(old)))
         }
         return MBTalkStep(messages: messages,
                           options: MarketHaggle.options(priceText: s.priceText, price: n.price, canDiscuss: n.canDiscuss, closedDoor: false),
@@ -278,7 +278,7 @@ struct MarketplaceDealView: View {
             MBHaptics.play(.refuse)
             let canDiscuss: Bool = neg?.canDiscuss ?? false
             return MBTalkStep(messages: [MarketHaggle.system(nextID("sys"), why)],
-                              options: MarketHaggle.options(priceText: cur.tidyShort(at), price: at, canDiscuss: canDiscuss, closedDoor: false),
+                              options: MarketHaggle.options(priceText: cur.short(at), price: at, canDiscuss: canDiscuss, closedDoor: false),
                               status: .needsAnswer)
         }
         let dateText: String = store.engine.map { (e: GameEngine) -> String in BrandMoney.dateText(week: e.state.week, day: 0) } ?? ""

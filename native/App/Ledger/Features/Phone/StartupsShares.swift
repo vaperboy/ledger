@@ -34,7 +34,7 @@ struct StartupSharesSection: View {
             guard let s = market.service.startup(h.startupID) else { return nil }
             let value: Double = s.status == .failed || s.status == .closed ? 0 : CrowdStartupRules.fairPrice(s, percent: h.percent)
             return SharesSummary.Holding(id: s.id, name: s.name, tradeKey: StartupText.tradeKey(s.trade, engine),
-                                         detail: String(format: "%.1f%% \u{00B7} ", h.percent) + StartupText.stageName(s), value: value, gain: value - h.paid)
+                                         detail: NumberStyle.home.percentPoints(h.percent) + " \u{00B7} " + StartupText.stageName(s), value: value, gain: value - h.paid)
         }
         return SharesSummary(holdings: rows)
     }
@@ -67,7 +67,7 @@ struct StartupSharesSection: View {
     }
 
     private func pill(_ gain: Double, _ cur: Currency) -> MBPill {
-        MBPill(text: (gain >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(gain)), direction: gain > 0 ? .up : gain < 0 ? .down : .flat)
+        MBPill(text: (gain >= 0 ? "+" : "\u{2212}") + cur.short(abs(gain)), direction: gain > 0 ? .up : gain < 0 ? .down : .flat)
     }
 
     private func holdingCard(_ h: SharesSummary.Holding, _ cur: Currency) -> some View {
@@ -104,7 +104,7 @@ struct StartupSharesSection: View {
                     MBCrestWell(art: EmpireArt.trade(StartupText.tradeKey(st.sector, engine)), size: .s44, label: st.name)
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(st.name).mbText(.name).lineLimit(1)
-                        Text("\(st.sector) \u{00B7} \(st.stageName) \u{00B7} \(String(format: "%.1f", st.ownership))%" + (st.boardSeat ? " \u{00B7} board seat" : ""))
+                        Text("\(st.sector) \u{00B7} \(st.stageName) \u{00B7} \(NumberStyle.home.percentPoints(st.ownership, decimals: 1))" + (st.boardSeat ? " \u{00B7} board seat" : ""))
                             .mbText(.caption, color: MB.inkSoft).lineLimit(2)
                     }
                     Spacer(minLength: 0)
@@ -183,7 +183,7 @@ struct SellStakeSheet: View {
                 MBOrderTicket(
                     subject: st.name,
                     crest: EmpireArt.trade(StartupText.tradeKey(st.sector, e)),
-                    caption: String(format: "You hold %.1f%% worth ", st.ownership) + cur.tidyShort(st.value),
+                    caption: "You hold " + NumberStyle.home.percentPoints(st.ownership) + " worth " + cur.short(st.value),
                     amount: ask,
                     range: high > low ? low...high : nil,
                     step: max(1, (q.fairValue * 0.01).rounded()),
@@ -192,8 +192,8 @@ struct SellStakeSheet: View {
                     lines: [
                         .init(id: "fair", label: "Fair value", amount: q.fairValue, text: nil),
                         .init(id: "quote", label: "Buyer pays at the quote", amount: q.proceeds, text: nil),
-                        .init(id: "against", label: "Against what you put in", amount: nil, text: (against >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(against))),
-                        .init(id: "after", label: "You hold after", amount: nil, text: q.closesStake ? "Nothing" : String(format: "%.1f%%", q.remainingPercent)),
+                        .init(id: "against", label: "Against what you put in", amount: nil, text: (against >= 0 ? "+" : "\u{2212}") + cur.short(abs(against))),
+                        .init(id: "after", label: "You hold after", amount: nil, text: q.closesStake ? "Nothing" : NumberStyle.home.percentPoints(q.remainingPercent, decimals: 1)),
                     ],
                     holdTitle: "Hold to sell",
                     doneTitle: "Sold",
@@ -203,7 +203,7 @@ struct SellStakeSheet: View {
                         let out = run(st, multiplier: price / max(1, q.proceeds))
                         reply = out
                         switch out {
-                        case .sold(let v): return .filled("Sold for \(cur.tidyShort(v)).")
+                        case .sold(let v): return .filled("Sold for \(cur.short(v)).")
                         case .counter: return .refused("The buyer offers less.")
                         case .declined(let why), .unavailable(let why): return .refused(why)
                         }
@@ -237,11 +237,11 @@ struct SellStakeSheet: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("The buyer offers this instead, the most they will pay this week.").mbText(.caption, color: MB.inkSoft)
             MBRollingFigure(value: c, currency: cur, role: .bigFigure, kind: .amount, start: .zero)
-            Button("Take \(cur.tidyShort(c))") {
+            Button("Take \(cur.short(c))") {
                 phase = .working
                 let out = run(st, multiplier: c / max(1, q.proceeds))
                 if case .sold(let v) = out {
-                    phase = .filled("Sold for \(cur.tidyShort(v)).")
+                    phase = .filled("Sold for \(cur.short(v)).")
                 } else {
                     reply = out
                     phase = .refused("That sale could not be made.")

@@ -84,7 +84,7 @@ enum MBRewardEvents {
         m.figureLabel = "Net worth"
         m.figure = .money(ctx.engine.netWorth.total, currencyCode: MBEventKit.code(ctx.engine.homeCurrency))
         m.wellLeft = "Next"
-        m.wellRight = ctx.engine.homeCurrency.display(ctx.engine.milestoneProgress.next).tidyMoney
+        m.wellRight = ctx.engine.homeCurrency.display(ctx.engine.milestoneProgress.next)
         m.copy = c.detail
         m.landFeel = .figureLand
         m.landSounds = [.figureLand]

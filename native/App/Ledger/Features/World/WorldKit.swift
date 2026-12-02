@@ -66,8 +66,8 @@ extension GameStore {
 
 enum CivicWords {
     static func weeks(_ n: Int) -> String { n == 1 ? "1 week" : "\(n) weeks" }
-    static func pct(_ x: Double) -> String { String(format: "%.0f%%", x * 100) }
-    static func pct1(_ x: Double) -> String { String(format: "%.1f%%", x * 100) }
+    static func pct(_ x: Double) -> String { NumberStyle.home.percentPoints(x * 100, decimals: 0) }
+    static func pct1(_ x: Double) -> String { NumberStyle.home.percentPoints(x * 100, decimals: 1) }
     static func date(_ week: Int) -> String { GameCalendar.dateString(week: week) }
 
     static func treasuryKind(_ k: String) -> String {

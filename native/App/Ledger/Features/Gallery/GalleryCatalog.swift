@@ -631,15 +631,13 @@ private struct GalleryMorningHost: View {
 
 @MainActor
 enum GalleryMorningPresenter {
-    static let full = MorningSummary(id: 1, dateTitle: "Monday, day 3", currencyCode: "GBP", profit: 3_400,
-                                     profitCaption: "Sales £6,200 · Cash \u{2212}£1,200",
+    static let full = MorningSummary(id: 1, dateTitle: "Monday, day 3", currencyCode: "GBP", moneyIn: 6_200, moneyOut: 7_400,
                                      best: .init(name: "Harbour Cafe", crest: .file("trade.cafe"), sales: 84),
                                      comingLine: "A decision expires", comingWhen: "This week", needsCount: 2, needsLine: "2 decisions",
                                      cashLow: false,
                                      lines: ["Payments of £12,400 from Northgate Offices", "Loans repaid by £500", "Best day of the week so far"],
                                      isQuiet: false, bestDay: true)
-    static let quiet = MorningSummary(id: 2, dateTitle: "Tuesday, day 4", currencyCode: "GBP", profit: 900,
-                                      profitCaption: "Sales £2,100 · Cash £300", best: nil, comingLine: "The week closes",
+    static let quiet = MorningSummary(id: 2, dateTitle: "Tuesday, day 4", currencyCode: "GBP", moneyIn: 2_100, moneyOut: 1_800, best: nil, comingLine: "The week closes",
                                       comingWhen: "In 3 days", needsCount: 0, needsLine: "Nothing waits", cashLow: false, lines: [],
                                       isQuiet: true, bestDay: false)
 

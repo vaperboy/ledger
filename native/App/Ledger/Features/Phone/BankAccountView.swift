@@ -82,10 +82,10 @@ struct BankAccountScreen: View {
         switch id {
         case "acc.available":
             VStack(alignment: .leading, spacing: MB.Space.snug) {
-                Text("Available").mbText(.caption)
+                Text("Can spend").mbText(.caption)
                 MBMoney(amount: s.available, currency: s.currency, role: .cardFigure, kind: .amount)
                 if s.overdraftLimit > 0 {
-                    Text("Overdraft limit " + BankFmt(store: store, company: nil).short(s.overdraftLimit)).mbText(.caption)
+                    Text("incl. overdraft " + BankFmt(store: store, company: nil).short(s.overdraftLimit)).mbText(.caption)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

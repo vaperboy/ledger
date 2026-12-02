@@ -73,7 +73,7 @@ struct CompanyInMarketPage: View {
             if let share = l.share {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     Text("Your share").mbText(.caption, color: MB.inkSoft)
-                    MBRollingFigure(value: share, format: { (v: Double) -> String in String(format: "%.1f%%", v * 100) }, start: .zero)
+                    MBRollingFigure(value: share, format: { (v: Double) -> String in NumberStyle.home.percentPoints(v * 100, decimals: 1) }, start: .zero)
                         .mbText(.heroFigure, color: MB.inkBright)
                     HStack(spacing: MB.Space.s) {
                         if let t = l.trend { MBPill(text: MarketFormat.points(t), direction: t > 0.05 ? .up : (t < -0.05 ? .down : .flat)) }
@@ -149,7 +149,7 @@ struct CompanyInMarketPage: View {
     @ViewBuilder private func prices(_ s: CompanyMarketSummary) -> some View {
         if s.trendPoints.count >= 2 {
             let steady: Bool = abs(s.priceChange) < 0.0005
-            let text: String = steady ? "Prices are steady this month" : "Prices \(s.priceChange > 0 ? "up" : "down") \(String(format: "%.1f%%", abs(s.priceChange) * 100)) this month"
+            let text: String = steady ? "Prices are steady this month" : "Prices \(s.priceChange > 0 ? "up" : "down") \(NumberStyle.home.percentPoints(abs(s.priceChange) * 100, decimals: 1)) this month"
             HStack(spacing: MB.Space.m) {
                 Text(text).mbText(.cardTitle, color: MB.ink).lineLimit(2)
                 Spacer(minLength: MB.Space.s)

@@ -52,7 +52,7 @@ struct MBConfirmCard: View {
     var onConfirm: () -> Void
     var onCancel: () -> Void
 
-    private var effect: String { action.message.tidyMoney.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var effect: String { action.message.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var riskText: String {
         if !action.risk.isEmpty { return action.risk }
@@ -61,7 +61,7 @@ struct MBConfirmCard: View {
 
     private var actionLabel: String {
         guard let amount = action.amount, let currency = action.currency, amount > 0, !action.destructive else { return action.button }
-        let money: String = currency.tidyShort(amount)
+        let money: String = currency.short(amount)
         return action.button.contains(money) ? action.button : action.button + " · " + money
     }
 

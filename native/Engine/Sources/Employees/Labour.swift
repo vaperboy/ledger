@@ -163,7 +163,7 @@ public struct LabourRules: Equatable, Sendable {
     public func canClaimUnfairDismissal(tenureWeeks: Double) -> Bool { !atWill && tenureWeeks >= probationWeeks }
 
     public func summary(currency: Currency) -> [(label: String, value: String)] {
-        func w(_ x: Double) -> String { x == x.rounded() ? "\(Int(x))" : String(format: "%.1f", x) }
+        func w(_ x: Double) -> String { x == x.rounded() ? "\(Int(x))" : NumberStyle.home.number(x, decimals: 1) }
         var out: [(label: String, value: String)] = []
         out.append(("Minimum wage", hasMinimum ? "\(currency.country.currencySymbol) \(Int(saturating: minMonthly.rounded())) a month" + (statutory ? "" : " (agreements)") : "None"))
         out.append(("Standard week", "\(w(stdHours)) h"))

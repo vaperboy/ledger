@@ -87,7 +87,7 @@ struct TeamWallSummary: ScreenSummary {
         }
         var wages = ""
         if let t = metrics, t.workers > 0 {
-            wages = "Wages \(cur.tidyShort(t.grossMonthlyWages)) plus taxes and cover \u{00B7} \(Int(saturating: t.totalHoursPerWeek.rounded())) h a week"
+            wages = "Wages \(cur.short(t.grossMonthlyWages)) plus taxes and cover \u{00B7} \(Int(saturating: t.totalHoursPerWeek.rounded())) h a week"
         }
         var places = ""
         if let w = e.workplaces(companyID: companyID), let cap = w.capacity, let free = w.free {
@@ -245,7 +245,7 @@ struct TeamWall: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(MBPressStyle())
-        .accessibilityValue(currency.tidyDisplay(f.monthlyWage))
+        .accessibilityValue(currency.display(f.monthlyWage))
         .accessibilityIdentifier("team-worker-\(f.id)")
     }
 
@@ -418,7 +418,7 @@ struct LayoffSheet: View {
         guard let currency else { return }
         let text = ids.isEmpty
             ? "No one was let go."
-            : "\(ids.count) \(ids.count == 1 ? "person" : "people") let go: \(currency.tidyDisplay(saved)) a month saved, severance \(currency.tidyDisplay(severance)) paid. The rest are shaken."
+            : "\(ids.count) \(ids.count == 1 ? "person" : "people") let go: \(currency.display(saved)) a month saved, severance \(currency.display(severance)) paid. The rest are shaken."
         store.show(text, tone: ids.isEmpty ? "warn" : "n")
     }
 }

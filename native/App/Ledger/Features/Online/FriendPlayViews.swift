@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Simulation
+import Countries
 
 struct FriendPlayGroups: View {
     @Environment(GameStore.self) var store
@@ -46,7 +47,7 @@ struct FriendPlayGroups: View {
 
     private var model: FriendPlayModel { FriendPlayModel.shared }
 
-    private func percent(_ g: Double) -> String { String(format: "%+.1f%%", g * 100) }
+    private func percent(_ g: Double) -> String { NumberStyle.home.percentPoints(g * 100, decimals: 1, signed: true) }
 
     private func direction(_ g: Double) -> MBPill.Direction { g > 0 ? .up : (g < 0 ? .down : .flat) }
 
@@ -145,7 +146,7 @@ struct RacePodium: View {
                 VStack(spacing: MB.Space.xs) {
                     avatar(r)
                     Text(r.isYou ? "You" : r.name).mbText(.caption).lineLimit(1)
-                    MBPill(text: String(format: "%+.1f%%", r.growth * 100), direction: r.growth > 0 ? .up : (r.growth < 0 ? .down : .flat))
+                    MBPill(text: NumberStyle.home.percentPoints(r.growth * 100, decimals: 1, signed: true), direction: r.growth > 0 ? .up : (r.growth < 0 ? .down : .flat))
                     Text("\(place)").mbText(.cardFigure, color: place == 1 ? MB.brassHi : nil)
                         .frame(maxWidth: .infinity)
                         .frame(height: Self.heights[place] ?? 44)

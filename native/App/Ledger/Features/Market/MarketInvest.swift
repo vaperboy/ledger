@@ -8,7 +8,7 @@ import Simulation
 
 enum MarketUnits {
     static func text(_ u: Double) -> String {
-        u >= 100 ? String(format: "%.0f", u) : (u >= 1 ? String(format: "%.2f", u) : String(format: "%.4f", u))
+        u >= 100 ? NumberStyle.home.number(u, decimals: 0) : (u >= 1 ? NumberStyle.home.number(u, decimals: 2) : NumberStyle.home.number(u, decimals: 4))
     }
 }
 
@@ -157,7 +157,7 @@ struct MarketInvestPage: View {
         var sub: [String] = []
         if p.ownerName != "You" { sub.append(p.ownerName) }
         if let u = p.units { sub.append(MarketUnits.text(u) + " units") } else { sub.append(p.assetClass.word) }
-        if p.costKnown { sub.append("paid " + cur.tidyShort(p.cost)) }
+        if p.costKnown { sub.append("paid " + cur.short(p.cost)) }
         return MBRow(title: p.name, subtitle: sub.joined(separator: " \u{00B7} "), leading: {
             MBIconView(p.assetClass.mbIcon, size: MB.Icon.m, color: MB.inkSoft)
                 .frame(width: 36, height: 36)
@@ -241,13 +241,13 @@ struct PositionPage: View {
         var items: [(String, String)] = []
         if let u = p.units, u > 0 {
             items.append(("Units", MarketUnits.text(u)))
-            items.append(("Price now", cur.tidyDisplay(p.value / u)))
-            if p.costKnown { items.append(("Paid per unit", cur.tidyDisplay(p.cost / u))) }
+            items.append(("Price now", cur.display(p.value / u)))
+            if p.costKnown { items.append(("Paid per unit", cur.display(p.cost / u))) }
         } else {
             items.append(("Kind", p.assetClass.word))
             if !p.symbol.isEmpty { items.append((p.assetClass == .startup ? "Stage" : "Detail", p.symbol)) }
         }
-        if p.costKnown { items.append(("You paid", cur.tidyShort(p.cost))) }
+        if p.costKnown { items.append(("You paid", cur.short(p.cost))) }
         items.append(("Held by", p.ownerName))
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s), count: 3), spacing: MB.Space.s) {
             ForEach(Array(items.enumerated()), id: \.offset) { item in
@@ -275,7 +275,7 @@ struct PositionPage: View {
             Text("Sells whole, at a discount").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
         case .fund, .deposit, .groupStake, .partnership, .managed:
             if let n = p.sellNote {
-                Text(n.tidyText).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+                Text(n).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }

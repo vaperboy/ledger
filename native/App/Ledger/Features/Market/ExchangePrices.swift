@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Businesses
 import Simulation
+import Countries
 
 private func priceDirection(_ d: EnergyMarket.Direction) -> MBPill.Direction {
     switch d {
@@ -65,7 +66,7 @@ struct ExchangePriceBoard: View {
                     Text("of normal").mbText(.caption, color: MB.inkSoft)
                     Text("Demand \(snap.demandWord.lowercased()), supply \(snap.supplyWord.lowercased())").mbText(.caption, color: MB.inkSoft)
                     HStack(spacing: MB.Space.s) {
-                        MBPill(text: String(format: "%+.0f%%", snap.change * 100), direction: priceDirection(snap.direction))
+                        MBPill(text: NumberStyle.home.percentPoints(snap.change * 100, decimals: 0, signed: true), direction: priceDirection(snap.direction))
                         Text("in 12 weeks").mbText(.caption, color: MB.inkSoft)
                     }
                 }
@@ -94,8 +95,8 @@ struct ExchangePriceBoard: View {
                         MBSparkline(points: history, tone: priceTone(r.direction)).frame(width: 64, height: 30)
                     }
                     VStack(alignment: .trailing, spacing: MB.Space.xxs) {
-                        MBRollingFigure(value: r.index * 100, format: { (v: Double) -> String in String(format: "%.0f%%", v) }).mbText(.rowFigure)
-                        MBPill(text: String(format: "%+.0f%%", r.change * 100), direction: priceDirection(r.direction))
+                        MBRollingFigure(value: r.index * 100, format: { (v: Double) -> String in NumberStyle.home.percentPoints(v, decimals: 0) }).mbText(.rowFigure)
+                        MBPill(text: NumberStyle.home.percentPoints(r.change * 100, decimals: 0, signed: true), direction: priceDirection(r.direction))
                     }
                 }
             }

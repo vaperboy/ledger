@@ -4,8 +4,8 @@ import Countries
 
 public enum ReportSummary {
     public static func sentences(_ r: PeriodReport, currency cur: Currency) -> [String] {
-        func amount(_ v: Double) -> String { cur.short(abs(v)).replacingOccurrences(of: "\u{00A0}", with: " ") }
-        func pct(_ x: Double) -> String { abs(x) < 0.1 ? String(format: "%.1f%%", abs(x) * 100) : "\(Int(saturating: (abs(x) * 100).rounded()))%" }
+        func amount(_ v: Double) -> String { cur.short(abs(v)) }
+        func pct(_ x: Double) -> String { abs(x) < 0.1 ? NumberStyle.home.percentPoints(abs(x) * 100, decimals: 1) : "\(Int(saturating: (abs(x) * 100).rounded()))%" }
         let noun = r.kind.noun
         let g = r.group
         let net = g.pnl.netProfit

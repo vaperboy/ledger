@@ -51,12 +51,12 @@ struct CompanyProperties: View {
             MBHeroFigure(label: "Portfolio value", amount: pf.totalValue, currency: s.currency)
             HStack(alignment: .top, spacing: MB.Space.m) {
                 figure("Rent a week") { MBMoney(amount: pf.weeklyRent, currency: s.currency, role: .rowFigure) }
-                figure("Gross yield") { Text(Currency.percent(pf.grossYield, decimals: 1)).mbText(.rowFigure, color: MB.inkBright) }
+                figure("Gross yield") { Text(NumberStyle.home.percent(pf.grossYield, decimals: 1)).mbText(.rowFigure, color: MB.inkBright) }
                 figure("Let") { MBRingGauge(value: pf.occupancy, label: "Let", tone: pf.occupancy < 0.8 ? .caution : .gain, size: .s44) }
             }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(count).mbText(.caption, color: MB.inkSoft)
-                Text("Mortgages " + s.currency.tidyShort(pf.mortgages)).mbText(.caption, color: pf.mortgages > 0 ? MB.loss : MB.inkSoft)
+                Text("Mortgages " + s.currency.short(pf.mortgages)).mbText(.caption, color: pf.mortgages > 0 ? MB.loss : MB.inkSoft)
             }
         }
         .padding(MB.Space.l)
@@ -88,7 +88,7 @@ struct CompanyProperties: View {
                     ForEach(rows, id: \.id) { (p: PropertyRow) in
                         let st: (text: String, state: MBStatusPill.State) = conditionStatus(p.condition)
                         MBObjectCard(picture: TradeArt.property(kind: company.type, propertyID: p.id), name: p.name,
-                                     detail: "\(Int(saturating: p.units.rounded())) \(s.portfolio.unitWord) \u{00B7} rent \(s.currency.tidyShort(p.rentPerUnit)) each",
+                                     detail: "\(Int(saturating: p.units.rounded())) \(s.portfolio.unitWord) \u{00B7} rent \(s.currency.short(p.rentPerUnit)) each",
                                      gauge: MBObjectGauge(value: p.units > 0 ? p.leasedUnits / p.units : 0, label: "Let", tone: p.vacancy > 0.2 ? .caution : .gain),
                                      statusText: st.text, statusState: st.state, action: { detail = p })
                             .transition(.mbCard)
@@ -106,13 +106,13 @@ struct CompanyProperties: View {
                 Text("New list every month").mbText(.caption, color: MB.inkFaint)
             }
             Text("Mortgage").mbText(.caption, color: MB.inkSoft)
-            MBSegmented(selection: $loanToValue, items: [0.0, 0.4, 0.6], title: { $0 == 0 ? "No loan" : Currency.percent($0, decimals: 0) + " loan" }, style: .tabs, label: "Mortgage")
-            Text("Rate \(Currency.percent(s.policyRate, decimals: 1)) plus a margin.").mbText(.caption, color: MB.inkFaint)
+            MBSegmented(selection: $loanToValue, items: [0.0, 0.4, 0.6], title: { $0 == 0 ? "No loan" : NumberStyle.home.percent($0, decimals: 0) + " loan" }, style: .tabs, label: "Mortgage")
+            Text("Rate \(NumberStyle.home.percent(s.policyRate, decimals: 1)) plus a margin.").mbText(.caption, color: MB.inkFaint)
             LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
                 ForEach(s.listings, id: \.id) { (L: PropertyListing) in
                     let st: (text: String, state: MBStatusPill.State) = conditionStatus(L.condition)
                     MBObjectCard(picture: TradeArt.property(kind: company.type, propertyID: L.index), name: L.name,
-                                 detail: "\(s.currency.tidyShort(L.price)) \u{00B7} yield \(Currency.percent(L.grossYield, decimals: 1))",
+                                 detail: "\(s.currency.short(L.price)) \u{00B7} yield \(NumberStyle.home.percent(L.grossYield, decimals: 1))",
                                  gauge: nil, statusText: st.text, statusState: st.state, action: { askToBuy(L, s.currency) })
                 }
             }
@@ -128,9 +128,9 @@ struct CompanyProperties: View {
     }
 
     private func askToBuy(_ L: PropertyListing, _ cur: Currency) {
-        let loan: String = loanToValue == 0 ? "No loan." : Currency.percent(loanToValue, decimals: 0) + " loan."
+        let loan: String = loanToValue == 0 ? "No loan." : NumberStyle.home.percent(loanToValue, decimals: 0) + " loan."
         pending = PendingAction(title: "Buy this property?", message: "\(L.name)\nPlus 2.5% costs. \(loan)",
-                                button: "Buy for " + cur.tidyShort(L.price), amount: L.price, currency: cur, tone: .investment, icon: "house") { buy(L) }
+                                button: "Buy for " + cur.short(L.price), amount: L.price, currency: cur, tone: .investment, icon: "house") { buy(L) }
     }
 
     private func buy(_ L: PropertyListing) {
@@ -167,7 +167,7 @@ struct CompanyProperties: View {
             saleNet = nil
             withAnimation(MBMotion.exit) { retained = nil }
             try? await Task.sleep(for: .milliseconds(50))
-            store.show("Sold for \(cur.tidyShort(net)).", tone: "good")
+            store.show("Sold for \(cur.short(net)).", tone: "good")
         }
     }
 
@@ -229,9 +229,9 @@ private struct PropertySheet: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 band(p)
                 HStack(spacing: MB.Space.xl) {
-                    MBRingGauge(value: share, label: "Let", tone: share < 0.8 ? .caution : .gain, size: .s64, centre: Currency.percent(share, decimals: 0))
+                    MBRingGauge(value: share, label: "Let", tone: share < 0.8 ? .caution : .gain, size: .s64, centre: NumberStyle.home.percent(share, decimals: 0))
                     MBRingGauge(value: p.condition, label: "Condition", tone: p.condition > 0.6 ? .gain : p.condition >= 0.35 ? .caution : .loss, size: .s64,
-                                centre: Currency.percent(p.condition, decimals: 0))
+                                centre: NumberStyle.home.percent(p.condition, decimals: 0))
                     Spacer(minLength: 0)
                 }
                 HStack(alignment: .top, spacing: MB.Space.m) {
@@ -266,7 +266,7 @@ private struct PropertySheet: View {
                     .transition(.scale(scale: 1.2).combined(with: .opacity))
             }
             if let saleNet, seal == "Sold" {
-                MBDeltaLabel(amount: saleNet, text: "+" + currency.tidyShort(saleNet))
+                MBDeltaLabel(amount: saleNet, text: "+" + currency.short(saleNet))
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .padding(MB.Space.m)
             }
@@ -284,7 +284,7 @@ private struct PropertySheet: View {
     private func actions(_ p: PropertyRow) -> some View {
         let cost: Double = store.engine?.renovationCost(companyID: company.id, propertyID: p.id) ?? 0
         return VStack(spacing: MB.Space.s) {
-            Button("Renovate \u{00B7} " + currency.tidyShort(cost)) {
+            Button("Renovate \u{00B7} " + currency.short(cost)) {
                 ask(PendingAction(title: "Renovate this property?", message: "The work is paid from your account. Better condition raises its value and rent.",
                                   button: "Renovate", amount: cost, currency: currency, tone: .investment, icon: "paintbrush") { renovate(p) })
             }
@@ -296,7 +296,7 @@ private struct PropertySheet: View {
             Button("Sell") {
                 let tail: String = p.mortgage > 0 ? ", repay the mortgage" : ""
                 ask(PendingAction(title: "Sell this property?", message: "Selling on the market costs 2.5% of the value. \(p.name)",
-                                  button: "Sell", destructive: true, risk: "About " + currency.tidyShort(p.value * 0.975) + tail + ". This cannot be undone.", tone: .danger, icon: "house") { sellAction(p) })
+                                  button: "Sell", destructive: true, risk: "About " + currency.short(p.value * 0.975) + tail + ". This cannot be undone.", tone: .danger, icon: "house") { sellAction(p) })
             }
             .buttonStyle(MBQuietButtonStyle(role: .cancel))
         }
@@ -323,7 +323,7 @@ private struct PropertySheet: View {
             } else {
                 Text("Wants to lease").mbText(.overline, color: MB.inkFaint)
                 ForEach(Array(offers.enumerated()), id: \.element.id) { i, o in
-                    MBRow(title: o.name, subtitle: "\(Int(o.squareMetres)) m\u{00B2} \u{00B7} \(currency.tidyShort(o.squareMetres * o.weeklyRentPerM2)) a week \u{00B7} \(o.years) year lease") {
+                    MBRow(title: o.name, subtitle: "\(Int(o.squareMetres)) m\u{00B2} \u{00B7} \(currency.short(o.squareMetres * o.weeklyRentPerM2)) a week \u{00B7} \(o.years) year lease") {
                         Button("Lease") { if lease(p, o) { token += 1 } }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
                     }
@@ -331,7 +331,7 @@ private struct PropertySheet: View {
                 }
                 Text("Wants to buy the building").mbText(.overline, color: MB.inkFaint).padding(.top, MB.Space.s)
                 ForEach(Array(offers.prefix(2).enumerated()), id: \.element.id) { i, o in
-                    MBRow(title: o.name, subtitle: "Offers " + currency.tidyShort(p.value * o.buyMultiple) + " (\(Currency.percent(o.buyMultiple - 1, decimals: 0)) over value)") {
+                    MBRow(title: o.name, subtitle: "Offers " + currency.short(p.value * o.buyMultiple) + " (\(NumberStyle.home.percent(o.buyMultiple - 1, decimals: 0)) over value)") {
                         Button("Sell to them") {
                             ask(PendingAction(title: "Sell the building to this tenant?", message: "The tenant takes over the building and your rental income from it ends.",
                                               button: "Sell", destructive: true, tone: .danger, icon: "house") { sellBuilding(p, o) })

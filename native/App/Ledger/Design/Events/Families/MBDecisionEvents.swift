@@ -103,7 +103,7 @@ enum MBDecisionEvents {
             var e = MBEventKit.base(row, id: "answered-\(m.id)-\(ctx.absoluteDay)", ctx)
             e.level = .toast
             e.title = label
-            e.text = a.lines.joined(separator: " ").tidyMoney
+            e.text = a.lines.joined(separator: " ")
             e.tone = a.good ? .good : .bad
             if abs(a.cashChange) >= 0.5 {
                 e.amount = a.cashChange

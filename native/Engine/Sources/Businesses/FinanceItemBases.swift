@@ -81,7 +81,7 @@ extension FinanceItems {
             b.reserve = bal * capReq; b.reserveLabel = "Capital held against it"
             b.riskLabel = "Credit loss a customer a year"; b.risk = avg * lossRate; b.stress = avg * lossRate * stressF
             b.swing = 0.3
-            b.note = "Rate \(String(format: "%.1f", rate * 100))% on an average balance; in a downturn (demand \(Int(sp["stressDemand"].double * 100))) credit losses run \(String(format: "%.1f", stressF))x."
+            b.note = "Rate \(NumberStyle.home.percentPoints(rate * 100, decimals: 1)) on an average balance; in a downturn (demand \(Int(sp["stressDemand"].double * 100))) credit losses run \(NumberStyle.home.number(stressF, decimals: 1))x."
             out.append(b)
         }
         let depBase = max(0, policy - 0.006 + (wholesale ? 0.012 : 0))
@@ -96,7 +96,7 @@ extension FinanceItems {
             b.parts = [Part(label: "Interest paid to the saver", perUnit: avg * paid)]
             b.weight = b.volume * b.price
             b.size = bal; b.sizeLabel = "Deposits held"
-            b.note = "Worth the central bank rate to the bank as funding; pays \(String(format: "%.1f", paid * 100))%. " + (wholesale ? "Funding is partly wholesale." : "Deposit funding only.")
+            b.note = "Worth the central bank rate to the bank as funding; pays \(NumberStyle.home.percentPoints(paid * 100, decimals: 1)). " + (wholesale ? "Funding is partly wholesale." : "Deposit funding only.")
             out.append(b)
         }
         return out
@@ -122,7 +122,7 @@ extension FinanceItems {
             b.risk = b.price * sp["fall"].double * c["beta"].double * betaS
             b.stress = b.risk
             b.swing = sp["fall"].double * c["beta"].double * betaS
-            b.note = "Fee \(String(format: "%.2f", rate * 100))% a year. The performance fee (paid once a year on the whole fund above its high-water mark) is not in this fee."
+            b.note = "Fee \(NumberStyle.home.percentPoints(rate * 100, decimals: 2)) a year. The performance fee (paid once a year on the whole fund above its high-water mark) is not in this fee."
             return b
         }
     }
@@ -189,7 +189,7 @@ extension FinanceItems {
                 bbl = r.barrels * 1000
                 years = bbl > 0 ? res * 1000 / bbl / 52 : 0
                 b.parts = [Part(label: "Lifting cost", perUnit: lift), Part(label: "Depletion of the field", perUnit: res > 0 ? bv / (res * 1000) : 0)]
-                b.note = "About \(String(format: "%.0f", years)) years of output left at this rate; output declines after the plateau."
+                b.note = "About \(NumberStyle.home.number(years, decimals: 0)) years of output left at this rate; output declines after the plateau."
             } else {
                 let capex = f["capex"].double
                 b.parts = [Part(label: "Lifting cost", perUnit: lift), Part(label: "Development paid back per barrel", perUnit: res > 0 ? capex / (res * 1000) : 0)]

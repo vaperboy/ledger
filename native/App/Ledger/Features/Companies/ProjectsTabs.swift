@@ -107,7 +107,7 @@ struct BidsSummary: ScreenSummary {
 
     private static func fromLine(_ l: ProjectTimeline, _ co: Company, _ now: Int, _ e: GameEngine) -> ActiveVenture {
         let currency = e.currency(for: co)
-        let short: (Double) -> String = { (v: Double) -> String in currency.short(v).tidyMoney }
+        let short: (Double) -> String = { (v: Double) -> String in currency.short(v) }
         let done: Int = l.stages.filter { (s: ProjectTimeline.Stage) -> Bool in s.state == .done }.count
         let current: ProjectTimeline.Stage? = l.stages.first { (s: ProjectTimeline.Stage) -> Bool in s.state == .current }
         let step: String = current.map { (s: ProjectTimeline.Stage) -> String in "Next: " + s.name.lowercased() } ?? (done == l.stages.count ? "Complete" : "")
@@ -118,7 +118,7 @@ struct BidsSummary: ScreenSummary {
         let figures: [ActiveVenture.Figure] = [.init(label: l.kind == .development ? "Expected sales" : "Value", value: short(l.value)), cost,
                                                .init(label: "Next date", value: dueText)]
         let kind: ActiveVenture.Kind = l.kind == .development ? .build : (l.kind == .event ? .event : .job)
-        return ActiveVenture(id: l.id, kind: kind, title: l.title.tidyMoney, companyID: co.id, line: "\(co.name) · \(l.subtitle)", status: word, state: state,
+        return ActiveVenture(id: l.id, kind: kind, title: l.title, companyID: co.id, line: "\(co.name) · \(l.subtitle)", status: word, state: state,
                              step: step, weeksLeft: l.dueWeek.map { (w: Int) -> Int in max(0, w - now) }, dueWeek: l.dueWeek,
                              late: l.delayed || l.overdueWeeks > 0, figures: figures, lineID: l.id,
                              stagesTotal: l.stages.count, stagesDone: done)
@@ -276,7 +276,7 @@ struct ProjectsFinishedTab: View {
             if !results.isEmpty {
                 Text("Tender results").mbText(.cardTitle).padding(.top, MB.Space.s)
                 ForEach(results.prefix(12), id: \.t.id) { x in
-                    MBRow(title: x.t.title.tidyMoney, subtitle: "\(x.co.name) · \(x.t.buyer) · worth \(store.short(x.t.worth, in: x.co))") {
+                    MBRow(title: x.t.title, subtitle: "\(x.co.name) · \(x.t.buyer) · worth \(store.short(x.t.worth, in: x.co))") {
                         MBStatusPill(text: x.t.outcome == "won" ? "Won" : x.t.outcome == "lost" ? "Lost" : "Closed", state: x.t.outcome == "won" ? .ok : .closed)
                     }
                     .id("\(x.co.id)-\(x.t.id)")

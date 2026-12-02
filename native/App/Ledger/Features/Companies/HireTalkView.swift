@@ -112,7 +112,7 @@ struct HireTalkSummary: ScreenSummary {
             known.append(KnownFact(label: "References", value: a.referencesChecked ? "Checked" : "Not checked yet"))
             for line in a.trialObservations.prefix(2) { known.append(KnownFact(label: "Trial week", value: line)) }
         }
-        return HireTalkSummary(onMarket: true, name: person.name.tidyText, firstName: HireWords.first(person.name), face: person.faceKey,
+        return HireTalkSummary(onMarket: true, name: person.name, firstName: HireWords.first(person.name), face: person.faceKey,
                                claims: CandidateClaims.line(e, person), claimPercent: person.claimedSkill,
                                years: person.value("claimExp").isNull ? nil : person.num("claimExp"), currency: CurrencyRef(value: cur), currencyCode: code,
                                simple: simple, sells: sells, worker: worker, ask: ask, market: market, yours: yours, counters: counters, shownOffer: shown,
@@ -251,8 +251,8 @@ extension MBTalkRouter {
         if let ask = s.ask { figures.append(MBChatFigure(label: "Asks", value: ask / cur.rate, currency: symbol)) }
         figures.append(MBChatFigure(label: "Market rate", value: s.market / cur.rate, currency: symbol))
         messages.append(MBChatMessage(id: "\(id).figures", kind: .figures, figures: figures, day: s.day))
-        let cv: [String] = s.known.filter { (f: KnownFact) -> Bool in f.label == "CV" || f.label == "First impression" }.map { (f: KnownFact) -> String in f.value.tidyText }
-        let rest: [String] = s.known.filter { (f: KnownFact) -> Bool in f.label != "CV" && f.label != "First impression" }.map { (f: KnownFact) -> String in "\(f.label): \(f.value.tidyText)" }
+        let cv: [String] = s.known.filter { (f: KnownFact) -> Bool in f.label == "CV" || f.label == "First impression" }.map { (f: KnownFact) -> String in f.value }
+        let rest: [String] = s.known.filter { (f: KnownFact) -> Bool in f.label != "CV" && f.label != "First impression" }.map { (f: KnownFact) -> String in "\(f.label): \(f.value)" }
         if !cv.isEmpty { messages.append(theirs("known.0", "In their words: " + cv.joined(separator: ". "))) }
         if !rest.isEmpty { messages.append(theirs("known.1", "In their words: " + rest.joined(separator: ". "))) }
         if !s.simple {
@@ -275,17 +275,17 @@ extension MBTalkRouter {
             let picks: [(Int, String)] = [(-1, "Below the rate"), (0, "The going rate"), (1, "Above the rate")]
             for pick in picks {
                 let wage: Double = HireTalkSummary.tierWage(market: s.market, tier: pick.0, cur: cur)
-                out.append(MBChatOption(id: "tier.\(pick.0)", title: pick.1, consequence: "\(cur.tidyShort(wage)) a month", role: .positive, cost: wage, holds: true, blockedReason: s.problem))
+                out.append(MBChatOption(id: "tier.\(pick.0)", title: pick.1, consequence: "\(cur.short(wage)) a month", role: .positive, cost: wage, holds: true, blockedReason: s.problem))
             }
         } else {
-            var consequence: String = "Costs you \(cur.tidyShort(s.monthlyCost)) a month in all, \(s.hourlyText) an hour"
+            var consequence: String = "Costs you \(cur.short(s.monthlyCost)) a month in all, \(s.hourlyText) an hour"
             if s.lifted { consequence += ". Lifted to the minimum wage." }
-            out.append(MBChatOption(id: "offer", title: "Offer \(cur.tidyShort(s.shownOffer)) a month", consequence: consequence, role: .positive, cost: s.monthlyCost, holds: true, blockedReason: s.problem))
+            out.append(MBChatOption(id: "offer", title: "Offer \(cur.short(s.shownOffer)) a month", consequence: consequence, role: .positive, cost: s.monthlyCost, holds: true, blockedReason: s.problem))
             if let ask = s.ask {
                 let middle: Double = ((ask + s.market) / 2).rounded()
-                out.append(MBChatOption(id: "middle", title: "Meet in the middle \u{00B7} \(cur.tidyShort(middle))", consequence: "\(cur.tidyShort(middle)) a month", role: .positive, cost: middle, holds: true, blockedReason: s.problem))
+                out.append(MBChatOption(id: "middle", title: "Meet in the middle \u{00B7} \(cur.short(middle))", consequence: "\(cur.short(middle)) a month", role: .positive, cost: middle, holds: true, blockedReason: s.problem))
             }
-            out.append(MBChatOption(id: "market", title: "Offer the going rate \u{00B7} \(cur.tidyShort(s.market))", consequence: "\(cur.tidyShort(s.market)) a month", role: .positive, cost: s.market, holds: true, blockedReason: s.problem))
+            out.append(MBChatOption(id: "market", title: "Offer the going rate \u{00B7} \(cur.short(s.market))", consequence: "\(cur.short(s.market)) a month", role: .positive, cost: s.market, holds: true, blockedReason: s.problem))
             if s.ask == nil { out.append(MBChatOption(id: "ask", title: "Hear their ask", role: .neutral)) }
             out.append(MBChatOption(id: "terms", title: "Change the terms", role: .neutral))
         }
@@ -546,7 +546,7 @@ struct HireTalkHost: View {
         input.acts += 1
         let cur: Currency = s.currency.value
         let said = HireOutcomeWords.line(result, name: s.name, cur: cur, hourFactor: HireTalkSummary.hourFactor)
-        store.outcome(chosen: "Offer \(cur.tidyShort(wage)) a month", result: said.text)
+        store.outcome(chosen: "Offer \(cur.short(wage)) a month", result: said.text)
         switch result {
         case .hired:
             mode = .closed
@@ -582,7 +582,7 @@ struct HireTalkHost: View {
     }
 
     private func joinLater(_ req: HireRequest, _ s: HireTalkSummary, _ wage: Double) {
-        let text: String = "\(req.roleTitle) \u{00B7} \(s.currency.value.tidyShort(wage)) a month"
+        let text: String = "\(req.roleTitle) \u{00B7} \(s.currency.value.short(wage)) a month"
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(900))
             req.onHired()

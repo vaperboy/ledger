@@ -142,12 +142,8 @@ extension GameStore {
     }
 }
 
-extension String {
-    var tidyText: String { tidyMoney }
-}
-
 extension GameEngine {
-    func displayText(_ text: String, companyID: Int = 0) -> String { localized(text, companyID: companyID).tidyText }
+    func displayText(_ text: String, companyID: Int = 0) -> String { localized(text, companyID: companyID) }
 }
 
 struct SidebarLabel: View {

@@ -70,10 +70,10 @@ struct PersonCard: View {
         HStack(alignment: .center, spacing: MB.Space.m) {
             portrait
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text((name ?? "Vacant").tidyText).mbText(.name, color: name == nil ? MB.inkSoft : MB.ink).lineLimit(1)
-                Text((role + " \u{00B7} " + scope).tidyText).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text((name ?? "Vacant")).mbText(.name, color: name == nil ? MB.inkSoft : MB.ink).lineLimit(1)
+                Text((role + " \u{00B7} " + scope)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 if !note.isEmpty {
-                    Text(note.tidyText).mbText(.caption, color: noteTint)
+                    Text(note).mbText(.caption, color: noteTint)
                         .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
                 }
             }
@@ -228,7 +228,7 @@ struct TeamSlotSheet: View {
     static func row(_ slot: ManagerModel.TeamSlot, company: Company, engine: GameEngine, cur: Currency) -> ManagementRow {
         let person: Person? = slot.personID.flatMap { engine.state.people[$0] }
         return ManagementRow(name: person?.name, role: slot.title, scope: scope(slot, company: company), line: line(slot, person: person),
-                             wage: person == nil ? nil : cur.tidyShort(slot.monthlyWage), face: person?.faceKey)
+                             wage: person == nil ? nil : cur.short(slot.monthlyWage), face: person?.faceKey)
     }
 
     static func line(_ slot: ManagerModel.TeamSlot, person: Person?) -> String {
@@ -276,7 +276,7 @@ struct TeamSlotSheet: View {
         let cid: Int = companyID
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("In the post since \(GameCalendar.dateString(week: s.since, dayOffset: 0)).").mbText(.caption)
-            Text(s.detail.tidyMoney).mbText(.caption)
+            Text(s.detail).mbText(.caption)
         }
         if s.key == "ceo" {
             let name: String = s.name
@@ -295,8 +295,8 @@ struct TeamSlotSheet: View {
 
     @ViewBuilder private func vacant(_ s: TeamSlotSummary) -> some View {
         let cid: Int = companyID
-        let fee: String = s.currency.tidyShort(s.fee)
-        Text(s.detail.tidyMoney).mbText(.body, color: MB.inkSoft)
+        let fee: String = s.currency.short(s.fee)
+        Text(s.detail).mbText(.body, color: MB.inkSoft)
         MBHoldButton(title: candidates.isEmpty ? "Hold to search \u{00B7} \(fee)" : "Hold to search again \u{00B7} \(fee)", doneTitle: "Searched", tone: .gold, duration: 0.8) {
             if let list = store.act({ $0.searchTeam(companyID: cid, key: s.key) }) ?? nil {
                 candidates = list.map { $0.id }

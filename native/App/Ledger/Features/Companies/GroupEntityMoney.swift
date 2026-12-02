@@ -58,7 +58,7 @@ struct EntityMoneySummary: ScreenSummary {
             let policy = e.dividendPolicy(companyID: c.id)
             let lastText: String
             if let last {
-                lastText = (last.paid > 0 ? "Last payout \(cur.short(last.paid).tidyMoney)" : "Last quarter skipped") + " on profit \(cur.short(last.profit).tidyMoney)"
+                lastText = (last.paid > 0 ? "Last payout \(cur.short(last.paid))" : "Last quarter skipped") + " on profit \(cur.short(last.profit))"
             } else {
                 lastText = "No dividend paid yet"
             }

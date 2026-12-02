@@ -80,7 +80,7 @@ struct WorldCountriesPage: View {
 
     private func countryRow(_ c: MarketUI.CountryLine) -> some View {
         let pop: String = c.population >= 10 ? String(format: "%.0f m", c.population) : String(format: "%.1f m", c.population)
-        let tax: String = "tax " + Currency.percent(c.corporateTax, decimals: 0)
+        let tax: String = "tax " + NumberStyle.home.percent(c.corporateTax, decimals: 0)
         let value: String = c.yourCompanies > 0 ? c.yourCompanies.countText("company", plural: "companies") : (c.isHome ? "Home" : "")
         return Button { open(.country(c.id)) } label: {
             MBRow(title: c.name + (c.isHome && c.yourCompanies > 0 ? " \u{00B7} home" : ""),
@@ -174,9 +174,9 @@ struct CountryPageSummary: ScreenSummary {
             Figure(label: "Demand", value: MarketWords.level(c.marketStrength)),
             Figure(label: "Wages", value: MarketWords.cost(c.wageLevel)),
             Figure(label: "Rents", value: MarketWords.cost(c.rentLevel)),
-            Figure(label: "Company tax", value: Currency.percent(c.corporateTax, decimals: 0)),
-            Figure(label: "Dividend tax", value: Currency.percent(c.dividendTax, decimals: 0)),
-            Figure(label: "Employer costs", value: Currency.percent(c.employerSocial, decimals: 0)),
+            Figure(label: "Company tax", value: NumberStyle.home.percent(c.corporateTax, decimals: 0)),
+            Figure(label: "Dividend tax", value: NumberStyle.home.percent(c.dividendTax, decimals: 0)),
+            Figure(label: "Employer costs", value: NumberStyle.home.percent(c.employerSocial, decimals: 0)),
         ]
         return CountryPageSummary(known: true, name: c.name, region: c.region, flag: c.flag, population: pop, currency: c.currencyCode, figures: figures,
                                   here: here, cities: cities, expanders: expanders, isHome: code == e.state.homeCountryCode)
@@ -418,7 +418,7 @@ struct WorldPeopleSummary: ScreenSummary {
             }
             return Place(id: p.id, title: p.flag + " " + p.name, cities: cities)
         }
-        return WorldPeopleSummary(label: img.label, text: img.text.tidyMoney, opens: img.opens, risks: img.risks, groups: img.groups, people: people,
+        return WorldPeopleSummary(label: img.label, text: img.text, opens: img.opens, risks: img.risks, groups: img.groups, people: people,
                                   favours: favours, owned: owned, places: places, inner: infl.inner, allies: infl.allies, others: infl.others)
     }
 }

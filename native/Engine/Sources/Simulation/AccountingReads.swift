@@ -259,7 +259,7 @@ public extension GameEngine {
         }
         for a in co.value("accts").array { add(.contracts, "customer", "cus\(a["id"].int)", "Business customer: \(a["name"].string)", "Supplied on trade terms", "Active") }
         for l in loanRecords(companyID: companyID) {
-            add(.contracts, "financing", "loan\(l.id)", "\(l.name) \(l.number)", "\(l.lender), \(l.termMonths) months at \(String(format: "%.2f", l.yearlyRate * 100))%" + (l.personallyGuaranteed ? ", personally guaranteed" : ""),
+            add(.contracts, "financing", "loan\(l.id)", "\(l.name) \(l.number)", "\(l.lender), \(l.termMonths) months at \(NumberStyle.home.percentPoints(l.yearlyRate * 100, decimals: 2))" + (l.personallyGuaranteed ? ", personally guaranteed" : ""),
                 "Balance outstanding", week: l.startWeek, amount: l.balance)
         }
         for r in Receipts.rows(co) {

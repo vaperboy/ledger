@@ -104,8 +104,8 @@ struct ChainView: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             MBField(text: $newName)
                 .accessibilityIdentifier("chain-rename-field")
-            Text("New signs about \(cur.tidyShort(cur.scaledPrice(40000))) a store · some awareness is lost").mbText(.caption, color: MB.inkSoft)
-            Button("Rename for \(cur.tidyShort(cost))") { renaming = false; rename(sum) }
+            Text("New signs about \(cur.short(cur.scaledPrice(40000))) a store · some awareness is lost").mbText(.caption, color: MB.inkSoft)
+            Button("Rename for \(cur.short(cost))") { renaming = false; rename(sum) }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
         }
     }
@@ -181,7 +181,7 @@ struct ChainFigures: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Profit a month").mbText(.cardTitle, color: MB.ink)
                 MBRollingFigure(value: summary.profit, currency: currency, role: .heroFigure, kind: .change)
-                Text("on revenue of \(currency.tidyShort(summary.revenue)) a month").mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                Text("on revenue of \(currency.short(summary.revenue)) a month").mbText(.caption, color: MB.inkSoft).lineLimit(1)
             }
             .accessibilityElement(children: .combine)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible(), spacing: MB.Space.s)], spacing: MB.Space.s) {
@@ -382,7 +382,7 @@ struct ChainStoreComparison: View {
                     HStack {
                         Text(city).mbText(.caption, color: MB.inkSoft)
                         Spacer()
-                        Text("\(list.count) · \(currency.tidyShort(list.reduce(0) { $0 + $1.profit })) / mo").mbText(.caption, color: MB.inkFaint).monospacedDigit()
+                        Text("\(list.count) · \(currency.short(list.reduce(0) { $0 + $1.profit })) / mo").mbText(.caption, color: MB.inkFaint).monospacedDigit()
                     }
                     .padding(.top, MB.Space.s)
                     ForEach(list) { s in row(s, rank: ranks[s.id] ?? 0) }
@@ -406,8 +406,8 @@ struct ChainStoreComparison: View {
         guard let p = engine.branchClosurePlan(storeID: id) else { store.show("This store cannot be closed as a branch.", tone: "warn"); return }
         var lines: [String] = ["Stock and equipment go to \(p.receiverName)."]
         if !p.transfers.isEmpty { lines.append("\(p.transfers.count.peopleText) move to other stores.") }
-        if p.redundancies > 0 { lines.append("\(p.redundancies.peopleText) made redundant (\(currency.tidyShort(p.redundancyPay))).") }
-        lines.append(p.net >= 0 ? "The chain gets about \(currency.tidyShort(p.net))." : "It costs the chain about \(currency.tidyShort(-p.net)).")
+        if p.redundancies > 0 { lines.append("\(p.redundancies.peopleText) made redundant (\(currency.short(p.redundancyPay))).") }
+        lines.append(p.net >= 0 ? "The chain gets about \(currency.short(p.net))." : "It costs the chain about \(currency.short(-p.net)).")
         pending = PendingAction(title: "Close \(p.storeName)?", message: lines.joined(separator: " "), button: "close the branch", destructive: true) {
             switch store.act({ $0.closeBranch(storeID: id) }) {
             case .success(let done)?:
@@ -424,12 +424,12 @@ struct ChainStoreComparison: View {
 
     private func askSell(_ id: Int) {
         guard let q = engine.branchSaleQuote(storeID: id) else { store.show("This store cannot be sold as a branch.", tone: "warn"); return }
-        let msg: String = "A buyer pays \(currency.tidyShort(q.price)) into \(q.receiverName). \(q.staffGoing.peopleText) go with it; it made \(currency.tidyShort(q.yearlyProfit)) in the last year."
+        let msg: String = "A buyer pays \(currency.short(q.price)) into \(q.receiverName). \(q.staffGoing.peopleText) go with it; it made \(currency.short(q.yearlyProfit)) in the last year."
         pending = PendingAction(title: "Sell \(q.storeName)?", message: msg, button: "sell the branch", destructive: true) {
             switch store.act({ $0.sellBranch(storeID: id) }) {
             case .success(let done)?:
                 MBHaptics.play(.sealThud)
-                store.show("\(done.storeName) is sold for \(currency.tidyShort(done.price)).", tone: "good")
+                store.show("\(done.storeName) is sold for \(currency.short(done.price)).", tone: "good")
             case .failure(let why)?: MBHaptics.play(.refuse); store.show(why.text, tone: "warn")
             case nil: break
             }
@@ -654,11 +654,11 @@ struct ChainRulesSection: View {
         var lines: [String] = [head]
         if plan.changing == 0 && plan.exceptions == 0 { lines.append("Every store already does.") }
         else {
-            lines.append("\(plan.changing) store\(plan.changing == 1 ? "" : "s") change over: \(cur.tidyShort(plan.totalCost)) in all, paid by the stores, with a few weeks at reduced capacity each.")
+            lines.append("\(plan.changing) store\(plan.changing == 1 ? "" : "s") change over: \(cur.short(plan.totalCost)) in all, paid by the stores, with a few weeks at reduced capacity each.")
             if plan.exceptions > 0 { lines.append("\(plan.exceptions) cannot right now and keep what they have: " + plan.lines.filter { $0.changes && $0.reason != nil }.map { "\($0.storeName) (\($0.reason ?? ""))" }.joined(separator: "; ")) }
         }
         lines.append("No guarantee: it can win or lose customers and margin.")
-        pending = PendingAction(title: "Make \(name) the chain standard?", message: lines.joined(separator: "\n"), button: plan.totalCost > 0 ? "Change for \(cur.tidyShort(plan.totalCost))" : "Set standard", amount: plan.totalCost, currency: cur) {
+        pending = PendingAction(title: "Make \(name) the chain standard?", message: lines.joined(separator: "\n"), button: plan.totalCost > 0 ? "Change for \(cur.short(plan.totalCost))" : "Set standard", amount: plan.totalCost, currency: cur) {
             if let done = store.act({ $0.setChainKnob(chainID: chainID, knob: knob.id, value: option) }) {
                 onRuleChanged()
                 store.show("\(name) is the standard. \(done.changing) changed over, \(done.exceptions) could not.", tone: done.exceptions > 0 ? "warn" : "good")

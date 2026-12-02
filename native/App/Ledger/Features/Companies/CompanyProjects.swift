@@ -107,7 +107,7 @@ private struct JobList: View {
         let currency: Currency = engine.currency(for: company)
         return HStack(alignment: .center, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(j.title.tidyMoney).mbText(.name).lineLimit(1)
+                Text(j.title).mbText(.name).lineLimit(1)
                 Text(subtitle(j)).mbText(.caption).lineLimit(1)
                 if j.held { MBStatusPill(text: "Held up", state: .tight) }
             }
@@ -159,7 +159,7 @@ private struct JobList: View {
                 if !results.isEmpty {
                     Text("Results").mbText(.caption).padding(.top, MB.Space.xs)
                     ForEach(Array(results.prefix(5)), id: \.id) { (t: ProjectBoard.TenderRow) in
-                        MBRow(title: t.title.tidyMoney, subtitle: t.buyer) {
+                        MBRow(title: t.title, subtitle: t.buyer) {
                             MBStatusPill(text: t.outcome == "won" ? "Won" : t.outcome == "lost" ? "Lost" : "Closed", state: t.outcome == "won" ? .ok : .closed)
                         }
                     }

@@ -55,7 +55,7 @@ struct DecisionChatHost: View {
         stored.options = step.options
         stored.status = step.status
         store.talks.upsert(stored)
-        board.resolved[id] = ResolvedLine(good: a.good, text: (a.lines.first ?? "").tidyMoney, amount: a.cashChange != 0 ? a.cashChange : nil,
+        board.resolved[id] = ResolvedLine(good: a.good, text: (a.lines.first ?? ""), amount: a.cashChange != 0 ? a.cashChange : nil,
                                           currencyCode: store.engine?.homeCurrency.country.currencyCode ?? "", link: a.link?.route)
         return step
     }

@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Simulation
+import Countries
 
 struct InboxDocumentView: View {
     var doc: InboxDocument
@@ -81,6 +82,6 @@ struct InboxDocumentView: View {
 
     static func figure(_ v: Double) -> String {
         if v == v.rounded() && abs(v) < 1_000_000 { return String(Int(saturating: v)) }
-        return String(format: "%.1f", v)
+        return NumberStyle.home.number(v, decimals: 1)
     }
 }

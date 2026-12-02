@@ -97,15 +97,15 @@ struct CompanyLegalCard: View {
     private func lines(_ s: CompanyOverviewStats) -> [Line] {
         var rows: [Line] = []
         if let f = s.localName { rows.append(Line(label: "Name in \(f.city)", value: f.word, sub: f.note)) }
-        if s.taxBooked > 0.5 { rows.append(Line(label: "Company tax booked", value: currency.tidyShort(s.taxBooked), sub: "not in the profit above")) }
-        if s.guaranteedLoans > 0.5 { rows.append(Line(label: "Loans you guarantee", value: currency.tidyShort(s.guaranteedLoans), sub: "you pay these if the company cannot")) }
+        if s.taxBooked > 0.5 { rows.append(Line(label: "Company tax booked", value: currency.short(s.taxBooked), sub: "not in the profit above")) }
+        if s.guaranteedLoans > 0.5 { rows.append(Line(label: "Loans you guarantee", value: currency.short(s.guaranteedLoans), sub: "you pay these if the company cannot")) }
         if !s.otherShareholders.isEmpty { rows.append(Line(label: "Other shareholders", value: s.otherShareholders.joined(separator: ", "))) }
         if let since = s.incorporatedSince { rows.append(Line(label: "Registered since", value: since)) }
         if s.shareCapital > 0.5 {
-            rows.append(Line(label: "Share capital", value: currency.tidyShort(s.shareCapital), sub: s.shareCount.map { String(Int($0)) + " shares" }))
+            rows.append(Line(label: "Share capital", value: currency.short(s.shareCapital), sub: s.shareCount.map { String(Int($0)) + " shares" }))
         }
-        rows.append(Line(label: "Equity (assets less debts)", value: currency.tidyShort(s.equity), tint: s.equity < 0 ? MB.loss : MB.inkSoft))
-        if !summary.ownsAll { rows.append(Line(label: "Estimated value", value: currency.tidyShort(s.estimatedValue), sub: "not cash")) }
+        rows.append(Line(label: "Equity (assets less debts)", value: currency.short(s.equity), tint: s.equity < 0 ? MB.loss : MB.inkSoft))
+        if !summary.ownsAll { rows.append(Line(label: "Estimated value", value: currency.short(s.estimatedValue), sub: "not cash")) }
         return rows
     }
 }

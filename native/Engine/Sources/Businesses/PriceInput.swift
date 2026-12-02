@@ -19,6 +19,6 @@ public enum PriceInput {
 
     public static func text(_ price: Double, currency cur: Currency) -> String {
         let v = price / cur.rate
-        return abs(v - v.rounded()) < 0.005 ? String(Int(saturating: v.rounded())) : String(format: "%.2f", v)
+        return abs(v - v.rounded()) < 0.005 ? String(Int(saturating: v.rounded())) : NumberStyle.home.number(v, decimals: 2)
     }
 }

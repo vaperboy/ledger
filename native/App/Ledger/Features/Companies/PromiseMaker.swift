@@ -34,7 +34,7 @@ struct PromiseMaker: View {
                     HireChip(title: k.title, on: kind == k) { MBHaptics.play(.step); kind = k; detail = "" }
                 }
             }
-            Text((details[kind.rawValue] ?? "").tidyText).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
+            Text((details[kind.rawValue] ?? "")).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
             detailChoices
             Text("Due in").mbText(.caption, color: MB.inkSoft)
             WrapRow(spacing: MB.Space.xs) {

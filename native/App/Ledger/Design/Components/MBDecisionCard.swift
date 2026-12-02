@@ -1,4 +1,5 @@
 import SwiftUI
+import Countries
 
 struct MBDecisionCard: View {
     let summary: DecisionCardSummary
@@ -134,8 +135,7 @@ struct MBDecisionCard: View {
     }
 
     static func signed(_ v: Double, code: String) -> String {
-        let body: String = abs(v).formatted(.currency(code: code.isEmpty ? "USD" : code).precision(.fractionLength(0)))
-        return (v > 0 ? "+" : v < 0 ? "\u{2212}" : "") + body
+        NumberStyle.home.number(v, signed: true) + "\u{00A0}" + (code.isEmpty ? "USD" : code)
     }
 }
 

@@ -103,7 +103,7 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
         let plan: NewCompanyPlan? = draft.plan(e)
         let costs: StartUpCostBreakdown? = draft.costs(e)
         let pct = Int(saturating: (country.corporateTax * 100).rounded())
-        let capital: String = (costs?.shareCapital ?? 0) > 0 ? " Share capital of \(currency.display(costs?.shareCapital ?? 0).tidyMoney) is locked in the company." : ""
+        let capital: String = (costs?.shareCapital ?? 0) > 0 ? " Share capital of \(currency.display(costs?.shareCapital ?? 0)) is locked in the company." : ""
         return FoundCompanySummary(
             cash: cash, currency: currency, cities: cities,
             cityName: cities.first { $0.id == draft.cityID }?.name ?? "Home city",
@@ -117,9 +117,9 @@ struct FoundCompanySummary: ScreenSummary, @unchecked Sendable {
         guard let c = r.startUpCost else { return "Cannot be priced here." }
         if !r.isFunded {
             let short: Double = max(0, (r.minimumCost ?? c) - cash)
-            return "Needs \(currency.display(short).tidyMoney) more than you have to start"
+            return "Needs \(currency.display(short)) more than you have to start"
         }
-        if cash < c { return "Recommended \(currency.display(c).tidyMoney); you can start with less" }
+        if cash < c { return "Recommended \(currency.display(c)); you can start with less" }
         return nil
     }
 }

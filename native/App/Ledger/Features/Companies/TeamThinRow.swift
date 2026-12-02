@@ -25,7 +25,7 @@ struct ThinPersonRow: View {
                 MBThumbnail(kind: .person, key: roleKey ?? title, size: Self.portrait, initials: name, face: face)
             }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text((name ?? title).tidyText).mbText(.name, color: name == nil ? MB.inkSoft : MB.ink).lineLimit(1)
+                Text((name ?? title)).mbText(.name, color: name == nil ? MB.inkSoft : MB.ink).lineLimit(1)
                 if name != nil || !note.isEmpty { subline.lineLimit(2) }
             }
             Spacer(minLength: MB.Space.s)
@@ -44,11 +44,11 @@ struct ThinPersonRow: View {
     private var subline: Text {
         var parts: [Text] = []
         if name == nil {
-            parts.append(Text(note.tidyText).foregroundColor(noteTint))
+            parts.append(Text(note).foregroundColor(noteTint))
         } else {
-            parts.append(Text(title.tidyText).foregroundColor(MB.inkSoft))
+            parts.append(Text(title).foregroundColor(MB.inkSoft))
             if let mood, !mood.isEmpty { parts.append(Text(mood).foregroundColor(Self.moodTint(mood))) }
-            if !note.isEmpty { parts.append(Text(note.tidyText).foregroundColor(noteTint)) }
+            if !note.isEmpty { parts.append(Text(note).foregroundColor(noteTint)) }
         }
         var out: Text = parts.first ?? Text("")
         for p in parts.dropFirst() { out = out + Text(" \u{00B7} ").foregroundColor(MB.inkFaint) + p }

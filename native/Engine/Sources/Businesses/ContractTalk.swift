@@ -712,7 +712,7 @@ public enum ContractTalk {
             store(talk, &s, personID: id)
             return .counter(amount: amount, isFinal: final, text)
         }
-        func pct(_ x: Double) -> String { String(format: "%.1f", x * 100) }
+        func pct(_ x: Double) -> String { NumberStyle.home.number(x * 100, decimals: 1) }
         switch reply.answer {
         case .accept: return take(false)
         case .counter(let c):

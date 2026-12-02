@@ -129,10 +129,10 @@ struct BoardDecisions: View {
         let rate: Double = co.map { engine.currency(for: $0).rate } ?? engine.homeCurrency.rate
         let cur: Currency = co.map { engine.currency(for: $0) } ?? engine.homeCurrency
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            Text(d.title.tidyMoney).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            Text(d.title).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             if !d.advisor.isEmpty { Text(d.advisor).mbText(.caption, color: MB.inkFaint).lineLimit(1) }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                detailLine("If it passes", d.effect.tidyMoney)
+                detailLine("If it passes", d.effect)
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text("Cost now").mbText(.caption, color: MB.inkFaint).frame(width: 92, alignment: .leading)
                     if d.cost > 0 {
@@ -166,9 +166,9 @@ struct BoardDecisions: View {
                     .frame(width: 36, height: 36)
                     .mbWell(radius: 18)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(m.title.tidyMoney).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(m.title).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                     Text(GameCalendar.dateString(week: m.week)).mbText(.caption, color: MB.inkSoft)
-                    if !m.why.isEmpty { Text(m.why.tidyMoney).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
+                    if !m.why.isEmpty { Text(m.why).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 }
             }
             HStack(spacing: MB.Space.s) {
@@ -207,7 +207,7 @@ struct BoardDecisions: View {
             }
             VStack(spacing: 0) {
                 ForEach(jobs) { (j: BoardAgendaSummary.KeyedJob) in
-                    MBRow(title: j.job.text.tidyMoney, subtitle: j.job.assignee + " \u{00B7} lapses " + GameCalendar.dateString(week: j.job.due), trailing: {
+                    MBRow(title: j.job.text, subtitle: j.job.assignee + " \u{00B7} lapses " + GameCalendar.dateString(week: j.job.due), trailing: {
                         Button("Mark done") { complete(j) }
                             .buttonStyle(MBSecondaryButtonStyle(size: .small))
                     })
@@ -226,6 +226,6 @@ struct BoardDecisions: View {
         }
         MBHaptics.play(.stamp)
         MBSound.play(.stamp)
-        store.show("Done: " + j.job.text.tidyMoney, tone: "good")
+        store.show("Done: " + j.job.text, tone: "good")
     }
 }

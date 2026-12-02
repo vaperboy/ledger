@@ -145,7 +145,7 @@ public extension GameEngine {
         let q = loanApplicationQuote(kind: kind, amount: amount, termMonths: termMonths, companyID: companyID)
         let cur = accountCurrency(companyID)
         let borrower = companyID.flatMap { state.company($0)?.name } ?? state.player.name
-        let pct = { (r: Double) in String(format: "%.2f%%", r * 100) }
+        let pct = { (r: Double) in NumberStyle.home.percentPoints(r * 100, decimals: 2) }
         let guaranteed = kind == "biz" && companyID.flatMap({ state.company($0) }).map { Banking.needsGuarantee(company: $0, amount: q.amount, week: state.week) } == true
         let guarantee: [LoanClause] = guaranteed
             ? [LoanClause(title: "6. Personal guarantee", body: "You personally guarantee this loan. If \(borrower) cannot repay it, what is left is yours to pay.")] : []

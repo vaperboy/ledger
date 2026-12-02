@@ -221,7 +221,7 @@ extension ManagerModel {
             let rth = Array((co.value("rth12").array.map { $0.double } + [r]).suffix(5))
             s.companies[i].set("rth12", .array(rth.map { .number($0) }))
             if rth.count >= 5 && rth[0] - r >= 0.4 && co.int("rvN") >= 20 {
-                emergency(&s, companyID: co.id, kind: "rating", why: "The rating fell from \(String(format: "%.1f", rth[0])) to \(String(format: "%.1f", r)) in a month.", data: data)
+                emergency(&s, companyID: co.id, kind: "rating", why: "The rating fell from \(NumberStyle.home.number(rth[0], decimals: 1)) to \(NumberStyle.home.number(r, decimals: 1)) in a month.", data: data)
             }
         }
         sweepBoards(&s)

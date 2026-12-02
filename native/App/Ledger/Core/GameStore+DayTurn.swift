@@ -106,8 +106,9 @@ extension GameStore {
             events.setCovered(true)
         }
         if recap == nil, let e = engine, let co = e.state.companies.first {
-            let profit: Double = turnPayload?.result.daily.profit ?? 0
-            spoken = MBMoneyFormat.parts(profit, currency: e.currency(for: co), signed: true, short: false).spoken
+            let daily = turnPayload?.result.daily
+            let net: Double = (daily?.moneyIn ?? 0) - (daily?.moneyOut ?? 0)
+            spoken = MBMoneyFormat.parts(net, currency: e.currency(for: co), signed: true, short: false).spoken
         }
         let showsRecap: Bool = recap != nil
         turnPayload = nil
@@ -116,7 +117,7 @@ extension GameStore {
         for w in work { w() }
         _ = held
         let day: Int = (engine?.state.day ?? 0) + 1
-        let line: String = showsRecap ? "Day \(day) of 7. Week closed." : "Day \(day) of 7. Profit today \(spoken)."
+        let line: String = showsRecap ? "Day \(day) of 7. Week closed." : "Day \(day) of 7. Cash today \(spoken)."
         AccessibilityNotification.Announcement(line).post()
     }
 

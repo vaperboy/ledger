@@ -19,7 +19,7 @@ enum UsedCarPhotos {
 
 func usedCarMoney(_ v: Double, _ cur: Currency) -> String {
     let a: Double = abs(v)
-    return a / cur.rate >= 100 ? cur.tidyShort(a) : itemAmount(a, cur)
+    return a / cur.rate >= 100 ? cur.short(a) : itemAmount(a, cur)
 }
 
 func usedCarProfitReading(_ q: UsedCarQuote, _ cur: Currency) -> String {
@@ -94,7 +94,7 @@ struct UsedCarYardSummary {
             default: break
             }
             if c.stuck { state = .bad; text = "Stuck" } else if c.reserved { state = .live; text = "Reserved" }
-            return Car(id: c.id, title: c.title, family: c.family, askingText: cur.tidyShort(c.askingPrice), profitText: reading,
+            return Car(id: c.id, title: c.title, family: c.family, askingText: cur.short(c.askingPrice), profitText: reading,
                        statusText: text, statusState: state, atGarage: c.status == "repair")
         }
         let buyers: [Buyer] = e.usedCarBuyers(companyID: company.id).map { (r: UsedCarBuyerRecord) -> Buyer in
@@ -105,7 +105,7 @@ struct UsedCarYardSummary {
             let r: (text: String, tint: Color) = saleReading(s, cur)
             return Sale(id: i, title: s.title, note: saleNote(s), reading: r.text, tint: r.tint)
         }
-        return UsedCarYardSummary(cars: cars, stockText: "\(stock.count) \(noun), \(cur.tidyShort(value)) in stock", spaces: lot?.spaces ?? 0,
+        return UsedCarYardSummary(cars: cars, stockText: "\(stock.count) \(noun), \(cur.short(value)) in stock", spaces: lot?.spaces ?? 0,
                                   used: lot?.used ?? 0, free: lot?.free ?? 0, autoRepair: e.usedCarAutoRepair(companyID: company.id),
                                   buyers: buyers, sales: sales)
     }
@@ -120,7 +120,7 @@ struct UsedCarYardSummary {
 
     private static func track(_ r: UsedCarBuyerRecord) -> String {
         if r.deals == 0 { return "No deals yet" }
-        let pct: String = String(format: "%.1f", abs(r.averageDiscount * 100))
+        let pct: String = NumberStyle.home.number(abs(r.averageDiscount * 100), decimals: 1)
         let how: String = r.averageDiscount >= 0 ? "under" : "over"
         return "\(r.deals) \(r.deals == 1 ? "deal" : "deals"), \(pct) percent \(how) fair value on average"
     }

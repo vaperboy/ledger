@@ -23,6 +23,7 @@ public struct GameEngine: Sendable {
         MarketBook.backfillCostBases(&state)
         HeldMoney.normalise(&state)
         SupplyMigration.run(&state, countries: data.countries, nouns: data.catalog.tables.raw["FAM_NOUN"])
+        NumberStyle.home = NumberStyle(home: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         self.state = state
         self.data = data
         self.events = events
@@ -98,7 +99,7 @@ public struct GameEngine: Sendable {
             state.note("Welcome to Ledger. The family café is yours, open and trading, with \(currency.display(state.cash)) in your account and no loan.", tone: "good")
         }
         let bank = country.pack["authorities"]["cb"].string
-        state.news("\(bank): policy rate unchanged at \(Currency.percent(state.economy.policyRate, decimals: 2)). New year, new opportunities.")
+        state.news("\(bank): policy rate unchanged at \(NumberStyle.home.percent(state.economy.policyRate, decimals: 2)). New year, new opportunities.")
         var engine = GameEngine(state: state, data: data, events: events, marketing: marketing)
         engine.openReportBaselines()
         engine.snapshot()

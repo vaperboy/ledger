@@ -226,7 +226,7 @@ final class GameStore {
         StoreSession.shared.purse = { [weak self] () -> AuctionPurse? in
             guard let e = self?.engine else { return nil }
             let cur: Currency = e.homeCurrency
-            return AuctionPurse(cash: e.auctionBalance, priceLevel: e.auctionPriceLevel, format: { (n: Int) -> String in cur.display(Double(n) * cur.rate).tidyMoney })
+            return AuctionPurse(cash: e.auctionBalance, priceLevel: e.auctionPriceLevel, format: { (n: Int) -> String in cur.display(Double(n) * cur.rate) })
         }
         StoreSession.shared.cashText = { [weak self] (amount: Int) -> String in self?.engine?.boxCashText(amount) ?? String(amount) }
         StoreSession.shared.cashHandler = { [weak self] (amount: Int, id: String, label: String) -> Void in self?.whenIdle { self?.settleAuctionCash(amount, claimID: id, label: label) } }
@@ -276,10 +276,10 @@ final class GameStore {
     }
     var hasSavedGame: Bool { saves?.hasSave() ?? false }
 
-    func money(_ v: Double) -> String { (engine?.homeCurrency.display(v) ?? String(Int(saturating: v))).tidyMoney }
-    func short(_ v: Double) -> String { (engine?.homeCurrency.short(v) ?? String(Int(saturating: v))).tidyMoney }
-    func money(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).display(v) ?? String(Int(saturating: v))).tidyMoney }
-    func short(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).short(v) ?? String(Int(saturating: v))).tidyMoney }
+    func money(_ v: Double) -> String { (engine?.homeCurrency.display(v) ?? String(Int(saturating: v))) }
+    func short(_ v: Double) -> String { (engine?.homeCurrency.short(v) ?? String(Int(saturating: v))) }
+    func money(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).display(v) ?? String(Int(saturating: v))) }
+    func short(_ v: Double, in co: Company) -> String { (engine?.currency(for: co).short(v) ?? String(Int(saturating: v))) }
 
     func loadCurrent() async {
         guard let saves else { return }
@@ -518,10 +518,9 @@ final class GameStore {
         seedUpdateMarks()
         let span = Perf.begin(.dayAdvance)
         let today: Int = GameStore.calendarDay()
-        let mark: DayProfitMark? = profitMark
         dayTask = UIApplication.shared.beginBackgroundTask(withName: "ledger.day") { [weak self] in self?.endDayTask() }
         Task { @MainActor [weak self] in
-            let result: DayResult = await Task.detached(priority: .userInitiated) { DayCompute.run(start, today: today, mark: mark) }.value
+            let result: DayResult = await Task.detached(priority: .userInitiated) { DayCompute.run(start, today: today) }.value
             guard let self else { return }
             let seasonReady: Int = self.seasonRewardsReady()
             let payload: DayTurnPayload = await Task.detached(priority: .userInitiated) { await DayTurnPayload.make(result, seasonReady: seasonReady) }.value
@@ -542,7 +541,6 @@ final class GameStore {
         return id == Int.min ? nil : id
     }
 
-    @ObservationIgnored private var profitMark: DayProfitMark?
 
     func applyDay(_ r: DayResult) {
         let span = Perf.begin(.dayApply)
@@ -563,7 +561,6 @@ final class GameStore {
             if weekClosed, SupplyMarketStore.shared.service is SupabaseSupplyMarketService { SupplyMarketStore.shared.sync(self) }
             if weekClosed { StartupMarketStore.shared.sync(self) }
         }
-        profitMark = r.mark
         syncMissions()
     }
 
@@ -689,9 +686,9 @@ final class GameStore {
         case "bad", "warn":
             tell("", text, tone: tone)
         default:
-            outcomeCapture?.lines.append(text.tidyText)
+            outcomeCapture?.lines.append(text)
             if outcomeCapture == nil {
-                var e = MBEvent.toast(text.tidyText, tone: MBEvent.Tone(store: tone))
+                var e = MBEvent.toast(text, tone: MBEvent.Tone(store: tone))
                 e.row = .playerNotice
                 post(e)
             }
@@ -700,7 +697,7 @@ final class GameStore {
 
     func tell(_ title: String, _ text: String, tone: String = "n") {
         outcomeCapture?.refused = true
-        var e = MBEvent.toast(text.tidyText, title: title, tone: MBEvent.Tone(store: tone))
+        var e = MBEvent.toast(text, title: title, tone: MBEvent.Tone(store: tone))
         e.row = tone == "bad" || tone == "warn" ? .actionRefused : .playerNotice
         post(e)
     }
@@ -734,8 +731,8 @@ final class GameStore {
     }
 
     func outcome(chosen: String, result: String, link: DecisionLink? = nil) {
-        let c: String = chosen.tidyText
-        let r: String = result.tidyText
+        let c: String = chosen
+        let r: String = result
         outcomeCapture?.told = true
         if r.isEmpty { return }
         events.post(.toast(r.components(separatedBy: "\n").first ?? r, title: c, tone: .neutral, link: link?.route))
@@ -965,65 +962,6 @@ extension Int {
     var weeksText: String { "\(self) \(self == 1 ? "week" : "weeks")" }
     var peopleText: String { "\(self) \(self == 1 ? "person" : "people")" }
     func countText(_ singular: String, plural: String? = nil) -> String { "\(self) \(self == 1 ? singular : (plural ?? singular + "s"))" }
-}
-
-extension Currency {
-    func tidyShort(_ v: Double) -> String { short(v).tidyMoney }
-    func tidyDisplay(_ v: Double) -> String { display(v).tidyMoney }
-}
-
-extension String {
-    var tidyMoney: String { TidyMoney.tidy(self) }
-}
-
-enum TidyMoney {
-    private static let rules: [(regex: NSRegularExpression, template: String)] = {
-        var list: [(String, String)] = [
-            ("(?<=\\d)[\u{00A0}\u{202F}\u{2009}](?=\\d)", ","),
-            ("(?<=[£$€¥]\\d{1,3}) (?=\\d{3}(?!\\d))", ","),
-            ("(?<=[£$€¥]\\d{1,3},\\d{3}) (?=\\d{3}(?!\\d))", ","),
-        ]
-        for unit in ["k", "M", "bn"] { list.append(("(?<=\\d) \(unit)\\b", unit)) }
-        list.append(("(?<=\\d|\\dk|\\dM|\\dbn) (?=(kr|zł|(?!CEO|CFO|COO|CTO|VAT|PAYE)[A-Z]{3})(?![A-Za-z]))", "\u{00A0}"))
-        return list.compactMap { (p: (String, String)) -> (regex: NSRegularExpression, template: String)? in
-            guard let r = try? NSRegularExpression(pattern: p.0) else { return nil }
-            return (r, p.1)
-        }
-    }()
-    private static let lock = NSLock()
-    private static var cache: [String: String] = [:]
-    private static let digits = CharacterSet.decimalDigits
-
-    static func tidy(_ s: String) -> String {
-        guard mayChange(s) else { return s }
-        lock.lock()
-        let hit: String? = cache[s]
-        lock.unlock()
-        if let hit { return hit }
-        var t: String = s
-        for rule in rules {
-            let range = NSRange(t.startIndex..<t.endIndex, in: t)
-            t = rule.regex.stringByReplacingMatches(in: t, options: [], range: range, withTemplate: rule.template)
-        }
-        lock.lock()
-        if cache.count > 4000 { cache.removeAll(keepingCapacity: true) }
-        cache[s] = t
-        lock.unlock()
-        return t
-    }
-
-    static func mayChange(_ s: String) -> Bool {
-        var p1: Unicode.Scalar = " ", p2: Unicode.Scalar = " ", p3: Unicode.Scalar = " "
-        for c in s.unicodeScalars {
-            if c == " " || c == "\u{00A0}" || c == "\u{202F}" || c == "\u{2009}" {
-                if digits.contains(p1) { return true }
-                if (p1 == "k" || p1 == "M") && digits.contains(p2) { return true }
-                if p1 == "n" && p2 == "b" && digits.contains(p3) { return true }
-            }
-            p3 = p2; p2 = p1; p1 = c
-        }
-        return false
-    }
 }
 
 @MainActor

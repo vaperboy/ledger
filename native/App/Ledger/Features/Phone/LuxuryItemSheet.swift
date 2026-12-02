@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Businesses
 import Simulation
+import Countries
 
 struct LuxuryItemSummary: ScreenSummary {
     struct Spec: Equatable, Sendable, Identifiable {
@@ -52,7 +53,7 @@ struct LuxuryItemSummary: ScreenSummary {
         return LuxuryItemSummary(
             itemID: it.id, name: it.name, category: LuxuryFacts.categoryName(it), photo: ArtLibrary.luxurySource(itemID: it.id), specs: specs,
             price: it.price, upkeep: it.monthlyUpkeep, growth: it.growth, percent: LuxuryFacts.percent(it.growth), finance: fin, due: due,
-            owned: e.luxuryPieces.contains { $0.item.id == it.id }, cash: cash, cashText: e.homeCurrency.short(cash).tidyMoney,
+            owned: e.luxuryPieces.contains { $0.item.id == it.id }, cash: cash, cashText: e.homeCurrency.short(cash),
             askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: e.homeCurrency),
             refusal: financed ? q?.refusal : nil, week: e.state.week, day: e.state.day)
     }
@@ -117,7 +118,7 @@ struct LuxuryItemSheet: View {
                     MBRow(title: "Down payment (20%)") { MBMoney(amount: f.down, currency: e.homeCurrency, role: .rowFigure) }.mbStagger(0)
                     MBRow(title: "Bank loan") { MBMoney(amount: f.loan, currency: e.homeCurrency, role: .rowFigure) }.mbStagger(1)
                     MBRow(title: "Bank fee") { MBMoney(amount: f.fee, currency: e.homeCurrency, role: .rowFigure) }.mbStagger(2)
-                    MBRow(title: "Interest a year") { Text(String(format: "%.2f%%", f.yearlyRate * 100)).mbText(.rowFigure) }.mbStagger(3)
+                    MBRow(title: "Interest a year") { Text(NumberStyle.home.percentPoints(f.yearlyRate * 100, decimals: 2)).mbText(.rowFigure) }.mbStagger(3)
                     MBRow(title: "Repayment a month, \(f.termMonths) months") { MBMoney(amount: f.monthlyPayment, currency: e.homeCurrency, role: .rowFigure) }.mbStagger(4)
                 }
             }
@@ -147,7 +148,7 @@ struct LuxuryItemSheet: View {
             : [MBReceiptLine(id: "price", name: s.name, amount: s.price)]
         let date: String = BrandMoney.dateText(week: s.week, day: s.day)
         let reference: String = "LX-" + s.itemID.uppercased()
-        let caption: String = financed ? "Paid now \u{00B7} loan of " + e.homeCurrency.short(s.finance?.loan ?? 0).tidyMoney + " for the rest" : "Paid now"
+        let caption: String = financed ? "Paid now \u{00B7} loan of " + e.homeCurrency.short(s.finance?.loan ?? 0) + " for the rest" : "Paid now"
         return .paid(MBReceiptSummary(id: reference + date, app: .luxury, brand: "Private sales", lines: lines, total: s.due, totalCaption: caption,
                                       currencyCode: e.homeCurrencyCode, dateText: date, reference: reference, targetID: "luxury-tab-vault"))
     }

@@ -139,7 +139,7 @@ final class StartupMarketStore: ObservableObject {
             if !p.alive {
                 let back = CrowdStartupRules.fail(&st)
                 device?.update(st)
-                store.tell("\(st.name) has closed", "The money still held in escrow, \(cur.tidyShort(back.reduce(0) { $0 + $1.amount })), goes back to the investors. What was already released is lost.", tone: "bad")
+                store.tell("\(st.name) has closed", "The money still held in escrow, \(cur.short(back.reduce(0) { $0 + $1.amount })), goes back to the investors. What was already released is lost.", tone: "bad")
                 continue
             }
             while st.milestones < p.milestones && st.milestones < 3 {
@@ -151,7 +151,7 @@ final class StartupMarketStore: ObservableObject {
                 } ?? 0
                 changed = true
                 store.tell(CrowdStartupRules.milestoneNames[stage],
-                           released > 0 ? "\(cur.tidyShort(released)) of investors' money moves from escrow to \(st.name). Their shares join the cap table, so your share shrinks." : "No investor money was waiting for this stage.", tone: "good")
+                           released > 0 ? "\(cur.short(released)) of investors' money moves from escrow to \(st.name). Their shares join the cap table, so your share shrinks." : "No investor money was waiting for this stage.", tone: "good")
             }
             st.assets = p.assets
             if today % 7 == 0 || st.weeklyProfit.isEmpty { st.weeklyProfit.append(p.weeklyProfit) } else { st.weeklyProfit[st.weeklyProfit.count - 1] = p.weeklyProfit }
@@ -165,7 +165,7 @@ final class StartupMarketStore: ObservableObject {
         case .milestone(_, let name, let stage, let mine):
             if !mine { store.tell("\(name): \(CrowdStartupRules.milestoneNames[stage].lowercased())", "The money held in escrow for this stage went to the founder.", tone: "good") }
         case .failed(_, let name, let mine, let refunded):
-            if !mine { store.tell("\(name) has failed", refunded > 0 ? "\(cur.tidyShort(refunded)) still in escrow comes back to you. What was already released is lost, and your shares are worth nothing." : "Your shares are worth nothing.", tone: "bad") }
+            if !mine { store.tell("\(name) has failed", refunded > 0 ? "\(cur.short(refunded)) still in escrow comes back to you. What was already released is lost, and your shares are worth nothing." : "Your shares are worth nothing.", tone: "bad") }
         case .refund(_, let name, let amount):
             _ = store.act { $0.update { s, _, _ in CrowdStartups.settleRefunds(&s, [(CrowdStartups.me, amount)], startupName: name) } }
         case .viral(_, let name, let mine):
@@ -228,7 +228,7 @@ final class StartupMarketStore: ObservableObject {
         let gate = CrowdStartupRules.foundGate(accountWeeks: accountWeeks(e), level: PlayerLevel.info(e.state).level)
         if !gate.allowed { return .refused(gate.reasons.joined(separator: " ")) }
         let entry: Double = Self.entryCost(e, plan: plan)
-        guard Payments.liquid(e.state) >= entry else { return .refused("You need \(e.homeCurrency.tidyShort(entry)) in cash for the entry cost.") }
+        guard Payments.liquid(e.state) >= entry else { return .refused("You need \(e.homeCurrency.short(entry)) in cash for the entry cost.") }
         let st = CrowdStartup(id: "S\(companyID)", name: f.name, trade: f.sectorName, pitch: String(pitch.prefix(CrowdStartupRules.pitchLimit)), founderID: CrowdStartups.me,
                               founderName: "You", founderLinkKey: CrowdStartups.me, founderExits: e.founderRecord.exits, founderFails: e.founderRecord.fails,
                               plan: plan, createdDay: Self.today(e), companyID: companyID)
@@ -254,7 +254,7 @@ final class StartupMarketStore: ObservableObject {
         }
         guard Payments.liquid(e.state) >= amt else { return .refused("You do not have that much in cash.") }
         let words: String = String(format: "%@ is in escrow for %.2f%% of the startup. It is released when %@. You cannot resell for %d game weeks.",
-                                   cur.tidyShort(amt), q.percent, q.releasedAtMilestone.lowercased(), CrowdStartupRules.lockWeeks)
+                                   cur.short(amt), q.percent, q.releasedAtMilestone.lowercased(), CrowdStartupRules.lockWeeks)
         if let s = server {
             return await run {
                 switch await s.invest(st, amount: amt, currency: cur.country.currencyCode, today: today) {
@@ -291,8 +291,8 @@ final class StartupMarketStore: ObservableObject {
         case .refused(let r): return .refused(r.message)
         case .ok(let q):
             guard Payments.liquid(e.state) >= q.buyerPays else { return .refused("You do not have that much in cash.") }
-            let words: String = String(format: "%@ paid for %.1f%%, including %@ transfer tax. They are locked for %d game weeks.", cur.tidyShort(q.buyerPays), o.percent,
-                                       cur.tidyShort(q.transferTax), CrowdStartupRules.lockWeeks)
+            let words: String = String(format: "%@ paid for %.1f%%, including %@ transfer tax. They are locked for %d game weeks.", cur.short(q.buyerPays), o.percent,
+                                       cur.short(q.transferTax), CrowdStartupRules.lockWeeks)
             if let s = server {
                 return await run {
                     switch await s.buy(o, currency: cur.country.currencyCode, today: today) {
@@ -330,7 +330,7 @@ final class StartupMarketStore: ObservableObject {
             return await run {
                 do {
                     try await s.offer(st, percent: percent, price: price, today: today)
-                    return .done("\(String(format: "%.1f%%", percent)) of \(st.name) is on offer for \(cur.tidyShort(price)). You are paid, less tax on any gain, when a buyer takes it.")
+                    return .done("\(NumberStyle.home.percentPoints(percent, decimals: 1)) of \(st.name) is on offer for \(cur.short(price)). You are paid, less tax on any gain, when a buyer takes it.")
                 } catch { return .refused(OnlineWords.friendly(error)) }
             }
         }
@@ -346,7 +346,7 @@ final class StartupMarketStore: ObservableObject {
         switch out {
         case .success(let r)?:
             device?.commitSale(startupID: st.id, remaining: mine)
-            return .done("You received \(cur.tidyShort(r.sellerReceives)) after \(cur.tidyShort(r.gainsTax)) tax on the gain.")
+            return .done("You received \(cur.short(r.sellerReceives)) after \(cur.short(r.gainsTax)) tax on the gain.")
         case .failure(let f)?: return .refused(f.message)
         case nil: return .refused("The game is not ready.")
         }

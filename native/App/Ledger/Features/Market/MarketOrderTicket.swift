@@ -122,7 +122,7 @@ struct OrderPreview: Equatable {
             }
         case .live(let id):
             if let l = live?.board.first(where: { (x: LiveListing) -> Bool in x.id == id }) {
-                limitText = String(format: "%.2f", l.price)
+                limitText = NumberStyle.home.number(l.price, decimals: 2)
             }
         default: break
         }
@@ -130,8 +130,8 @@ struct OrderPreview: Equatable {
 
     static func plain(_ v: Double, _ cur: Currency, _ rule: FloatingPointRoundingRule) -> String {
         let local: Double = v / cur.rate
-        if abs(local) >= 100 { return String(format: "%.0f", local.rounded(rule)) }
-        return String(format: "%.2f", (local * 100).rounded(rule) / 100)
+        if abs(local) >= 100 { return NumberStyle.home.number(local.rounded(rule), decimals: 0) }
+        return NumberStyle.home.number((local * 100).rounded(rule) / 100, decimals: 2)
     }
 
     func parsedLimit(_ rate: Double) -> Double {
@@ -186,7 +186,7 @@ struct OrderPreview: Equatable {
         var copy: GameEngine = e
         let result: OrderResult = copy.placeExchangeOrder(instrument: id, side: side, shares: shares, limit: limit)
         var refusal: String? = nil
-        if case .refused(let why) = result { refusal = Self.refusalText(why, cur).tidyText }
+        if case .refused(let why) = result { refusal = Self.refusalText(why, cur) }
         let hi: Double
         if side == .sell {
             hi = Double(canSell(row, e))
@@ -208,9 +208,9 @@ struct OrderPreview: Equatable {
     static func refusalText(_ why: OrderRefusal, _ cur: Currency) -> String {
         switch why {
         case .outsideBand(let lo, let hi): return why.words + " Today that is " + MBMoneyFormat.price(lo, cur).text + " to " + MBMoneyFormat.price(hi, cur).text + "."
-        case .notEnoughCash(let n): return why.words + " It needs " + cur.tidyShort(n) + " with the fee."
-        case .tooSmall(let m): return why.words + " The smallest is " + cur.tidyShort(m) + "."
-        case .positionLimit(let m): return why.words + " The most is " + cur.tidyShort(m) + "."
+        case .notEnoughCash(let n): return why.words + " It needs " + cur.short(n) + " with the fee."
+        case .tooSmall(let m): return why.words + " The smallest is " + cur.short(m) + "."
+        case .positionLimit(let m): return why.words + " The most is " + cur.short(m) + "."
         default: return why.words
         }
     }
@@ -223,17 +223,17 @@ struct OrderPreview: Equatable {
         let fee: Double = ExchangeRules.fee(gross, currency: cur)
         if side == .buy {
             out.append("Your order waits for \(when). It fills only if the price closes at or below " + MBMoneyFormat.price(px, cur).text + ".")
-            out.append("The most you pay is " + cur.tidyShort(gross + fee) + ", fee of " + cur.tidyShort(fee) + " included. The cash leaves your account only if it fills.")
+            out.append("The most you pay is " + cur.short(gross + fee) + ", fee of " + cur.short(fee) + " included. The cash leaves your account only if it fills.")
             if px < row.dayLow { out.append("Your price is under the lowest close allowed next time (" + MBMoneyFormat.price(row.dayLow, cur).text + "), so it cannot fill at the next close.") }
         } else {
             out.append("Your order waits for \(when). It fills only if the price closes at or above " + MBMoneyFormat.price(px, cur).text + ".")
             let net: Double = gross - fee
             if row.kind == "own" {
-                out.append("At least " + cur.tidyShort(net) + " comes to you after the fee. The shares leave your stake, and you always keep a majority. The whole sale counts as a gain for tax.")
+                out.append("At least " + cur.short(net) + " comes to you after the fee. The shares leave your stake, and you always keep a majority. The whole sale counts as a gain for tax.")
             } else if let pos = ExchangeBook(e.state).positions[row.id], pos.shares > 0 {
                 let basis: Double = pos.cost * Double(shares) / Double(pos.shares)
                 let gain: Double = net - basis
-                out.append("At least " + cur.tidyShort(net) + " comes to you after the fee: " + MarketFormat.money(gain, cur) + " against what they cost. Gains are taxed.")
+                out.append("At least " + cur.short(net) + " comes to you after the fee: " + MarketFormat.money(gain, cur) + " against what they cost. Gains are taxed.")
             }
             if px > row.dayHigh { out.append("Your price is above the highest close allowed next time (" + MBMoneyFormat.price(row.dayHigh, cur).text + "), so it cannot fill at the next close.") }
         }
@@ -275,7 +275,7 @@ struct OrderPreview: Equatable {
         let check: PrivateEquity.CommitCheck = e.fundCommitCheck(offerID: o.id, amount: o.minimum * Self.multiples[index])
         var refusal: String? = nil
         if check.result == .notRichEnough {
-            refusal = "Funds take a commitment only from investors worth \(String(format: "%.1f", PrivateEquity.netWorthMultiple)) times that amount. The most you can commit now is \(cur.tidyShort(check.largestCommitment))."
+            refusal = "Funds take a commitment only from investors worth \(NumberStyle.home.number(PrivateEquity.netWorthMultiple, decimals: 1)) times that amount. The most you can commit now is \(cur.short(check.largestCommitment))."
         } else if check.result == .tooSmall {
             refusal = "That is below the fund's smallest commitment."
         } else if check.result != .ok {
@@ -523,7 +523,7 @@ struct MarketOrderTicket: View {
             }
             if case .live = kind, let c = priceCurrency(p) {
                 OrderBookLadder(book: book, loading: bookLoading, currency: c) { (v: Double) in
-                    model.limitText = String(format: "%.2f", v)
+                    model.limitText = NumberStyle.home.number(v, decimals: 2)
                     model.market = false
                 }
             }
@@ -546,9 +546,9 @@ struct MarketOrderTicket: View {
             let minimum: Double = store.engine?.privateEquityOffersOnTable.first(where: { (x: PrivateEquity.Offer) -> Bool in x.id == id })?.minimum ?? 0
             return { (v: Double) -> String in
                 let i: Int = min(max(Int(v), 0), MarketOrderModel.multiples.count - 1)
-                return c.tidyShort(minimum * MarketOrderModel.multiples[i])
+                return c.short(minimum * MarketOrderModel.multiples[i])
             }
-        case .fundSale: return { (v: Double) -> String in String(format: "%.2f\u{00D7}", v) }
+        case .fundSale: return { (v: Double) -> String in NumberStyle.home.number(v, decimals: 2) + "\u{00D7}" }
         }
     }
 
@@ -629,7 +629,7 @@ struct MarketOrderTicket: View {
             ForEach(Array(p.lines.enumerated()), id: \.offset) { (_: Int, line: String) in
                 HStack(alignment: .top, spacing: MB.Space.s) {
                     Circle().fill(MB.gain).frame(width: 6, height: 6).padding(.top, MB.Space.s)
-                    Text(line.tidyText).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(line).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -640,9 +640,9 @@ struct MarketOrderTicket: View {
         case .countered(let c):
             if let cu = cur {
                 VStack(alignment: .leading, spacing: MB.Space.m) {
-                    Text("The buyer offers \(cu.tidyShort(c)) instead, the most they will pay this week.")
+                    Text("The buyer offers \(cu.short(c)) instead, the most they will pay this week.")
                         .mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    MBHoldButton(title: "Hold to sell for \(cu.tidyShort(c))", doneTitle: "Sold", tone: .danger, identifier: "counter-go") { acceptCounter(c) }
+                    MBHoldButton(title: "Hold to sell for \(cu.short(c))", doneTitle: "Sold", tone: .danger, identifier: "counter-go") { acceptCounter(c) }
                 }
                 .padding(MB.Space.l)
                 .mbCard(lift: .flat)
@@ -694,7 +694,7 @@ struct MarketOrderTicket: View {
         let m: Double = c / max(1, q.proceeds)
         let out: VentureSale.Outcome? = store.act { (e: inout GameEngine) -> VentureSale.Outcome? in e.sellFundStake(fundID: id, askingMultiplier: m) } ?? nil
         switch out {
-        case .sold(let v)?: model.phase = .filled("Sold for \(cu.tidyShort(v)).")
+        case .sold(let v)?: model.phase = .filled("Sold for \(cu.short(v)).")
         case .declined(let why)?, .unavailable(let why)?: model.phase = .declined(why)
         case .counter(let n)?: model.phase = .countered(n)
         case nil: model.phase = .failed("That fund could not be sold.")
@@ -744,7 +744,7 @@ struct MarketOrderTicket: View {
             let index: Int = min(max(Int(model.amount), 0), MarketOrderModel.multiples.count - 1)
             let amount: Double = o.minimum * MarketOrderModel.multiples[index]
             switch store.act({ (g: inout GameEngine) -> PrivateEquity.CommitResult in g.commitToFund(offerID: id, amount: amount) }) {
-            case .ok?: return .filled("You committed \(cu.tidyShort(amount)) to \(o.name).")
+            case .ok?: return .filled("You committed \(cu.short(amount)) to \(o.name).")
             case .tooSmall?: return .failed("That is below the fund's smallest commitment.")
             case .notRichEnough?: return .failed("Your net worth is too small for that commitment.")
             default: return .failed("That fund is no longer open.")
@@ -753,7 +753,7 @@ struct MarketOrderTicket: View {
             let m: Double = model.amount
             let out: VentureSale.Outcome? = store.act { (g: inout GameEngine) -> VentureSale.Outcome? in g.sellFundStake(fundID: id, askingMultiplier: m) } ?? nil
             switch out {
-            case .sold(let v)?: return .filled("Sold for \(cu.tidyShort(v)).")
+            case .sold(let v)?: return .filled("Sold for \(cu.short(v)).")
             case .counter(let c)?: return .countered(c)
             case .declined(let why)?, .unavailable(let why)?: return .declined(why)
             case nil: return .failed("That fund could not be sold.")
@@ -772,7 +772,7 @@ struct MarketOrderTicket: View {
         var args: [String: JSONScalar] = ["listing": .string(id), "side": .string(buy ? "buy" : "sell"), "shares": .number(Double(n)),
                                           "currency": .string(l.currency), "cash": .number(cash)]
         if let px { args["price"] = .number(px) }
-        let spec = WriteSpec(op: "place_live_order", args: args, label: (buy ? "Buy " : "Sell ") + "\(n) " + l.name.tidyText,
+        let spec = WriteSpec(op: "place_live_order", args: args, label: (buy ? "Buy " : "Sell ") + "\(n) " + l.name,
                              scope: "order:" + id, overlay: .insert, needsLiveLink: true, timeToLive: nil)
         let draft = LiveOrder(id: "sending-" + id, listingID: id, name: l.name, side: buy ? "buy" : "sell", shares: n, remaining: n,
                               price: px ?? l.price, queued: false, createdAt: Date())

@@ -69,15 +69,16 @@ enum MBEventKit {
 
     static func amount(in text: String, currency: Currency) -> Double? {
         let sy = currency.country.currencySymbol
-        let behind = (sy.count == 3 && sy.allSatisfy { $0.isUppercase && $0.isASCII }) || sy == "kr" || sy == "zł"
+        let behind = currency.symbolTrails
         let digits = "([0-9][0-9,\u{00A0}.]*)"
         let escaped = NSRegularExpression.escapedPattern(for: sy)
-        let pattern = behind ? digits + " " + escaped : escaped + digits
+        let pattern = behind ? digits + "[ \u{00A0}]" + escaped : escaped + digits
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
               let whole = Range(match.range, in: text),
               let group = Range(match.range(at: 1), in: text) else { return nil }
-        var number = String(text[group]).replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "\u{00A0}", with: "")
+        let style = NumberStyle.home
+        var number = String(text[group]).replacingOccurrences(of: style.group, with: "").replacingOccurrences(of: style.decimal, with: ".")
         while number.hasSuffix(".") { number.removeLast() }
         guard let value = Double(number) else { return nil }
         let negative = whole.lowerBound > text.startIndex && text[text.index(before: whole.lowerBound)] == "\u{2212}"

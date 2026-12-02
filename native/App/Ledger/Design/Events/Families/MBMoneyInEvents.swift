@@ -53,7 +53,7 @@ enum MBMoneyInEvents {
             var e = MBEventKit.base(row, id: noteID(j.body, ctx), ctx)
             e.level = .toast
             e.title = "Dividend"
-            e.text = ctx.engine.displayText(j.body, companyID: j.companyID).tidyMoney
+            e.text = ctx.engine.displayText(j.body, companyID: j.companyID)
             let currency = MBEventKit.currency(ctx, companyID: j.companyID)
             e.currencyCode = MBEventKit.code(currency)
             e.amount = MBEventKit.amount(in: j.body, currency: currency)
@@ -93,7 +93,7 @@ enum MBMoneyInEvents {
             var e = MBEventKit.base(row, id: noteID(j.body, ctx), ctx)
             e.level = .toast
             e.title = ""
-            e.text = ctx.engine.displayText(j.body, companyID: j.companyID).tidyMoney
+            e.text = ctx.engine.displayText(j.body, companyID: j.companyID)
             let currency = MBEventKit.currency(ctx, companyID: j.companyID)
             e.currencyCode = MBEventKit.code(currency)
             e.amount = MBEventKit.amount(in: j.body, currency: currency)
@@ -113,7 +113,7 @@ enum MBMoneyInEvents {
             let n = number(text, "pays ([0-9]+)") ?? 0
             let x = capture(text, "\\(([0-9.]+)x\\)") ?? ""
             let code = MBEventKit.code(ctx.engine.homeCurrency)
-            let formatted = ctx.engine.homeCurrency.display(n).tidyMoney
+            let formatted = ctx.engine.homeCurrency.display(n)
             var e = MBEventKit.base(row, id: noteID(j.body, ctx), ctx)
             e.level = .moment
             e.title = "Startup acquired"

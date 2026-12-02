@@ -41,8 +41,8 @@ struct FranchiseeCard: View {
             }
             if below { MBStatusPill(text: "Below standard", state: .bad) }
             VStack(spacing: 0) {
-                MBRow(title: "Royalty", subtitle: nil) { Text(Currency.percent(f["roy"].double, decimals: 1) + " of revenue").mbText(.rowFigure, color: MB.ink) }
-                MBRow(title: "Marketing fund", subtitle: nil) { Text(Currency.percent(f["mkt"].double, decimals: 0) + " of revenue").mbText(.rowFigure, color: MB.ink) }
+                MBRow(title: "Royalty", subtitle: nil) { Text(NumberStyle.home.percent(f["roy"].double, decimals: 1) + " of revenue").mbText(.rowFigure, color: MB.ink) }
+                MBRow(title: "Marketing fund", subtitle: nil) { Text(NumberStyle.home.percent(f["mkt"].double, decimals: 0) + " of revenue").mbText(.rowFigure, color: MB.ink) }
                 MBRow(title: "Brand", subtitle: "Your quality keeps it strong or drags it down.") { Text(FranchiseBrands.brandWord(f["brand"].double)).mbText(.rowFigure, color: MB.ink) }
                 MBRow(title: "Quality", subtitle: below ? "Below the standard: the franchisor warns, then ends the contract." : nil) {
                     Text(Words.level(company.quality, scale: .quality) + " (asks " + Words.level(minQ, scale: .quality).lowercased() + ")").mbText(.rowFigure, color: below ? MB.loss : MB.ink)
@@ -51,10 +51,10 @@ struct FranchiseeCard: View {
                     MBRow(title: "Contract ends", subtitle: nil) { Text(GameCalendar.dateString(week: f["end"].int, dayOffset: 0)).mbText(.rowFigure, color: MB.ink) }
                 }
                 if f["owed"].double > 0.5 {
-                    MBRow(title: "Royalties owed", subtitle: "Paid first from your account; unpaid parts pile up.") { Text(cur.tidyShort(f["owed"].double)).mbText(.rowFigure, color: MB.loss) }
+                    MBRow(title: "Royalties owed", subtitle: "Paid first from your account; unpaid parts pile up.") { Text(cur.short(f["owed"].double)).mbText(.rowFigure, color: MB.loss) }
                 }
             }
-            Text("Leaving costs \(cur.tidyShort(buyout)), including any royalties you owe. You lose much of the brand awareness.").mbText(.caption, color: MB.inkSoft)
+            Text("Leaving costs \(cur.short(buyout)), including any royalties you owe. You lose much of the brand awareness.").mbText(.caption, color: MB.inkSoft)
             MBHoldButton(title: "Hold to leave", doneTitle: "Left", tone: .danger) { leave() }
         }
         .padding(MB.Space.l)
@@ -154,13 +154,13 @@ struct FranchisingSummary: ScreenSummary {
         let units: [Unit] = f["units"].array.map { (u: JSONValue) -> Unit in
             let city: String = e.data.countries.city(u["city"].string, preferring: co.countryCode)?.city.name ?? "Elsewhere"
             return Unit(id: u["id"].int, name: u["name"].string, city: city, revenue: u["rev"].double, profit: u["prof"].double,
-                        owed: u["owed"].double, end: u["end"].int, owedText: cur.tidyShort(u["owed"].double))
+                        owed: u["owed"].double, end: u["end"].int, owedText: cur.short(u["owed"].double))
         }
         let grouped: [String: [Unit]] = Dictionary(grouping: units, by: { $0.city })
         let cities: [City] = grouped.map { (k: String, v: [Unit]) -> City in
             let sorted: [Unit] = v.sorted { $0.revenue > $1.revenue }
             let total: Double = sorted.reduce(0) { $0 + $1.revenue }
-            return City(id: k, units: sorted, revenue: total, caption: "\(sorted.count) \(sorted.count == 1 ? "unit" : "units") · \(cur.tidyShort(total)) a week")
+            return City(id: k, units: sorted, revenue: total, caption: "\(sorted.count) \(sorted.count == 1 ? "unit" : "units") · \(cur.short(total)) a week")
         }.sorted { $0.revenue > $1.revenue }
         let standard: Franchising.TalkTerms = e.standardTalkTerms(companyID: companyID)
         let people: [Person] = e.franchiseApplicants(companyID: companyID).map { (a: Franchising.Applicant) -> Person in
@@ -168,14 +168,14 @@ struct FranchisingSummary: ScreenSummary {
             if let s = e.talkSums(companyID: companyID, applicantID: a.id, terms: standard), s.need > 0 { coverage = min(1, a.capital / s.need) }
             let city: String = e.data.countries.city(a.cityID, preferring: co.countryCode)?.city.name ?? ""
             let who: String = a.isPlayer ? "Player \(a.profileCode) · " : ""
-            return Person(id: a.id, name: a.name, subtitle: who + (city.isEmpty ? "" : city + " · ") + "Has \(cur.tidyShort(a.capital)) of own money", coverage: coverage)
+            return Person(id: a.id, name: a.name, subtitle: who + (city.isEmpty ? "" : city + " · ") + "Has \(cur.short(a.capital)) of own money", coverage: coverage)
         }
         let rawMasters = f["masters"].array
         let masters: [Master] = rawMasters.map { (m: JSONValue) -> Master in
             let c = e.data.countries[m["c"].string]
             let waiting: Bool = e.state.week < m["ready"].int
             return Master(id: m["c"].string, title: "\(c?.flag ?? "") \(c?.name ?? m["c"].string)",
-                          subtitle: waiting ? "Registering" : "\(m["n"].int) units · \(cur.tidyShort(m["rev"].double)) a week",
+                          subtitle: waiting ? "Registering" : "\(m["n"].int) units · \(cur.short(m["rev"].double)) a week",
                           waitingWeeks: waiting ? m["ready"].int - e.state.week : nil)
         }
         let free = e.masterFranchiseCountries(companyID: companyID).filter { (c: Country) -> Bool in !rawMasters.contains { $0["c"].string == c.code } }
@@ -332,8 +332,8 @@ struct FranchisingBody: View {
                 Text("income last week").mbText(.caption, color: MB.inkSoft)
             }
             HStack(alignment: .top, spacing: MB.Space.m) {
-                FranchiseHalfTile(label: "Royalty", value: Currency.percent(s.royalty, decimals: 0))
-                FranchiseHalfTile(label: "Entry fee", value: cur.tidyShort(s.fee))
+                FranchiseHalfTile(label: "Royalty", value: NumberStyle.home.percent(s.royalty, decimals: 0))
+                FranchiseHalfTile(label: "Entry fee", value: cur.short(s.fee))
                 FranchiseHalfTile(label: "Set-up", value: setupWords[min(2, max(0, s.help))])
             }
         }
@@ -456,7 +456,7 @@ struct FranchisingBody: View {
     }
 
     private func askToEnd(_ u: FranchisingSummary.Unit, _ cur: Currency) {
-        let message: String = "The unit loses your brand and stops paying royalties. A lawyer costs \(cur.tidyShort(cur.scaledPrice(15000))) and may recover part of any arrears."
+        let message: String = "The unit loses your brand and stops paying royalties. A lawyer costs \(cur.short(cur.scaledPrice(15000))) and may recover part of any arrears."
         pending = PendingAction(title: "End this contract?", message: message, button: "End contract", destructive: true) {
             if store.act({ $0.terminateFranchiseUnit(companyID: companyID, unitID: u.id) }) == true {
                 MBHaptics.play(.dealLost)
@@ -521,7 +521,7 @@ struct FranchiseTalkSummary: ScreenSummary {
         let city: String = e.data.countries.city(a.cityID, preferring: co.countryCode)?.city.name ?? ""
         let trade: String = e.tradeName(co).lowercased()
         let history: String = a.experience > 0 ? "I have \(a.experience) \(a.experience == 1 ? "year" : "years") in \(trade)" : "I am new to \(trade), but I learn fast"
-        let opening: String = "Hello. \(history) and would like to open a \(co.name) in \(city). I have \(cur.tidyShort(a.capital)) of my own; the setup is about \(cur.tidyShort(setup))."
+        let opening: String = "Hello. \(history) and would like to open a \(co.name) in \(city). I have \(cur.short(a.capital)) of my own; the setup is about \(cur.short(setup))."
         return FranchiseTalkSummary(companyID: companyID, applicantID: applicantID, name: a.name, cityName: city, isPlayer: a.isPlayer, profileCode: a.profileCode,
                                     opening: opening, feeBase: co.value("fr")["fee"].double, currencyCode: cur.country.currencyCode,
                                     patienceTotal: Franchising.patienceDots(for: a.personality), patience: a.patience, terms: standard)

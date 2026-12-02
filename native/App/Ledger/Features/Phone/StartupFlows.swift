@@ -59,7 +59,7 @@ struct InvestStartupSheet: View {
                     marks: [],
                     currencyCode: e.homeCurrencyCode,
                     lines: [
-                        .init(id: "own", label: "You own", amount: nil, text: String(format: "%.2f%%", q.percent)),
+                        .init(id: "own", label: "You own", amount: nil, text: NumberStyle.home.percentPoints(q.percent, decimals: 2)),
                         .init(id: "escrow", label: "Held in escrow until", amount: nil, text: q.releasedAtMilestone),
                         .init(id: "lock", label: "You cannot resell for", amount: nil, text: StartupText.lockWords(CrowdStartupRules.lockWeeks)),
                         .init(id: "cash", label: "Your cash after", amount: cash - amt, text: nil),
@@ -78,13 +78,13 @@ struct InvestStartupSheet: View {
                     case .refused(let why): return .refused(why)
                     }
                 }
-                Text("\(cur.tidyDisplay(q.amount)) leaves your cash now and waits in escrow until \(q.releasedAtMilestone.lowercased()). "
-                     + String(format: "You own %.2f%% of the startup afterwards, bought at the fixed price of %@ for each 1%%. ", q.percent, cur.tidyShort(q.pricePerPercent))
+                Text("\(cur.display(q.amount)) leaves your cash now and waits in escrow until \(q.releasedAtMilestone.lowercased()). "
+                     + String(format: "You own %.2f%% of the startup afterwards, bought at the fixed price of %@ for each 1%%. ", q.percent, cur.short(q.pricePerPercent))
                      + "A later sale must be near real value, with a \(Int(saturating: CrowdStartupRules.transferTax * 100))% transfer tax paid by the buyer and tax on any gain. "
                      + "If the startup fails before the milestone, the escrow comes back to you. If it fails after, that money is lost.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("In total you would have \(cur.tidyShort(total)) in this startup; the most one investor may put in is \(cur.tidyShort(cap)).")
+                Text("In total you would have \(cur.short(total)) in this startup; the most one investor may put in is \(cur.short(cap)).")
                     .mbText(.caption, color: MB.caution)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -166,7 +166,7 @@ struct BuySharesSheet: View {
                     case .refused(let why): return .refused(why)
                     }
                 }
-                Text(String(format: "You own %.1f%% of the startup afterwards. ", o.percent)
+                Text("You own " + NumberStyle.home.percentPoints(o.percent) + " of the startup afterwards. "
                      + "You cannot resell for \(CrowdStartupRules.lockWeeks) game weeks, and a later sale must be near the real value, with tax on any gain. "
                      + "If the startup fails, these shares are worth nothing. Buying and selling back loses the taxes each time.")
                     .mbText(.caption, color: MB.inkSoft)
@@ -226,7 +226,7 @@ struct SellSharesSheet: View {
                 MBOrderTicket(
                     subject: st.name,
                     crest: EmpireArt.trade(StartupText.tradeKey(st.trade, e)),
-                    caption: "Real value \(cur.tidyShort(fair)) \u{00B7} a sale must be between \(cur.tidyShort(band.low)) and \(cur.tidyShort(band.high))",
+                    caption: "Real value \(cur.short(fair)) \u{00B7} a sale must be between \(cur.short(band.low)) and \(cur.short(band.high))",
                     amount: priceBinding,
                     range: hasRange ? band.low...band.high : nil,
                     step: max(1, (fair * 0.01).rounded()),

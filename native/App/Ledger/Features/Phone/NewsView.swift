@@ -44,7 +44,7 @@ struct NewsFrontSummary: ScreenSummary {
         if let p = e.frontPages.first(where: { (f: Press.FrontPage) -> Bool in !f.headline.hasPrefix("Tip: ") }) {
             let side: [String] = p.side.filter { (t: String) -> Bool in !t.hasPrefix("Tip: ") }.map { e.displayText($0) }
             let bad: Bool = news.contains { (n: NewsItem) -> Bool in n.tone == "bad" && (n.text == p.headline || n.text == e.displayText(p.headline)) }
-            lead = NewsLeadSummary(headline: e.displayText(p.headline.tidyMoney), standfirst: e.displayText(p.deck), brief: side,
+            lead = NewsLeadSummary(headline: e.displayText(p.headline), standfirst: e.displayText(p.deck), brief: side,
                                    dateline: "Front page · " + GameCalendar.dateString(week: p.week), isBad: bad)
             skipText = e.displayText(p.headline)
         } else {
@@ -121,7 +121,7 @@ struct NewsPaperSummary: ScreenSummary {
             imageWord: e.publicImageWord,
             words: e.publicImageWords.map { PaperWordSummary(id: $0.axis, axis: $0.axis, word: $0.word) },
             pages: e.frontPages.map { (p: Press.FrontPage) -> PaperPageSummary in
-                PaperPageSummary(id: p.week, dateText: GameCalendar.dateString(week: p.week), headline: e.displayText(p.headline.tidyMoney),
+                PaperPageSummary(id: p.week, dateText: GameCalendar.dateString(week: p.week), headline: e.displayText(p.headline),
                                  deck: e.displayText(p.deck), side: p.side.map { e.displayText($0) })
             })
     }

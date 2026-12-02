@@ -78,7 +78,7 @@ struct DecreeCard: View {
         .accessibilityAddTraits(.isModal)
         .accessibilityElement(children: .combine)
         .task {
-            AccessibilityNotification.Announcement("New rates signed: transfer tax \(String(format: "%.1f", info.transferNew * 100)) percent, gains tax \(String(format: "%.1f", info.gainsNew * 100)) percent.").post()
+            AccessibilityNotification.Announcement("New rates signed: transfer tax \(NumberStyle.home.number(info.transferNew * 100, decimals: 1)) percent, gains tax \(NumberStyle.home.number(info.gainsNew * 100, decimals: 1)) percent.").post()
             let reduce: Bool = motion.reduceMotion
             withAnimation(MBMotion.enter) { risen = true }
             if reduce {
@@ -292,7 +292,7 @@ struct PresidentScreen: View {
         let blocked: String? = supportTrade.isEmpty ? "Choose the trade to support."
             : s.openSupports >= GovPriceSupport.maxOpen ? "At most \(GovPriceSupport.maxOpen) supports can be open at once."
             : budget == nil ? "Type the weekly budget."
-            : (budget ?? 0) > s.maxBudget ? "The weekly budget may not exceed \(s.currency.tidyDisplay(s.maxBudget)), 5% of the treasury."
+            : (budget ?? 0) > s.maxBudget ? "The weekly budget may not exceed \(s.currency.display(s.maxBudget)), 5% of the treasury."
             : nil
         let pctBinding = Binding<Double>(get: { supportPct }, set: { supportPct = $0 })
         return VStack(alignment: .leading, spacing: MB.Space.l) {
@@ -311,7 +311,7 @@ struct PresidentScreen: View {
             }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 MBField(text: $budgetText, placeholder: "Weekly budget", prefix: s.currency.country.currencySymbol, isAmount: true)
-                Text("Up to \(s.currency.tidyDisplay(s.maxBudget)) a week. The state pays out of the treasury, and no single account draws more than a quarter of it.")
+                Text("Up to \(s.currency.display(s.maxBudget)) a week. The state pays out of the treasury, and no single account draws more than a quarter of it.")
                     .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
             }
             CivicActionButton(title: "Start price support", blockedReason: blocked, identifier: "president-propose-support") { startSupport(s, budget: budget ?? 0) }

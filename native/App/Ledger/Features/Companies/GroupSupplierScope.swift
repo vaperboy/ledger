@@ -34,7 +34,7 @@ struct SupplierScopeSummary: ScreenSummary {
                 let n: Int = r.plan.lines.filter { !$0.changes }.count
                 current = "\(r.providerName) \u{00B7} \(n) of \(r.plan.lines.count)" + (r.keepingOwn > 0 ? " \u{00B7} \(r.keepingOwn) own" : "")
             }
-            return Row(id: inp.id, title: inp.title.tidyText, current: current, hasRule: rule != nil, choices: choices)
+            return Row(id: inp.id, title: inp.title, current: current, hasRule: rule != nil, choices: choices)
         }
         return SupplierScopeSummary(rows: rows)
     }

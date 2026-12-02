@@ -212,7 +212,7 @@ struct GroupPeopleSummary: ScreenSummary {
     @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> GroupPeopleSummary {
         let ov: TeamOverview = e.teamOverview()
         let cur: Currency = e.homeCurrency
-        func short(_ v: Double) -> String { cur.short(v).tidyMoney }
+        func short(_ v: Double) -> String { cur.short(v) }
         var faces: [Int: String] = [:]
         var byName: [String: String] = [:]
         for (id, p) in e.state.people {

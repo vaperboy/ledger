@@ -56,7 +56,7 @@ struct StartupsSummary: ScreenSummary {
         var changeLine: String = ""
         if invested > 0 {
             let pct: Int = Int(saturating: (gain / invested * 100).rounded())
-            changeLine = (gain >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(gain)) + " (" + (pct >= 0 ? "+" : "\u{2212}") + "\(abs(pct))%) on \(cur.tidyShort(invested)) put in"
+            changeLine = (gain >= 0 ? "+" : "\u{2212}") + cur.short(abs(gain)) + " (" + (pct >= 0 ? "+" : "\u{2212}") + "\(abs(pct))%) on \(cur.short(invested)) put in"
         }
         let isEmpty: Bool = founded.isEmpty && stakes.isEmpty && holdings.isEmpty
         let lock: UnlockRoadmapItem? = e.unlockRoadmap().first { (i: UnlockRoadmapItem) -> Bool in i.id == "gate.ventures" }
@@ -185,7 +185,7 @@ struct StartupsHeader: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             if s.total > 0 {
                 MBHeroFigure(label: "Startups and shares", amount: s.total, currency: s.currency, delta: s.gain,
-                             deltaCaption: "on \(s.currency.tidyShort(s.invested)) put in")
+                             deltaCaption: "on \(s.currency.short(s.invested)) put in")
             } else {
                 Text("Startups and shares").mbText(.overline, color: MB.inkFaint)
                 Text("Nothing yet").mbText(.caption, color: MB.inkFaint)

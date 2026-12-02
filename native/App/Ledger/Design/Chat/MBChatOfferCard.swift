@@ -1,4 +1,5 @@
 import SwiftUI
+import Countries
 
 struct MBChatOfferCard: View {
     let offer: MBChatOffer
@@ -6,7 +7,7 @@ struct MBChatOfferCard: View {
     private var dimmed: Bool { offer.decision == .countered }
 
     private func headline(_ v: Double) -> String {
-        let number: String = "\(offer.symbol)\(Int(v.rounded()).formatted())"
+        let number: String = offer.symbol + NumberStyle.home.grouped(v)
         return offer.unit.isEmpty ? number : "\(number) \(offer.unit)"
     }
 

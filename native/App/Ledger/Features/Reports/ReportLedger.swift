@@ -57,7 +57,7 @@ struct MovementsSummary: Equatable {
         func line(_ m: CompanyMovement) -> MovementLine {
             let cur = e.reportCurrency(companyID: m.companyID)
             return MovementLine(id: m.id, title: m.label, caption: m.companyName + " · " + GameCalendar.dateString(week: m.week), amount: m.amount, currency: cur,
-                                balance: m.balanceAfter.map { cur.short($0).tidyMoney })
+                                balance: m.balanceAfter.map { cur.short($0) })
         }
         func add(_ s: inout MovementSlice, _ m: CompanyMovement) {
             if m.amount > 0 { s.inflow += m.amount } else { s.outflow -= m.amount }
@@ -188,7 +188,7 @@ struct BillsSummary: Equatable {
         let upcoming = o.upcoming.map { u -> BillLine in
             let soon = u.daysAway <= 7
             let pill = u.daysAway <= 0 ? "Due now" : u.daysAway == 1 ? "Tomorrow" : u.dateText
-            return BillLine(id: u.id, title: u.title.tidyMoney, caption: u.detail.tidyMoney, amount: u.amount, currency: e.reportCurrency(companyID: u.companyID),
+            return BillLine(id: u.id, title: u.title, caption: u.detail, amount: u.amount, currency: e.reportCurrency(companyID: u.companyID),
                             pill: soon ? pill : nil, pillState: .tight, date: soon ? "" : "\(u.dateText) · \(u.daysAway) days")
         }
         let paid = moves.map { m in

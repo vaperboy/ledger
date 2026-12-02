@@ -204,7 +204,7 @@ final class ReportsTests: XCTestCase {
         for w in e.reports(.week) where w.hasActivity {
             XCTAssertTrue((3...5).contains(w.summary.count), "\(w.title): \(w.summary)")
             XCTAssertTrue(w.summary.allSatisfy { $0.hasSuffix(".") && $0.count > 15 }, "\(w.summary)")
-            let figure = cur.short(abs(w.group.pnl.netProfit)).replacingOccurrences(of: "\u{00A0}", with: " ")
+            let figure = cur.short(abs(w.group.pnl.netProfit))
             XCTAssertTrue(w.summary[0].contains(figure) || w.summary[0].contains("No company"), "\(w.summary[0]) should name \(figure)")
             if let b = w.best, w.worst != nil { XCTAssertTrue(w.summary.joined().contains(b.name)) }
         }

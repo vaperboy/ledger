@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import Countries
 
 public struct GovPolicy: Codable, Equatable, Sendable {
     public static let transferRange = 0.0...0.05
@@ -171,7 +172,7 @@ public struct Government: Codable, Equatable, Sendable {
         if let last = cur.lastChangeWeek, week - last < rules.taxGapWeeks { throw GovError.tooSoon(weeksLeft: rules.taxGapWeeks - (week - last)) }
     }
 
-    func pct(_ x: Double) -> String { String(format: "%.1f%%", x * 100) }
+    func pct(_ x: Double) -> String { NumberStyle.home.percentPoints(x * 100, decimals: 1) }
 
     @discardableResult public mutating func proposePriceSupport(by account: String, tradeID: String, percent: Double, weeklyBudget: Double, weeks: Int, week: Int) throws -> Int {
         guard isPresident(account, week: week) else { throw GovError.notPresident }

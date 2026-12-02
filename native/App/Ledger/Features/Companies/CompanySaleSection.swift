@@ -164,7 +164,7 @@ struct SaleBidLadder: View, Equatable {
                 .frame(height: 1)
                 .padding(.leading, Self.trackX + 12)
                 .offset(y: at)
-            Text("Worth about " + currency.tidyShort(worth))
+            Text("Worth about " + currency.short(worth))
                 .mbText(.micro, color: MB.inkFaint)
                 .frame(maxWidth: .infinity, alignment: .trailing)
                 .offset(y: at - 14)
@@ -289,7 +289,7 @@ struct CompanySaleSection: View {
                     }
                     .equatable()
                     if l.route == "auction", let top = l.offers.last {
-                        Button("Hammer now at " + cur.tidyShort(top.priceMine)) {
+                        Button("Hammer now at " + cur.short(top.priceMine)) {
                             MBHaptics.play(.tick)
                             store.push(.buyerTalk(s.companyID, top.id))
                         }
@@ -371,7 +371,7 @@ extension MBTalkRouter {
         messages += consequenceLines(id: id, s, cur)
         for (i, l) in s.lines.enumerated() {
             let kind: MBChatMessage.Kind = l.system ? .system : (l.mine ? .yours : .theirs)
-            messages.append(MBChatMessage(id: "\(id).talk\(i)", kind: kind, sender: kind == .theirs ? party : nil, text: l.text.tidyMoney))
+            messages.append(MBChatMessage(id: "\(id).talk\(i)", kind: kind, sender: kind == .theirs ? party : nil, text: l.text))
         }
         return MBTalk(id: id, kind: .buyer, party: party, title: "Sell \(s.name)", status: .needsAnswer, messages: messages,
                       options: buyerOptions(s, cur), route: .buyerTalk(s.companyID, s.offerID))
@@ -381,7 +381,7 @@ extension MBTalkRouter {
         let symbol: String = MBMoneyFormat.parts(price, currency: cur, signed: false, short: false).symbol
         let details: [MBChatOffer.Detail] = [
             MBChatOffer.Detail(label: "Open until", value: GameCalendar.dateString(week: s.expiresWeek)),
-            MBChatOffer.Detail(label: "Note", value: s.note.tidyMoney),
+            MBChatOffer.Detail(label: "Note", value: s.note),
         ]
         let offer = MBChatOffer(kindLine: "Offer from \(s.buyer)", amount: price, symbol: symbol, details: details, termTotal: 3, termDone: s.patienceLeft)
         return MBChatMessage(id: id, kind: .offer, sender: party, offer: offer)
@@ -390,7 +390,7 @@ extension MBTalkRouter {
     static func consequenceLines(id: String, _ s: BuyerTalkSummary, _ cur: Currency) -> [MBChatMessage] {
         var lines: [String] = ["The company's staff (\(s.staffCount.peopleText)) leave your payroll. Gains are taxed. This cannot be undone."]
         if s.loansNotTakenOver > 0 {
-            lines.append("The buyer does not take over \(cur.tidyShort(s.loansNotTakenOver)) of the company's loans. They are repaid out of the sale.")
+            lines.append("The buyer does not take over \(cur.short(s.loansNotTakenOver)) of the company's loans. They are repaid out of the sale.")
         }
         return lines.enumerated().map { (i: Int, t: String) -> MBChatMessage in
             MBChatMessage(id: "\(id).effect\(i)", kind: .system, text: t)
@@ -399,7 +399,7 @@ extension MBTalkRouter {
 
     static func buyerOptions(_ s: BuyerTalkSummary, _ cur: Currency, skipping: Set<String> = []) -> [MBChatOption] {
         let all: [MBChatOption] = [
-            MBChatOption(id: "sell", title: "Sell for \(cur.tidyShort(s.priceMine))", role: .positive, holds: true),
+            MBChatOption(id: "sell", title: "Sell for \(cur.short(s.priceMine))", role: .positive, holds: true),
             MBChatOption(id: "name", title: "Name your price", role: .neutral),
             MBChatOption(id: "staff", title: "What happens to my staff?", role: .neutral),
             MBChatOption(id: "pay", title: "How would you pay?", role: .neutral),
@@ -413,7 +413,7 @@ extension MBTalkRouter {
         return [0.03, 0.08, 0.15].map { (f: Double) -> MBChatOption in
             let whole: Double = (s.wholePrice * (1 + f) / 1000).rounded() * 1000
             return MBChatOption(id: "up\(Int(saturating: (f * 100).rounded()))", title: "+\(Int(saturating: (f * 100).rounded()))%",
-                                consequence: "Ask \(cur.tidyShort(whole * mine)) for your share", role: .neutral)
+                                consequence: "Ask \(cur.short(whole * mine)) for your share", role: .neutral)
         }
     }
 }
@@ -446,7 +446,7 @@ struct BuyerTalkSheet: View {
     private func latestReply(_ s: BuyerTalkSummary, fallback: String) -> String {
         guard let e = store.engine, let fresh = BuyerTalkSummary.make(e, companyID: s.companyID, offerID: s.offerID),
               let last = fresh.lines.last(where: { !$0.mine }) else { return fallback }
-        return last.text.tidyMoney
+        return last.text
     }
 
     private func answer(_ o: MBChatOption, _ s: BuyerTalkSummary, _ cur: Currency) -> MBTalkStep? {
@@ -483,13 +483,13 @@ struct BuyerTalkSheet: View {
             var next: BuyerTalkSummary = s
             next.priceMine = p * mine
             next.wholePrice = p
-            var said: String = "Agreed. \(cur.tidyShort(p * mine)) for your share."
+            var said: String = "Agreed. \(cur.short(p * mine)) for your share."
             if case .stretched = result {
                 MBHaptics.play(.tick)
-                said = "They stretch to \(cur.tidyShort(p * mine)) and no further."
+                said = "They stretch to \(cur.short(p * mine)) and no further."
                 store.show(said, tone: "n")
             } else {
-                store.show("\(s.buyer) agrees to \(cur.tidyShort(p * mine)).", tone: "good")
+                store.show("\(s.buyer) agrees to \(cur.short(p * mine)).", tone: "good")
             }
             let card: MBChatMessage = MBTalkRouter.offerCard(id: "buyer.\(s.companyID).\(s.offerID).\(id)", next, price: p * mine, cur, party: party)
             return MBTalkStep(messages: [line(id + "t", .theirs, s, said), card], options: MBTalkRouter.buyerOptions(next, cur, skipping: asked), status: .needsAnswer)
@@ -503,7 +503,7 @@ struct BuyerTalkSheet: View {
             return MBTalkStep(messages: [line(id, .theirs, s, latestReply(s, fallback: "This is too much. We are done.")),
                                          line(id + "s", .system, s, "\(s.buyer) walked away.")], options: [], status: .closed)
         case .unchanged:
-            return MBTalkStep(messages: [line(id, .system, s, "That is what they offered (\(cur.tidyShort(s.priceMine))). Sign, or ask for more.")],
+            return MBTalkStep(messages: [line(id, .system, s, "That is what they offered (\(cur.short(s.priceMine))). Sign, or ask for more.")],
                               options: MBTalkRouter.buyerOptions(s, cur, skipping: asked), status: .needsAnswer)
         }
     }
@@ -558,7 +558,7 @@ struct BuyerTalkSheet: View {
     private func postSold(_ s: BuyerTalkSummary, _ cur: Currency, proceeds: Double, engine e: GameEngine) {
         let net: Double = max(0, proceeds - s.loansNotTakenOver)
         events.post(MBEvent(id: "sold-\(s.companyID)-\(e.state.week)", level: .moment, family: .dealSigned, title: "Company sold",
-                            text: "\(s.name) is sold to \(s.buyer). You keep \(cur.tidyShort(net)) after the company's loans.",
+                            text: "\(s.name) is sold to \(s.buyer). You keep \(cur.short(net)) after the company's loans.",
                             amount: proceeds, currencyCode: cur.country.currencyCode, companyID: s.companyID, face: nil,
                             crest: EmpireArt.company(s.companyID, in: e), layout: .sale, seal: "Sold", painting: "moment.sold",
                             feel: .sealThud, sound: .stamp, link: nil, choices: [], messageID: nil))

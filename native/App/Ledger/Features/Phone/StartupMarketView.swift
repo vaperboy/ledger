@@ -363,7 +363,7 @@ struct StartupPageView: View {
                     .overlay(alignment: .leading) {
                         GeometryReader { geo in Capsule().fill(MB.brassHi).frame(width: geo.size.width * StartupText.fraction(s)) }
                     }
-                Text(s.escrowHeld > 0 ? "\(cur.tidyShort(s.escrowHeld)) is waiting in escrow." : "Nothing is waiting in escrow.").mbText(.caption, color: MB.inkSoft)
+                Text(s.escrowHeld > 0 ? "\(cur.short(s.escrowHeld)) is waiting in escrow." : "Nothing is waiting in escrow.").mbText(.caption, color: MB.inkSoft)
                 if viral {
                     Text("Many players invested in a short time. More people see it; that is all it changes.").mbText(.caption, color: MB.inkSoft)
                 }
@@ -396,7 +396,7 @@ struct StartupPageView: View {
 
     @ViewBuilder private func founderRow(_ s: CrowdStartup, _ cur: Currency, mine: Bool) -> some View {
         let row = MBRow(title: s.founderName,
-                        subtitle: CrowdStartupRules.recordWords(exits: s.founderExits, fails: s.founderFails) + " \u{00B7} puts in \(cur.tidyShort(s.plan.founderPutIn)) of their own money",
+                        subtitle: CrowdStartupRules.recordWords(exits: s.founderExits, fails: s.founderFails) + " \u{00B7} puts in \(cur.short(s.plan.founderPutIn)) of their own money",
                         chevron: !mine) {
             MBPortrait(face: nil, name: s.founderName, mood: nil, size: .s, label: s.founderName, ring: .none)
         }
@@ -412,7 +412,7 @@ struct StartupPageView: View {
         let stages: [EscrowTrack.Stage] = (0..<3).map { (i: Int) -> EscrowTrack.Stage in
             let target: Double = CrowdStartupRules.stageTarget(s.plan, stage: i)
             return EscrowTrack.Stage(id: i, name: CrowdStartupRules.milestoneNames[i], value: target > 0 ? min(1, s.raised(stage: i) / target) : 0,
-                                     releases: "Releases \(cur.tidyShort(target))", soFar: "\(cur.tidyShort(s.raised(stage: i))) in so far")
+                                     releases: "Releases \(cur.short(target))", soFar: "\(cur.short(s.raised(stage: i))) in so far")
         }
         return EscrowTrack(stages: stages, milestones: s.milestones, seenKey: "escrow.\(s.id)") { escrowInfo = true }
     }
@@ -423,16 +423,16 @@ struct StartupPageView: View {
         let inEscrow: Double = s.investments.filter { $0.investorID == CrowdStartups.me && !$0.released && !$0.refunded }.reduce(0) { $0 + $1.amount }
         let gain: Double = value - h.paid
         return StartupCardBlock(title: "Your holding") {
-            MBRow(title: String(format: "%.1f%% of %@", h.percent, s.name), subtitle: "Paid \(cur.tidyShort(h.paid))") {
+            MBRow(title: String(format: "%.1f%% of %@", h.percent, s.name), subtitle: "Paid \(cur.short(h.paid))") {
                 VStack(alignment: .trailing, spacing: MB.Space.xs) {
                     MBMoney(amount: value, currency: cur)
-                    MBPill(text: (gain >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(gain)), direction: gain > 0 ? .up : gain < 0 ? .down : .flat)
+                    MBPill(text: (gain >= 0 ? "+" : "\u{2212}") + cur.short(abs(gain)), direction: gain > 0 ? .up : gain < 0 ? .down : .flat)
                 }
             }
-            Text("Worth about \(cur.tidyShort(value)) by assets and recent profit.").mbText(.caption, color: MB.inkSoft)
-            if inEscrow > 0 { Text("\(cur.tidyShort(inEscrow)) of it is still in escrow.").mbText(.caption, color: MB.inkSoft) }
+            Text("Worth about \(cur.short(value)) by assets and recent profit.").mbText(.caption, color: MB.inkSoft)
+            if inEscrow > 0 { Text("\(cur.short(inEscrow)) of it is still in escrow.").mbText(.caption, color: MB.inkSoft) }
             if market.offered(startupID: s.id) > 0 {
-                Text(String(format: "%.1f%% is on offer to other players.", market.offered(startupID: s.id))).mbText(.caption, color: MB.inkSoft)
+                Text(NumberStyle.home.percentPoints(market.offered(startupID: s.id)) + " is on offer to other players.").mbText(.caption, color: MB.inkSoft)
             }
             Text(locked ? "Locked: you can resell in \(max(1, (h.lockedUntil() - today + 6) / 7)) game weeks." : "The lock-up is over; you can resell.")
                 .mbText(.caption, color: locked ? MB.caution : MB.inkSoft)
@@ -474,7 +474,7 @@ struct StartupPageView: View {
                     Text("Shares for sale by other players").mbText(.overline, color: MB.inkSoft).padding(.top, MB.Space.s)
                     MBRowStack {
                         ForEach(offers) { (o: StartupShareOffer) in
-                            MBRow(title: String(format: "%.1f%% from %@", o.percent, o.sellerName), subtitle: "Price \(e.homeCurrency.tidyShort(o.price))") {
+                            MBRow(title: String(format: "%.1f%% from %@", o.percent, o.sellerName), subtitle: "Price \(e.homeCurrency.short(o.price))") {
                                 MBChip(title: "Buy") { sheet = .buy(o.id) }
                             }
                         }

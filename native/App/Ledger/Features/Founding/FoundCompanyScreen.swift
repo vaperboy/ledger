@@ -232,7 +232,7 @@ struct FoundCompanyScreen: View {
         if let currency { MBMoney(amount: v, currency: currency, role: role, kind: kind) }
     }
 
-    private func short(_ v: Double) -> String { currency?.display(v).tidyMoney ?? "" }
+    private func short(_ v: Double) -> String { currency?.display(v) ?? "" }
 
     @ViewBuilder private func group(_ plan: NewCompanyPlan, _ title: String, _ kinds: [PlanLine.Kind]) -> some View {
         let rows: [PlanLine] = plan.lines.filter { kinds.contains($0.kind) }
@@ -320,7 +320,7 @@ struct FoundCompanyScreen: View {
             if !plan.alternatives.isEmpty {
                 Text("Cheaper ways to start").mbText(.cardTitle, color: MB.ink)
                 ForEach(plan.alternatives) { a in
-                    MBRow(title: a.title, subtitle: a.detail.tidyMoney) { MBChip(title: "Use this") { apply(a) } }
+                    MBRow(title: a.title, subtitle: a.detail) { MBChip(title: "Use this") { apply(a) } }
                 }
             }
         }
@@ -362,7 +362,7 @@ struct FoundCompanyScreen: View {
                     card {
                         Text("Risks").mbText(.cardTitle, color: MB.ink)
                         ForEach(Array(plan.risks.enumerated()), id: \.offset) { (_: Int, r: String) in
-                            Text(r.tidyMoney).mbText(.caption, color: MB.inkSoft)
+                            Text(r).mbText(.caption, color: MB.inkSoft)
                         }
                         if plan.shortfall > 0 {
                             Text("Short by \(short(plan.shortfall)): opening waits for money.").mbText(.caption, color: MB.caution)

@@ -249,7 +249,7 @@ public enum StrategicDecisions {
                          if a < fc.currency(co.countryCode, s).scaledPrice(100000) { return nil }
                          return .object(["a": num(a), "r": num(s.economy.policyRate + off.margin)]) },
                      title: { co, _, _ in "Your bank offers \(co.name) an expansion loan" },
-                     body: { _, d, cur in "Up to \(cur.display(d["a"].double)) over five years at about \(String(format: "%.1f", d["r"].double * 100))%. Debt lets you grow without giving away shares, but the payments come every month, good or bad." },
+                     body: { _, d, cur in "Up to \(cur.display(d["a"].double)) over five years at about \(NumberStyle.home.percentPoints(d["r"].double * 100, decimals: 1)). Debt lets you grow without giving away shares, but the payments come every month, good or bad." },
                      opts: [
                         Opt(label: "Take it all", detail: "") { s, x in drawLoan(&s, x, x.d["a"].double) },
                         Opt(label: "Take half", detail: "") { s, x in drawLoan(&s, x, (x.d["a"].double / 2000).rounded() * 1000) },

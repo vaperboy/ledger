@@ -30,7 +30,7 @@ struct CompanySecurityCard: View {
                         Text("attacks stopped").mbText(.caption, color: MB.inkFaint)
                     }
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(cur.tidyShort(c.monthlyNow)).mbText(.cardFigure)
+                        Text(cur.short(c.monthlyNow)).mbText(.cardFigure)
                         Text("a month").mbText(.caption, color: MB.inkFaint)
                     }
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
@@ -53,7 +53,7 @@ struct CompanySecurityCard: View {
                 }
                 MBSegmented(selection: level, items: Array(Cyber.levels.indices), title: { Cyber.levels[$0].name }, style: .tabs, label: "Cyber protection level")
                 Text(Cyber.levels[c.status.level].text).mbText(.caption, color: MB.inkFaint)
-                Text(c.status.level == 0 ? "Free" : cur.tidyShort(c.levelCosts[c.status.level]) + " a month").mbText(.micro, color: MB.inkFaint)
+                Text(c.status.level == 0 ? "Free" : cur.short(c.levelCosts[c.status.level]) + " a month").mbText(.micro, color: MB.inkFaint)
                 HStack {
                     MBSwitch(isOn: Binding(
                         get: { c.status.backups },
@@ -61,7 +61,7 @@ struct CompanySecurityCard: View {
                     ), label: "Offline backups")
                     Text("Offline backups").mbText(.body)
                     Spacer()
-                    Button((c.status.trainedUntil ?? 0) > engine.state.week ? "Staff trained" : "Train staff · " + cur.tidyShort(c.trainingCost)) {
+                    Button((c.status.trainedUntil ?? 0) > engine.state.week ? "Staff trained" : "Train staff · " + cur.short(c.trainingCost)) {
                         let r = store.act { $0.trainStaff(companyID: company.id) }
                         if case .refused(let why)? = r { store.show(why, tone: "warn") } else if r != nil { store.show("Staff training booked.", tone: "good") }
                     }

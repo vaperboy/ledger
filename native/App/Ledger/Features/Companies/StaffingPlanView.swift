@@ -105,7 +105,7 @@ struct StaffingPlanView: View {
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.m) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(title.tidyText).mbText(.name)
+                    Text(title).mbText(.name)
                     Text(status(r)).mbText(.caption, color: r.vacancies > 0 ? MB.caution : MB.inkFaint)
                 }
                 Spacer(minLength: MB.Space.s)

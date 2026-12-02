@@ -83,12 +83,12 @@ struct MarketStockPage: View {
             figure("Price band", MBMoneyFormat.price(row.low, cur).text + " to " + MBMoneyFormat.price(row.high, cur).text)
             figure("Next close can land", MBMoneyFormat.price(row.dayLow, cur).text + " to " + MBMoneyFormat.price(row.dayHigh, cur).text)
             figure("Traded at last close", row.volume.formatted() + " shares")
-            if row.mine > 0 { figure("Your shares", row.mine.formatted() + " \u{00B7} " + cur.tidyShort(row.value)) }
+            if row.mine > 0 { figure("Your shares", row.mine.formatted() + " \u{00B7} " + cur.short(row.value)) }
             Text("The closing price moves at most \(Int(saturating: ExchangeRules.dayMoveShare * 100))% a day and stays within \(Int(saturating: ExchangeRules.bandShare * 100))% of the value per share.")
                 .mbText(.caption)
                 .fixedSize(horizontal: false, vertical: true)
             if row.kind == "own", let b = row.blocked {
-                Text(b.tidyText).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
+                Text(b).mbText(.caption, color: MB.caution).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(MB.Space.l)

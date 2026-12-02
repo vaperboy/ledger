@@ -103,8 +103,8 @@ struct LiveListingCard: View {
 
     private var spoken: String {
         let price: String = MBMoneyFormat.parts(listing.price * currency.rate, currency: currency, signed: false, short: false).spoken
-        let pct: String = String(format: "%.1f", abs(listing.change * 100))
-        return listing.name.tidyText + ", " + price + ", " + (listing.change >= 0 ? "up " : "down ") + pct + " percent"
+        let pct: String = NumberStyle.home.number(abs(listing.change * 100), decimals: 1)
+        return listing.name + ", " + price + ", " + (listing.change >= 0 ? "up " : "down ") + pct + " percent"
     }
 
     var body: some View {
@@ -120,7 +120,7 @@ struct LiveListingCard: View {
                         } else {
                             Text(listing.ownerName).mbText(.micro, color: MB.inkSoft).lineLimit(1)
                         }
-                        Text(listing.name.tidyText).mbText(.name, color: MB.ink).lineLimit(1)
+                        Text(listing.name).mbText(.name, color: MB.ink).lineLimit(1)
                     }
                     Spacer(minLength: MB.Space.s)
                     MarketPriceFigure(value: listing.price * currency.rate, currency: currency, role: .rowFigure)
@@ -130,7 +130,7 @@ struct LiveListingCard: View {
                     if history.count >= 2 {
                         MBSparkline(points: history, tone: marketTone(listing.change >= 0)).frame(width: 64, height: 28)
                     }
-                    Text("Cap " + currency.tidyShort(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.formatted())
+                    Text("Cap " + currency.short(listing.marketCap * currency.rate) + " \u{00B7} Vol " + listing.volume.formatted())
                         .mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 }
             }
@@ -239,7 +239,7 @@ struct ExchangeLivePage: View {
                 let buy: Bool = o.side == "buy"
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
-                    Text(o.name.tidyText).mbText(.name, color: MB.ink).lineLimit(1)
+                    Text(o.name).mbText(.name, color: MB.ink).lineLimit(1)
                     Spacer(minLength: MB.Space.s)
                     Text("Sending").mbText(.caption, color: MB.inkSoft)
                     Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
@@ -256,7 +256,7 @@ struct ExchangeLivePage: View {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                         MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
-                        Text(o.name.tidyText).mbText(.name, color: MB.ink).lineLimit(1)
+                        Text(o.name).mbText(.name, color: MB.ink).lineLimit(1)
                         Spacer(minLength: MB.Space.s)
                         Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
                     }
@@ -282,12 +282,12 @@ struct ExchangeLivePage: View {
                 let result: Double = h.value - h.cost
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(h.name.tidyText).mbText(.name, color: MB.ink).lineLimit(1)
+                        Text(h.name).mbText(.name, color: MB.ink).lineLimit(1)
                         Spacer(minLength: MB.Space.s)
                         MBRollingFigure(value: h.value * cur.rate, currency: cur, role: .rowFigure)
                     }
                     HStack(alignment: .firstTextBaseline) {
-                        Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.tidyShort(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                        Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.short(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                         Spacer(minLength: MB.Space.s)
                         MBMoney(amount: result * cur.rate, currency: cur, role: .caption, kind: .change)
                     }
@@ -302,7 +302,7 @@ struct ExchangeLivePage: View {
         let listed: Set<String> = Set(mine.map { (l: LiveListing) -> String in l.companyKey })
         let free: [Company] = e.state.companies.filter { (c: Company) -> Bool in c.status == .open && !listed.contains("own.\(c.id)") }
         ForEach(free) { (c: Company) in
-            MBRow(title: c.name.tidyText) {
+            MBRow(title: c.name) {
                 Button("List") {
                     MBHaptics.play(.tick)
                     listCandidate = c
@@ -313,7 +313,7 @@ struct ExchangeLivePage: View {
     }
 
     private func cancel(_ o: LiveOrder) {
-        let spec = WriteSpec(op: "cancel_exchange_order", args: ["order": .string(o.id)], label: "Cancel order for " + o.name.tidyText,
+        let spec = WriteSpec(op: "cancel_exchange_order", args: ["order": .string(o.id)], label: "Cancel order for " + o.name,
                              scope: "order:" + o.id, overlay: .remove, needsLiveLink: false, timeToLive: 3_600)
         Task {
             if case .done = await OnlineActions.shared.perform(spec) { store.show("Order cancelled.") }

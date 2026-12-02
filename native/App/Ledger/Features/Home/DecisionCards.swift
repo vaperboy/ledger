@@ -51,7 +51,7 @@ struct DecisionCardSummary: Equatable, Sendable, Identifiable {
             id: m.id, sender: parts.first ?? "", role: parts.count > 1 ? parts[1] : "",
             face: m.inboxFace(e).map { MBArtKey.face($0) },
             companyName: m.companyID != 0 ? e.state.company(m.companyID)?.name : nil, companyID: m.companyID,
-            question: e.displayText(look.intro ?? m.title, companyID: m.companyID).tidyMoney,
+            question: e.displayText(look.intro ?? m.title, companyID: m.companyID),
             expiry: fraction, expiryText: text,
             isStrategic: m.sev >= 3 && m.kind == "decision",
             isQuiet: m.flag(DailyBeat.fillerKey), talkID: "decision.\(m.id)", look: look)

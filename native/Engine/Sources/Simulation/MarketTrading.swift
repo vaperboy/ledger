@@ -81,7 +81,7 @@ public extension GameEngine {
         if let a = FinanceManager.account(state) {
             out.append(MarketAsset(id: "managed:fm", kind: .managedFund, symbol: a.mandate.title, name: "Managed by \(a.name)", price: 1, weekChange: nil, monthChange: nil,
                                    history: [], risk: a.mandate == .cautious ? .low : a.mandate == .balanced ? .medium : .high, closed: false,
-                                   costNote: "A yearly fee of \(Currency.percent(a.fee, decimals: 1)) of the money managed."))
+                                   costNote: "A yearly fee of \(NumberStyle.home.percent(a.fee, decimals: 1)) of the money managed."))
         }
         return out
     }

@@ -24,7 +24,7 @@ struct CompanyHero: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(label.tidyText).mbText(.caption, color: MB.inkFaint)
+            Text(label).mbText(.caption, color: MB.inkFaint)
             HStack(alignment: .center, spacing: MB.Space.m) {
                 figure
                 Spacer(minLength: 0)
@@ -35,7 +35,7 @@ struct CompanyHero: View {
             if compareBefore != nil, let live {
                 HStack(spacing: MB.Space.s) {
                     CompanyChangeNote(now: live, before: compareBefore, against: compareAgainst, format: liveFormat ?? { (v: Double) -> String in String(Int(saturating: v)) })
-                    if !context.isEmpty { Text(context.tidyText).mbText(.body, color: MB.inkSoft) }
+                    if !context.isEmpty { Text(context).mbText(.body, color: MB.inkSoft) }
                 }
             } else if !change.isEmpty || !context.isEmpty { contextLine }
         }
@@ -60,14 +60,14 @@ struct CompanyHero: View {
     }
 
     @ViewBuilder private var plainFigure: some View {
-        let t = Text(value.tidyText).mbText(.heroFigure)
+        let t = Text(value).mbText(.heroFigure)
             .foregroundStyle(tint ?? MB.ink).lineLimit(2).minimumScaleFactor(0.8)
         t
     }
 
     private var contextLine: some View {
         let sep: String = !change.isEmpty && !context.isEmpty ? "  \u{00B7}  " : ""
-        return (Text(change.tidyText).foregroundColor(changeTint ?? MB.inkSoft) + Text((sep + context).tidyText).foregroundColor(MB.inkSoft))
+        return (Text(change).foregroundColor(changeTint ?? MB.inkSoft) + Text((sep + context)).foregroundColor(MB.inkSoft))
             .mbText(.rowFigure, color: MB.inkSoft)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -83,7 +83,7 @@ struct PageGroup<Content: View, Trailing: View>: View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             if !title.isEmpty {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(title.tidyText).mbText(.caption, color: MB.inkFaint)
+                    Text(title).mbText(.caption, color: MB.inkFaint)
                     Spacer(minLength: MB.Space.s)
                     trailing()
                 }
@@ -179,7 +179,7 @@ struct CompanyOverviewSummary: ScreenSummary {
         let labels: [String] = history.map { (r: MonthRecord) -> String in monthNames[(((r.monthIndex - 1) % 12) + 12) % 12] }
         let series = CompanyChartSeries(cash: h.cashSeries, revenue: h.revenueSeries, profit: h.profitSeries, labels: labels)
         let lastMonth: MonthRecord? = co.monthlyHistory.last
-        let margin: String = h.marginTTM.map { (m: Double) -> String in String(format: "%.0f%%", m * 100) } ?? "\u{2013}"
+        let margin: String = h.marginTTM.map { (m: Double) -> String in NumberStyle.home.percentPoints(m * 100, decimals: 0) } ?? "\u{2013}"
         let lasts: String = h.weeksOfCash > 0 ? String(format: "%.0f weeks", h.weeksOfCash) : "\u{2013}"
         let tiles: [TileSummary] = [
             TileSummary(label: "Sales last week", value: co.lastWeekRevenue, text: nil, kind: .amount, sub: ""),
@@ -295,8 +295,8 @@ private struct CompanyFixFirst: View {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 MBIconView(issue.icon, size: MB.Icon.m, color: color(issue.tone)).frame(width: 44, height: 44).mbWell()
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(issue.title.tidyText).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    if !issue.sub.isEmpty { Text(issue.sub.tidyText).mbText(.caption, color: MB.inkSoft).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
+                    Text(issue.title).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    if !issue.sub.isEmpty { Text(issue.sub).mbText(.caption, color: MB.inkSoft).lineLimit(3).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: 0)
             }
@@ -432,7 +432,7 @@ private struct CompanyChangeNote: View {
                 let crossed: Bool = (now < 0) != (before < 0) && abs(before) >= 0.5
                 let size: String = crossed ? format(abs(d)) : ReportMath.share(now, before).map { (s: Double) -> String in
                     let p: Double = abs(s) * 100
-                    return p < 10 ? String(format: "%.1f%%", p) : String(format: "%.0f%%", p)
+                    return p < 10 ? NumberStyle.home.percentPoints(p, decimals: 1) : NumberStyle.home.percentPoints(p, decimals: 0)
                 } ?? format(abs(d))
                 let words: String = (d > 0 ? "up " : "down ") + size + " on " + against
                 let tint: Color = d > 0 ? MB.gain : MB.loss

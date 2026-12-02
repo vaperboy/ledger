@@ -19,13 +19,13 @@ struct CollectionCard: View {
             MBPictureBand(art: .file(summary.picture), kind: "Collection", height: 84)
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text(summary.name.tidyText).mbText(.cardTitle, color: MB.ink)
+                    Text(summary.name).mbText(.cardTitle, color: MB.ink)
                     Spacer(minLength: MB.Space.s)
                     MBRingGauge(value: Double(summary.have) / Double(max(1, summary.total)), label: "Collection", tone: summary.done ? .gain : .brass, size: .s28)
                     Text("\(summary.have) of \(summary.total)").mbText(.caption, color: summary.done ? MB.gain : MB.inkSoft).monospacedDigit()
                 }
                 if !summary.blurb.isEmpty {
-                    Text(summary.blurb.tidyText).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    Text(summary.blurb).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
                 HStack(alignment: .top, spacing: MB.Space.s) {
                     ForEach(summary.members) { (m: CabinetSummary.MemberNiche) in
@@ -55,7 +55,7 @@ struct CollectionCard: View {
                     .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { thumbFrame = $0 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Reward").mbText(.caption, color: MB.inkFaint)
-                    Text(title.tidyText).mbText(.body, color: MB.ink).lineLimit(2)
+                    Text(title).mbText(.body, color: MB.ink).lineLimit(2)
                 }
                 Spacer(minLength: MB.Space.s)
                 if summary.done && claimed {

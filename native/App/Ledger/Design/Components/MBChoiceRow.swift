@@ -20,11 +20,11 @@ struct MBChoiceRow: View {
                 }
                 if let thumb { MBThumbnail(thumb, size: 36) }
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(title.tidyText).mbText(.name).multilineTextAlignment(.leading)
-                    if !subtitle.isEmpty { Text(subtitle.tidyText).mbText(.caption).multilineTextAlignment(.leading) }
+                    Text(title).mbText(.name).multilineTextAlignment(.leading)
+                    if !subtitle.isEmpty { Text(subtitle).mbText(.caption).multilineTextAlignment(.leading) }
                 }
                 Spacer(minLength: MB.Space.s)
-                if !trailing.isEmpty { Text(trailing.tidyText).mbText(.rowFigure) }
+                if !trailing.isEmpty { Text(trailing).mbText(.rowFigure) }
             }
             .padding(.horizontal, 14).padding(.vertical, MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)

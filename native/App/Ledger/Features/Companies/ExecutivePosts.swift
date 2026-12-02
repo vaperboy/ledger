@@ -111,7 +111,7 @@ struct ExecutivePosts: View {
                 }
                 if chainID == nil, s.hasMD {
                     Button { sheet = .limit } label: {
-                        MBRow(title: "Deals above \(s.limit > 0 ? s.currency.tidyShort(s.limit) : "any size") always come to you", chevron: true)
+                        MBRow(title: "Deals above \(s.limit > 0 ? s.currency.short(s.limit) : "any size") always come to you", chevron: true)
                     }.buttonStyle(MBRowButtonStyle())
                 }
             }
@@ -134,9 +134,9 @@ struct ExecutivePosts: View {
                 ForEach(Self.limits, id: \.self) { (v: Double) in
                     let amt: Double = s.currency.scaledPrice(v)
                     Button {
-                        _ = store.settle(store.act { $0.setGroupLimit(v == 0 ? 0 : amt) }, v == 0 ? "No group limit." : "Deals above \(s.currency.tidyShort(amt)) come to you.", same: "That limit is already set.")
+                        _ = store.settle(store.act { $0.setGroupLimit(v == 0 ? 0 : amt) }, v == 0 ? "No group limit." : "Deals above \(s.currency.short(amt)) come to you.", same: "That limit is already set.")
                         sheet = nil
-                    } label: { MBRow(title: v == 0 ? "No limit set" : s.currency.tidyShort(amt)) }
+                    } label: { MBRow(title: v == 0 ? "No limit set" : s.currency.short(amt)) }
                         .buttonStyle(MBRowButtonStyle())
                 }
             case .region:
@@ -163,7 +163,7 @@ struct ExecutivePosts: View {
     }
 
     private func searchAction(_ level: ManagerModel.ExecLevel, _ s: ExecutivePostsSummary, title: String) -> PendingAction {
-        let fee: String = s.currency.tidyShort(s.fee)
+        let fee: String = s.currency.short(s.fee)
         let key: String = level == .region ? "rg\(regionCity ?? "")" : (s.posts.first(where: { $0.level == level })?.id ?? "")
         return PendingAction(title: "Pay for an executive search?", message: "Cost: \(fee), not refunded. Benefit: a shortlist for \(title). Risk: none may suit.",
                              button: "Search for \(fee)", amount: s.fee, currency: s.currency, tone: .info, icon: "magnifyingglass") {
@@ -178,15 +178,15 @@ struct ExecutivePosts: View {
     }
 
     private func row(_ p: ExecutivePostsSummary.Post, _ s: ExecutivePostsSummary) -> some View {
-        let title: String = (p.level == .md ? "Group managing director" : p.level.title).tidyText
+        let title: String = (p.level == .md ? "Group managing director" : p.level.title)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.m) {
                 SeatPortrait(personID: p.personID, face: p.face, mood: nil, size: .m)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(p.name ?? "Vacant").mbText(.name, color: p.personID == nil ? MB.inkSoft : MB.ink)
-                    Text("\(title) \u{00B7} \(p.scope)".tidyText).mbText(.caption, color: MB.inkSoft)
+                    Text("\(title) \u{00B7} \(p.scope)").mbText(.caption, color: MB.inkSoft)
                     Text((p.personID == nil ? "Would be employed by " : "Employed by ") + s.employer).mbText(.caption)
-                    if p.personID == nil { Text(p.level.text.tidyMoney).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
+                    if p.personID == nil { Text(p.level.text).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: MB.Space.s)
                 if p.personID != nil { MBMoney(amount: p.wage, currency: s.currency, role: .rowFigure, kind: .cost) }
@@ -202,7 +202,7 @@ struct ExecutivePosts: View {
                     store.show(ok ? "Let go. Severance is paid." : "They had already left.", tone: ok ? "n" : "warn")
                 }
             } else {
-                Button("Executive search \u{00B7} \(s.currency.tidyShort(s.fee))") {
+                Button("Executive search \u{00B7} \(s.currency.short(s.fee))") {
                     pending = searchAction(p.level, s, title: title.lowercased())
                 }
                 .buttonStyle(MBSecondaryButtonStyle(size: .small))

@@ -1,5 +1,6 @@
 import Accessibility
 import SwiftUI
+import Countries
 
 struct MBGlowChart: View {
     enum Range: String, CaseIterable { case week = "7D", month = "30D", year = "1Y" }
@@ -313,7 +314,7 @@ struct MBGlowChart: View {
         guard let a = pts.first, let b = pts.last, pts.count >= 2 else { return "No data yet" }
         let change = a == 0 ? 0 : (b - a) / abs(a) * 100
         let word = abs(change) < 0.05 ? "flat" : (change > 0 ? "up" : "down")
-        let pct = String(format: "%.1f", abs(change))
+        let pct = NumberStyle.home.number(abs(change), decimals: 1)
         return "From \(Int(a.rounded())) to \(Int(b.rounded())) today, \(word) \(pct) percent"
     }
 }

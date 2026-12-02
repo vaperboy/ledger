@@ -52,7 +52,7 @@ struct GalleryEmpireSaleMoment: View {
     var body: some View {
         Button("Play") {
             store.events.post(MBEvent(id: "sold-gallery-\(UUID().uuidString)", level: .moment, family: .dealSigned, title: "Company sold",
-                                      text: "Albionstone Partners is sold to Northgate Capital. You keep \(MBSample.currency.tidyShort(412_000)) after the company's loans.",
+                                      text: "Albionstone Partners is sold to Northgate Capital. You keep \(MBSample.currency.short(412_000)) after the company's loans.",
                                       amount: 412_000, currencyCode: "GBP", companyID: nil, face: nil, crest: nil, layout: .sale, seal: "Sold",
                                       painting: "moment.sold", feel: .sealThud, sound: .stamp, link: nil, choices: [], messageID: nil))
         }

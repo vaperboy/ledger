@@ -30,12 +30,12 @@ struct BankLoansSummary: ScreenSummary {
         let cards: [LoanCardSummary] = open.map { (l: Loan) -> LoanCardSummary in
             let cur: Currency = l.companyID == 0 ? e.homeCurrency : (s.company(l.companyID).map { e.currency(for: $0) } ?? e.homeCurrency)
             let p: LoanPayoff? = e.loanPayoff(loanID: l.id)
-            let rate: String = Currency.percent(p?.yearlyRate ?? Banking.rate(of: l, state: s), decimals: 2)
+            let rate: String = NumberStyle.home.percent(p?.yearlyRate ?? Banking.rate(of: l, state: s), decimals: 2)
             let months: String = p?.monthsLeft.map { " · \($0) months to go" } ?? ""
-            let interest: String = (p?.interestLeft ?? 0) > 0 ? "About \(cur.tidyShort(p?.interestLeft ?? 0)) interest still to come" : ""
+            let interest: String = (p?.interestLeft ?? 0) > 0 ? "About \(cur.short(p?.interestLeft ?? 0)) interest still to come" : ""
             let repaid: Double = l.originalAmount > 0 ? max(0, min(1, 1 - l.balance / l.originalAmount)) : 0
             return LoanCardSummary(id: l.id, name: l.name, balance: l.balance, repaid: repaid,
-                                   line: "\(rate) · \(cur.tidyShort(l.monthlyPayment)) a month" + months,
+                                   line: "\(rate) · \(cur.short(l.monthlyPayment)) a month" + months,
                                    interestLine: interest, missed: l.int("miss"), currency: cur)
         }
         return BankLoansSummary(currency: e.homeCurrency,
@@ -43,7 +43,7 @@ struct BankLoansSummary: ScreenSummary {
                                 monthly: open.reduce(0) { $0 + $1.monthlyPayment },
                                 missed: open.reduce(0) { $0 + $1.int("miss") },
                                 creditWord: Banking.creditWord(s.credit),
-                                bankRateText: "Bank rate " + Currency.percent(s.economy.policyRate, decimals: 2),
+                                bankRateText: "Bank rate " + NumberStyle.home.percent(s.economy.policyRate, decimals: 2),
                                 loans: cards)
     }
 }
@@ -95,7 +95,7 @@ struct BankLoansTab: View {
                     Text("You owe").mbText(.cardTitle)
                     if s.owed > 0 {
                         MBRollingFigure(value: s.owed, currency: s.currency, role: .bigFigure, kind: .cost)
-                        Text("\(s.currency.tidyShort(s.monthly)) a month").mbText(.caption)
+                        Text("\(s.currency.short(s.monthly)) a month").mbText(.caption)
                     } else {
                         Text("Nothing").mbText(.bigFigure, color: MB.ink)
                     }
@@ -150,6 +150,6 @@ struct BankLoansTab: View {
     private func spoken(_ c: LoanCardSummary) -> String {
         let percent: Int = Int((c.repaid * 100).rounded())
         let missed: String = c.missed > 0 ? ", \(c.missed) missed instalment\(c.missed == 1 ? "" : "s")" : ""
-        return "\(c.name), \(percent) percent repaid, \(c.currency.tidyShort(c.balance)) left to pay" + missed
+        return "\(c.name), \(percent) percent repaid, \(c.currency.short(c.balance)) left to pay" + missed
     }
 }

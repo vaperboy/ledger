@@ -107,7 +107,7 @@ public enum MarketResearch {
                              reference: "LMR-\(String(format: "%05d", reportID))", sections: sections)
     }
 
-    static func pct(_ x: Double) -> String { String(format: "%+.1f%%", x * 100) }
+    static func pct(_ x: Double) -> String { NumberStyle.home.percentPoints(x * 100, decimals: 1, signed: true) }
 
     static func findings(_ s: GameState, _ co: Company, optionID: String, data: GameData) -> [String] {
         guard let bd = data.catalog[co.type] else { return [] }

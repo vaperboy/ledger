@@ -64,7 +64,7 @@ struct FinancesSummary: ScreenSummary {
             warnings.append(Warning(text: "Suppliers only deliver stock against cash in the account.", tone: .caution))
         }
         if !warnings.isEmpty && billsOwed > 0 {
-            warnings.append(Warning(text: "Rent and supplier bills waiting for month end: \(currency.tidyShort(billsOwed)).", tone: .info))
+            warnings.append(Warning(text: "Rent and supplier bills waiting for month end: \(currency.short(billsOwed)).", tone: .info))
         }
         return FinancesSummary(
             stats: stats,
@@ -171,7 +171,7 @@ struct CompanyMoneySummary: View {
     }
 
     private func headline(_ s: FinancesSummary, _ cur: Currency) -> some View {
-        let marginText: String = s.margin.map { Currency.percent($0, decimals: 0) } ?? "\u{2013}"
+        let marginText: String = s.margin.map { NumberStyle.home.percent($0, decimals: 0) } ?? "\u{2013}"
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             MBHeroFigure(label: "Profit this month", amount: s.monthProfit, currency: cur, delta: s.changeVsLastMonth, deltaCaption: "on last month")
             HStack(alignment: .top, spacing: MB.Space.m) {
@@ -226,8 +226,8 @@ struct CompanyMoneySummary: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Owed").mbText(.cardTitle, color: MB.ink)
             MBMoney(amount: s.loansTotal, currency: cur, role: .cardFigure, kind: .cost)
-            Text("Loans" + (s.loanCount > 0 ? ", \(cur.tidyShort(s.loansMonthly)) a month" : "")).mbText(.caption, color: MB.inkSoft).lineLimit(2)
-            Text("Bills " + cur.tidyShort(s.payables)).mbText(.caption, color: s.dueWithin30Days > 0 ? MB.caution : MB.inkSoft)
+            Text("Loans" + (s.loanCount > 0 ? ", \(cur.short(s.loansMonthly)) a month" : "")).mbText(.caption, color: MB.inkSoft).lineLimit(2)
+            Text("Bills " + cur.short(s.payables)).mbText(.caption, color: s.dueWithin30Days > 0 ? MB.caution : MB.inkSoft)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .mbCard()
