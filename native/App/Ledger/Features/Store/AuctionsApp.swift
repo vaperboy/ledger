@@ -138,7 +138,7 @@ struct AuctionsApp: View {
                     .mbCard(lift: .flat)
                 }
                 if session.auctions == nil {
-                    ForEach(0..<3, id: \.self) { (_: Int) in MBSkeletonCard(kind: .wide) }
+                    ForEach(0..<4, id: \.self) { (_: Int) in MBSkeletonCard(kind: .half) }
                 } else if tab == .live {
                     LiveAuctionsList(summary: summary, rarity: $rarity, opened: $opened)
                 } else {
@@ -363,8 +363,10 @@ struct LiveAuctionsList: View {
                 }
             }
             if list.isEmpty {
-                MBEmptyState(drawing: .nothingFound, title: "No auctions are running right now. Check back soon.", action: nil)
-                    .frame(maxWidth: .infinity)
+                MBEmptyState(drawing: .glyph(.emptyAuctions), title: "No auctions are running right now. Check back soon.", action: nil)
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-auctions")
             } else {
                 LazyVStack(spacing: MB.Space.l) {
                     ForEach(list) { (c: AuctionCardInfo) in

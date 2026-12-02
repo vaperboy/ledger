@@ -107,6 +107,15 @@ enum MBIcon: String, CaseIterable {
     case emptyContracts
     case emptyProjects
     case emptyLicences
+    case emptyRentals
+    case emptyBasket
+    case emptyPolicies
+    case emptyVault
+    case emptyMarketplace
+    case emptyAuctions
+    case emptyPortfolio
+    case emptyExchange
+    case emptyFriends
 
     /// The SF Symbol name, or nil for a drawn case.
     var symbol: String? {
@@ -222,6 +231,15 @@ enum MBIcon: String, CaseIterable {
         case .emptyContracts: return MBGlyph.emptyContracts
         case .emptyProjects: return MBGlyph.emptyProjects
         case .emptyLicences: return MBGlyph.emptyLicences
+        case .emptyRentals: return MBGlyph.emptyRentals
+        case .emptyBasket: return MBGlyph.emptyBasket
+        case .emptyPolicies: return MBGlyph.emptyPolicies
+        case .emptyVault: return MBGlyph.emptyVault
+        case .emptyMarketplace: return MBGlyph.emptyMarketplace
+        case .emptyAuctions: return MBGlyph.emptyAuctions
+        case .emptyPortfolio: return MBGlyph.emptyPortfolio
+        case .emptyExchange: return MBGlyph.emptyExchange
+        case .emptyFriends: return MBGlyph.emptyFriends
         default: return nil
         }
     }

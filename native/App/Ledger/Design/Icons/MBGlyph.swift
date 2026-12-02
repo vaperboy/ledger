@@ -32,4 +32,13 @@ enum MBGlyph {
     static let emptyContracts = "M5 3 H19 V21 H5 Z M8.5 8 H15.5 M8.5 11.5 H15.5 M8.5 15 H12 M13 18.5 C14 16.5 15 16.5 15.5 18 C16 19 17 17.5 17.5 17"
     static let emptyProjects = "M3 20 H21 M5 20 V9 L12 4 L19 9 V20 M9 20 V14 H15 V20 M12 4 V2"
     static let emptyLicences = "M3 5 H21 V19 H3 Z M6 9 H11 M6 12 H11 M6 15 H9 M14 9 A2.5 2.5 0 1 0 14 14 A2.5 2.5 0 1 0 14 9 M12.5 14 L12 18 L14 17 L16 18 L15.5 14"
+    static let emptyRentals = "M3 11 L12 4 L21 11 M5 9.5 V20 H19 V9.5 M10 20 V14 H14 V20"
+    static let emptyBasket = "M3 8 H21 L19 20 H5 Z M8 8 L11 3 M16 8 L13 3 M9 12 V16 M12 12 V16 M15 12 V16"
+    static let emptyPolicies = "M12 3 L20 6 V12 C20 16.5 16.5 19.5 12 21 C7.5 19.5 4 16.5 4 12 V6 Z M9 12 L11 14 L15 10"
+    static let emptyVault = "M3 4 H21 V20 H3 Z M12 8 A4 4 0 1 0 12 16 A4 4 0 1 0 12 8 M12 12 L14.5 9.5"
+    static let emptyMarketplace = "M4 9 L6 4 H18 L20 9 Z M4 9 V20 H20 V9 M9 20 V14 H15 V20"
+    static let emptyAuctions = "M14 3 L20 9 M11 6 L17 12 M12.5 4.5 L18.5 10.5 M14 9 L5 18 M3 21 H13"
+    static let emptyPortfolio = "M3 8 H21 V20 H3 Z M9 8 V5 H15 V8 M6 16 L10 13 L13 15 L18 11"
+    static let emptyExchange = "M4 8 H18 L15 5 M20 16 H6 L9 19"
+    static let emptyFriends = "M8 10 A3 3 0 1 0 8 4 A3 3 0 1 0 8 10 M2 20 V18 A4 4 0 0 1 6 14 H10 A4 4 0 0 1 14 18 V20 M18 8 V14 M15 11 H21"
 }

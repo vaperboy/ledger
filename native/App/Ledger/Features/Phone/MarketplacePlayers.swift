@@ -767,7 +767,10 @@ struct MarketSellView: View {
             }
             Text("Things you own and can sell, repair or keep.").mbText(.caption)
             if items.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "Buy something here, or move a vehicle or machine in from a company.", action: nil)
+                MBEmptyState(drawing: .glyph(.emptyMarketplace), title: "Buy something here, or move a vehicle or machine in from a company.", action: nil)
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-marketplace")
             } else {
                 LazyVStack(spacing: MB.Space.xs) {
                     ForEach(items) { (i: InventoryItem) in inventoryRow(e, i) }

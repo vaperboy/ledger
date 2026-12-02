@@ -37,6 +37,7 @@ struct FriendsScreen: View {
     @State private var ringFlash: String?
     @State private var loadFailure: String?
     @State private var updated: Date?
+    @FocusState private var searchFocused: Bool
 
     var body: some View {
         MBScroll {
@@ -51,7 +52,7 @@ struct FriendsScreen: View {
 
     @ViewBuilder private var signedIn: some View {
         searchGroup
-        OnlineScreenBody(phase: phase, skeleton: .strip, retry: { Task { await reload() } }) { (o: FriendsOverview) in
+        OnlineScreenBody(phase: phase, skeleton: .fit, skeletonCount: 5, retry: { Task { await reload() } }) { (o: FriendsOverview) in
             VStack(spacing: MB.Space.l) {
                 if !o.incoming.isEmpty { incomingGroup(o.incoming) }
                 if !o.outgoing.isEmpty { outgoingGroup(o.outgoing) }
@@ -77,6 +78,7 @@ struct FriendsScreen: View {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 MBField(text: $query, placeholder: "Name or profile code")
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .focused($searchFocused)
                     .accessibilityIdentifier("friends-search")
                 if searching {
                     MBSkeletonCard(kind: .strip)
@@ -173,7 +175,10 @@ struct FriendsScreen: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Friends").mbText(.cardTitle).padding(.horizontal, MB.Space.xs)
             if list.isEmpty {
-                MBEmptyState(drawing: .glyph(.team), title: "No friends yet. Search above to add one.")
+                MBEmptyState(drawing: .glyph(.emptyFriends), title: "No friends yet. Add a friend by name to race and trade.",
+                             actionTitle: "Add a friend", action: { searchFocused = true })
+                    .mbCard()
+                    .accessibilityIdentifier("empty-friends")
             } else {
                 LazyVStack(spacing: MB.Space.s) {
                     ForEach(list) { (p: PlayerProfile) in friendRow(p) }

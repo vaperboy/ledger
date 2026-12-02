@@ -164,7 +164,13 @@ struct MarketExchangePage: View {
         MBScroll {
             hero(s)
             if let idx = s.index, s.indexHistory.count >= 2 { indexCard(s, idx) }
-            if !s.orders.isEmpty || !(bell?.fills ?? []).isEmpty { ordersSection(s) }
+            if !s.orders.isEmpty || !(bell?.fills ?? []).isEmpty {
+                ordersSection(s)
+            } else {
+                MBEmptyState(drawing: .glyph(.emptyExchange), title: "No open orders. Leave one on a share; it settles at the day's close.")
+                    .mbCard()
+                    .accessibilityIdentifier("empty-exchange")
+            }
             board(s)
             if !s.positions.isEmpty || !s.listed.isEmpty { shares(s) }
         }
@@ -259,7 +265,7 @@ struct MarketExchangePage: View {
     private func board(_ s: ExchangeBoardSummary) -> some View {
         Group {
             if s.rows.isEmpty {
-                MBEmptyState(drawing: .glyph(.stats), title: "No shares to show yet. Shares appear once the market has its first prices.")
+                MBEmptyState.nothingYet(title: "No shares to show yet. Prices appear after the market's first close.")
             } else {
                 LazyVStack(spacing: MB.Space.s) {
                     ForEach(Array(s.rows.enumerated()), id: \.element.id) { (pair: (offset: Int, element: ExchangeRow)) in

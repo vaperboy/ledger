@@ -627,7 +627,10 @@ struct AirStayApp: View {
         if let s {
             MBScroll {
                 if s.rows.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "None of your companies rents a place.", actionTitle: "Explore places", action: { tab = .explore })
+                    MBEmptyState(drawing: .glyph(.emptyRentals), title: "None of your companies rents a place.", actionTitle: "Explore places", action: { tab = .explore })
+                        .frame(maxWidth: .infinity, minHeight: 360)
+                        .padding(.top, MB.Space.xxl)
+                        .accessibilityIdentifier("empty-rentals")
                 } else {
                     MBHeroFigure(label: "Rent a month", amount: s.monthly, currency: s.currency, deltaCaption: s.placesLine)
                         .frame(maxWidth: .infinity, alignment: .leading)
