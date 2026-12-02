@@ -37,7 +37,6 @@ extension ServerStoreInfo.OfferLimit {
     var back: String { soldOut ? "Back in " + StoreTimer.text(resets.timeIntervalSince(TrustedClock.now())) : "" }
 }
 
-/// The offer of the day: the season pass, or the featured bundle once the season is over.
 struct StoreOffersSection: View {
     @Environment(PurchaseManager.self) private var purchases
     var offer: OfferSummary
@@ -129,7 +128,6 @@ private struct PassTrack: View {
     }
 }
 
-/// The other box bundles, the dearest one full width when the count is odd.
 struct StoreBundlesSection: View {
     var bundles: [BundleSummary]
     var ask: (GoldGood) -> Void
@@ -174,7 +172,6 @@ private struct BundleStack: View {
     }
 }
 
-/// Today's shelf: a daily pick of cosmetics, the same for every player, until midnight UTC.
 struct StoreShelfSection: View {
     var picks: [ShelfPick]
     var owned: Set<String>
@@ -260,7 +257,6 @@ struct ShelfTile: View {
     }
 }
 
-/// Game money bought with gold. The first card is the free pack; each pack sells a few times a day.
 struct StoreMoneySection: View {
     var money: [MoneySummary]
     var canSellForCash: Bool
@@ -309,7 +305,6 @@ struct FreeMoneyTile: View {
     }
 }
 
-/// What one ad pays and the Supporter progress, as the content of the Free gold sheet.
 struct StoreFreeGoldSection: View {
     private let session = StoreSession.shared
 

@@ -1,7 +1,6 @@
 import SwiftUI
 import Simulation
 
-/// Time left on a real deadline.
 enum StoreTimer {
     static func text(_ seconds: Double) -> String {
         let m: Int = max(0, Int(seconds / 60))
@@ -10,7 +9,6 @@ enum StoreTimer {
         return "\(max(1, m))m"
     }
 
-    /// The next server day starts at midnight UTC.
     static var nextServerDay: Date {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "UTC") ?? .current
@@ -280,7 +278,6 @@ struct StoreInsideRow: View {
     }
 }
 
-/// An item picture standing in a card, or a symbol while the picture is missing.
 struct StoreItemPicture: View {
     var name: String
     var symbol: String

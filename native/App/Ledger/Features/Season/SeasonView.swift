@@ -156,6 +156,7 @@ struct SeasonView: View {
     }
 
     private func fly(_ r: SeasonReward, from: CGRect) {
+        guard from != .zero else { return }
         let item = Unlockable(r)
         if r.kind == .gold || r.kind == .xp {
             MBRewardFlight.shared.lift(item, from: from)

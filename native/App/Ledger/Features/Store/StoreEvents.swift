@@ -26,7 +26,6 @@ struct EventBoxesSection: View {
     }
 }
 
-/// One event box: its tier as the title, the event's box picture and the price, edged by its tier.
 struct EventBoxTile: View {
     var box: EventBox
     var open: () -> Void
@@ -40,7 +39,6 @@ struct EventBoxTile: View {
 }
 
 extension EventTier {
-    /// The edge that tells the tiers apart on the shared event picture: none, silver, gold.
     var edge: Color? {
         switch self {
         case .basic: return nil
