@@ -7,25 +7,31 @@ import Simulation
 
 struct CompanySectionScreen: View {
     @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
     var companyID: Int
     var section: CompanySection
     @State private var moneyPart: CompanyMoneyPart = .summary
 
     var body: some View {
         if let e = store.engine, let co = e.state.company(companyID) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.l) {
-                    content(co, e)
-                }
-                .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.s).padding(.bottom, 20)
-                .frame(maxWidth: 1100).frame(maxWidth: .infinity)
+            MBScroll {
+                content(co, e)
             }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
-            .appScreen(title: section.rawValue, subtitle: co.name, backdrop: LookKit.companyBackdrop(e, co.id))
+            .mbScreen(title: title(co), subtitle: co.name)
         } else {
-            EmptyState(glyph: Glyph.home, title: "This company no longer exists").frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
+            MBEmptyState.nothingFound(title: "This company no longer exists")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .mbScreen(title: section.rawValue)
+        }
+    }
+
+    private func title(_ co: Company) -> String {
+        switch section {
+        case .book: return "Book of business"
+        case .energy: return co.type == "power" ? "The plant" : "The fields"
+        case .salmon: return "The farm"
+        case .club: return "The club"
+        default: return section.rawValue
         }
     }
 
@@ -38,7 +44,8 @@ struct CompanySectionScreen: View {
         case .salmon: CompanySalmon(engine: e, company: co)
         case .club: CompanyClub(engine: e, company: co)
         case .chain: EntityExpansionView(companyID: co.id)
-        default: EmptyView()
+        default:
+            MBEmptyState.nothingFound(title: "Nothing here", actionTitle: "Back") { dismiss() }
         }
     }
 }
@@ -49,7 +56,6 @@ struct CompanyMorePages: View {
     var company: Company
     var pages: [CompanySection]
     var ruled = false
-    @Environment(\.outsidePalette) private var P
 
     var body: some View {
         let available: [CompanySection] = CompanyDetailView.availableSections(company, engine)
@@ -58,19 +64,65 @@ struct CompanyMorePages: View {
             if ruled {
                 rows(list)
             } else {
-                PageGroup("More for this business") { rows(list) }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("More for this business").mbText(.cardTitle, color: MB.ink)
+                    rows(list)
+                }
             }
         }
     }
 
     @ViewBuilder private func rows(_ list: [CompanySection]) -> some View {
         ForEach(Array(list.enumerated()), id: \.element) { (n: Int, s: CompanySection) in
-            if ruled || n > 0 { RowRule() }
-            LedgerRow(leading: .glyph(Glyph.opsBox), leadingTint: P.inkSoft, title: s.rawValue,
-                      identifier: "company-page-\(s)") { store.openCompany(company.id, section: s) }
+            if ruled || n > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+            Button { store.openCompany(company.id, section: s) } label: {
+                MBRow(title: s.rawValue, chevron: true) { mark(s) }
+            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("company-page-\(s)")
         }
     }
 
+    @ViewBuilder private func mark(_ s: CompanySection) -> some View {
+        switch s {
+        case .energy: thumbnail(heroKey)
+        case .salmon: thumbnail(.cell(sheet: "items", cell: "fishing_gear"))
+        case .book: well(.bank)
+        case .club: well(.flag)
+        default: well(.group)
+        }
+    }
+
+    private var heroKey: MBArtKey {
+        let prem = company.value("prem")
+        let m2: Double = prem["m2"].double > 0 ? prem["m2"].double : (engine.tradeInfo(companyID: company.id)?.premisesM2 ?? 0)
+        let kind: String? = prem["kind"].isNull ? engine.tradeInfo(companyID: company.id)?.premisesKind : prem["kind"].string
+        return TradeArt.hero(tradeID: company.type, premisesKind: kind, squareMetres: m2, companyID: company.id)
+    }
+
+    private func thumbnail(_ key: MBArtKey) -> some View {
+        MBArt(key)
+            .frame(width: 36, height: 36)
+            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous))
+    }
+
+    private func well(_ icon: MBIcon) -> some View {
+        MBIconView(icon, size: MB.Icon.l, color: MB.brass)
+            .frame(width: 36, height: 36)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MB.well))
+    }
+}
+
+struct ProjectsSummary: ScreenSummary {
+    var hasBoard: Bool
+    var running: [ProjectTimeline]
+
+    static func make(_ e: GameEngine, companyID: Int) -> ProjectsSummary {
+        let lines: [ProjectTimeline] = e.projectTimelines().filter { $0.companyID == companyID }
+        return ProjectsSummary(
+            hasBoard: e.projectBoard(companyID: companyID) != nil,
+            running: lines.filter { $0.kind == .job || $0.kind == .event || $0.kind == .development })
+    }
 }
 
 struct CompanyProjectsPage: View {
@@ -79,31 +131,42 @@ struct CompanyProjectsPage: View {
     var company: Company
 
     var body: some View {
-        let lines: [ProjectTimeline] = engine.projectTimelines().filter { $0.companyID == company.id }
-        let running: [ProjectTimeline] = lines.filter { $0.kind == .job || $0.kind == .event || $0.kind == .development }
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            if engine.projectBoard(companyID: company.id) != nil {
-                if running.isEmpty {
-                    Card(padding: 12, radius: Theme.Radius.row) {
-                        Text("Nothing running at the moment.").textStyle(.caption, tint: Theme.inkFaint)
-                    }
+        let summary: ProjectsSummary? = store.summary("projects.\(company.id)") { ProjectsSummary.make($0, companyID: company.id) }
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            if let s = summary, s.hasBoard {
+                if s.running.isEmpty {
+                    Text("Nothing running at the moment.").mbText(.body, color: MB.inkSoft)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .mbCard()
                 }
-                ForEach(running) { (l: ProjectTimeline) in row(l) }
+                ForEach(s.running) { (l: ProjectTimeline) in JobCard(line: l) }
                 CompanyProjects(engine: engine, company: company)
             }
         }
     }
+}
 
-    private func row(_ l: ProjectTimeline) -> some View {
-        let stage: String = l.stages.first(where: { $0.state == .current })?.name ?? ""
-        let due: String = l.dueWeek.map { "due " + GameCalendar.dateString(week: $0, dayOffset: 0) } ?? ""
-        let sub: String = [l.subtitle, stage, due].filter { !$0.isEmpty }.joined(separator: " · ")
-        return Card(padding: 12, radius: Theme.Radius.row) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(l.title.tidyText).textStyle(.headline).lineLimit(2)
-                if !sub.isEmpty { Text(sub.tidyText).textStyle(.caption).lineLimit(2) }
-                if let p = l.progress { RateBar(label: "Progress", fraction: p) }
+private struct JobCard: View {
+    var line: ProjectTimeline
+
+    var body: some View {
+        let stage: String = line.stages.first(where: { $0.state == .current })?.name ?? ""
+        let due: String = line.dueWeek.map { "due " + GameCalendar.dateString(week: $0, dayOffset: 0) } ?? ""
+        let sub: String = [line.subtitle, stage, due].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
+        HStack(spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(line.title.tidyText).mbText(.name, color: MB.ink).lineLimit(2)
+                if !sub.isEmpty { Text(sub.tidyText).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
             }
+            Spacer(minLength: MB.Space.s)
+            if let p = line.progress {
+                MBRingGauge(value: p, label: "Done", tone: .brass, size: .s44, centreText: String(format: "%.0f%%", min(1, max(0, p)) * 100))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .onChange(of: line.progress ?? 0) { old, new in
+            if old < 1 && new >= 1 { MBHaptics.play(.stamp) }
         }
     }
 }

@@ -13,7 +13,7 @@ struct CompanyFinanceBook: View {
     var body: some View {
         let cur = engine.currency(for: company)
         if let b = engine.financeBook(companyID: company.id) {
-            VStack(alignment: .leading, spacing: Theme.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.gutter) {
                 if b.underRegulator { regulator(b) }
                 switch b.kind {
                 case .insurer: insurer(b, cur)
@@ -23,111 +23,118 @@ struct CompanyFinanceBook: View {
             }
             .mbConfirm($pending)
         } else {
-            CardSection("Book") { Text("This company has no book of business to show yet.").textStyle(.body, tint: Theme.inkSoft) }
+            Text("This company has no book of business to show yet.").mbText(.body, color: MB.inkSoft)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
         }
     }
 
     private func regulator(_ b: FinanceBook) -> some View {
-        HStack(alignment: .top, spacing: Theme.Space.m) {
-            Image(systemName: "exclamationmark.shield.fill").font(.system(size: 15)).foregroundStyle(Theme.loss).padding(.top, Theme.Space.xxs)
-            Text(b.kind == .insurer ? "The regulator restricts the company: solvency is too low, so new business is cut in half. Put capital into the company under Finances."
-                                    : "The regulator warns about the capital ratio. Put equity into the company under Finances, or lend less.")
-                .font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.ivory).fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top, spacing: MB.Space.m) {
+            Capsule().fill(MB.caution).frame(width: 3)
+            MBIconView(.gavel, size: MB.Icon.l, color: MB.caution)
+            Text(b.kind == .insurer ? "The regulator restricts the company: solvency is too low, so new business is cut in half. Put capital into the company under Stats."
+                                    : "The regulator warns about the capital ratio. Put equity into the company under Stats, or lend less.")
+                .mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, Theme.Space.xs)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func tiles(_ items: [FigureTile]) -> some View {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)], spacing: MB.Space.gutter) {
+            ForEach(items) { (t: FigureTile) in t }
+        }
     }
 
     private func insurer(_ b: FinanceBook, _ cur: Currency) -> some View {
         let products = engine.insuranceProducts(companyID: company.id)
         let sellers = engine.salespeople(companyID: company.id)
-        return VStack(alignment: .leading, spacing: Theme.Space.l) {
-            KeyFigures(items: [
-                .init(label: "Policies", value: String(Int(saturating: b.policies.rounded()))),
-                .init(label: "Premiums a week", value: cur.tidyShort(b.weeklyPremium), sub: cur.tidyShort(b.weeklyPremium * 52) + " a year"),
-                .init(label: "Claims vs premiums", value: Currency.percent(b.lossRatio, decimals: 0), tint: b.lossRatio > 0.9 ? Theme.loss : Theme.ivory, sub: "loss ratio"),
-                .init(label: "Solvency", value: b.solvency < 0.8 ? "Critical" : b.solvency < 1 ? "Too low" : b.solvency < 1.3 ? "Adequate" : "Comfortable", tint: b.solvency < 1 ? Theme.loss : Theme.ivory, sub: "capital against claims"),
-                .init(label: "Storm claims", value: cur.tidyShort(b.claimsPaidByStorms), sub: "so far"),
+        return VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            tiles([
+                FigureTile(label: "Policies", text: String(Int(saturating: b.policies.rounded()))),
+                FigureTile(label: "Premiums a week", money: b.weeklyPremium, currency: cur, sub: cur.tidyShort(b.weeklyPremium * 52) + " a year"),
+                FigureTile(label: "Claims vs premiums", text: Currency.percent(b.lossRatio, decimals: 0), tint: b.lossRatio > 0.9 ? MB.loss : MB.inkBright, sub: "loss ratio"),
+                FigureTile(label: "Solvency", text: b.solvency < 0.8 ? "Critical" : b.solvency < 1 ? "Too low" : b.solvency < 1.3 ? "Adequate" : "Comfortable", tint: b.solvency < 1 ? MB.loss : MB.inkBright, sub: "capital against claims"),
+                FigureTile(label: "Storm claims", money: b.claimsPaidByStorms, currency: cur, sub: "so far"),
             ])
-            CardSection("Products") {
-                VStack(spacing: 0) {
-                    ForEach(Array(products.enumerated()), id: \.element.id) { n, p in
-                        HStack(alignment: .firstTextBaseline) {
-                            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                                Text(p.name).textStyle(.body, tint: Theme.ink)
-                                Text(p.status + (p.isOffered ? " · verified sellers \(Int(saturating: p.verifiedSellers.rounded()))" : " · approval " + cur.tidyShort(p.approvalFee)))
-                                    .textStyle(.caption, tint: p.status == "Live" ? Theme.gain : Theme.inkFaint)
-                            }
-                            Spacer(minLength: 8)
-                            Button(p.isOffered ? "Stop selling" : "Offer…") { confirmToggle(p, cur) }
-                                .buttonStyle(QuietButtonStyle(tint: p.isOffered ? Theme.loss : Theme.gold))
-                        }
-                        .padding(.vertical, Theme.Space.s)
-                        if n < products.count - 1 { Hairline() }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Products").mbText(.cardTitle, color: MB.ink)
+                ForEach(products) { (p: ProductRow) in
+                    MBRow(title: p.name,
+                          subtitle: p.status + (p.isOffered ? " \u{00B7} verified sellers \(Int(saturating: p.verifiedSellers.rounded()))" : " \u{00B7} approval " + cur.tidyShort(p.approvalFee))) {
+                        MBSwitch(isOn: Binding(get: { p.isOffered }, set: { _ in confirmToggle(p, cur) }), label: "Offered")
                     }
                 }
                 InfoLine("Each product needs approval, and each seller must be verified.", title: "How insurance works",
                      full: "Each product needs the regulator's approval, and each salesperson must be verified before selling it. Big storms can hit many policies at once. Premiums minus claims is your profit. Your other companies can buy insurance here.")
             }
-            if sellers.isEmpty {
-                CardSection("Salespeople") {
-                    Text("No salespeople yet. Hire agents under Team; each is verified per product before they sell it.").textStyle(.body, tint: Theme.inkSoft)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Salespeople").mbText(.cardTitle, color: MB.ink)
+                if sellers.isEmpty {
+                    Text("No salespeople yet. Hire agents under Team; each is verified per product before they sell it.").mbText(.body, color: MB.inkSoft)
                 }
-            } else {
-                CardSection("Salespeople") {
-                    VStack(spacing: 0) {
-                        ForEach(Array(sellers.enumerated()), id: \.element.id) { n, s in
-                            HStack(alignment: .firstTextBaseline) {
-                                Text(s.name).textStyle(.body, tint: Theme.ink)
-                                Spacer(minLength: 8)
-                                Menu {
-                                    ForEach(products.filter { $0.isOffered }) { p in
-                                        Button(p.name + (s.verified[p.id] != nil ? " (verified or in progress)" : "")) { verify(s.id, p) }
-                                    }
-                                } label: {
-                                    Text("Verify for\u{2026}")
-                                }
-                                .menuStyle(.button)
-                                .buttonStyle(SecondaryButtonStyle(size: .compact, tint: Theme.accent))
-                                .disabled(products.allSatisfy { !$0.isOffered })
+                ForEach(sellers, id: \.id) { s in
+                    MBRow(title: s.name) {
+                        Menu {
+                            ForEach(products.filter { $0.isOffered }) { p in
+                                Button(p.name + (s.verified[p.id] != nil ? " (verified or in progress)" : "")) { verify(s.id, p) }
                             }
-                            .padding(.vertical, Theme.Space.s)
-                            if n < sellers.count - 1 { Hairline() }
+                        } label: {
+                            Text("Verify")
                         }
+                        .menuStyle(.button)
+                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                        .disabled(products.allSatisfy { !$0.isOffered })
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
         }
     }
 
     private func bank(_ b: FinanceBook, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            KeyFigures(items: [
-                .init(label: "Deposits", value: cur.tidyShort(b.deposits), sub: "owed to savers"),
-                .init(label: "Loans to customers", value: cur.tidyShort(b.loans)),
-                .init(label: "Loans to your group", value: cur.tidyShort(b.groupLoans)),
-                .init(label: "Capital ratio", value: Currency.percent(b.capitalRatio, decimals: 1), tint: b.capitalRatio < b.requiredRatio ? Theme.loss : Theme.ivory, sub: "minimum " + Currency.percent(b.requiredRatio, decimals: 0)),
-                .init(label: "Equity", value: cur.tidyShort(b.equity), tint: b.equity < 0 ? Theme.loss : Theme.ivory),
-                .init(label: "Central bank", value: cur.tidyShort(b.centralBankLoan), tint: b.centralBankLoan > 0 ? Theme.caution : Theme.ivory, sub: "liquidity loan"),
+        let under: Bool = b.capitalRatio < b.requiredRatio
+        return VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            tiles([
+                FigureTile(label: "Deposits", money: b.deposits, currency: cur, sub: "owed to savers"),
+                FigureTile(label: "Loans to customers", money: b.loans, currency: cur),
+                FigureTile(label: "Loans to your group", money: b.groupLoans, currency: cur),
+                FigureTile(label: "Equity", money: b.equity, currency: cur),
+                FigureTile(label: "Central bank", money: b.centralBankLoan, currency: cur, sub: "liquidity loan"),
             ])
-            CardSection("How the bank earns") {
-                Meter(label: "Capital", value: 100 * min(1, b.requiredRatio > 0 ? b.capitalRatio / (b.requiredRatio * 2) : 0))
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                HStack(spacing: MB.Space.l) {
+                    MBRingGauge(value: b.requiredRatio > 0 ? b.capitalRatio / b.requiredRatio : 0, label: "Capital ratio", tone: under ? .caution : .gain, size: .s64,
+                                centreText: Currency.percent(b.capitalRatio, decimals: 1))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Capital ratio").mbText(.cardTitle, color: MB.ink)
+                        Text("minimum " + Currency.percent(b.requiredRatio, decimals: 0)).mbText(.caption, color: under ? MB.caution : MB.inkSoft)
+                    }
+                    Spacer(minLength: 0)
+                }
                 InfoLine("The bank earns the gap between loan rates and saver rates.", title: "How the bank earns",
-                         full: "Bad loans reduce capital. Rumours can start a run on deposits: a solvent bank short of cash borrows from the central bank and repays as deposits return. Choose the loan book and funding under Operations. Your other companies borrow cheaper here.")
+                         full: "Bad loans reduce capital. Rumours can start a run on deposits: a solvent bank short of cash borrows from the central bank and repays as deposits return. Choose the loan book and funding under Manage. Your other companies borrow cheaper here.")
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
         }
     }
 
     private func fund(_ b: FinanceBook, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            KeyFigures(items: [
-                .init(label: "Assets managed", value: cur.tidyShort(b.assetsUnderManagement), sub: "investors' money"),
-                .init(label: "Fee income", value: cur.tidyShort(b.assetsUnderManagement * b.managementFee / 52), sub: "a week, " + Currency.percent(b.managementFee, decimals: 1) + " a year"),
-                .init(label: "Unit value", value: String(format: "%.3f", b.unitValue), tint: Theme.change(b.unitValue - 1)),
-                .init(label: "High-water mark", value: String(format: "%.3f", b.highWaterMark), sub: b.unitValue > b.highWaterMark * 1.04 ? "fee due at year end" : "fee above +4%"),
-                .init(label: "Performance fee", value: Currency.percent(b.performanceFee, decimals: 0), sub: "of gains above the mark"),
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            tiles([
+                FigureTile(label: "Assets managed", money: b.assetsUnderManagement, currency: cur, sub: "investors' money"),
+                FigureTile(label: "Fee income", money: b.assetsUnderManagement * b.managementFee / 52, currency: cur, sub: "a week, " + Currency.percent(b.managementFee, decimals: 1) + " a year"),
+                FigureTile(label: "Unit value", text: String(format: "%.3f", b.unitValue), tint: MB.change(b.unitValue - 1)),
+                FigureTile(label: "High-water mark", text: String(format: "%.3f", b.highWaterMark), sub: b.unitValue > b.highWaterMark * 1.04 ? "fee due at year end" : "fee above +4%"),
+                FigureTile(label: "Performance fee", text: Currency.percent(b.performanceFee, decimals: 0), sub: "of gains above the mark"),
             ])
             InfoLine("A weekly fee, plus a year-end fee when the fund beats its high-water mark.", title: "Fund income",
-                     full: "You earn a fee on the assets every week and a performance fee at year end when the fund has beaten its high-water mark by 4%. Money flows in when returns are good and out when they are poor. The strategy and fee class under Operations decide your risk and how many investors you attract.")
+                     full: "You earn a fee on the assets every week and a performance fee at year end when the fund has beaten its high-water mark by 4%. Money flows in when returns are good and out when they are poor. The strategy and fee class under Manage decide your risk and how many investors you attract.")
         }
     }
 
@@ -153,5 +160,44 @@ struct CompanyFinanceBook: View {
         case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash for the verification.", tone: "warn")
         default: MBHaptics.play(.refuse); store.show("That salesperson cannot be verified for this product.", tone: "warn")
         }
+    }
+}
+
+private struct FigureTile: View, Identifiable {
+    var label: String
+    var text: String? = nil
+    var money: Double? = nil
+    var currency: Currency? = nil
+    var tint: Color = MB.inkBright
+    var sub: String? = nil
+    var id: String { label }
+
+    init(label: String, text: String, tint: Color = MB.inkBright, sub: String? = nil) {
+        self.label = label
+        self.text = text
+        self.tint = tint
+        self.sub = sub
+    }
+
+    init(label: String, money: Double, currency: Currency, sub: String? = nil) {
+        self.label = label
+        self.money = money
+        self.currency = currency
+        self.sub = sub
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label).mbText(.overline, color: MB.inkSoft)
+            if let money, let currency {
+                MBMoney(amount: money, currency: currency, role: .rowFigure)
+            } else if let text {
+                Text(text).mbText(.rowFigure, color: tint)
+            }
+            if let sub { Text(sub).mbText(.caption, color: MB.inkSoft) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .combine)
     }
 }

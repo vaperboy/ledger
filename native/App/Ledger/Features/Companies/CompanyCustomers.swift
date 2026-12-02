@@ -1,9 +1,35 @@
 import SwiftUI
-import Charts
 import GameCore
 import Businesses
 import Countries
 import Simulation
+
+struct CustomersSummary: ScreenSummary {
+    struct Account: Equatable, Identifiable {
+        var account: KeyAccounts.Account
+        var profile: KeyAccounts.Profile
+        var id: Int { account.id }
+    }
+
+    var review: ReviewSummary
+    var reputationWord: String
+    var businessShare: Double?
+    var accountsAllowed: Bool
+    var accountLimit: Int
+    var accounts: [Account]
+
+    static func make(_ e: GameEngine, company co: Company) -> CustomersSummary {
+        let companyID: Int = co.id
+        let info = e.keyAccountInfo(co)
+        return CustomersSummary(
+            review: e.reviewSummary(co, limit: 1),
+            reputationWord: StandingWords.reputation(co.reputation).lowercased(),
+            businessShare: e.tradeInfo(companyID: companyID).map { min(1, max(0, $0.businessShare)) },
+            accountsAllowed: info.allowed,
+            accountLimit: info.limit,
+            accounts: info.accounts.map { Account(account: $0, profile: e.keyAccountProfile($0)) })
+    }
+}
 
 struct CompanyCustomers: View {
     @Environment(GameStore.self) var store
@@ -11,171 +37,252 @@ struct CompanyCustomers: View {
     var company: Company
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xxl) {
-            mood
-            segments
-            accounts
+        let summary: CustomersSummary? = store.summary("customers.\(company.id)") { CustomersSummary.make($0, company: company) }
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            if let s = summary {
+                CustomerRatingCard(review: s.review, reputationWord: s.reputationWord)
+                if let share = s.businessShare { WhoBuysCard(share: share) }
+                if s.accountsAllowed || !s.accounts.isEmpty { KeyAccountsSection(engine: engine, company: company, summary: s) }
+            }
             CompanyContracts(engine: engine, company: company)
         }
     }
+}
 
-    private struct StarBar: Identifiable { var id: Int; var count: Int }
+private struct CustomerRatingCard: View {
+    var review: ReviewSummary
+    var reputationWord: String
 
-    @ViewBuilder private var mood: some View {
-        let r: ReviewSummary = engine.reviewSummary(company, limit: 1)
-        moodHero(r)
-        if r.count > 0 {
-            loyaltyStrip(r)
-            starsBlock(r)
-        }
-    }
-
-    private func moodHero(_ r: ReviewSummary) -> some View {
-        let context: String = r.count == 0 ? "Reviews arrive once customers come" : "\(r.count.countText("review")) \u{00B7} reputation " + StandingWords.reputation(company.reputation).lowercased()
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            CompanyHero(label: "Customer rating", value: r.enough ? String(format: "%.1f", r.rating) : "\u{2013}",
-                        change: r.enough ? r.word : "No rating yet", changeTint: r.enough ? Theme.accent : Theme.inkSoft, context: context)
-            if r.enough { StarRatingView(rating: r.rating, size: 18) }
-        }
-    }
-
-    private func loyaltyStrip(_ r: ReviewSummary) -> some View {
-        let total: Double = Double(max(1, r.count))
-        let h: [Int] = r.histogram
-        let happy: Double = Double((h.count > 4 ? h[3] + h[4] : 0)) / total
+    var body: some View {
+        let total: Double = Double(max(1, review.count))
+        let h: [Int] = review.histogram
+        let happy: Double = Double(h.count > 4 ? h[3] + h[4] : 0) / total
         let neutral: Double = Double(h.count > 2 ? h[2] : 0) / total
-        let unhappy: Double = Double((h.count > 1 ? h[0] + h[1] : 0)) / total
-        return PageGroup(title: "Happy and unhappy", trailing: {
-            Text("of reviews written").textStyle(.caption, tint: Theme.inkFaint)
-        }) {
-            VStack(alignment: .leading, spacing: 10) {
-                GeometryReader { g in
-                    HStack(spacing: 2) {
-                        Capsule().fill(Theme.gain).frame(width: max(2, g.size.width * CGFloat(happy)))
-                        Capsule().fill(Theme.gold.opacity(0.6)).frame(width: max(2, g.size.width * CGFloat(neutral)))
-                        Capsule().fill(Theme.loss).frame(width: max(2, g.size.width * CGFloat(unhappy)))
-                    }
-                }.frame(height: 8)
-                StatStrip(cells: [
-                    .init(label: "Happy", value: String(format: "%.0f%%", happy * 100), tint: Theme.gain),
-                    .init(label: "Neutral", value: String(format: "%.0f%%", neutral * 100)),
-                    .init(label: "Unhappy", value: String(format: "%.0f%%", unhappy * 100), tint: unhappy > 0.25 ? Theme.loss : Theme.ivory),
-                ], ruled: false)
+        let unhappy: Double = Double(h.count > 1 ? h[0] + h[1] : 0) / total
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Customer rating").mbText(.overline, color: MB.inkSoft)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
+                Text(review.enough ? String(format: "%.1f", review.rating) : "\u{2013}").mbText(.bigFigure, color: MB.inkBright)
+                StarRow(rating: review.enough ? review.rating : 0)
             }
-        }
-    }
-
-    private func starsBlock(_ r: ReviewSummary) -> some View {
-        let bars: [StarBar] = r.histogram.enumerated().map { (i: Int, c: Int) in StarBar(id: i + 1, count: c) }
-        return PageGroup("Stars given") {
-            Chart(bars) { (b: StarBar) in
-                BarMark(x: .value("Stars", "\(b.id)★"), y: .value("Reviews", b.count))
-                    .foregroundStyle(b.id >= 4 ? Theme.gain : (b.id == 3 ? Theme.gold : Theme.loss))
-                    .cornerRadius(3)
-                    .annotation(position: .top) { Text("\(b.count)").textStyle(.caption, numeric: true) }
-            }
-            .chartYAxis(.hidden)
-            .chartXAxis { AxisMarks { (_: AxisValue) in AxisValueLabel().font(ChartPalette.axisFont).foregroundStyle(ChartPalette.axis) } }
-            .frame(height: 110)
-        }
-    }
-
-    @ViewBuilder private var segments: some View {
-        if let t = engine.tradeInfo(companyID: company.id) {
-            let biz: Double = min(1, max(0, t.businessShare))
-            PageGroup("Who buys") {
-                VStack(alignment: .leading, spacing: 10) {
-                    GeometryReader { g in
-                        HStack(spacing: 2) {
-                            if biz < 1 { Capsule().fill(Theme.gold).frame(width: max(2, g.size.width * CGFloat(1 - biz))) }
-                            if biz > 0 { Capsule().fill(Theme.slateBlue).frame(width: max(2, g.size.width * CGFloat(biz))) }
+            Text(review.count == 0 ? "Reviews arrive once customers come" : "\(review.count.countText("review")) \u{00B7} reputation \(reputationWord)")
+                .mbText(.caption, color: MB.inkSoft)
+            if review.count > 0 {
+                RatioBar(parts: [(happy, MB.gain), (neutral, MB.inkFaint), (unhappy, MB.loss)], track: false, height: 8)
+                    .padding(.top, MB.Space.s)
+                HStack {
+                    splitLabel("Happy", happy, MB.gain)
+                    Spacer()
+                    splitLabel("Neutral", neutral, MB.inkSoft)
+                    Spacer()
+                    splitLabel("Unhappy", unhappy, unhappy > 0.25 ? MB.loss : MB.inkSoft)
+                }
+                VStack(spacing: 0) {
+                    ForEach(Array((0..<h.count).reversed()), id: \.self) { i in
+                        HStack(spacing: MB.Space.m) {
+                            Text("\(i + 1)").mbText(.caption, color: MB.inkSoft).frame(width: 14, alignment: .trailing)
+                            RatioBar(parts: [(Double(h[i]) / total, i >= 3 ? MB.gain : (i == 2 ? MB.brass : MB.loss))], track: true, height: 6)
+                            Text("\(h[i])").mbText(.caption, color: MB.inkSoft).frame(width: 32, alignment: .trailing)
                         }
-                    }.frame(height: 8)
-                    StatStrip(cells: [
-                        .init(label: "Private customers", value: String(format: "%.0f%%", (1 - biz) * 100), tint: Theme.gold),
-                        .init(label: "Businesses", value: String(format: "%.0f%%", biz * 100)),
-                    ], ruled: false)
+                        .frame(minHeight: MB.Space.row / 2)
+                    }
+                }
+                .padding(.top, MB.Space.s)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .combine)
+    }
+
+    private func splitLabel(_ title: String, _ share: Double, _ tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(String(format: "%.0f%%", share * 100)).mbText(.rowFigure, color: tint)
+            Text(title).mbText(.caption, color: MB.inkSoft)
+        }
+    }
+}
+
+private struct StarRow: View {
+    var rating: Double
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(0..<5, id: \.self) { i in
+                Star(fill: min(1, max(0, rating - Double(i))), index: i)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct Star: View {
+    var fill: Double
+    var index: Int
+    @State private var lit = false
+    @Environment(\.mbMotion) private var motion
+
+    var body: some View {
+        ZStack(alignment: .leading) {
+            MBIconView(.star, size: MB.Icon.m, color: MB.hair)
+            MBIconView(.star, size: MB.Icon.m, color: MB.brassHi)
+                .mask(alignment: .leading) { Rectangle().frame(width: MB.Icon.m * fill) }
+                .opacity(lit ? 1 : 0)
+        }
+        .frame(width: MB.Icon.m, height: MB.Icon.m)
+        .onAppear {
+            let delay: Double = motion.reduceMotion ? 0 : Double(index) * MBMotion.stagger
+            withAnimation(motion.reduceMotion ? .easeOut(duration: 0.15) : MBMotion.enter.delay(delay)) { lit = true }
+        }
+    }
+}
+
+private struct RatioBar: View {
+    var parts: [(Double, Color)]
+    var track: Bool
+    var height: CGFloat
+    @State private var width: CGFloat = 0
+    @State private var settled = false
+    @Environment(\.mbMotion) private var motion
+
+    var body: some View {
+        let live: [(Double, Color)] = parts.filter { $0.0 > 0 }
+        let room: CGFloat = max(0, width - 2 * CGFloat(max(0, live.count - 1)))
+        ZStack(alignment: .leading) {
+            if track { Capsule().fill(MB.hair) }
+            HStack(spacing: 2) {
+                ForEach(Array(live.enumerated()), id: \.offset) { _, part in
+                    Capsule().fill(part.1).frame(width: settled ? max(2, room * CGFloat(min(1, part.0))) : 0)
                 }
             }
         }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .animation(motion.reduceMotion ? .easeOut(duration: 0.15) : MBMotion.gauge, value: settled)
+        .onAppear { settled = true }
     }
+}
 
-    @ViewBuilder private var accounts: some View {
-        let info = engine.keyAccountInfo(company)
-        if info.allowed || !info.accounts.isEmpty {
-            PageGroup(title: "Key accounts", trailing: {
-                Text("\(info.accounts.count) of \(info.limit)").textStyle(.caption, tint: Theme.inkFaint)
-            }) {
-                VStack(alignment: .leading, spacing: 10) {
-                    if info.accounts.isEmpty {
-                        Text("None yet.")
-                            .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
-                    }
-                    ForEach(info.accounts, id: \.id) { (a: KeyAccounts.Account) in
-                        EntityCard { AccountRow(engine: engine, company: company, account: a) }
-                    }
-                }
+private struct WhoBuysCard: View {
+    var share: Double
+
+    var body: some View {
+        HStack(spacing: MB.Space.l) {
+            MBRingGauge(value: share, label: "Business", tone: .brass, size: .s44, centreText: String(format: "%.0f%%", share * 100))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Who buys").mbText(.cardTitle, color: MB.ink)
+                Text(String(format: "%.0f%% private customers", (1 - share) * 100)).mbText(.caption, color: MB.inkSoft)
+            }
+            Spacer(minLength: 0)
+        }
+        .mbCard()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct KeyAccountsSection: View {
+    var engine: GameEngine
+    var company: Company
+    var summary: CustomersSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            HStack {
+                Text("Key accounts").mbText(.cardTitle, color: MB.ink)
+                Spacer()
+                Text("\(summary.accounts.count) of \(summary.accountLimit)").mbText(.caption, color: MB.inkSoft)
+            }
+            if summary.accounts.isEmpty {
+                Text("None yet.").mbText(.body, color: MB.inkSoft)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .mbCard()
+            }
+            ForEach(summary.accounts) { (a: CustomersSummary.Account) in
+                AccountCard(engine: engine, company: company, entry: a)
             }
         }
     }
 }
 
-private struct AccountRow: View {
+private struct AccountCard: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
-    var account: KeyAccounts.Account
+    var entry: CustomersSummary.Account
     @State private var pending: PendingAction?
+
     var body: some View {
+        let account = entry.account
+        let profile = entry.profile
         let cur = engine.currency(for: company)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 10) {
-                IconCircle(glyph: Glyph.person, size: 34)
+        let runs: String = "Runs a \(profile.tradeName.lowercased())" + (profile.inputName.map { profile.canBuy ? ". You can buy \($0.lowercased()) from them." : ". Get to know them to buy \($0.lowercased()) from them." } ?? "")
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                MBPortrait(face: nil, name: account.name, mood: account.relationship, size: .m, label: account.name)
+                    .mbGaugeSettle(account.relationship)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(account.name).textStyle(.headline)
-                    Text("\(Rivals.relationshipWord(account.relationship)) · since week \(account.sinceWeek) · paid you \(cur.tidyShort(account.totalPaid))")
-                        .textStyle(.caption, tint: Theme.inkFaint)
+                    Text(account.name).mbText(.name, color: MB.ink)
+                    Text("\(Rivals.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.tidyShort(account.totalPaid))")
+                        .mbText(.caption, color: MB.inkSoft)
                     if account.owed > 0 || account.lateRun > 0 {
                         Text((account.owed > 0 ? "Still owes you \(cur.tidyShort(account.owed)) on invoices" : "Nothing owed now")
-                             + (account.lateRun > 0 ? " · paid late \(account.lateRun) time\(account.lateRun == 1 ? "" : "s") in a row" : ""))
-                            .font(.system(size: 11)).foregroundStyle(account.lateRun > 0 ? Theme.caution : Theme.ivoryFaint)
+                             + (account.lateRun > 0 ? " \u{00B7} paid late \(account.lateRun) time\(account.lateRun == 1 ? "" : "s") in a row" : ""))
+                            .mbText(.caption, color: account.lateRun > 0 ? MB.caution : MB.inkSoft)
                     }
-                    let profile = engine.keyAccountProfile(account)
-                    Text("Runs a \(profile.tradeName.lowercased())" + (profile.inputName.map { profile.canBuy ? ". You can buy \($0.lowercased()) from them." : ". Get to know them to buy \($0.lowercased()) from them." } ?? ""))
-                        .textStyle(.caption, tint: Theme.inkFaint)
+                    Text(runs).mbText(.caption, color: MB.inkSoft)
                 }
-                Spacer()
-                Text(account.discount == 0 ? "Full price" : "\(account.discount)% off").textStyle(.caption)
+                Spacer(minLength: 0)
             }
-            Text("Discount for this buyer").capsLabel(Theme.ivoryFaint)
-            WrapRow {
-                Group {
-                    ForEach(KeyAccounts.discounts, id: \.self) { d in
-                        Button("\(d)%") { store.act { $0.setAccountDiscount(companyID: company.id, accountID: account.id, percent: d) }; store.saved("\(account.name): \(d == 0 ? "full price" : "\(d)% off")") }
-                            .buttonStyle(TinyButtonStyle(tint: account.discount == d ? Theme.gold : Theme.ivoryFaint))
-                    }
-                }
-            }
+            Text("Discount for this buyer").mbText(.overline, color: MB.inkSoft)
+            MBSegmented(
+                selection: Binding(get: { account.discount }, set: { setDiscount($0) }),
+                items: KeyAccounts.discounts,
+                title: { "\($0)%" },
+                style: .range,
+                label: "Discount for \(account.name)")
             HStack {
-                Button("Dinner · " + cur.tidyShort(cur.scaledPrice(6000))) {
-                    let r = store.act { $0.meetAccount(companyID: company.id, accountID: account.id) }
-                    switch r {
-                    case .wait?: store.show("You met recently. Give it a few weeks.", tone: "warn")
-                    case .cash?: store.show("Not enough cash for the dinner.", tone: "warn")
-                    default: store.show("Dinner with \(account.name). The relationship is warmer.", tone: "good")
-                    }
-                }.buttonStyle(TinyButtonStyle(tint: Theme.ivoryMuted))
+                Button("Dinner \u{00B7} " + cur.tidyShort(cur.scaledPrice(6000))) { dinner() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 Spacer()
-                Button("End contract…") {
-                    pending = PendingAction(title: "End the contract with \(account.name)?",
-                                            message: "Their regular orders stop at once and you would have to win them over again to get them back." + (account.owed > 0 ? " They still owe you \(cur.tidyShort(account.owed)) on invoices." : ""),
-                                            button: "End contract", destructive: false, tone: .warning, icon: "xmark.circle") {
-                        if store.act({ $0.dropAccount(companyID: company.id, accountID: account.id) }) == true { MBHaptics.play(.refuse); store.show("Contract with \(account.name) ended.", tone: "n") }
-                        else { store.show("That contract is already gone.", tone: "warn") }
-                    }
-                }.buttonStyle(TinyButtonStyle(tint: Theme.loss))
+                Button("End contract") { askEnd(cur) }
+                    .buttonStyle(MBQuietButtonStyle(role: .cancel))
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
         .mbConfirm($pending)
+    }
+
+    private func setDiscount(_ d: Int) {
+        let account = entry.account
+        store.act { $0.setAccountDiscount(companyID: company.id, accountID: account.id, percent: d) }
+        store.saved("\(account.name): \(d == 0 ? "full price" : "\(d)% off")")
+    }
+
+    private func dinner() {
+        let account = entry.account
+        switch store.act({ $0.meetAccount(companyID: company.id, accountID: account.id) }) {
+        case .wait?: store.show("You met recently. Give it a few weeks.", tone: "warn")
+        case .cash?: store.show("Not enough cash for the dinner.", tone: "warn")
+        default:
+            MBHaptics.play(.outcomeGood)
+            store.show("Dinner with \(account.name). The relationship is warmer.", tone: "good")
+        }
+    }
+
+    private func askEnd(_ cur: Currency) {
+        let account = entry.account
+        pending = PendingAction(
+            title: "End the contract with \(account.name)?",
+            message: "Their regular orders stop at once and you would have to win them over again to get them back." + (account.owed > 0 ? " They still owe you \(cur.tidyShort(account.owed)) on invoices." : ""),
+            button: "End", destructive: true, tone: .warning, icon: "xmark.circle") {
+            if store.act({ $0.dropAccount(companyID: company.id, accountID: account.id) }) == true {
+                MBHaptics.play(.refuse)
+                store.show("Contract with \(account.name) ended.", tone: "n")
+            } else {
+                store.show("That contract is already gone.", tone: "warn")
+            }
+        }
     }
 }
