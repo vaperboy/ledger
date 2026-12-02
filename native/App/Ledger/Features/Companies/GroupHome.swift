@@ -104,7 +104,7 @@ struct GroupOverviewTab: View {
             figures
             GroupBrandLine(engine: engine)
             Button { MBHaptics.play(.tick); onAdd() } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: MB.Space.s) {
                     MBIconView(.plus, size: 16, color: MB.brass)
                     Text("Add to group")
                 }
@@ -143,7 +143,7 @@ struct GroupOverviewTab: View {
     }
 
     private func tile<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
             value().lineLimit(1).minimumScaleFactor(0.7)
         }
@@ -332,7 +332,7 @@ struct GroupPeopleTab: View {
     }
 
     private func stat(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
             Text(value).mbText(.rowFigure, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.7)
         }
@@ -345,7 +345,7 @@ struct GroupPeopleTab: View {
     private func block(title: String, trailing: String?, lines: [GroupPeopleSummary.Line], strip: String?) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.s) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(title).mbText(.cardTitle, color: MB.inkBright).lineLimit(1)
                     if let trailing { Text(trailing).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
                 }

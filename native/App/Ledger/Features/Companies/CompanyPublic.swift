@@ -16,17 +16,17 @@ struct PublicCompanyCard: View {
         let row: ExchangeRow? = engine.exchangeMarket.first { (r: ExchangeRow) -> Bool in r.id == PublicExchange.id(of: company.id) }
         let chosen: String = engine.dividendPolicy(companyID: company.id)
         let outside: Double = Shareholders.outside(company)
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("On the stock exchange \u{00B7} \(company.name)").textStyle(.label, tint: Theme.inkFaint)
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("On the stock exchange \u{00B7} \(company.name)").mbText(.caption, color: MB.inkFaint)
             if let row {
                 FigureRow(items: [
-                    KeyFigures.Item(label: "Share price", value: cur.tidyDisplay(row.close), tint: Theme.change(row.change), sub: change(row.change)),
+                    KeyFigures.Item(label: "Share price", value: cur.tidyDisplay(row.close), tint: MB.change(row.change), sub: change(row.change)),
                     KeyFigures.Item(label: "You own", value: "\(Int(saturating: company.ownership.rounded()))%", sub: company.ownership > PublicRules.controlAbove ? "you keep control" : "control is shared"),
                     KeyFigures.Item(label: "Public owns", value: "\(Int(saturating: outside.rounded()))%", sub: "anyone can buy"),
                 ], columns: 3, size: .figure, combineCells: true)
-                Text(row.note).textStyle(.caption, tint: Theme.inkSoft)
+                Text(row.note).mbText(.caption, color: MB.inkSoft)
             }
-            Text("Every quarter the company publishes its results. A good quarter lifts the price, a bad one pushes it down.").textStyle(.caption, tint: Theme.inkFaint)
+            Text("Every quarter the company publishes its results. A good quarter lifts the price, a bad one pushes it down.").mbText(.caption, color: MB.inkFaint)
                 .fixedSize(horizontal: false, vertical: true)
             SharpTable {
                 SettingsTableRow(title: "Dividend", value: Shareholders.policyNames[chosen] ?? chosen, opens: .sheet) { policyOpen = true }

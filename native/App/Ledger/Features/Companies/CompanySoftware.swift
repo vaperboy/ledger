@@ -45,7 +45,7 @@ struct CompanySoftwareSection: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Software").mbText(.overline, color: MB.inkFaint)
             if let p = engine.softwareProduct(companyID: company.id) { product(company, p) } else { start(company) }
         }
@@ -102,7 +102,7 @@ struct CompanySoftwareSection: View {
     }
 
     private func figure(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(value).mbText(.cardFigure, color: MB.inkBright).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
             Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
         }
@@ -117,7 +117,7 @@ struct CompanySoftwareSection: View {
             HStack(spacing: MB.Space.l) {
                 MBRingGauge(value: p.progress, label: "Build progress", tone: .brass, size: .s96, style: .segments(10),
                             centre: "\(Int((p.progress * 100).rounded()))%")
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(p.name).mbText(.cardTitle, color: MB.ink)
                     Text(phase).mbText(.caption, color: MB.inkSoft)
                     Text(co.name).mbText(.caption, color: MB.inkFaint)

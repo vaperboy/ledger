@@ -68,7 +68,7 @@ struct PlayerFranchiseShelf: View {
     }
 
     private func figure(_ label: String, _ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(label).mbText(.micro, color: MB.inkFaint)
             Text(text).mbText(.smallFigure).monospacedDigit()
         }
@@ -79,7 +79,7 @@ struct PlayerFranchiseShelf: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
                 MBCrestWell(art: EmpireArt.trade(i.tradeID), size: .s44, label: i.brand)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(i.brand).mbText(.name).lineLimit(2)
                     Text("\(i.tradeName) \u{00B7} run by \(i.owner)").mbText(.caption, color: MB.inkSoft).lineLimit(2)
                 }

@@ -72,7 +72,7 @@ struct CompaniesView: View {
                 if let s = barSummary { barModel.summary = s }
             }
             .padding(.bottom, missingBottom)
-            .ledgerBackground()
+            
             .background(GeometryReader { (g: GeometryProxy) in
                 Color.clear
                     .onAppear { ownInsets = g.safeAreaInsets }
@@ -89,11 +89,11 @@ struct CompaniesView: View {
 
     private var missingTop: CGFloat {
         guard let own = ownInsets else { return 0 }
-        return max(0, Theme.windowInsets.top - own.top)
+        return max(0, MB.windowInsets.top - own.top)
     }
     private var missingBottom: CGFloat {
         guard let own = ownInsets else { return 0 }
-        return max(0, Theme.windowInsets.bottom - own.bottom)
+        return max(0, MB.windowInsets.bottom - own.bottom)
     }
 
     @ViewBuilder private func homeScreen(_ e: GameEngine, rows: [(co: Company, h: CompanyHealth)]) -> some View {
@@ -118,23 +118,22 @@ struct CompaniesView: View {
         HomeSummary(engine: e, compact: compact, fills: fills, chart: chart) {
             companiesBlock(e, rows: rows, limit: limit, compact: compact)
         }
-        .padding(.horizontal, Theme.Space.page).padding(.top, (compact ? Theme.Space.xs : Theme.Space.s) + missingTop).padding(.bottom, Theme.Space.m + NextDayBar.bottomOffset + NextDayBar.height + MB.Space.l)
+        .padding(.horizontal, MB.Space.page).padding(.top, (compact ? MB.Space.xs : MB.Space.s) + missingTop).padding(.bottom, MB.Space.m + NextDayBar.bottomOffset + NextDayBar.height + MB.Space.l)
         .frame(maxWidth: 1100).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
     @ViewBuilder private func companiesBlock(_ e: GameEngine, rows: [(co: Company, h: CompanyHealth)], limit: Int?, compact: Bool) -> some View {
         if rows.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
                 HomeGroupLabel("Companies")
-                EmptyState(glyph: Glyph.group, title: "No companies yet", message: "Pick a trade, see the full start-up cost, then decide.",
-                           actionTitle: "Choose a trade", action: { store.push(.newCompany, on: .company) }, centered: false)
-                    .padding(.vertical, Theme.Space.s)
+                MBEmptyState.nothingYet(title: "No companies yet", actionTitle: "Choose a trade", action: { store.push(.newCompany, on: .company) })
+                    .padding(.vertical, MB.Space.s)
             }
         } else {
             let shown: [(co: Company, h: CompanyHealth)] = limit.map { Array(rows.prefix($0)) } ?? rows
             VStack(alignment: .leading, spacing: 0) {
                 HomeGroupLabel(title: "Companies") {
-                    HStack(spacing: Theme.Space.s) {
+                    HStack(spacing: MB.Space.s) {
                         if e.canStartCompany {
                             Button("Start a company") { MBHaptics.play(.tick); store.push(.newCompany, on: .company) }
                                 .buttonStyle(TertiaryButtonStyle(size: .compact))
@@ -158,14 +157,12 @@ struct CompaniesView: View {
     }
 
     private var sortMenu: some View {
-        Menu {
-            Picker("Sort by", selection: $sort) { ForEach(Sort.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
-        } label: {
-            HStack(spacing: Theme.Space.xs) {
-                Text(sort.rawValue).textStyle(.caption, tint: Theme.inkSoft)
-                Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Theme.inkFaint).accessibilityHidden(true)
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: MB.Space.xs) {
+                ForEach(Sort.allCases, id: \.self) { option in
+                    MBChip(title: option.rawValue, isSelected: sort == option) { sort = option }
+                }
             }
-            .frame(minHeight: 44).contentShape(Rectangle())
         }
         .accessibilityLabel("Sorted by \(sort.rawValue.lowercased())")
     }
@@ -178,13 +175,13 @@ struct CompaniesView: View {
                 ForEach(Array(rows.enumerated()), id: \.element.co.id) { (i: Int, r: (co: Company, h: CompanyHealth)) in
                     if i > 0 { Hairline().padding(.leading, CompanyRow.textInset) }
                     Button { MBHaptics.play(.tick); store.push(.company(r.co.id), on: .company) } label: { CompanyRow(engine: e, company: r.co, health: r.h) }
-                        .buttonStyle(PressableStyle())
+                        .buttonStyle(MBPressStyle())
                         .accessibilityHint("Opens the company")
                         .coachAnchor(.homeCompany, enabled: i == 0)
                         .transition(.opacity)
                 }
             }
-            .animation(Motion.quick(reduceMotion), value: rows.map { (r: (co: Company, h: CompanyHealth)) -> Int in r.co.id })
+            .animation(MBMotion.fade, value: rows.map { (r: (co: Company, h: CompanyHealth)) -> Int in r.co.id })
         }
     }
 
@@ -224,11 +221,11 @@ struct AllCompaniesList: View {
                 ForEach(Array(rows.enumerated()), id: \.element.co.id) { (i: Int, r: (co: Company, h: CompanyHealth)) in
                     if i > 0 { Hairline().padding(.leading, CompanyRow.textInset) }
                     Button { MBHaptics.play(.tick); open(r.co.id) } label: { CompanyRow(engine: engine, company: r.co, health: r.h) }
-                        .buttonStyle(PressableStyle())
+                        .buttonStyle(MBPressStyle())
                         .accessibilityHint("Opens the company")
                 }
             }
-            .padding(.horizontal, Theme.Space.page).padding(.bottom, Theme.Space.m)
+            .padding(.horizontal, MB.Space.page).padding(.bottom, MB.Space.m)
         }
         .scrollIndicators(.hidden)
         .accessibilityIdentifier("all-companies-list")
@@ -241,43 +238,43 @@ struct CompanyTable: View {
     var rows: [(co: Company, h: CompanyHealth)]
     var open: (Int) -> Void
     var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: Theme.Space.l, verticalSpacing: 0) {
+        Grid(alignment: .leading, horizontalSpacing: MB.Space.l, verticalSpacing: 0) {
             GridRow {
                 ForEach(["Company", "Status", "Revenue 12 mo", "Profit 12 mo", "Margin", "Worth", "Cash lasts", "Run by", "Staff", "Limited by"], id: \.self) { h in
-                    Text(h).textStyle(.label, tint: Theme.inkFaint).lineLimit(1)
+                    Text(h).mbText(.caption, color: MB.inkFaint).lineLimit(1)
                 }
             }
-            .padding(.vertical, Theme.Space.s)
+            .padding(.vertical, MB.Space.s)
             ForEach(rows, id: \.co.id) { r in
                 Hairline().gridCellUnsizedAxes(.horizontal)
                 GridRow {
                     Button { MBHaptics.play(.tick); open(r.co.id) } label: {
-                        HStack(spacing: Theme.Space.s) {
-                            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                                Text(r.co.name).textStyle(.headline, tint: Theme.accent).lineLimit(1)
-                                Text("\(engine.tradeName(r.co)) · \(engine.cityName(r.co))").textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
+                        HStack(spacing: MB.Space.s) {
+                            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                                Text(r.co.name).mbText(.name, color: MB.brass).lineLimit(1)
+                                Text("\(engine.tradeName(r.co)) · \(engine.cityName(r.co))").mbText(.caption, color: MB.inkFaint).lineLimit(1)
                             }
-                            LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: Theme.inkFaint)
+                            MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
                         }
                         .frame(minHeight: 44).contentShape(Rectangle())
-                    }.buttonStyle(PressableStyle())
+                    }.buttonStyle(MBPressStyle())
                     .accessibilityHint("Opens the company")
                     HealthChip(label: r.h.label)
                     num(store.short(r.h.revenueTTM, in: r.co))
-                    num(store.short(r.h.profitTTM, in: r.co), Theme.change(r.h.profitTTM) == Theme.inkSoft ? Theme.ink : Theme.change(r.h.profitTTM))
+                    num(store.short(r.h.profitTTM, in: r.co), MB.change(r.h.profitTTM) == MB.inkSoft ? MB.ink : MB.change(r.h.profitTTM))
                     num(r.h.marginTTM.map { String(format: "%.0f%%", $0 * 100) } ?? "–")
                     num(store.short(CompanySale.estimatedValue(engine.state, companyID: r.co.id, data: engine.data), in: r.co))
-                    num(RunwayText.of(r.h), r.h.runwayWeeks.map { $0 < 8 ? Theme.loss : Theme.warn } ?? Theme.inkSoft)
-                    Text(RunBy.name(engine, r.co)).textStyle(.caption).lineLimit(1)
+                    num(RunwayText.of(r.h), r.h.runwayWeeks.map { $0 < 8 ? MB.loss : MB.caution } ?? MB.inkSoft)
+                    Text(RunBy.name(engine, r.co)).mbText(.caption).lineLimit(1)
                     num("\(r.co.staff.count)")
-                    Text(r.h.limitedBy ?? "–").textStyle(.caption).lineLimit(1)
+                    Text(r.h.limitedBy ?? "–").mbText(.caption).lineLimit(1)
                 }
-                .padding(.vertical, Theme.Space.xs)
+                .padding(.vertical, MB.Space.xs)
             }
         }
     }
-    private func num(_ s: String, _ c: Color = Theme.ink) -> some View {
-        Text(s).textStyle(.body, tint: c, numeric: true).lineLimit(1)
+    private func num(_ s: String, _ c: Color = MB.ink) -> some View {
+        Text(s).mbText(.rowFigure, color: c).lineLimit(1)
     }
 }
 
@@ -294,7 +291,7 @@ struct HealthChip: View {
         Chip(text: label, tint: HealthChip.tint(label))
     }
     static func tint(_ label: String) -> Color {
-        switch label { case "Thriving", "Healthy": return Theme.gain; case "Tight": return Theme.caution; case "Struggling": return Theme.loss; default: return Theme.ivoryMuted }
+        switch label { case "Thriving", "Healthy": return MB.gain; case "Tight": return MB.caution; case "Struggling": return MB.loss; default: return MB.inkSoft }
     }
 }
 
@@ -302,11 +299,11 @@ struct StatusChip: View {
     var company: Company
     var body: some View {
         switch company.status {
-        case .setup: Chip(text: "Setting up", tint: Theme.caution)
-        case .open: Chip(text: company.cash < 0 ? "Out of cash" : "Open", tint: company.cash < 0 ? Theme.loss : Theme.gain)
-        case .closed: Chip(text: "Closed", tint: Theme.ivoryMuted)
-        case .sold: Chip(text: "Sold", tint: Theme.ivoryMuted)
-        case .bust: Chip(text: "Bankrupt", tint: Theme.loss)
+        case .setup: Chip(text: "Setting up", tint: MB.caution)
+        case .open: Chip(text: company.cash < 0 ? "Out of cash" : "Open", tint: company.cash < 0 ? MB.loss : MB.gain)
+        case .closed: Chip(text: "Closed", tint: MB.inkSoft)
+        case .sold: Chip(text: "Sold", tint: MB.inkSoft)
+        case .bust: Chip(text: "Bankrupt", tint: MB.loss)
         default: Chip(text: company.status.rawValue.capitalized)
         }
     }
@@ -317,7 +314,7 @@ struct CompanyRow: View {
     var engine: GameEngine
     var company: Company
     var health: CompanyHealth
-    static let textInset: CGFloat = 28 + Theme.Space.m
+    static let textInset: CGFloat = 28 + MB.Space.m
 
     var body: some View {
         let co = company, h = health
@@ -329,32 +326,32 @@ struct CompanyRow: View {
         } ?? [:]
         let week: Double? = weekProfits[co.id]
         let figureText: String = week.map { (w: Double) -> String in (w < -0.5 ? "\u{2212}" : w > 0.5 ? "+" : "") + store.short(abs(w), in: co) } ?? "\u{2013}"
-        let profitTint: Color = (week ?? 0) < -0.5 ? Theme.loss : (week ?? 0) > 0.5 ? Theme.gain : Theme.inkSoft
-        HStack(spacing: Theme.Space.s) {
+        let profitTint: Color = (week ?? 0) < -0.5 ? MB.loss : (week ?? 0) > 0.5 ? MB.gain : MB.inkSoft
+        HStack(spacing: MB.Space.s) {
             if engine.companyLogoID(companyID: co.id).isEmpty { ThumbnailView(kind: .trade, key: co.type, size: 28) } else { LogoBadge(logoID: engine.companyLogoID(companyID: co.id), size: 28) }
-            VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: Theme.Space.xs) {
-                    if urgent { LedgerGlyph(glyph: Glyph.warning, size: Theme.Icon.small, tint: Theme.loss).accessibilityLabel("Needs attention") }
-                    Text(co.name).textStyle(.headline).lineLimit(1)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                HStack(spacing: MB.Space.xs) {
+                    if urgent { MBIconView(.warning, size: MB.Icon.s, color: MB.loss).accessibilityLabel("Needs attention") }
+                    Text(co.name).mbText(.name).lineLimit(1)
                         .mbTravelSource(id: "name-" + NavRoute.company(co.id).key, text: co.name)
                 }
-                HStack(spacing: Theme.Space.xs) {
+                HStack(spacing: MB.Space.xs) {
                     Circle().fill(statusTint(co, h)).frame(width: 6, height: 6).accessibilityHidden(true)
-                    Text(status(co, h)).textStyle(.caption, tint: statusTint(co, h)).lineLimit(1)
+                    Text(status(co, h)).mbText(.caption, color: statusTint(co, h)).lineLimit(1)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 1) {
+            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                 Text(figureText)
-                    .textStyle(.body, tint: profitTint, numeric: true, weight: .medium)
+                    .mbText(.rowFigure, color: profitTint)
                     .mbTravelSource(id: "figure-" + NavRoute.company(co.id).key, text: figureText)
-                Text("this week").textStyle(.caption, tint: Theme.inkFaint)
+                Text("this week").mbText(.caption, color: MB.inkFaint)
             }
             .lineLimit(1)
             .layoutPriority(1)
-            LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: Theme.inkFaint)
+            MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint)
         }
-        .padding(.vertical, Theme.Space.xs)
+        .padding(.vertical, MB.Space.xs)
         .frame(minHeight: 48)
         .contentShape(Rectangle())
         .mbGrowSource(.company(co.id))
@@ -370,7 +367,7 @@ struct CompanyRow: View {
     }
 
     private func statusTint(_ co: Company, _ h: CompanyHealth) -> Color {
-        co.status == .open ? (co.cash < 0 ? Theme.loss : HealthChip.tint(h.label)) : Theme.inkFaint
+        co.status == .open ? (co.cash < 0 ? MB.loss : HealthChip.tint(h.label)) : MB.inkFaint
     }
 }
 

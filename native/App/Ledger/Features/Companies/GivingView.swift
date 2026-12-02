@@ -15,15 +15,21 @@ struct GivingView: View {
             if let e = store.engine {
                 let places = e.givingPlaces
                 let place = places.first { $0.key == placeKey } ?? places.first
-                VStack(alignment: .leading, spacing: Theme.Space.l) {
-                    MoreHeader(glyph: Glyph.luxury, title: "Giving back", blurb: "Gifts buy standing in a city; the foundation and your marks last.")
+                VStack(alignment: .leading, spacing: MB.Space.l) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+    HStack(spacing: MB.Space.m) {
+        MBIconView(.diamond, size: MB.Icon.m, color: MB.brass)
+        Text("Giving back").mbText(.cardTitle)
+    }
+    Text("Gifts buy standing in a city; the foundation and your marks last.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+}
                     summary(e)
                     if let place {
                         CardSection(title: "Gifts", trailing: { cityPicker(places, current: place) }) {
                             VStack(alignment: .leading, spacing: 0) {
                                 InfoLine("Standing in \(place.name): \(Words.level(place.standing, scale: .quality).lowercased()). It fades slowly.", title: "Standing",
                                          full: "More standing brings a little more demand to your companies in \(place.name). It fades slowly.")
-                                    .padding(.bottom, Theme.Space.s)
+                                    .padding(.bottom, MB.Space.s)
                                 ForEach(Array(e.giftOptions.enumerated()), id: \.element.id) { n, g in
                                     if n > 0 { CardLine() }
                                     giftRow(e, g, place)
@@ -32,20 +38,20 @@ struct GivingView: View {
                         }
                     } else {
                         CardSection("Gifts") {
-                            Text("You need a city to give to: open a company or choose a home city first.").textStyle(.caption, tint: Theme.inkFaint)
+                            Text("You need a city to give to: open a company or choose a home city first.").mbText(.caption, color: MB.inkFaint)
                         }
                     }
                     foundationSection(e)
                     marksSection(e)
                 }
                 .environment(\.insideCard, true)
-                .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.page)
+                .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.page)
                 .frame(maxWidth: 900).frame(maxWidth: .infinity)
             }
         }
         .scrollIndicators(.hidden)
-        .ledgerBackground()
-        .appScreen(title: "Giving back", subtitle: "Gifts, sponsorships and your foundation", tab: .phone)
+        
+        .mbScreen(title: "Giving back", subtitle: "Gifts, sponsorships and your foundation")
         .mbConfirm($pending)
     }
 
@@ -62,11 +68,15 @@ struct GivingView: View {
     private func cityPicker(_ places: [Giving.Place], current: Giving.Place) -> some View {
         Group {
             if places.count > 1 {
-                Menu {
-                    ForEach(places, id: \.key) { p in Button(p.name) { placeKey = p.key } }
-                } label: { Text("\(current.name)  ⌄").textStyle(.caption, tint: Theme.accent) }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: MB.Space.xs) {
+                        ForEach(places, id: \.key) { p in
+                            MBChip(title: p.name, isSelected: p.key == current.key) { placeKey = p.key }
+                        }
+                    }
+                }
             } else {
-                Text(current.name).textStyle(.caption, tint: Theme.inkFaint)
+                Text(current.name).mbText(.caption, color: MB.inkFaint)
             }
         }
     }
@@ -80,17 +90,17 @@ struct GivingView: View {
         let cost = e.giftCost(g.id)
         let done = e.giftDone(g.id, place: place)
         let short = e.state.cash < cost
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
-                Text(g.name).textStyle(.body, tint: Theme.ink)
-                if g.yearly { Chip(text: "Every year", tint: Theme.gold) }
+                Text(g.name).mbText(.body, color: MB.ink)
+                if g.yearly { Chip(text: "Every year", tint: MB.brass) }
                 Spacer(minLength: 8)
-                Text(cur.tidyShort(cost) + (g.yearly ? " / yr" : "")).textStyle(.body, tint: short && !done ? Theme.loss : Theme.ink, numeric: true)
+                Text(cur.tidyShort(cost) + (g.yearly ? " / yr" : "")).mbText(.rowFigure, color: short && !done ? MB.loss : MB.ink)
             }
-            Text(g.detail.tidyMoney).textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
-            Text("Adds \(Self.liftWord(g.standing)) to your standing in \(place.name) · \(Self.legacyWord(g.legacy)) legacy").textStyle(.caption, tint: Theme.inkSoft)
+            Text(g.detail.tidyMoney).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
+            Text("Adds \(Self.liftWord(g.standing)) to your standing in \(place.name) · \(Self.legacyWord(g.legacy)) legacy").mbText(.caption, color: MB.inkSoft)
             if done {
-                Text("Done in \(place.name).").textStyle(.caption, tint: Theme.gain)
+                Text("Done in \(place.name).").mbText(.caption, color: MB.gain)
             } else {
                 Button(g.yearly ? "Sponsor" : "Give") {
                     pending = PendingAction(
@@ -98,10 +108,10 @@ struct GivingView: View {
                         message: "Costs \(cur.tidyDisplay(cost)) from your own cash" + (g.yearly ? ", and again every year; if you cannot pay one year the sponsorship ends." : ", once.")
                             + " Your standing in \(place.name) rises \(Self.liftWord(g.standing)) and it adds to your legacy. It cannot be undone, and there is no financial return except the small demand lift in that city.",
                         button: g.yearly ? "Sponsor" : "Give", destructive: true) { give(g, place) }
-                }.buttonStyle(QuietButtonStyle(tint: Theme.gold)).disabled(short)
-                if short { Text("Short by \(cur.tidyShort(cost - e.state.cash)).").textStyle(.caption, tint: Theme.inkFaint) }
+                }.buttonStyle(QuietButtonStyle(tint: MB.brass)).disabled(short)
+                if short { Text("Short by \(cur.tidyShort(cost - e.state.cash)).").mbText(.caption, color: MB.inkFaint) }
             }
-        }.padding(.vertical, Theme.Space.m)
+        }.padding(.vertical, MB.Space.m)
     }
 
     private func give(_ g: Giving.Gift, _ place: Giving.Place) {
@@ -118,22 +128,20 @@ struct GivingView: View {
         let cur = e.homeCurrency
         CardSection("Foundation") {
             if let f = e.foundation {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
                     FlatRow(label: "Endowment", value: cur.tidyShort(f.capital), rule: false)
                     FlatRow(label: "Given so far", value: cur.tidyShort(f.given))
                     FlatRow(label: "Next yearly grant", value: cur.tidyShort(f.capital * 0.04), sub: "about 4% of the endowment, spread over the cities you work in")
-                    Text("The capital stays; only the yearly grant is given. It adds legacy and goodwill every year and cannot be withdrawn.").textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                    Text("The capital stays; only the yearly grant is given. It adds legacy and goodwill every year and cannot be withdrawn.").mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
                 let steps = [1.0, 5, 20, 50].map { e.homeCurrency.scaledPrice($0 * 1e6) }.map { ($0 / 1000).rounded() * 1000 }
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
                     InfoLine("Give once; about 4% of it goes out every year, for good.", title: "Endowment",
-                             full: "Put money in once and it gives about 4% of the endowment every year, for good. Your name goes on it, and your legacy and image grow. The money is gone from your cash for good.", tint: Theme.inkSoft)
-                    Picker("Endowment", selection: $endowment) {
-                        ForEach(Array(steps.enumerated()), id: \.offset) { n, v in Text(cur.tidyShort(v)).tag(n) }
-                    }.pickerStyle(.segmented)
+                             full: "Put money in once and it gives about 4% of the endowment every year, for good. Your name goes on it, and your legacy and image grow. The money is gone from your cash for good.", tint: MB.inkSoft)
+                    MBSegmented(selection: $endowment, items: Array(steps.indices), title: { cur.tidyShort(steps[$0]) }, label: "Endowment")
                     let amount = steps[min(endowment, steps.count - 1)]
-                    Text("Yearly grant: about \(cur.tidyShort(amount * 0.04)).").textStyle(.caption, tint: Theme.inkFaint)
+                    Text("Yearly grant: about \(cur.tidyShort(amount * 0.04)).").mbText(.caption, color: MB.inkFaint)
                     Button("Start the foundation") {
                         pending = PendingAction(
                             title: "Endow a foundation with \(cur.tidyShort(amount))?",
@@ -146,8 +154,8 @@ struct GivingView: View {
                             default: store.show("It could not be started.", tone: "warn")
                             }
                         }
-                    }.buttonStyle(QuietButtonStyle(tint: Theme.gold)).disabled(e.state.cash < amount)
-                    if e.state.cash < amount { Text("Short by \(cur.tidyShort(amount - e.state.cash)).").textStyle(.caption, tint: Theme.inkFaint) }
+                    }.buttonStyle(QuietButtonStyle(tint: MB.brass)).disabled(e.state.cash < amount)
+                    if e.state.cash < amount { Text("Short by \(cur.tidyShort(amount - e.state.cash)).").mbText(.caption, color: MB.inkFaint) }
                 }
             }
         }
@@ -157,16 +165,16 @@ struct GivingView: View {
         let marks = e.givingMarks
         CardSection("Your marks") {
             if marks.isEmpty {
-                Text("Nothing yet. Each gift leaves a named mark here and in your legacy.").textStyle(.caption, tint: Theme.inkFaint)
+                Text("Nothing yet. Each gift leaves a named mark here and in your legacy.").mbText(.caption, color: MB.inkFaint)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(marks.enumerated()), id: \.offset) { n, m in
                         if n > 0 { CardLine() }
                         HStack(alignment: .firstTextBaseline) {
-                            Text(m.name).textStyle(.body, tint: Theme.ink).fixedSize(horizontal: false, vertical: true)
+                            Text(m.name).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 8)
-                            Text((m.yearly ? "Yearly · " : "") + GameCalendar.dateString(week: m.week)).textStyle(.caption, tint: Theme.inkFaint)
-                        }.padding(.vertical, Theme.Space.s)
+                            Text((m.yearly ? "Yearly · " : "") + GameCalendar.dateString(week: m.week)).mbText(.caption, color: MB.inkFaint)
+                        }.padding(.vertical, MB.Space.s)
                     }
                 }
             }

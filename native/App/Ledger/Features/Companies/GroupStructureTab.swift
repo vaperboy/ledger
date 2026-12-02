@@ -163,7 +163,7 @@ struct GroupStructureTab: View {
                 MBRow(title: n.name, subtitle: n.roleLabel,
                       leading: { MBCrestWell(art: item.crest, size: .s44, label: n.name) },
                       trailing: {
-                          VStack(alignment: .trailing, spacing: 4) {
+                          VStack(alignment: .trailing, spacing: MB.Space.xs) {
                               Text(item.valueText).mbText(.rowFigure, color: MB.inkBright)
                               MBStatusPill(text: p.0, state: p.1)
                           }

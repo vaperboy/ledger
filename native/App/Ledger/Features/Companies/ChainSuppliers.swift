@@ -44,102 +44,105 @@ struct ChainSupplyOverview: View {
         let all = rows()
         let ids = Set(summary.stores.map { $0.id })
         let links = engine.supplyLinks().filter { ids.contains($0.buyerID) || ids.contains($0.supplierID) }
-        let active = all
         let rules = engine.chainSupplierRules(chainID: summary.id)
-        if !all.isEmpty {
-            MoreBlock(title: "Suppliers", card: false, trailing: { Text("\(links.count) from your own").textStyle(.caption, tint: Theme.inkFaint) }) {
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
-                    InfoLine("Usual provider per input, and the stores that differ.", title: "Chain suppliers",
-                             full: "Set a chain rule to make one provider the choice for every store the chain governs. Without a rule each store chooses its own. A board agreement can set goods for every company.", tint: Theme.inkSoft)
-                    ForEach(rules) { rule in ruleBlock(rule) }
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(active.enumerated()), id: \.element.id) { n, r in
-                            if n > 0 || !rules.isEmpty { Hairline() }
-                            inputRow(r)
+        Group {
+            if !all.isEmpty {
+                MoreBlock(title: "Suppliers", card: false, trailing: { Text("\(links.count) from your own").mbText(.caption, color: MB.inkFaint) }) {
+                    VStack(alignment: .leading, spacing: MB.Space.m) {
+                        InfoLine("Usual provider per input, and the stores that differ.", title: "Chain suppliers",
+                                 full: "Set a chain rule to make one provider the choice for every store the chain governs. Without a rule each store chooses its own. A board agreement can set goods for every company.", tint: MB.inkSoft)
+                        ForEach(rules) { rule in ruleBlock(rule) }
+                        VStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(all.enumerated()), id: \.element.id) { n, r in
+                                if n > 0 || !rules.isEmpty { Hairline() }
+                                inputRow(r)
+                            }
+                        }
+                        setRuleMenu(all)
+                        ForEach(links, id: \.id) { l in
+                            let buyer = engine.state.company(l.buyerID)?.name ?? "Store"
+                            let supplier = engine.state.company(l.supplierID)?.name ?? "Supplier"
+                            let kindName: String = IntercompanySupply.kind(l.kindID)?.name ?? l.kindID
+                            let sub: String = "\(kindName) · \(IntercompanySupply.modeName(l.mode)) · \(Int(saturating: (l.lastShare * 100).rounded()))% delivered"
+                            let yearly: String = currency.tidyShort(l.lastSpend * l.lastShare * l.lastPriceFactor * 52) + " / yr"
+                            NavigationLink(value: CompanyRoute.companyAt(l.buyerID, .operations)) {
+                                GroupLinkRow(title: "\(supplier) → \(buyer)", sub: sub, trailing: yearly, subTint: l.lastShare < 0.9 ? MB.loss : MB.inkFaint)
+                            }.buttonStyle(MBPressStyle())
+                            .overlay(alignment: .top) { Hairline() }
                         }
                     }
-                    setRuleMenu(all)
-                    ForEach(links, id: \.id) { l in
-                        let buyer = engine.state.company(l.buyerID)?.name ?? "Store"
-                        let supplier = engine.state.company(l.supplierID)?.name ?? "Supplier"
-                        let kindName: String = IntercompanySupply.kind(l.kindID)?.name ?? l.kindID
-                        let sub: String = "\(kindName) · \(IntercompanySupply.modeName(l.mode)) · \(Int(saturating: (l.lastShare * 100).rounded()))% delivered"
-                        let yearly: String = currency.tidyShort(l.lastSpend * l.lastShare * l.lastPriceFactor * 52) + " / yr"
-                        NavigationLink(value: CompanyRoute.companyAt(l.buyerID, .operations)) {
-                            GroupLinkRow(title: "\(supplier) → \(buyer)", sub: sub, trailing: yearly, subTint: l.lastShare < 0.9 ? Theme.loss : Theme.ivoryFaint)
-                        }.buttonStyle(PressableStyle())
-                        .overlay(alignment: .top) { Hairline() }
-                    }
                 }
-            }
-            .mbConfirm($pending)
         }
+        }
+        .mbConfirm($pending)
     }
 
     private func inputRow(_ r: Row) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             SupplierRow(name: r.usual, detail: r.title.tidyMoney, value: "\(r.usualCount) of \(r.byStore.count)", valueNote: "stores")
             ForEach(Array(r.exceptions.prefix(8)), id: \.storeID) { x in
                 NavigationLink(value: CompanyRoute.companyAt(x.storeID, .operations)) {
-                    GroupLinkRow(title: x.store, sub: "Exception: \(x.provider)", subTint: Theme.caution)
-                }.buttonStyle(PressableStyle())
+                    GroupLinkRow(title: x.store, sub: "Exception: \(x.provider)", subTint: MB.caution)
+                }.buttonStyle(MBPressStyle())
             }
-            if r.exceptions.count > 8 { Text("and \(r.exceptions.count - 8) more stores differ").textStyle(.caption, tint: Theme.inkFaint) }
+            if r.exceptions.count > 8 { Text("and \(r.exceptions.count - 8) more stores differ").mbText(.caption, color: MB.inkFaint) }
         }
-        .padding(.bottom, r.exceptions.isEmpty ? 0 : Theme.Space.s)
+        .padding(.bottom, r.exceptions.isEmpty ? 0 : MB.Space.s)
     }
 
     @ViewBuilder private func ruleBlock(_ rule: ChainSupplierRule) -> some View {
         let following = rule.plan.lines.filter { !$0.changes && !$0.free }.count
         let kept = rule.plan.lines.filter { $0.changes && $0.reason != nil && !$0.free }
         let free = rule.plan.lines.filter { $0.free }
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Chain rule · \(rule.title)").textStyle(.caption, tint: Theme.inkFaint, weight: .medium)
-                    Text(rule.providerName).textStyle(.body, tint: Theme.ink)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text("Chain rule · \(rule.title)").mbText(.caption, color: MB.inkFaint)
+                    Text(rule.providerName).mbText(.body, color: MB.ink)
                 }
                 Spacer(minLength: 8)
-                Chip(text: "Mandatory", tint: Theme.gold)
+                Chip(text: "Mandatory", tint: MB.brass)
             }
             Text("\(following) of \(rule.plan.lines.count) stores follow it" + (kept.isEmpty ? "" : "; \(kept.count) keep their own") + (free.isEmpty ? "" : "; \(free.count) franchised decide themselves") + ".")
-                .textStyle(.caption, tint: kept.isEmpty ? Theme.inkFaint : Theme.caution).fixedSize(horizontal: false, vertical: true)
+                .mbText(.caption, color: kept.isEmpty ? MB.inkFaint : MB.caution).fixedSize(horizontal: false, vertical: true)
             ForEach(kept.prefix(8)) { l in
                 NavigationLink(value: CompanyRoute.companyAt(l.storeID, .operations)) {
-                    GroupLinkRow(title: l.storeName, sub: "Keeps its own, locked by the rule: \(l.reason ?? "")", subTint: Theme.caution)
-                }.buttonStyle(PressableStyle())
+                    GroupLinkRow(title: l.storeName, sub: "Keeps its own, locked by the rule: \(l.reason ?? "")", subTint: MB.caution)
+                }.buttonStyle(MBPressStyle())
             }
-            HStack(spacing: Theme.Space.m) {
+            HStack(spacing: MB.Space.m) {
                 if !kept.isEmpty || rule.plan.changing > 0 {
                     Button("Try the stores that differ again") {
                         let r = store.act { $0.setChainSupplier(chainID: summary.id, input: rule.input, to: rule.change) }
                         report(r, rule.providerName)
-                    }.buttonStyle(TinyButtonStyle(tint: Theme.gold))
+                    }.buttonStyle(TinyButtonStyle(tint: MB.brass))
                 }
                 Button("Each store decides") {
                     pending = PendingAction(title: "Release the \(rule.title.lowercased()) rule?", message: "The chain no longer fixes this input. Every store keeps the provider it has now and may change it on its own.", button: "Release") {
                         store.settle(store.act { $0.releaseChainSupplier(chainID: summary.id, input: rule.input) }, "Each store now decides its own \(rule.title.lowercased()).", same: "Each store already decides its own \(rule.title.lowercased()).")
                     }
-                }.buttonStyle(TinyButtonStyle(tint: Theme.ivoryMuted))
+                }.buttonStyle(TinyButtonStyle(tint: MB.inkSoft))
                 Spacer(minLength: 0)
             }
         }
     }
 
     @ViewBuilder private func setRuleMenu(_ rows: [Row]) -> some View {
-        Menu {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Set a chain-wide provider").mbText(.caption, color: MB.inkSoft)
             ForEach(rows) { r in
-                Menu(r.title) {
-                    ForEach(engine.chainSupplierChoices(chainID: summary.id, input: r.id)) { c in
-                        Button("\(c.name) · \(c.using + c.wouldSwitch) of \(c.total) stores can" + (c.cannot > 0 ? ", \(c.cannot) cannot" : "")) { confirmRule(r, c) }
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text(r.title).mbText(.body, color: MB.ink)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: MB.Space.xs) {
+                            ForEach(engine.chainSupplierChoices(chainID: summary.id, input: r.id)) { c in
+                                MBChip(title: "\(c.name) · \(c.using + c.wouldSwitch) of \(c.total) stores can" + (c.cannot > 0 ? ", \(c.cannot) cannot" : "")) { confirmRule(r, c) }
+                            }
+                        }
                     }
                 }
             }
-        } label: {
-            Text("Set a chain-wide provider")
         }
-        .menuStyle(.button)
-        .buttonStyle(SecondaryButtonStyle(size: .compact, tint: Theme.accent))
     }
 
     private func confirmRule(_ r: Row, _ c: ChainSupplierChoice) {

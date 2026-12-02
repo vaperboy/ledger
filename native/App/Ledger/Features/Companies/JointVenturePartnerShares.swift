@@ -223,7 +223,7 @@ struct PartnerSharesSection: View {
                             MBRow(title: r.title, subtitle: r.subtitle, chevron: true,
                                   leading: { MBIconView(r.icon, size: 22, color: MB.brass) },
                                   trailing: {
-                                      VStack(alignment: .trailing, spacing: 4) {
+                                      VStack(alignment: .trailing, spacing: MB.Space.xs) {
                                           if !r.value.isEmpty { Text(r.value).mbText(.rowFigure) }
                                           if let pill = r.pill { MBStatusPill(text: pill, state: r.pillState) }
                                       }

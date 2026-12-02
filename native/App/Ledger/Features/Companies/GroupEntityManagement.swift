@@ -74,7 +74,7 @@ struct GroupEntityManagement: View {
             v.companyID == co.id || (entity.chainID != nil && v.chainID == entity.chainID)
         }
         if !mine.isEmpty {
-            Card(padding: Theme.Space.xs, radius: Theme.Radius.hero) {
+            Card(padding: MB.Space.xs, radius: MB.Radius.stage) {
                 VStack(spacing: 0) {
                     ForEach(Array(mine.enumerated()), id: \.element.id) { (n: Int, v: TeamOverview.Vacancy) in
                         OpenPostRow(engine: engine, vacancy: v, first: n == 0)

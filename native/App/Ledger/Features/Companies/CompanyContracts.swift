@@ -202,9 +202,9 @@ struct CompanyContracts: View {
     private func summaryCard(_ s: ContractsSummary, count: Int) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Promised each week").mbText(.cardTitle)
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.xs) {
                         Text(String(format: "%.1f", s.units)).mbText(.bigFigure).monospacedDigit()
                         Text("units").mbText(.caption, color: MB.inkSoft)
                     }
@@ -229,7 +229,7 @@ struct CompanyContracts: View {
     }
 
     private func tile<C: View>(_ label: String, @ViewBuilder _ value: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(label).mbText(.caption, color: MB.inkSoft)
             value()
         }
@@ -257,13 +257,13 @@ struct CompanyContracts: View {
                 MBIconView(warned ? .warning : .document, size: MB.Icon.m, color: warned ? MB.caution : MB.brass)
                     .frame(width: 36, height: 36)
                     .mbWell(radius: 18)
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(c.name.tidyText).mbText(.name).lineLimit(2)
                     Text(sub).mbText(.caption, color: MB.inkSoft).lineLimit(2)
                 }
                 Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: 1) {
-                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.xxs) {
                         if let currency { MBMoney(amount: c.worthAYear, currency: currency, role: .rowFigure, kind: .amount) }
                         Text("a year").mbText(.caption, color: MB.inkSoft)
                     }

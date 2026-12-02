@@ -78,15 +78,13 @@ struct CompanyFinanceBook: View {
                 }
                 ForEach(sellers, id: \.id) { s in
                     MBRow(title: s.name) {
-                        Menu {
-                            ForEach(products.filter { $0.isOffered }) { p in
-                                Button(p.name + (s.verified[p.id] != nil ? " (verified or in progress)" : "")) { verify(s.id, p) }
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: MB.Space.xs) {
+                                ForEach(products.filter { $0.isOffered }) { p in
+                                    MBChip(title: p.name + (s.verified[p.id] != nil ? " (verified or in progress)" : "")) { verify(s.id, p) }
+                                }
                             }
-                        } label: {
-                            Text("Verify")
                         }
-                        .menuStyle(.button)
-                        .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         .disabled(products.allSatisfy { !$0.isOffered })
                     }
                 }
@@ -110,7 +108,7 @@ struct CompanyFinanceBook: View {
                 HStack(spacing: MB.Space.l) {
                     MBRingGauge(value: b.requiredRatio > 0 ? b.capitalRatio / b.requiredRatio : 0, label: "Capital ratio", tone: under ? .caution : .gain, size: .s64,
                                 centre: Currency.percent(b.capitalRatio, decimals: 1))
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("Capital ratio").mbText(.cardTitle, color: MB.ink)
                         Text("minimum " + Currency.percent(b.requiredRatio, decimals: 0)).mbText(.caption, color: under ? MB.caution : MB.inkSoft)
                     }
@@ -187,7 +185,7 @@ private struct FigureTile: View, Identifiable {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(label).mbText(.overline, color: MB.inkSoft)
             if let money, let currency {
                 MBMoney(amount: money, currency: currency, role: .rowFigure)

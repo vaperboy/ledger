@@ -20,13 +20,13 @@ struct WorkerGrowthSection: View {
     }
 
     private func card(_ g: GrowthPath) -> some View {
-        let tint: Color = g.isReady ? Theme.gain : Theme.gold
+        let tint: Color = g.isReady ? MB.gain : MB.brass
         return TeamBlock(title: "Growth", trailing: {
-            Text(g.currentRoleName + " \u{2192} " + g.nextRoleName).textStyle(.caption, tint: Theme.ink, weight: .medium).lineLimit(1)
+            Text(g.currentRoleName + " \u{2192} " + g.nextRoleName).mbText(.caption, color: MB.ink).lineLimit(1)
         }) {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 readinessBar(g, tint)
-                Text(missingLine(g)).textStyle(.caption, tint: g.isReady ? Theme.gain : Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Text(missingLine(g)).mbText(.caption, color: g.isReady ? MB.gain : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 buttons(g)
                 successorRow(g)
             }
@@ -36,15 +36,15 @@ struct WorkerGrowthSection: View {
 
     private func readinessBar(_ g: GrowthPath, _ tint: Color) -> some View {
         let target: Double = min(1, max(0, g.readiness))
-        return VStack(alignment: .leading, spacing: 3) {
+        return VStack(alignment: .leading, spacing: MB.Space.xxs) {
             HStack {
-                Text("Readiness").textStyle(.caption)
+                Text("Readiness").mbText(.caption)
                 Spacer(minLength: 6)
-                Text(String(Int(saturating: (target * 100).rounded())) + "%").textStyle(.caption, tint: Theme.ink, numeric: true)
+                Text(String(Int(saturating: (target * 100).rounded())) + "%").mbText(.smallFigure, color: MB.ink)
             }
             GeometryReader { (geo: GeometryProxy) -> AnyView in
                 AnyView(ZStack(alignment: .leading) {
-                    Capsule().fill(Theme.hairline)
+                    Capsule().fill(MB.hair)
                     Capsule().fill(tint).frame(width: geo.size.width * min(1, max(0, shown)))
                 })
             }
@@ -55,7 +55,7 @@ struct WorkerGrowthSection: View {
     }
 
     private func fill(_ v: Double) {
-        if reduceMotion { shown = v } else { Motion.animate(Motion.revealAnimation) { shown = v } }
+        if reduceMotion { shown = v } else { withAnimation(MBMotion.enter) { shown = v } }
     }
 
     private func missingLine(_ g: GrowthPath) -> String {
@@ -66,22 +66,22 @@ struct WorkerGrowthSection: View {
     }
 
     private func buttons(_ g: GrowthPath) -> some View {
-        HStack(spacing: Theme.Space.xs) {
+        HStack(spacing: MB.Space.xs) {
             if g.isReady {
                 Button("Promote to " + g.nextRoleName.lowercased()) { MBHaptics.play(.tick); promote(g) }.buttonStyle(TertiaryButtonStyle(size: .compact))
             }
             if let tid = g.suggestedTrainingID, let name = g.suggestedTraining {
-                Button("Train: " + name) { MBHaptics.play(.tick); askTraining(tid, name) }.buttonStyle(TertiaryButtonStyle(size: .compact, tint: Theme.inkSoft))
+                Button("Train: " + name) { MBHaptics.play(.tick); askTraining(tid, name) }.buttonStyle(TertiaryButtonStyle(size: .compact, tint: MB.inkSoft))
             }
             Spacer(minLength: 0)
         }
-        .padding(.leading, -Theme.Space.s)
+        .padding(.leading, -MB.Space.s)
     }
 
     @ViewBuilder private func successorRow(_ g: GrowthPath) -> some View {
         if let mgr = engine.state.company(companyID)?.managerID, mgr != employeeID {
             HStack {
-                Text("Make successor").textStyle(.caption, tint: Theme.ink)
+                Text("Make successor").mbText(.caption, color: MB.ink)
                 Spacer(minLength: 6)
                 LedgerSwitch(isOn: Binding<Bool>(get: { g.isSuccessor }, set: { (on: Bool) in setSuccessor(mgr, on) })).hitHeight(28)
             }
@@ -134,9 +134,9 @@ struct GroupBrandLine: View {
         let b: BrandValue = engine.groupBrandValue()
         let parts: String = "Reputation: \(BrandWords.level(value: b.reputation, of: 40))\nYears trading: \(BrandWords.level(value: b.yearsTrading, of: 15))\nReach: \(BrandWords.level(value: b.reach, of: 25))\nAwards: \(BrandWords.level(value: b.awards, of: 20))"
         let help: String = "How well people know and trust the group's name. It lifts sale offers and franchise fees, and grows with reputation, years trading, reach and awards.\n" + parts
-        return HStack(spacing: 6) {
-            Text("Brand").textStyle(.caption)
-            Text(BrandWords.label(score: b.score)).textStyle(.caption, tint: Theme.accent, weight: .semibold)
+        return HStack(spacing: MB.Space.s) {
+            Text("Brand").mbText(.caption)
+            Text(BrandWords.label(score: b.score)).mbText(.caption, color: MB.brass)
             BrandBar(score: b.score)
             InfoSheetButton(title: "Brand", text: help)
             Spacer(minLength: 0)
@@ -153,8 +153,9 @@ struct ResearchRow: View {
 
     var body: some View {
         if let lock = engine.unlockItem("research", companyID: company.id), !lock.unlocked {
-            LedgerRow(leading: .glyph(Glyph.lock), leadingTint: Theme.inkFaint, title: "Research", subtitle: lock.reason, valueNote: "Locked",
-                      lineLimit: 1, identifier: "sales-research") { store.show(lock.reason, tone: "n") }
+            Button { store.show(lock.reason, tone: "n") } label: {
+                MBRow(title: "Research", subtitle: lock.reason, leading: { MBIconView(.lock, size: MB.Icon.m, color: MB.inkFaint) }, trailing: { Text("Locked").mbText(.caption, color: MB.inkFaint) })
+            }.buttonStyle(MBPressStyle())
                 .opacity(0.6)
         } else {
             openRow
@@ -165,8 +166,9 @@ struct ResearchRow: View {
         let reports: Int = engine.research(companyID: company.id).count
         let waiting: Int = MarketResearch.pending(company).count
         let value: String = waiting > 0 ? "\(waiting) on its way" : (reports > 0 ? "\(reports) delivered" : "Buy a report")
-        return LedgerRow(leading: .glyph(Glyph.stats), leadingTint: Theme.inkSoft, title: "Research",
-                         valueNote: value, valueNoteTint: waiting > 0 ? Theme.gain : nil, identifier: "sales-research") { open = true }
+        return Button { open = true } label: {
+            MBRow(title: "Research", leading: { MBIconView(.stats, size: MB.Icon.m, color: MB.inkSoft) }, trailing: { Text(value).mbText(.caption, color: waiting > 0 ? MB.gain : MB.inkSoft) })
+        }.buttonStyle(MBPressStyle())
             .mbSheet(isPresented: $open) { ResearchSheet(companyID: company.id) }
     }
 }
@@ -179,14 +181,14 @@ struct ResearchSheet: View {
 
     var body: some View {
         if let d = shownDoc {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
                 DocumentView(doc: d, close: { shownDoc = nil })
                 QuietButton(title: "Back to research", fullWidth: true) { shownDoc = nil }
             }
         } else if let e = store.engine, let co = e.state.company(companyID) {
             content(e, co)
         } else {
-            EmptyState(glyph: Glyph.home, title: "This company no longer exists")
+            MBEmptyState.nothingFound(title: "This company no longer exists")
         }
     }
 
@@ -195,9 +197,9 @@ struct ResearchSheet: View {
         let options: [ResearchOption] = e.researchOptions(companyID: companyID)
         let reports: [ResearchReport] = Array(e.research(companyID: companyID).reversed())
         let waiting: [String] = MarketResearch.pending(co).map { (x: (optionID: String, dueWeek: Int)) -> String in x.optionID }
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
             ForEach(options) { (o: ResearchOption) -> AnyView in AnyView(optionRow(o, cur, waiting.contains(o.id))) }
-            Text("A market advisor halves cost and time.").popupText(.caption)
+            Text("A market advisor halves cost and time.").mbText(.caption, color: MB.inkSoft)
             reportList(reports)
         }
         .mbSheetTitle("Market research")
@@ -205,15 +207,15 @@ struct ResearchSheet: View {
     }
 
     private func optionRow(_ o: ResearchOption, _ cur: Currency, _ onItsWay: Bool) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(o.title).popupText(.rowValue)
-                Text(o.detail).popupText(.caption)
-                Text(cur.tidyShort(o.cost) + " \u{00B7} " + o.weeks.weeksText).popupText(.effect)
+        HStack(alignment: .top, spacing: MB.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(o.title).mbText(.rowFigure, color: MB.ink)
+                Text(o.detail).mbText(.caption, color: MB.inkSoft)
+                Text(cur.tidyShort(o.cost) + " \u{00B7} " + o.weeks.weeksText).mbText(.caption, color: MB.brass)
             }
             Spacer(minLength: 4)
             if onItsWay {
-                Text("On its way").popupText(.caption)
+                Text("On its way").mbText(.caption, color: MB.inkSoft)
             } else {
                 TeamAction(title: "Buy") { ask(o, cur) }
             }
@@ -222,8 +224,8 @@ struct ResearchSheet: View {
 
     @ViewBuilder private func reportList(_ reports: [ResearchReport]) -> some View {
         if !reports.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Delivered").capsLabel()
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Delivered").mbText(.caption, color: MB.inkSoft)
                 ForEach(reports) { (r: ResearchReport) -> AnyView in AnyView(reportBlock(r)) }
             }
         }
@@ -237,14 +239,14 @@ struct ResearchSheet: View {
     }
 
     private func reportBlock(_ r: ResearchReport) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(r.title + " \u{00B7} " + GameCalendar.dateString(week: r.day / 7)).popupText(.rowValue)
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(r.title + " \u{00B7} " + GameCalendar.dateString(week: r.day / 7)).mbText(.rowFigure, color: MB.ink)
             ForEach(r.findings, id: \.self) { (f: String) -> AnyView in
-                AnyView(Text(f.tidyText).popupText(.caption))
+                AnyView(Text(f.tidyText).mbText(.caption, color: MB.inkSoft))
             }
             if let d = reportDocument(r) {
                 Button { shownDoc = d } label: { LinkLabel(text: "Open report") }
-                    .buttonStyle(PressableStyle())
+                    .buttonStyle(MBPressStyle())
             }
         }
     }

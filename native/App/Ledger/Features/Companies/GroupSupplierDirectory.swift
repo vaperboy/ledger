@@ -87,7 +87,7 @@ struct GroupSupplierDirectory: View {
                 }
                 .id(sameForAll)
                 .transition(.opacity)
-                .animation(.easeInOut(duration: 0.15), value: sameForAll)
+                .animation(MBMotion.fade, value: sameForAll)
             }
         }
     }

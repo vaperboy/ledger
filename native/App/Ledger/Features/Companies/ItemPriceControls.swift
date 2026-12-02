@@ -60,7 +60,7 @@ struct PriceDemandCurve: View {
                 tick.move(to: CGPoint(x: tx, y: pad))
                 tick.addLine(to: CGPoint(x: tx, y: size.height))
                 ctx.stroke(tick, with: .color(MB.inkFaint), lineWidth: MB.Stroke.hair)
-                let label = ctx.resolve(Text(name).font(.system(size: MBTextRole.micro.size)).foregroundColor(MB.inkFaint))
+                let label = ctx.resolve(Text(name).font(MBFont.font(.micro, .large)).foregroundColor(MB.inkFaint))
                 ctx.draw(label, at: CGPoint(x: min(max(tx, 22), size.width - 22), y: 6), anchor: .center)
             }
             let cx: CGFloat = x(price)

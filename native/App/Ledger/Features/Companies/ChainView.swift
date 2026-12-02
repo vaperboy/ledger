@@ -27,8 +27,8 @@ struct ChainView: View {
             ChainStaffShortages(engine: e, chainID: sum.id)
             ExecutivePosts(engine: e, chainID: sum.id)
             NavigationLink { ChainRulesScreen(chainID: sum.id) } label: {
-                CardRow(glyph: Glyph.settings, title: "Chain rules", subtitle: "Prices, ordering, pay and marketing for every store")
-            }.buttonStyle(PressableStyle())
+                MBRow(title: "Chain rules", subtitle: "Prices, ordering, pay and marketing for every store", chevron: true, leading: { MBIconView(.settings, size: MB.Icon.m, color: MB.inkSoft) }, trailing: { EmptyView() })
+            }.buttonStyle(MBPressStyle())
             boardLink(e, sum)
         case .growth:
             FranchisingEntry(companyID: sum.franchisingCompanyID ?? sum.stores.first?.id ?? 0)
@@ -43,23 +43,23 @@ struct ChainView: View {
             let cur = e.currency(for: first)
             VStack(spacing: 0) {
                 SegmentedPill(items: ChainPart.allCases, title: { $0.rawValue }, selection: $part)
-                    .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.m)
+                    .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.m)
                     .frame(maxWidth: 1100).frame(maxWidth: .infinity)
                 SegmentPager(items: ChainPart.allCases, selection: $part) { (p: ChainPart) in
                     ScrollView {
-                        VStack(alignment: .leading, spacing: Theme.Space.xl) {
+                        VStack(alignment: .leading, spacing: MB.Space.xl) {
                             partBody(p, e, sum, cur)
                         }
                         .environment(\.insideCard, true)
-                        .padding(.horizontal, Theme.Space.margin).padding(.bottom, Theme.Space.page)
+                        .padding(.horizontal, MB.Space.page).padding(.bottom, MB.Space.page)
                         .frame(maxWidth: 1100).frame(maxWidth: .infinity)
                     }
                     .scrollIndicators(.hidden).noSidewaysDrag()
                     .scrollDismissesKeyboard(.interactively)
                 }
             }
-            .ledgerBackground()
-            .appScreen(title: sum.name, subtitle: subtitle(e, sum), tab: .group) {
+            
+            .mbScreen(title: sum.name, subtitle: subtitle(e, sum)) {
                 SmallOutlineButton(title: "Rename") { newName = sum.name; renaming = true }
             }
             .mbConfirm($pending)
@@ -67,7 +67,7 @@ struct ChainView: View {
                 renamePopup(sum, cur)
             }
         } else {
-            Text("This chain no longer exists.").foregroundStyle(Theme.ivoryMuted).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
+            Text("This chain no longer exists.").foregroundStyle(MB.inkSoft).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -75,7 +75,7 @@ struct ChainView: View {
         PopupBody {
             VStack(alignment: .leading, spacing: PopupSpace.block) {
                 Text("New signs about \(cur.tidyShort(cur.scaledPrice(40000))) a store \u{00B7} some awareness is lost")
-                    .popupText(.subtitle)
+                    .mbText(.body, color: MB.ink)
                 TextField("New name", text: $newName)
                     .popupField()
                     .accessibilityIdentifier("chain-rename-field")
@@ -97,11 +97,11 @@ struct ChainView: View {
         if e.boardIsActive(key: key) {
             MoreBlock("Board") {
                 NavigationLink { BoardView(key: key) } label: {
-                    HStack(spacing: Theme.Space.m) {
-                        IconCircle(glyph: Glyph.achievements, size: 34)
+                    HStack(spacing: MB.Space.m) {
+                        MBIconView(.trophy, size: MB.Icon.m, color: MB.brass).frame(width: 34, height: 34).mbWell(radius: MB.Radius.control)
                         BoardLinkRow(engine: e, key: key)
                     }
-                }.buttonStyle(PressableStyle())
+                }.buttonStyle(MBPressStyle())
             }
         }
     }
@@ -136,18 +136,18 @@ struct ChainFigures: View {
     var body: some View {
         let r = summary.reach
         let reachNote: String = r.nextAt > 0 ? "At \(r.nextAt) outlets: wider name, more demand, cheaper goods." : "A worldwide name."
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text("Profit a month").textStyle(.label, tint: Theme.inkFaint)
-                Text(currency.tidyShort(summary.profit)).textStyle(.display, tint: summary.profit < 0 ? Theme.loss : nil)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text("Profit a month").mbText(.caption, color: MB.inkFaint)
+                Text(currency.tidyShort(summary.profit)).mbText(.heroFigure, color: summary.profit < 0 ? MB.loss : nil)
                     .lineLimit(1).minimumScaleFactor(0.6)
-                Text("on revenue of \(currency.tidyShort(summary.revenue)) a month").textStyle(.caption, tint: Theme.inkSoft).lineLimit(1)
+                Text("on revenue of \(currency.tidyShort(summary.revenue)) a month").mbText(.caption, color: MB.inkSoft).lineLimit(1)
             }
             .accessibilityElement(children: .combine)
             FigureRow(items: items, columns: 2, combineCells: true)
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
                 RateBar(label: "Name known by", fraction: r.awarenessCap / 100, word: StandingWords.awareness(r.awarenessCap))
-                Text(reachNote).textStyle(.caption, tint: Theme.inkFaint)
+                Text(reachNote).mbText(.caption, color: MB.inkFaint)
             }
         }
     }
@@ -169,30 +169,30 @@ struct ChainAttention: View {
         if total > 0 {
             MoreBlock(title: "Things to check", card: false, trailing: { RedBubble(count: total, size: .small) }) {
                 if !losing.isEmpty {
-                    line("\(losing.count) of \(summary.stores.count) stores lost money last month", losing.prefix(4).map { $0.name }.joined(separator: ", ") + (losing.count > 4 ? "…" : "") + ". Compare them below.", glyph: Glyph.warning, tint: Theme.loss)
+                    line("\(losing.count) of \(summary.stores.count) stores lost money last month", losing.prefix(4).map { $0.name }.joined(separator: ", ") + (losing.count > 4 ? "…" : "") + ". Compare them below.", icon: .warning, tint: MB.loss)
                 }
                 if !unmanaged.isEmpty {
-                    line("\(unmanaged.count) \(unmanaged.count == 1 ? "store has" : "stores have") no store manager", "You run \(unmanaged.count == 1 ? "it" : "them") yourself. Hire one in the store's Team, or let a chain manager fill them.", glyph: Glyph.person, tint: Theme.caution)
+                    line("\(unmanaged.count) \(unmanaged.count == 1 ? "store has" : "stores have") no store manager", "You run \(unmanaged.count == 1 ? "it" : "them") yourself. Hire one in the store's Team, or let a chain manager fill them.", icon: .person, tint: MB.caution)
                 }
                 if boardItems > 0 {
                     NavigationLink { BoardView(key: "ch:\(summary.id)") } label: {
-                        CardRow(glyph: Glyph.achievements, title: "The board has \(boardItems) \(boardItems == 1 ? "item" : "items") to decide", subtitle: "Approve or decline at the board.", badge: boardItems)
-                    }.buttonStyle(PressableStyle())
+                        MBRow(title: "The board has \(boardItems) \(boardItems == 1 ? "item" : "items") to decide", subtitle: "Approve or decline at the board.", chevron: true, leading: { MBIconView(.trophy, size: MB.Icon.m, color: MB.inkSoft) }, trailing: { RedBubble(count: boardItems, size: .small) })
+                    }.buttonStyle(MBPressStyle())
                 }
                 if applicants > 0 {
-                    line("\(applicants) franchise \(applicants == 1 ? "applicant is" : "applicants are") waiting", "Talk to them under Franchise your concept below.", glyph: Glyph.hire, tint: Theme.gain)
+                    line("\(applicants) franchise \(applicants == 1 ? "applicant is" : "applicants are") waiting", "Talk to them under Franchise your concept below.", icon: .plus, tint: MB.gain)
                 }
             }
         }
     }
 
-    private func line(_ title: String, _ sub: String, glyph: String, tint: Color) -> some View {
+    private func line(_ title: String, _ sub: String, icon: MBIcon, tint: Color) -> some View {
         EntityCard {
-            HStack(alignment: .top, spacing: Theme.Space.m) {
-                IconCircle(glyph: glyph, size: 34, tint: tint)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title).textStyle(.body, tint: tint, weight: .medium)
-                    Text(sub).textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                MBIconView(icon, size: MB.Icon.m, color: tint).frame(width: 34, height: 34).mbWell(radius: MB.Radius.control)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(title).mbText(.body, color: tint)
+                    Text(sub).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
@@ -218,29 +218,29 @@ struct ChainStoreComparison: View {
     var body: some View {
         let all = sorted(summary.stores.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || $0.cityName.localizedCaseInsensitiveContains(query) })
         let shown = showAll || query.count > 0 ? all : Array(all.prefix(pageSize))
-        MoreBlock(title: "Locations", card: false, trailing: { Text("\(summary.stores.count)").textStyle(.caption, tint: Theme.inkFaint) }) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
+        MoreBlock(title: "Locations", card: false, trailing: { Text("\(summary.stores.count)").mbText(.caption, color: MB.inkFaint) }) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
                 if summary.stores.count > 1 {
                     SegmentedPill(items: Sort.allCases, title: { $0.rawValue }, selection: $sort)
                 }
                 if summary.stores.count > pageSize {
-                    Card(padding: Theme.Space.m, radius: Theme.Radius.table, fill: Theme.inset) {
-                        HStack(spacing: Theme.Space.s) {
-                            GlyphView(glyph: Glyph.search, size: 16, weight: 1.5, tint: Theme.ivoryFaint)
-                            TextField("Search locations or cities", text: $query).textFieldStyle(.plain).font(.system(size: 14))
+                    Card(padding: MB.Space.m, radius: MB.Radius.card, fill: MB.well) {
+                        HStack(spacing: MB.Space.s) {
+                            MBIconView(.magnifier, size: 16, color: MB.inkFaint)
+                            TextField("Search locations or cities", text: $query).textFieldStyle(.plain).mbText(.body)
                         }
                     }
                 }
-                if all.isEmpty { NoteCard(text: "No location matches.", glyph: Glyph.search) }
+                if all.isEmpty { MBEmptyState.nothingFound(title: "No location matches.") }
                 if sort == .city {
                     let cities = Array(Set(shown.map { $0.cityName })).sorted()
                     ForEach(cities, id: \.self) { city in
                         let list = shown.filter { $0.cityName == city }
                         HStack {
-                            Text(city).capsLabel(Theme.ivoryFaint)
+                            Text(city).mbText(.caption, color: MB.inkSoft)
                             Spacer()
-                            Text("\(list.count) · \(currency.tidyShort(list.reduce(0) { $0 + $1.profit })) / mo").textStyle(.caption, tint: Theme.inkFaint, numeric: true)
-                        }.padding(.top, Theme.Space.s)
+                            Text("\(list.count) · \(currency.tidyShort(list.reduce(0) { $0 + $1.profit })) / mo").mbText(.smallFigure, color: MB.inkFaint)
+                        }.padding(.top, MB.Space.s)
                         ForEach(list) { s in row(s) }
                     }
                 } else {
@@ -300,7 +300,7 @@ struct ChainStoreComparison: View {
         let isNew: Bool = freshStores.contains(s.id)
         let isHead: Bool = summary.stores.first?.id == s.id
         EntityCard {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 ChainLocationCard(line: s, place: ChainWords.place(s, brand: summary.name), tradeID: summary.tradeID, isHead: isHead,
                                   health: node?.health, action: node?.primaryAction ?? .open,
                                   runnerName: node?.runnerName ?? s.managerName, runnerRole: person?.role, runnerFace: person?.faceKey,
@@ -311,7 +311,7 @@ struct ChainStoreComparison: View {
                 if openRulesFor == s.id { StoreRules(engine: engine, storeID: s.id) }
             }
         }
-        .orgEdge(isNew ? Theme.gold : nil)
+        .orgEdge(isNew ? MB.brass : nil)
         .orgConnector(isNew)
         .orgPin(isNew)
         .transition(AnyTransition.orgRow)
@@ -329,7 +329,7 @@ struct ChainRulesScreen: View {
                 ChainRulesSection(engine: e, chainID: chainID)
             }
         } else {
-            Text("This chain no longer exists.").foregroundStyle(Theme.ivoryMuted).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
+            Text("This chain no longer exists.").foregroundStyle(MB.inkSoft).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
@@ -354,17 +354,17 @@ struct ChainRulesSection: View {
 
     var body: some View {
         MoreBlock("Rules for every store") {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
                 if let b = board {
-                    Text("\(b.name) has co-owners, so a rule change is a proposal the owners vote on.").textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    Text("\(b.name) has co-owners, so a rule change is a proposal the owners vote on.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
-                Text("Prices").textStyle(.caption, tint: Theme.inkSoft)
+                Text("Prices").mbText(.caption, color: MB.inkSoft)
                 priceRule
-                Text("Ordering").textStyle(.caption, tint: Theme.inkSoft)
+                Text("Ordering").mbText(.caption, color: MB.inkSoft)
                 orderingRule
-                Text("Pay").textStyle(.caption, tint: Theme.inkSoft)
+                Text("Pay").mbText(.caption, color: MB.inkSoft)
                 payRule
-                Text("Marketing").textStyle(.caption, tint: Theme.inkSoft)
+                Text("Marketing").mbText(.caption, color: MB.inkSoft)
                 marketingRule
                 knobRules
             }
@@ -434,8 +434,8 @@ struct ChainRulesSection: View {
 
     private func knobStandard(_ knob: Knob, _ current: JSONValue) -> some View {
         let cur = engine.homeCurrency
-        return VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text(knob.name).textStyle(.caption, tint: Theme.inkSoft)
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(knob.name).mbText(.caption, color: MB.inkSoft)
             WrapRow {
                 Group {
                     Button("Each store decides") {
@@ -444,14 +444,14 @@ struct ChainRulesSection: View {
                         pending = PendingAction(title: "Leave \(knob.name) to each store?", message: "Stores keep what they sell by now and can change it themselves, each paying its own changeover.", button: "Leave to stores") {
                             store.settle(store.act { $0.releaseChainKnob(chainID: chainID, knob: knob.id) }, "\(knob.name) is now each store's choice.", same: "\(knob.name) was already each store's choice.", tone: "good")
                         }
-                    }.buttonStyle(TinyButtonStyle(tint: current.isNull ? Theme.gold : Theme.ivoryMuted))
+                    }.buttonStyle(TinyButtonStyle(tint: current.isNull ? MB.brass : MB.inkSoft))
                     ForEach(Array(knob.options.enumerated()), id: \.offset) { i, o in
                         if knob.isMulti {
                             let on = !current.isNull && current.int & (1 << i) != 0
                             Button((on ? "In: " : "") + o.name) { askStandard(knob, Knobs.mask(current.isNull ? 0 : current.int, option: i, on: !on), cur) }
-                                .buttonStyle(TinyButtonStyle(tint: on ? Theme.gold : Theme.ivoryMuted))
+                                .buttonStyle(TinyButtonStyle(tint: on ? MB.brass : MB.inkSoft))
                         } else {
-                            Button(o.name) { askStandard(knob, i, cur) }.buttonStyle(TinyButtonStyle(tint: !current.isNull && current.int == i ? Theme.gold : Theme.ivoryMuted))
+                            Button(o.name) { askStandard(knob, i, cur) }.buttonStyle(TinyButtonStyle(tint: !current.isNull && current.int == i ? MB.brass : MB.inkSoft))
                         }
                     }
                 }
@@ -459,10 +459,10 @@ struct ChainRulesSection: View {
             let exceptions = engine.chainKnobExceptions(chainID: chainID, knob: knob.id)
             if !exceptions.isEmpty {
                 let names: String = exceptions.map { ex in ex.storeName + " (" + optionNames(knob, ex.value) + ")" }.joined(separator: "; ")
-                HStack(alignment: .top, spacing: Theme.Space.s) {
-                    GlyphView(glyph: Glyph.warning, size: 14, weight: 1.5, tint: Theme.caution)
+                HStack(alignment: .top, spacing: MB.Space.s) {
+                    MBIconView(.warning, size: 14, color: MB.caution)
                     Text("\(exceptions.count) store\(exceptions.count == 1 ? "" : "s") could not follow yet and keep what they have: " + names + ".")
-                        .font(.system(size: 11.5)).foregroundStyle(Theme.caution).fixedSize(horizontal: false, vertical: true)
+                        .mbText(.caption).foregroundStyle(MB.caution).fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -505,14 +505,14 @@ struct ChainJoin: View {
         let join = engine.companiesThatCanJoin(chainID: summary.id)
         if !join.isEmpty {
             MoreBlock("Add your other \((engine.data.catalog[summary.tradeID]?.name ?? "").lowercased()) companies", card: false) {
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
                     ForEach(join, id: \.id) { (c: Company) in
                         EntityCard {
-                            HStack(spacing: Theme.Space.m) {
-                                ThumbnailView(kind: .trade, key: c.type, size: 34, glyph: Glyph.home)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(c.name).textStyle(.body, tint: Theme.ink, weight: .medium)
-                                    Text(engine.cityName(c)).textStyle(.caption, tint: Theme.inkFaint)
+                            HStack(spacing: MB.Space.m) {
+                                MBIconView(.home, size: MB.Icon.m, color: MB.inkSoft).frame(width: 34, height: 34).mbWell(radius: MB.Radius.control)
+                                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                                    Text(c.name).mbText(.body, color: MB.ink)
+                                    Text(engine.cityName(c)).mbText(.caption, color: MB.inkFaint)
                                 }
                                 Spacer()
                                 Button("Add") { add(c, rename: false) }.buttonStyle(TinyButtonStyle())

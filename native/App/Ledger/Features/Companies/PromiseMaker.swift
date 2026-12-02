@@ -20,46 +20,46 @@ struct PromiseMaker: View {
     @State private var open = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             Button(open ? "Close" : label) { MBHaptics.play(.tick); open.toggle(); if let k = kinds.first, !kinds.contains(kind) { kind = k } }
-                .buttonStyle(SecondaryButtonStyle(size: .compact, tint: Theme.accent)).accessibilityIdentifier("hire-add-promise")
+                .buttonStyle(SecondaryButtonStyle(size: .compact, tint: MB.brass)).accessibilityIdentifier("hire-add-promise")
             if open { maker }
         }
     }
 
     private var maker: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            WrapRow(spacing: Theme.Space.xs) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            WrapRow(spacing: MB.Space.xs) {
                 ForEach(kinds, id: \.self) { k in
                     HireChip(title: k.title, on: kind == k) { MBHaptics.play(.step); kind = k; detail = "" }
                 }
             }
-            Text((details[kind.rawValue] ?? "").tidyText).textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+            Text((details[kind.rawValue] ?? "").tidyText).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
             detailChoices
-            Text("Due in").textStyle(.label)
-            WrapRow(spacing: Theme.Space.xs) {
+            Text("Due in").mbText(.caption, color: MB.inkSoft)
+            WrapRow(spacing: MB.Space.xs) {
                 ForEach([4, 8, 13, 26, 52], id: \.self) { w in
                     HireChip(title: HireWords.weeksText(w), on: weeks == w) { MBHaptics.play(.step); weeks = w }
                 }
             }
             let draft = StaffPromises.Draft(kind, dueInWeeks: weeks, detail: detail)
             Button("Promise \(kind.title.lowercased())") { MBHaptics.play(.tick); add(draft); open = false; detail = "" }
-                .buttonStyle(SecondaryButtonStyle(fullWidth: true, tint: Theme.accent))
+                .buttonStyle(SecondaryButtonStyle(fullWidth: true, tint: MB.brass))
                 .disabled(!draft.isPlausible)
                 .accessibilityIdentifier("promise-confirm")
-            if !draft.isPlausible { Text("Choose what exactly is promised first.").textStyle(.caption) }
+            if !draft.isPlausible { Text("Choose what exactly is promised first.").mbText(.caption) }
         }
     }
 
     @ViewBuilder private var detailChoices: some View {
         if kind == .futureBenefits {
-            WrapRow(spacing: Theme.Space.xs) {
+            WrapRow(spacing: MB.Space.xs) {
                 ForEach(benefits) { c in
                     HireChip(title: c.title, on: detail == c.id) { MBHaptics.play(.step); detail = c.id }
                 }
             }
         } else if kind == .percentageChange {
-            WrapRow(spacing: Theme.Space.xs) {
+            WrapRow(spacing: MB.Space.xs) {
                 ForEach(percents.filter { abs($0 - current) > 0.5 }, id: \.self) { p in
                     HireChip(title: "\(Int(p)) percent", on: detail == String(Int(p))) { MBHaptics.play(.step); detail = String(Int(p)) }
                 }

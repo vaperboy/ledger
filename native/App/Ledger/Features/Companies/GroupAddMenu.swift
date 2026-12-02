@@ -22,7 +22,7 @@ struct GroupAddMenu: View {
                 MBIconView(icon, size: 20, color: MB.brass)
                     .frame(width: 44, height: 44)
                     .mbWell(radius: 22)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(title).mbText(.name, color: MB.ink)
                     Text(line).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 }

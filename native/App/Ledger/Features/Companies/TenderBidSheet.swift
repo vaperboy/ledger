@@ -245,7 +245,7 @@ struct TenderCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .top, spacing: MB.Space.m) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(bid.title).mbText(.name).lineLimit(2)
                     Text("\(bid.buyer) · about \(worthText)").mbText(.caption, color: MB.inkSoft)
                 }

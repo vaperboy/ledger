@@ -37,26 +37,26 @@ struct ChainHeadOffice: View {
             let health: StructureNode.Health? = nodes.first(where: { (n: StructureNode) -> Bool in n.id == "chain:\(chainID)" })?.health
             let head: Chains.StoreLine? = engine.chainSummary(id: chainID)?.stores.first
             MoreBlock(title: h.title, card: true, trailing: { headPill(health) }) {
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
                     if let head {
-                        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                            Text(ChainWords.ownerText(engine, companyID: head.id)).textStyle(.body, weight: .medium)
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                            Text(ChainWords.ownerText(engine, companyID: head.id)).mbText(.body)
                                 .accessibilityIdentifier("chain-owner-line")
-                            Text("Head-office store: \(head.name)").textStyle(.caption, tint: Theme.inkFaint)
+                            Text("Head-office store: \(head.name)").mbText(.caption, color: MB.inkFaint)
                         }
                     }
                     RateBar(label: "Value of the name", fraction: h.brandScore / 100, word: BrandWords.label(score: h.brandScore))
-                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         line("CEO", h.ceoName ?? "None yet")
                         line("Chain manager", h.chainManagerName ?? "None yet")
                         line("Locations", "\(h.locations) in \(h.cities) \(h.cities == 1 ? "city" : "cities")")
                     }
                     ForEach(h.services) { sv in
-                        HStack(alignment: .top, spacing: Theme.Space.s) {
-                            Image(systemName: sv.active ? "checkmark.circle.fill" : "circle").foregroundStyle(sv.active ? Theme.ink : Theme.inkFaint)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(sv.title).textStyle(.body, tint: Theme.ink, weight: .medium)
-                                Text(sv.detail).textStyle(.caption, tint: Theme.inkFaint)
+                        HStack(alignment: .top, spacing: MB.Space.s) {
+                            MBIconView(sv.active ? .check : .minus, size: MB.Icon.s, color: sv.active ? MB.ink : MB.inkFaint)
+                            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                                Text(sv.title).mbText(.body, color: MB.ink)
+                                Text(sv.detail).mbText(.caption, color: MB.inkFaint)
                             }
                         }
                     }
@@ -71,9 +71,9 @@ struct ChainHeadOffice: View {
 
     private func line(_ label: String, _ value: String) -> some View {
         HStack {
-            Text(label).textStyle(.caption, tint: Theme.inkFaint)
+            Text(label).mbText(.caption, color: MB.inkFaint)
             Spacer()
-            Text(value).textStyle(.caption, tint: Theme.ink)
+            Text(value).mbText(.caption, color: MB.ink)
         }
     }
 }
@@ -95,32 +95,34 @@ struct ChainLocationCard: View {
     var onRules: () -> Void
     var onSell: () -> Void
     var onClose: () -> Void
+    @State var moreOpen = false
+    @State var moreOpen = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            HStack(alignment: .center, spacing: Theme.Space.m) {
-                ThumbnailView(kind: .trade, key: tradeID, size: 40, glyph: Glyph.home)
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    HStack(spacing: Theme.Space.s) {
-                        Text(place).textStyle(.headline).lineLimit(1)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(alignment: .center, spacing: MB.Space.m) {
+                MBIconView(.home, size: MB.Icon.m, color: MB.inkSoft).frame(width: 40, height: 40).mbWell(radius: MB.Radius.control)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    HStack(spacing: MB.Space.s) {
+                        Text(place).mbText(.name).lineLimit(1)
                         if isHead { AcctPill(text: "Head office", tone: .neutral) }
                     }
-                    Text(detail).textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
+                    Text(detail).mbText(.caption, color: MB.inkFaint).lineLimit(1)
                 }
-                Spacer(minLength: Theme.Space.s)
+                Spacer(minLength: MB.Space.s)
                 if let health { StructureHealthPill(health: health) }
             }
-            HStack(alignment: .center, spacing: Theme.Space.s) {
+            HStack(alignment: .center, spacing: MB.Space.s) {
                 runner
-                Spacer(minLength: Theme.Space.s)
-                VStack(alignment: .trailing, spacing: Theme.Space.xxs) {
-                    Text(profitText + " a month").textStyle(.body, tint: line.profit < 0 ? Theme.loss : Theme.ink, numeric: true, weight: .medium)
-                    Text(revenueText + " revenue").textStyle(.caption, tint: Theme.inkFaint, numeric: true)
+                Spacer(minLength: MB.Space.s)
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                    Text(profitText + " a month").mbText(.rowFigure, color: line.profit < 0 ? MB.loss : MB.ink)
+                    Text(revenueText + " revenue").mbText(.smallFigure, color: MB.inkFaint)
                 }
             }
-            HStack(spacing: Theme.Space.s) {
+            HStack(spacing: MB.Space.s) {
                 actionLink
-                Spacer(minLength: Theme.Space.s)
+                Spacer(minLength: MB.Space.s)
                 moreMenu
             }
         }
@@ -134,15 +136,15 @@ struct ChainLocationCard: View {
 
     @ViewBuilder private var runner: some View {
         if let name = runnerName {
-            HStack(spacing: Theme.Space.s) {
+            HStack(spacing: MB.Space.s) {
                 StructureAvatar(name: name, role: runnerRole, face: runnerFace, size: 28)
-                Text(name).textStyle(.caption).lineLimit(1)
+                Text(name).mbText(.caption).lineLimit(1)
             }
             .accessibilityElement(children: .combine)
         } else {
-            HStack(spacing: Theme.Space.s) {
-                LedgerGlyph(glyph: Glyph.person, size: Theme.Icon.small, tint: Theme.inkFaint)
-                Text("You run it").textStyle(.caption)
+            HStack(spacing: MB.Space.s) {
+                MBIconView(.person, size: MB.Icon.s, color: MB.inkFaint)
+                Text("You run it").mbText(.caption)
             }
         }
     }
@@ -153,42 +155,47 @@ struct ChainLocationCard: View {
     }
 
     private var actionTint: Color {
-        if case .fix = action { return Theme.loss }
-        return Theme.accent
+        if case .fix = action { return MB.loss }
+        return MB.brass
     }
 
     private var actionLink: some View {
         let title: String = StructureWords.actionTitle(action)
         return NavigationLink(value: route) {
-            Text(title).textStyle(.caption, tint: actionTint, weight: .semibold)
+            Text(title).mbText(.caption, color: actionTint)
                 .lineLimit(2).multilineTextAlignment(.leading)
-                .padding(.horizontal, Theme.Space.l).padding(.vertical, Theme.Space.s)
+                .padding(.horizontal, MB.Space.l).padding(.vertical, MB.Space.s)
                 .frame(minHeight: 36)
                 .background(Capsule().fill(actionTint.opacity(0.14)))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(MBPressStyle())
         .accessibilityLabel(title + ", " + line.name)
         .accessibilityIdentifier("chain-location-\(line.id)")
     }
 
     private var moreMenu: some View {
-        Menu {
-            Button(rulesOpen ? "Hide this store's own rules" : "This store's own rules") { onRules() }
-            if canLeave {
-                Button("Sell as a going concern\u{2026}") { onSell() }
-                Button("Close this branch\u{2026}", role: .destructive) { onClose() }
-            }
-        } label: {
-            Image(systemName: "ellipsis")
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(Theme.inkSoft)
+        Button { moreOpen = true } label: {
+            MBIconView(.more, size: MB.Icon.m, color: MB.inkSoft)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
+        .buttonStyle(MBPressStyle())
         .accessibilityLabel("More for " + line.name)
         .accessibilityIdentifier("chain-branch-\(line.id)")
+        .mbSheet(isPresented: $moreOpen) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Button(rulesOpen ? "Hide this store's own rules" : "This store's own rules") { moreOpen = false; onRules() }
+                    .buttonStyle(MBQuietButtonStyle())
+                if canLeave {
+                    Button("Sell as a going concern\u{2026}") { moreOpen = false; onSell() }
+                        .buttonStyle(MBQuietButtonStyle())
+                    Button("Close this branch\u{2026}", role: .destructive) { moreOpen = false; onClose() }
+                        .buttonStyle(MBQuietButtonStyle())
+                }
+            }
+        }
     }
 }
 
@@ -205,15 +212,17 @@ struct ChainAddLocation: View {
         let cityID = newCity.isEmpty ? (cities.first?.id ?? "") : newCity
         let quote = engine.locationQuote(chainID: summary.id, cityID: cityID)
         MoreBlock("Add a location") {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                Picker("City", selection: Binding(get: { cityID }, set: { newCity = $0 })) {
-                    ForEach(cities) { c in
-                        let n = summary.stores.filter { $0.cityName == c.name }.count
-                        Text(c.name + (n > 0 ? " \u{00B7} \(n) \(n == 1 ? "location" : "locations")" : "")).tag(c.id)
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: MB.Space.xs) {
+                        ForEach(cities) { c in
+                            let n = summary.stores.filter { $0.cityName == c.name }.count
+                            MBChip(title: c.name + (n > 0 ? " \u{00B7} \(n) \(n == 1 ? "location" : "locations")" : ""), isSelected: cityID == c.id) { newCity = c.id }
+                        }
                     }
-                }.pickerStyle(.menu)
+                }
                 if let q = quote {
-                    Text(q.name).textStyle(.body, tint: Theme.ink, weight: .medium)
+                    Text(q.name).mbText(.body, color: MB.ink)
                     FigureStrip(items: [
                         .init(label: "Fit-out and equipment", value: currency.tidyShort(q.fitOut)),
                         .init(label: "Rent a month", value: currency.tidyShort(q.monthlyRent)),
@@ -223,14 +232,14 @@ struct ChainAddLocation: View {
                         .init(label: "You have available", value: store.money(Payments.liquid(engine.state))),
                     ], columns: 2)
                     Text(q.managerFromChain ? "The chain team appoints its manager." : "Without a chain manager or CEO you appoint its manager yourself.")
-                        .textStyle(.caption, tint: Theme.inkFaint)
+                        .mbText(.caption, color: MB.inkFaint)
                     QuietButton(title: "Add \(q.name)", fullWidth: true) {
                         pending = PendingAction(title: "Add \(q.name)?",
                                                 message: "About \(currency.tidyShort(q.total)) now for the place, equipment, licences and first staff. It takes a few weeks to set up and earns nothing until it opens.",
                                                 button: "Add the location", amount: q.total, currency: currency) { open(q) }
                     }
                 } else {
-                    Text("A location is not possible in that city.").textStyle(.caption, tint: Theme.inkFaint)
+                    Text("A location is not possible in that city.").mbText(.caption, color: MB.inkFaint)
                 }
             }
         }

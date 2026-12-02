@@ -8,9 +8,9 @@ import Simulation
 enum PatienceWords {
     static func feeling(left: Int, of total: Int) -> (text: String, tint: Color) {
         let f: Double = total > 0 ? Double(left) / Double(total) : 0
-        if f > 0.66 { return ("Relaxed", Theme.ink) }
-        if f > 0.34 { return ("Getting impatient", Theme.warn) }
-        return ("Close to walking away", Theme.loss)
+        if f > 0.66 { return ("Relaxed", MB.ink) }
+        if f > 0.34 { return ("Getting impatient", MB.caution) }
+        return ("Close to walking away", MB.loss)
     }
 }
 

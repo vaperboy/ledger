@@ -154,7 +154,7 @@ private struct JobCard: View {
         let due: String = line.dueWeek.map { "due " + GameCalendar.dateString(week: $0, dayOffset: 0) } ?? ""
         let sub: String = [line.subtitle, stage, due].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
         HStack(spacing: MB.Space.m) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(line.title.tidyText).mbText(.name, color: MB.ink).lineLimit(2)
                 if !sub.isEmpty { Text(sub.tidyText).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
             }

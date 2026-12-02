@@ -64,7 +64,7 @@ struct CompanyClub: View {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.l) {
                 Text(pos).mbText(.bigFigure, color: MB.ink)
                 Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     Text("\(c.points) points").mbText(.name, color: MB.ink)
                     Text("\(c.played) played").mbText(.caption, color: MB.inkFaint)
                 }
@@ -234,7 +234,7 @@ struct CompanyClub: View {
     private func candidateCard(_ cd: FootballModel.Coach, _ cur: Currency) -> some View {
         HStack(spacing: MB.Space.m) {
             MBPortrait(face: nil, name: cd.name, mood: nil, size: .m, label: cd.name, ring: .none)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(cd.name).mbText(.name, color: MB.ink)
                 Text("Age \(cd.age) · \(cd.quality) · asks \(cur.tidyShort(cd.wage)) a week").mbText(.caption, color: MB.inkFaint)
             }
@@ -264,7 +264,7 @@ struct CompanyClub: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
                 MBPortrait(face: nil, name: p?.name ?? title, mood: nil, size: .m, label: p?.name ?? title, ring: .none)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(title).mbText(.name, color: MB.ink)
                     Text(detail).mbText(.caption, color: MB.inkFaint)
                 }
@@ -297,12 +297,12 @@ struct CompanyClub: View {
         let weeks: Int = max(0, s.window.weeksToOpen)
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Bought").mbText(.caption, color: MB.inkFaint)
                     Text(cur.tidyShort(s.club.tradedIn)).mbText(.cardFigure, color: MB.ink)
                 }
                 Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     Text("Sold").mbText(.caption, color: MB.inkFaint)
                     Text(cur.tidyShort(s.club.tradedOut)).mbText(.cardFigure, color: MB.ink)
                 }
@@ -415,14 +415,14 @@ private struct ClubFormPip: View {
     private var colour: Color { result == "W" ? MB.gain : result == "L" ? MB.loss : MB.inkFaint }
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: MB.Space.xs) {
             Circle().fill(colour).frame(width: 12, height: 12)
             Text(result).mbText(.micro, color: MB.inkSoft)
         }
         .opacity(lit ? 1 : 0.2)
         .onAppear {
-            if motion.reduceMotion { withAnimation(.easeOut(duration: 0.15)) { lit = true } }
-            else { withAnimation(.easeOut(duration: 0.2).delay(0.035 * Double(index))) { lit = true } }
+            if motion.reduceMotion { withAnimation(MBMotion.fade) { lit = true } }
+            else { withAnimation(MBMotion.enter.delay(MBMotion.stagger * Double(index))) { lit = true } }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(result == "W" ? "Win" : result == "L" ? "Loss" : "Draw")
@@ -443,34 +443,45 @@ struct ClubMarketView: View {
             let info = e.leagueInfo(countryCode: code)
             let cur = e.homeCurrency
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: Theme.Space.l) {
-                    MoreHeader(glyph: Glyph.achievements, title: "A professional club",
-                               blurb: "You own it and set budget, sponsors and ticket prices; the manager picks the players. Clubs carry debt and most lose money.")
+                LazyVStack(alignment: .leading, spacing: MB.Space.l) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+    HStack(spacing: MB.Space.m) {
+        MBIconView(.trophy, size: MB.Icon.m, color: MB.brass)
+        Text("A professional club").mbText(.cardTitle)
+    }
+    Text("You own it and set budget, sponsors and ticket prices; the manager picks the players. Clubs carry debt and most lose money.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+}
                     PageGroup("League") {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Picker("Country", selection: Binding(get: { code }, set: { country = $0 })) { ForEach(countries) { Text("\($0.flag) \($0.name)").tag($0.code) } }.pickerStyle(.menu)
-                            if let info { Text("\(info.name) · \(info.clubs) clubs. Values are rough market estimates.").font(.caption2).foregroundStyle(Theme.ivoryFaint) }
+                        VStack(alignment: .leading, spacing: MB.Space.s) {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: MB.Space.xs) {
+                                    ForEach(countries) { c in
+                                        MBChip(title: "\(c.flag) \(c.name)", isSelected: code == c.code) { country = c.code }
+                                    }
+                                }
+                            }
+                            if let info { Text("\(info.name) · \(info.clubs) clubs. Values are rough market estimates.").mbText(.micro, color: MB.inkFaint) }
                         }
                     }
                     PageGroup("Clubs") {
-                        VStack(spacing: 10) {
+                        VStack(spacing: MB.Space.m) {
                             ForEach(e.clubsForSale(countryCode: code), id: \.id) { (c: FootballModel.ClubInfo) in clubCard(c, cur) }
                         }
                     }
                     if let cost = e.foundingCost(countryCode: code) {
                         PageGroup("Found a new club") {
-                            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                                Text("Start a club in the second tier. It costs about \(cur.tidyShort(cost)) and must earn promotion to the top league (finish in the top three).").font(.caption).foregroundStyle(Theme.ivoryMuted)
+                            VStack(alignment: .leading, spacing: MB.Space.s) {
+                                Text("Start a club in the second tier. It costs about \(cur.tidyShort(cost)) and must earn promotion to the top league (finish in the top three).").mbText(.caption, color: MB.inkSoft)
                                 Button("Found a club") { askToFound(code, cost, cur) }.buttonStyle(TinyButtonStyle())
                             }
                         }
                     }
                 }
-                .padding(.horizontal, Theme.Space.margin).padding(.top, Theme.Space.s).padding(.bottom, 20)
+                .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.page)
                 .frame(maxWidth: 760).frame(maxWidth: .infinity)
             }
-            .ledgerBackground()
-            .appScreen(title: "Football clubs", subtitle: "Buy a club or found a new one.")
+            
+            .mbScreen(title: "Football clubs", subtitle: "Buy a club or found a new one.")
             .mbSheet(item: $offerFor, detent: .fit) { c in offerSheet(c, cur) }
             .mbConfirm($pending)
         }
@@ -490,28 +501,28 @@ struct ClubMarketView: View {
     private func clubCard(_ c: FootballModel.ClubInfo, _ cur: Currency) -> some View {
         let line: String = "About \(cur.tidyShort(c.value))" + (c.isListed ? " · open to offers" : "")
         return EntityCard {
-            HStack(spacing: 10) {
-                IconCircle(glyph: Glyph.achievements, size: 34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(c.name).textStyle(.headline)
-                    Text(line).textStyle(.caption, tint: Theme.inkFaint)
+            HStack(spacing: MB.Space.m) {
+                MBIconView(.trophy, size: MB.Icon.m, color: MB.brass).frame(width: 34, height: 34).mbWell(radius: MB.Radius.control)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(c.name).mbText(.name)
+                    Text(line).mbText(.caption, color: MB.inkFaint)
                 }
                 Spacer()
-                if c.owner == "you" { Chip(text: "Yours", tint: Theme.gold) }
+                if c.owner == "you" { Chip(text: "Yours", tint: MB.brass) }
                 else { Button("Make an offer") { offerFor = c; answer = nil }.buttonStyle(TinyButtonStyle()) }
             }
         }
     }
 
     private func offerSheet(_ c: FootballModel.ClubInfo, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("Rough value \(cur.tidyShort(c.value)). A bad offer can end the talks for a year.").popupText(.caption)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Rough value \(cur.tidyShort(c.value)). A bad offer can end the talks for a year.").mbText(.caption, color: MB.inkSoft)
             if let a = answer {
-                Text(a.message.tidyMoney).popupText(a.answer == .accept || a.answer == .counter ? .body : .risk)
+                Text(a.message.tidyMoney).mbText(.body, color: MB.ink)
                 if let p = a.price, a.answer == .accept || a.answer == .counter {
                     if let plan = store.engine?.clubPurchasePlan(clubID: c.id, price: p) {
                         Text("The club starts with \(cur.tidyShort(plan.clubCash)) of its own cash" + (plan.debt > 0 ? " and takes over \(cur.tidyShort(plan.debt)) of debt, \(cur.tidyShort(plan.monthlyDebtPayment)) a month for twenty years" : "") + ". You pay \(cur.tidyShort(p)) from your cash and have \(cur.tidyShort(max(0, plan.liquidAfter))) left." + (plan.affordable ? "" : " That is more than you have."))
-                            .popupText(plan.affordable ? .caption : .risk)
+                            .mbText(.body, color: MB.ink)
                     }
                     Button((a.answer == .accept ? "Buy for " : "Accept ") + cur.tidyShort(p)) {
                         switch store.act({ $0.buyClub(clubID: c.id, price: p) }) {
@@ -526,13 +537,13 @@ struct ClubMarketView: View {
                     Button { answer = store.act { $0.offerForClub(clubID: c.id, multiple: f) } } label: {
                         EntityCard {
                             HStack {
-                                Text(cur.tidyShort((c.value * f / 100000).rounded() * 100000)).popupText(.button)
+                                Text(cur.tidyShort((c.value * f / 100000).rounded() * 100000)).mbText(.body, color: MB.ink)
                                 Spacer()
-                                Text("\(Int(saturating: f * 100))% of value").popupText(.caption)
+                                Text("\(Int(saturating: f * 100))% of value").mbText(.caption, color: MB.inkSoft)
                                 MoreChevron()
                             }.contentShape(Rectangle())
                         }
-                    }.buttonStyle(PressableStyle())
+                    }.buttonStyle(MBPressStyle())
                 }
             }
         }

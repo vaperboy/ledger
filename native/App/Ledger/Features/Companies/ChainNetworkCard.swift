@@ -142,7 +142,7 @@ struct ChainNetworkCard: View {
                 let info = data?.stores[node.id]
                 HStack(spacing: MB.Space.m) {
                     MBCrestWell(art: node.crest ?? info.map { EmpireArt.trade($0.tradeID) }, size: .s44, label: node.label)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(node.label).mbText(.name, color: MB.ink)
                         Text(node.detail).mbText(.caption, color: MB.inkSoft)
                     }

@@ -279,7 +279,7 @@ struct JVInviteSheet: View {
     private func friendChip(_ p: PlayerProfile) -> some View {
         let on: Bool = picked?.id == p.id
         let face: MBArtKey? = p.avatarLook.map { (look: String) -> MBArtKey in MBArtKey.avatarHead(lookHash: look.hashValue) }
-        return HStack(spacing: 6) {
+        return HStack(spacing: MB.Space.s) {
             MBPortrait(face: face, name: p.displayName, mood: nil, size: .xs, label: p.displayName, ring: .none)
             MBChip(title: jvFirstName(p.displayName), isSelected: on) { MBHaptics.play(.tick); picked = p }
         }
