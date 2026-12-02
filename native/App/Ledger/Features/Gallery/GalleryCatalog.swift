@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import Observation
 import Simulation
+import OnlineLogic
 
 struct GalleryEntry: Identifiable {
     let id: String
@@ -537,6 +538,7 @@ enum GalleryCatalog {
             GallerySection(id: "eventRows", title: "Event rows", entries: eventRows),
             GalleryEmpire.section,
             stage8c,
+            onlineFeel,
             GallerySection(id: "first", title: "First impression", entries: [
                 GalleryEntry(id: "gallery-first-launch", title: "Launch line", note: "Plays the gold line that opens the game.", changesGame: false,
                              run: { s, _ in _ = TestHookRunner.fire(.launchLine, store: s) }),
@@ -665,4 +667,187 @@ enum GalleryReviewSample {
         let json: String = "{\"label\":\"Q2\",\"nextLabel\":\"Q3\",\"figures\":\(figures(72000, 11000)),\"previous\":\(figures(60000, 8000)),\"graded\":\(graded),\"options\":[\(target("sales", nil, "")),\(target("cash", nil, "")),\(target("hire", nil, "")),\(target("costs", nil, ""))],\"nextEnd\":0,\"deferUntil\":0}"
         return try? JSONDecoder().decode(ReviewOffer.self, from: Data(json.utf8))
     }()
+}
+
+extension GalleryCatalog {
+    private static func online<V: View>(_ id: String, _ title: String, _ note: String, _ view: @escaping @MainActor () -> V) -> GalleryEntry {
+        GalleryEntry(id: "gallery-s11-" + id, title: title, note: note, changesGame: false,
+                     run: { s, ent in GalleryViewPresenter.present(view(), store: s, ent: ent) })
+    }
+
+    private static func link(_ id: String, _ title: String, _ event: TestEvent) -> GalleryEntry {
+        GalleryEntry(id: "gallery-s11-link-" + id, title: title, note: event.rawValue, changesGame: false,
+                     run: { s, _ in _ = TestHookRunner.fire(event, store: s) })
+    }
+
+    static var onlineFeel: GallerySection {
+        GallerySection(id: "s11", title: "Online feel", entries: [
+            link("slow", "Link: slow", .linkSlow),
+            link("offline", "Link: offline", .linkOffline),
+            link("reconnecting", "Link: reconnecting", .linkReconnecting),
+            online("pending", "Pending card", "A card that waits for the server every 2 s.") { GalleryPendingSample() },
+            online("rollback", "Rollback", "A figure that rolls up, then rolls back with a toast.") { GalleryRollbackSample() },
+            online("live-row", "Live row", "One row pulses every 3 s.") { GalleryLiveRowSample() },
+            online("state-loading", "Friends: loading", "The skeleton rows.") { GalleryFriendsState(phase: .loading) },
+            online("state-empty", "Friends: empty", "No friends yet.") { GalleryFriendsState(phase: .empty("No friends yet.")) },
+            online("state-failed", "Friends: failed", "Nothing loaded, with a retry.") {
+                GalleryFriendsState(phase: .failed(OnlineWords.loadFailed, stale: nil, updated: nil))
+            },
+            online("state-stale", "Friends: stale", "The last list, with its stamp.") {
+                GalleryFriendsState(phase: .failed(OnlineWords.loadFailed, stale: GalleryOnlineSample.friends, updated: Date().addingTimeInterval(-600)))
+            },
+            online("chat-pending", "Chat: delivery", "Sending, waiting, not sent and delivered.") { GalleryChatDeliverySample() },
+            online("presence", "Presence", "Online, idle and private players.") { GalleryPresenceSample() },
+            GalleryEntry(id: "gallery-s11-conflict", title: "Conflicts", note: "One toast per refusal, tapped through.", changesGame: false,
+                         run: { s, _ in GalleryOnlineSample.nextConflict(store: s) }),
+            GalleryEntry(id: "gallery-s11-lease", title: "Lease sheet", note: "The game is open on another phone.", changesGame: false,
+                         run: { _, _ in TestHookRunner.online?.leaseIssue = .otherDevice }),
+        ])
+    }
+}
+
+@MainActor
+enum GalleryOnlineSample {
+    static let conflictKeys: [String] = [
+        "not_live", "auction_low", "auction_cash", "already_leading", "deal_open", "already_friends", "request_pending", "already_set",
+        "market_refund", "listing_closed", "offer_expired", "changed_meanwhile", "gone", "not_enough_gold", "other_device", "save_conflict",
+        "rate_limited", "message_rejected", "not_your_thread", "replayed",
+    ]
+    private static var conflictIndex = 0
+
+    static func nextConflict(store: GameStore) {
+        let key: String = conflictKeys[conflictIndex % conflictKeys.count]
+        conflictIndex += 1
+        store.show(ConflictVoice.voice(serverKey: key, amount: "1,500", context: .none).text, tone: "warn")
+    }
+
+    static func player(_ id: String, _ name: String, colour: Int, seen: Double?, privacy: PrivacyLevel = .everyone) -> PlayerProfile {
+        PlayerProfile(id: id, code: id.uppercased(), displayName: name, avatarColour: colour, countryCode: "UK", level: 12, badges: [],
+                      privacy: privacy, companyCount: nil, companies: nil, gameWeek: nil, tradesCompleted: nil, relation: .friend,
+                      lastSeen: seen.map { Date().timeIntervalSince1970 - $0 })
+    }
+
+    static let friends: [PlayerProfile] = [
+        player("p1", "Nora Lind", colour: 1, seen: 30),
+        player("p2", "Sam Okafor", colour: 3, seen: 1_200),
+        player("p3", "Ines Duarte", colour: 5, seen: nil, privacy: .onlyMe),
+    ]
+}
+
+private struct GalleryOnlineFrame<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) { content() }
+            .padding(Theme.Space.page)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(MB.ground.ignoresSafeArea())
+    }
+}
+
+private struct GalleryPendingSample: View {
+    @State private var pending = false
+
+    var body: some View {
+        GalleryOnlineFrame {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Bid on Harbour Lot 4").mbText(.name)
+                Text("12,400").mbText(.cardFigure)
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .mbPending(pending)
+        }
+        .task {
+            while !Task.isCancelled {
+                await Motion.sleep(2)
+                pending.toggle()
+            }
+        }
+    }
+}
+
+private struct GalleryRollbackSample: View {
+    @Environment(GameStore.self) private var store
+    @State private var value: Double = 12_000
+
+    var body: some View {
+        GalleryOnlineFrame {
+            MBRollingFigure(value: value, format: { (v: Double) -> String in v.formatted(.number.precision(.fractionLength(0))) })
+                .mbText(.cardFigure)
+        }
+        .task {
+            while !Task.isCancelled {
+                await Motion.sleep(1.5)
+                value = 13_500
+                await Motion.sleep(1.5)
+                value = 12_000
+                store.show(ConflictVoice.voice(serverKey: "auction_low", amount: "1,500", context: .auction(endedSoldToOther: false)).text, tone: "warn")
+                await Motion.sleep(2)
+            }
+        }
+    }
+}
+
+private struct GalleryLiveRowSample: View {
+    @State private var live = false
+
+    var body: some View {
+        GalleryOnlineFrame {
+            ForEach(Array(["Harbour Lot 4", "Painted chest", "Oak desk", "Brass lamp"].enumerated()), id: \.offset) { (i: Int, name: String) in
+                HStack {
+                    Text(name).mbText(.name)
+                    Spacer()
+                    Text("\(1_200 + i * 300)").mbText(.caption)
+                }
+                .padding(.vertical, MB.Space.s)
+                .mbLivePulse(i == 1 && live)
+                Hairline()
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                await Motion.sleep(3)
+                live.toggle()
+            }
+        }
+    }
+}
+
+private struct GalleryFriendsState: View {
+    let phase: OnlineScreenPhase<[PlayerProfile]>
+
+    var body: some View {
+        GalleryOnlineFrame {
+            OnlineScreenBody(phase: phase) { (players: [PlayerProfile]) in
+                VStack(spacing: 0) {
+                    ForEach(players) { (p: PlayerProfile) in PlayerRow(player: p) { EmptyView() } }
+                }
+            }
+        }
+    }
+}
+
+private struct GalleryChatDeliverySample: View {
+    private static let messages: [MBChatMessage] = [
+        MBChatMessage(id: "s11-1", kind: .theirs, sender: MBTalkParty(name: "Nora Lind", role: "Friend"), text: "Still bidding on the chest?"),
+        MBChatMessage(id: "s11-2", kind: .yours, text: "Yes, at 1,500.", delivery: .sent),
+        MBChatMessage(id: "s11-3", kind: .yours, text: "Going higher now.", delivery: .sending),
+        MBChatMessage(id: "s11-4", kind: .yours, text: "Waiting for the network.", delivery: .local),
+        MBChatMessage(id: "s11-5", kind: .yours, text: "Did that go through?", delivery: .failed),
+    ]
+
+    var body: some View {
+        MBChatThread(messages: Self.messages, channel: "FRIENDS")
+            .background(MB.ground.ignoresSafeArea())
+    }
+}
+
+private struct GalleryPresenceSample: View {
+    var body: some View {
+        GalleryOnlineFrame {
+            ForEach(GalleryOnlineSample.friends) { (p: PlayerProfile) in PlayerRow(player: p) { EmptyView() } }
+        }
+    }
 }
