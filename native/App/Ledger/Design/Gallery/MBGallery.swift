@@ -258,7 +258,7 @@ private struct GalleryComponentsPage: View {
                 }
             }
             section("gallery-comp-controls", "Controls") {
-                MBSegmented(selection: $seg, items: [0, 1, 2], title: { ["One", "Two", "Three"][$0] }, label: "Choice")
+                MBSegmented(selection: $seg, items: [0, 1, 2], title: { ["One", "Two", "Three"][$0] }, label: "Choice", identifier: { "gallery-seg-\($0)" })
                 MBSegmented(selection: $seg, items: [0, 1, 2], title: { ["One", "Two", "Three"][$0] }, style: .range, label: "Range")
                 MBSlider(value: $slide, range: 0...10, step: 1, marks: [MBSliderMark(value: 5, label: "Cost")], label: "Price")
                 MBField(text: $fieldText, prefix: "£", isAmount: true)

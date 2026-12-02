@@ -21,7 +21,7 @@ final class MBTypeTests: XCTestCase {
     func testMoneyParts() throws {
         let country = try XCTUnwrap(CountryBook.bundled().countries.first { $0.currencyCode == "GBP" })
         let gbp = Currency(country: country, rates: ExchangeRates())
-        let p = MBMoneyFormat.parts(-717, currency: gbp, signed: true, short: false)
+        let p = MBMoneyFormat.parts(-717 * gbp.rate, currency: gbp, signed: true, short: false)
         XCTAssertEqual(p.sign, "\u{2212}")
         XCTAssertEqual(p.symbol, "£")
         XCTAssertEqual(p.digits, "717")

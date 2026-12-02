@@ -39,7 +39,8 @@ final class ElectionSummaryTests: XCTestCase {
 
     func testMaxPromises() throws {
         XCTAssertEqual(try summary(try decode(fixture(status: "voting", winner: nil))).maxPromises, 2)
-        let e = try GameEngine.showcase(wealthy: false)
+        var e = try GameEngine.showcase(wealthy: false)
+        e.setGovernmentAdmins([])
         let r = try XCTUnwrap(e.worldRead())
         XCTAssertEqual(ElectionSummary.local(e, r).maxPromises, 3)
     }

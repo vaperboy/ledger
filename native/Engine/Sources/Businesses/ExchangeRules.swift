@@ -55,8 +55,8 @@ public enum ExchangeRules {
     public static func round4(_ x: Double) -> Double { (x * 1e4).rounded() / 1e4 }
 
     public static func inBand(price: Double, nav: Double, rules: WorldRules = WorldRules.defaults) -> Bool {
-        let r: ClosedRange<Double> = rules.exchangeBand
-        return price >= nav * r.lowerBound && price <= nav * r.upperBound
+        let b = band(nav: nav, rules: rules)
+        return price >= b.low && price <= b.high
     }
     public static func band(nav: Double, rules: WorldRules = WorldRules.defaults) -> (low: Double, high: Double) {
         let r: ClosedRange<Double> = rules.exchangeBand

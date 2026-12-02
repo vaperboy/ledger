@@ -70,13 +70,13 @@ final class FilmTests: XCTestCase {
         hold(6)
     }
 
-    func testF06_GallerySlowConfetti() {
+    func testF06_GallerySlowSealLand() {
         launch(["-ui-slow", "1", "-ui-open", "gallery:motion"])
         hold(1.5)
-        app.buttons["gallery-motion-confetti"].tap()
+        app.buttons["gallery-motion-sealLand"].tap()
         hold(2.5)
         app.buttons["gallery-slow-4"].tap()
-        app.buttons["gallery-motion-confetti"].tap()
+        app.buttons["gallery-motion-sealLand"].tap()
         hold(12)
     }
 

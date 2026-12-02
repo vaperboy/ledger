@@ -16,8 +16,8 @@ final class NavigationStackTests: XCTestCase {
     }
 
     func testAPageOfItsOwnIsPushedOnTopOfTheCompanyAndALinkToTheCompanyGoesBack() {
-        let old: [CompanyRoute] = [.company(1), .companyAt(1, .marketing)]
-        XCTAssertEqual(GameStore.collapse([.company(1)], pushing: .companyAt(1, .marketing)), old)
+        let old: [CompanyRoute] = [.company(1), .companyAt(1, .market)]
+        XCTAssertEqual(GameStore.collapse([.company(1)], pushing: .companyAt(1, .market)), old)
         XCTAssertEqual(GameStore.collapse(old, pushing: .companyAt(1, .operations)), [.companyAt(1, .operations)])
     }
 
@@ -104,7 +104,7 @@ final class NavigationStackTests: XCTestCase {
     func testChoosingTheOpenTabPopsItToItsRoot() {
         let store = GameStore()
         store.push(.company(1), on: .company)
-        store.push(.companyAt(1, .marketing), on: .company)
+        store.push(.companyAt(1, .market), on: .company)
         XCTAssertEqual(store.depth(.company), 2)
         let token = store.rootToken(.company)
         store.selectTab(.company)
@@ -115,7 +115,7 @@ final class NavigationStackTests: XCTestCase {
     func testSectionsOfOneCompanyShareAKeyAndPagesOfTheirOwnDoNot() {
         XCTAssertEqual(CompanyRoute.companyAt(1, .finances).key, CompanyRoute.companyPart(1, .finances, "Ownership").key)
         XCTAssertEqual(CompanyRoute.company(1).key, CompanyRoute.companyAt(1, .overview).key)
-        XCTAssertNotEqual(CompanyRoute.company(1).key, CompanyRoute.companyAt(1, .marketing).key)
+        XCTAssertNotEqual(CompanyRoute.company(1).key, CompanyRoute.companyAt(1, .market).key)
         XCTAssertEqual(CompanyRoute.make(1, .properties, nil), .companyPart(1, .operations, "Premises"))
         XCTAssertEqual(NavRoute.entity("ch1", .overview).key, NavRoute.entity("ch1", .money).key)
         XCTAssertNotEqual(NavRoute.entity("co1", .overview).key, NavRoute.company(1).key)

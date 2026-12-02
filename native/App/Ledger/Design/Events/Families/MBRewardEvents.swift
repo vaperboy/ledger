@@ -437,6 +437,8 @@ enum MBRewardEvents {
             $0.moment = m
         },
         sample(.seasonClaimed, title: "", text: "Season reward claimed.") { _ in },
-        sample(.boxOpened, title: "", text: "Box opened.") { _ in }
+        sample(.boxOpened, title: "Rare box", text: "Box opened.") {
+            $0.moment = momentContent("Opened", "Rare box", copy: "Three rewards inside.", feel: .holdClimb, sound: .boxBuild)
+        }
     ]
 }

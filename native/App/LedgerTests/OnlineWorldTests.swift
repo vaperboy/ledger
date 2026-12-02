@@ -70,7 +70,7 @@ final class OnlineWorldTests: XCTestCase {
             XCTAssertFalse(why.isEmpty)
         }
         let low = SupabaseWire.mapError(status: 400, body: Data(#"{"code":"P0001","message":"too_low:105"}"#.utf8))
-        XCTAssertEqual(low, .rejected("The lowest bid now is 105."))
+        XCTAssertEqual(low, .rejected("Someone bid first. The lowest bid is now 105."))
     }
 
     func testInviteLinksRoundTrip() throws {

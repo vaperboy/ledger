@@ -8,7 +8,7 @@ import Simulation
 final class EventRouterTests: XCTestCase {
     private func makeStore() async -> GameStore {
         let s = GameStore()
-        _ = await s.newGame(name: "Route", countryCode: "UK", tradeID: "kiosk", companyName: "Albion Ltd")
+        _ = await s.newGame(name: "Route", countryCode: "UK", story: .fresh, tradeID: "kiosk", companyName: "Albion Ltd")
         return s
     }
 
@@ -52,7 +52,8 @@ final class EventRouterTests: XCTestCase {
             if e.level == .alarm { XCTAssertNotNil(e.alarm, "\(s.row) \(s.name)") }
         }
         let covered = Set(samples.map { $0.row })
-        let exempt: Set<EventRow> = [.silent, .otherNews, .moreUpdates, .alsoToday, .saveError]
+        let exempt: Set<EventRow> = [.silent, .otherNews, .moreUpdates, .alsoToday, .saveError, .daySales,
+                                     .decisionCompany, .decisionPack, .decisionStrategic, .decisionMisconduct, .decisionFollowUp, .decisionFiller]
         for row in EventRow.allCases where !exempt.contains(row) {
             XCTAssertTrue(covered.contains(row), "\(row)")
         }

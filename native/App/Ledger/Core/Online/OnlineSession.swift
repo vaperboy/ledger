@@ -143,6 +143,8 @@ final class OnlineSession {
             OnlineLink.shared.observe(.reply(seconds: 0))
             adopt(account)
             await finishSignIn()
+        } catch OnlineError.offline {
+            OnlineLink.shared.observe(.failure(connect: true))
         } catch {}
     }
 

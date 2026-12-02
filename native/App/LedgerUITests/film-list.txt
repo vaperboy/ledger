@@ -4,7 +4,7 @@ testF02_WeekClose 10 4
 testF03_Trophy 10 4
 testF04_TabSwitch 6 4
 testF05_TrophyReduced 6 4
-testF06_GallerySlowConfetti 12 1
+testF06_GallerySlowSealLand 12 1
 testF07_OpenWorldElection 4 4
 testF10_Segmented 4 4
 testF11_PrimaryPress 4 4

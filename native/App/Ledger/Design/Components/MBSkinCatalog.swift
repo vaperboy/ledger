@@ -46,13 +46,13 @@ enum MBSkinCatalog {
     private static let everything: [MBSkinItem] = {
         var seen = Set<String>()
         var out: [MBSkinItem] = []
-        for r in GoldCosmetics.everything.map(\.item) + SeasonRewards.everything {
+        for r in GoldCosmetics.everything.map(\.item) + GoldCosmetics.retired.map(\.item) + SeasonRewards.everything {
             guard let kind = skinKind(r.kind), seen.insert(r.id).inserted else { continue }
             let source = source(of: r)
             var theme: String? = nil
             if case .eventChest(let t) = source { theme = t }
             out.append(MBSkinItem(id: r.id, kind: kind, title: r.title, rarity: MBRarity(r.rarity ?? .common), source: source,
-                                  art: r.art.isEmpty ? nil : .file(r.art), theme: theme))
+                                  art: r.art.isEmpty ? nil : .file(artName(r.art)), theme: theme))
         }
         return out
     }()
@@ -77,6 +77,10 @@ enum MBSkinCatalog {
         case .level(let n) where level >= n: return "Unlocked at level \(n)"
         default: return item.source.line
         }
+    }
+
+    private static func artName(_ raw: String) -> String {
+        ArtAsset.exists(raw) ? raw : "backdrop." + raw
     }
 
     private static func skinKind(_ kind: SeasonReward.Kind) -> MBSkinKind? {

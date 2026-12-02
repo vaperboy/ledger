@@ -444,7 +444,7 @@ jobs:
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
             -only-testing:LedgerTests -only-testing:LedgerUITests/AccessibilityAuditTests -parallel-testing-enabled NO \
             -resultBundlePath "$RUNNER_TEMP/unit.xcresult" > "$RUNNER_TEMP/unit.log" 2>&1 || echo "UNIT_FAILED=1" >> "$GITHUB_ENV"
-          grep -E "Executed [0-9]+ tests|error: -\[" "$RUNNER_TEMP/unit.log" | head -60
+          grep -E "Executed [0-9]+ tests|error: -\[" "$RUNNER_TEMP/unit.log" | head -400
       - name: Warm the showcase game
         working-directory: native/App
         run: |

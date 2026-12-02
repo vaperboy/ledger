@@ -26,7 +26,7 @@ struct MorningSummary: Equatable, Sendable, Identifiable {
     var bestDay: Bool
 
     static func make(_ r: DayResult) -> MorningSummary? {
-        guard r.digest == nil, !r.outcome.gameOver else { return nil }
+        guard r.digest == nil, !r.outcome.completedWeek, !r.outcome.gameOver else { return nil }
         let e: GameEngine = r.engine
         let cur: Currency = e.homeCurrency
         let net: Double = r.daily.moneyIn - r.daily.moneyOut

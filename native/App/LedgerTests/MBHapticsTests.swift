@@ -38,7 +38,7 @@ final class MBHapticsTests: XCTestCase {
     }
 
     func testEveryFeelHasValidEvents() {
-        XCTAssertEqual(MBFeel.allCases.count, 43)
+        XCTAssertEqual(MBFeel.allCases.count, 44)
         for feel in MBFeel.allCases {
             let events = feel.events
             XCTAssertFalse(events.isEmpty, feel.name)
