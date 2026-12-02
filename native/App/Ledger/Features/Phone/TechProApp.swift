@@ -354,6 +354,10 @@ struct TechProApp: View {
     @ViewBuilder private var trailing: some View {
         HStack(spacing: MB.Space.s) {
             if step != .browse { MBRoundButton(icon: .back, label: "Back", size: 32) { back() } }
+            if !basket.isEmpty && step != .checkout {
+                MBRoundButton(icon: .cart, label: basket.count == 1 ? "Basket, 1 item" : "Basket, \(basket.count) items", size: 32, lit: true) { openCheckout() }
+                    .accessibilityIdentifier("tp-checkout")
+            }
             if let s = store.summary("tp.store.\(companyID)", { (e: GameEngine) -> TechProStoreSummary in TechProStoreSummary.make(e, companyID: companyID) }), !s.companyName.isEmpty {
                 MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode, spokenOwner: s.companyName)
             }

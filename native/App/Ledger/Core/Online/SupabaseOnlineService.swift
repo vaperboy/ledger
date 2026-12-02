@@ -122,7 +122,7 @@ actor SupabaseOnlineService: OnlineService {
     }
 
     private func raw(path: String, method: String, query: [URLQueryItem] = [], body: Data? = nil, as session: SupabaseSession) async throws -> Data {
-        let (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: session.accessToken, prefer: nil)
+        let (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: session.accessToken, prefer: nil, extra: [:])
         guard (200..<300).contains(status) else { throw SupabaseWire.mapError(status: status, body: data) }
         return data
     }

@@ -4,6 +4,7 @@ import Finance
 import Foundation
 import GameCore
 import OnlineLogic
+import SwiftUI
 import Simulation
 
 enum ElectionPhase: Int, Equatable, Sendable {
