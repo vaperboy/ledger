@@ -94,28 +94,3 @@ extension TeamBlock where Trailing == EmptyView {
         self.init(title: title, trailing: { EmptyView() }, content: content)
     }
 }
-
-struct TeamHero: View {
-    @Environment(\.outsidePalette) private var P
-    var label: String = ""
-    var value: String
-    var unit: String = ""
-    var context: String = ""
-    var contextTint: Color? = nil
-    var valueTint: Color? = nil
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            if !label.isEmpty { Text(label).textStyle(.label, tint: P.inkFaint) }
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                Text(value.tidyText).textStyle(.display, tint: valueTint).lineLimit(2).minimumScaleFactor(0.8)
-                if !unit.isEmpty { Text(unit.tidyText).textStyle(.body, tint: P.inkSoft).lineLimit(1) }
-            }
-            if !context.isEmpty {
-                Text(context.tidyText).textStyle(.caption, tint: contextTint).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
