@@ -19,6 +19,16 @@ permissions:
   contents: write
 
 jobs:
+  design-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: "Design guard: no one-off fonts, colours, corners, spacing or retired APIs"
+        run: |
+          python3 native/tools/ci/test_design_guard.py
+          python3 native/tools/ci/design-guard.py
+
   engine-tests:
     # Private repo: Mac minutes are billed 10x, so engine tests run on Linux outside CI.
     if: github.event_name == 'pull_request'
@@ -97,6 +107,7 @@ jobs:
             -- "$X" -XCTest LedgerTests.BalanceGuardTests/testCapitalHeavyTradesEarnModestReturns "$B" 2>&1 | grep -vE "^PROGRESS" | tail -n 90
 
   app-build:
+    needs: design-guard
     if: github.event_name != 'workflow_dispatch' || inputs.which == 'build'
     concurrency:
       group: native-app-build-${{ github.ref }}
@@ -131,6 +142,7 @@ jobs:
           tail -n 3 build.log
 
   launch-smoke:
+    needs: design-guard
     if: github.event_name == 'workflow_dispatch' && inputs.which == 'launch'
     # App Store uploads need the iOS 27 SDK from April 2027, so this check builds with Xcode 27.
     runs-on: xcode-27
@@ -176,6 +188,7 @@ jobs:
           test ! -f notrunning
 
   popup-shots:
+    needs: design-guard
     if: github.event_name == 'workflow_dispatch' && inputs.which == 'popup'
     concurrency:
       group: popup-shots-${{ github.ref }}
@@ -269,6 +282,7 @@ jobs:
           if-no-files-found: warn
 
   screen-shots:
+    needs: design-guard
     if: github.event_name == 'workflow_dispatch' && inputs.which == 'screens'
     concurrency:
       group: screen-shots-${{ github.ref }}
@@ -374,6 +388,7 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" screens
 
   proof:
+    needs: design-guard
     if: github.event_name == 'workflow_dispatch' && inputs.which == 'proof'
     concurrency:
       group: proof-${{ github.ref }}

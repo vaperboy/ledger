@@ -15,5 +15,6 @@
 - Failed job: `gh api repos/vaperboy/ledger/actions/jobs/<id>/logs | grep "error:"`.
 - Screenshots and videos come from the run artifacts (`gh api repos/vaperboy/ledger/actions/runs/<run>/artifacts`). Frame strips: `native/tools/filmstrip.sh <run-id> <dir>`.
 - Before a push: `native/tools/parse-check.sh`. Toolchain: `native/tools/install-swift.sh`.
+- Before every push touching native/App: python3 native/tools/ci/design-guard.py (the CI job design-guard runs it first; every Mac job waits for it).
 - Engine tests (Linux): `cd native/Engine && PATH=/opt/swift/swift-6.0.3-RELEASE-ubuntu24.04/usr/bin:$PATH swift test --skip BalanceProbe` (about 30 min: run in background, `--filter <Suite>` for quick checks).
 - `RELEASE_NOTES.md` is written only when a build is about to go to players.
