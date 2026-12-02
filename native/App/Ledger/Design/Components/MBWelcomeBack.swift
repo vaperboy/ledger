@@ -52,7 +52,6 @@ struct MBWelcomeBack: View {
                 Text("Welcome back, \(summary.rank)")
                     .mbText(.overline, color: MB.brass)
                     .accessibilityAddTraits(.isHeader)
-                    .accessibilityLabel("Welcome back, CEO")
                     .accessibilityFocused($focused)
                 figure
                 if arrived, phase != .quiet, let pill = summary.waiting.first { waitingPill(pill) }
@@ -64,6 +63,8 @@ struct MBWelcomeBack: View {
             .padding(.horizontal, MB.Space.page)
             .padding(.bottom, MB.Space.l)
         }
+        .contentShape(Rectangle())
+        .onTapGesture { if arrived { onContinue() } }
         .onAppear { focused = true }
         .animation(reduceMotion ? MBMotion.resolved(.fade) : MBMotion.resolved(.enter), value: phase)
     }
