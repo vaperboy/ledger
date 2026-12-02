@@ -172,6 +172,8 @@ public enum PlayerDeals {
         public var currencyCode: String = ""
         public var fromServer: Bool = false
         public var reportedValue: Double = 0
+        public var share: Double = 1
+        public var isStake: Bool { share < 0.9999 }
 
         public init(id: String, ownerID: String, ownerName: String, profileCode: String, linkKey: String, isFriend: Bool = false, companyName: String, tradeID: String,
                     cityID: String, countryCode: String, size: Double, yearlyRevenue: Double, yearlyProfit: Double, staff: Int, reputation: Double, weeksTrading: Int,
@@ -273,7 +275,14 @@ public enum PlayerDeals {
         let l = CompanyListing(id: "C\(co.id)", ownerID: ownerID, ownerName: ownerName, profileCode: profileCode, linkKey: linkKey, companyName: co.name, tradeID: co.type, cityID: co.cityID,
                                countryCode: co.countryCode, size: co.size, yearlyRevenue: rev, yearlyProfit: CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week), staff: co.staff.count,
                                reputation: co.reputation, weeksTrading: max(0, s.week - (co.openedWeek ?? s.week)), askPrice: askPrice, expiresDay: until)
-        return withBalanceSheet(l, co, state: s)
+        var x = withBalanceSheet(l, co, state: s)
+        x.share = listedShare(s, co)
+        return x
+    }
+
+    static func listedShare(_ s: GameState, _ co: Company) -> Double {
+        guard let raw = (s.rest["sales"]?.array ?? []).first(where: { $0["co"].int == co.id }), !raw["pct"].isNull, raw["pct"].int < 100 else { return 1 }
+        return Double(raw["pct"].int) / 100 * co.ownership / 100
     }
 
     public static func playerListingUntil(_ s: GameState, companyID: Int) -> Int? {
@@ -285,7 +294,7 @@ public enum PlayerDeals {
     public static func showToPlayers(_ s: inout GameState, companyID: Int, days: Int) -> Bool {
         guard offerDays.contains(days) || days == auctionDays else { return false }
         var list = s.rest["sales"]?.array ?? []
-        guard let k = list.firstIndex(where: { $0["co"].int == companyID }), list[k]["pct"].isNull || list[k]["pct"].int == 100 else { return false }
+        guard let k = list.firstIndex(where: { $0["co"].int == companyID }) else { return false }
         list[k]["pl"] = .number(Double(today(s) + days))
         s.rest["sales"] = .array(list)
         return true

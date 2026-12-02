@@ -92,39 +92,13 @@ begin
   if r -> 2 ->> 'sameCity' <> 'false' or r -> 2 ->> 'priceLevel' <> '1' or r -> 2 ->> 'staff' <> '30' then raise exception 'the far one reads wrong: %', r -> 2; end if;
   if jsonb_typeof(r -> 1 -> 'owner') <> 'null' then raise exception 'a private owner is shown: %', r -> 1; end if;
   for x in select * from jsonb_array_elements(r) loop
-    if x ? 'ownerId' or x ? 'companyKey' or x ? 'isBot' or x ? 'bot' or x -> 'owner' ? 'privacy' or x -> 'owner' ? 'level' then
+    if x ? 'ownerId' or x ? 'ownerID' or coalesce(x ->> 'companyKey', '') = '' or x ? 'isBot' or x ? 'bot' or x -> 'owner' ? 'privacy' or x -> 'owner' ? 'level' then
       raise exception 'more than the public fields: %', x;
     end if;
   end loop;
   perform pg_temp.expect_error($q$select public.market_competitors('', 'Oslo', 'NO')$q$, 'invalid_market');
   perform pg_temp.expect_error($q$select public.market_competitors('Bakery', 'Oslo', 'Norway')$q$, 'invalid_market');
   if jsonb_array_length(public.market_competitors('Brewery', 'Oslo', 'NO')) <> 0 then raise exception 'a market nobody is in has companies'; end if;
-end $$;
-
--- While fake players are on, a thin market is filled by them: same answer every call, owners shown, nothing written, no marks.
-do $$
-declare a jsonb; b jsonb; n_before int; n_after int; x jsonb; fills int;
-begin
-  delete from public.world_flags where key = 'fakes_removed';
-  n_before := (select count(*) from public.companies_public);
-  perform pg_temp.as_user(pg_temp.id('me'));
-  a := public.market_competitors('Bakery', 'Oslo', 'NO');
-  b := public.market_competitors('Bakery', 'Oslo', 'NO');
-  n_after := (select count(*) from public.companies_public);
-  if n_before <> n_after then raise exception 'reading the market wrote companies'; end if;
-  if a <> b then raise exception 'the fill changes between calls'; end if;
-  select count(*) into fills from jsonb_array_elements(a) e where e -> 'owner' ->> 'id' in (select id::text from mc_cast where k like 'bot%');
-  if fills < 1 or jsonb_array_length(a) > 6 then raise exception 'the fill is % in a list of %', fills, jsonb_array_length(a); end if;
-  for x in select e from jsonb_array_elements(a) e where e -> 'owner' ->> 'id' in (select id::text from mc_cast where k like 'bot%') loop
-    if x ->> 'city' <> 'Oslo' or x ->> 'trade' <> 'Bakery' or x ->> 'countryCode' <> 'NO' or (x ->> 'staff')::int < 2
-       or (x ->> 'priceLevel')::int not between -1 and 1 or x ->> 'sameCity' <> 'true' then
-      raise exception 'a fill company reads wrong: %', x;
-    end if;
-  end loop;
-  -- Fill owners come from the market's own country.
-  if exists (select 1 from jsonb_array_elements(public.market_competitors('Bakery', 'Bergen', 'SE')) e where e -> 'owner' ->> 'id' in (select id::text from mc_cast where k like 'bot%')) then
-    raise exception 'fake players from Norway filled a Swedish market';
-  end if;
 end $$;
 
 -- What the app sends is checked; a price level or staff out of range is refused and nothing changes.

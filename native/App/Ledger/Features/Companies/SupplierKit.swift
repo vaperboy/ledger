@@ -111,12 +111,10 @@ struct SupplierOwnerProfile: View {
 }
 
 struct SupplierCompanyCard: View {
-    @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @ObservedObject private var owners: SupplierOwners = SupplierOwners.shared
     var company: SupplierCompany
     var onOpenOwner: (() -> Void)? = nil
-    @State private var requesting = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -130,9 +128,8 @@ struct SupplierCompanyCard: View {
                 ownerRow
             }
             if company.canRequestOrder {
-                Button("Request an order") { requesting = true }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("order-request-open")
+                SellerPriceList(target: DeskRequestTarget(sellerID: company.ownerID, companyKey: company.companyKey, companyName: company.name,
+                                                          product: company.lineName.isEmpty ? company.trade : company.lineName))
             }
             VStack(spacing: 0) {
                 if !company.size.isEmpty { SupplierFact(label: "Size", value: company.staff > 0 ? "\(company.size), \(company.staff) staff" : company.size) }
@@ -143,10 +140,6 @@ struct SupplierCompanyCard: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .mbSheet(isPresented: $requesting, detent: .fit) {
-            OrderRequestSheet(target: OrderRequestTarget(ownerID: company.ownerID, companyKey: company.companyKey, companyName: company.name, product: company.lineName.isEmpty ? company.trade : company.lineName))
-                .environment(store)
-        }
         .task(id: company.ownerCode) { if let online { await owners.load(code: company.ownerCode, online: online) } }
     }
 

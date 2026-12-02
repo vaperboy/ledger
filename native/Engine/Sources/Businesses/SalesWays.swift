@@ -230,40 +230,7 @@ public extension Company {
 }
 
 extension SalesChannel {
-    public struct OrderRequest: Equatable, Sendable {
-        public var id: String
-        public var customer: String
-        public var units: Double
-        public var discount: Double
-        public var weeks: Int
-        public var paymentWeeks: Int
-        public var reliability: Double
-        public var buyerIsPlayer: Bool
-        public init(id: String, customer: String, units: Double, discount: Double, weeks: Int, paymentWeeks: Int, reliability: Double, buyerIsPlayer: Bool) {
-            self.id = id; self.customer = customer; self.units = units; self.discount = discount; self.weeks = weeks
-            self.paymentWeeks = paymentWeeks; self.reliability = reliability; self.buyerIsPlayer = buyerIsPlayer
-        }
-    }
-
-    static func noteDecision(_ s: inout GameState, requestID: String, accepted: Bool) {
-        guard !requestID.isEmpty else { return }
-        var d = s.rest["rqd"]?.object ?? [:]
-        d[requestID] = .bool(accepted)
-        s.rest["rqd"] = .object(d)
-    }
-
-    public static func orderRequestDecisions(_ s: GameState) -> [(id: String, accepted: Bool)] {
-        (s.rest["rqd"]?.object ?? [:]).map { (id: $0.key, accepted: $0.value.bool) }.sorted { $0.id < $1.id }
-    }
-
-    public static func clearOrderRequestDecisions(_ s: inout GameState, ids: [String]) {
-        var d = s.rest["rqd"]?.object ?? [:]
-        for id in ids { d.removeValue(forKey: id) }
-        s.rest["rqd"] = d.isEmpty ? nil : .object(d)
-    }
-
-    @discardableResult
-    public static func receiveOrderRequest(_ s: inout GameState, companyID: Int, request r: OrderRequest, data: GameData) -> Bool {
+    static func receiveOrderRequest(_ s: inout GameState, companyID: Int, request r: DeskIncoming, data: GameData) -> Bool {
         guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] else { return false }
         let co = s.companies[i]
         guard co.status == .open, takesContracts(co), r.units >= 1, r.weeks >= 1 else { return false }
@@ -276,26 +243,26 @@ extension SalesChannel {
         let w = World(state: s, data: data)
         let tk = Pricing.ticket(co, bd, w)
         let units = max(1, min(room.rounded(.down), r.units))
-        let terms = VolumeContracts.Terms(name: "Supply contract", customer: r.customer, units: units, discount: r.discount, weeks: r.weeks, paymentWeeks: r.paymentWeeks,
+        let terms = VolumeContracts.Terms(name: "Supply contract", customer: r.buyerName, units: units, discount: r.discount, weeks: r.weeks, paymentWeeks: r.paymentWeeks,
                                           reliability: r.reliability, buyerIsPlayer: r.buyerIsPlayer)
         let price = tk * (1 - r.discount)
         let worth = price * units * Double(r.weeks)
         if let manager = co.managerID.flatMap({ s.people[$0]?.name }) {
             let takes = lw["util"].double < 0.9 && r.reliability >= 0.6
-            MarketEvents.noteContractOffer(&s, company: co, customer: r.customer, worth: worth,
+            MarketEvents.noteContractOffer(&s, company: co, customer: r.buyerName, worth: worth,
                                            outcome: takes ? "\(manager) signed it." : "\(manager) declined it: the terms or the room were not right.")
             if takes { VolumeContracts.sign(&s, companyID: co.id, terms: terms, signedBy: manager) }
-            noteDecision(&s, requestID: r.id, accepted: takes)
+            SalesDesk.noteAnswer(&s, requestID: r.id ?? "", accepted: takes)
             return true
         }
-        MarketEvents.noteContractOffer(&s, company: co, customer: r.customer, worth: worth)
+        MarketEvents.noteContractOffer(&s, company: co, customer: r.buyerName, worth: worth)
         let cur = w.currency(co)
         let paid = r.paymentWeeks == 0 ? "on delivery" : "\(r.paymentWeeks) weeks after delivery"
-        let body = "\(r.customer) is \(r.buyerIsPlayer ? "a player's company" : "a company"). It wants \(Int(units)) units a week for \(r.weeks) weeks at \(cur.display(price)) a unit, paid \(paid). "
+        let body = "\(r.buyerName) is \(r.buyerIsPlayer ? "a player's company" : "a company"). It wants \(Int(units)) units a week for \(r.weeks) weeks at \(cur.display(price)) a unit, paid \(paid). "
             + "Worth about \(cur.display(worth)) in all. Once you accept, deliveries run by themselves; missed units bring warnings, a penalty and a worse name."
         var payload = VolumeContracts.json(terms)
-        payload["rq"] = .string(r.id)
-        s.addMessage(kind: "ask", from: co.name, title: "\(r.customer) offers a supply contract", body: body, companyID: co.id, tone: "n", status: "open",
+        payload["rq"] = .string(r.id ?? "")
+        s.addMessage(kind: "ask", from: co.name, title: "\(r.buyerName) offers a supply contract", body: body, companyID: co.id, tone: "n", status: "open",
                      options: [.option("Accept"), .option("Decline")], action: VolumeContracts.action, data: payload, expiresWeek: s.week + 2)
         return true
     }

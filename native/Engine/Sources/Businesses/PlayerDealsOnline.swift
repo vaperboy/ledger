@@ -5,7 +5,7 @@ public extension PlayerDeals {
     static func snapshot(_ l: CompanyListing) -> JSONValue {
         .object(["name": .string(l.companyName), "trade": .string(l.tradeID), "city": .string(l.cityID), "country": .string(l.countryCode), "size": .number(l.size),
                  "rev": .number(l.yearlyRevenue), "profit": .number(l.yearlyProfit), "staff": .number(Double(l.staff)), "rep": .number(l.reputation),
-                 "weeks": .number(Double(l.weeksTrading)), "debt": .number(l.debt), "assets": .number(l.netAssets)])
+                 "weeks": .number(Double(l.weeksTrading)), "debt": .number(l.debt), "assets": .number(l.netAssets), "share": .number(l.share)])
     }
 
     static func listing(fromSnapshot v: JSONValue, id: String, ownerID: String, ownerName: String, profileCode: String, linkKey: String, isFriend: Bool,
@@ -18,6 +18,7 @@ public extension PlayerDeals {
         l.netAssets = v["assets"].double
         l.currencyCode = currencyCode
         l.fromServer = true
+        l.share = v["share"].isNull ? 1 : min(1, max(0.01, v["share"].double))
         return l
     }
 

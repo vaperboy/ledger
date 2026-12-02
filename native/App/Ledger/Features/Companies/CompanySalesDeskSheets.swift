@@ -198,7 +198,7 @@ struct DeskManagerSheet: View {
             ForEach(Array(staff.enumerated()), id: \.element.id) { (n: Int, p: DeskStaffMember) in
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
                 Button { pick(p.id) } label: {
-                    MBRow(title: p.name, subtitle: p.role.isEmpty ? nil : p.role.tidyText, chevron: true, leading: {
+                    MBRow(title: p.name, subtitle: p.role.isEmpty ? nil : p.role, chevron: true, leading: {
                         MBIconView(.person, size: MB.Icon.m, color: MB.inkSoft)
                     })
                 }

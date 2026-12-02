@@ -18,6 +18,18 @@ enum PlayerCompanyDeals {
             return CompanySale.completeServerSale(&s, companyID: id, price: amount, buyer: item.meta["buyer"].string.isEmpty ? "another player" : item.meta["buyer"].string,
                                                   data: data, context: fc)
         }
+        if item.kind == "company_stake_sale" {
+            guard amount > 0, let id = companyID(listingKey: item.meta["listingKey"].string, s) else { return false }
+            return CompanySale.completeServerStakeSale(&s, companyID: id, price: amount, buyer: item.meta["buyer"].string.isEmpty ? "another player" : item.meta["buyer"].string,
+                                                       data: data, context: fc)
+        }
+        if item.kind == "company_stake_purchase" {
+            guard amount < 0 else { return false }
+            let fx: Double = item.amount != 0 ? amount / item.amount : 1
+            let price: Double = item.meta["price"].double * fx
+            return PlayerStakes.book(&s, id: item.meta["offerID"].string, company: item.meta["name"].string, seller: item.meta["seller"].string, share: item.meta["share"].double,
+                                     paid: price, tax: max(0, -amount - price))
+        }
         if item.kind == "company_refund" {
             let offer: String = item.meta["offerID"].string
             var online: JSONValue = s.rest["online"] ?? .null

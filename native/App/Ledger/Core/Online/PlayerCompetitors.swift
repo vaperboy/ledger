@@ -19,6 +19,7 @@ struct PlayerCompetitor: Codable, Hashable, Identifiable, Sendable {
     var priceLevel: Int
     var staff: Int
     var owner: Owner?
+    var companyKey: String?
 }
 
 extension SupabaseOnlineService {

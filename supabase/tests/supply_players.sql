@@ -92,25 +92,3 @@ begin
   if pg_temp.suppliers('beer', 'NOK') < 2 then raise exception 'another line lost its suppliers'; end if;
 end $$;
 
--- Removing the computer-run players keeps the suppliers and their deals, and the hourly job keeps the lines filled.
-do $$
-declare a uuid := pg_temp.id('admin'); before int; ln text;
-begin
-  perform private.bot_tick();
-  if not exists (select 1 from public.bots where not supplier) then raise exception 'no ordinary computer-run players to remove'; end if;
-  select count(*) into before from public.supply_listings where not stopped;
-  insert into public.admins (user_id) values (a);
-  perform pg_temp.as_user(a);
-  perform public.admin_remove_fake_players('Supplier test');
-  if exists (select 1 from public.profiles p join public.bots b on b.user_id = p.id where not b.supplier and p.deleted_at is null) then
-    raise exception 'an ordinary computer-run player is still there';
-  end if;
-  if exists (select 1 from public.profiles p join public.bots b on b.user_id = p.id where b.supplier and p.deleted_at is not null) then
-    raise exception 'a supplier owner was removed';
-  end if;
-  if (select count(*) from public.supply_listings where not stopped) <> before then raise exception 'supplier listings changed'; end if;
-  if not exists (select 1 from public.supply_contracts where ended_at is null and line_id = 'bread') then raise exception 'the deal ended'; end if;
-  update public.supply_listings set stopped = true where line_id = 'beer';
-  if private.bot_tick() <> 0 then raise exception 'ordinary computer-run players came back'; end if;
-  if pg_temp.suppliers('beer', 'NOK') < 2 then raise exception 'the hourly job did not refill a line'; end if;
-end $$;

@@ -29,6 +29,14 @@ extension CompanySale {
     }
 
     @discardableResult
+    public static func completeServerStakeSale(_ s: inout GameState, companyID: Int, price: Double, buyer: String, data: GameData, context fc: FinanceContext) -> Bool {
+        guard price > 0, let l = listing(s, companyID: companyID), l.pct < 100, let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return false }
+        sellPart(&s, companyIndex: i, pct: Double(l.pct), amount: price, buyer: buyer, data: data, context: fc)
+        withdraw(&s, companyID: companyID)
+        return true
+    }
+
+    @discardableResult
     public static func addPlayerOffer(_ s: inout GameState, companyID: Int, buyer: PlayerBuyer, price: Double, context fc: FinanceContext) -> Bool {
         guard price.isFinite, price > 0, !buyer.name.isEmpty, let until = PlayerDeals.playerListingUntil(s, companyID: companyID), until >= PlayerDeals.today(s),
               let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return false }
@@ -45,7 +53,8 @@ extension CompanySale {
         list[k]["offers"] = .array(offers)
         write(&s, list)
         let co = s.companies[i]
-        s.addMessage(from: name, title: "Offer for \(co.name)", body: "\(name) offers \(fc.currency(co.countryCode, s).display(rounded * co.ownership / 100)) for your stake. The offer stands for two weeks.",
+        let stake = !list[k]["pct"].isNull && list[k]["pct"].int < 100
+        s.addMessage(from: name, title: "Offer for \(co.name)", body: "\(name) offers \(fc.currency(co.countryCode, s).display(stake ? rounded : rounded * co.ownership / 100)) for your stake. The offer stands for two weeks.",
                      companyID: co.id, tone: "good")
         return true
     }

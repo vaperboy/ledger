@@ -542,8 +542,9 @@ final class PlayBot {
             return
         }
         let w = e.state.week
+        if l.offers.isEmpty { marketBids(l) }
         if saleRoute == "auction", l.round < 3, w - saleStartWeek < 6 { return }
-        guard let best = l.offers.max(by: { $0.price < $1.price }) else {
+        guard let best = e.saleListing(companyID: mainID)?.offers.max(by: { $0.price < $1.price }) else {
             if w - saleStartWeek > 70 { find(3, "sale-no-offer:\(saleRoute)", "No offer in 70 weeks on route \(saleRoute)", "CompanySale.weekly", ""); soldWeek = -1 }
             return
         }
@@ -559,6 +560,20 @@ final class PlayBot {
         if e.saleListing(companyID: mainID) != nil { find(1, "listing-stays", "Listing stays after a completed sale on route \(saleRoute)", "CompanySale.accept/withdraw", "") }
         let nw1 = e.netWorth.total
         if abs(nw1 - nw0) > max(cur.scaledPrice(500_000), 0.6 * abs(nw0)) { find(3, "sale-nw:\(saleRoute)", "Net worth moved \(Int(nw0)) -> \(Int(nw1)) by a sale of \(Int(got))", "Valuation vs CompanySale price", "") }
+    }
+
+    func marketBids(_ l: CompanySale.Listing) {
+        guard let co = e.state.company(mainID) else { return }
+        let whole = CompanySale.estimatedValue(e.state, companyID: mainID, data: e.data)
+        let worth = l.pct < 100 ? whole * Double(l.pct) / 100 * co.ownership / 100 : whole
+        let bidders = [CompanySale.PlayerBuyer(name: "Playtest player \(job.seed)", profileCode: "P\(job.seed)"),
+                       CompanySale.PlayerBuyer(name: "Playtest bot \(job.seed)", profileCode: "B\(job.seed)")]
+        for (n, b) in bidders.enumerated() {
+            let price = max(l.reserve, worth * (0.9 + 0.05 * Double(n)))
+            if !e.addPlayerSaleOffer(companyID: mainID, buyer: b, price: price) {
+                find(2, "sale-bid-refused:\(saleRoute)", "A player or bot bid on route \(saleRoute) was refused", "CompanySale.addPlayerOffer", "")
+            }
+        }
     }
 
     func checkAfterSale() {

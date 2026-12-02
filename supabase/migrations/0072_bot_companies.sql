@@ -253,8 +253,8 @@ begin
   loop
     fname := fnames[1 + abs(hashtext('f' || slot || ':' || k)) % cardinality(fnames)];
     lname := lnames[1 + abs(hashtext('l' || slot || ':' || k)) % cardinality(lnames)];
-    nm := fname || ' ' || lname;
-    exit when not exists (select 1 from public.profiles where lower(display_name) = lower(nm)) and private.name_problem(nm) is null;
+    nm := private.bot_handle(fname, lname, 'b' || slot || ':' || k);
+    exit when private.bot_name_free(nm);
     k := k + 1;
     exit when k > 40;
   end loop;
@@ -264,6 +264,7 @@ begin
                                adult_confirmed, is_bot, last_seen_at)
     values (uid, nm, slot % 8, cc, 1 + days * 3 / 14, 'public', days * 3, days * 2 + slot, now() - make_interval(days => days), true, true, now());
   insert into public.bots (user_id, slot) values (uid, slot);
+  perform private.bot_dress(uid, nm);
   insert into public.leaderboard_entries (user_id, net_worth, trading_result, game_week)
     values (uid, nw, round(nw * 0.02), days * 3);
 end $$;
@@ -502,6 +503,11 @@ begin
     end;
     n := n + 1;
   end loop;
+  begin
+    perform private.bot_trade(hour_key);
+  exception when others then
+    raise warning 'bot trade failed: %', sqlerrm;
+  end;
   perform private.bot_retire();
   for l in select * from public.exchange_listings where delisted_at is null and not exists (select 1 from public.profiles o where o.id = owner_id and o.is_bot) loop
     perform private.bot_quote(l, hour_key);
@@ -516,7 +522,7 @@ declare shown boolean;
 begin
   shown := p.privacy = 'public' or (p.privacy = 'friends' and private.are_friends(viewer, p.id));
   return jsonb_build_object(
-    'id', md5(c.owner_id::text || ':' || c.company_key),
+    'id', md5(c.owner_id::text || ':' || c.company_key), 'companyKey', c.company_key,
     'name', c.name, 'trade', c.trade, 'city', c.city, 'countryCode', c.country, 'health', c.health, 'sameCity', near,
     'priceLevel', c.price_level, 'staff', c.staff,
     'owner', case when shown then jsonb_build_object('id', p.id, 'code', p.code, 'displayName', p.display_name, 'avatarColour', p.avatar_colour,

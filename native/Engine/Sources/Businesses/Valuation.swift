@@ -102,6 +102,6 @@ public enum Valuation {
         let debt = s.loans.reduce(0) { $0 + $1.balance }
         let given: Double = forGoals ? startGrant(s) : 0
         return NetWorth(personal: s.accountBalance - given, crypto: crypto, funds: funds, companies: companies,
-                        luxury: lux, debt: debt, pendingTax: s.tax.pending, exchange: PublicExchange.holdingsValue(s), arriving: s.accountArriving, heldInBids: s.accountHeldInBids)
+                        luxury: lux, debt: debt, pendingTax: s.tax.pending, exchange: PublicExchange.holdingsValue(s) + PlayerStakes.value(s), arriving: s.accountArriving, heldInBids: s.accountHeldInBids)
     }
 }

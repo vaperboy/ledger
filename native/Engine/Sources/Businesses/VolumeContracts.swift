@@ -142,7 +142,7 @@ public enum VolumeContracts {
         if option == 0, let i = s.companyIndex(m.companyID), s.companies[i].status == .open {
             signed = sign(&s, companyID: m.companyID, terms: terms(from: m.value("data"))) != nil
         }
-        SalesChannel.noteDecision(&s, requestID: m.value("data")["rq"].string, accepted: signed)
+        SalesDesk.noteAnswer(&s, requestID: m.value("data")["rq"].string, accepted: signed)
     }
 
     static func terms(from d: JSONValue) -> Terms {

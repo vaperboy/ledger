@@ -1,39 +1,67 @@
+alter table public.company_listings add column if not exists share numeric(5, 4) not null default 1;
+alter table public.company_listings drop constraint if exists company_listings_share_check;
+alter table public.company_listings add constraint company_listings_share_check check (share > 0 and share <= 1);
 
-create table if not exists public.order_requests (
-  id uuid primary key default gen_random_uuid(),
-  kind text not null check (kind in ('volume', 'account')),
-  requester_id uuid not null references public.profiles (id) on delete cascade,
-  requester_company_key text not null check (char_length(requester_company_key) between 1 and 64),
-  requester_name text not null check (char_length(requester_name) between 1 and 60),
-  target_id uuid not null references public.profiles (id) on delete cascade,
-  target_company_key text not null check (char_length(target_company_key) between 1 and 64),
-  trade text not null default '' check (char_length(trade) <= 40),
-  units numeric(8, 1) not null default 0 check (units >= 0 and units <= 100000),
-  discount numeric(4, 2) not null default 0 check (discount between -0.2 and 0.4),
-  weeks int not null default 0 check (weeks between 0 and 156),
-  pay_weeks int not null default 0 check (pay_weeks between 0 and 26),
-  reliability numeric(3, 2) not null default 0.8 check (reliability between 0 and 1),
-  share numeric(3, 2) not null default 0 check (share between 0 and 0.3),
-  status text not null default 'pending' check (status in ('pending', 'accepted', 'declined', 'expired')),
-  created_at timestamptz not null default now(),
-  answered_at timestamptz,
-  delivered_at timestamptz,
-  seen_at timestamptz,
-  check ((kind = 'volume' and units >= 1 and weeks >= 1) or (kind = 'account' and share > 0 and trade <> ''))
-);
-create unique index if not exists order_request_open on public.order_requests (requester_id, requester_company_key, target_id, target_company_key, kind) where status = 'pending';
-create index if not exists order_requests_target on public.order_requests (target_id, status);
-create index if not exists order_requests_requester on public.order_requests (requester_id, status);
-
-alter table public.order_requests enable row level security;
-revoke all on public.order_requests from anon, authenticated;
-grant select on public.order_requests to authenticated;
-drop policy if exists order_requests_party on public.order_requests;
-create policy order_requests_party on public.order_requests for select to authenticated using (requester_id = auth.uid() or target_id = auth.uid());
-
-create or replace function private.order_request_expire() returns void language plpgsql security definer set search_path = '' as $$
+drop function if exists public.publish_company_listing(text, text, text, text, text, numeric, numeric, int, jsonb);
+create or replace function public.publish_company_listing(p_company_key text, p_name text, p_trade text, p_country text, p_currency text, p_value numeric,
+    p_ask numeric, p_days int, p_snapshot jsonb, p_share numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player(); old public.company_listings;
 begin
-  update public.order_requests set status = 'expired', answered_at = now() where status = 'pending' and created_at < now() - interval '7 days';
+  perform private.require_free(uid, 'trade');
+  if p_company_key is null or char_length(p_company_key) not between 1 and 64 or p_name is null or char_length(btrim(p_name)) not between 1 and 60
+     or p_trade is null or char_length(p_trade) not between 1 and 40 or coalesce(p_country, '') !~ '^([A-Z]{2})?$' or p_currency is null or p_currency !~ '^[A-Z]{3}$'
+     or p_value is null or p_value <= 0 or p_value > 1000000000 or p_ask is null or p_ask <= 0 or p_ask > 1250000000 or p_days is null or p_days not between 1 and 30
+     or p_snapshot is null or jsonb_typeof(p_snapshot) <> 'object' or char_length(p_snapshot::text) > 4000 or p_share is null or p_share <= 0 or p_share > 1 then
+    raise exception 'invalid_listing' using errcode = 'P0001';
+  end if;
+  if p_ask < p_value * private.rule_num('band.startup_low') - 0.005 or p_ask > p_value * private.rule_num('band.startup_high') + 0.005 then
+    raise exception 'outside_band' using errcode = 'P0001';
+  end if;
+  select * into old from public.company_listings where owner_id = uid and company_key = p_company_key for update;
+  if found then
+    if old.status = 'sold' and old.share >= 1 then return; end if;
+    if old.status = 'open' and now() - old.value_reported_at < interval '1 day' and old.value <> round(p_value, 2)
+       and (p_value > old.value * 1.25 or p_value < old.value * 0.75) then
+      raise exception 'value_jump' using errcode = 'P0001';
+    end if;
+  elsif (select count(*) from public.company_listings where owner_id = uid and status = 'open') >= 12 then
+    raise exception 'too_many_listings' using errcode = 'P0001';
+  end if;
+  insert into public.company_listings (owner_id, company_key, company_name, trade, country, currency, value, ask, snapshot, expires_at, share)
+    values (uid, p_company_key, btrim(p_name), p_trade, coalesce(p_country, ''), p_currency, round(p_value, 2), round(p_ask, 2), p_snapshot,
+            now() + make_interval(days => p_days), round(p_share, 4))
+  on conflict (owner_id, company_key) do update set company_name = excluded.company_name, trade = excluded.trade, country = excluded.country, currency = excluded.currency,
+    value = excluded.value, value_reported_at = case when public.company_listings.value = excluded.value and public.company_listings.status = 'open'
+                                                      then public.company_listings.value_reported_at else now() end,
+    ask = excluded.ask, snapshot = excluded.snapshot, status = 'open', expires_at = excluded.expires_at, share = excluded.share, sold_at = null, sold_seen_at = null,
+    updated_at = now()
+    where public.company_listings.status <> 'sold' or public.company_listings.share < 1;
+end $$;
+
+create or replace function public.company_market() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare uid uuid := private.require_player();
+begin
+  perform private.company_expire();
+  return jsonb_build_object(
+    'myLinkKey', coalesce((select link_key from public.profiles where id = uid), ''),
+    'listings', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', l.id, 'ownerID', l.owner_id, 'ownerName', p.display_name, 'profileCode', p.code, 'linkKey', coalesce(p.link_key, ''),
+        'isFriend', private.are_friends(uid, l.owner_id), 'currency', l.currency, 'value', l.value, 'ask', l.ask, 'share', l.share,
+        'daysLeft', greatest(0, ceil(extract(epoch from l.expires_at - now()) / 86400.0)), 'snapshot', l.snapshot) order by l.ask, l.id)
+      from public.company_listings l join public.profiles p on p.id = l.owner_id
+     where l.status = 'open' and l.owner_id <> uid and p.deleted_at is null and not private.is_blocked_between(uid, l.owner_id)), '[]'::jsonb),
+    'incoming', coalesce((select jsonb_agg(jsonb_build_object(
+        'id', o.id, 'companyKey', l.company_key, 'name', p.display_name, 'profileCode', p.code, 'price', o.price, 'currency', l.currency) order by o.created_at)
+      from public.company_offers o join public.company_listings l on l.id = o.listing_id join public.profiles p on p.id = o.buyer_id
+     where l.owner_id = uid and o.status = 'pending' and o.delivered_at is null), '[]'::jsonb),
+    'answers', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'name', l.company_name, 'price', o.price, 'currency', l.currency) order by o.answered_at)
+      from public.company_offers o join public.company_listings l on l.id = o.listing_id
+     where o.buyer_id = uid and o.status in ('declined', 'expired') and o.seen_at is null), '[]'::jsonb),
+    'sold', coalesce((select jsonb_agg(l.company_key) from public.company_listings l
+                       where l.owner_id = uid and l.status = 'sold' and l.share >= 1 and l.sold_seen_at is null), '[]'::jsonb),
+    'mine', coalesce((select jsonb_agg(l.company_key) from public.company_listings l where l.owner_id = uid and l.status = 'open'), '[]'::jsonb),
+    'offered', coalesce((select jsonb_agg(o.listing_id) from public.company_offers o where o.buyer_id = uid and o.status = 'pending'), '[]'::jsonb));
 end $$;
 
 create or replace function private.real_players() returns int language sql stable security definer set search_path = '' as $$
@@ -43,84 +71,6 @@ $$;
 create or replace function private.bot_offer_rate(base numeric) returns numeric language sql stable security definer set search_path = '' as $$
   select base / (1 + private.real_players() / 30.0);
 $$;
-
-create or replace function public.make_order_request(p_kind text, p_company_key text, p_target uuid, p_target_key text, p_trade text, p_units numeric, p_discount numeric,
-    p_weeks int, p_pay int, p_reliability numeric, p_share numeric) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); me public.companies_public; made uuid;
-begin
-  perform private.require_free(uid, 'trade');
-  perform private.supply_limit(uid, 'order_request', 20);
-  perform private.order_request_expire();
-  if p_kind not in ('volume', 'account') or p_target is null or coalesce(p_company_key, '') = '' or coalesce(p_target_key, '') = '' then
-    raise exception 'invalid_request' using errcode = 'P0001';
-  end if;
-  if p_target = uid then raise exception 'own_company' using errcode = 'P0001'; end if;
-  if private.is_blocked_between(uid, p_target) then raise exception 'blocked' using errcode = 'P0001'; end if;
-  if private.linked(uid, p_target) then raise exception 'linked_account' using errcode = 'P0001'; end if;
-  if private.cs_days((select created_at from public.profiles where id = uid)) < 4 then raise exception 'new_account' using errcode = 'P0001'; end if;
-  select * into me from public.companies_public where owner_id = uid and company_key = p_company_key;
-  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
-  if not exists (select 1 from public.companies_public c join public.profiles p on p.id = c.owner_id
-                  where c.owner_id = p_target and c.company_key = p_target_key and p.deleted_at is null) then
-    raise exception 'not_found' using errcode = 'P0001';
-  end if;
-  if p_kind = 'volume' then
-    if p_units is null or p_units < 1 or p_units > 100000 or p_weeks is null or p_weeks not between 1 and 156 or p_pay is null or p_pay not between 0 and 26
-       or p_discount is null or p_discount not between -0.2 and 0.4 or p_reliability is null or p_reliability not between 0 and 1 then
-      raise exception 'invalid_request' using errcode = 'P0001';
-    end if;
-  elsif p_share is null or p_share <= 0 or p_share > 0.3 or coalesce(p_trade, '') = '' or char_length(p_trade) > 40 then
-    raise exception 'invalid_request' using errcode = 'P0001';
-  end if;
-  if exists (select 1 from public.order_requests where requester_id = uid and requester_company_key = p_company_key and target_id = p_target
-                and target_company_key = p_target_key and kind = p_kind and status = 'pending') then
-    raise exception 'already_requested' using errcode = 'P0001';
-  end if;
-  if (select count(*) from public.order_requests where target_id = p_target and target_company_key = p_target_key and status = 'pending') >= 3 then
-    raise exception 'requests_full' using errcode = 'P0001';
-  end if;
-  if (select count(*) from public.order_requests where requester_id = uid and status = 'pending') >= 10 then raise exception 'too_many_requests' using errcode = 'P0001'; end if;
-  insert into public.order_requests (kind, requester_id, requester_company_key, requester_name, target_id, target_company_key, trade, units, discount, weeks, pay_weeks, reliability, share)
-    values (p_kind, uid, p_company_key, me.name, p_target, p_target_key, case when p_kind = 'account' then p_trade else '' end,
-            case when p_kind = 'volume' then round(p_units, 1) else 0 end, case when p_kind = 'volume' then round(p_discount, 2) else 0 end,
-            case when p_kind = 'volume' then p_weeks else 0 end, case when p_kind = 'volume' then p_pay else 0 end,
-            case when p_kind = 'volume' then round(p_reliability, 2) else 0.8 end, case when p_kind = 'account' then round(p_share, 2) else 0 end)
-    returning id into made;
-  return jsonb_build_object('id', made);
-end $$;
-
-create or replace function public.answer_order_request(p_request uuid, p_accept boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player(); r public.order_requests;
-begin
-  select * into r from public.order_requests where id = p_request and target_id = uid for update;
-  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
-  if r.status <> 'pending' then return jsonb_build_object('status', r.status, 'repeated', true); end if;
-  if p_accept and private.is_blocked_between(uid, r.requester_id) then raise exception 'blocked' using errcode = 'P0001'; end if;
-  update public.order_requests set status = case when p_accept then 'accepted' else 'declined' end, answered_at = now(), delivered_at = coalesce(delivered_at, now()) where id = r.id;
-  return jsonb_build_object('status', case when p_accept then 'accepted' else 'declined' end, 'repeated', false);
-end $$;
-
-create or replace function public.order_requests_inbox() returns jsonb language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player();
-begin
-  perform private.order_request_expire();
-  return jsonb_build_object(
-    'incoming', coalesce((select jsonb_agg(jsonb_build_object(
-        'id', r.id, 'kind', r.kind, 'companyKey', r.target_company_key, 'name', r.requester_name, 'fromBot', p.is_bot, 'trade', r.trade, 'units', r.units,
-        'discount', r.discount, 'weeks', r.weeks, 'payWeeks', r.pay_weeks, 'reliability', r.reliability, 'share', r.share) order by r.created_at)
-      from public.order_requests r join public.profiles p on p.id = r.requester_id
-     where r.target_id = uid and r.status = 'pending' and r.delivered_at is null and p.deleted_at is null), '[]'::jsonb),
-    'answers', coalesce((select jsonb_agg(jsonb_build_object('id', r.id, 'name', r.requester_name, 'status', r.status) order by r.answered_at)
-      from public.order_requests r where r.requester_id = uid and r.status <> 'pending' and r.seen_at is null), '[]'::jsonb));
-end $$;
-
-create or replace function public.ack_order_requests(p_incoming uuid[], p_answers uuid[]) returns void language plpgsql security definer set search_path = '' as $$
-declare uid uuid := private.require_player();
-begin
-  if coalesce(cardinality(p_incoming), 0) > 100 or coalesce(cardinality(p_answers), 0) > 100 then raise exception 'invalid_request' using errcode = 'P0001'; end if;
-  update public.order_requests set delivered_at = coalesce(delivered_at, now()) where target_id = uid and id = any (coalesce(p_incoming, '{}'));
-  update public.order_requests set seen_at = coalesce(seen_at, now()) where requester_id = uid and status <> 'pending' and id = any (coalesce(p_answers, '{}'));
-end $$;
 
 create or replace function private.bot_company_offers(hour_key bigint) returns int language plpgsql security definer set search_path = '' as $$
 declare l public.company_listings; b public.bots; price numeric; made int := 0; salt text; rate numeric := private.bot_offer_rate(0.06);
@@ -150,62 +100,10 @@ begin
   return made;
 end $$;
 
-create or replace function private.bot_order_requests(hour_key bigint) returns int language plpgsql security definer set search_path = '' as $$
-declare t public.companies_public; b public.bots; bc public.companies_public; salt text; made int := 0; rate numeric := private.bot_offer_rate(0.03); account boolean;
-  catalog text[] := array['cleaning', 'hardware', 'trucking', 'courier', 'bakery', 'brewery', 'farm', 'furniture', 'webdev', 'mktg', 'staffing', 'law', 'acctfirm', 'engcons', 'factory'];
-  terms int[] := array[4, 8, 13]; pays int[] := array[0, 2, 4];
+create or replace function private.bot_trade(hour_key bigint) returns void language plpgsql security definer set search_path = '' as $$
 begin
-  perform private.order_request_expire();
-  for t in select c.* from public.companies_public c join public.profiles o on o.id = c.owner_id
-            where not o.is_bot and o.deleted_at is null and o.adult_confirmed and o.last_seen_at > now() - interval '14 days' loop
-    salt := t.owner_id::text || ':' || t.company_key || ':' || hour_key;
-    if abs(hashtext(salt || 'roll')) % 10000 >= rate * 10000 then continue; end if;
-    if (select count(*) from public.order_requests where target_id = t.owner_id and target_company_key = t.company_key and status = 'pending') >= 2 then continue; end if;
-    select bt.* into b from public.bots bt
-     where bt.active and not bt.supplier and private.bot_awake(bt.user_id) and not private.is_blocked_between(bt.user_id, t.owner_id)
-       and (select count(*) from public.order_requests where requester_id = bt.user_id and status = 'pending') < 10
-     order by hashtext(salt || bt.user_id::text) limit 1;
-    if not found then continue; end if;
-    select * into bc from public.companies_public where owner_id = b.user_id order by company_key limit 1;
-    if not found then continue; end if;
-    account := abs(hashtext(salt || 'kind')) % 10 < 3;
-    insert into public.order_requests (kind, requester_id, requester_company_key, requester_name, target_id, target_company_key, trade, units, discount, weeks, pay_weeks, reliability, share)
-      values (case when account then 'account' else 'volume' end, b.user_id, bc.company_key, bc.name, t.owner_id, t.company_key,
-              case when account then catalog[1 + abs(hashtext(salt || 'trade')) % cardinality(catalog)] else '' end,
-              case when account then 0 else 2 + abs(hashtext(salt || 'units')) % 11 end,
-              case when account then 0 else 0.02 + (abs(hashtext(salt || 'disc')) % 11) / 100.0 end,
-              case when account then 0 else terms[1 + abs(hashtext(salt || 'weeks')) % 3] end,
-              case when account then 0 else pays[1 + abs(hashtext(salt || 'pay')) % 3] end,
-              case when account then 0.8 else 0.5 + (abs(hashtext(salt || 'rel')) % 51) / 100.0 end,
-              case when account then 0.08 + (abs(hashtext(salt || 'share')) % 21) / 100.0 else 0 end)
-      on conflict do nothing;
-    made := made + 1;
-  end loop;
-  return made;
+  perform private.bot_company_offers(hour_key);
 end $$;
 
-do $$
-begin
-  if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'private' and p.proname = 'bot_tick_world') then
-    alter function private.bot_tick() rename to bot_tick_world;
-  end if;
-end $$;
-
-create or replace function private.bot_tick() returns int language plpgsql security definer set search_path = '' as $$
-declare n int; hour_key bigint := floor(extract(epoch from now()) / 3600)::bigint;
-begin
-  n := private.bot_tick_world();
-  if private.fakes_removed() then return n; end if;
-  begin
-    perform private.bot_company_offers(hour_key);
-    perform private.bot_order_requests(hour_key);
-  exception when others then
-    raise warning 'bot offers failed: %', sqlerrm;
-  end;
-  return n;
-end $$;
-
-revoke execute on function public.make_order_request(text, text, uuid, text, text, numeric, numeric, int, int, numeric, numeric), public.answer_order_request(uuid, boolean),
-  public.order_requests_inbox(), public.ack_order_requests(uuid[], uuid[]) from public, anon;
-grant execute on function public.make_order_request(text, text, uuid, text, text, numeric, numeric, int, int, numeric, numeric), public.answer_order_request(uuid, boolean),
-  public.order_requests_inbox(), public.ack_order_requests(uuid[], uuid[]) to authenticated;
+revoke execute on function public.publish_company_listing(text, text, text, text, text, numeric, numeric, int, jsonb, numeric), public.company_market() from public, anon;
+grant execute on function public.publish_company_listing(text, text, text, text, text, numeric, numeric, int, jsonb, numeric), public.company_market() to authenticated;

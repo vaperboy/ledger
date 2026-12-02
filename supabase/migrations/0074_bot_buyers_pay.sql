@@ -1,6 +1,6 @@
 create or replace function public.answer_company_offer(p_offer uuid, p_accept boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare uid uuid := private.require_player(); o public.company_offers; l public.company_listings; tax numeric; bcc text; buyer_name text; seller_name text;
-  buyer_bot boolean; ledger boolean := to_regclass('public.bot_ledger') is not null; bc record; need numeric;
+  buyer_bot boolean; ledger boolean := to_regclass('public.bot_ledger') is not null; bc record; need numeric; stake boolean;
 begin
   select * into o from public.company_offers where id = p_offer for update;
   if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
@@ -37,11 +37,17 @@ begin
   update public.company_offers set status = 'accepted', answered_at = now(), delivered_at = coalesce(delivered_at, now()) where id = o.id;
   update public.company_offers set status = 'declined', answered_at = now() where listing_id = l.id and status = 'pending';
   update public.company_listings set status = 'sold', sold_at = now(), updated_at = now() where id = l.id;
-  perform private.settle(uid, o.price, l.currency, 'company_sale', o.id::text, 'Sold ' || l.company_name || ' to ' || buyer_name,
-    jsonb_build_object('listingKey', l.company_key, 'price', o.price, 'buyer', buyer_name, 'name', l.company_name));
+  stake := l.share < 1;
+  perform private.settle(uid, o.price, l.currency, case when stake then 'company_stake_sale' else 'company_sale' end, o.id::text,
+    case when stake then 'Sold ' || round(l.share * 100) || '% of ' || l.company_name || ' to ' || buyer_name else 'Sold ' || l.company_name || ' to ' || buyer_name end,
+    jsonb_build_object('listingKey', l.company_key, 'price', o.price, 'buyer', buyer_name, 'name', l.company_name, 'share', l.share));
   if buyer_bot and ledger then
     need := round((o.price + tax) * private.market_fx(l.currency) / private.market_fx(bc.currency), 2);
     perform private.bot_post(bc.id, 'equity', 'cash', need);
+  elsif stake then
+    perform private.settle(o.buyer_id, -(o.price + tax), l.currency, 'company_stake_purchase', o.id::text,
+      'Bought ' || round(l.share * 100) || '% of ' || l.company_name || ' from ' || seller_name,
+      jsonb_build_object('offerID', o.id, 'price', o.price, 'transferTax', tax, 'seller', seller_name, 'name', l.company_name, 'share', l.share));
   else
     perform private.settle(o.buyer_id, -(o.price + tax), l.currency, 'company_purchase', o.id::text, 'Bought ' || l.company_name || ' from ' || seller_name,
       jsonb_build_object('offerID', o.id, 'price', o.price, 'transferTax', tax, 'seller', seller_name, 'name', l.company_name, 'snapshot', l.snapshot));

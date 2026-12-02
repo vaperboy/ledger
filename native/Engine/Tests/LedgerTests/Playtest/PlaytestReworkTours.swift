@@ -284,10 +284,17 @@ final class PlaytestReworkTours: XCTestCase {
     }
 
     func waitForOffer(_ e: inout GameEngine, _ id: Int, weeks: Int = 40) -> CompanySale.Offer? {
-        for _ in 0..<weeks {
+        for week in 0..<weeks {
             if let o = e.saleListing(companyID: id)?.offers.first { return o }
             run(&e, weeks: 1)
-            if e.saleListing(companyID: id) == nil { return nil }
+            guard let l = e.saleListing(companyID: id) else { return nil }
+            if week == 2, l.offers.isEmpty {
+                let whole = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
+                let own = e.state.company(id)?.ownership ?? 100
+                let worth = l.pct < 100 ? whole * Double(l.pct) / 100 * own / 100 : whole
+                _ = e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Tour player", profileCode: "P9"), price: max(l.reserve, worth * 0.9))
+                _ = e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Tour bot", profileCode: "B9"), price: max(l.reserve, worth * 0.95))
+            }
         }
         return e.saleListing(companyID: id)?.offers.first
     }

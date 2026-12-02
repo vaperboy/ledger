@@ -538,24 +538,6 @@ begin
   if r ->> 'status' <> 'discussing' or (r ->> 'special_price')::numeric <= (r ->> 'price')::numeric then raise exception 'a middling offer did not get a counter price: %', r; end if;
 end $$;
 
-do $$
-declare a uuid := pg_temp.id('a'); b uuid := pg_temp.id('c'); r jsonb; lid uuid; did uuid;
-begin
-  insert into public.admins (user_id) values (a);
-  select m.id into lid from public.market_listings m join public.profiles p on p.id = m.seller_id
-   where p.is_bot and m.status = 'active' and not exists (select 1 from public.market_offers o where o.listing_id = m.id and o.buyer_id = b) order by m.created_at, m.id limit 1;
-  perform pg_temp.as_user(b);
-  did := (public.market_buy(lid) ->> 'id')::uuid;
-  perform pg_temp.as_user(a);
-  r := public.admin_remove_fake_players('Marketplace test');
-  if exists (select 1 from public.market_listings m join public.profiles p on p.id = m.seller_id where p.is_bot and m.status = 'active') then raise exception 'generated listings survived the removal'; end if;
-  if exists (select 1 from public.market_offers where status in ('pending', 'discussing') and seller_id in (select id from public.profiles where is_bot)) then raise exception 'generated deals survived the removal'; end if;
-  if not exists (select 1 from public.settlements where kind = 'market_refund' and recipient_id = b and meta ->> 'dealID' = did::text) then raise exception 'open deal with a removed seller was not refunded'; end if;
-  perform pg_temp.as_user(b);
-  if exists (select 1 from jsonb_array_elements(public.market_browse(null, 100)) e where e ->> 'sellerID' in (select id::text from public.profiles where is_bot)) then raise exception 'removed sellers still browseable'; end if;
-  if private.market_bot_stock() <> 0 then raise exception 'listings restocked after the removal'; end if;
-end $$;
-
 create temp table board_cast (k text primary key, id uuid);
 grant select on board_cast to authenticated;
 insert into board_cast select 'd', pg_temp.mk_player('Dana Dale');

@@ -85,19 +85,23 @@ struct PlayerCompetitorsSection: View {
     }
 
     @ViewBuilder private func row(_ c: PlayerCompetitor) -> some View {
-        if let o = c.owner {
-            NavigationLink { PlayerProfileView(playerID: o.id, knownName: o.displayName) } label: { rowBody(c) }
+        if c.owner != nil, c.companyKey != nil {
+            NavigationLink { RivalCompanyPage(company: c) } label: { rowBody(c, chevron: true) }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("competitor-\(c.id)")
+        } else if let o = c.owner {
+            NavigationLink { PlayerProfileView(playerID: o.id, knownName: o.displayName) } label: { rowBody(c, chevron: true) }
                 .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("competitor-\(c.id)")
         } else {
-            rowBody(c)
+            rowBody(c, chevron: false)
         }
     }
 
-    private func rowBody(_ c: PlayerCompetitor) -> some View {
+    private func rowBody(_ c: PlayerCompetitor, chevron: Bool) -> some View {
         let who: String = c.owner?.displayName ?? "Owner keeps to themselves"
         let size: String = Self.sizeWord(c.staff)
-        return MBRow(title: c.name, subtitle: who + " \u{00B7} " + c.health.title, chevron: c.owner != nil, leading: {
+        return MBRow(title: c.name, subtitle: who + " \u{00B7} " + c.health.title, chevron: chevron, leading: {
             PlayerAvatar(colour: c.owner?.avatarColour ?? 0, size: 36, seed: c.owner?.displayName ?? c.name, look: c.owner?.avatarLook)
         }, trailing: {
             VStack(alignment: .trailing, spacing: MB.Space.xs) {
@@ -142,5 +146,44 @@ struct PlayerCompetitorsSection: View {
         lists = next
         fromCache = cached
         loaded = true
+    }
+}
+
+struct RivalCompanyPage: View {
+    var company: PlayerCompetitor
+
+    var body: some View {
+        MBScroll {
+            VStack(spacing: 0) {
+                MBRow(title: company.trade, subtitle: company.city) {
+                    MBPill(text: PlayerCompetitorsSection.priceWord(company.priceLevel), direction: .flat)
+                }
+                MBHairline()
+                MBRow(title: "Health") { Text(company.health.title).mbText(.rowFigure) }
+                if company.staff > 0 {
+                    MBHairline()
+                    MBRow(title: "Size") { Text(PlayerCompetitorsSection.sizeWord(company.staff)).mbText(.rowFigure) }
+                }
+                if let o = company.owner {
+                    MBHairline()
+                    NavigationLink { PlayerProfileView(playerID: o.id, knownName: o.displayName) } label: {
+                        MBRow(title: "Owner", subtitle: o.displayName, chevron: true, leading: {
+                            PlayerAvatar(colour: o.avatarColour, size: 36, seed: o.displayName, look: o.avatarLook)
+                        })
+                    }
+                    .buttonStyle(MBRowButtonStyle())
+                    .accessibilityIdentifier("rival-owner")
+                }
+            }
+            .padding(.horizontal, MB.Space.m)
+            .mbCard()
+            if let owner = company.owner?.id, let key = company.companyKey {
+                SellerPriceList(target: DeskRequestTarget(sellerID: owner, companyKey: key, companyName: company.name, product: company.trade))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(MB.Space.m)
+                    .mbCard()
+            }
+        }
+        .mbScreen(title: company.name, subtitle: company.city)
     }
 }

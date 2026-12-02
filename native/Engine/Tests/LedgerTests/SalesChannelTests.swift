@@ -20,9 +20,9 @@ final class SalesChannelTests: XCTestCase {
 
     private func deliverRequest(_ e: inout GameEngine, _ id: Int, fromPlayer: Bool = false) -> Message? {
         ChainsTests.play(&e, days: 56)
-        let request = SalesChannel.OrderRequest(id: "r1", customer: fromPlayer ? "Ann Foods" : "Bright Offices", units: 6, discount: 0.05, weeks: 8, paymentWeeks: 0,
-                                                reliability: 0.9, buyerIsPlayer: fromPlayer)
-        guard e.receiveOrderRequest(companyID: id, request: request) else { return nil }
+        let request = DeskIncoming(id: "r1", kind: .volume, buyerKey: "r1", buyerName: fromPlayer ? "Ann Foods" : "Bright Offices", buyerIsPlayer: fromPlayer, units: 6, discount: 0.05,
+                                   weeks: 8, paymentWeeks: 0, reliability: 0.9)
+        guard e.receiveDeskRequest(companyID: id, request: request) != nil else { return nil }
         return e.openDecisions.first { $0.actionID == VolumeContracts.action && $0.companyID == id }
     }
 
@@ -137,8 +137,8 @@ final class SalesChannelTests: XCTestCase {
         let offer = try XCTUnwrap(deliverRequest(&e, id))
         e.answer(messageID: offer.id, option: 1)
         XCTAssertTrue(VolumeContracts.contracts(try XCTUnwrap(e.state.company(id))).isEmpty)
-        XCTAssertEqual(e.orderRequestDecisions.map { $0.id }, ["r1"])
-        XCTAssertEqual(e.orderRequestDecisions.map { $0.accepted }, [false])
+        XCTAssertEqual(e.deskReplies.map { $0.requestID }, ["r1"])
+        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.decline])
     }
 
     func testPrivateCompaniesNeverGetContractOffers() throws {
@@ -159,7 +159,7 @@ final class SalesChannelTests: XCTestCase {
         XCTAssertTrue(signed.buyerIsPlayer)
         XCTAssertGreaterThan(signed.units, 0)
         XCTAssertLessThanOrEqual(signed.units, 6)
-        XCTAssertEqual(e.orderRequestDecisions.map { $0.accepted }, [true])
+        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.accept])
     }
 
     func testNothingInTheEngineMakesContractOffers() throws {

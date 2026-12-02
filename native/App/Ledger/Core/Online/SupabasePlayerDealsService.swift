@@ -84,6 +84,7 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
             var l: PlayerDeals.CompanyListing = PlayerDeals.listing(fromSnapshot: r.snapshot, id: r.id, ownerID: r.ownerID, ownerName: r.ownerName, profileCode: r.profileCode,
                                                                    linkKey: r.linkKey, isFriend: r.isFriend, askPrice: r.ask, expiresDay: today + Int(r.daysLeft) - 1, currencyCode: r.currency)
             l.reportedValue = r.value
+            if let share = r.share { l.share = share }
             return l
         }
     }
@@ -155,9 +156,10 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     func publish(company l: PlayerDeals.CompanyListing, currency: String, rate: Double, today: Int) {
         guard live else { device.publish(company: l); return }
         let cur: PlayerDeals.CompanyListing = PlayerDeals.scaled(l, by: 1 / max(0.0001, rate))
-        let value: Double = (PlayerDeals.value(cur) * 100).rounded() / 100
+        let share: Double = min(1, max(0.0001, (cur.share * 10000).rounded() / 10000))
+        let value: Double = (PlayerDeals.value(cur) * share * 100).rounded() / 100
         guard value > 0, currency.count == 3 else { return }
-        let ask: Double = (min(value * 1.2, max(value * 0.85, cur.askPrice)) * 100).rounded() / 100
+        let ask: Double = (min(value * 1.2, max(value * 0.85, cur.askPrice * share)) * 100).rounded() / 100
         let days: Int = min(30, max(1, l.expiresDay - today + 1))
         let key: String = serverKey(l.id)
         let due: Bool = lock.withLock { () -> Bool in
@@ -170,7 +172,7 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         let args: [String: Any] = [
             "p_company_key": key, "p_name": String(l.companyName.prefix(60)), "p_trade": String(l.tradeID.prefix(40)),
             "p_country": l.countryCode.count == 2 ? l.countryCode.uppercased() : "", "p_currency": currency, "p_value": value, "p_ask": ask, "p_days": days,
-            "p_snapshot": snapshot,
+            "p_snapshot": snapshot, "p_share": share,
         ]
         Task { [self] in
             do {
@@ -314,6 +316,7 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         var value: Double
         var ask: Double
         var daysLeft: Double
+        var share: Double?
         var snapshot: JSONValue
     }
 

@@ -115,7 +115,7 @@ struct SalesDeskPageSummary: ScreenSummary {
             case .lapsed, .short: outcome = .lapsed
             default: outcome = .accepted
             }
-            let overridable: Bool = r.status == .accepted || r.status == .declined || r.status == .countered
+            let overridable: Bool = r.status == .countered || (!r.remote && (r.status == .accepted || r.status == .declined))
             return Decision(id: r.id, buyer: r.buyerName, product: names[r.product] ?? r.product, quantity: r.quantity, outcome: outcome, canOverride: overridable)
         }
         var seen: Set<String> = []

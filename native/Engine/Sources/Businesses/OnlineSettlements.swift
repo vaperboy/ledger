@@ -84,6 +84,10 @@ public enum OnlineSettlements {
                 SupplyMarketBooks.bookSaleToPlayer(&s, supplierCompanyID: company, units: units, unitPrice: price, unitCost: price * SupplyMarketBooks.standInCostShare)
                 return
             }
+        case "desk_sale":
+            if let company, SalesDesk.bookRemoteSale(&s, companyID: company, amount: amount, buyer: item.meta["buyer"].string, data: data) { return }
+        case "desk_purchase":
+            if let company, SalesDesk.bookRemotePurchase(&s, companyID: company, amount: -amount, seller: item.meta["seller"].string) { return }
         case "supply_end_fee":
             if let company {
                 let label: String = item.label.isEmpty ? "Fee for ending a supply deal" : item.label

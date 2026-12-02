@@ -65,7 +65,7 @@ public enum CompanySale {
 
     @discardableResult
     public static func startListing(_ s: inout GameState, companyID: Int, pct: Int = 100) -> Bool {
-        SaleListings.start(&s, companyID: companyID, route: "private", pct: pct)
+        SaleListings.start(&s, companyID: companyID, route: "private", pct: pct) && PlayerDeals.showToPlayers(&s, companyID: companyID, days: PlayerDeals.offerDays.max() ?? 30)
     }
 
     public static func withdraw(_ s: inout GameState, companyID: Int) {

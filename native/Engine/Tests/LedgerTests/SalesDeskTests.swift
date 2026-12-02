@@ -117,7 +117,7 @@ final class SalesDeskTests: XCTestCase {
         let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
         e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice)
         for _ in 0..<14 { e.nextDay() }
-        let rid = try XCTUnwrap(e.receiveDeskRequest(companyID: id, buyerKey: "shop", buyerName: "Shop", product: product.id, quantity: 1, price: product.referencePrice, deliveryWeeks: 1))
+        let rid = try XCTUnwrap(e.receiveDeskRequest(companyID: id, request: DeskIncoming(buyerKey: "shop", buyerName: "Shop", product: product.id, quantity: 1, price: product.referencePrice, deliveryWeeks: 1)))
         XCTAssertEqual(e.acceptDeskRequest(companyID: id, requestID: rid), .done)
         XCTAssertEqual(SalesDesk.requests(e.state, companyID: id).first { $0.id == rid }?.allocated, 1)
         for _ in 0..<14 { e.nextDay() }
@@ -129,7 +129,7 @@ final class SalesDeskTests: XCTestCase {
         let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
         e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice)
         e.update { s, _, _ in
-            _ = SalesDesk.receive(&s, companyID: id, buyerKey: "a", buyerName: "A", product: product.id, quantity: 500, price: product.referencePrice, deliveryWeeks: 1, requestID: "r1")
+            _ = SalesDesk.receiveGoods(&s, companyID: id, DeskIncoming(id: "r1", buyerKey: "a", buyerName: "A", product: product.id, quantity: 500, price: product.referencePrice, deliveryWeeks: 1))
             _ = SalesDesk.accept(&s, companyID: id, requestID: "r1")
         }
         let request = try XCTUnwrap(SalesDesk.requests(e.state, companyID: id).first)
@@ -146,7 +146,7 @@ final class SalesDeskTests: XCTestCase {
         var (e, id) = try factory()
         let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
         e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice)
-        let rid = try XCTUnwrap(e.receiveDeskRequest(companyID: id, buyerKey: "shop", buyerName: "Shop", product: product.id, quantity: 1, price: product.referencePrice * 0.6, deliveryWeeks: 1))
+        let rid = try XCTUnwrap(e.receiveDeskRequest(companyID: id, request: DeskIncoming(buyerKey: "shop", buyerName: "Shop", product: product.id, quantity: 1, price: product.referencePrice * 0.6, deliveryWeeks: 1)))
         let message = try XCTUnwrap(e.state.inbox.first { $0.actionID == SalesDesk.action && $0.companyID == id })
         XCTAssertEqual(message.status, "open")
         XCTAssertEqual(message.options.count, 3)
@@ -158,7 +158,7 @@ final class SalesDeskTests: XCTestCase {
         var (e, id) = try factory()
         let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
         e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice)
-        let rid = try XCTUnwrap(e.receiveDeskRequest(companyID: id, buyerKey: "shop", buyerName: "Shop", product: product.id, quantity: 1, price: product.referencePrice, deliveryWeeks: 1))
+        let rid = try XCTUnwrap(e.receiveDeskRequest(companyID: id, request: DeskIncoming(buyerKey: "shop", buyerName: "Shop", product: product.id, quantity: 1, price: product.referencePrice, deliveryWeeks: 1)))
         XCTAssertEqual(e.declineDeskRequest(companyID: id, requestID: rid), .done)
         XCTAssertEqual(e.state.inbox.first { $0.actionID == SalesDesk.action && $0.companyID == id }?.status, "done")
     }
@@ -168,5 +168,55 @@ final class SalesDeskTests: XCTestCase {
         r.managedWeek = 3
         XCTAssertTrue(r.managerDecision(week: 4))
         XCTAssertFalse(r.managerDecision(week: 6))
+    }
+
+    func testARemoteRequestSendsItsAnswerAndDeliveryToTheServer() throws {
+        var (e, id) = try factory()
+        let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
+        e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice)
+        for _ in 0..<14 { e.nextDay() }
+        let incoming = DeskIncoming(id: "srv-1", buyerKey: "u1:own.4", buyerName: "Far Shop", product: product.id, quantity: 1, price: product.referencePrice, deliveryWeeks: 1)
+        XCTAssertEqual(e.receiveDeskRequest(companyID: id, request: incoming), "srv-1")
+        XCTAssertNil(e.receiveDeskRequest(companyID: id, request: incoming), "the same server request is taken once")
+        XCTAssertEqual(e.acceptDeskRequest(companyID: id, requestID: "srv-1"), .done)
+        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.accept])
+        for _ in 0..<14 { e.nextDay() }
+        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "srv-1")?.status, .delivered)
+        XCTAssertEqual(e.deskReplies.map { $0.reply }, [.accept, .deliver(1)])
+        e.clearDeskReplies(e.deskReplies)
+        XCTAssertTrue(e.deskReplies.isEmpty)
+        var fx = 1.0
+        e.update { s, _, c in fx = c.currency("UK", s).rate }
+        let rev0 = e.state.company(id)?.books.total["rev"] ?? 0
+        let sale = OnlineSettlement(id: "desk-1", amount: product.referencePrice / fx, currency: "GBP", kind: "desk_sale", label: "Sold to Far Shop",
+                                    companyKey: "own.\(id)", meta: .object(["buyer": "Far Shop"]))
+        XCTAssertEqual(e.bookOnlineSettlements([sale, sale]).count, 2)
+        XCTAssertEqual((e.state.company(id)?.books.total["rev"] ?? 0) - rev0, product.referencePrice, accuracy: 1, "the server's payment is the sale, booked once")
+        XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
+    }
+
+    func testTheServerClosingARequestSendsNothingBack() throws {
+        var (e, id) = try factory()
+        let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
+        e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice)
+        _ = e.receiveDeskRequest(companyID: id, request: DeskIncoming(id: "srv-3", buyerKey: "u2", buyerName: "Shop", product: product.id, quantity: 1, price: product.referencePrice))
+        XCTAssertTrue(e.closeDeskRequest(companyID: id, requestID: "srv-3"))
+        XCTAssertEqual(e.deskRequest(companyID: id, requestID: "srv-3")?.status, .declined)
+        XCTAssertTrue(e.deskReplies.isEmpty)
+    }
+
+    func testACounterFromAnotherSellerReachesTheBuyerAsADecision() throws {
+        var (e, id) = try factory()
+        XCTAssertTrue(e.receiveDeskCounter(companyID: id, requestID: "srv-2", seller: "Mill Co", product: "Flour", quantity: 4, price: 120))
+        XCTAssertFalse(e.receiveDeskCounter(companyID: id, requestID: "srv-2", seller: "Mill Co", product: "Flour", quantity: 4, price: 120))
+        let m = try XCTUnwrap(e.state.inbox.first { $0.actionID == SalesDesk.counterAction && $0.companyID == id })
+        XCTAssertTrue(e.answerDecision(messageID: m.id, option: 0).applied)
+        XCTAssertEqual(e.deskReplies, [DeskReplyItem(requestID: "srv-2", reply: .take)])
+    }
+
+    func testAGoodsRequestNeedsAListedPrice() throws {
+        var (e, id) = try factory()
+        XCTAssertNil(e.receiveDeskRequest(companyID: id, request: DeskIncoming(id: "srv-4", kind: .goods, buyerKey: "u3", buyerName: "Shop", product: "none", quantity: 1, price: 10)))
+        XCTAssertTrue(e.deskReplies.isEmpty)
     }
 }

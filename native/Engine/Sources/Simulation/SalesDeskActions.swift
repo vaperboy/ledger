@@ -96,14 +96,34 @@ public extension GameEngine {
     }
 
     @discardableResult
-    mutating func receiveDeskRequest(companyID: Int, buyerKey: String, buyerName: String, buyerCompanyID: Int? = nil, product: String, quantity: Int,
-                                     price: Double, deliveryWeeks: Int, requestID: String? = nil) -> String? {
+    mutating func receiveDeskRequest(companyID: Int, request: DeskIncoming) -> String? {
         var id: String?
-        update { s, d, _ in
-            id = SalesDesk.receive(&s, companyID: companyID, buyerKey: buyerKey, buyerName: buyerName, buyerCompanyID: buyerCompanyID, product: product,
-                                   quantity: quantity, price: price, deliveryWeeks: deliveryWeeks, requestID: requestID)
-            if let made = id { SalesDesk.announce(&s, companyID: companyID, requestID: made, data: d) }
-        }
+        update { s, d, _ in id = SalesDesk.receive(&s, companyID: companyID, request: request, data: d) }
         return id
+    }
+
+    @discardableResult
+    mutating func receiveDeskCounter(companyID: Int, requestID: String, seller: String, product: String, quantity: Int, price: Double) -> Bool {
+        var ok = false
+        update { s, d, _ in ok = SalesDesk.receiveCounter(&s, companyID: companyID, requestID: requestID, seller: seller, product: product, quantity: quantity, price: price, data: d) }
+        return ok
+    }
+
+    @discardableResult
+    mutating func closeDeskRequest(companyID: Int, requestID: String) -> Bool {
+        var ok = false
+        update { s, _, _ in ok = SalesDesk.close(&s, companyID: companyID, requestID: requestID) }
+        return ok
+    }
+
+    var deskReplies: [DeskReplyItem] { SalesDesk.replies(state) }
+
+    mutating func clearDeskReplies(_ done: [DeskReplyItem]) {
+        let keys = Set(done.map { $0.key })
+        update { s, _, _ in SalesDesk.clearReplies(&s, keys: keys) }
+    }
+
+    func deskRequest(companyID: Int, requestID: String) -> DeskRequest? {
+        SalesDesk.requests(state, companyID: companyID).first { $0.id == requestID }
     }
 }
