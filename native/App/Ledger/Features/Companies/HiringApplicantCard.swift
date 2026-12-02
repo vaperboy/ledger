@@ -14,15 +14,6 @@ enum PatienceWords {
     }
 }
 
-struct CandidateGauges: Equatable, Sendable {
-    var claims: Double
-    var years: Double?
-
-    static func of(_ p: Person) -> CandidateGauges {
-        CandidateGauges(claims: min(1, max(0, p.claimedSkill / 100)), years: p.value("claimExp").isNull ? nil : p.num("claimExp"))
-    }
-}
-
 struct ApplicantCardSummary: Equatable, Sendable, Identifiable {
     var id: Int
     var name: String

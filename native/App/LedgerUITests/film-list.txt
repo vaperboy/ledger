@@ -108,3 +108,5 @@ testF68_SpotlightReduced 4 1
 testP01_TeamWall 6 4
 testP02_TeamLayOff 8 4
 testP03_TeamReduced 6 4
+testP10_HireTalk 10 4
+testP11_HireTalkReduced 8 4

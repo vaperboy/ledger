@@ -323,22 +323,3 @@ extension GameStore {
         Task { @MainActor [weak self] in self?.push(CompanyRoute.hire(companyID)) }
     }
 }
-
-struct HireTalkHost: View {
-    @Environment(GameStore.self) var store
-    var companyID: Int
-    var personID: Int
-    var onHired: ((Int) -> Void)? = nil
-
-    var body: some View {
-        if let e = store.engine, let p = e.state.people[personID] {
-            let named: String? = e.recommendedRoles(companyID: companyID).first(where: { (o: RoleOption) -> Bool in o.id == p.role })?.name
-            let title: String = named ?? String(p.role.prefix(1).uppercased() + p.role.dropFirst())
-            let pid: Int = personID
-            let done: ((Int) -> Void)? = onHired
-            HireOnePage(request: HireRequest(post: .worker(role: p.role), companyID: companyID, personID: personID, roleTitle: title, onHired: { done?(pid) }))
-        } else {
-            MBEmptyState(drawing: .nothingFound, title: "This person is no longer on the market.").mbScreen(title: "Hire")
-        }
-    }
-}

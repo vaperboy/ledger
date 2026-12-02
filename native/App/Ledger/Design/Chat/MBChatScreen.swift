@@ -5,6 +5,8 @@ struct MBChatScreen: View {
     let onSend: ((String) -> Void)?
     var onSeen: ((Int) -> Void)? = nil
     var onBack: (() -> Void)? = nil
+    var live: MBTalk? = nil
+    var onPayChange: ((Double) -> Void)? = nil
 
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -22,7 +24,8 @@ struct MBChatScreen: View {
     private let instant: Bool
 
     init(talk: MBTalk, seen: Int = 0, onAnswer: @escaping (MBChatOption) -> MBTalkStep? = { _ in nil },
-         onSend: ((String) -> Void)? = nil, onSeen: ((Int) -> Void)? = nil, onBack: (() -> Void)? = nil) {
+         onSend: ((String) -> Void)? = nil, onSeen: ((Int) -> Void)? = nil, onBack: (() -> Void)? = nil,
+         live: MBTalk? = nil, onPayChange: ((Double) -> Void)? = nil) {
         let placed: Int = min(max(seen, 0), talk.messages.count)
         let complete: Bool = placed >= talk.messages.count
         instant = complete
@@ -30,6 +33,8 @@ struct MBChatScreen: View {
         self.onSend = onSend
         self.onSeen = onSeen
         self.onBack = onBack
+        self.live = live
+        self.onPayChange = onPayChange
         _talk = State(initialValue: talk)
         _shown = State(initialValue: placed)
         _trayUp = State(initialValue: complete && talk.status == .needsAnswer && !talk.options.isEmpty)
@@ -53,7 +58,7 @@ struct MBChatScreen: View {
                     if let onBack { onBack() } else { dismiss() }
                 }
                 MBChatThread(messages: Array(talk.messages.prefix(shown)), channel: talk.kind.channel, typing: typing,
-                             animatesVote: !instant, onTap: { skip = true })
+                             animatesVote: !instant, onPayChange: { (_: String, v: Double) -> Void in onPayChange?(v) }, onTap: { skip = true })
                 if trayUp {
                     MBChatAnswerCards(options: talk.options, limit: limit, onPick: pick)
                         .id(talk.messages.count)
@@ -66,6 +71,7 @@ struct MBChatScreen: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationBarBackButtonHidden(true)
         .accessibilityElement(children: .contain)
+        .onChange(of: live) { _, next in if let next { absorb(next) } }
         .onAppear {
             store.events.beginTask(talk.id)
             play(lead: true)
@@ -73,6 +79,17 @@ struct MBChatScreen: View {
         .onDisappear {
             store.events.endTask(talk.id)
             onSeen?(shown)
+        }
+    }
+
+    private func absorb(_ next: MBTalk) {
+        for m in next.messages {
+            guard let i = talk.messages.firstIndex(where: { (x: MBChatMessage) -> Bool in x.id == m.id }) else { continue }
+            if talk.messages[i].payTrack != m.payTrack { talk.messages[i].payTrack = m.payTrack }
+            if talk.messages[i].offer != m.offer { talk.messages[i].offer = m.offer }
+        }
+        if trayUp, !next.options.isEmpty, talk.options.first?.id == next.options.first?.id, talk.options != next.options {
+            talk.options = next.options
         }
     }
 
