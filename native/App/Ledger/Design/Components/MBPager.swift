@@ -5,6 +5,8 @@ struct MBPager<T: Hashable, Content: View>: View {
     @Binding var selection: T
     var content: (T) -> Content
 
+    @State private var position: T?
+
     init(items: [T], selection: Binding<T>, @ViewBuilder content: @escaping (T) -> Content) {
         self.items = items
         self._selection = selection
@@ -13,26 +15,39 @@ struct MBPager<T: Hashable, Content: View>: View {
 
     var body: some View {
         let cur: Int = items.firstIndex(of: selection) ?? 0
-        return TabView(selection: $selection) {
-            ForEach(Array(items.enumerated()), id: \.element) { (pair: (offset: Int, element: T)) in
-                let near: Bool = abs(pair.offset - cur) <= 1
-                Group {
-                    if near {
-                        content(pair.element)
-                            .accessibilityElement(children: .contain)
-                            .accessibilityIdentifier("segment-page-\(pair.offset)")
-                    } else {
-                        Color.clear
+        return ScrollView(.horizontal) {
+            LazyHStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element) { (pair: (offset: Int, element: T)) in
+                    let near: Bool = abs(pair.offset - cur) <= 1
+                    Group {
+                        if near {
+                            content(pair.element)
+                                .accessibilityElement(children: .contain)
+                                .accessibilityIdentifier("segment-page-\(pair.offset)")
+                        } else {
+                            Color.clear
+                        }
                     }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .containerRelativeFrame(.horizontal)
+                    .accessibilityHidden(pair.element != selection)
+                    .id(pair.element)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .accessibilityHidden(pair.element != selection)
-                .tag(pair.element)
             }
+            .scrollTargetLayout()
         }
-        .tabViewStyle(.page(indexDisplayMode: .never))
-        .animation(MBMotion.fade, value: selection)
-        .onChange(of: selection) { _, _ in MBHaptics.play(.select) }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: $position)
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .onAppear { position = selection }
+        .onChange(of: position) { _, new in
+            if let new, new != selection { selection = new }
+        }
+        .onChange(of: selection) { _, new in
+            MBHaptics.play(.select)
+            if position != new { withAnimation(MBMotion.fade) { position = new } }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
