@@ -1,0 +1,80 @@
+import XCTest
+
+final class AccessibilityAuditTests: XCTestCase {
+    var app: XCUIApplication!
+
+    static let routes: [String] = ["home", "group", "startups", "phone", "store", "app:bank", "app:stats", "app:market", "app:inbox", "app:news", "app:desk", "app:competition", "app:rankings", "app:world", "app:airStay", "app:techPro", "app:atlas", "app:luxury", "app:marketplace", "app:auctions", "app:profile", "cabinet", "seasonPass", "company:cafe", "company:cafe:customers", "company:cardealer:salesMarket", "hire:cafe", "entity:0:boardroom", "suppliers", "newCompany", "paywall", "galleryStates"]
+
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    func launch(_ extra: [String]) {
+        app = XCUIApplication()
+        app.launchArguments = ScreenShotsTests.showcaseArguments + extra
+        app.launch()
+        let deadline = Date().addingTimeInterval(420)
+        while Date() < deadline {
+            if app.buttons["next-day"].exists || app.staticTexts["Net worth"].exists { return }
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTFail("Home not shown")
+    }
+
+    func open(_ route: String) {
+        let daily = app.buttons["daily-continue"]
+        if daily.exists { daily.tap() }
+        app.open(URL(string: "ledger://test/open?route=" + route)!)
+        let springboardOpen = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if springboardOpen.waitForExistence(timeout: 2) { springboardOpen.tap() }
+        Thread.sleep(forTimeInterval: 1.5)
+        if daily.exists { daily.tap() }
+    }
+
+    func ignorable(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        guard let element = issue.element else { return true }
+        let frame = element.frame
+        if element.identifier.isEmpty && frame.width < 2 && frame.height < 2 { return true }
+        if issue.auditType == .contrast && element.identifier.hasPrefix("states-") { return true }
+        return false
+    }
+
+    func line(_ issue: XCUIAccessibilityAuditIssue) -> String {
+        let element = issue.element
+        let frame = element.map { NSCoder.string(for: $0.frame) } ?? ""
+        return "\(issue.auditType.rawValue)\t\(issue.compactDescription)\t\(element?.label ?? "")\t\(element?.identifier ?? "")\t\(frame)"
+    }
+
+    func audit(_ types: XCUIAccessibilityAuditType) {
+        for route in Self.routes {
+            open(route)
+            var lines: [String] = []
+            var failing: Int = 0
+            do {
+                try app.performAccessibilityAudit(for: types) { issue in
+                    lines.append(self.line(issue))
+                    if !self.ignorable(issue) { failing += 1 }
+                    return true
+                }
+            } catch {
+                lines.append(String(describing: error))
+                failing += 1
+            }
+            let attachment = XCTAttachment(string: lines.joined(separator: "\n"))
+            attachment.name = "ax-\(route).txt"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            XCTAssertEqual(failing, 0, route)
+        }
+    }
+
+    func testAuditScreens() {
+        launch([])
+        audit([.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .textClipped, .trait])
+    }
+
+    func testAuditLargestText() {
+        launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        audit([.dynamicType, .textClipped])
+    }
+}
