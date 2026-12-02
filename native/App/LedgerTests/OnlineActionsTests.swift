@@ -58,8 +58,8 @@ final class OnlineActionsTests: XCTestCase {
 
     override func tearDown() async throws { try? FileManager.default.removeItem(at: directory) }
 
-    private func make(_ service: ScriptedWrites, link: OnlineLink = OnlineLink(monitoring: false)) -> OnlineActions {
-        let actions = OnlineActions(service: service, link: link, queueStore: WriteQueueStore(directory: directory), sleep: { _ in }, clock: { 1_000 }, autoDrain: false)
+    private func make(_ service: ScriptedWrites, link: OnlineLink? = nil) -> OnlineActions {
+        let actions = OnlineActions(service: service, link: link ?? OnlineLink(monitoring: false), queueStore: WriteQueueStore(directory: directory), sleep: { _ in }, clock: { 1_000 }, autoDrain: false)
         actions.refuseFeedback = { [unowned self] in self.feedback += 1 }
         actions.device = { "phone" }
         actions.bind(accountID: "acct") { [unowned self] (e: MBEvent) in self.toasts.append(e) }
