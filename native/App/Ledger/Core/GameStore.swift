@@ -747,7 +747,7 @@ final class GameStore {
         action.run()
         let c: OutcomeCapture = outcomeCapture ?? OutcomeCapture()
         outcomeCapture = outer
-        guard !c.refused, !c.told else { return }
+        guard !c.refused, !c.told, !action.waitsForAnswer else { return }
         outcome(chosen: action.button, result: c.lines.joined(separator: "\n"))
     }
 
