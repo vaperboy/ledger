@@ -358,7 +358,7 @@ struct FounderSetupScreen: View {
         termsFailed = false
         termsTask?.cancel()
         termsTask = Task {
-            let found: (terms: (cash: Double, loan: Double, cost: Double)?, name: String) = await Task.detached {
+            let found: (terms: (cash: Double, loan: Double, cost: Double)?, name: String) = await Task.detached { () -> (terms: (cash: Double, loan: Double, cost: Double)?, name: String) in
                 (GameEngine.startingTerms(countryCode: code, tradeID: id), GameEngine.suggestedCompanyName(countryCode: code, tradeID: id))
             }.value
             guard !Task.isCancelled, id == draft.tradeID else { return }

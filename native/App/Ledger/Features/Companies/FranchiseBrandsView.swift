@@ -591,7 +591,7 @@ struct StartFranchisedView: View {
             Text("Where and how").mbText(.cardTitle, color: MB.ink)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: MB.Space.s) {
-                    ForEach(country.cities) { (c: City) in
+                    ForEach(country.cities) { (c: Country.City) in
                         MBChip(title: c.name, isSelected: c.id == city) {
                             cityID = c.id
                             rentIndex = nil

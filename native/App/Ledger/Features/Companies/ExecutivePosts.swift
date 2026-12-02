@@ -5,6 +5,10 @@ import Finance
 import Businesses
 import Simulation
 
+private struct BudgetPostID: Identifiable {
+    let id: String
+}
+
 struct ExecutivePostsSummary: ScreenSummary {
     struct Post: Equatable, Sendable, Identifiable {
         var id: String
@@ -37,7 +41,7 @@ struct ExecutivePosts: View {
     @State private var candidates: [String: [Int]] = [:]
     @State private var pending: PendingAction?
     @State private var sheet: Sheet?
-    @State private var budgetPost: String?
+    @State private var budgetPost: BudgetPostID?
 
     enum Sheet: Identifiable {
         case limit, region
@@ -118,8 +122,8 @@ struct ExecutivePosts: View {
         .mbSheet(item: $sheet, title: { _ in "Group limit" }, detent: .fit) { (kind: Sheet) in
             if let s = summary { picker(kind, s).environment(store) }
         }
-        .mbSheet(item: $budgetPost, title: { _ in "Budget" }, detent: .fit) { (id: String) in
-            if let s = summary, let p = s.posts.first(where: { $0.id == id }) { budgetSheet(p).environment(store) }
+        .mbSheet(item: $budgetPost, title: { _ in "Budget" }, detent: .fit) { (post: BudgetPostID) in
+            if let s = summary, let p = s.posts.first(where: { $0.id == post.id }) { budgetSheet(p).environment(store) }
         }
     }
 
@@ -189,7 +193,7 @@ struct ExecutivePosts: View {
             }
             if let pid = p.personID {
                 HStack(spacing: MB.Space.s) {
-                    MBChip(title: "Budget \u{00B7} \(title)") { budgetPost = p.id }
+                    MBChip(title: "Budget \u{00B7} \(title)") { budgetPost = BudgetPostID(id: p.id) }
                     GroupRewardMenu(engine: engine, personID: pid, name: p.name ?? "")
                 }
                 MBHoldButton(title: "Hold to let go", doneTitle: "Let go", tone: .danger) {
