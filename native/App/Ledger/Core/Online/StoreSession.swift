@@ -75,6 +75,7 @@ final class StoreSession {
     }
 
     var isServerBacked: Bool { remote != nil }
+    var isOpening: Bool { opening }
     var canSpend: Bool { remote == nil || (!readOnly && server != nil) }
 
     var gold: Int { state.wallet.balance }
@@ -352,7 +353,7 @@ final class StoreSession {
     }
 
     func openBoxes(_ kind: BoxKind, count: Int, paidBoxesAllowed: Bool) async -> BoxOpening? {
-        guard !opening, pendingOpening == nil else { return nil }
+        guard !opening else { return nil }
         opening = true
         defer { opening = false }
         problem = nil
@@ -423,7 +424,7 @@ final class StoreSession {
     }
 
     func buyScan(_ kind: BoxKind) async -> BoxOpening? {
-        guard !opening, pendingOpening == nil else { return nil }
+        guard !opening else { return nil }
         opening = true
         defer { opening = false }
         problem = nil

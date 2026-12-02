@@ -59,6 +59,7 @@ struct StoreApp: View {
         h.combine(season.pass.owned.count)
         h.combine(season.pass.tier)
         h.combine(session.state.firstPurchaseDone)
+        h.combine(session.state.boxes)
         h.combine(ads.freeMoneyLeft)
         return h.finalize()
     }
@@ -111,20 +112,20 @@ struct StoreApp: View {
     }
 
     @ViewBuilder private func sections(_ proxy: ScrollViewProxy) -> some View {
-        StoreOffersSection(offer: summary.offer, ask: ask, openPass: { showPass = true })
+        if !summary.stock.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                StoreSectionHeader(title: "Your boxes", actionTitle: openAllTitle, action: openAll)
+                grid(summary.stock) { (kind: BoxKind) in stockCard(kind) }
+            }
             .modifier(StoreStagger(index: 0, on: animates))
+        }
+        StoreOffersSection(offer: summary.offer, ask: ask, openPass: { showPass = true })
+            .modifier(StoreStagger(index: 1, on: animates))
         if summary.firstPurchaseOpen {
             StoreCard(size: .wide, name: "Your first gold pack", fact: "Bonus gold on the first pack you buy", scene: .file("offer.firstpurchase"),
                       price: StorePricePill(text: "See packs"), action: { scroll(proxy, to: "store-gold") }) { EmptyView() }
-                .modifier(StoreStagger(index: 1, on: animates))
+                .modifier(StoreStagger(index: 2, on: animates))
                 .accessibilityIdentifier("store-first-visit")
-        }
-        if !summary.stock.isEmpty {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreSectionHeader(title: "Your boxes")
-                grid(summary.stock) { (kind: BoxKind) in stockCard(kind) }
-            }
-            .modifier(StoreStagger(index: 2, on: animates))
         }
         VStack(alignment: .leading, spacing: MB.Space.s) {
             StoreSectionHeader(title: "Boxes", info: { showInfo = true })
@@ -151,6 +152,18 @@ struct StoreApp: View {
         moreCard.modifier(StoreStagger(index: 10, on: animates))
         ProPlansView(part: .offers).modifier(StoreStagger(index: 11, on: animates))
         footer
+    }
+
+    private var stockTotal: Int { summary.stock.reduce(0) { (sum: Int, kind: BoxKind) -> Int in sum + session.state.count(kind) } }
+
+    private var openAllTitle: String { "Open all · \(stockTotal)" }
+
+    private func openAll() {
+        let queue = BoxQueue(stock: session.state.boxes, allowed: { (kind: BoxKind) -> Bool in !kind.isPaid || paidBoxesAllowed })
+        guard !queue.isEmpty else { return }
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { stageRequest = .all(queue) }
     }
 
     private func grid(_ kinds: [BoxKind], @ViewBuilder card: @escaping (BoxKind) -> some View) -> some View {
