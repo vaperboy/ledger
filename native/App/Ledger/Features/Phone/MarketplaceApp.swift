@@ -4,7 +4,7 @@ import Countries
 import Businesses
 import Simulation
 
-enum MarketRoute: Equatable {
+enum MarketplaceRoute: Equatable {
     case grid
     case listing(String)
     case playerListing(String)
@@ -143,7 +143,7 @@ struct MarketplaceApp: View {
     private static let playerKinds: [String] = ["All", "Cars", "Vans and trucks", "Planes", "Boats", "Equipment", "Luxury"]
 
     @StateObject private var players = PlayerMarketModel()
-    @State private var route: MarketRoute = .grid
+    @State private var route: MarketplaceRoute = .grid
     @State private var mode: Mode = .nearby
     @State private var playerKind = "All"
     @State private var companyID = 0
@@ -194,7 +194,7 @@ struct MarketplaceApp: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds / MBMotion.speed) { MainActor.assumeIsolated { body() } }
     }
 
-    private func open(_ target: MarketRoute) {
+    private func open(_ target: MarketplaceRoute) {
         MBHaptics.play(.tick)
         withAnimation(MBMotion.zoom) { route = target }
         after(0.38) { MBHaptics.play(.open) }
@@ -430,7 +430,7 @@ struct MarketplaceApp: View {
 
     private func countLine(_ n: Int) -> String { n == 1 ? "1 listing" : "\(n) listings" }
 
-    private func grid(_ tiles: [MarketTile], open target: @escaping (String) -> MarketRoute, prefix: String) -> some View {
+    private func grid(_ tiles: [MarketTile], open target: @escaping (String) -> MarketplaceRoute, prefix: String) -> some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)], spacing: MB.Space.gutter) {
             ForEach(tiles) { (t: MarketTile) in
                 Button { open(target(t.id)) } label: { MarketCard(tile: t, namespace: photos) }
@@ -465,7 +465,7 @@ struct MarketplaceApp: View {
                         MBEmptyState(drawing: .nothingFound, title: "Nothing matches. New listings appear as the days go by.",
                                      actionTitle: filter == .all ? nil : "Show all listings", action: filter == .all ? nil : { filter = .all })
                     } else {
-                        grid(s.tiles, open: { (id: String) -> MarketRoute in .listing(id) }, prefix: "mk-listing-")
+                        grid(s.tiles, open: { (id: String) -> MarketplaceRoute in .listing(id) }, prefix: "mk-listing-")
                     }
                 }
                 .accessibilityIdentifier("mk-grid")
@@ -498,7 +498,7 @@ struct MarketplaceApp: View {
                     MBEmptyState(drawing: .nothingYet, title: "Nothing here yet. Be the first to list something.")
                 }
             } else {
-                grid(playersGrid.tiles, open: { (id: String) -> MarketRoute in .playerListing(id) }, prefix: "mk-player-")
+                grid(playersGrid.tiles, open: { (id: String) -> MarketplaceRoute in .playerListing(id) }, prefix: "mk-player-")
             }
         }
         .refreshable { await players.refresh(online) }
