@@ -91,7 +91,6 @@ struct CompanySales: View {
     var company: Company
     @State private var sheet: SalesSheet?
     @State private var showHire = false
-    @State private var showAddons = false
 
     var body: some View {
         let s: SalesSummary = store.summary("sales\(company.id)") { (e: GameEngine) -> SalesSummary in SalesSummary.make(e, companyID: company.id) }
@@ -106,7 +105,7 @@ struct CompanySales: View {
                     .accessibilityIdentifier("sales-marketing")
                 if s.supportsAddons {
                     MBObjectCard(picture: nil, icon: .shield, name: "Warranty, loans and insurance", detail: "",
-                                 gauge: nil, statusText: nil, statusState: nil, action: { showAddons = true })
+                                 gauge: nil, statusText: nil, statusState: nil, action: { store.push(.dealerAddons(company.id)) })
                         .accessibilityIdentifier("sales-addons")
                 }
             }
@@ -127,7 +126,6 @@ struct CompanySales: View {
             }
         }
         .navigationDestination(isPresented: $showHire) { HireWorkersView(companyID: company.id, startRole: "advisor") }
-        .navigationDestination(isPresented: $showAddons) { DealerAddonsPage(companyID: company.id) }
     }
 
     private func salesCard(_ s: SalesSummary, _ cur: Currency) -> some View {

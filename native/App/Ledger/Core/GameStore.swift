@@ -887,7 +887,7 @@ final class GameStore {
             }
             next = Self.collapse(old, pushing: last)
             // A link straight to a Manage page lands on the company with that page above it, so back goes one level at a time.
-            if case .companyPart(let id, let section, let part) = last, section == .operations, let ops = OpsPart(rawValue: part), ops != .setup {
+            if case .companyPart(let id, let section, let part) = last, section == .operations, let ops = OpsPart(rawValue: part) {
                 next = Self.collapse(Self.collapse(old, pushing: .companyAt(id, .operations)), pushing: .ops(id, ops.rawValue))
             }
         }

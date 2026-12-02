@@ -6,7 +6,6 @@ import Simulation
 
 struct OpsPageDestination: View {
     @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var dismiss
     var part: OpsPart
     var companyID: Int
 
@@ -22,10 +21,6 @@ struct OpsPageDestination: View {
 
     @ViewBuilder private func page(_ e: GameEngine, _ co: Company) -> some View {
         switch part {
-        case .setup:
-            MBEmptyState(drawing: .nothingFound, title: "Nothing here", actionTitle: "Back", action: { dismiss() })
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .mbScreen(title: "Operations", subtitle: co.name)
         case .premises: premisesPage(e, co)
         case .equipment: CompanyEquipmentScreen(companyID: co.id)
         case .insurance: CompanyCoverageScreen(companyID: co.id)

@@ -10,7 +10,8 @@ struct CompanyRouteDestination: View {
     private var backdrop: SeasonReward? {
         guard let e = store.engine else { return nil }
         switch route {
-        case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .hire(let id), .ops(let id, _):
+        case .company(let id), .companyAt(let id, _), .companyPart(let id, _, _), .hire(let id), .ops(let id, _),
+             .companyCustomise(let id), .dealerAddons(let id), .companySettings(let id):
             return LookKit.companyBackdrop(e, id)
         case .entity(let id, _):
             let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
@@ -27,6 +28,9 @@ struct CompanyRouteDestination: View {
             case .companyAt(let id, let sec): CompanyPage(companyID: id, section: sec, part: nil)
             case .companyPart(let id, let sec, let part): CompanyPage(companyID: id, section: sec, part: part)
             case .ops(let id, let part): OpsPageDestination(part: OpsPart(rawValue: part) ?? .supply, companyID: id)
+            case .companyCustomise(let id): CompanyCustomiseView(companyID: id)
+            case .dealerAddons(let id): DealerAddonsPage(companyID: id)
+            case .companySettings(let id): MoneyPageDestination(part: .settings, companyID: id)
             case .newCompany: NewCompanyRoute()
             case .hire(let id): HireWorkersView(companyID: id)
             case .market: MarketApp()

@@ -5,7 +5,7 @@ import Businesses
 import Simulation
 
 enum OpsPart: String, CaseIterable, Hashable {
-    case setup = "Operations", premises = "Premises"
+    case premises = "Premises"
     case supply = "Suppliers", equipment = "Equipment", insurance = "Insurance and law firm", licences = "Licences"
 }
 

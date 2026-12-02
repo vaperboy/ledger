@@ -21,6 +21,32 @@ struct MBTradeHeroSummary: Equatable, Sendable {
     var hasGaugeData: Bool
 }
 
+struct NameRevealRenderer: TextRenderer, Animatable {
+    var elapsed: Double
+    var letterDelay: Double
+    var window: Double
+
+    var animatableData: Double {
+        get { elapsed }
+        set { elapsed = newValue }
+    }
+
+    func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
+        var index = 0
+        for line in layout {
+            for run in line {
+                for glyph in run {
+                    var copy = ctx
+                    let start = Double(index) * letterDelay
+                    copy.opacity = min(max((elapsed - start) / window, 0), 1)
+                    copy.draw(glyph)
+                    index += 1
+                }
+            }
+        }
+    }
+}
+
 struct MBTradeHero: View, Equatable {
     enum Style: Equatable { case full, strip }
 
@@ -33,6 +59,8 @@ struct MBTradeHero: View, Equatable {
     @State private var settled = false
     @State private var width: CGFloat = 360
     @State private var flash: Color? = nil
+    @State private var nameReveal: Double = 1000
+    @State private var nameAppeared = false
 
     private var bandHeight: CGFloat { min(0.42 * width, 134) }
 
@@ -58,13 +86,30 @@ struct MBTradeHero: View, Equatable {
             case .strip: strip
             }
         }
-        .onAppear { settle() }
+        .onAppear {
+            settle()
+            nameAppeared = true
+        }
+        .onChange(of: summary.name) { old, new in
+            guard nameAppeared, old != new else { return }
+            revealName(new)
+        }
         .onChange(of: summary.gaugeFraction) { _, new in shown = new }
         .onChange(of: summary.worth) { old, new in
             guard old != new else { return }
             flash = nil
             let tone = new > old ? MB.gain : MB.loss
             Task { @MainActor in flash = tone }
+        }
+    }
+
+    private func revealName(_ name: String) {
+        let letterDelay: Double = reduceMotion ? 0 : 0.03
+        let window: Double = reduceMotion ? 0.15 : 0.12
+        let span: Double = Double(name.count) * letterDelay + window
+        nameReveal = 0
+        Task { @MainActor in
+            withAnimation(.linear(duration: span)) { nameReveal = span }
         }
     }
 
@@ -91,6 +136,7 @@ struct MBTradeHero: View, Equatable {
                     Text(summary.name)
                         .mbText(.screenTitle)
                         .lineLimit(1)
+                        .textRenderer(NameRevealRenderer(elapsed: nameReveal, letterDelay: reduceMotion ? 0 : 0.03, window: reduceMotion ? 0.15 : 0.12))
                         .mbTravelTarget(id: "name-" + summary.routeKey)
                     if let currency {
                         MBRollingFigure(value: summary.worth, currency: currency, role: .heroFigure, kind: .amount, feedback: false)
