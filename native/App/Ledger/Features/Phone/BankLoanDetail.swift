@@ -49,7 +49,7 @@ struct LoanDetailSummary: ScreenSummary {
         let cur: Currency = rec.companyID == 0 ? e.homeCurrency : (e.state.company(rec.companyID).map { e.currency(for: $0) } ?? e.homeCurrency)
         var line: GuaranteeLine?
         if rec.personallyGuaranteed, let t = e.guaranteeTerms(loanID: loanID) {
-            line = GuaranteeLine(guaranteed: t.guaranteed, unavailable: t.unavailable?, counter: t.counter, lastOffer: t.lastOffer)
+            line = GuaranteeLine(guaranteed: t.guaranteed, unavailable: t.unavailable, counter: t.counter, lastOffer: t.lastOffer)
         }
         return LoanDetailSummary(
             name: rec.name, number: rec.number, balance: rec.balance, principal: rec.principal,
