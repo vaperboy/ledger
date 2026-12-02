@@ -31,8 +31,11 @@ struct CabinetView: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             Text("Your pieces").mbText(.cardTitle, color: MB.ink)
             if s.pieces.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "Pieces from boxes, the Season Pass and auctions stand here.",
-                             actionTitle: "Open the Store", action: { store.openApp(.store) })
+                MBEmptyState(drawing: .glyph(.emptyCabinet), title: "Pieces from boxes, the Season Pass and auctions stand here.",
+                             actionTitle: "Open the Store", action: { store.selectTab(.custom) })
+                    .accessibilityIdentifier("empty-cabinet")
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
             } else {
                 LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
                     ForEach(s.pieces) { (p: CabinetSummary.PieceNiche) in
