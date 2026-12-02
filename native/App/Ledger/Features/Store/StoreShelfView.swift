@@ -1,67 +1,74 @@
 import SwiftUI
 import Simulation
 
-/// Extra save slots, always on sale for gold. Cosmetics are sold from the daily shelf on the Store page.
 struct StoreShelfView: View {
     @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
     @State private var pending: PendingAction?
     @State private var shortOfGold = false
     @State private var shortNeed = 0
 
     var body: some View {
-        let owned: Set<String> = SeasonModel.shared.pass.owned
-        PhonePageScroll(spacing: Theme.Space.xl) {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                StoreBand(title: "Save slots", tint: StoreColors.violet)
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.Space.s), GridItem(.flexible())], spacing: Theme.Space.s) {
+        let owned: Set<String> = season.pass.owned
+        MBScroll {
+            VStack(spacing: 0) {
+                MBRowStack {
                     ForEach(Self.slots) { (c: GoldCosmetic) in
-                        slotTile(c, owned: owned.contains(c.id), blocked: Self.isLockedSlot(c, owned: owned))
+                        slotRow(c, owned: owned.contains(c.id), blocked: Self.isLockedSlot(c, owned: owned))
                     }
                 }
-                .id(session.priceVersion)
-                .padding(.horizontal, Theme.Space.m)
             }
+            .frame(maxWidth: .infinity)
+            .mbCard()
             SkinShelfSection(pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
-            NavigationLink { PhonePageScroll(spacing: 14) { SaveSlotsView() }.appScreen(title: "Save slots", subtitle: "Your careers") } label: {
-                Text("Open your saved careers").textStyle(.body, tint: Theme.accent, weight: .semibold).frame(minHeight: 44)
+            NavigationLink {
+                MBScroll { SaveSlotsView() }.mbScreen(title: "Save slots", subtitle: "Your careers", accent: PhoneApp.store.mbAccent)
+            } label: {
+                Text("Open your saved careers").frame(maxWidth: .infinity)
             }
-            .buttonStyle(PressableStyle())
-            .padding(.horizontal, Theme.Space.m)
+            .buttonStyle(MBQuietButtonStyle())
             .accessibilityIdentifier("shelf-look")
         }
-        .appScreen(title: "Save slots", subtitle: "Bought with gold")
+        .mbScreen(title: "Save slots", accent: PhoneApp.store.mbAccent) { MBGoldPill(id: "shelf", showsPlus: false) }
         .mbConfirm($pending)
         .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
-            ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; dismiss() })
+            ShortOfGoldCard(needed: shortNeed, onPacks: {
+                shortOfGold = false
+                dismiss()
+                StorePurchase.afterPopup { StoreFocus.shared.target = "store-gold" }
+            })
         }
+        .animation(MBMotion.fade, value: owned)
         .task { await session.load() }
     }
 
     static var slots: [GoldCosmetic] { GoldCosmetics.storeItems.filter { $0.item.kind == .saveSlot } }
 
-    /// Slots are bought in order.
     static func isLockedSlot(_ c: GoldCosmetic, owned: Set<String>) -> Bool {
         guard let i = slots.firstIndex(where: { $0.id == c.id }), i > 0 else { return false }
         return !owned.contains(slots[i - 1].id)
     }
 
-    private func slotTile(_ c: GoldCosmetic, owned: Bool, blocked: Bool) -> some View {
-        Button { StorePurchase.ask(.cosmetic(c), pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true }) } label: {
-            StoreTile(title: c.item.title, fact: "+1 saved game", tint: StoreColors.violet, height: 190) {
-                StoreItemPicture(name: "saveSlot." + c.id, symbol: "square.stack.3d.up.fill", size: 110).padding(.top, 6)
-            } price: {
+    private func slotRow(_ c: GoldCosmetic, owned: Bool, blocked: Bool) -> some View {
+        let buyable: Bool = !owned && !blocked
+        return Button {
+            StorePurchase.ask(.cosmetic(c), pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
+        } label: {
+            MBRow(title: c.item.title, subtitle: "+1 saved game") {
+                MBArt(.file("saveSlot." + c.id), contentMode: .fit).frame(width: 36, height: 36)
+            } trailing: {
                 if owned {
-                    Text("OWNED").font(.caption.weight(.heavy)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 36)
+                    MBStatusPill(text: "Owned", state: .ok).transition(.opacity)
                 } else if blocked {
-                    Text("BUY THE ONE BEFORE").font(.caption2.weight(.heavy)).foregroundStyle(.white.opacity(0.85)).frame(maxWidth: .infinity, minHeight: 36)
+                    Text("Buy the one before").mbText(.caption, color: MB.inkSoft)
                 } else {
-                    StorePriceBar(gold: StoreRotation.price(c) ?? 0, minHeight: 36)
+                    StorePricePill(gold: StoreRotation.price(c) ?? 0).transition(.opacity)
                 }
             }
-            .accessibilityElement(children: .combine)
         }
-        .buttonStyle(PressableStyle())
-        .disabled(owned || blocked)
+        .buttonStyle(MBRowButtonStyle())
+        .disabled(!buyable)
+        .accessibilityIdentifier("slot-" + c.id)
     }
 }

@@ -5,13 +5,9 @@ struct LootInfoButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button { MBHaptics.play(.tick); action() } label: {
-            Image(systemName: "info.circle").font(.system(size: 20, weight: .regular)).foregroundStyle(Theme.inkSoft)
-                .frame(width: 44, height: 44).contentShape(Circle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel("Odds and rules")
-        .accessibilityIdentifier("box-info")
+        MBRoundButton(icon: .info, label: "Odds and rules", size: 32) { MBHaptics.play(.tick); action() }
+            .frame(width: 44, height: 44)
+            .accessibilityIdentifier("box-info")
     }
 }
 
@@ -54,38 +50,58 @@ struct LootBoxInfoContent: View {
             .map { (c: GoldCosmetic) -> Unlockable in Unlockable(c) }
     }
 
+    @State private var rulesOpen = false
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("Odds, \(kind.title)").capsLabel(Theme.inkFaint)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Odds, \(kind.title)").mbText(.cardTitle)
                 BoxOddsTable(kind: kind)
             }
             if !exclusives.isEmpty {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    Text("Only in this box").capsLabel(Theme.inkFaint)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: Theme.Space.s)], alignment: .leading, spacing: Theme.Space.s) {
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("Only in this box").mbText(.cardTitle)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: MB.Space.s)], alignment: .leading, spacing: MB.Space.s) {
                         ForEach(Array(exclusives.enumerated()), id: \.offset) { (_: Int, it: Unlockable) in RewardThumb(item: it, size: 56) }
                     }
                 }
             }
             ForEach(others, id: \.self) { (other: BoxKind) in
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    Text("Odds, \(other.title)").capsLabel(Theme.inkFaint)
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text("Odds, \(other.title)").mbText(.cardTitle)
                     BoxOddsTable(kind: other)
                 }
             }
-            if kind.isPaid {
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    Text("Guaranteed rare").capsLabel(Theme.inkFaint)
-                    Text(session.state.pity.text).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("What a box is worth").mbText(.cardTitle)
+                BoxWorthText(kind: kind)
+                if kind.isPaid {
+                    Text(session.state.pity.text).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("Rules").capsLabel(Theme.inkFaint)
-                ForEach(Array(Self.rules.enumerated()), id: \.offset) { (_: Int, line: String) in
-                    Text(line).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 0) {
+                Button {
+                    MBHaptics.play(.tick)
+                    withAnimation(MBMotion.enter) { rulesOpen.toggle() }
+                } label: {
+                    MBRow(title: "All rules") {
+                        MBIconView(.chevron, size: 14, color: MB.inkFaint).rotationEffect(.degrees(rulesOpen ? 90 : 0))
+                    }
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityValue(rulesOpen ? "Expanded" : "Collapsed")
+                if rulesOpen {
+                    VStack(alignment: .leading, spacing: MB.Space.m) {
+                        ForEach(Array(Self.rules.enumerated()), id: \.offset) { (_: Int, line: String) in
+                            Text(line).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(.bottom, MB.Space.m)
+                    .transition(.opacity)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard(lift: .flat)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

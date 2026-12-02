@@ -29,12 +29,6 @@ enum WardrobeTab: String, CaseIterable {
 }
 
 @MainActor
-final class StoreFocus {
-    static let shared = StoreFocus()
-    var target: String?
-}
-
-@MainActor
 private enum WardrobeHow {
     struct Entry: Sendable {
         var how: String
