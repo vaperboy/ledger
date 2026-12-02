@@ -4,230 +4,304 @@ import Countries
 import Businesses
 import Simulation
 
-// Every piece of equipment as one slim row; a tap opens its single detail screen.
+struct EquipmentSummary {
+    struct Item: Identifiable {
+        var id: String
+        var equipmentID: String
+        var name: String
+        var detail: String
+        var seen: Double
+        var down: Int
+        var target: EquipmentTarget
+    }
+
+    struct Plan: Identifiable {
+        var id: String
+        var equipmentID: String
+        var name: String
+        var detail: String
+        var status: String
+        var state: MBStatusPill.State
+    }
+
+    struct Missing: Identifiable {
+        var id: String
+        var equipmentID: String
+        var name: String
+        var detail: String
+        var price: String
+    }
+
+    var tradeID: String
+    var companyName: String
+    var machineCount: Int
+    var vehicleCount: Int
+    var relevant: Bool
+    var machines: Bool
+    var vehicles: Bool
+    var software: Bool
+    var attention: Int
+    var missing: [Missing]
+    var machineItems: [Item]
+    var machinePlans: [Plan]
+    var vehicleItems: [Item]
+    var softwarePlans: [Plan]
+    var users: Int
+    var running: String
+    var runningPeriod: String
+
+    static func make(_ e: GameEngine, _ co: Company) -> EquipmentSummary {
+        let rel = e.equipmentRelevance(companyID: co.id)
+        let needs: [EquipmentMarket.Need] = e.equipmentNeeds(companyID: co.id)
+        let owned: [EquipmentMarket.Owned] = e.ownedEquipment(companyID: co.id)
+        let cur: Currency = e.currency(for: co)
+        let short: [EquipmentMarket.Need] = needs.filter { (n: EquipmentMarket.Need) -> Bool in
+            guard n.ofTrade, n.need > 0, n.have + n.leased < n.need else { return false }
+            return n.isVehicle ? rel.vehicles : n.isSoftware ? rel.software : rel.machines
+        }
+        func isMachine(_ o: EquipmentMarket.Owned) -> Bool { o.kind != "veh" && o.kind != "soft" }
+        func price(_ x: EquipmentMarket.Need) -> String {
+            x.subscription ? "from " + cur.tidyShort(x.fromPrice / max(1, x.lifeYears) / 12) + "/mo" : "from " + cur.tidyShort(x.fromPrice)
+        }
+        func plan(_ o: EquipmentMarket.Owned) -> Plan {
+            var sub: String = ""
+            var status: String = "Leased"
+            var state: MBStatusPill.State = .closed
+            if o.subscription != nil {
+                sub = cur.tidyShort(o.subscriptionMonthly) + " a month"
+                status = "Active"; state = .ok
+            } else if o.licence != nil {
+                status = o.outdated ? "Outdated" : "Current"; state = o.outdated ? .tight : .ok
+            } else if o.leasedCount > 0 {
+                sub = "\(Int(o.leasedCount)) on lease, " + cur.tidyShort(o.leaseMonthly) + " a month"
+            }
+            return Plan(id: "plan-" + o.equipmentID, equipmentID: o.equipmentID, name: o.name, detail: sub, status: status, state: state)
+        }
+        func unitName(_ o: EquipmentMarket.Owned, _ u: EquipmentMarket.UnitRow, _ index: Int) -> String {
+            if !u.name.isEmpty && u.name != o.name { return u.name }
+            return o.units.count > 1 ? "\(o.name) \(index + 1)" : o.name
+        }
+        let machineOwned: [EquipmentMarket.Owned] = owned.filter { isMachine($0) }
+        let machineItems: [Item] = machineOwned.flatMap { (o: EquipmentMarket.Owned) -> [Item] in
+            o.units.enumerated().map { (n: Int, u: EquipmentMarket.UnitRow) -> Item in
+                var parts: [String] = []
+                if u.year > 0 { parts.append("\(u.year)") }
+                if u.boughtUsed { parts.append("bought used") }
+                return Item(id: "m\(o.equipmentID)\(u.id)", equipmentID: o.equipmentID, name: unitName(o, u, n), detail: parts.joined(separator: " \u{00B7} "),
+                            seen: u.seenCondition, down: u.daysInRepair, target: .machine(equipmentID: o.equipmentID, unitID: u.id))
+            }
+        }
+        let perk: EquipmentMarket.Owned? = owned.first { $0.equipmentID == CompanyCarPerk.equipmentID }
+        let vehicleOwned: [EquipmentMarket.Owned] = owned.filter { $0.kind == "veh" && $0.equipmentID != CompanyCarPerk.equipmentID } + (perk.map { [$0] } ?? [])
+        let vehicleItems: [Item] = vehicleOwned.flatMap { (o: EquipmentMarket.Owned) -> [Item] in
+            o.vehicles.map { (v: EquipmentMarket.VehicleRow) -> Item in
+                var parts: [String] = []
+                if v.kilometres > 0 { parts.append("\(v.kilometres.formatted()) km") }
+                if !v.driver.isEmpty { parts.append("driver " + v.driver) }
+                if parts.isEmpty { parts.append(v.mode == "fin" ? "Financed" : v.mode == "lease" ? "Leased" : "Owned") }
+                let name: String = o.equipmentID == CompanyCarPerk.equipmentID && !v.driver.isEmpty ? v.driver : v.name
+                return Item(id: "v\(o.equipmentID)\(v.id)", equipmentID: o.equipmentID, name: name, detail: parts.joined(separator: " \u{00B7} "),
+                            seen: v.seenCondition, down: v.daysInRepair, target: .vehicle(equipmentID: o.equipmentID, vehicleID: v.id))
+            }
+        }
+        let softwareNeeds: [EquipmentMarket.Need] = needs.filter { (n: EquipmentMarket.Need) -> Bool in
+            guard n.isSoftware, n.ofTrade || n.have + n.leased > 0 else { return false }
+            return !(n.need > 0 && n.have + n.leased < n.need)
+        }
+        let softwarePlans: [Plan] = softwareNeeds.map { (x: EquipmentMarket.Need) -> Plan in
+            if let o = owned.first(where: { $0.equipmentID == x.equipmentID }) { return plan(o) }
+            return Plan(id: "soft-" + x.equipmentID, equipmentID: x.equipmentID, name: x.name, detail: price(x), status: "Not owned", state: .closed)
+        }
+        let worn: Int = (machineItems + vehicleItems).filter { $0.down > 0 || $0.seen < 0.48 }.count
+        let run = e.fleetRunningCosts(companyID: co.id)
+        return EquipmentSummary(
+            tradeID: co.type, companyName: co.name,
+            machineCount: machineOwned.reduce(0) { $0 + Int($1.count) + Int($1.leasedCount) },
+            vehicleCount: owned.filter { $0.kind == "veh" }.reduce(0) { $0 + $1.vehicles.count },
+            relevant: rel.machines || rel.vehicles || rel.software, machines: rel.machines, vehicles: rel.vehicles, software: rel.software,
+            attention: short.count + worn + owned.filter { $0.outdated }.count,
+            missing: short.map { (x: EquipmentMarket.Need) -> Missing in
+                let none: Bool = x.have + x.leased < 1
+                let state: String = none ? (x.required ? "Blocks trading" : "Missing") : "\(Int(saturating: (x.have + x.leased).rounded())) of \(Int(x.need))"
+                return Missing(id: x.id, equipmentID: x.equipmentID, name: x.name, detail: state, price: price(x))
+            },
+            machineItems: machineItems,
+            machinePlans: machineOwned.filter { $0.subscription != nil || $0.licence != nil || $0.leasedCount > 0 }.map { plan($0) },
+            vehicleItems: vehicleItems, softwarePlans: softwarePlans, users: EquipmentMarket.users(co),
+            running: run.total > 0 ? cur.tidyShort(run.total) : "", runningPeriod: "a week")
+    }
+}
+
 struct CompanyEquipmentScreen: View {
     @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
     @State private var detail: EquipmentTarget? = nil
+    @State private var summary: EquipmentSummary? = nil
+
+    private let columns: [GridItem] = [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)]
 
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID) {
-            let rel = e.equipmentRelevance(companyID: companyID)
-            let needs: [EquipmentMarket.Need] = e.equipmentNeeds(companyID: companyID)
-            let owned: [EquipmentMarket.Owned] = e.ownedEquipment(companyID: companyID)
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.xl) {
-                    if !(rel.machines || rel.vehicles || rel.software) {
-                        EmptyState(glyph: Glyph.settings, title: "No equipment in this business").frame(maxWidth: .infinity).padding(.top, Theme.Space.xxl)
+        Group {
+            if let s = summary {
+                MBScroll {
+                    if !s.relevant {
+                        MBEmptyState(drawing: .nothingYet, title: "No equipment yet", actionTitle: "Open TechPro") {
+                            store.openApp(.techPro)
+                        }
                     } else {
-                        header(rel, needs, owned)
-                        missingSection(e, co, rel, needs)
-                        if rel.machines { machinesSection(e, co, owned) }
-                        if rel.vehicles { vehiclesSection(e, co, owned) }
-                        if rel.software { softwareSection(e, co, needs, owned) }
+                        header(s)
+                        missing(s)
+                        if s.machines { grid(title: "Machines", items: s.machineItems, plans: s.machinePlans, s) }
+                        if s.vehicles { grid(title: "Vehicles", items: s.vehicleItems, plans: [], s) }
+                        if s.software { software(s) }
+                        if !s.running.isEmpty { runningCosts(s) }
                     }
                 }
-                .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.l)
-                .frame(maxWidth: 760).frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                MBEmptyState(drawing: .nothingFound, title: "This company no longer exists")
             }
-            .scrollIndicators(.hidden)
-            .environment(\.equipmentTrade, co.type)
-            .ledgerBackground()
-            .navigationDestination(item: $detail) { (t: EquipmentTarget) in
-                EquipmentDetailScreen(companyID: companyID, target: t).environment(\.outsidePalette, P)
-            }
-            .appScreen(title: "Equipment", subtitle: co.name, tab: .company)
-        } else {
-            EmptyState(glyph: Glyph.settings, title: "This company no longer exists").frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
         }
+        .environment(\.equipmentTrade, summary?.tradeID ?? "")
+        .onChange(of: store.revision, initial: true) { _, _ in refresh() }
+        .navigationDestination(item: $detail) { (t: EquipmentTarget) in
+            EquipmentDetailScreen(companyID: companyID, target: t).environment(\.outsidePalette, P)
+        }
+        .mbScreen(title: "Equipment", subtitle: summary?.companyName ?? "")
     }
 
-    private func isMachine(_ o: EquipmentMarket.Owned) -> Bool { o.kind != "veh" && o.kind != "soft" }
-
-    private func shortNeeds(_ rel: (machines: Bool, vehicles: Bool, software: Bool), _ needs: [EquipmentMarket.Need]) -> [EquipmentMarket.Need] {
-        needs.filter { (n: EquipmentMarket.Need) -> Bool in
-            guard n.ofTrade, n.need > 0, n.have + n.leased < n.need else { return false }
-            return n.isVehicle ? rel.vehicles : n.isSoftware ? rel.software : rel.machines
-        }
+    private func refresh() {
+        guard let e = store.engine, let co = e.state.company(companyID) else { summary = nil; return }
+        summary = EquipmentSummary.make(e, co)
     }
 
-    private func isWorn(_ seen: Double, _ down: Int) -> Bool { down == 0 && seen < 0.48 }
-
-    private func wordFor(_ seen: Double, down: Int) -> (text: String, tone: AcctPill.Tone) {
-        if down > 0 { return (text: "In repair", tone: .bad) }
-        if seen < 0.48 { return (text: "Worn", tone: .warn) }
-        return (text: "Working", tone: .good)
-    }
-
-    private func header(_ rel: (machines: Bool, vehicles: Bool, software: Bool), _ needs: [EquipmentMarket.Need], _ owned: [EquipmentMarket.Owned]) -> some View {
-        let machineCount: Int = owned.filter { isMachine($0) }.reduce(0) { $0 + Int($1.count) + Int($1.leasedCount) }
-        let vehicleCount: Int = owned.filter { $0.kind == "veh" }.reduce(0) { $0 + $1.vehicles.count }
-        let units: [(seen: Double, down: Int)] = owned.flatMap { (o: EquipmentMarket.Owned) -> [(seen: Double, down: Int)] in
-            o.units.map { (seen: $0.seenCondition, down: $0.daysInRepair) } + o.vehicles.map { (seen: $0.seenCondition, down: $0.daysInRepair) }
-        }
-        let attention: Int = shortNeeds(rel, needs).count + units.filter { $0.down > 0 || isWorn($0.seen, $0.down) }.count + owned.filter { $0.outdated }.count
+    private func header(_ s: EquipmentSummary) -> some View {
         var parts: [String] = []
-        if rel.machines { parts.append(machineCount.countText("machine")) }
-        if rel.vehicles { parts.append(vehicleCount.countText("vehicle")) }
-        return HStack(alignment: .center, spacing: Theme.Space.s) {
-            Text(parts.joined(separator: " \u{00B7} ")).textStyle(.headline, numeric: true)
-            Spacer(minLength: Theme.Space.s)
-            AcctPill(text: attention > 0 ? "\(attention) need attention" : "All in order", tone: attention > 0 ? .warn : .good)
+        if s.machines { parts.append(s.machineCount.countText("machine")) }
+        if s.vehicles { parts.append(s.vehicleCount.countText("vehicle")) }
+        return HStack(spacing: MB.Space.s) {
+            Text(parts.joined(separator: " \u{00B7} ")).mbText(.name, color: MB.ink)
+            Spacer(minLength: MB.Space.s)
+            MBStatusPill(text: s.attention > 0 ? "\(s.attention) need attention" : "All in order", state: s.attention > 0 ? .tight : .ok)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private func priceText(_ x: EquipmentMarket.Need, _ cur: Currency) -> String {
-        x.subscription ? "from " + cur.tidyShort(x.fromPrice / max(1, x.lifeYears) / 12) + "/mo" : "from " + cur.tidyShort(x.fromPrice)
-    }
-
-    private func glyph(for kind: String) -> String {
-        kind == "veh" ? Glyph.vehicle : kind == "soft" ? Glyph.software : Glyph.settings
-    }
-
-    // MARK: missing
-
-    // Each missing item opens the shop on that exact item.
-    @ViewBuilder private func missingSection(_ e: GameEngine, _ co: Company, _ rel: (machines: Bool, vehicles: Bool, software: Bool), _ needs: [EquipmentMarket.Need]) -> some View {
-        let list: [EquipmentMarket.Need] = shortNeeds(rel, needs)
-        let cur: Currency = e.currency(for: co)
-        if !list.isEmpty {
-            PageGroup(title: "Missing but needed", trailing: { Text("Opens TechPro").textStyle(.caption) }) {
-                ForEach(Array(list.enumerated()), id: \.element.id) { (n: Int, x: EquipmentMarket.Need) in
-                    let none: Bool = x.have + x.leased < 1
-                    if n > 0 { RowRule(inset: 0) }
-                    EquipmentListRow(equipmentID: x.equipmentID, name: x.name, detail: priceText(x, cur), condition: nil,
-                                     status: none ? (x.required ? "Blocks trading" : "Missing") : "\(Int(saturating: (x.have + x.leased).rounded())) of \(Int(x.need))",
-                                     tone: none && x.required ? .bad : .warn, glyph: glyph(for: x.kind), identifier: "equipment-missing-\(x.equipmentID)") {
-                        store.openTechPro(companyID: companyID, equipmentID: x.equipmentID)
+    @ViewBuilder private func missing(_ s: EquipmentSummary) -> some View {
+        if !s.missing.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack {
+                    Text("Missing but needed").mbText(.cardTitle, color: MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    Text("Opens TechPro").mbText(.caption, color: MB.inkSoft)
+                }
+                MBRowStack {
+                    ForEach(s.missing) { (x: EquipmentSummary.Missing) in
+                        Button {
+                            MBHaptics.play(.tick)
+                            store.openTechPro(companyID: companyID, equipmentID: x.equipmentID)
+                        } label: {
+                            MBRow(title: x.name, subtitle: x.detail, chevron: true, leading: {
+                                MBArt(TradeArt.equipment(x.equipmentID, tradeID: s.tradeID)).clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+                            }, trailing: {
+                                Text(x.price).mbText(.rowFigure, color: MB.ink)
+                            })
+                        }
+                        .buttonStyle(MBRowButtonStyle())
+                        .accessibilityIdentifier("equipment-missing-\(x.equipmentID)")
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
         }
     }
 
-    // MARK: machines
-
-    private func planRow(_ o: EquipmentMarket.Owned, _ cur: Currency) -> some View {
-        var sub: String = ""
-        var status: String = "Leased"
-        var tone: AcctPill.Tone = .neutral
-        if o.subscription != nil {
-            sub = cur.tidyShort(o.subscriptionMonthly) + " a month"
-            status = "Active"; tone = .good
-        } else if o.licence != nil {
-            status = o.outdated ? "Outdated" : "Current"; tone = o.outdated ? .warn : .good
-        } else if o.leasedCount > 0 {
-            sub = "\(Int(o.leasedCount)) on lease, " + cur.tidyShort(o.leaseMonthly) + " a month"
-        }
-        return EquipmentListRow(equipmentID: o.equipmentID, name: o.name, detail: sub, condition: nil, status: status, tone: tone, glyph: glyph(for: o.kind),
-                                identifier: "equipment-plan-\(o.equipmentID)") {
-            detail = .plan(equipmentID: o.equipmentID)
-        }
+    private func gaugeTone(_ seen: Double) -> MBRingGauge.Tone {
+        seen < 0.25 ? .loss : seen < 0.48 ? .caution : .brass
     }
 
-    @ViewBuilder private func machinesSection(_ e: GameEngine, _ co: Company, _ all: [EquipmentMarket.Owned]) -> some View {
-        let list: [EquipmentMarket.Owned] = all.filter { isMachine($0) }
-        let cur: Currency = e.currency(for: co)
-        PageGroup("Machines") {
-            if list.isEmpty {
-                Text("None owned").textStyle(.caption).padding(.vertical, Theme.Space.s)
+    private func status(_ i: EquipmentSummary.Item) -> (text: String, state: MBStatusPill.State) {
+        if i.down > 0 { return (text: "In repair", state: .bad) }
+        if i.seen < 0.48 { return (text: "Needs service", state: .tight) }
+        return (text: "Good", state: .ok)
+    }
+
+    @ViewBuilder private func grid(title: String, items: [EquipmentSummary.Item], plans: [EquipmentSummary.Plan], _ s: EquipmentSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(title).mbText(.cardTitle, color: MB.ink)
+            if items.isEmpty && plans.isEmpty {
+                Text("None owned").mbText(.caption, color: MB.inkSoft)
             }
-            ForEach(Array(list.enumerated()), id: \.element.id) { (n: Int, o: EquipmentMarket.Owned) in
-                if n > 0 { RowRule(inset: 0) }
-                machineBlock(o, cur)
-            }
-        }
-    }
-
-    private func unitName(_ o: EquipmentMarket.Owned, _ u: EquipmentMarket.UnitRow, _ index: Int) -> String {
-        if !u.name.isEmpty && u.name != o.name { return u.name }
-        return o.units.count > 1 ? "\(o.name) \(index + 1)" : o.name
-    }
-
-    private func machineBlock(_ o: EquipmentMarket.Owned, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(o.units.enumerated()), id: \.element.id) { (n: Int, u: EquipmentMarket.UnitRow) in
-                let w = wordFor(u.seenCondition, down: u.daysInRepair)
-                if n > 0 { RowRule(inset: 0) }
-                EquipmentListRow(equipmentID: o.equipmentID, name: unitName(o, u, n), detail: u.year > 0 ? "Built \(u.year)" : "", condition: u.seenCondition,
-                                 status: w.text, tone: w.tone, identifier: "equipment-unit-\(o.equipmentID)-\(u.id)") {
-                    detail = .machine(equipmentID: o.equipmentID, unitID: u.id)
+            LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
+                ForEach(items) { (i: EquipmentSummary.Item) in
+                    let st: (text: String, state: MBStatusPill.State) = status(i)
+                    MBObjectCard(picture: TradeArt.equipment(i.equipmentID, tradeID: s.tradeID), name: i.name, detail: i.detail,
+                                 gauge: MBObjectGauge(value: i.seen, label: "Condition", tone: gaugeTone(i.seen)),
+                                 statusText: st.text, statusState: st.state,
+                                 phase: i.down == 0 && i.seen < 0.48 ? .needsService : .rest, lift: items.count > 8 ? .flat : .card,
+                                 action: { detail = i.target })
+                        .accessibilityIdentifier(identifier(i))
                 }
             }
-            if o.subscription != nil || o.licence != nil || o.leasedCount > 0 {
-                if !o.units.isEmpty { RowRule(inset: 0) }
-                planRow(o, cur)
+            if !plans.isEmpty { planRows(plans, s) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func identifier(_ i: EquipmentSummary.Item) -> String {
+        switch i.target {
+        case .machine(let e, let u): return "equipment-unit-\(e)-\(u)"
+        case .vehicle(_, let v): return "equipment-vehicle-\(v)"
+        case .plan(let e): return "equipment-plan-\(e)"
+        }
+    }
+
+    private func software(_ s: EquipmentSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack {
+                Text("Software").mbText(.cardTitle, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                Text("Priced by users: \(s.users)").mbText(.caption, color: MB.inkSoft)
+            }
+            if s.softwarePlans.isEmpty {
+                Text("None owned").mbText(.caption, color: MB.inkSoft)
+            } else {
+                planRows(s.softwarePlans, s)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    // MARK: vehicles
-
-    @ViewBuilder private func vehiclesSection(_ e: GameEngine, _ co: Company, _ all: [EquipmentMarket.Owned]) -> some View {
-        let cur: Currency = e.currency(for: co)
-        let own: [EquipmentMarket.Owned] = all.filter { $0.kind == "veh" && $0.equipmentID != CompanyCarPerk.equipmentID }
-        let perk: EquipmentMarket.Owned? = all.first { $0.equipmentID == CompanyCarPerk.equipmentID }
-        let rows: [(eq: String, row: EquipmentMarket.VehicleRow)] = own.flatMap { (o: EquipmentMarket.Owned) -> [(eq: String, row: EquipmentMarket.VehicleRow)] in
-            o.vehicles.map { (v: EquipmentMarket.VehicleRow) -> (eq: String, row: EquipmentMarket.VehicleRow) in (eq: o.equipmentID, row: v) }
-        } + (perk?.vehicles ?? []).map { (v: EquipmentMarket.VehicleRow) -> (eq: String, row: EquipmentMarket.VehicleRow) in (eq: CompanyCarPerk.equipmentID, row: v) }
-        PageGroup("Vehicles") {
-            if rows.isEmpty { Text("None owned").textStyle(.caption).padding(.vertical, Theme.Space.s) }
-            ForEach(Array(rows.enumerated()), id: \.element.row.id) { (n: Int, pair: (eq: String, row: EquipmentMarket.VehicleRow)) in
-                if n > 0 { RowRule(inset: 0) }
-                vehicleRow(pair.row, equipmentID: pair.eq, cur)
-            }
-            runningCosts(e, cur)
-        }
-    }
-
-    private func vehicleRow(_ v: EquipmentMarket.VehicleRow, equipmentID: String, _ cur: Currency) -> some View {
-        let w = wordFor(v.seenCondition, down: v.daysInRepair)
-        var sub: [String] = []
-        if !v.driver.isEmpty { sub.append(v.driver) }
-        sub.append(v.mode == "fin" ? "Financed" : v.mode == "lease" ? "Leased" : "Owned")
-        if v.kilometres > 0 { sub.append("\(v.kilometres / 1000) 000 km") }
-        let name: String = equipmentID == CompanyCarPerk.equipmentID && !v.driver.isEmpty ? v.driver : v.name
-        return EquipmentListRow(equipmentID: equipmentID, name: name, detail: sub.joined(separator: " \u{00B7} "), condition: v.seenCondition, status: w.text, tone: w.tone,
-                                glyph: Glyph.vehicle, identifier: "equipment-vehicle-\(v.id)") {
-            detail = .vehicle(equipmentID: equipmentID, vehicleID: v.id)
-        }
-    }
-
-    @ViewBuilder private func runningCosts(_ e: GameEngine, _ cur: Currency) -> some View {
-        let run = e.fleetRunningCosts(companyID: companyID)
-        if run.total > 0 {
-            RowRule(inset: 0)
-            LedgerRow(title: "Running costs", value: cur.tidyShort(run.total), valueNote: "a week", density: .compact)
-        }
-    }
-
-    // MARK: software
-
-    @ViewBuilder private func softwareSection(_ e: GameEngine, _ co: Company, _ needs: [EquipmentMarket.Need], _ all: [EquipmentMarket.Owned]) -> some View {
-        let cur: Currency = e.currency(for: co)
-        let list: [EquipmentMarket.Need] = needs.filter { (n: EquipmentMarket.Need) -> Bool in
-            guard n.isSoftware, n.ofTrade || n.have + n.leased > 0 else { return false }
-            return !(n.need > 0 && n.have + n.leased < n.need)
-        }
-        if !list.isEmpty {
-            PageGroup(title: "Software", trailing: { Text("Priced by users: \(EquipmentMarket.users(co))").textStyle(.caption) }) {
-                ForEach(Array(list.enumerated()), id: \.element.id) { (n: Int, x: EquipmentMarket.Need) in
-                    if n > 0 { RowRule(inset: 0) }
-                    softwareRow(x, all.first { $0.equipmentID == x.equipmentID }, cur)
+    private func planRows(_ plans: [EquipmentSummary.Plan], _ s: EquipmentSummary) -> some View {
+        MBRowStack {
+            ForEach(plans) { (p: EquipmentSummary.Plan) in
+                Button {
+                    MBHaptics.play(.tick)
+                    if p.state == .closed && p.status == "Not owned" {
+                        store.openTechPro(companyID: companyID, equipmentID: p.equipmentID)
+                    } else {
+                        detail = .plan(equipmentID: p.equipmentID)
+                    }
+                } label: {
+                    MBRow(title: p.name, subtitle: p.detail.isEmpty ? nil : p.detail, chevron: true, leading: {
+                        MBArt(TradeArt.equipment(p.equipmentID, tradeID: s.tradeID)).clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+                    }, trailing: {
+                        MBStatusPill(text: p.status, state: p.state)
+                    })
                 }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier(p.status == "Not owned" ? "equipment-software-\(p.equipmentID)" : "equipment-plan-\(p.equipmentID)")
             }
         }
+        .mbCard()
     }
 
-    @ViewBuilder private func softwareRow(_ x: EquipmentMarket.Need, _ o: EquipmentMarket.Owned?, _ cur: Currency) -> some View {
-        if let o {
-            planRow(o, cur)
-        } else {
-            EquipmentListRow(equipmentID: x.equipmentID, name: x.name, detail: priceText(x, cur), condition: nil, status: "Not owned", tone: .neutral, glyph: Glyph.software,
-                             identifier: "equipment-software-\(x.equipmentID)") {
-                store.openTechPro(companyID: companyID, equipmentID: x.equipmentID)
-            }
-        }
+    private func runningCosts(_ s: EquipmentSummary) -> some View {
+        MBRow(title: "Running costs", subtitle: s.runningPeriod, trailing: {
+            Text(s.running).mbText(.rowFigure, color: MB.ink)
+        })
+        .mbCard()
     }
 }
