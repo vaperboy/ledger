@@ -66,7 +66,7 @@ private struct AdGoldBubbleBody: View {
                     MBIconView(.coin, size: 16, color: MB.brassHi)
                 }
             }
-            .padding(.horizontal, MB.Space.m)
+            .padding(.horizontal, MB.Space.s)
             .frame(height: 40)
             .background(Capsule().fill(MB.chromeTop))
             .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))

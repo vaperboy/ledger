@@ -68,9 +68,6 @@ struct StoreApp: View {
             MBScroll {
                 sections(proxy)
             }
-            .overlay(alignment: .bottomTrailing) {
-                AdGoldBubble().padding(.trailing, MB.Space.m).padding(.bottom, MB.Space.m)
-            }
             .onChange(of: focus.target) { _, new in
                 guard let new else { return }
                 scroll(proxy, to: new)
@@ -84,7 +81,12 @@ struct StoreApp: View {
                 StoreOpening.played = true
             }
         }
-        .mbScreen(title: "Store", accent: PhoneApp.store.mbAccent) { MBGoldPill(id: "store", showsPlus: false) }
+        .mbScreen(title: "Store", accent: PhoneApp.store.mbAccent) {
+            HStack(spacing: MB.Space.s) {
+                AdGoldBubble()
+                MBGoldPill(id: "store", showsPlus: false)
+            }
+        }
         .mbConfirm($pending)
         .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
             ShortOfGoldCard(needed: shortNeed, onPacks: {
@@ -213,7 +215,6 @@ struct StoreApp: View {
             Text(StoreText.goldRule).mbText(.caption).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.bottom, MB.Space.tabBarClearance)
     }
 
     private func refresh() {

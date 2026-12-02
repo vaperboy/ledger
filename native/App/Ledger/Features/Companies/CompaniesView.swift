@@ -38,17 +38,15 @@ struct CompaniesView: View {
                 }
                 .overlay(alignment: .bottom) {
                     if store.awayReport == nil {
-                        NextDayBar(summary: barModel.summary, turning: store.isDayTurning, holding: store.dayTurn.holding, dialProgress: player.dialProgress)
-                            .padding(.horizontal, MB.Space.page)
-                            .padding(.bottom, NextDayBar.bottomOffset)
+                        MBDockBackdrop(height: MB.Space.nextDayClearance)
                             .transition(.opacity)
                     }
                 }
-                .overlay(alignment: .bottomLeading) {
+                .overlay(alignment: .bottom) {
                     if store.awayReport == nil {
-                        AdGoldBubble()
-                            .padding(.leading, MB.Space.page)
-                            .padding(.bottom, NextDayBar.bottomOffset + 60 + MB.Space.m)
+                        NextDayBar(summary: barModel.summary, turning: store.isDayTurning, holding: store.dayTurn.holding, dialProgress: player.dialProgress)
+                            .padding(.horizontal, MB.Space.page)
+                            .padding(.bottom, NextDayBar.bottomOffset)
                             .transition(.opacity)
                     }
                 }

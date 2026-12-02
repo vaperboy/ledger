@@ -78,6 +78,8 @@ struct MBHeader: View {
         case home(MBHomeHeaderInfo, onProfile: () -> Void, onGold: () -> Void)
     }
 
+    static let height: CGFloat = 50
+
     private let content: Content
     var scrolled: Bool
     var accent: MBAccent
@@ -111,6 +113,7 @@ struct MBHeader: View {
             .frame(height: 44)
             .padding(.horizontal, MB.Space.page)
             .padding(.top, 6)
+            .frame(height: Self.height, alignment: .bottom)
             .background(alignment: .top) { backdrop }
             .overlay(alignment: .bottom) {
                 Rectangle()
@@ -136,6 +139,8 @@ struct MBHeader: View {
             LinearGradient(colors: [MB.ground, MB.ground.opacity(0)], startPoint: .top, endPoint: .bottom)
                 .frame(height: 16)
                 .offset(y: 16)
+                .opacity(scrolled ? 1 : 0)
+                .animation(MBMotion.fade, value: scrolled)
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -223,6 +228,8 @@ struct MBHeader: View {
 struct MBScroll<Content: View>: View {
     private let content: Content
     @State private var scrolled = false
+    @State private var position = ScrollPosition(edge: .top)
+    @State private var opened = false
 
     init(@ViewBuilder content: () -> Content) { self.content = content() }
 
@@ -235,6 +242,13 @@ struct MBScroll<Content: View>: View {
                 .frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
+        .scrollPosition($position)
+        .defaultScrollAnchor(.top)
+        .onAppear {
+            guard !opened else { return }
+            opened = true
+            position.scrollTo(edge: .top)
+        }
         .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 4 } action: { _, new in
             scrolled = new
         }
@@ -247,7 +261,6 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     let subtitle: String
     let accent: MBAccent
     let showsBack: Bool
-    let isTabRoot: Bool
     let loading: Bool
     let error: (() -> Void)?
     let titleVisible: Bool
@@ -286,38 +299,38 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
                         LinearGradient(colors: [MB.ground, MB.ground.opacity(0)], startPoint: .top, endPoint: .bottom)
                             .frame(height: 16)
                             .offset(y: 16)
+                            .opacity(scrolled ? 1 : 0)
+                            .animation(MBMotion.fade, value: scrolled)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear.frame(height: isTabRoot ? MB.Space.tabBarClearance : 0)
-        }
+        .mbBottomInset()
     }
 }
 
 extension View {
     func mbScreen<Trailing: View, Pinned: View>(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
-                                                travelID: String? = nil, isTabRoot: Bool = false, titleVisible: Bool = true,
+                                                travelID: String? = nil, titleVisible: Bool = true,
                                                 loading: Bool = false, error: (() -> Void)? = nil, @ViewBuilder pinned: () -> Pinned,
                                                 @ViewBuilder trailing: () -> Trailing) -> some View {
-        modifier(MBScreenModifier(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, isTabRoot: isTabRoot,
+        modifier(MBScreenModifier(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, 
                                   loading: loading, error: error, titleVisible: titleVisible, travelID: travelID,
                                   pinned: pinned(), trailing: trailing()))
     }
 
     func mbScreen<Trailing: View>(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
-                                  travelID: String? = nil, isTabRoot: Bool = false, titleVisible: Bool = true, loading: Bool = false,
+                                  travelID: String? = nil, titleVisible: Bool = true, loading: Bool = false,
                                   error: (() -> Void)? = nil, @ViewBuilder trailing: () -> Trailing) -> some View {
-        mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, travelID: travelID, isTabRoot: isTabRoot,
+        mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, travelID: travelID, 
                  titleVisible: titleVisible, loading: loading, error: error, pinned: { EmptyView() }, trailing: trailing)
     }
 
     func mbScreen(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
-                  travelID: String? = nil, isTabRoot: Bool = false, titleVisible: Bool = true, loading: Bool = false,
+                  travelID: String? = nil, titleVisible: Bool = true, loading: Bool = false,
                   error: (() -> Void)? = nil) -> some View {
-        mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, travelID: travelID, isTabRoot: isTabRoot,
+        mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, travelID: travelID, 
                  titleVisible: titleVisible, loading: loading, error: error, pinned: { EmptyView() }) { EmptyView() }
     }
 }

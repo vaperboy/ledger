@@ -102,6 +102,12 @@ struct PhoneShell: View {
         .accessibilityAction(.escape) { store.returnToPreviousTab() }
         .overlay(alignment: .bottom) {
             if store.awayReport == nil {
+                MBDockBackdrop(height: MBTabBar.height)
+                    .transition(.opacity)
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if store.awayReport == nil {
                 MBTabBar(selection: store.tab, badges: [.phone: store.waitingCount, .company: store.events.homeBadge],
                          locked: Set(AppTab.allCases.filter { store.tabLockReason($0) != nil }),
                          onSelect: { store.selectTab($0) }, onReselect: { store.selectTab($0) })

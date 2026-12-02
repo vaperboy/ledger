@@ -19,7 +19,7 @@ struct GroupView: View {
                                   onPick: { (g: GroupEntity, s: GroupSection) in MBHaptics.play(.tick); store.push(.entity(g.id, s), on: .group) })
                     }
                 }
-                .mbScreen(title: "Group", showsBack: false, isTabRoot: true)
+                .mbScreen(title: "Group", showsBack: false)
                 .mbPageUnder(.group)
                 .companyRouteDestinations()
                 .navigationDestination(item: $addDestination) { (d: GroupAddDestination) in addScreen(d) }
