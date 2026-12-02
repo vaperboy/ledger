@@ -61,19 +61,13 @@ struct PlayerProfileByCode: View {
         Group {
             if let id {
                 PlayerProfileView(playerID: id)
-            } else if failed {
-                VStack(spacing: Theme.Space.s) {
-                    Text("Could not find this player. Check your connection and try again.").textStyle(.body, tint: Theme.inkSoft).multilineTextAlignment(.center)
-                    Button("Try again") { MBHaptics.play(.tick); Task { await find() } }
-                        .buttonStyle(SecondaryButtonStyle(size: .compact))
-                }
-                .padding(Theme.Space.page).frame(maxWidth: .infinity, maxHeight: .infinity)
-                .ledgerBackground()
-                .appScreen(title: "Player", subtitle: "")
             } else {
-                ProgressView().tint(Theme.inkSoft).frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .ledgerBackground()
-                    .appScreen(title: "Player", subtitle: "")
+                Color.clear
+                    .mbScreen(title: "Player", loading: !failed) {
+                        if failed {
+                            MBEmptyState.error(title: "Could not find this player. Check your connection and try again.", retry: { MBHaptics.play(.tick); Task { await find() } })
+                        }
+                    }
             }
         }
         .task { await find() }

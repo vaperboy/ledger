@@ -497,7 +497,7 @@ final class OnlineSession {
         defer { live.unsubscribe(ticket) }
         while !Task.isCancelled {
             await syncWorld(store: store)
-            let seconds: UInt64 = ProcessInfo.processInfo.isLowPowerModeEnabled ? 120 : 60
+            let seconds: UInt64 = MBMotionContext.shared.lowPower ? 120 : 60
             try? await Task.sleep(nanoseconds: seconds * 1_000_000_000)
         }
     }

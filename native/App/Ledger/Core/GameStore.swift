@@ -14,26 +14,11 @@ enum AppTab: String, Hashable, CaseIterable, Identifiable {
     case custom, group, company, projects, phone
     var id: String { rawValue }
     var title: String { switch self { case .company: return "Home"; case .custom: return "Store"; case .group: return "Group"; case .projects: return "Startups"; case .phone: return "Phone" } }
-    var symbol: String {
-        switch self { case .company: return "house"; case .custom: return "bag"; case .group: return "square.stack.3d.up"; case .projects: return "lightbulb"; case .phone: return "iphone" }
-    }
     var mbIcon: MBIcon {
         switch self { case .custom: return .store; case .group: return .group; case .company: return .home; case .projects: return .rocket; case .phone: return .phone }
     }
-    var glyph: String {
-        switch self { case .company: return Glyph.home; case .custom: return Glyph.shopBag; case .group: return Glyph.group; case .projects: return Glyph.ventures; case .phone: return Glyph.phone }
-    }
-    var accent: Color {
-        switch self { case .company: return Theme.gold; case .custom: return Color(hex: 0xE0BC5E); case .group: return Color(hex: 0x7F9BC4); case .projects: return Color(hex: 0xE0BC5E); case .phone: return Color(hex: 0x86B890) }
-    }
     static let launch: AppTab = .company
     static func from(raw: String) -> AppTab { AppTab(rawValue: raw) ?? .launch }
-}
-
-struct ReturnInfo: Equatable {
-    var from: AppTab
-    var dest: AppTab
-    var destDepth: Int
 }
 
 enum AppRequest: Equatable {
@@ -66,26 +51,6 @@ struct OutcomeCapture {
     var lines: [String] = []
     var refused = false
     var told = false
-}
-
-struct DayChanges: Equatable {
-    var netWorth: Double = 0
-    var cash: Double = 0
-    var revenue: Double = 0
-    var debt: Double = 0
-}
-
-struct PaymentNotice: Equatable, Identifiable {
-    let id = UUID()
-    var amount: Double
-    var from: String
-}
-
-struct HomeEvent: Equatable, Identifiable {
-    let id = UUID()
-    var glyph: String
-    var text: String
-    var day: String
 }
 
 @MainActor
@@ -140,7 +105,6 @@ final class GameStore {
     @ObservationIgnored var turnTask: Task<Void, Never>?
     @ObservationIgnored var premiumOpen: Bool = false
     private(set) var reportSheet: ReportDigest?
-    var homeCliffhanger: Int = 0
     /// Opens Goals on a tab and row. When Goals is already the top screen only the request changes, so it never stacks twice.
     func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
         let request: AppRequest? = tab.map { (t: GoalsTab) -> AppRequest in AppRequest.goals(tab: t, focus: focus) }
@@ -176,8 +140,6 @@ final class GameStore {
         }
     }
     private(set) var dayChip: DayChip?
-    private(set) var lastDayChanges = DayChanges()
-    private(set) var paymentNotice: PaymentNotice?
     var seenMarks: UpdateMarks = UpdateMarks.load("seen") { didSet { memoBox["badges"] = nil } }
     @ObservationIgnored var pendingSeen: [String] = []
     @ObservationIgnored var seenFlushScheduled = false
@@ -190,11 +152,6 @@ final class GameStore {
     var rewardReveal: RewardReveal?
     /// Rewards that arrived while another was open; shown one after another.
     @ObservationIgnored var rewardQueue: [RewardReveal] = []
-    private(set) var homeEvents: [HomeEvent] = []
-    private func logEvents(_ items: [HomeEvent]) {
-        guard !items.isEmpty else { return }
-        homeEvents = Array((items + homeEvents).prefix(12))
-    }
     private(set) var dailySheet: DailyDigest?
 
     var gameOverShown = false
@@ -640,19 +597,6 @@ final class GameStore {
             if weekClosed { StartupMarketStore.shared.sync(self) }
         }
         profitMark = r.mark
-        lastDayChanges = DayChanges(netWorth: r.daily.netWorthChange ?? 0, cash: r.daily.cashChange ?? 0, revenue: r.daily.revenue, debt: r.debtAfter - r.debtBefore)
-        var todaysPayment: PaymentNotice?
-        if let p = r.payment {
-            let notice = PaymentNotice(amount: p.amount, from: p.from)
-            todaysPayment = notice
-            paymentNotice = notice
-        }
-        var logged: [HomeEvent] = []
-        if let n = todaysPayment { logged.append(HomeEvent(glyph: Glyph.ovCoin, text: "Payments of \(short(n.amount)) from \(n.from)", day: r.daily.dateLabel)) }
-        if lastDayChanges.debt < -0.5 { logged.append(HomeEvent(glyph: Glyph.bank, text: "Loans repaid by \(short(-lastDayChanges.debt))", day: r.daily.dateLabel)) }
-        for line in r.daily.wentWell.prefix(2) { logged.append(HomeEvent(glyph: Glyph.check, text: line.tidyMoney, day: r.daily.dateLabel)) }
-        for c in r.celebrations.prefix(2) { logged.append(HomeEvent(glyph: Glyph.achievements, text: c.title, day: r.daily.dateLabel)) }
-        logEvents(logged)
         syncMissions()
     }
 
@@ -750,16 +694,6 @@ final class GameStore {
         return r
     }
 
-    func dailyGoal() -> PlayerGoals.DailyGoal? {
-        guard var e = engine else { return nil }
-        let before: JSONValue? = e.state.rest["dy59"]
-        let goal: PlayerGoals.DailyGoal? = e.dailyGoal()
-        if e.state.rest["dy59"] != before && !isAdvancing {
-            engine = e
-            save()
-        }
-        return goal
-    }
 
     var claimableGoals: [GoalClaims.Claimable] { engine?.claimableGoals(now: Date()) ?? [] }
 
@@ -832,10 +766,6 @@ final class GameStore {
         postSource(.locked(title: t.title + " is locked", text: text))
     }
 
-    func tellLuxury(name: String, price: String, itemID: String? = nil) {
-        postSource(.luxury(name: name, price: price, itemID: itemID))
-    }
-
     func announceAnswer(label: String, effects: [String], ok: Bool, messageTitle: String = "", companyID: Int = 0) {
         guard ok else { tell("Not applied", "That answer could not be applied: the message is no longer open.", tone: "warn"); return }
         outcome(chosen: label, result: effects.joined(separator: "\n"))
@@ -866,10 +796,6 @@ final class GameStore {
     func go(popup action: Suggestion.Action) {
         if case .openMessage(let id) = action { MBHaptics.play(.tick); openMessage(id) } else { go(action) }
     }
-
-    var returnInfo: ReturnInfo? { nil }
-    var returnTab: AppTab? { nil }
-    func returnToOrigin() {}
 
     func path(for tab: AppTab) -> [NavRoute] { stacks[tab] ?? [] }
     var phonePath: [NavRoute] { path(for: .phone) }

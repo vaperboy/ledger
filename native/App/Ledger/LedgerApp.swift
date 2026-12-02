@@ -17,15 +17,6 @@ struct LedgerApp: App {
         _entitlements = State(initialValue: ent)
         _purchases = State(initialValue: PurchaseManager(entitlements: ent))
         _ads = State(initialValue: AdCoordinator(entitlements: ent))
-        let ivory = UIColor(red: 0.937, green: 0.914, blue: 0.875, alpha: 1)
-        let serif = UIFont.systemFont(ofSize: 18, weight: .medium).fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: 18) } ?? UIFont.systemFont(ofSize: 18)
-        let bars = UINavigationBarAppearance()
-        bars.configureWithTransparentBackground()
-        bars.titleTextAttributes = [.foregroundColor: ivory, .font: serif]
-        bars.largeTitleTextAttributes = [.foregroundColor: ivory]
-        UINavigationBar.appearance().standardAppearance = bars
-        UINavigationBar.appearance().compactAppearance = bars
-        UINavigationBar.appearance().scrollEdgeAppearance = bars
     }
 
     var body: some Scene {

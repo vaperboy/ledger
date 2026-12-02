@@ -34,8 +34,6 @@ extension GameStore {
     /// Goal rewards that wait for a tap, without the retired single daily goal.
     var openGoalClaims: [GoalClaims.Claimable] { claimableGoals.filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily } }
 
-    var rewardsReadyCount: Int { missionsReady.count + openGoalClaims.count }
-
     private func payMission(_ e: PlayMissions.Entry) -> (xp: Int, cash: Double, gold: Int)? {
         guard case .claimed(_, let xp, let cash, let gold)? = act({ (x: inout GameEngine) -> PlayMissions.Result in x.claimMission(e.period, id: e.missionID) }) else { return nil }
         // The period key names the set the mission came from, so the server pays each mission once.

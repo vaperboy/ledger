@@ -21,7 +21,7 @@ final class OnlineLink {
     private(set) var skew = ClockSkew()
     private(set) var queueCount = 0
     private(set) var notice: LinkNotice?
-    private(set) var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    private(set) var lowPower = MBMotionContext.shared.lowPower
     var probeAllowed = false
 
     @ObservationIgnored private var machine = LinkMachine()
@@ -60,7 +60,7 @@ final class OnlineLink {
             },
             Task { [weak self] in
                 for await _ in NotificationCenter.default.notifications(named: .NSProcessInfoPowerStateDidChange) {
-                    self?.lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+                    self?.lowPower = MBMotionContext.shared.lowPower
                 }
             }
         ]
