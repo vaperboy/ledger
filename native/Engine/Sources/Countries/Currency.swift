@@ -21,6 +21,8 @@ public struct Currency: Sendable {
     public let country: Country
     public let rate: Double
 
+    public var numbers: NumberStyle { NumberStyle.home }
+
     public init(country: Country, rates: ExchangeRates) {
         self.country = country
         self.rate = rates.rate(country)
@@ -65,61 +67,114 @@ public struct Currency: Sendable {
         return s * tidy(abs(v) * country.costIndex)
     }
 
-    public static func grouped(_ n: Double) -> String {
+    public func format(_ n: Double, plain: Bool = false) -> String {
+        let v = n / rate
+        let neg = jsRound(v) < 0 && abs(v) >= 0.5
+        return (neg ? "\u{2212}" : "") + (plain ? "" : country.currencyCode + " ") + NumberStyle.continental.grouped(v)
+    }
+
+    public var symbolTrails: Bool {
+        let sy = country.currencySymbol
+        return sy.count == 3 && sy.allSatisfy { $0.isUppercase && $0.isASCII } || sy == "kr" || sy == "z\u{0142}"
+    }
+
+    private func place(_ body: String, negative: Bool, sign: String) -> String {
+        let sy = country.currencySymbol
+        let lead = negative ? "\u{2212}" : sign
+        return symbolTrails ? lead + body + "\u{00A0}" + sy : lead + sy + body
+    }
+
+    public func display(_ n: Double, signed: Bool = false) -> String {
+        let v = n / rate
+        let rounded = jsRound(v)
+        return place(numbers.grouped(abs(v)), negative: rounded < 0 && abs(v) >= 0.5, sign: signed && rounded > 0 ? "+" : "")
+    }
+
+    public func short(_ n: Double, signed: Bool = false) -> String {
+        let x = (n.isFinite ? n : 0) / rate
+        return place(shortBody(abs(x)), negative: jsRound(x) < 0 && abs(x) >= 0.5, sign: signed && jsRound(x) > 0 ? "+" : "")
+    }
+
+    private func shortBody(_ a: Double) -> String {
+        if a >= 1e9 { return numbers.trimmed(a / 1e9, 2) + "bn" }
+        if a >= 1e6 { return numbers.trimmed(a / 1e6, a >= 1e7 ? 1 : 2) + "M" }
+        if a >= 1e4 { return String(Int64(jsRound(a / 1e3))) + "k" }
+        return numbers.grouped(a)
+    }
+
+    public func percent(_ x: Double, decimals: Int = 1, signed: Bool = false) -> String {
+        numbers.percent(x, decimals: decimals, signed: signed)
+    }
+}
+
+public struct NumberStyle: Equatable, Sendable {
+    public let group: String
+    public let decimal: String
+    public let percentGap: String
+
+    public static let english = NumberStyle(group: ",", decimal: ".", percentGap: "")
+    public static let continental = NumberStyle(group: "\u{00A0}", decimal: ",", percentGap: "\u{00A0}")
+
+    public init(group: String, decimal: String, percentGap: String) {
+        self.group = group
+        self.decimal = decimal
+        self.percentGap = percentGap
+    }
+
+    public init(home: Country) {
+        let sy = home.currencySymbol
+        let behind = sy.count == 3 && sy.allSatisfy { $0.isUppercase && $0.isASCII } || sy == "kr" || sy == "z\u{0142}"
+        self = behind ? .continental : .english
+    }
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var stored: NumberStyle = .english
+
+    public static var home: NumberStyle {
+        get { lock.lock(); defer { lock.unlock() }; return stored }
+        set { lock.lock(); stored = newValue; lock.unlock() }
+    }
+
+    public func grouped(_ n: Double) -> String {
         let x = n.isFinite ? n : 0
         let digits = String(Int64(min(jsRound(abs(x)), 9.0e18)))
         var out = ""
         for (i, ch) in digits.reversed().enumerated() {
-            if i > 0 && i % 3 == 0 { out.append("\u{00A0}") }
+            if i > 0 && i % 3 == 0 { out.append(contentsOf: group.reversed()) }
             out.append(ch)
         }
         return String(out.reversed())
     }
 
-    public func format(_ n: Double, plain: Bool = false) -> String {
-        let v = n / rate
-        let neg = jsRound(v) < 0 && abs(v) >= 0.5
-        return (neg ? "\u{2212}" : "") + (plain ? "" : country.currencyCode + " ") + Currency.grouped(v)
-    }
-
-    public func display(_ n: Double) -> String {
-        let v = n / rate
-        let neg = jsRound(v) < 0 && abs(v) >= 0.5
-        let sy = country.currencySymbol
-        let behind = sy.count == 3 && sy.allSatisfy { $0.isUppercase && $0.isASCII } || sy == "kr" || sy == "zł"
-        let digits = Currency.grouped(abs(v))
-        if behind { return (neg ? "\u{2212}" : "") + digits + " " + sy }
-        return (neg ? "\u{2212}" : "") + sy + digits.replacingOccurrences(of: "\u{00A0}", with: ",")
-    }
-
-    public func short(_ n: Double) -> String {
-        let v = short0(n)
-        let sy = country.currencySymbol
-        let behind = sy.count == 3 && sy.allSatisfy { $0.isUppercase && $0.isASCII } || sy == "kr" || sy == "zł"
-        if behind { return v + " " + sy }
-        return v.hasPrefix("\u{2212}") ? "\u{2212}" + sy + v.dropFirst() : sy + v
-    }
-
-    func short0(_ n: Double) -> String {
-        let x = (n.isFinite ? n : 0) / rate
-        let a = abs(x)
-        let s = x < 0 ? "\u{2212}" : ""
-        func trim(_ d: Double, _ digits: Int) -> String {
-            let f = String(format: "%.\(digits)f", d)
-            guard f.contains(".") else { return f }
-            var t = f
+    public func trimmed(_ d: Double, _ digits: Int) -> String {
+        var t = String(format: "%.\(digits)f", d)
+        if t.contains(".") {
             while t.hasSuffix("0") { t.removeLast() }
             if t.hasSuffix(".") { t.removeLast() }
-            return t
         }
-        if a >= 1e9 { return s + trim(a / 1e9, 2) + " bn" }
-        if a >= 1e6 { return s + trim(a / 1e6, a >= 1e7 ? 1 : 2) + " M" }
-        if a >= 1e4 { return s + String(Int64(jsRound(a / 1e3))) + " k" }
-        return s + Currency.grouped(a)
+        return t.replacingOccurrences(of: ".", with: decimal)
     }
 
-    public static func percent(_ x: Double, decimals: Int = 1) -> String {
-        String(format: "%.\(decimals)f", (x.isFinite ? x : 0) * 100) + "%"
+    public func number(_ x: Double, decimals: Int = 0, signed: Bool = false) -> String {
+        let v = x.isFinite ? x : 0
+        let fixed = String(format: "%.\(decimals)f", abs(v))
+        let parts = fixed.split(separator: ".", omittingEmptySubsequences: false)
+        let whole = grouped(Double(parts[0]) ?? 0)
+        let body = parts.count > 1 ? whole + decimal + parts[1] : whole
+        let nonZero = (Double(fixed) ?? 0) > 0
+        return (nonZero ? (v < 0 ? "\u{2212}" : signed ? "+" : "") : "") + body
+    }
+
+    public func percent(_ x: Double, decimals: Int = 1, signed: Bool = false) -> String {
+        let v = (x.isFinite ? x : 0) * 100
+        let fixed = String(format: "%.\(decimals)f", abs(v))
+        let isZero = (Double(fixed) ?? 0) == 0
+        let sign = isZero ? "" : v < 0 ? "\u{2212}" : signed ? "+" : ""
+        return sign + fixed.replacingOccurrences(of: ".", with: decimal) + percentGap + "%"
+    }
+
+    public func percentPoints(_ x: Double, decimals: Int = 1, signed: Bool = false) -> String {
+        percent(x / 100, decimals: decimals, signed: signed)
     }
 }
 

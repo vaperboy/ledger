@@ -220,7 +220,7 @@ extension ManagerModel {
             case "ceo": yes = p3 < 0; why = yes ? "It lost money over three months. A new leader may turn it." : "It made money over three months. Give them time."
             case "dividend": yes = p3 > 0; why = yes ? "It made money over three months. The owners should see some of it." : "There is no profit to pay out."
             case "open": yes = p3 >= 0; why = yes ? "The chain is making money. Another location can grow it." : "The chain lost money over three months. Fix that first."
-            default: let ratio = (debt + amount) / yp; yes = ratio < 3; why = yes ? "Debt stays at \(String(format: "%.1f", ratio)) years of profit." : "Debt would be \(Int(ratio)) times a year of profit."
+            default: let ratio = (debt + amount) / yp; yes = ratio < 3; why = yes ? "Debt stays at \(NumberStyle.home.number(ratio, decimals: 1)) years of profit." : "Debt would be \(Int(ratio)) times a year of profit."
             }
             let q = leadership(v.personID.flatMap { s.people[$0] })
             if HashedRandom.first("vo13:\(v.id):\(kind):\(s.week)") < 0.12 * (1 - q) { yes.toggle(); why = yes ? "The risk is worth taking." : "Too early to decide." }

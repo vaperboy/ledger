@@ -26,7 +26,7 @@ enum MBTalkRouter {
         let paragraphs: [String] = body.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         let lines: [String] = paragraphs.count > 3 ? Array(paragraphs.prefix(2)) + [paragraphs.dropFirst(2).joined(separator: " ")] : paragraphs
         let messages: [MBChatMessage] = lines.enumerated().map { (i: Int, text: String) -> MBChatMessage in
-            MBChatMessage(id: "\(id).\(i)", kind: .theirs, sender: party, text: text.tidyMoney, day: e.state.day)
+            MBChatMessage(id: "\(id).\(i)", kind: .theirs, sender: party, text: text, day: e.state.day)
         }
         let layout: DecisionLayout = DecisionOrder.layout(message)
         let currency = e.homeCurrency
@@ -38,13 +38,13 @@ enum MBTalkRouter {
             let income: Double = fx["cash"].double
             let consequence: String
             if let own = look.lines[i] {
-                consequence = own.tidyMoney
+                consequence = own
             } else if let cost = confirm.amount {
-                consequence = "Costs \(currency.display(cost).tidyMoney)"
+                consequence = "Costs \(currency.display(cost))"
             } else if income > 0 {
-                consequence = "Brings \(currency.display(income).tidyMoney)"
+                consequence = "Brings \(currency.display(income))"
             } else {
-                consequence = EffectPreview.lines(fx, currency: currency).first?.tidyMoney ?? ""
+                consequence = EffectPreview.lines(fx, currency: currency).first? ?? ""
             }
             let optionRole: MBChatOption.Role
             if label.trimmingCharacters(in: .whitespaces).lowercased() == "later" {
@@ -72,7 +72,7 @@ enum MBTalkRouter {
         let base: String = "\(talk.id).r\(talk.messages.count)"
         let day: Int = talk.messages.last?.day ?? 0
         var messages: [MBChatMessage] = [
-            MBChatMessage(id: base, kind: .theirs, sender: talk.party, text: (answer.lines.first ?? "").tidyMoney, day: day)
+            MBChatMessage(id: base, kind: .theirs, sender: talk.party, text: (answer.lines.first ?? ""), day: day)
         ]
         if answer.cashChange != 0 {
             let figure = MBChatFigure(label: "Cash", value: answer.cashChange, tone: answer.cashChange > 0 ? .gain : .loss)

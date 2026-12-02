@@ -174,7 +174,7 @@ public enum Shareholders {
         } else if k == "exit" {
             amt = (v0 * unhappy["pct"].double / 100 * 1.1 / 1000).rounded() * 1000
             title = "\(name) wants out of \(co.name)"
-            body = "They have held their \(String(format: "%.1f", unhappy["pct"].double))% for \(Int(saturating: (Double(s.week - unhappy["w0"].int) / 52).rounded())) years and want their money back: sell the company, or buy their stake for about \(cur.display(amt))."
+            body = "They have held their \(NumberStyle.home.percentPoints(unhappy["pct"].double, decimals: 1)) for \(Int(saturating: (Double(s.week - unhappy["w0"].int) / 52).rounded())) years and want their money back: sell the company, or buy their stake for about \(cur.display(amt))."
             opts = ["Buy their stake", "Sell the whole company", "Refuse"]; kind = "exit"
         } else { return }
         s.addMessage(kind: "ask", from: "\(name), shareholder", title: title, body: body + tail, companyID: co.id, tone: "bad", status: "open",
@@ -254,7 +254,7 @@ public enum Shareholders {
                 if Payments.liquid(s) < amt { s.note("You do not have \(fc.currency(co.countryCode, s).display(amt)) to buy the stake.", tone: "bad", companyID: id); refused(&s, i, d, data: data, context: fc); return }
                 Payments.playerPays(&s, amt, label: "Bought \(hn)'s stake in \(co.name)", companyID: id)
                 CapTable.buyFromHolder(&s, i, holder: hn)
-                s.note("You bought back \(String(format: "%.1f", h["pct"].double))% of \(co.name). You now own \(Int(saturating: s.companies[i].ownership.rounded()))%.", tone: "good", companyID: id)
+                s.note("You bought back \(NumberStyle.home.percentPoints(h["pct"].double, decimals: 1)) of \(co.name). You now own \(Int(saturating: s.companies[i].ownership.rounded()))%.", tone: "good", companyID: id)
                 return
             }
             if idx == 1 { sellOut(&s, i, why: "The owners agreed to sell", data: data, context: fc); return }
@@ -300,7 +300,7 @@ public enum Shareholders {
         let shares = CapTable.table(s.companies[i]).holders.first { $0.name == old }?.shares ?? 0
         let rival = gname.isEmpty ? "" : " It is a competitor."
         s.addMessage(kind: "ask", from: "\(old), shareholder", title: "\(old) wants to sell its stake in \(co.name)",
-                     body: "\(old) holds \(shares) shares (\(String(format: "%.1f", list[k]["pct"].double))%) and has found a buyer: \(buyer).\(rival) You may buy the stake first for about \(cur.display(price)); if you do not answer, the sale goes ahead and neither you nor the company receives anything.",
+                     body: "\(old) holds \(shares) shares (\(NumberStyle.home.percentPoints(list[k]["pct"].double, decimals: 1))) and has found a buyer: \(buyer).\(rival) You may buy the stake first for about \(cur.display(price)); if you do not answer, the sale goes ahead and neither you nor the company receives anything.",
                      companyID: co.id, tone: gname.isEmpty ? "n" : "bad", status: "open",
                      options: [.option("Buy the stake first for \(cur.short(price))"), .option("Let them sell to \(buyer)")], action: action,
                      data: .object(["co": .number(Double(co.id)), "kind": "rofr", "amt": .number(price), "hn": .string(old), "buyer": .string(buyer), "g": gid, "gn": .string(gname)]), expiresWeek: s.week + 3)

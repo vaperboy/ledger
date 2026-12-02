@@ -71,14 +71,14 @@ struct CompanyCoverageScreen: View {
                     Text("Choose an insurer below first. Without one a policy cannot be switched on.").mbText(.caption, color: MB.caution).padding(.bottom, MB.Space.xs)
                 }
                 ForEach(o.policies, id: \.id) { p in
-                    MBRow(title: p.name, subtitle: p.blurb.tidyMoney) {
+                    MBRow(title: p.name, subtitle: p.blurb) {
                         HStack(spacing: MB.Space.m) {
-                            Text(cur.tidyShort(p.weeklyPremium * 52 / 12)).mbText(.rowFigure, color: p.isOn ? MB.ink : MB.inkFaint)
+                            Text(cur.short(p.weeklyPremium * 52 / 12)).mbText(.rowFigure, color: p.isOn ? MB.ink : MB.inkFaint)
                             MBSwitch(isOn: policyBinding(p, co, cur, hasInsurer: o.insurer != nil), label: p.name)
                         }
                     }
                 }
-                Text("Deductible about \(cur.tidyShort(cur.scaledPrice(10000))) a claim; uninsured losses come out of your account.")
+                Text("Deductible about \(cur.short(cur.scaledPrice(10000))) a claim; uninsured losses come out of your account.")
                     .mbText(.micro, color: MB.inkFaint).padding(.top, MB.Space.xs)
             }
         }
@@ -100,11 +100,11 @@ struct CompanyCoverageScreen: View {
             }
         }
         if p.isOn {
-            pending = PendingAction(title: "Switch off \(name)?", message: "You save about \(cur.tidyShort(p.weeklyPremium * 52 / 12)) a month, but losses of this kind are no longer covered and come out of your account.", button: "Switch off", tone: .warning, icon: "shield.slash", run: run)
+            pending = PendingAction(title: "Switch off \(name)?", message: "You save about \(cur.short(p.weeklyPremium * 52 / 12)) a month, but losses of this kind are no longer covered and come out of your account.", button: "Switch off", tone: .warning, icon: "shield.slash", run: run)
         } else if !hasInsurer {
             MBHaptics.play(.refuse); store.show("Choose an insurer first.", tone: "warn")
         } else {
-            pending = PendingAction(title: "Switch on \(name)?", message: "\(p.blurb) Costs about \(cur.tidyShort(p.weeklyPremium * 52 / 12)) a month from your account, starting this week, until you switch it off.", button: "Switch on", amount: p.weeklyPremium * 52 / 12, currency: cur, tone: .info, icon: "shield", run: run)
+            pending = PendingAction(title: "Switch on \(name)?", message: "\(p.blurb) Costs about \(cur.short(p.weeklyPremium * 52 / 12)) a month from your account, starting this week, until you switch it off.", button: "Switch on", amount: p.weeklyPremium * 52 / 12, currency: cur, tone: .info, icon: "shield", run: run)
         }
     }
 
@@ -159,7 +159,7 @@ struct CompanyCoverageScreen: View {
             if let f = a.premiumFactor { parts.append(f < 1 ? "premiums \(Int(saturating: ((1 - f) * 100).rounded()))% under standard" : f > 1 ? "premiums \(Int(saturating: ((f - 1) * 100).rounded()))% over standard" : "standard premiums") }
             if let p = a.payoutReliability { parts.append("pays claims in full \(Int(saturating: (p * 100).rounded()))% of the time") }
         } else {
-            parts.append("\(cur.tidyShort(a.monthlyFee)) a month")
+            parts.append("\(cur.short(a.monthlyFee)) a month")
             if let e = a.errorRate { parts.append("books wrong \(Int(saturating: (e * 100).rounded()))% of the time") }
         }
         if a.ownFirmID != nil { parts.append("your own firm") }
@@ -168,7 +168,7 @@ struct CompanyCoverageScreen: View {
 
     private func hire(_ a: AdviserOption, _ current: AdviserOption?, _ cur: Currency) {
         let id = companyID
-        let cost = a.kind == .insurer ? "Premiums change with the insurer's price factor." : "\(cur.tidyShort(a.monthlyFee)) a month from your account."
+        let cost = a.kind == .insurer ? "Premiums change with the insurer's price factor." : "\(cur.short(a.monthlyFee)) a month from your account."
         let verb = current == nil ? "Hire" : "Switch to"
         choosing = nil
         pending = PendingAction(title: "\(verb) \(a.name)?", message: cost + (current != nil ? " \(current!.name) is dropped." : "") + (a.ownFirmID != nil ? " Your fees go to your own firm." : ""), button: current == nil ? "Hire" : "Switch", amount: a.kind == .insurer ? 0 : a.monthlyFee, currency: cur, tone: .info, icon: "person.badge.plus") {

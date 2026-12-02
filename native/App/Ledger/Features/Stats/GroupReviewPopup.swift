@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Simulation
+import Countries
 
 extension GameStore {
     var groupReviewReady: ReviewOffer? {
@@ -101,8 +102,8 @@ struct GroupReviewSheet: View {
         guard let b = before, let share = ReportMath.share(now, b), abs(share) >= 0.005 else { return nil }
         let up: Bool = share > 0
         let good: Bool = lowerIsBetter ? !up : up
-        let text: String = String(format: "%.0f%%", abs(share) * 100)
-        let spoken: String = (up ? "up " : "down ") + String(format: "%.0f percent", abs(share) * 100)
+        let text: String = NumberStyle.home.percentPoints(abs(share) * 100, decimals: 0)
+        let spoken: String = (up ? "up " : "down ") + NumberStyle.home.number(abs(share) * 100) + " percent"
         return MBPill(text: text, direction: good ? .up : .down, spoken: spoken)
     }
 
@@ -122,7 +123,7 @@ struct GroupReviewSheet: View {
                 row("Sales", store.short(f.sales), move(f.sales, p?.sales))
                 row("Profit after tax", store.short(f.profit), move(f.profit, p?.profit))
                 if let share = f.costShare {
-                    row("Costs against sales", String(format: "%.0f%%", share * 100), move(share, p?.costShare, lowerIsBetter: true))
+                    row("Costs against sales", NumberStyle.home.percentPoints(share * 100, decimals: 0), move(share, p?.costShare, lowerIsBetter: true))
                 }
                 row("Cash in the group", store.short(f.cashEnd), move(f.cashEnd, p?.cashEnd))
                 row("People on the payroll", "\(f.staff)", move(Double(f.staff), p.map { Double($0.staff) }))

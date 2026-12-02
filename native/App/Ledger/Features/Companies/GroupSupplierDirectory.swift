@@ -27,7 +27,7 @@ struct SupplierDirectorySummary: ScreenSummary {
                 }
             }
             let text: String = names.isEmpty ? "No supplier chosen" : (names.count == 1 ? names[0] : "\(names[0]) and \(names.count - 1) more")
-            return Line(id: c.id, name: c.name, crest: EmpireArt.company(c.id, in: e), line: text.tidyText)
+            return Line(id: c.id, name: c.name, crest: EmpireArt.company(c.id, in: e), line: text)
         }
         return SupplierDirectorySummary(companies: lines, hasRules: hasRules)
     }
@@ -110,7 +110,7 @@ struct GroupSupplierDirectory: View {
             MBHaptics.play(.tick)
             store.push(.ops(c.id, OpsPart.supply.rawValue))
         } label: {
-            MBRow(title: c.name.tidyText, subtitle: c.line, chevron: true, leading: { MBCrestWell(art: c.crest, size: .s44, label: c.name) })
+            MBRow(title: c.name, subtitle: c.line, chevron: true, leading: { MBCrestWell(art: c.crest, size: .s44, label: c.name) })
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityHint("Opens this company's suppliers")

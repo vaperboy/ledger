@@ -158,12 +158,12 @@ private struct JobCard: View {
         let sub: String = [line.subtitle, stage, due].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
         HStack(spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(line.title.tidyText).mbText(.name, color: MB.ink).lineLimit(2)
-                if !sub.isEmpty { Text(sub.tidyText).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
+                Text(line.title).mbText(.name, color: MB.ink).lineLimit(2)
+                if !sub.isEmpty { Text(sub).mbText(.caption, color: MB.inkSoft).lineLimit(2) }
             }
             Spacer(minLength: MB.Space.s)
             if let p = line.progress {
-                MBRingGauge(value: p, label: "Done", tone: .brass, size: .s44, centre: String(format: "%.0f%%", min(1, max(0, p)) * 100))
+                MBRingGauge(value: p, label: "Done", tone: .brass, size: .s44, centre: NumberStyle.home.percentPoints(min(1, max(0, p)) * 100, decimals: 0))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

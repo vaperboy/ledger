@@ -22,7 +22,7 @@ struct CompanyLabourCard: View {
             }
             MBRowStack {
                 ForEach(Array(rules.summary(currency: cur).enumerated()), id: \.offset) { (_: Int, row: (label: String, value: String)) in
-                    MBRow(title: row.label.tidyText, trailing: { Text(row.value.tidyText).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.trailing) })
+                    MBRow(title: row.label, trailing: { Text(row.value).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.trailing) })
                 }
             }
         }

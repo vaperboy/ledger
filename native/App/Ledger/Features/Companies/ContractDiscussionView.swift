@@ -86,8 +86,8 @@ struct PreviewRows: Equatable, Sendable {
     init() {}
 
     init(_ c: ContractTalk.Consequences, _ cur: Currency) {
-        func signed(_ v: Double) -> String { (v > 0 ? "+" : "") + cur.tidyShort(v) }
-        blocked = c.blocked.tidyMoney
+        func signed(_ v: Double) -> String { (v > 0 ? "+" : "") + cur.short(v) }
+        blocked = c.blocked
         costBefore = c.costBefore
         costAfter = c.costAfter
         costPerMonth = c.costPerMonth
@@ -107,7 +107,7 @@ struct PreviewRows: Equatable, Sendable {
         n += c.peers
         n += c.labour
         n += c.risks
-        notes = n.map { $0.tidyMoney }
+        notes = n.map { $0 }
     }
 }
 
@@ -175,7 +175,7 @@ struct ContractTalkSummary: ScreenSummary {
         let isManager = co.managerID == personID
         let m = co.staff.first { $0.id == personID }
         r.isManager = isManager
-        r.name = n.name.tidyText
+        r.name = n.name
         r.firstName = n.name.split(separator: " ").first.map(String.init) ?? n.name
         r.face = n.faceKey.map { MBArtKey.face($0) }
         let role = isManager ? "Manager" : (m.map { $0.role.prefix(1).uppercased() + $0.role.dropFirst() } ?? "")
@@ -184,14 +184,14 @@ struct ContractTalkSummary: ScreenSummary {
         r.symbol = cur.country.currencySymbol
         r.rate = cur.rate
         r.pay = isManager ? co.managerMonthlyWage : (m?.monthlyWage ?? 0)
-        r.payNow = cur.tidyShort(r.pay)
+        r.payNow = cur.short(r.pay)
         r.hoursNow = m?.weeklyHours ?? 0
         r.hoursLine = m?.weeklyHours.map { "\(Int(saturating: $0.rounded())) h a week" } ?? ""
         r.termsOpen = e.staffTermsUnlocked(companyID: companyID)
         let handler = e.contractHandler(companyID: companyID)
         r.hasHandler = handler != nil
         r.handlerLine = handler.flatMap { (h: ContractTalk.Handler) -> String? in
-            isManager ? nil : "\(h.name) may settle up to \(cur.tidyShort(h.payLimit)) a month (\(h.level >= 2 ? "free budget" : "normal budget")); above that it comes to you."
+            isManager ? nil : "\(h.name) may settle up to \(cur.short(h.payLimit)) a month (\(h.level >= 2 ? "free budget" : "normal budget")); above that it comes to you."
         } ?? "Every change is agreed here."
         let talk = e.contractTalk(personID: personID)
         let asked = talk?.proposal.topic
@@ -210,8 +210,8 @@ struct ContractTalkSummary: ScreenSummary {
             q.isRequest = t.isRequest
             q.isFinal = t.isFinal
             switch t.proposal.topic {
-            case .payRise: q.figureText = "+\(String(format: "%.1f", t.proposal.amount * 100))% on their pay"
-            case .promotion: q.figureText = "\(cur.tidyDisplay(t.proposal.amount)) a month for the new post"
+            case .payRise: q.figureText = "+\(NumberStyle.home.percentPoints(t.proposal.amount * 100, decimals: 1)) on their pay"
+            case .promotion: q.figureText = "\(cur.display(t.proposal.amount)) a month for the new post"
             case .hours: q.figureText = "\(Int(saturating: t.proposal.amount.rounded())) hours a week"
             case .payBasis: q.figureText = "A fixed monthly salary"
             default: q.figureText = t.proposal.topic.title
@@ -228,11 +228,11 @@ struct ContractTalkSummary: ScreenSummary {
                     case .payRise:
                         let p = max(0.005, (v * 200).rounded() / 200)
                         r.partWay.append(p)
-                        r.partWayTitles.append("+\(String(format: "%.1f", p * 100))%")
+                        r.partWayTitles.append("+\(NumberStyle.home.percentPoints(p * 100, decimals: 1))")
                     case .promotion:
                         let p = cur.roundedStep(v, about: 500)
                         r.partWay.append(p)
-                        r.partWayTitles.append(cur.tidyShort(p))
+                        r.partWayTitles.append(cur.short(p))
                     default:
                         let h = max(5, v.rounded())
                         r.partWay.append(h)
@@ -285,7 +285,7 @@ extension MBTalkRouter {
         var out: [MBChatMessage] = []
         let line: String
         if let q = s.request, q.isRequest {
-            line = q.reason.isEmpty ? "A request about \(q.topic.title.lowercased())." : q.reason.tidyMoney
+            line = q.reason.isEmpty ? "A request about \(q.topic.title.lowercased())." : q.reason
         } else {
             line = "You wanted a word?"
         }
@@ -440,7 +440,7 @@ extension MBTalkRouter {
         }
         if !i.chosen {
             for t in s.topics {
-                add("topic:\(t.topic.rawValue)", t.topic.title, t.available ? "" : t.why.tidyMoney, blocked: t.available ? nil : t.why.tidyMoney)
+                add("topic:\(t.topic.rawValue)", t.topic.title, t.available ? "" : t.why, blocked: t.available ? nil : t.why)
             }
             if !s.contract.isEmpty { add("contract", "Show the contract") }
             return out
@@ -451,14 +451,14 @@ extension MBTalkRouter {
                 add("pct:\(v)", "+\(Int(saturating: (v * 100).rounded()))%", marked(abs(i.percent - v) < 0.0001, ""))
             }
         case .promotion:
-            for c in s.choices { add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, c.detail.tidyMoney)) }
+            for c in s.choices { add("choice:\(c.id)", c.title, marked(i.choice == c.id, c.detail)) }
             add("pay:-1", "Offer 5% less")
             add("pay:1", "Offer 5% more")
             for (n, label) in ["Asks you first", "Within limits", "Full control"].enumerated() {
                 add("auth:\(n)", label, marked(i.authority == n, "Authority"))
             }
         case .hours:
-            for c in s.choices { add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, c.detail.tidyMoney)) }
+            for c in s.choices { add("choice:\(c.id)", c.title, marked(i.choice == c.id, c.detail)) }
             if i.choice == "percent" {
                 for v in [20.0, 50.0, 80.0, 100.0] { add("wp:\(v)", "\(Int(v)) percent", marked(abs(i.workPercent - v) < 0.0001, "")) }
             }
@@ -467,21 +467,21 @@ extension MBTalkRouter {
                 add("h:5", "5 hours more")
             }
         case .payBasis:
-            for c in s.choices { add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, c.detail.tidyMoney)) }
+            for c in s.choices { add("choice:\(c.id)", c.title, marked(i.choice == c.id, c.detail)) }
             if i.choice == "mix" || i.choice == "com" { rateOptions(PayPlans.rateSteps) }
         case .bonus:
             if !s.isManager && !s.choices.isEmpty {
-                for c in s.choices { add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, c.detail.tidyMoney)) }
+                for c in s.choices { add("choice:\(c.id)", c.title, marked(i.choice == c.id, c.detail)) }
                 if i.choice == "commission" { rateOptions(PayPlans.rateSteps) }
             } else {
                 rateOptions(s.isManager ? [0.05, 0.1, 0.15, 0.2, 0.3] : PayPlans.rateSteps)
             }
         case .term, .move:
-            for c in s.choices { add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, c.detail.tidyMoney)) }
+            for c in s.choices { add("choice:\(c.id)", c.title, marked(i.choice == c.id, c.detail)) }
         case .benefits:
             for c in s.choices {
-                let state = c.on.map { $0 ? "On now: confirming switches it off" : "Off now: confirming switches it on" } ?? c.detail.tidyMoney
-                add("choice:\(c.id)", c.title.tidyMoney, marked(i.choice == c.id, state))
+                let state = c.on.map { $0 ? "On now: confirming switches it off" : "Off now: confirming switches it on" } ?? c.detail
+                add("choice:\(c.id)", c.title, marked(i.choice == c.id, state))
             }
         case .notice:
             for w in [0] + ContractTalk.noticeExtraChoices { add("weeks:\(w)", w == 0 ? "Law only" : "+\(w) weeks", marked(i.weeks == w, "")) }
@@ -505,7 +505,7 @@ extension MBTalkRouter {
         guard let q = s.request else { return "this" }
         let i = s.input
         switch q.topic {
-        case .payRise: return "+\(String(format: "%.1f", i.percent * 100))%"
+        case .payRise: return "+\(NumberStyle.home.percentPoints(i.percent * 100, decimals: 1))"
         case .promotion: return "\(s.symbol)\(Int((i.pay / (s.rate > 0 ? s.rate : 1)).rounded()).formatted()) a month"
         default: return "\(Int(saturating: i.hours.rounded())) hours a week"
         }
@@ -589,7 +589,7 @@ struct ContractDiscussionHost: View {
         var ended = false
         func their(_ t: String) {
             lines.append(HireLine(mine: false, text: t))
-            lead.append(MBChatMessage(id: base + ".t", kind: .theirs, sender: MBTalkParty(name: s.name, role: s.roleLine, face: s.face), text: t.tidyMoney))
+            lead.append(MBChatMessage(id: base + ".t", kind: .theirs, sender: MBTalkParty(name: s.name, role: s.roleLine, face: s.face), text: t))
         }
         func sealed(_ request: Bool) {
             var card = MBTalkRouter.contractOffer(s, id: base + ".s", request: request).first { $0.kind == .offer }

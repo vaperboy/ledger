@@ -126,11 +126,11 @@ struct WorkerProfileSummary: ScreenSummary {
         r.expected = min(max(p.expectedPerformance / 100, 0), 1)
         r.delivers = min(max(p.performance / 100, 0), 1)
         r.meets = p.meetsExpectation
-        r.performanceNote = p.performanceNote.tidyText
+        r.performanceNote = p.performanceNote
         r.openPromises = open.map { x in
             let due: Bool = x.status == "Due"
             let risk: Bool = x.waits == 0 && (due || x.dueWeek - week <= 4)
-            return Promise(id: x.id, text: x.text.tidyText, dueText: due ? "Due now" : GameCalendar.dateString(week: x.dueWeek), due: due, canWait: x.patienceLeft > 0, atRisk: risk)
+            return Promise(id: x.id, text: x.text, dueText: due ? "Due now" : GameCalendar.dateString(week: x.dueWeek), due: due, canWait: x.patienceLeft > 0, atRisk: risk)
         }
         r.brokenPromises = broken.map { BrokenPromise(id: $0.id, text: $0.text, consequence: $0.consequence, status: $0.status.rawValue) }
         if let pr = s?.problem, let t = StaffProfile.problemText[pr] { r.problemText = "Problem: this person \(t)." }
@@ -189,10 +189,10 @@ struct WorkerProfileSummary: ScreenSummary {
             InfoRow(id: "hours", label: "Hours worked", value: "\(Int(saturating: p.hoursWorked.rounded()))", sub: "In all, since they started")
         ]
         if extras, let plan = s.bonusPlan {
-            rows.append(InfoRow(id: "bonus", label: "Bonus plan", value: plan, sub: s.bonusPaidThisYear > 0 ? "\(cur.tidyShort(s.bonusPaidThisYear)) paid this year" : "Nothing paid yet this year"))
+            rows.append(InfoRow(id: "bonus", label: "Bonus plan", value: plan, sub: s.bonusPaidThisYear > 0 ? "\(cur.short(s.bonusPaidThisYear)) paid this year" : "Nothing paid yet this year"))
         }
         if extras, !s.perks.isEmpty {
-            rows.append(InfoRow(id: "perks", label: "Perks", value: s.perks.joined(separator: ", "), sub: "Worth about \(cur.tidyShort(s.perksWorth)) a month to them, counted as pay"))
+            rows.append(InfoRow(id: "perks", label: "Perks", value: s.perks.joined(separator: ", "), sub: "Worth about \(cur.short(s.perksWorth)) a month to them, counted as pay"))
         }
         if extras, !s.expenses.isEmpty {
             rows.append(InfoRow(id: "expenses", label: "Expenses paid", value: s.expenses.joined(separator: ", "), sub: ""))
@@ -277,7 +277,7 @@ struct WorkerCourseStep: View {
                 }
                 if let c = s.courses.first(where: { $0.id == course }) {
                     Text("It may also change nothing, and a good result may tempt a competitor to poach them.").mbText(.caption, color: MB.caution)
-                    MBHoldButton(title: "Hold to pay \(cur.tidyShort(c.cost))", doneTitle: "Paid", tone: .gold, duration: 0.8) { send(c) }
+                    MBHoldButton(title: "Hold to pay \(cur.short(c.cost))", doneTitle: "Paid", tone: .gold, duration: 0.8) { send(c) }
                 }
             }
         }
@@ -414,7 +414,7 @@ struct WorkerProfileBody: View {
     private func face(_ s: WorkerProfileSummary) -> some View {
         VStack(spacing: MB.Space.s) {
             MBPortrait(face: s.face, name: s.name, mood: s.mood, size: .l, label: s.name, state: s.onNotice ? .leaving : (s.isNew ? .new : .rest))
-            if showsName { Text(s.name.tidyText).mbText(.screenTitle).lineLimit(2).multilineTextAlignment(.center) }
+            if showsName { Text(s.name).mbText(.screenTitle).lineLimit(2).multilineTextAlignment(.center) }
             Text(s.roleName + " \u{00B7} " + s.tenureText + (s.dutyName.map { " \u{00B7} duty: " + $0 } ?? ""))
                 .mbText(.caption, color: MB.inkSoft)
                 .multilineTextAlignment(.center)
@@ -510,7 +510,7 @@ struct WorkerProfileBody: View {
     private func reason(_ text: String, good: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
             MBIconView(good ? .plus : .minus, size: MB.Icon.s, color: good ? MB.gain : MB.caution)
-            Text(text.tidyText).mbText(.body).fixedSize(horizontal: false, vertical: true)
+            Text(text).mbText(.body).fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
@@ -559,10 +559,10 @@ struct WorkerProfileBody: View {
     }
 
     private func letGo(_ s: WorkerProfileSummary, _ cur: Currency) -> some View {
-        let range: String = " and win \(cur.tidyShort(s.compensationLow)) to \(cur.tidyShort(s.compensationHigh))"
+        let range: String = " and win \(cur.short(s.compensationLow)) to \(cur.short(s.compensationHigh))"
         let risk: String = s.documented ? "Two warnings or theft are on file, so this is easy to defend." : "Nothing documented: they may claim unfair dismissal\(range)."
         return VStack(spacing: MB.Space.m) {
-            Text("Notice and severance of \(cur.tidyDisplay(s.severance)) is paid. \(risk)")
+            Text("Notice and severance of \(cur.display(s.severance)) is paid. \(risk)")
                 .mbText(.caption, color: s.documented ? MB.inkSoft : MB.caution)
                 .fixedSize(horizontal: false, vertical: true)
             MBHoldButton(title: "Hold to let \(s.firstName) go", doneTitle: "Let go", tone: .danger, duration: 1.1, identifier: "worker-letgo") { dismissStaff(s, cur) }
@@ -579,8 +579,8 @@ struct WorkerProfileBody: View {
         }
         TeamWallMemory.shared.expectLeave(companyID: companyID, ids: [employeeID])
         let text: String = r.claimedUnfairDismissal
-            ? "\(s.name) is gone, and claimed unfair dismissal: \(cur.tidyDisplay(r.compensation)) paid on top of \(cur.tidyDisplay(r.severance)) severance."
-            : (r.severance > 0 ? "\(s.name) has left. Severance paid: \(cur.tidyDisplay(r.severance))." : "\(s.name) has left.")
+            ? "\(s.name) is gone, and claimed unfair dismissal: \(cur.display(r.compensation)) paid on top of \(cur.display(r.severance)) severance."
+            : (r.severance > 0 ? "\(s.name) has left. Severance paid: \(cur.display(r.severance))." : "\(s.name) has left.")
         store.show(text, tone: r.claimedUnfairDismissal ? "bad" : "n")
         onGone()
     }

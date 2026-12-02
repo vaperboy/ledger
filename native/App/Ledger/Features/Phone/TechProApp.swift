@@ -115,7 +115,7 @@ enum TechProTiles {
         var models: [String: String] = [:]
         for s in specs { models[s.id] = s.vehicleModels?.first ?? "" }
         return needs.map { (n: EquipmentMarket.Need) -> TechTileSummary in
-            let line: String = n.subscription ? "from " + cur.tidyShort(n.fromPrice / max(1, n.lifeYears) / 12) + "/mo" : "from " + cur.tidyShort(n.fromPrice)
+            let line: String = n.subscription ? "from " + cur.short(n.fromPrice / max(1, n.lifeYears) / 12) + "/mo" : "from " + cur.short(n.fromPrice)
             let cat: TechCategory = TechCategory.of(n)
             return TechTileSummary(id: n.equipmentID, name: n.name, priceLine: line, deal: n.dealPercent, status: status(n),
                                    photo: photo(n, trade: co.type, model: models[n.equipmentID] ?? ""), icon: cat.mbIcon, rank: rank(n),
@@ -260,17 +260,17 @@ struct TechProCheckoutSummary: ScreenSummary {
         }
         var opts: [Option] = []
         if let own, let name = ship.ownCompanyName {
-            opts.append(Option(delivery: .own, title: "Own delivery", price: own.shipping == 0 ? "Free" : cur.tidyShort(own.shipping), arrives: "\(name) \u{00B7} arrives \(own.deliveryText)"))
+            opts.append(Option(delivery: .own, title: "Own delivery", price: own.shipping == 0 ? "Free" : cur.short(own.shipping), arrives: "\(name) \u{00B7} arrives \(own.deliveryText)"))
         }
-        if let std { opts.append(Option(delivery: .standard, title: "Standard", price: cur.tidyShort(std.shipping), arrives: "\(std.days) \(std.days == 1 ? "day" : "days") \u{00B7} arrives \(std.deliveryText)")) }
-        if let exp { opts.append(Option(delivery: .express, title: "Express", price: cur.tidyShort(exp.shipping), arrives: "\(exp.days) \(exp.days == 1 ? "day" : "days") \u{00B7} arrives \(exp.deliveryText)")) }
+        if let std { opts.append(Option(delivery: .standard, title: "Standard", price: cur.short(std.shipping), arrives: "\(std.days) \(std.days == 1 ? "day" : "days") \u{00B7} arrives \(std.deliveryText)")) }
+        if let exp { opts.append(Option(delivery: .express, title: "Express", price: cur.short(exp.shipping), arrives: "\(exp.days) \(exp.days == 1 ? "day" : "days") \u{00B7} arrives \(exp.deliveryText)")) }
         let monthly: Double = (pick?.lines ?? []).reduce(0) { (sum: Double, l: StoreOrders.LineQuote) -> Double in sum + l.monthly }
         var receipt: [MBReceiptLine] = (pick?.lines ?? []).map { (l: StoreOrders.LineQuote) -> MBReceiptLine in MBReceiptLine(id: l.id, name: l.name, amount: l.chargeNow) }
         receipt.append(MBReceiptLine(id: "delivery", name: "Delivery", amount: pick?.shipping ?? 0))
         let arrives: String = pick.map { (q: StoreOrders.Quote) -> String in q.days == 0 ? "Arrives today" : "Arrives \(q.deliveryText)" } ?? ""
         return TechProCheckoutSummary(lines: views, options: opts, chosen: pick?.delivery ?? .standard, available: pick != nil && !views.contains { (v: LineView) -> Bool in v.price.isEmpty },
-                                      needsShipping: std?.needsShipping ?? false, chargeNow: pick?.chargeNow ?? 0, monthly: monthly, monthlyText: cur.tidyShort(monthly),
-                                      shippingText: (pick?.shipping ?? 0) == 0 ? "Free" : cur.tidyShort(pick?.shipping ?? 0), arrives: arrives, payers: TechProTiles.payers(e),
+                                      needsShipping: std?.needsShipping ?? false, chargeNow: pick?.chargeNow ?? 0, monthly: monthly, monthlyText: cur.short(monthly),
+                                      shippingText: (pick?.shipping ?? 0) == 0 ? "Free" : cur.short(pick?.shipping ?? 0), arrives: arrives, payers: TechProTiles.payers(e),
                                       askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: cur), dateText: BrandMoney.dateText(week: e.state.week, day: 0),
                                       currencyCode: cur.country.currencyCode, companyName: co.name, receiptLines: receipt, carrier: pick?.carrier ?? "")
     }
@@ -280,13 +280,13 @@ struct TechProCheckoutSummary: ScreenSummary {
     }
 
     private static func linePrice(_ q: StoreOrders.LineQuote, _ cur: Currency) -> String {
-        q.monthly > 0 ? cur.tidyShort(q.monthly) + "/mo" : cur.tidyShort(q.goods)
+        q.monthly > 0 ? cur.short(q.monthly) + "/mo" : cur.short(q.goods)
     }
 
     private static func lineNote(_ q: StoreOrders.LineQuote, _ cur: Currency) -> String {
         switch q.payment {
         case .lease: return "Lease, nothing due now"
-        case .finance: return "Finance, \(cur.tidyShort(q.chargeNow)) down"
+        case .finance: return "Finance, \(cur.short(q.chargeNow)) down"
         case .cash: return q.monthly > 0 ? "First month due now" : (q.digital ? "Arrives at once" : "")
         }
     }

@@ -92,7 +92,7 @@ final class DisplayMoneyTests: XCTestCase {
         XCTAssertEqual(s, "£3,482,600")
         XCTAssertTrue(uk.homeCurrency.display(-1500 * uk.homeCurrency.rate).hasPrefix("\u{2212}£"))
         let no = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 1)
-        XCTAssertTrue(no.homeCurrency.display(1234 * no.homeCurrency.rate).hasSuffix(" kr"))
+        XCTAssertTrue(no.homeCurrency.display(1234 * no.homeCurrency.rate).hasSuffix("\u{00A0}kr"))
     }
 }
 

@@ -159,8 +159,8 @@ struct CompanyCustomiseView: View {
             if inChain {
                 Text("This store carries its chain's name. Rebranding the whole chain is done from the chain.").mbText(.caption, color: MB.inkSoft)
             } else {
-                Text(left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.tidyDisplay(cost))."
-                              : "Costs \(cur.tidyDisplay(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks.")
+                Text(left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.display(cost))."
+                              : "Costs \(cur.display(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks.")
                     .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 Button("Rename") { MBHaptics.play(.tick); renaming = true }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))

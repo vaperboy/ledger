@@ -216,7 +216,7 @@ enum MarketData {
 
     static func position(_ p: PortfolioPosition) -> MarketUI.Position {
         let cls: MarketUI.AssetClass = MarketUI.AssetClass(p.kind)
-        return MarketUI.Position(id: p.id, owner: p.owner, ownerName: p.ownerName, assetClass: cls, assetID: p.assetID, name: p.name.tidyText,
+        return MarketUI.Position(id: p.id, owner: p.owner, ownerName: p.ownerName, assetClass: cls, assetID: p.assetID, name: p.name,
                                  symbol: p.symbol, engineUnits: p.units, price: p.price, cost: p.costBasis, costKnown: p.costBasis > 0.5, value: p.value,
                                  pnl: p.pnl, pnlShare: p.pnlPercent, pnlWeek: p.pnlWeek, pnlToday: p.pnlToday, allocation: p.allocation,
                                  history: p.history, risk: p.risk.rawValue + " risk", sellable: p.canSell && !p.delisted, sellNote: p.sellNote,
@@ -235,8 +235,8 @@ enum MarketData {
 
     static func assets(_ e: GameEngine) -> [MarketUI.Asset] {
         e.marketAssets.filter { (a: MarketAsset) -> Bool in !a.closed }.map { (a: MarketAsset) -> MarketUI.Asset in
-            MarketUI.Asset(id: a.id, kind: a.kind, symbol: a.symbol, name: a.name.tidyText, price: a.price, weekChange: a.weekChange,
-                           history: Array(a.history.suffix(26)), risk: a.risk.rawValue + " risk", note: a.costNote.tidyText)
+            MarketUI.Asset(id: a.id, kind: a.kind, symbol: a.symbol, name: a.name, price: a.price, weekChange: a.weekChange,
+                           history: Array(a.history.suffix(26)), risk: a.risk.rawValue + " risk", note: a.costNote)
         }
     }
 
@@ -266,7 +266,7 @@ enum MarketData {
         guard let r = store.act({ (g: inout GameEngine) -> MarketTradeResult in g.marketBuy(asset: asset.id, owner: owner, amount: amount) }) else {
             return .refused("No game is open.")
         }
-        if r.done { return .done("\(ownerName(e, owner) == "You" ? "Bought" : ownerName(e, owner) + " bought") \(cur.tidyDisplay(amount)) of \(asset.name).") }
+        if r.done { return .done("\(ownerName(e, owner) == "You" ? "Bought" : ownerName(e, owner) + " bought") \(cur.display(amount)) of \(asset.name).") }
         return .refused(r.refusal ?? "The purchase did not go through.")
     }
 
@@ -277,7 +277,7 @@ enum MarketData {
         guard let r = store.act({ (g: inout GameEngine) -> MarketTradeResult in g.marketSell(position: p.id, units: p.engineUnits * f) }) else {
             return .refused("No game is open.")
         }
-        if r.done { return .done("Sold \(p.name): \(cur.tidyDisplay(r.cashChange)) received, result \(MarketFormat.money(r.realizedGain, cur)).") }
+        if r.done { return .done("Sold \(p.name): \(cur.display(r.cashChange)) received, result \(MarketFormat.money(r.realizedGain, cur)).") }
         return .refused(r.refusal ?? "The sale did not go through.")
     }
 
@@ -320,7 +320,7 @@ enum MarketData {
         }
     }
 
-    private static func pct(_ v: Double) -> String { v < 0.1 ? String(format: "%.1f%%", v * 100) : String(format: "%.0f%%", v * 100) }
+    private static func pct(_ v: Double) -> String { v < 0.1 ? NumberStyle.home.percentPoints(v * 100, decimals: 1) : NumberStyle.home.percentPoints(v * 100, decimals: 0) }
 
     static func whatWins(_ e: GameEngine, _ co: Company) -> [String] {
         var out: [String] = []
@@ -333,7 +333,7 @@ enum MarketData {
         out.append("Reputation: " + StandingWords.reputation(co.reputation).lowercased())
         if let m = MarketMap.markets(e.state, data: e.data).first(where: { (x: MarketMap.Market) -> Bool in x.companyIDs.contains(co.id) }) {
             let know: MarketMap.Knowledge = MarketMap.knowledge(e.state, m)
-            if know.level != .feeling { out.append(contentsOf: MarketMap.report(e.state, m, know, data: e.data).prefix(2).map { (s: String) -> String in s.tidyText }) }
+            if know.level != .feeling { out.append(contentsOf: MarketMap.report(e.state, m, know, data: e.data).prefix(2).map { (s: String) -> String in s }) }
         }
         return out
     }
@@ -347,9 +347,9 @@ enum MarketData {
         e.marketMovers(limit: 3).map { (m: MarketMover) -> MarketUI.Mover in
             switch m.kind {
             case .marketShare:
-                return MarketUI.Mover(id: m.id, title: m.title.tidyText, detail: m.detail.tidyText, change: m.change * 100, points: true, amount: nil)
+                return MarketUI.Mover(id: m.id, title: m.title, detail: m.detail, change: m.change * 100, points: true, amount: nil)
             case .investment:
-                return MarketUI.Mover(id: m.id, title: m.title.tidyText, detail: m.detail.tidyText, change: m.relativeChange, points: false, amount: m.change)
+                return MarketUI.Mover(id: m.id, title: m.title, detail: m.detail, change: m.relativeChange, points: false, amount: m.change)
             }
         }
     }
@@ -369,7 +369,7 @@ enum MarketData {
                 glyph = MBGlyph.invest
                 target = o.assetID.map { (a: String) -> MarketUI.Signal.Target in .asset(a) } ?? .nothing
             }
-            return MarketUI.Signal(id: o.id, title: o.title.tidyText, detail: o.detail.tidyText, tone: o.kind == .rivalForSale ? .opportunity : .neutral,
+            return MarketUI.Signal(id: o.id, title: o.title, detail: o.detail, tone: o.kind == .rivalForSale ? .opportunity : .neutral,
                                    glyph: glyph, target: target)
         }
     }
@@ -377,7 +377,7 @@ enum MarketData {
     static func threats(_ e: GameEngine) -> [MarketUI.Signal] {
         e.marketThreats(limit: 3).map { (t: MarketThreat) -> MarketUI.Signal in
             let target: MarketUI.Signal.Target = t.rivalID.map { (r: Int) -> MarketUI.Signal.Target in .rival(t.companyID, r) } ?? .company(t.companyID)
-            return MarketUI.Signal(id: t.id, title: t.title.tidyText, detail: t.detail.tidyText, tone: .threat, glyph: MBGlyph.warning, target: target)
+            return MarketUI.Signal(id: t.id, title: t.title, detail: t.detail, tone: .threat, glyph: MBGlyph.warning, target: target)
         }
     }
 
@@ -408,16 +408,14 @@ enum MarketData {
 
 enum MarketFormat {
     static func percent(_ share: Double, decimals: Int = 1) -> String {
-        let v: Double = share * 100
-        let body: String = String(format: "%.\(decimals)f%%", abs(v))
-        return (v >= 0 ? "+" : "\u{2212}") + body
+        NumberStyle.home.percent(share, decimals: decimals, signed: true)
     }
 
     static func money(_ v: Double, _ cur: Currency) -> String {
-        (v >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(v))
+        cur.short(v, signed: true)
     }
 
     static func points(_ v: Double) -> String {
-        (v >= 0 ? "+" : "\u{2212}") + String(format: "%.1f pts", abs(v))
+        NumberStyle.home.number(v, decimals: 1, signed: true) + " pts"
     }
 }

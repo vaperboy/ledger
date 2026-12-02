@@ -1,4 +1,5 @@
 import SwiftUI
+import Countries
 
 struct MBChatFiguresCard: View {
     let figures: [MBChatFigure]
@@ -12,8 +13,7 @@ struct MBChatFiguresCard: View {
     }
 
     private func text(_ f: MBChatFigure, _ v: Double) -> String {
-        let sign: String = v < 0 ? "\u{2212}" : ""
-        return "\(sign)\(f.currency ?? "")\(Int(abs(v).rounded()).formatted())"
+        (v < 0 ? "\u{2212}" : "") + (f.currency ?? "") + NumberStyle.home.grouped(v)
     }
 
     var body: some View {

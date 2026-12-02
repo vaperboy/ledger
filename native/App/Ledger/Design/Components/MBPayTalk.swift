@@ -1,5 +1,6 @@
 import SwiftUI
 import QuartzCore
+import Countries
 
 struct MBPayTalk: View {
     let track: MBPayTrackModel
@@ -20,8 +21,8 @@ struct MBPayTalk: View {
     private var span: Double { max(track.range.upperBound - track.range.lowerBound, .leastNonzeroMagnitude) }
     private func fraction(_ v: Double) -> Double { min(max((v - track.range.lowerBound) / span, 0), 1) }
     private func text(_ v: Double) -> String {
-        if track.asPercent == true { return String(format: "%.1f%% a year", v * 100) }
-        return "\(track.currency)\(Int(v.rounded()).formatted())"
+        if track.asPercent == true { return NumberStyle.home.percent(v) + " a year" }
+        return track.currency + NumberStyle.home.grouped(v)
     }
 
     var body: some View {

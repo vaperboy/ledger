@@ -21,7 +21,7 @@ struct TradeChoiceCard: View, Equatable {
         }
     }
 
-    private var spokenCost: String { currency.display(choice.cost ?? 0).tidyMoney }
+    private var spokenCost: String { currency.display(choice.cost ?? 0) }
 
     private var spoken: String {
         var s = "\(choice.name), \(choice.sector), start-up cost \(spokenCost)"

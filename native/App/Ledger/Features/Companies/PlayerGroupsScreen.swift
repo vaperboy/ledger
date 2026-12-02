@@ -184,7 +184,7 @@ struct PlayerGroupEditor: View {
                 .id(name)
                 .transition(.opacity)
                 .animation(MBMotion.fade, value: name)
-            Text(dues == 0 ? "No dues" : "Dues \(e.homeCurrency.tidyDisplay(Double(dues))) a month")
+            Text(dues == 0 ? "No dues" : "Dues \(e.homeCurrency.display(Double(dues))) a month")
                 .mbText(.caption, color: MB.inkSoft)
                 .monospacedDigit()
         }

@@ -202,7 +202,7 @@ extension StrategicDecisions {
                          guard let c = activistTarget(s, data), let h = c.value("holders").array.filter({ $0["pct"].double >= 10 }).max(by: { $0["pct"].double < $1["pct"].double }) else { return nil }
                          return .object(["c": .number(Double(c.id)), "n": .string(c.name), "h": h["name"], "p": h["pct"]]) },
                      title: { _, d, _ in "\(d["h"].string) pushes for changes at \(d["n"].string)" },
-                     body: { _, d, _ in "\(d["h"].string) (\(String(format: "%.1f", d["p"].double))%) wants higher dividends and lower costs, and says so to the other owners." },
+                     body: { _, d, _ in "\(d["h"].string) (\(NumberStyle.home.percentPoints(d["p"].double, decimals: 1))) wants higher dividends and lower costs, and says so to the other owners." },
                      opts: [
                         Opt(label: "Adopt their plan", detail: "50% of profit as dividends, and a cost review.") { s, x in
                             guard let ci = s.companyIndex(x.d["c"].int) else { return }

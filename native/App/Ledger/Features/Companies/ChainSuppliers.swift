@@ -88,7 +88,7 @@ struct ChainSupplyOverview: View {
                         MBRow(title: l.title, subtitle: l.detail, trailing: {
                             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                                 MBStatusPill(text: "\(Int(saturating: (l.share * 100).rounded()))% delivered", state: l.share >= 0.9 ? .ok : .tight)
-                                Text(currency.tidyShort(l.yearly) + " / yr").mbText(.rowFigure, color: MB.ink).monospacedDigit()
+                                Text(currency.short(l.yearly) + " / yr").mbText(.rowFigure, color: MB.ink).monospacedDigit()
                             }
                         })
                     }
@@ -137,7 +137,7 @@ struct ChainSupplyOverview: View {
 
     private func inputRow(_ r: ChainSupplyRowsSummary.Row, stores: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            MBRow(title: r.title.tidyMoney, subtitle: "Usual: \(r.usual) · \(r.usualCount) of \(r.byStore.count) stores")
+            MBRow(title: r.title, subtitle: "Usual: \(r.usual) · \(r.usualCount) of \(r.byStore.count) stores")
             ForEach(Array(r.exceptions.prefix(8)), id: \.storeID) { x in
                 NavigationLink(value: CompanyRoute.companyAt(x.storeID, .operations)) {
                     MBRow(title: x.store, subtitle: "Exception: \(x.provider)", chevron: true) {

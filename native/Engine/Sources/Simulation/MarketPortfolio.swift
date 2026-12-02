@@ -161,7 +161,7 @@ enum MarketBook {
         for d in inv["deposits"].array {
             let left = max(0, d["wEnd"].int - s.week)
             out.append(make(s, id: "me:deposit:\(d["id"].int)", owner: me, ownerName: "You", kind: .fixedDeposit, assetID: nil, name: "Fixed deposit",
-                            symbol: Currency.percent(d["rate"].double, decimals: 2), units: 1, price: d["bal"].double, cost: d["bal"].double, value: d["bal"].double,
+                            symbol: NumberStyle.home.percent(d["rate"].double, decimals: 2), units: 1, price: d["bal"].double, cost: d["bal"].double, value: d["bal"].double,
                             risk: .low, canSell: false, note: "Locked until it matures in \(left) week\(left == 1 ? "" : "s"); it pays back with interest then."))
         }
         for st in Startups.stakes(s) where st.live || st.failed {

@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Businesses
 import Simulation
+import Countries
 
 struct LuxuryView: View {
     enum Tab: Hashable { case showroom, vault }
@@ -80,7 +81,7 @@ enum LuxuryFacts {
     static func categoryName(_ it: Luxury.Item) -> String { Luxury.categories.first { $0.id == it.category }?.name ?? it.category }
     static func percent(_ v: Double) -> String {
         let n: Double = (v * 1000).rounded() / 10
-        return (n > 0 ? "+" : "") + String(format: "%.1f%%", n)
+        return NumberStyle.home.percentPoints(n, decimals: 1, signed: true)
     }
 }
 

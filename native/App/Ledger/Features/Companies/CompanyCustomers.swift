@@ -62,7 +62,7 @@ private struct CustomerRatingCard: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("Customer rating").mbText(.overline, color: MB.inkSoft)
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
-                Text(review.enough ? String(format: "%.1f", review.rating) : "\u{2013}").mbText(.bigFigure, color: MB.inkBright)
+                Text(review.enough ? NumberStyle.home.number(review.rating, decimals: 1) : "\u{2013}").mbText(.bigFigure, color: MB.inkBright)
                 StarRow(rating: review.enough ? review.rating : 0)
             }
             Text(review.count == 0 ? "Reviews arrive once customers come" : "\(review.count.countText("review")) \u{00B7} reputation \(reputationWord)")
@@ -97,7 +97,7 @@ private struct CustomerRatingCard: View {
 
     private func splitLabel(_ title: String, _ share: Double, _ tint: Color) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            Text(String(format: "%.0f%%", share * 100)).mbText(.rowFigure, color: tint)
+            Text(NumberStyle.home.percentPoints(share * 100, decimals: 0)).mbText(.rowFigure, color: tint)
             Text(title).mbText(.caption, color: MB.inkSoft)
         }
     }
@@ -169,10 +169,10 @@ private struct WhoBuysCard: View {
 
     var body: some View {
         HStack(spacing: MB.Space.l) {
-            MBRingGauge(value: share, label: "Business", tone: .brass, size: .s44, centre: String(format: "%.0f%%", share * 100))
+            MBRingGauge(value: share, label: "Business", tone: .brass, size: .s44, centre: NumberStyle.home.percentPoints(share * 100, decimals: 0))
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("Who buys").mbText(.cardTitle, color: MB.ink)
-                Text(String(format: "%.0f%% private customers", (1 - share) * 100)).mbText(.caption, color: MB.inkSoft)
+                Text(NumberStyle.home.percent(1 - share, decimals: 0) + " private customers").mbText(.caption, color: MB.inkSoft)
             }
             Spacer(minLength: 0)
         }
@@ -223,10 +223,10 @@ private struct AccountCard: View {
                     .mbGaugeSettle(account.relationship)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(account.name).mbText(.name, color: MB.ink)
-                    Text("\(Rivals.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.tidyShort(account.totalPaid))")
+                    Text("\(Rivals.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.short(account.totalPaid))")
                         .mbText(.caption, color: MB.inkSoft)
                     if account.owed > 0 || account.lateRun > 0 {
-                        Text((account.owed > 0 ? "Still owes you \(cur.tidyShort(account.owed)) on invoices" : "Nothing owed now")
+                        Text((account.owed > 0 ? "Still owes you \(cur.short(account.owed)) on invoices" : "Nothing owed now")
                              + (account.lateRun > 0 ? " \u{00B7} paid late \(account.lateRun) time\(account.lateRun == 1 ? "" : "s") in a row" : ""))
                             .mbText(.caption, color: account.lateRun > 0 ? MB.caution : MB.inkSoft)
                     }
@@ -242,7 +242,7 @@ private struct AccountCard: View {
                 style: .range,
                 label: "Discount for \(account.name)")
             HStack {
-                Button("Dinner \u{00B7} " + cur.tidyShort(cur.scaledPrice(6000))) { dinner() }
+                Button("Dinner \u{00B7} " + cur.short(cur.scaledPrice(6000))) { dinner() }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 Spacer()
                 Button("End contract") { askEnd(cur) }
@@ -275,7 +275,7 @@ private struct AccountCard: View {
         let account = entry.account
         pending = PendingAction(
             title: "End the contract with \(account.name)?",
-            message: "Their regular orders stop at once and you would have to win them over again to get them back." + (account.owed > 0 ? " They still owe you \(cur.tidyShort(account.owed)) on invoices." : ""),
+            message: "Their regular orders stop at once and you would have to win them over again to get them back." + (account.owed > 0 ? " They still owe you \(cur.short(account.owed)) on invoices." : ""),
             button: "End", destructive: true, tone: .warning, icon: "xmark.circle") {
             if store.act({ $0.dropAccount(companyID: company.id, accountID: account.id) }) == true {
                 MBHaptics.play(.refuse)

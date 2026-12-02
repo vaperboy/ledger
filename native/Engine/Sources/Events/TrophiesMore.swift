@@ -26,7 +26,7 @@ enum TrophiesMore {
         one("acq", "First acquisition", "first") { f in (f.s.rest["amb27"]?["cnt"]["buy"].double ?? 0) > 0 ? "You bought a competitor." : nil }
         one("give", "First gift to the city", "first") { f in Giving.count(f.s) > 0 ? "Your name is on something that is not a business." : nil }
         one("g10", "A city remembers", "legacy") { f in Giving.count(f.s) >= 10 ? "Ten gifts to the places you work in." : nil }
-        one("stars", "A 4.5-star business", "market") { f in reviewed(f, reviews: 50, stars: 4.5).map { "Customers rate \($0.name) \(String(format: "%.1f", Reviews.rating($0))) stars." } }
+        one("stars", "A 4.5-star business", "market") { f in reviewed(f, reviews: 50, stars: 4.5).map { "Customers rate \($0.name) \(NumberStyle.home.number(Reviews.rating($0), decimals: 1)) stars." } }
         one("st48", "Loved by customers", "market") { f in reviewed(f, reviews: 500, stars: 4.8) != nil ? "A company with 4.8 stars from more than 500 reviews." : nil }
         one("tyall", "Every trade", "trades") { f in let n = f.data.catalog.order.count; return f.types >= n ? "You have run \(n) different kinds of business." : nil }
         one("ten10", "Ten years with you", "people") { f in tenure(f) >= 520 ? "Someone on your staff has worked with you for ten years." : nil }

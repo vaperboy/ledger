@@ -240,7 +240,7 @@ struct MBBoardTable: View, Equatable {
         if let d = summary.dividend, let amount = d.shares[seat.id], amount > 0, let cur = currency {
             ZStack {
                 if launched.contains(seat.id) && !landed.contains(seat.id) {
-                    Text("+" + cur.tidyShort(amount)).mbText(.smallFigure, color: MB.gain)
+                    Text("+" + cur.short(amount)).mbText(.smallFigure, color: MB.gain)
                         .transition(.opacity)
                 }
                 if landed.contains(seat.id) {

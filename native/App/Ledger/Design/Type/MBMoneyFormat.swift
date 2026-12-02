@@ -29,7 +29,7 @@ enum MBMoneyFormat {
         let behind = (symbol.count == 3 && symbol.allSatisfy { $0.isUppercase && $0.isASCII }) || symbol == "kr" || symbol == "z\u{0142}"
         p.sign = local < -0.004 ? "\u{2212}" : ""
         p.symbol = behind ? "\u{00A0}" + symbol : symbol
-        p.digits = String(format: "%.2f", abs(local))
+        p.digits = NumberStyle.home.number(abs(local), decimals: 2)
         p.suffix = ""
         p.symbolTrails = behind
         return p
@@ -44,7 +44,7 @@ enum MBMoneyFormat {
 
     static func parts(_ amount: Double, currency: Currency, signed: Bool, short: Bool) -> MBMoneyParts {
         let magnitude = abs(amount)
-        var text = short ? currency.tidyShort(magnitude) : currency.tidyDisplay(magnitude)
+        var text = short ? currency.short(magnitude) : currency.display(magnitude)
         let symbol = currency.country.currencySymbol
 
         let sign: String
@@ -72,7 +72,7 @@ enum MBMoneyFormat {
         }
 
         let code = currency.country.currencyCode
-        let grouped = Currency.grouped(magnitude / currency.rate).replacingOccurrences(of: "\u{00A0}", with: ",")
+        let grouped = NumberStyle.home.grouped(magnitude / currency.rate)
         var spoken = grouped + " " + (words[code] ?? code)
         if signed && amount > 0 { spoken = "up " + spoken }
         else if amount < 0 { spoken = "down " + spoken }

@@ -87,7 +87,7 @@ public enum FinanceManager {
         var p = n
         p.employerID = -3
         s.people[personID] = p
-        s.note("\(n.name) now manages \(Int(amt)) of your money (\(mandate.title.lowercased()) mandate, fee \(String(format: "%.1f", n.num("fee") * 100))% a year).", tone: "good")
+        s.note("\(n.name) now manages \(Int(amt)) of your money (\(mandate.title.lowercased()) mandate, fee \(NumberStyle.home.percentPoints(n.num("fee") * 100, decimals: 1)) a year).", tone: "good")
         return .ok
     }
 

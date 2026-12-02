@@ -22,7 +22,7 @@ struct InventorySectionSummary {
 
     static func make(engine e: GameEngine, companyID: Int, isDealer: Bool) -> InventorySectionSummary {
         let cur: Currency = e.homeCurrency
-        func short(_ v: Double) -> String { cur.short(v).tidyMoney }
+        func short(_ v: Double) -> String { cur.short(v) }
         var rows: [Row] = []
         for i in e.inventoryItems where i.isFree {
             var offer: InventoryRepairOffer?
@@ -32,7 +32,7 @@ struct InventorySectionSummary {
                 offer = e.inventoryRepairOffers(itemID: i.id).first { (o: InventoryRepairOffer) -> Bool in o.shopID == companyID }
                 guard offer != nil else { continue }
             }
-            rows.append(Row(id: i.id, title: i.title.tidyText, detail: ListingFormat.condition(i.cond) + " \u{00B7} worth " + short(i.value),
+            rows.append(Row(id: i.id, title: i.title, detail: ListingFormat.condition(i.cond) + " \u{00B7} worth " + short(i.value),
                             art: ListingFormat.photo(i.family), paidText: short(i.paid), repairPriceText: offer.map { short($0.price) } ?? "",
                             repairWeeks: offer?.weeks ?? 0, repairGainText: offer.map { short($0.valueGain) } ?? "", repairPrice: offer?.price ?? 0,
                             canRepair: offer != nil))

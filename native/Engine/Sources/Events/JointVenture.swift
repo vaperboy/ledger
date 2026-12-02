@@ -238,10 +238,10 @@ public enum JointVenture {
         let cur = fc.currency(co.countryCode, s)
         let lock = JVRules.lockUpEnd(joined: s.week)
         let lines = [
-            "You get \(String(format: "%.1f", pct))% of \(co.name) (\(shares) new shares).",
+            "You get \(NumberStyle.home.percentPoints(pct, decimals: 1)) of \(co.name) (\(shares) new shares).",
             "You pay \(cur.display(price)) to the company when you join.",
             "You cannot sell or leave until \(GameCalendar.dateString(week: lock)).",
-            "Your voting power is \(String(format: "%.1f", pct))%: a proposal passes when more than half of all shares vote for it, and a vote you miss counts as an abstention.",
+            "Your voting power is \(NumberStyle.home.percentPoints(pct, decimals: 1)): a proposal passes when more than half of all shares vote for it, and a vote you miss counts as an abstention.",
             "Dividends follow the policy the owners vote for, paid to all owners by their shares.",
         ]
         return Terms(companyName: co.name, pct: pct, price: price, fair: fair, shares: shares, lockUntil: lock, lines: lines)
@@ -320,7 +320,7 @@ public enum JointVenture {
         save(&s, i, st)
         let cur = fc.currency(co.countryCode, s)
         s.note("\(inv.name) joined \(co.name) as a partner for \(cur.display(inv.price)).", tone: "good", companyID: companyID)
-        s.addMessage(from: "\(co.name) partners", title: "\(inv.name) joined \(co.name)", body: "\(inv.name) holds \(String(format: "%.1f", inv.pct))% and cannot sell before \(GameCalendar.dateString(week: lock)). The board meets every Monday; anything urgent goes to an emergency meeting.", companyID: co.id, tone: "good")
+        s.addMessage(from: "\(co.name) partners", title: "\(inv.name) joined \(co.name)", body: "\(inv.name) holds \(NumberStyle.home.percentPoints(inv.pct, decimals: 1)) and cannot sell before \(GameCalendar.dateString(week: lock)). The board meets every Monday; anything urgent goes to an emergency meeting.", companyID: co.id, tone: "good")
         return nil
     }
 
@@ -539,9 +539,9 @@ public enum JointVenture {
         else if shares <= 0 { problem = "\(m.name) holds no shares." }
         let after = Double(t.you + shares) / Double(max(1, t.total)) * 100
         let lines = [
-            "\(m.name) holds \(String(format: "%.1f", pct))% of \(co.name), worth \(cur.display(price)) now.",
+            "\(m.name) holds \(NumberStyle.home.percentPoints(pct, decimals: 1)) of \(co.name), worth \(cur.display(price)) now.",
             "You make an offer from your own money. Nothing moves until \(m.name) accepts; they may also decline.",
-            "If they accept, they leave the board and your share goes from \(String(format: "%.1f", t.youPct))% to \(String(format: "%.1f", after))%.",
+            "If they accept, they leave the board and your share goes from \(NumberStyle.home.percentPoints(t.youPct, decimals: 1)) to \(NumberStyle.home.percentPoints(after, decimals: 1)).",
         ]
         return ExitTerms(name: m.name, shares: shares, pct: pct, price: price, locked: locked, lockUntil: m.lockUntil, problem: problem, lines: lines)
     }
@@ -622,7 +622,7 @@ public enum JointVenture {
         guard let t = exitTerms(s, companyID: companyID, memberID: memberID, data: data, context: fc), let co = s.company(companyID) else { return "That partner is no longer here." }
         if t.locked { return t.problem }
         let cur = fc.currency(co.countryCode, s)
-        s.addMessage(from: "\(co.name) partners", title: "\(t.name) wants to sell", body: "\(t.name) wants to leave \(co.name) and sell \(String(format: "%.1f", t.pct))% at what it is worth now: \(cur.display(t.price)). Make them an offer from the Partners section of the company, or keep them as a partner.", companyID: co.id, tone: "n")
+        s.addMessage(from: "\(co.name) partners", title: "\(t.name) wants to sell", body: "\(t.name) wants to leave \(co.name) and sell \(NumberStyle.home.percentPoints(t.pct, decimals: 1)) at what it is worth now: \(cur.display(t.price)). Make them an offer from the Partners section of the company, or keep them as a partner.", companyID: co.id, tone: "n")
         return nil
     }
 

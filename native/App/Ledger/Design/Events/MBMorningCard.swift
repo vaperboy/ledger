@@ -10,10 +10,10 @@ struct MBMorningCard: View {
     @Environment(\.dynamicTypeSize) private var type
     @AccessibilityFocusState private var titleFocused: Bool
 
-    private enum Tile { case profit, best, coming, needs }
+    private enum Tile { case cash, best, coming, needs }
 
     private var currency: Currency { store.engine?.homeCurrency ?? MBSample.currency }
-    private var tiles: [Tile] { summary.isQuiet ? [.profit, .coming] : [.profit, .best, .coming, .needs] }
+    private var tiles: [Tile] { summary.isQuiet ? [.cash, .coming] : [.cash, .best, .coming, .needs] }
 
     var body: some View {
         VStack(spacing: MB.Space.m) {
@@ -62,7 +62,7 @@ struct MBMorningCard: View {
     @ViewBuilder private func tile(_ t: Tile) -> some View {
         Group {
             switch t {
-            case .profit: profitTile
+            case .cash: cashTile
             case .best: bestTile
             case .coming: comingTile
             case .needs: needsTile
@@ -78,12 +78,12 @@ struct MBMorningCard: View {
         Text(text).mbText(.overline, color: MB.inkSoft)
     }
 
-    private var profitTile: some View {
+    private var cashTile: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            label("Profit today")
-            MBRollingFigure(value: summary.profit, currency: currency, role: .cardFigure, kind: .change,
-                            start: reduceMotion ? .value(summary.profit) : .zero)
-            Text(summary.profitCaption).mbText(.micro, color: MB.inkSoft).lineLimit(2)
+            label("Cash today")
+            MBRollingFigure(value: summary.net, currency: currency, role: .cardFigure, kind: .change,
+                            start: reduceMotion ? .value(summary.net) : .zero)
+            Text("In \(currency.display(summary.moneyIn)) \u{00B7} Out \(currency.display(summary.moneyOut))").mbText(.micro, color: MB.inkSoft).lineLimit(2)
         }
     }
 

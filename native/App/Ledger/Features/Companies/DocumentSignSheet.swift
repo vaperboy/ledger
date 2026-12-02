@@ -25,7 +25,7 @@ struct DocumentSignSheet: View {
         }
         Group {
             if let f = summary?.form, let co = store.engine?.state.company(companyID) {
-                SignPopup(title: f.name, to: f.issuer.tidyText, note: f.note,
+                SignPopup(title: f.name, to: f.issuer, note: f.note,
                           fee: f.fee > 0 ? store.short(f.fee, in: co) : "Free",
                           wait: f.weeks == 0 ? "at once" : "in about \(f.weeks) weeks",
                           button: f.status == "rejected" ? "Sign and apply again" : "Sign and send",
@@ -129,8 +129,8 @@ struct CompanyLicences: View {
                 .frame(width: 36, height: 36)
                 .mbWell(radius: 18)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(l.form.name.tidyText).mbText(.name)
-                Text(unlock.tidyText).mbText(.caption)
+                Text(l.form.name).mbText(.name)
+                Text(unlock).mbText(.caption)
                 MBStatusPill(text: s.0, state: s.1)
                 if ["", "rejected", "lapsed"].contains(l.form.status) {
                     Button(l.form.status == "" ? "Apply" : "Apply again") { signing = l.id }

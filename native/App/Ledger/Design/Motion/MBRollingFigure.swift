@@ -149,7 +149,7 @@ struct MBRollingFigure: View {
 
     private func parts(_ v: Double, _ currency: Currency?, signed: Bool) -> MBMoneyParts {
         guard let currency else {
-            let text = abs(v).formatted(.number.precision(.fractionLength(decimals)).grouping(.automatic))
+            let text = NumberStyle.home.number(abs(v), decimals: decimals)
             let sign = signed ? (v > 0 ? "+" : v < 0 ? "\u{2212}" : "") : (v < 0 ? "\u{2212}" : "")
             return MBMoneyParts(sign: sign, symbol: "", digits: text, suffix: "", spoken: text + unit, symbolTrails: false)
         }

@@ -37,7 +37,7 @@ struct AbroadSummary: ScreenSummary {
             return OptionLine(
                 code: o.countryCode,
                 name: o.name,
-                costText: cur.tidyShort(o.estimatedStartCost),
+                costText: cur.short(o.estimatedStartCost),
                 cost: o.estimatedStartCost,
                 weeks: Int(o.registrationWeeks),
                 note: have.contains(o.countryCode) ? "You operate here" : (o.hasDesk ? "Head-office desk" : ""),
@@ -193,7 +193,7 @@ struct AbroadOptionsView: View {
     private func register(_ s: AbroadSummary, _ e: GameEngine, _ o: AbroadSummary.OptionLine) {
         let cur = e.context.currency(o.code, e.state)
         pending = PendingAction(title: "Register \(s.companyName) in \(o.name)?",
-                                message: "Start-up cost about \(cur.tidyDisplay(o.cost)), taken from your own cash and savings once the company is registered. It is a separate limited company that must finish the foreign registration (about \(o.weeks) weeks) and get local permits before it opens. " + (o.hasDesk ? "" : "Without a head-office desk for \(o.name), new local rules can bring fines. ") + "Most new foreign operations run at a loss for a while.",
+                                message: "Start-up cost about \(cur.display(o.cost)), taken from your own cash and savings once the company is registered. It is a separate limited company that must finish the foreign registration (about \(o.weeks) weeks) and get local permits before it opens. " + (o.hasDesk ? "" : "Without a head-office desk for \(o.name), new local rules can bring fines. ") + "Most new foreign operations run at a loss for a while.",
                                 button: "Register", amount: o.cost, currency: cur) {
             switch store.act({ $0.expandAbroad(companyID: companyID, countryCode: o.code) }) {
             case .success(let id)?: store.show("Registered in \(o.name). Complete the registration, then open.", tone: "good"); store.openCompany(id)

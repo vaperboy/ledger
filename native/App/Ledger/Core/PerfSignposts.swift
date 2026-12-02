@@ -1,6 +1,7 @@
 import Foundation
 import QuartzCore
 import os
+import Countries
 
 enum Perf {
     static let subsystem = "Ledger"
@@ -86,7 +87,7 @@ enum TabSwitchTimer {
             Perf.end(.tabSwitch, s.state)
             #if DEBUG
             let ms: Double = (CACurrentMediaTime() - s.at) * 1000
-            let text: String = String(format: "%.1f", ms)
+            let text: String = NumberStyle.home.number(ms, decimals: 1)
             logger.debug("Tab switch to \(tab.rawValue, privacy: .public): \(text, privacy: .public) ms")
             #endif
         }

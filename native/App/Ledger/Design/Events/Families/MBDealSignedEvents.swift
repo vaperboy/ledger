@@ -85,7 +85,7 @@ enum MBDealSignedEvents {
         let c = d.contract
         let weeks = c.endWeek - c.startWeek
         let months = max(1, weeks / 4)
-        let figure = currency.display(d.worthAYear).tidyMoney
+        let figure = currency.display(d.worthAYear)
         var e = MBEventKit.base(row, id: "contract-\(m.companyID)-\(id)", ctx)
         e.title = "Contract signed"
         e.text = "\(company) signed a \(months)-month \(c.name) contract with \(c.customer) worth \(figure) a year."
@@ -193,7 +193,7 @@ enum MBDealSignedEvents {
         mo.figureLabel = "Sale price"
         if let proceeds {
             mo.figure = .money(proceeds, currencyCode: code)
-            mo.wellRight = currency.display(proceeds).tidyMoney
+            mo.wellRight = currency.display(proceeds)
             e.amount = proceeds
             e.currencyCode = code
         }

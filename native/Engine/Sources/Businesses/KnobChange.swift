@@ -117,7 +117,7 @@ public enum KnobChange {
             gained.reduce(1) { $0 * ($1.effects[key] ?? 1) } / lost.reduce(1) { $0 * ($1.effects[key] ?? 1) }
         }
         func sum(_ key: String) -> Double { gained.reduce(0) { $0 + ($1.effects[key] ?? 0) } - lost.reduce(0) { $0 + ($1.effects[key] ?? 0) } }
-        func pct(_ x: Double) -> String { String(format: "%+.0f%%", (x - 1) * 100) }
+        func pct(_ x: Double) -> String { NumberStyle.home.percentPoints((x - 1) * 100, decimals: 0, signed: true) }
         var out: [String] = []
         let d = product("d"), t = product("t"), k = product("k"), q = sum("q"), c = sum("c"), w = sum("w")
         if abs(d - 1) >= 0.005 { out.append("Pull on customers: \(pct(d)) on paper") }

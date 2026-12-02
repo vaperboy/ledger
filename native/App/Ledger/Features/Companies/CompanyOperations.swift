@@ -52,7 +52,7 @@ struct ManageSummary: ScreenSummary {
             MBObjectGauge(value: g.fraction, label: "Shelves", tone: g.fraction < 0.25 ? .caution : .brass)
         } : nil
         out.append(StationSummary(id: "manage-stock", picture: .cell(sheet: "items", cell: "warehouse"), icon: .wrench, name: "Stock",
-                                  detail: co.inventory > 0 ? cur.short(co.inventory).tidyMoney + " tied up" : "No stock held", gauge: shelves,
+                                  detail: co.inventory > 0 ? cur.short(co.inventory) + " tied up" : "No stock held", gauge: shelves,
                                   statusText: OpsWords.name(OpsWords.stock, level), statusState: .ok, target: nil, sheet: true, leaf: nil))
         out.append(StationSummary(id: "manage-suppliers", picture: .cell(sheet: "items", cell: "van_box"), icon: .wrench, name: "Suppliers",
                                   detail: "Who supplies what you sell", gauge: nil, statusText: nil, statusState: nil, target: .supply, sheet: false, leaf: nil))

@@ -2,7 +2,6 @@ import Foundation
 import GameCore
 import Simulation
 
-struct DayProfitMark: Sendable, Equatable { var week: Int; var day: Int; var value: Double }
 struct DayPayment: Sendable, Equatable { var amount: Double; var from: String }
 
 struct DayResult: Sendable {
@@ -17,25 +16,26 @@ struct DayResult: Sendable {
     var debtBefore: Double
     var debtAfter: Double
     var payment: DayPayment?
-    var mark: DayProfitMark
 }
 
 enum DayCompute {
-    static func run(_ start: GameEngine, today: Int, mark: DayProfitMark?) -> DayResult {
+    static func run(_ start: GameEngine, today: Int) -> DayResult {
         let span = Perf.begin(.dayCompute)
         defer { Perf.end(.dayCompute, span) }
         var e = start
         let nwBefore: Double? = e.dayHistory.netWorth.last
         let cashBefore: Double? = e.dayHistory.cash.last
         let debtBefore: Double = e.state.loans.reduce(0) { $0 + $1.balance }
-        let profitBefore: Double = { if let m = mark, m.week == e.state.week, m.day == e.state.day { return m.value }; return e.groupBooksProfit }()
+        let cashByEntityBefore: [Int: Double] = e.cashByEntity()
         let tightBefore: Bool = e.cashIsTight
         let out = e.nextDay()
         e.update { s, _, _ in PlayStreak.record(&s, today: today) }
         let celebrations: [Celebration] = e.takeCelebrations()
         let digest: ReportDigest? = e.pendingReportDigest()
         var daily: DailyDigest = e.dailyDigest(fresh: out.newMessages)
-        daily.profit = e.groupBooksProfit - profitBefore
+        let moved = e.cashMoved(since: cashByEntityBefore)
+        daily.moneyIn = moved.moneyIn
+        daily.moneyOut = moved.moneyOut
         if let nwBefore, let nwAfter = e.dayHistory.netWorth.last, let cashBefore, let cashAfter = e.dayHistory.cash.last {
             daily.netWorthChange = nwAfter - nwBefore
             daily.cashChange = cashAfter - cashBefore
@@ -43,7 +43,6 @@ enum DayCompute {
         let payment: DayPayment? = out.gameOver ? nil : GameStore.bigPayment(e).map { DayPayment(amount: $0.amount, from: $0.from) }
         return DayResult(engine: e, outcome: out, celebrations: celebrations, digest: digest, daily: daily,
                          turnedTight: !tightBefore && e.cashIsTight, nwBefore: nwBefore, cashBefore: cashBefore,
-                         debtBefore: debtBefore, debtAfter: e.state.loans.reduce(0) { $0 + $1.balance }, payment: payment,
-                         mark: DayProfitMark(week: e.state.week, day: e.state.day, value: e.groupBooksProfit))
+                         debtBefore: debtBefore, debtAfter: e.state.loans.reduce(0) { $0 + $1.balance }, payment: payment)
     }
 }

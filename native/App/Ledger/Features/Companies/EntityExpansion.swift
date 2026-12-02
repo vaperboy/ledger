@@ -29,7 +29,7 @@ struct ExpansionSummary: ScreenSummary {
         if chain != nil { current = 1 }
         if franchisor { current = 2 }
         if !Abroad.foreignCountries(e.state).isEmpty { current = 3 }
-        return ExpansionSummary(title: title.tidyText, current: current, open: [true, e.levelOpen(.chain), e.levelOpen(.franchise), e.levelOpen(.abroad)])
+        return ExpansionSummary(title: title, current: current, open: [true, e.levelOpen(.chain), e.levelOpen(.franchise), e.levelOpen(.abroad)])
     }
 }
 

@@ -74,8 +74,8 @@ struct GroupRewardMenu: View {
     private func cost(_ r: Reward) -> String {
         let cur: Currency = engine.homeCurrency
         let pv: GroupRewardPreview = preview(r)
-        if pv.oneOffCost > 0 { return "Costs \(cur.tidyShort(pv.oneOffCost)) once" }
-        if pv.employerCostPerMonth != 0 { return "Costs \(cur.tidyShort(pv.employerCostPerMonth)) more a month" }
+        if pv.oneOffCost > 0 { return "Costs \(cur.short(pv.oneOffCost)) once" }
+        if pv.employerCostPerMonth != 0 { return "Costs \(cur.short(pv.employerCostPerMonth)) more a month" }
         return "No cost"
     }
 
@@ -100,10 +100,10 @@ struct GroupRewardMenu: View {
                 Text(l).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             }
             if pv.employerCostPerMonth != 0 {
-                Text("Costs the group \(cur.tidyShort(pv.employerCostPerMonth)) more a month with employer charges.").mbText(.caption, color: MB.inkSoft)
+                Text("Costs the group \(cur.short(pv.employerCostPerMonth)) more a month with employer charges.").mbText(.caption, color: MB.inkSoft)
             }
             if pv.oneOffCost > 0 {
-                Text("Costs \(cur.tidyShort(pv.oneOffCost)) once, paid now.").mbText(.caption, color: MB.inkSoft)
+                Text("Costs \(cur.short(pv.oneOffCost)) once, paid now.").mbText(.caption, color: MB.inkSoft)
             }
             Text("Any promise of this kind to \(name) counts as kept.").mbText(.caption, color: MB.inkSoft)
             Button("Do it") { MBHaptics.play(.tick); confirming = nil; run(c.reward, pv) }
@@ -131,12 +131,12 @@ struct GroupRewardMenu: View {
         if ok == true {
             MBHaptics.play(.outcomeGood)
             MBSound.play(.outcomeGood)
-            store.show("\(name) gets \(r.title). Wage now \(cur.tidyShort(pv.wageAfter)).", tone: "good")
+            store.show("\(name) gets \(r.title). Wage now \(cur.short(pv.wageAfter)).", tone: "good")
         } else {
             MBHaptics.play(.refuse)
             let short: Double = pv.oneOffCost - Payments.liquid(engine.state)
             if pv.oneOffCost > 0 && short > 0 {
-                store.show("Not enough cash: \(cur.tidyShort(short)) short.", tone: "warn")
+                store.show("Not enough cash: \(cur.short(short)) short.", tone: "warn")
             } else {
                 store.show("\(name) already has this.", tone: "warn")
             }

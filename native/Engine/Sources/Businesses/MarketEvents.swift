@@ -210,7 +210,7 @@ public enum MarketEvents {
         if let c = costChange(s, key: top.key, from: top.last, to: top.now, data: data), let bd = data.catalog[c.company.type], bd.costOfSales > 0, c.company.lastWeekRevenue > 0 {
             let cur = World(state: s, data: data).currency(c.company)
             let share = abs(c.weekly) / (c.company.lastWeekRevenue * bd.costOfSales) * 100
-            sentence = "At \(c.company.name) your cost of sales \(c.weekly > 0 ? "rises" : "falls") about \(String(format: "%.1f", share))%, \(cur.display(abs(c.weekly))) a week."
+            sentence = "At \(c.company.name) your cost of sales \(c.weekly > 0 ? "rises" : "falls") about \(NumberStyle.home.percentPoints(share, decimals: 1)), \(cur.display(abs(c.weekly))) a week."
         }
         let others = moves.filter { $0.key != top.key }.map { "\($0.label.lowercased()) \($0.change > 0 ? "up" : "down") \(Int(saturating: (abs($0.change) * 100).rounded()))%" }
         log(&s, .supplierPriceChange, title: "Supplier prices: \(top.label.lowercased()) \(top.change > 0 ? "up" : "down") \(pct)%", detail: sentence,
@@ -256,7 +256,7 @@ public enum MarketEvents {
                 shares[String(rid)] = .number(p.share)
                 let before = seen["share"][String(rid)]
                 if !before.isNull, before.double - p.share >= 0.01 {
-                    log(&s, .competitorLostShare, title: "\(p.name) is losing share", detail: "Down \(String(format: "%.1f", (before.double - p.share) * 100)) points of the local market in a week.", companyID: cid, amount: p.share - before.double, tone: "good", consequence: "A weaker rival eases the pressure on your demand here.")
+                    log(&s, .competitorLostShare, title: "\(p.name) is losing share", detail: "Down \(NumberStyle.home.number((before.double - p.share) * 100, decimals: 1)) points of the local market in a week.", companyID: cid, amount: p.share - before.double, tone: "good", consequence: "A weaker rival eases the pressure on your demand here.")
                 }
             }
         }

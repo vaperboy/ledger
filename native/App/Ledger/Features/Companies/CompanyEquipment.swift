@@ -61,19 +61,19 @@ struct EquipmentSummary {
         }
         func isMachine(_ o: EquipmentMarket.Owned) -> Bool { o.kind != "veh" && o.kind != "soft" }
         func price(_ x: EquipmentMarket.Need) -> String {
-            x.subscription ? "from " + cur.tidyShort(x.fromPrice / max(1, x.lifeYears) / 12) + "/mo" : "from " + cur.tidyShort(x.fromPrice)
+            x.subscription ? "from " + cur.short(x.fromPrice / max(1, x.lifeYears) / 12) + "/mo" : "from " + cur.short(x.fromPrice)
         }
         func plan(_ o: EquipmentMarket.Owned) -> Plan {
             var sub: String = ""
             var status: String = "Leased"
             var state: MBStatusPill.State = .closed
             if o.subscription != nil {
-                sub = cur.tidyShort(o.subscriptionMonthly) + " a month"
+                sub = cur.short(o.subscriptionMonthly) + " a month"
                 status = "Active"; state = .ok
             } else if o.licence != nil {
                 status = o.outdated ? "Outdated" : "Current"; state = o.outdated ? .tight : .ok
             } else if o.leasedCount > 0 {
-                sub = "\(Int(o.leasedCount)) on lease, " + cur.tidyShort(o.leaseMonthly) + " a month"
+                sub = "\(Int(o.leasedCount)) on lease, " + cur.short(o.leaseMonthly) + " a month"
             }
             return Plan(id: "plan-" + o.equipmentID, equipmentID: o.equipmentID, name: o.name, detail: sub, status: status, state: state)
         }
@@ -128,7 +128,7 @@ struct EquipmentSummary {
             machineItems: machineItems,
             machinePlans: machineOwned.filter { $0.subscription != nil || $0.licence != nil || $0.leasedCount > 0 }.map { plan($0) },
             vehicleItems: vehicleItems, softwarePlans: softwarePlans, users: EquipmentMarket.users(co),
-            running: run.total > 0 ? cur.tidyShort(run.total) : "", runningPeriod: "a week")
+            running: run.total > 0 ? cur.short(run.total) : "", runningPeriod: "a week")
     }
 }
 

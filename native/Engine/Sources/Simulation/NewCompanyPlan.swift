@@ -270,7 +270,7 @@ public extension GameEngine {
         }
         let smaller = max(bd.minSize, ((size - 0.5) * 2).rounded() / 2)
         if smaller < size {
-            offer("smaller", "Start smaller (size \(String(format: "%.1f", smaller)))", "Fewer people, less equipment and a smaller place.",
+            offer("smaller", "Start smaller (size \(NumberStyle.home.number(smaller, decimals: 1)))", "Fewer people, less equipment and a smaller place.",
                   newCompanyPlan(tradeID: plan.tradeID, cityID: cityID, size: smaller, pick: nil, countryCode: countryCode, choices: plan.choices, withAlternatives: false))
         }
         return out

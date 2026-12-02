@@ -32,7 +32,7 @@ struct SupplyPageSummary: ScreenSummary {
         }
         let cur: Currency = e.currency(for: co)
         let ships: [InTransitSection.Ship] = e.shipmentsOnTheWay(companyID: co.id).map { (r: Shipments.Row) -> InTransitSection.Ship in
-            InTransitSection.Ship(row: r, goods: cur.tidyShort(r.goods))
+            InTransitSection.Ship(row: r, goods: cur.short(r.goods))
         }
         return SupplyPageSummary(items: items, groups: groups, ships: ships, canOrder: e.stockOrderBasis(companyID: co.id) != nil)
     }
@@ -93,7 +93,7 @@ struct CompanySupply: View {
                 Text("You supply").mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                 ForEach(mine) { (l: SupplyListing) in
                     VStack(alignment: .leading, spacing: 0) {
-                        MBRow(title: l.lineName.tidyText, subtitle: l.companyName.tidyText, leading: {
+                        MBRow(title: l.lineName, subtitle: l.companyName, leading: {
                             SupplierLogo(logoID: l.logoID, name: l.companyName)
                         }, trailing: {
                             MBStatusPill(text: l.paused ? "Paused" : "Open for orders", state: l.paused ? .tight : .ok)

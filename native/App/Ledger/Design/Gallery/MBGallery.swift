@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import Countries
 
 enum GalleryPage: String {
     case colour, type, surfaces, components, haptics, sounds, paintings
@@ -176,7 +177,7 @@ private struct GalleryTypePage: View {
             ForEach(MBTextRole.allCases, id: \.self) { (role: MBTextRole) in
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(verbatim: "Net worth 16,307,103").mbText(role)
-                    Text(verbatim: "\(role) \(Int(role.size)) pt weight \(String(format: "%.2f", Double(role.weight)))").mbText(.caption)
+                    Text(verbatim: "\(role) \(Int(role.size)) pt weight \(NumberStyle.home.number(Double(role.weight), decimals: 2))").mbText(.caption)
                 }
             }
             Text(verbatim: "1111111").mbText(.heroFigure)

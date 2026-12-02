@@ -57,7 +57,7 @@ struct SetupChecklistSummary: ScreenSummary {
                     action = .loan(amount: gap > 0 ? (gap / 100).rounded(.up) * 100 : 0)
                 }
             }
-            return Item(id: it.id, title: it.title.tidyMoney, detail: it.detail.tidyMoney, isDone: it.isDone, cost: it.cost, action: action, refused: refused)
+            return Item(id: it.id, title: it.title, detail: it.detail, isDone: it.isDone, cost: it.cost, action: action, refused: refused)
         }
         let done: Int = items.filter { $0.isDone }.count
         let fresh: Bool = done == 0 && (co.map { e.state.week - $0.foundedWeek <= 1 } ?? false)

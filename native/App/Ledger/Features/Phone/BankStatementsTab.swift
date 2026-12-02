@@ -196,7 +196,7 @@ struct BankStatementsTab: View {
             } else {
                 let slices = Self.slices(lines)
                 HStack(spacing: MB.Space.gutter) {
-                    MBDonut(slices: slices, centre: c.currency.short(total).tidyMoney, centreCaption: "Total")
+                    MBDonut(slices: slices, centre: c.currency.short(total), centreCaption: "Total")
                     VStack(spacing: MB.Space.snug) {
                         ForEach(slices) { slice in
                             HStack(spacing: MB.Space.snug) {
@@ -249,7 +249,7 @@ struct BankTransactionRow: View {
     let currency: Currency
 
     var body: some View {
-        MBRow(title: line.label.tidyText, subtitle: line.dateText) {
+        MBRow(title: line.label, subtitle: line.dateText) {
             MBIconView(line.icon, size: MB.Icon.s, color: MB.inkSoft)
                 .frame(width: 36, height: 36)
                 .mbWell(radius: 18)
@@ -257,7 +257,7 @@ struct BankTransactionRow: View {
             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                 MBMoney(amount: line.amount, currency: currency, role: .rowFigure, kind: .change)
                 if let b = line.balance {
-                    Text("Balance " + currency.short(b).tidyMoney).mbText(.micro)
+                    Text("Balance " + currency.short(b)).mbText(.micro)
                 }
             }
         }

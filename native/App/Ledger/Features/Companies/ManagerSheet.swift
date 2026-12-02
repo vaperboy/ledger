@@ -194,9 +194,9 @@ struct ManagerSheet: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(o.title).mbText(.name)
                         Spacer(minLength: MB.Space.s)
-                        Text(o.value.tidyMoney).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.trailing)
+                        Text(o.value).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.trailing)
                     }
-                    if o.key != "budget" { Text(o.detail.tidyMoney).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
+                    if o.key != "budget" { Text(o.detail).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
                     control(o.key, s, co, cur)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -261,7 +261,7 @@ struct ManagerSheet: View {
         case .tight:
             return "\(name) \(b.text): every purchase, hire and raise comes to you."
         case .normal:
-            return "\(name) \(b.text): up to \(cur.tidyShort(b.spendLimit(cur, monthlyRevenue: revenue))) for one purchase or hire and \(cur.tidyShort(b.payLimit(cur, monthlyRevenue: revenue))) a month in extra pay. Above that it comes to you."
+            return "\(name) \(b.text): up to \(cur.short(b.spendLimit(cur, monthlyRevenue: revenue))) for one purchase or hire and \(cur.short(b.payLimit(cur, monthlyRevenue: revenue))) a month in extra pay. Above that it comes to you."
         case .free:
             return "\(name) \(b.text): no purchase, hire or raise is too big to settle without asking."
         }
@@ -275,7 +275,7 @@ struct ManagerSheet: View {
             MBHoldButton(title: "Hold to dismiss \(s.firstName)", doneTitle: "Dismissed", tone: .danger, identifier: "manager-replace") {
                 let sev: Double = store.act { $0.dismissManager(companyID: cid) } ?? 0
                 if let gone = s.managerID { TeamWallMemory.shared.expectLeave(companyID: cid, ids: [gone]) }
-                store.show("\(name) has gone. Paid \(cur.tidyDisplay(sev)) in notice and severance. You run \(cname) yourself again.", tone: "n")
+                store.show("\(name) has gone. Paid \(cur.display(sev)) in notice and severance. You run \(cname) yourself again.", tone: "n")
                 MBHaptics.play(.refuse)
             }
         } else {
@@ -308,7 +308,7 @@ struct ManagerSheet: View {
                     Text(s.advisory ? "Nothing to report yet." : "Nothing to report yet.").mbText(.body, color: MB.inkSoft).padding(.top, MB.Space.s)
                 } else {
                     ForEach(Array(s.digest.prefix(6).enumerated()), id: \.offset) { _, line in
-                        MBRow(title: line.tidyMoney, leading: { MBPortrait(face: s.face.map { MBArtKey.face($0) }, name: s.managerName, mood: nil, size: .xs, label: s.managerName) })
+                        MBRow(title: line, leading: { MBPortrait(face: s.face.map { MBArtKey.face($0) }, name: s.managerName, mood: nil, size: .xs, label: s.managerName) })
                     }
                 }
             }
@@ -329,7 +329,7 @@ struct ManagerSheet: View {
             if let card = s.score {
                 let tiles: [(String, String, Color)] = [
                     ("Scorecard", CompanyManagement.scoreWord(Int(card.score)).capitalized, card.score < 35 ? MB.loss : card.score >= 65 ? MB.gain : MB.ink),
-                    ("Margin, 3 months", String(format: "%.0f%%", card.margin * 100), MB.change(card.margin)),
+                    ("Margin, 3 months", NumberStyle.home.percentPoints(card.margin * 100, decimals: 0), MB.change(card.margin)),
                     ("Reputation", StandingWords.reputation(Double(card.reputation)), MB.ink),
                     ("Quality", StandingWords.reputation(Double(card.quality)), MB.ink),
                 ]
@@ -352,7 +352,7 @@ struct ManagerSheet: View {
 
     @ViewBuilder private func hire(_ s: ManagerSheetSummary, _ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
         let cid: Int = co.id
-        let fee: String = cur.tidyShort(s.fee)
+        let fee: String = cur.short(s.fee)
         VStack(spacing: MB.Space.xs) {
             SeatPortrait(personID: nil, face: nil, mood: nil, size: .l)
             Text("Hire a \(s.role.lowercased())").mbText(.screenTitle)

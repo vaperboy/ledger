@@ -100,7 +100,7 @@ struct CompanyCloseSheet: View {
                 Text("you receive about").mbText(.caption, color: MB.inkSoft)
                 Text(staffLine).mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 if ask.fromAccount > 0 {
-                    Text("Its debts take \(ask.currency.tidyDisplay(ask.fromAccount)) from your account.")
+                    Text("Its debts take \(ask.currency.display(ask.fromAccount)) from your account.")
                         .mbText(.caption, color: MB.loss)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)

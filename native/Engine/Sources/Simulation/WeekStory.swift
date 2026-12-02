@@ -136,7 +136,7 @@ public struct WeekRecap: Equatable, Sendable {
 public extension GameEngine {
     func weekStoryInput(for r: PeriodReport) -> WeekStoryInput {
         let cur = homeCurrency
-        func amount(_ v: Double) -> String { cur.short(abs(v)).replacingOccurrences(of: "\u{00A0}", with: " ") }
+        func amount(_ v: Double) -> String { cur.short(abs(v)) }
         let g = r.group
         let profit: Double = g.pnl.netProfit
         let hist: [PeriodReport] = Array(reports(r.kind).filter { $0.id < r.id }.suffix(12))
@@ -223,7 +223,7 @@ public extension GameEngine {
     }
 
     private func signedAmount(_ v: Double) -> String {
-        let t: String = homeCurrency.short(abs(v)).replacingOccurrences(of: "\u{00A0}", with: " ")
+        let t: String = homeCurrency.short(abs(v))
         return (v < 0 ? "-" : "+") + t
     }
 
@@ -263,7 +263,7 @@ public extension GameEngine {
         if earlier.count >= 2, profit > 0, let top = earlier.max(), profit > top { return "Best \(r.kind.noun) so far" }
         let million: Double = homeCurrency.scaledPrice(1_000_000)
         if r.netWorthStart.total < million && r.netWorthEnd.total >= million {
-            return "Net worth passed " + homeCurrency.short(million).replacingOccurrences(of: "\u{00A0}", with: " ")
+            return "Net worth passed " + homeCurrency.short(million)
         }
         return nil
     }
@@ -292,7 +292,18 @@ public extension GameEngine {
 }
 
 public extension GameEngine {
-    var groupBooksProfit: Double {
-        state.companies.reduce(0) { $0 + Books.profit($1.books.total) }
+    func cashByEntity() -> [Int: Double] {
+        var out: [Int: Double] = [-1: state.cash]
+        for co in state.companies { out[co.id] = co.cash }
+        return out
+    }
+
+    func cashMoved(since before: [Int: Double]) -> (moneyIn: Double, moneyOut: Double) {
+        var inflow = 0.0, outflow = 0.0
+        for (id, now) in cashByEntity() {
+            let delta = now - (before[id] ?? now)
+            if delta > 0 { inflow += delta } else { outflow -= delta }
+        }
+        return (inflow, outflow)
     }
 }

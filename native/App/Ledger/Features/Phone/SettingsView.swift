@@ -307,6 +307,6 @@ struct SettingsView: View {
 
     private func askLabel(_ step: Int) -> String {
         guard step > 0, let cur = store.engine?.homeCurrency else { return "Always ask" }
-        return cur.tidyShort(ConfirmThreshold.limit(step: step, currency: cur)).tidyMoney
+        return cur.short(ConfirmThreshold.limit(step: step, currency: cur))
     }
 }

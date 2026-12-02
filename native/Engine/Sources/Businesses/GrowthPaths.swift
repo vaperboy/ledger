@@ -63,7 +63,7 @@ public enum GrowthPaths {
         var yearsNeeded = 0.0
         if years < req.years {
             let d = req.years - years
-            missing.append("\(d >= 1 ? String(format: "%.1f", d) : String(format: "%.1f", d)) more years with the company"); yearsNeeded = max(yearsNeeded, d)
+            missing.append("\(d >= 1 ? NumberStyle.home.number(d, decimals: 1) : NumberStyle.home.number(d, decimals: 1)) more years with the company"); yearsNeeded = max(yearsNeeded, d)
         }
         if skill < req.skill { let d = (req.skill - skill) / skillPerYear; missing.append("skill \(Int(skill)) of \(Int(req.skill)) needed"); yearsNeeded = max(yearsNeeded, d) }
         if courses < req.courses { let d = Double(req.courses - courses) * courseYears; missing.append("\(req.courses - courses) more course\(req.courses - courses == 1 ? "" : "s")"); yearsNeeded = max(yearsNeeded, d) }

@@ -100,7 +100,7 @@ struct ApplicantCard: View {
                 }
             }
             if a.trialLines.isEmpty {
-                Button("Trial week \u{00B7} \(currency.tidyShort(a.trialCost))") { onTrial() }
+                Button("Trial week \u{00B7} \(currency.short(a.trialCost))") { onTrial() }
                     .buttonStyle(MBSecondaryButtonStyle(size: .small, onGold: false))
             }
         }
@@ -114,12 +114,12 @@ enum ApplicantTrial {
         let pid = a.id
         return PendingAction(
             title: "Pay for a trial week with \(a.name)?",
-            message: "Cost: \(cur.tidyShort(cost)) paid now, whatever you decide. Benefit: you see how their work really goes. Risk: one week shows only part of the picture, and they may take another job. It does not hire them.",
-            button: "Pay \(cur.tidyShort(cost))", amount: cost, currency: cur, tone: .info, icon: "calendar") {
+            message: "Cost: \(cur.short(cost)) paid now, whatever you decide. Benefit: you see how their work really goes. Risk: one week shows only part of the picture, and they may take another job. It does not hire them.",
+            button: "Pay \(cur.short(cost))", amount: cost, currency: cur, tone: .info, icon: "calendar") {
                 if let seen = store.act({ $0.startTrialWeek(personID: pid, companyID: companyID) }) ?? nil {
                     store.show(seen.first?.text ?? "The trial week is done.", tone: "n")
                 } else {
-                    store.show("Could not arrange a trial week: it was done already, or the company needs \(cur.tidyShort(cost)) in cash.", tone: "warn")
+                    store.show("Could not arrange a trial week: it was done already, or the company needs \(cur.short(cost)) in cash.", tone: "warn")
                 }
             }
     }

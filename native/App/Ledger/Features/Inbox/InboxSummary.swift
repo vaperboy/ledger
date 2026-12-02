@@ -50,7 +50,7 @@ struct InboxRowSummary: Equatable, Sendable, Identifiable {
     @MainActor
     static func make(_ m: Message, in e: GameEngine, pinned: Bool, guided: Bool, talks: MBTalkArchive) -> InboxRowSummary {
         let open: Bool = m.status == "open"
-        let text: (String) -> String = { (s: String) -> String in e.displayText(s, companyID: m.companyID).tidyMoney }
+        let text: (String) -> String = { (s: String) -> String in e.displayText(s, companyID: m.companyID) }
         let name: String = text(m.title)
         var title: String = name
         if m.companyID != 0, e.state.companies.filter({ $0.status.isLive }).count > 1, let co = e.state.company(m.companyID), !name.contains(co.name) {
@@ -129,7 +129,7 @@ struct InboxSummary: Equatable, Sendable {
         let alerts: [PayrollAlert] = q.isEmpty ? e.payrollAlerts().filter { companyFilter == nil || $0.companyID == companyFilter } : []
         let payroll: [String] = alerts.map { (a: PayrollAlert) -> String in
             let cur: Currency = e.state.company(a.companyID).map { (c: Company) -> Currency in e.currency(for: c) } ?? e.homeCurrency
-            return "Payroll \(cur.display(a.amount)) is late. \(a.reason) It is paid on the 15th once the company has the cash.".tidyText
+            return "Payroll \(cur.display(a.amount)) is late. \(a.reason) It is paid on the 15th once the company has the cash."
         }
         let questions: [Message] = list.filter { (m: Message) -> Bool in m.status == "open" && m.isOwnerAddressed }
         let waiting: Int = questions.count + alerts.count

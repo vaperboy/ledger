@@ -12,10 +12,10 @@ struct ReportFormat {
         guard let s = share, abs(s) < 10 else { return "–" }
         let p = s * 100
         if abs(p) < 0.05 { return "0%" }
-        let text = abs(p) < 10 ? String(format: "%.1f%%", abs(p)) : String(format: "%.0f%%", abs(p))
+        let text = abs(p) < 10 ? NumberStyle.home.percentPoints(abs(p), decimals: 1) : NumberStyle.home.percentPoints(abs(p), decimals: 0)
         return (p > 0 ? "+" : "−") + text
     }
 
-    func count(_ v: Double) -> String { Currency.grouped(v).replacingOccurrences(of: "\u{00A0}", with: ",") }
-    func share(_ v: Double?) -> String { v.map { String(format: "%.0f%%", $0 * 100) } ?? "–" }
+    func count(_ v: Double) -> String { NumberStyle.home.grouped(v) }
+    func share(_ v: Double?) -> String { v.map { NumberStyle.home.percentPoints($0 * 100, decimals: 0) } ?? "–" }
 }

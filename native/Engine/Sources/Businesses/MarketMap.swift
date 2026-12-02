@@ -160,14 +160,14 @@ public enum MarketMap {
     }
 
     static func percent(_ x: Double) -> String {
-        x < 0.001 ? "under 0.1%" : x < 0.1 ? String(format: "%.1f%%", (x * 1000).rounded() / 10) : "\(Int(saturating: jsRound(x * 100)))%"
+        x < 0.001 ? "under 0.1%" : x < 0.1 ? NumberStyle.home.percentPoints((x * 1000).rounded() / 10, decimals: 1) : "\(Int(saturating: jsRound(x * 100)))%"
     }
 
     public static func text(_ e: Estimate) -> String {
         switch e.level {
         case .marketAnalyst: return percent(e.center)
         case .dataAnalyst:
-            func f(_ x: Double) -> String { x < 0.1 ? String(format: "%.1f", (x * 1000).rounded() / 10) : "\(Int(saturating: jsRound(x * 100)))" }
+            func f(_ x: Double) -> String { x < 0.1 ? NumberStyle.home.number((x * 1000).rounded() / 10, decimals: 1) : "\(Int(saturating: jsRound(x * 100)))" }
             return f(e.low) == f(e.high) ? f(e.low) + "%" : f(e.low) + "–" + f(e.high) + "%"
         case .feeling:
             let g = e.center
@@ -219,7 +219,7 @@ public enum MarketMap {
         var s1 = "Our share of \(what) is \(k.level == .marketAnalyst ? "about " : "")\(text(e))"
         if L.count >= 2, k.level == .marketAnalyst {
             let d = (t.share - L[L.count - 2].share) * 100
-            s1 += abs(d) < 0.15 ? ", about the same as last month" : ", \(d > 0 ? "up" : "down") \(abs(d) < 1 ? String(format: "%.1f", abs(d)) : "\(Int(saturating: jsRound(abs(d))))") points on last month"
+            s1 += abs(d) < 0.15 ? ", about the same as last month" : ", \(d > 0 ? "up" : "down") \(abs(d) < 1 ? NumberStyle.home.number(abs(d), decimals: 1) : "\(Int(saturating: jsRound(abs(d))))") points on last month"
         }
         out.append(s1 + ".")
         if let big = t.players.first {

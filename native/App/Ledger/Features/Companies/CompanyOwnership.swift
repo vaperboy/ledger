@@ -38,8 +38,8 @@ struct OwnershipSummary: ScreenSummary {
             youPercent: you,
             segments: segments,
             power: e.ownersPower(companyID: companyID)?.text ?? "",
-            votes: String(format: "%.1f%%", you),
-            otherOwners: String(format: "%.1f%%", max(0, 100 - you)),
+            votes: NumberStyle.home.percentPoints(you, decimals: 1),
+            otherOwners: NumberStyle.home.percentPoints(max(0, 100 - you), decimals: 1),
             boardSeats: lines.filter { $0.boardSeat }.count,
             shareCount: table?.total ?? 0,
             holders: lines
@@ -136,12 +136,12 @@ struct CompanyOwnershipSection: View {
             }, trailing: {
                 HStack(spacing: MB.Space.s) {
                     if h.boardSeat { MBStatusPill(text: "Board seat", state: .ok) }
-                    Text(String(format: "%.1f%%", h.percent)).mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
+                    Text(NumberStyle.home.percentPoints(h.percent, decimals: 1)).mbText(.rowFigure, color: MB.inkBright).monospacedDigit()
                 }
             })
             if let p = h.buyBackPrice {
-                Button("Buy back for " + cur.tidyShort(p)) {
-                    pending = PendingAction(title: "Buy back \(h.name)'s \(String(format: "%.1f", h.percent))%?", message: "\(cur.tidyDisplay(p)) from your own cash. Their votes and dividends come back to you.", button: "Buy back", amount: p, currency: cur) {
+                Button("Buy back for " + cur.short(p)) {
+                    pending = PendingAction(title: "Buy back \(h.name)'s \(NumberStyle.home.percentPoints(h.percent, decimals: 1))?", message: "\(cur.display(p)) from your own cash. Their votes and dividends come back to you.", button: "Buy back", amount: p, currency: cur) {
                         let ok = store.act { $0.buyBackStake(companyID: id, holder: h.name) } ?? false
                         guard ok else {
                             MBHaptics.play(.refuse)

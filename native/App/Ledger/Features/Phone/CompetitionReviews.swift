@@ -2,6 +2,7 @@ import SwiftUI
 import GameCore
 import Businesses
 import Simulation
+import Countries
 
 struct ReviewCardLine: Equatable, Sendable, Identifiable {
     var id: String
@@ -42,7 +43,7 @@ struct ReviewsSummary: ScreenSummary {
             let key: String = CompetitionApp.lineKey(e, co, l)
             let who: String = (l.flag.isEmpty ? "" : l.flag + " ") + "\(l.who), \(l.age)"
             return ReviewCardLine(id: key, stars: l.stars, whenText: l.weeksAgo == 0 ? "This week" : "\(l.weeksAgo) wk ago",
-                                  text: l.text.tidyMoney, whoText: who, isNew: isNew(key))
+                                  text: l.text, whoText: who, isNew: isNew(key))
         }
         return ReviewsSummary(companies: refs, chosenID: co.id, excludedNote: note, enough: r.enough, rating: r.rating, word: r.word,
                               count: r.count, histogram: r.histogram, lines: lines)
@@ -125,7 +126,7 @@ struct CompetitionReviews: View {
         VStack(alignment: .leading, spacing: MB.Space.snug) {
             if s.enough {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text(String(format: "%.1f", s.rating)).mbText(.heroFigure).contentTransition(.numericText(value: s.rating))
+                    Text(NumberStyle.home.number(s.rating, decimals: 1)).mbText(.heroFigure).contentTransition(.numericText(value: s.rating))
                     Text("out of 5").mbText(.caption, color: MB.inkFaint)
                 }
                 MBStarRow(rating: s.rating, size: 24, animated: true)

@@ -213,7 +213,7 @@ public extension GameEngine {
                 let any = insuranceProducts(companyID: co.id).contains { $0.isOffered }
                 if !any { out.append(Insight(id: "products", symbol: "shield", text: "No insurance products on sale. Choose products under Insurance.", tone: .bad)) }
             case .bank:
-                out.append(Insight(id: "capital", symbol: "building.columns", text: "Capital ratio \(Currency.percent(b.capitalRatio, decimals: 1)) against a minimum of \(Currency.percent(b.requiredRatio, decimals: 0)); \(cur.short(b.loans)) lent against \(cur.short(b.deposits)) of deposits.", tone: b.capitalRatio < b.requiredRatio * 0.7 ? .warn : .neutral))
+                out.append(Insight(id: "capital", symbol: "building.columns", text: "Capital ratio \(NumberStyle.home.percent(b.capitalRatio, decimals: 1)) against a minimum of \(NumberStyle.home.percent(b.requiredRatio, decimals: 0)); \(cur.short(b.loans)) lent against \(cur.short(b.deposits)) of deposits.", tone: b.capitalRatio < b.requiredRatio * 0.7 ? .warn : .neutral))
                 if b.centralBankLoan > 0 { out.append(Insight(id: "cbfacility", symbol: "arrow.down.to.line", text: "Borrowing \(cur.short(b.centralBankLoan)) from the central bank after withdrawals. It is repaid as deposits return.", tone: .warn)) }
             case .fund:
                 if b.unitValue < b.highWaterMark * 0.97 { out.append(Insight(id: "hwm", symbol: "chart.line.downtrend.xyaxis", text: "The fund is below its high-water mark: no performance fee until it recovers.", tone: .neutral)) }

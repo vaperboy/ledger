@@ -3,6 +3,7 @@ import GameCore
 import OnlineLogic
 import Simulation
 import SwiftUI
+import Countries
 
 @MainActor
 final class PartnerSharesModel: ObservableObject {
@@ -142,7 +143,7 @@ final class PartnerSharesModel: ObservableObject {
 
 enum PartnerShareText {
     static func money(_ v: Double, _ code: String) -> String { ListingFormat.money(v, code) }
-    static func percent(_ p: Double) -> String { String(format: p < 10 && p != p.rounded() ? "%.1f%%" : "%.0f%%", p) }
+    static func percent(_ p: Double) -> String { NumberStyle.home.percentPoints(p, decimals: p < 10 && p != p.rounded() ? 1 : 0) }
 
     static func countdown(to end: Date, from now: Date = Date()) -> String {
         let left: Int = Int(end.timeIntervalSince(now))

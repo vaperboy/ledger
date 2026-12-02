@@ -176,7 +176,7 @@ public enum FinanceModel {
         var flags = co.value("flags")
         if cr < capReq * 0.5 && !flags["reg"].bool {
             flags["reg"] = 1
-            s.note("{auth:fin} warns \(co.name): capital ratio \(Currency.percent(cr, decimals: 1)). Add capital or shrink.", tone: "bad", companyID: id)
+            s.note("{auth:fin} warns \(co.name): capital ratio \(NumberStyle.home.percent(cr, decimals: 1)). Add capital or shrink.", tone: "bad", companyID: id)
         }
         if cr > capReq * 0.7 { flags["reg"] = 0 }
         co.set("flags", flags)

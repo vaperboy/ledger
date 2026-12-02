@@ -276,8 +276,8 @@ struct PresidentSummary: ScreenSummary {
             case .rejected: word = "Refused"; state = .bad
             }
             return SupportLine(id: s.id, trade: tradeName(s.tradeID),
-                               terms: "\(CivicWords.pct(s.percent)) of sales, up to \(r.cur.tidyShort(s.weeklyBudget)) a week, \(CivicWords.weeks(s.weeks))",
-                               paid: s.status == .active || s.status == .ended ? "Paid out so far: \(r.cur.tidyShort(s.spentTotal))" : nil,
+                               terms: "\(CivicWords.pct(s.percent)) of sales, up to \(r.cur.short(s.weeklyBudget)) a week, \(CivicWords.weeks(s.weeks))",
+                               paid: s.status == .active || s.status == .ended ? "Paid out so far: \(r.cur.short(s.spentTotal))" : nil,
                                word: word, state: state)
         }
         let decisions: [DecisionLine] = Array(r.gov.pending.filter { $0.kind == .policy || $0.kind == .priceSupport }.prefix(6)).map { (p: GovPending) -> DecisionLine in

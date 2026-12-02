@@ -206,7 +206,7 @@ struct WorldOverviewSummary: ScreenSummary {
             failure: failure,
             seat: seat,
             mints: Array(supply.mints.reversed()).map { (m: GovMint) -> Mint in
-                Mint(id: m.id, reason: m.reason, date: CivicWords.date(m.week), amount: "+" + r.cur.tidyShort(m.amount))
+                Mint(id: m.id, reason: m.reason, date: CivicWords.date(m.week), amount: "+" + r.cur.short(m.amount))
             },
             flows: r.gov.treasury.entries.prefix(5).map { (t: GovTreasuryEntry) -> Flow in
                 Flow(id: t.id, kind: CivicWords.treasuryKind(t.kind), amount: t.amount)
@@ -313,7 +313,7 @@ struct WorldOverview: View {
                 stat("In circulation") { MBMoney(amount: s.supply, currency: s.currency, role: .cardFigure) }
                 stat("Inflation so far") { Text(s.inflation).mbText(.cardFigure) }
                 stat("Price level") {
-                    MBRollingFigure(value: s.priceLevel, format: { (v: Double) -> String in String(format: "%.3f", v) }, start: .zero)
+                    MBRollingFigure(value: s.priceLevel, format: { (v: Double) -> String in NumberStyle.home.number(v, decimals: 3) }, start: .zero)
                 }
             }
         }
@@ -452,7 +452,7 @@ struct WorldOverview: View {
             HStack(alignment: .bottom, spacing: MB.Space.l) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text("Added by new money").mbText(.caption, color: MB.inkFaint)
-                    MBRollingFigure(value: s.extra * 100, format: { (v: Double) -> String in String(format: "%.1f%%", v) },
+                    MBRollingFigure(value: s.extra * 100, format: { (v: Double) -> String in NumberStyle.home.percentPoints(v, decimals: 1) },
                                     tint: s.extra > 0.0005 ? MB.caution : nil, start: .zero)
                 }
                 MBSparkline(points: s.priceSeries, tone: .neutral).frame(height: 54)

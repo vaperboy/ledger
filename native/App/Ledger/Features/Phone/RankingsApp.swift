@@ -258,7 +258,7 @@ struct RankingsBoards: View {
         let avatar: RankAvatar
         if !x.isYou, let p = profiles[x.id] { avatar = .directory(p) } else { avatar = .name(x.name, isYou: x.isYou) }
         return RankRowLine(id: x.id, rank: x.rank, name: x.name, value: x.value,
-                           valueText: kind == .netWorth ? cur.tidyShort(x.value) : MarketFormat.money(x.value, cur),
+                           valueText: kind == .netWorth ? cur.short(x.value) : MarketFormat.money(x.value, cur),
                            fraction: max(0, min(1, x.value / top)), isYou: x.isYou, avatar: avatar,
                            showsFigure: ProfileVisibility.showsBoardFigure(privacy))
     }

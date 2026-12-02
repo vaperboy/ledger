@@ -92,7 +92,7 @@ public extension GameEngine {
         let company: Company? = kind == "biz" ? companyID.flatMap({ state.company($0) }) : nil
         let guarantee = company.map { Banking.needsGuarantee(company: $0, amount: max(minimum, atMax), week: state.week) } == true
         var conditions = [
-            "The loan owed is the full amount you choose; the arrangement fee of \(String(format: "%.2f%%", probe.feeRate * 100)) is taken when the money is paid out.",
+            "The loan owed is the full amount you choose; the arrangement fee of \(NumberStyle.home.percentPoints(probe.feeRate * 100, decimals: 2)) is taken when the money is paid out.",
             "Interest follows the central bank rate plus the bank's margin for credit band \(offer.creditBand). The instalment is re-worked every month at that month's rate.",
             "Instalments are taken on the last day of each month. A payment the account cannot cover adds the unpaid interest and a penalty and lowers the credit score.",
         ]

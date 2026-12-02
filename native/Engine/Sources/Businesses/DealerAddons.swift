@@ -300,7 +300,7 @@ public enum DealerAddons {
         let cfg = settings(co), bench = benchmark(co, state: s, data: data)
         let w = warrantyQuote(price: price, car: car, cfg: cfg), l = loanQuote(price: price, car: car, cfg: cfg, bench: bench), q = insuranceQuote(price: price, car: car, cfg: cfg)
         func isSet(_ a: DealerAddon) -> Bool { phase(co, a, week: s.week) == .approved }
-        let pct: (Double) -> String = { String(format: "%.1f%%", $0 * 100) }
+        let pct: (Double) -> String = { NumberStyle.home.percentPoints($0 * 100, decimals: 1) }
         let wOn = cfg.warrantyOn && isSet(.warranty), lOn = cfg.loanOn && isSet(.loan), iOn = cfg.insuranceOn && isSet(.insurance)
         let pFin = l.need * l.prefer
         return [

@@ -98,7 +98,7 @@ struct MarketOverviewPage: View {
 
     private func centre(_ share: Double?) -> String {
         guard let share else { return "?" }
-        return share < 0.001 ? "Under 0.1%" : String(format: share < 0.1 ? "%.1f%%" : "%.0f%%", share * 100)
+        return share < 0.001 ? "Under 0.1%" : NumberStyle.home.percent(share, decimals: share < 0.1 ? 1 : 0)
     }
 
     private func companies(_ s: MarketOverviewSummary) -> some View {
@@ -125,7 +125,7 @@ struct MarketOverviewPage: View {
         let rank: String = l.rank.map { (r: Int) -> String in "#\(r) of \(l.players)" } ?? "\(l.players) in the market"
         var notes: [String] = []
         if let g = l.priceGap { notes.append(abs(g) < 0.03 ? "price as market" : "price " + MarketFormat.percent(g, decimals: 0)) }
-        if let r = l.ratingGap { notes.append(String(format: "\u{2605} %+.1f", r)) }
+        if let r = l.ratingGap { notes.append("\u{2605} " + NumberStyle.home.number(r, decimals: 1, signed: true)) }
         let subtitle: String = ["\(l.trade) \u{00B7} \(l.city) \u{00B7} \(rank)", notes.joined(separator: " \u{00B7} ")].filter { !$0.isEmpty }.joined(separator: "\n")
         return MBRow(title: l.name, subtitle: subtitle, chevron: true, leading: {
             MBArt(.file("trade." + type))
@@ -133,7 +133,7 @@ struct MarketOverviewPage: View {
         }, trailing: {
             VStack(alignment: .trailing, spacing: MB.Space.xs) {
                 if let share = l.share {
-                    MBRollingFigure(value: share, format: { (v: Double) -> String in String(format: "%.1f%%", v * 100) }, start: .zero)
+                    MBRollingFigure(value: share, format: { (v: Double) -> String in NumberStyle.home.percentPoints(v * 100, decimals: 1) }, start: .zero)
                 } else {
                     Text("Not measured").mbText(.caption, color: MB.inkSoft)
                 }
@@ -161,7 +161,7 @@ struct MarketOverviewPage: View {
     private func moverRow(_ m: MarketUI.Mover, _ cur: Currency) -> some View {
         let change: String = m.points ? MarketFormat.points(m.change) : MarketFormat.percent(m.change)
         let up: Bool = m.change >= 0
-        return MBRow(title: m.title.tidyText, subtitle: m.detail.tidyText, leading: {
+        return MBRow(title: m.title, subtitle: m.detail, leading: {
             MBIconView(up ? .arrowUpRight : .chartDown, size: 18, color: up ? MB.gain : MB.loss)
         }, trailing: {
             VStack(alignment: .trailing, spacing: MB.Space.xs) {
@@ -242,8 +242,8 @@ struct MarketSignalCard: View {
                     .frame(width: 36, height: 36)
                     .mbWell(radius: 18)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(signal.title.tidyText).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
-                    Text(signal.detail.tidyText).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                    Text(signal.title).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(signal.detail).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 if opens { MBIconView(.chevron, size: 14, color: MB.inkFaint) }

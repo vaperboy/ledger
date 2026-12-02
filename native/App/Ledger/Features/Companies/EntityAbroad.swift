@@ -34,7 +34,7 @@ struct EntityAbroadSummary: ScreenSummary {
         let have: Set<String> = Set(Abroad.foreignCountries(e.state))
         let lines: [Line] = e.abroadOptions(companyID: companyID).map { (o: Abroad.Option) -> Line in
             let cur: Currency = e.context.currency(o.countryCode, e.state)
-            return Line(id: o.countryCode, name: o.name, weeks: "\(Int(o.registrationWeeks)) weeks to open", cost: cur.tidyShort(o.estimatedStartCost),
+            return Line(id: o.countryCode, name: o.name, weeks: "\(Int(o.registrationWeeks)) weeks to open", cost: cur.short(o.estimatedStartCost),
                         note: have.contains(o.countryCode) ? "You operate here" : (o.hasDesk ? "Head-office desk" : ""))
         }
         return EntityAbroadSummary(lines: lines, locked: false, requirement: "", progress: 0, progressText: "", visible: true, companyName: co.name)

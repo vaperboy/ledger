@@ -109,7 +109,7 @@ struct LuxuryVaultTab: View {
     private func header(_ s: LuxuryVaultSummary, _ currency: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             MBHeroFigure(label: "Collection worth", amount: s.worth, currency: currency, delta: s.count > 0 ? s.change : nil, deltaCaption: "on what you paid")
-            Text((s.count == 1 ? "1 piece" : "\(s.count) pieces") + " \u{00B7} " + currency.short(s.upkeep).tidyMoney + " a month to keep")
+            Text((s.count == 1 ? "1 piece" : "\(s.count) pieces") + " \u{00B7} " + currency.short(s.upkeep) + " a month to keep")
                 .mbText(.caption, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,7 +149,7 @@ struct LuxuryInspectSummary: ScreenSummary {
 
     static func make(_ e: GameEngine, piece p: Luxury.Piece) -> LuxuryInspectSummary {
         let cur: Currency = e.homeCurrency
-        func short(_ v: Double) -> String { cur.short(v).tidyMoney }
+        func short(_ v: Double) -> String { cur.short(v) }
         let rec: JSONValue? = e.state.rest["lux"]?.array.first { $0["id"].int == p.id }
         let vintage: String = rec.flatMap { r in r["vint"].isNull ? nil : Luxury.vintageWord(r["vint"].double) } ?? "A normal year until the harvest"
         let castleOpen: Bool = (rec?["mode"].string ?? "open") != "private"
@@ -182,7 +182,7 @@ struct LuxuryInspectSummary: ScreenSummary {
         return LuxuryInspectSummary(
             piece: p, name: p.item.name, category: LuxuryFacts.categoryName(p.item), photo: ArtLibrary.luxurySource(itemID: p.item.id),
             useLine: parts.joined(separator: " \u{00B7} "), facts: facts, uses: uses, showUse: !uses.isEmpty && p.use != "museum",
-            useDetail: uses.first { $0.id == p.use }?.detail.tidyMoney, isCastle: p.item.id == "e5", castleOpen: castleOpen, museumUntil: museum,
+            useDetail: uses.first { $0.id == p.use }?.detail, isCastle: p.item.id == "e5", castleOpen: castleOpen, museumUntil: museum,
             sellQuote: e.luxurySellQuote(pieceID: p.id), sellFeePercent: Int(saturating: (Luxury.sellFee * 100).rounded()), dinner: dinner,
             isIsland: p.item.id == "e2")
     }

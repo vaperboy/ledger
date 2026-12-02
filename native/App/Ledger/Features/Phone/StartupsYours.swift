@@ -68,7 +68,7 @@ struct StartupObjectCard<Panel: View>: View {
                     HStack(alignment: .bottom, spacing: MB.Space.m) {
                         VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             MBMoney(amount: model.worth, currency: model.currency, role: .cardFigure)
-                            Text("cash \(model.currency.tidyShort(model.cash))").mbText(.caption, color: MB.inkFaint)
+                            Text("cash \(model.currency.short(model.cash))").mbText(.caption, color: MB.inkFaint)
                         }
                         Spacer(minLength: MB.Space.s)
                         if let stages = model.escrowStages {
@@ -242,7 +242,7 @@ private struct StartupPanel: View {
         let ready: Bool = f.product?.phase == "ready"
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .top, spacing: MB.Space.m) {
-                StartupTile(label: "You own", note: "worth \(cur.tidyShort(f.valuation * f.ownership / 100))") {
+                StartupTile(label: "You own", note: "worth \(cur.short(f.valuation * f.ownership / 100))") {
                     Text("\(Int(saturating: f.ownership.rounded()))%").mbText(.rowFigure, color: MB.ink)
                 }
                 StartupTile(label: "Cash", note: "\(f.runwayWeeks) weeks of runway", tint: short ? MB.caution : MB.inkFaint) {
@@ -284,8 +284,8 @@ private struct StartupPanel: View {
                             GeometryReader { geo in Capsule().fill(MB.brass).frame(width: geo.size.width * min(1, max(0, StartupText.fraction(s)))) }
                         }
                 }
-                Text(s.escrowHeld > 0 ? "\(cur.tidyShort(s.escrowHeld)) waits in escrow until \(CrowdStartupRules.milestoneNames[min(2, s.milestones)].lowercased())."
-                                      : "\(cur.tidyShort(s.releasedTotal)) released so far.")
+                Text(s.escrowHeld > 0 ? "\(cur.short(s.escrowHeld)) waits in escrow until \(CrowdStartupRules.milestoneNames[min(2, s.milestones)].lowercased())."
+                                      : "\(cur.short(s.releasedTotal)) released so far.")
                     .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
                 NavigationLink { StartupPageView(startupID: s.id) } label: {
                     Text("See it as investors do")
@@ -337,7 +337,7 @@ private struct StartupPanel: View {
             if !users.isEmpty {
                 Text("Use it in your companies").mbText(.cardTitle, color: MB.ink)
                 ForEach(users, id: \.company.id) { c in
-                    StartupUseRow(startupID: f.id, companyID: c.company.id, companyName: c.company.name, effect: c.effect.summary.tidyMoney, using: p.usedBy.contains(c.company.id))
+                    StartupUseRow(startupID: f.id, companyID: c.company.id, companyName: c.company.name, effect: c.effect.summary, using: p.usedBy.contains(c.company.id))
                 }
             }
             if !users.isEmpty || !p.usedBy.isEmpty {
@@ -367,10 +367,10 @@ private struct StartupPanel: View {
         let phase: String = p.phase == "live" ? "On sale" : p.phase == "ready" ? "Finished, waiting for your launch decision" : p.phase == "beta" ? "Being tested" : "Being built"
         var parts: [String] = ["\(phase) \(Int(saturating: (p.progress * 100).rounded()))%", "\(f.developers) builder\(f.developers == 1 ? "" : "s") on the payroll"]
         if f.teamWanted > f.developers && p.phase != "live" { parts.append("you asked for \(f.teamWanted)") }
-        if p.phase == "live" && f.price > 0 { parts.append("\(cur.tidyDisplay(f.price)) each") }
+        if p.phase == "live" && f.price > 0 { parts.append("\(cur.display(f.price)) each") }
         if p.selfHours > 0 { parts.append("you help") }
         if p.customers > 0 { parts.append("\(Int(p.customers)) customers") }
-        if p.revenueWeekly > 0 { parts.append("\(cur.tidyShort(p.revenueWeekly)) a week") }
+        if p.revenueWeekly > 0 { parts.append("\(cur.short(p.revenueWeekly)) a week") }
         return parts.joined(separator: " \u{00B7} ")
     }
 }
@@ -482,7 +482,7 @@ struct FoundStartupSheet: View {
                         title: { $0 == "self" ? "You" : $0 == "c2" ? "2 builders" : "4 builders" }, style: .range, label: "Who builds it")
             MBSegmented(selection: $seed, items: [1.0, 2.0, 4.0], title: { $0 == 1.0 ? "Lean" : $0 == 2.0 ? "Double" : "Four times" }, style: .range, label: "Seed money")
             if let p = plan {
-                row("Builders", p.builders == 0 ? "You, in your free hours" : "\(p.builders) at \(cur.tidyShort(p.buildersMonthly)) a month")
+                row("Builders", p.builders == 0 ? "You, in your free hours" : "\(p.builders) at \(cur.short(p.buildersMonthly)) a month")
                 row("Runway", "\(p.runwayWeeks) weeks")
                 row("On sale", p.weeksToSell.map { "\($0) weeks" } ?? "Never")
             }
@@ -515,7 +515,7 @@ struct FoundStartupSheet: View {
         let cash: Double = Payments.liquid(e.state)
         let enough: Bool = cash >= q.total
         let gate: CrowdStartupRules.FoundGate = CrowdStartupRules.foundGate(accountWeeks: market.accountWeeks(e), level: PlayerLevel.info(e.state).level)
-        let blocked: String? = !gate.allowed ? gate.reasons.joined(separator: " ") : (enough ? nil : "You need \(cur.tidyShort(q.total - cash)) more in cash.")
+        let blocked: String? = !gate.allowed ? gate.reasons.joined(separator: " ") : (enough ? nil : "You need \(cur.short(q.total - cash)) more in cash.")
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("What it costs first").mbText(.cardTitle, color: MB.ink)
             MBRow(title: "Seed money, into the company", trailing: { MBMoney(amount: q.founderPutIn, currency: cur, role: .rowFigure) })
@@ -525,7 +525,7 @@ struct FoundStartupSheet: View {
             MBMoney(amount: q.total, currency: cur, role: .bigFigure)
             Text("Most startups fail and the money is lost. Money from other players makes your share smaller.").mbText(.caption, color: MB.inkFaint)
             if let b = blocked { Text(b).mbText(.caption, color: MB.loss) }
-            MBHoldButton(title: "Hold to open it \u{00B7} \(cur.tidyShort(q.total))", doneTitle: "Opened", tone: .gold, identifier: "startups-found-go") {
+            MBHoldButton(title: "Hold to open it \u{00B7} \(cur.short(q.total))", doneTitle: "Opened", tone: .gold, identifier: "startups-found-go") {
                 commit(sec, productID, modelID, whoNow, q, cur)
             }
             .disabled(blocked != nil)
@@ -583,8 +583,8 @@ struct OpenToInvestorsSheet: View {
             MBRow(title: "Entry cost (not refunded)", trailing: { MBMoney(amount: entry, currency: cur, role: .rowFigure) })
             MBField(text: $pitch, placeholder: "What it does and why it will sell", lines: 2...5)
                 .onChange(of: pitch) { _, v in if v.count > CrowdStartupRules.pitchLimit { pitch = String(v.prefix(CrowdStartupRules.pitchLimit)) } }
-            if !enough { Text("You need \(cur.tidyShort(entry - Payments.liquid(e.state))) more in cash.").mbText(.caption, color: MB.loss) }
-            MBHoldButton(title: "Hold to open \u{00B7} \(cur.tidyShort(entry))", doneTitle: "Open", tone: .gold, identifier: "startups-open-go") { commit(f) }
+            if !enough { Text("You need \(cur.short(entry - Payments.liquid(e.state))) more in cash.").mbText(.caption, color: MB.loss) }
+            MBHoldButton(title: "Hold to open \u{00B7} \(cur.short(entry))", doneTitle: "Open", tone: .gold, identifier: "startups-open-go") { commit(f) }
                 .disabled(!enough)
         }
     }
@@ -626,12 +626,12 @@ struct StartupLaunchSheet: View {
         let weekly: Double = budgets[min(max(0, campaign), budgets.count - 1)]
         let pct: Int = Int(saturating: (Self.steps[step] * 100).rounded())
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            Text("\(cur.tidyDisplay(price)) each \u{00B7} \(pct)%").mbText(.cardTitle, color: MB.ink)
+            Text("\(cur.display(price)) each \u{00B7} \(pct)%").mbText(.cardTitle, color: MB.ink)
             MBSlider(value: $priceStepDouble, range: 0...6, step: 1, marks: [MBSliderMark(value: 2, label: "Usual")], label: "Price per customer")
             Text("100% is the usual price in this sector; cheaper brings more customers, dearer fewer.").mbText(.caption, color: MB.inkFaint)
             if !launched {
                 Text("Marketing each week").mbText(.cardTitle, color: MB.ink)
-                MBSegmented(selection: $campaign, items: Array(budgets.indices), title: { $0 == 0 ? "None" : cur.tidyShort(budgets[$0]) }, style: .range, label: "Marketing each week")
+                MBSegmented(selection: $campaign, items: Array(budgets.indices), title: { $0 == 0 ? "None" : cur.short(budgets[$0]) }, style: .range, label: "Marketing each week")
                 Text("Paid by the company from its own cash, on the ordinary online channel. More awareness brings more customers; it is a real cost.")
                     .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
             }
@@ -658,7 +658,7 @@ struct StartupLaunchSheet: View {
             if launched {
                 Button("Set this price") { decide(price, weekly) }.buttonStyle(MBPrimaryButtonStyle(size: .large))
             } else {
-                MBHoldButton(title: "Hold to launch at \(cur.tidyDisplay(price))", doneTitle: "Launched", tone: .gold, identifier: "startups-launch-go") { decide(price, weekly) }
+                MBHoldButton(title: "Hold to launch at \(cur.display(price))", doneTitle: "Launched", tone: .gold, identifier: "startups-launch-go") { decide(price, weekly) }
             }
         }
         .mbSheetTitle(launched ? "Change the price" : "Launch")

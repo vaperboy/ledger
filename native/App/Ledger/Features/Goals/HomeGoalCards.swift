@@ -64,7 +64,7 @@ struct HomeGoalCard: View {
                 MBRingGauge(value: next.fraction, label: "Goal", tone: .brass, size: .s28)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(next.label).mbText(.caption, color: MB.inkFaint)
-                    Text(next.title.tidyMoney).mbText(.name).lineLimit(1)
+                    Text(next.title).mbText(.name).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 MBIconView(.chevron, size: 14, color: MB.inkFaint)

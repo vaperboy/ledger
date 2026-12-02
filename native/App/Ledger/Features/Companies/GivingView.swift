@@ -58,9 +58,9 @@ struct GivingView: View {
         let cur = e.homeCurrency
         let f = e.foundation
         return MBFigureGrid(items: [
-            MBFigureItem(label: "Your cash", value: cur.tidyShort(e.state.cash), note: "gifts come from you, not a company"),
+            MBFigureItem(label: "Your cash", value: cur.short(e.state.cash), note: "gifts come from you, not a company"),
             MBFigureItem(label: "Gifts made", value: "\(e.givingMarks.count)", note: "\(e.givingMarks.filter { $0.yearly }.count) renew each year"),
-            MBFigureItem(label: "Foundation", value: f.map { cur.tidyShort($0.capital) } ?? "None", note: f.map { "gave \(cur.tidyShort($0.given)) so far" } ?? "not started"),
+            MBFigureItem(label: "Foundation", value: f.map { cur.short($0.capital) } ?? "None", note: f.map { "gave \(cur.short($0.given)) so far" } ?? "not started"),
         ])
         .mbCard()
     }
@@ -95,9 +95,9 @@ struct GivingView: View {
                 Text(g.name).mbText(.body, color: MB.ink)
                 if g.yearly { MBStatusDot(text: "Every year", tint: MB.brass) }
                 Spacer(minLength: 8)
-                Text(cur.tidyShort(cost) + (g.yearly ? " / yr" : "")).mbText(.rowFigure, color: short && !done ? MB.loss : MB.ink)
+                Text(cur.short(cost) + (g.yearly ? " / yr" : "")).mbText(.rowFigure, color: short && !done ? MB.loss : MB.ink)
             }
-            Text(g.detail.tidyMoney).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
+            Text(g.detail).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
             Text("Adds \(Self.liftWord(g.standing)) to your standing in \(place.name) · \(Self.legacyWord(g.legacy)) legacy").mbText(.caption, color: MB.inkSoft)
             if done {
                 Text("Done in \(place.name).").mbText(.caption, color: MB.gain)
@@ -105,11 +105,11 @@ struct GivingView: View {
                 Button(g.yearly ? "Sponsor" : "Give") {
                     pending = PendingAction(
                         title: "\(g.name) in \(place.name)?",
-                        message: "Costs \(cur.tidyDisplay(cost)) from your own cash" + (g.yearly ? ", and again every year; if you cannot pay one year the sponsorship ends." : ", once.")
+                        message: "Costs \(cur.display(cost)) from your own cash" + (g.yearly ? ", and again every year; if you cannot pay one year the sponsorship ends." : ", once.")
                             + " Your standing in \(place.name) rises \(Self.liftWord(g.standing)) and it adds to your legacy. It cannot be undone, and there is no financial return except the small demand lift in that city.",
                         button: g.yearly ? "Sponsor" : "Give", destructive: true) { give(g, place) }
                 }.buttonStyle(MBSecondaryButtonStyle()).disabled(short)
-                if short { Text("Short by \(cur.tidyShort(cost - e.state.cash)).").mbText(.caption, color: MB.inkFaint) }
+                if short { Text("Short by \(cur.short(cost - e.state.cash)).").mbText(.caption, color: MB.inkFaint) }
             }
         }.padding(.vertical, MB.Space.m)
     }
@@ -129,9 +129,9 @@ struct GivingView: View {
         MBCardSection("Foundation") {
             if let f = e.foundation {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
-                    FlatRow(label: "Endowment", value: cur.tidyShort(f.capital), rule: false)
-                    FlatRow(label: "Given so far", value: cur.tidyShort(f.given))
-                    FlatRow(label: "Next yearly grant", value: cur.tidyShort(f.capital * 0.04), sub: "about 4% of the endowment, spread over the cities you work in")
+                    FlatRow(label: "Endowment", value: cur.short(f.capital), rule: false)
+                    FlatRow(label: "Given so far", value: cur.short(f.given))
+                    FlatRow(label: "Next yearly grant", value: cur.short(f.capital * 0.04), sub: "about 4% of the endowment, spread over the cities you work in")
                     Text("The capital stays; only the yearly grant is given. It adds legacy and goodwill every year and cannot be withdrawn.").mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
@@ -139,23 +139,23 @@ struct GivingView: View {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     MBInfoLine("Give once; about 4% of it goes out every year, for good.", title: "Endowment",
                              full: "Put money in once and it gives about 4% of the endowment every year, for good. Your name goes on it, and your legacy and image grow. The money is gone from your cash for good.", tint: MB.inkSoft)
-                    MBSegmented(selection: $endowment, items: Array(steps.indices), title: { cur.tidyShort(steps[$0]) }, label: "Endowment")
+                    MBSegmented(selection: $endowment, items: Array(steps.indices), title: { cur.short(steps[$0]) }, label: "Endowment")
                     let amount = steps[min(endowment, steps.count - 1)]
-                    Text("Yearly grant: about \(cur.tidyShort(amount * 0.04)).").mbText(.caption, color: MB.inkFaint)
+                    Text("Yearly grant: about \(cur.short(amount * 0.04)).").mbText(.caption, color: MB.inkFaint)
                     Button("Start the foundation") {
                         pending = PendingAction(
-                            title: "Endow a foundation with \(cur.tidyShort(amount))?",
-                            message: "\(cur.tidyDisplay(amount)) leaves your cash for good. It then gives about \(cur.tidyDisplay(amount * 0.04)) a year to schools, clubs and people in need in the cities you work in. It adds legacy and improves your public image. You cannot take the money back or add to it later.",
+                            title: "Endow a foundation with \(cur.short(amount))?",
+                            message: "\(cur.display(amount)) leaves your cash for good. It then gives about \(cur.display(amount * 0.04)) a year to schools, clubs and people in need in the cities you work in. It adds legacy and improves your public image. You cannot take the money back or add to it later.",
                             button: "Start the foundation", destructive: true) {
                             switch store.act({ $0.startFoundation(amount: amount) }) {
-                            case .ok?: store.show("The foundation is started with \(cur.tidyShort(amount)).", tone: "good")
+                            case .ok?: store.show("The foundation is started with \(cur.short(amount)).", tone: "good")
                             case .notEnoughCash?: MBHaptics.play(.refuse); store.show("Not enough cash for that endowment.", tone: "warn")
                             case .alreadyDone?: store.show("You already have a foundation.", tone: "warn")
                             default: store.show("It could not be started.", tone: "warn")
                             }
                         }
                     }.buttonStyle(MBSecondaryButtonStyle()).disabled(e.state.cash < amount)
-                    if e.state.cash < amount { Text("Short by \(cur.tidyShort(amount - e.state.cash)).").mbText(.caption, color: MB.inkFaint) }
+                    if e.state.cash < amount { Text("Short by \(cur.short(amount - e.state.cash)).").mbText(.caption, color: MB.inkFaint) }
                 }
             }
         }

@@ -87,8 +87,8 @@ struct PlayerFranchiseShelf: View {
                 if i.isFriend { MBStatusPill(text: "Friend", state: .ok) }
             }
             HStack(alignment: .top) {
-                figure("Entry fee", cur.tidyShort(i.baseFee))
-                figure("Royalty", Currency.percent(i.royalty, decimals: 1))
+                figure("Entry fee", cur.short(i.baseFee))
+                figure("Royalty", NumberStyle.home.percent(i.royalty, decimals: 1))
                 figure("Units", "\(i.units)")
             }
             if i.linked {
@@ -186,7 +186,7 @@ struct SaleToPlayersCard: View {
                         MBRingGauge(value: Double(left) / Double(max(total, 1)), label: "Shown", tone: .brass, size: .s28, style: .thinning)
                         Text("\(left) \(left == 1 ? "day" : "days") left").mbText(.caption, color: MB.inkSoft)
                     }
-                    Text("Asking about \(cur.tidyShort(PlayerDealsStore.asking(e, companyID))). Their offers stand for two weeks.")
+                    Text("Asking about \(cur.short(PlayerDealsStore.asking(e, companyID))). Their offers stand for two weeks.")
                         .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     Button("Stop showing it to players") { stop() }
                         .buttonStyle(MBQuietButtonStyle())

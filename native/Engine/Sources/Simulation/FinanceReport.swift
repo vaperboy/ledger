@@ -97,7 +97,7 @@ public extension GameEngine {
             let rate = bd.map { MonthEnd.taxRate(co, $0, country) } ?? country.corporateTax
             let owed = co.payables["tax"] ?? 0
             o.taxes.append(FinanceLine(id: "ct\(co.id)", label: "Corporate tax · \(co.name)", amount: owed,
-                                       detail: "\(Currency.percent(rate, decimals: 1)) of taxable profit; \(currency(for: co).display(co.taxAccrued)) charged so far this year, paid each month on the profit to date"))
+                                       detail: "\(NumberStyle.home.percent(rate, decimals: 1)) of taxable profit; \(currency(for: co).display(co.taxAccrued)) charged so far this year, paid each month on the profit to date"))
             o.taxesOwed += owed
         }
         if companyID == nil {
@@ -174,7 +174,7 @@ public extension GameEngine {
             }
         }
         o.countryName = country.name
-        func pct(_ v: Double) -> String { let p = v * 100; return p == p.rounded() ? "\(Int(p))%" : String(format: "%.1f%%", p) }
+        func pct(_ v: Double) -> String { let p = v * 100; return p == p.rounded() ? "\(Int(p))%" : NumberStyle.home.percentPoints(p, decimals: 1) }
         o.rules = [
             RuleLine(label: "Company profit tax", value: pct(country.corporateTax)),
             RuleLine(label: "Tax on dividends", value: pct(country.dividendTax)),

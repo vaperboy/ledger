@@ -93,7 +93,7 @@ final class EventRouterTests: XCTestCase {
         var e = store.engine!
         var total = 0
         for _ in 0..<7 {
-            let r = DayCompute.run(e, today: 1, mark: nil)
+            let r = DayCompute.run(e, today: 1)
             e = r.engine
             let journal = e.takeJournal()
             let ctx = MBEventContext(engine: e, phase: .day, netWorthBefore: 0)

@@ -40,7 +40,7 @@ struct LandedCostLines: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             if row.mode == nil {
-                Text(priced ? "\(currency.tidyShort(row.unitPrice)) a unit. Delivered as a service: no freight or customs." : "Delivered as a service: no freight or customs.")
+                Text(priced ? "\(currency.short(row.unitPrice)) a unit. Delivered as a service: no freight or customs." : "Delivered as a service: no freight or customs.")
                     .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             } else if priced {
                 bar
@@ -49,13 +49,13 @@ struct LandedCostLines: View {
                         HStack(spacing: MB.Space.xs) {
                             Circle().fill(p.colour).frame(width: 6, height: 6)
                             Text(p.id).mbText(.caption, color: MB.inkSoft)
-                            Text(currency.tidyShort(p.amount)).mbText(.smallFigure, color: MB.ink)
+                            Text(currency.short(p.amount)).mbText(.smallFigure, color: MB.ink)
                         }
                     }
                 }
                 HStack(spacing: MB.Space.xs) {
                     Text("Landed").mbText(.caption, color: MB.inkSoft)
-                    Text(currency.tidyShort(row.landedPerUnit)).mbText(.rowFigure, color: MB.inkBright)
+                    Text(currency.short(row.landedPerUnit)).mbText(.rowFigure, color: MB.inkBright)
                     Text("a unit").mbText(.caption, color: MB.inkSoft)
                 }
                 Text(SupplyLanded.transitText(row)).mbText(.caption, color: MB.inkFaint)
@@ -145,7 +145,7 @@ struct StockOrderPopup: View {
             }
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text("On the shelf").mbText(.cardTitle, color: MB.ink)
-                Text("\(Int(basis.held)) units" + (basis.target.map { " of about \(Int($0)) wanted" } ?? "") + ". This order brings in \(units) units at about \(cur.tidyShort(basis.unitCost)) a unit.")
+                Text("\(Int(basis.held)) units" + (basis.target.map { " of about \(Int($0)) wanted" } ?? "") + ". This order brings in \(units) units at about \(cur.short(basis.unitCost)) a unit.")
                     .mbText(.caption, color: MB.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -165,7 +165,7 @@ struct StockOrderPopup: View {
             }
             FitMark(fit: fit)
             if pickedID == l.id && availability == .available && fit != .cannot {
-                Text("About \(cur.tidyShort(r.landedPerUnit * Double(units))) with freight and customs, paid now.").mbText(.caption, color: MB.inkSoft)
+                Text("About \(cur.short(r.landedPerUnit * Double(units))) with freight and customs, paid now.").mbText(.caption, color: MB.inkSoft)
                 MBHoldButton(title: "Hold to order from \(who)", doneTitle: "Ordered", tone: .gold, identifier: "stock-order-go") { place(l, units, who) }
             }
         }
@@ -220,7 +220,7 @@ struct InTransitSection: View {
         let fraction: Double = 1 / Double(r.weeksLeft + 1)
         return VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline) {
-                Text(r.supplier.tidyText).mbText(.name, color: MB.ink).lineLimit(1)
+                Text(r.supplier).mbText(.name, color: MB.ink).lineLimit(1)
                 Spacer(minLength: MB.Space.s)
                 Text(s.goods).mbText(.rowFigure, color: MB.ink)
             }

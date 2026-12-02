@@ -58,7 +58,7 @@ struct TimelineSummary: ScreenSummary {
         guard let l = e.projectTimelines().first(where: { $0.id == lineID }), let co = e.state.company(l.companyID) else { return nil }
         let now = e.state.week
         let currency = e.currency(for: co)
-        let short: (Double) -> String = { (v: Double) -> String in currency.short(v).tidyMoney }
+        let short: (Double) -> String = { (v: Double) -> String in currency.short(v) }
         var figures: [TimelineFigure] = [TimelineFigure(label: l.kind == .development ? "Expected sales" : l.kind == .tender || l.kind == .bid ? "Worth" : "Contract", value: short(l.value))]
         if let c = l.costSoFar {
             figures.append(TimelineFigure(label: l.kind == .bid ? "Bid cost" : "Cost so far", value: short(c),
@@ -73,12 +73,12 @@ struct TimelineSummary: ScreenSummary {
                                sub: l.dueWeek.map { dueText($0, now: now) } ?? "no fixed date", soon: soon))
         let stages: [Stage] = l.stages.enumerated().map { (n: Int, s: ProjectTimeline.Stage) -> Stage in
             let state: StageState = s.state == .done ? .done : s.state == .current ? .current : .upcoming
-            return Stage(id: n, name: s.name, detail: s.detail.tidyMoney, state: state,
+            return Stage(id: n, name: s.name, detail: s.detail, state: state,
                          dateText: s.week.map { GameCalendar.dateString(week: $0) },
                          dueText: s.week.flatMap { s.state == .done ? nil : dueText($0, now: now) })
         }
         let stake: (label: String, value: String)? = l.atStake.flatMap { $0 > 0 ? (label: l.atStakeLabel, value: short($0)) : nil }
-        return TimelineSummary(title: l.title.tidyMoney, subtitle: "\(l.companyName) · \(kindWord(l.kind)) · \(l.subtitle)", figures: figures,
+        return TimelineSummary(title: l.title, subtitle: "\(l.companyName) · \(kindWord(l.kind)) · \(l.subtitle)", figures: figures,
                                progress: l.progress, delayed: l.delayed, blocking: l.blocking, stages: stages, ifLate: l.ifLate, atStake: stake)
     }
 }

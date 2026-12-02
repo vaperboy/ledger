@@ -262,11 +262,11 @@ struct ChainAddLocation: View {
         let vote: Int? = summary.stores.first.flatMap { ManagerModel.boardGate(engine.state, kind: "open", companyID: $0.id) }
         Text(q.name).mbText(.name, color: MB.ink)
         LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.s), GridItem(.flexible(), spacing: MB.Space.s)], spacing: MB.Space.s) {
-            tile("Fit-out and equipment", currency.tidyShort(q.fitOut))
-            tile("Rent a month", currency.tidyShort(q.monthlyRent))
-            tile("Deposit", currency.tidyShort(q.deposit))
-            tile("Licences", currency.tidyShort(q.licences))
-            tile("Total now", currency.tidyShort(q.total), role: .bigFigure)
+            tile("Fit-out and equipment", currency.short(q.fitOut))
+            tile("Rent a month", currency.short(q.monthlyRent))
+            tile("Deposit", currency.short(q.deposit))
+            tile("Licences", currency.short(q.licences))
+            tile("Total now", currency.short(q.total), role: .bigFigure)
             tile("You have available", store.money(available))
         }
         Text(q.managerFromChain ? "The chain team appoints its manager." : "Without a chain manager or CEO you appoint its manager yourself.")
@@ -274,7 +274,7 @@ struct ChainAddLocation: View {
         if let pct = vote {
             Text("The co-owners would vote this down (\(pct)% for it).").mbText(.caption, color: MB.caution)
         } else if available < q.total {
-            Text("You need \(currency.tidyShort(q.total - available)) more.").mbText(.caption, color: MB.caution)
+            Text("You need \(currency.short(q.total - available)) more.").mbText(.caption, color: MB.caution)
         }
         MBHoldButton(title: "Hold to open \(q.name)", doneTitle: "Opening", tone: .gold) { open(q) }
             .disabled(vote != nil || available < q.total)

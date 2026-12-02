@@ -75,7 +75,7 @@ public extension GameEngine {
     }
 
     private func supplierPaymentTerms(_ co: Company, input: String) -> [PaymentTermChoice] {
-        func pct(_ x: Double) -> String { String(format: "%.1f%%", abs(x) * 100) }
+        func pct(_ x: Double) -> String { NumberStyle.home.percentPoints(abs(x) * 100, decimals: 1) }
         if input == "goods" || input == "repair" {
             let repair = input == "repair"
             guard let v = repair ? Suppliers.repairVendor(state, company: co, data: data) : Suppliers.goodsVendor(state, company: co, data: data) else { return [] }

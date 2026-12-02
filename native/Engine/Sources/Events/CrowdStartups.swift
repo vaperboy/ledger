@@ -109,7 +109,7 @@ public enum CrowdStartups {
         case .refused(let r): return .failure(SaleFailure(message: r.message))
         case .ok(let q):
             if Payments.liquid(s) < q.buyerPays { return .failure(SaleFailure(message: "You do not have that much in cash.")) }
-            Payments.playerPays(&s, q.price, label: "Bought \(String(format: "%.1f", percent))% of \(st.name)")
+            Payments.playerPays(&s, q.price, label: "Bought \(NumberStyle.home.percentPoints(percent, decimals: 1)) of \(st.name)")
             Payments.playerPays(&s, q.transferTax, label: "Transfer tax: \(st.name)")
             return .success((q, CrowdStartupRules.Holding(startupID: st.id, ownerID: me, linkKey: linkKeys.first ?? me, percent: percent, paid: q.price, boughtDay: today)))
         }
@@ -121,7 +121,7 @@ public enum CrowdStartups {
         case .refused(let r): return .failure(SaleFailure(message: r.message))
         case .ok(let q):
             let basis = holding.paid * percent / max(holding.percent, 1e-9)
-            Payments.playerReceives(&s, q.price, label: "Sold \(String(format: "%.1f", percent))% of \(st.name)")
+            Payments.playerReceives(&s, q.price, label: "Sold \(NumberStyle.home.percentPoints(percent, decimals: 1)) of \(st.name)")
             if q.gainsTax > 0 { Payments.playerPays(&s, q.gainsTax, label: "Tax on gains: \(st.name)") }
             holding.percent -= percent
             holding.paid -= basis

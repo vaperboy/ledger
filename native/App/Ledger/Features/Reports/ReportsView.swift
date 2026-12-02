@@ -111,7 +111,7 @@ struct ReportsContent: View {
             MBRoundButton(icon: .back, label: "Earlier report") { select(i - 1, s, scrub: false) }
                 .disabled(i == 0)
             VStack(spacing: MB.Space.xxs) {
-                Text(p.title.tidyMoney).mbText(.cardTitle, color: MB.ink).lineLimit(1).minimumScaleFactor(0.8)
+                Text(p.title).mbText(.cardTitle, color: MB.ink).lineLimit(1).minimumScaleFactor(0.8)
                 Text(p.range).mbText(.caption, color: MB.inkFaint).lineLimit(1)
             }
             .frame(maxWidth: .infinity)
@@ -174,7 +174,7 @@ struct ReportsContent: View {
                 ForEach(Array(p.story.enumerated()), id: \.offset) { n, sentence in
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.m) {
                         Circle().fill(MB.brassHi).frame(width: 6, height: 6)
-                        Text(sentence.tidyMoney).mbText(.body, color: MB.ink)
+                        Text(sentence).mbText(.body, color: MB.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .mbStagger(n)
@@ -345,9 +345,9 @@ private struct ReportPeopleCard: View {
     var body: some View {
         let g = report.group
         ReportCard(title: "Customers and people") {
-            count("Customers served", Currency.grouped(g.customers))
+            count("Customers served", NumberStyle.home.grouped(g.customers))
             ReportDivider()
-            count("How busy", g.capacityUse.map { String(format: "%.0f%%", $0 * 100) } ?? "–")
+            count("How busy", g.capacityUse.map { NumberStyle.home.percentPoints($0 * 100, decimals: 0) } ?? "–")
             ReportDivider()
             count("Average reputation", Words.move(g.reputationStart, g.reputationEnd, scale: .quality),
                   tint: MB.change(g.reputationEnd - g.reputationStart))
@@ -420,7 +420,7 @@ private struct ReportCompaniesCard: View {
                 if n > 0 { ReportDivider() }
                 let before = report.previous?.companies.first(where: { $0.id == c.id })?.pnl.netProfit
                 let change = ReportChangeText(now: c.pnl.netProfit, before: before, isCost: false, format: format)
-                let margin = c.margin.map { " · margin " + String(format: "%.0f%%", $0 * 100) } ?? ""
+                let margin = c.margin.map { " · margin " + NumberStyle.home.percentPoints($0 * 100, decimals: 0) } ?? ""
                 MBRow(title: (kind == .year ? "\(n + 1). " : "") + c.name, subtitle: "Revenue " + store.short(c.pnl.revenue) + margin) {
                     HStack(spacing: MB.Space.s) {
                         if c.id == report.bestCompanyID { MBStatusPill(text: "Best", state: .ok) }

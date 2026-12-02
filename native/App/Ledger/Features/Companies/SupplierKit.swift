@@ -77,7 +77,7 @@ struct SupplierCompany: Equatable {
 
     static func from(_ s: ItemModels.SupplyLine, engine e: GameEngine?) -> SupplierCompany {
         SupplierCompany(name: s.vendorName, trade: tradeName(e, s.tradeID), city: s.city, logoID: s.logoID, owner: s.owner, ownerCode: s.ownerCode,
-                        reliability: s.reliability, priceLevel: s.discount > 0.0001 ? Currency.percent(s.discount, decimals: 0) + " below list" : "List price")
+                        reliability: s.reliability, priceLevel: s.discount > 0.0001 ? NumberStyle.home.percent(s.discount, decimals: 0) + " below list" : "List price")
     }
 }
 
@@ -214,8 +214,8 @@ struct SupplierCompanyCard: View {
         HStack(alignment: .center, spacing: MB.Space.m) {
             SupplierLogo(logoID: company.logoID, name: company.name)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                Text(company.name.tidyText).mbText(.cardTitle, color: MB.ink).lineLimit(2)
-                if !company.tradeLine.isEmpty { Text(company.tradeLine.tidyText).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
+                Text(company.name).mbText(.cardTitle, color: MB.ink).lineLimit(2)
+                if !company.tradeLine.isEmpty { Text(company.tradeLine).mbText(.caption, color: MB.inkSoft).lineLimit(1) }
             }
             Spacer(minLength: 0)
         }
@@ -235,7 +235,7 @@ struct SupplierCompanyCard: View {
     }
 
     private func ownerLine(chevron: Bool) -> some View {
-        MBRow(title: company.owner.tidyText, subtitle: "Owner", chevron: chevron, leading: {
+        MBRow(title: company.owner, subtitle: "Owner", chevron: chevron, leading: {
             MBPortrait(look: AvatarLook.generated(for: company.owner + company.ownerCode), mood: nil, size: .s, label: company.owner)
         })
     }
@@ -278,7 +278,7 @@ struct SupplierFact: View {
 
     var body: some View {
         MBRow(title: label, trailing: {
-            Text(value.tidyText).mbText(.rowFigure, color: tint ?? MB.ink).multilineTextAlignment(.trailing).lineLimit(2)
+            Text(value).mbText(.rowFigure, color: tint ?? MB.ink).multilineTextAlignment(.trailing).lineLimit(2)
         })
     }
 }

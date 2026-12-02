@@ -29,8 +29,8 @@ struct PremisesPicker: View {
     @ViewBuilder private var placeChoices: some View {
         let chosen = rentIndex ?? plan.standardIndex
         ForEach(plan.options) { o in
-            MBChoiceRow(title: o.name, subtitle: "\(Int(o.squareMetres)) m² · \(cur.tidyShort(o.monthlyRent)) a month · \(o.landlord)",
-                       trailing: cur.tidyShort(buying && o.index == chosen ? o.buyUpfront : o.rentUpfront) + " up front", selected: o.index == chosen, thumb: premisesThumb(o)) {
+            MBChoiceRow(title: o.name, subtitle: "\(Int(o.squareMetres)) m² · \(cur.short(o.monthlyRent)) a month · \(o.landlord)",
+                       trailing: cur.short(buying && o.index == chosen ? o.buyUpfront : o.rentUpfront) + " up front", selected: o.index == chosen, thumb: premisesThumb(o)) {
                 rentIndex = o.index
                 if !o.canBuy { buying = false }
             }
@@ -50,8 +50,8 @@ struct PremisesPicker: View {
 
     private func modeNote(_ o: NewCompanyPlan.PremisesOption) -> String {
         if buying {
-            return "Buying: \(cur.tidyShort(o.purchasePrice)). You pay \(cur.tidyShort(o.downPayment)) down and \(cur.tidyShort(o.fitOut)) to fit it out; the rest is a 15-year commercial mortgage. You own the place and pay no rent, but the money is tied up."
+            return "Buying: \(cur.short(o.purchasePrice)). You pay \(cur.short(o.downPayment)) down and \(cur.short(o.fitOut)) to fit it out; the rest is a 15-year commercial mortgage. You own the place and pay no rent, but the money is tied up."
         }
-        return "Renting: a deposit of \(cur.tidyShort(o.deposit)) (three months, returned when you leave) and \(cur.tidyShort(o.fitOut)) to fit it out. Then \(cur.tidyShort(o.monthlyRent)) a month. Moving later is possible."
+        return "Renting: a deposit of \(cur.short(o.deposit)) (three months, returned when you leave) and \(cur.short(o.fitOut)) to fit it out. Then \(cur.short(o.monthlyRent)) a month. Moving later is possible."
     }
 }

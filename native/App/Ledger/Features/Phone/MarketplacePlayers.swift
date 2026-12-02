@@ -7,8 +7,7 @@ import OnlineLogic
 
 enum ListingFormat {
     static func money(_ v: Double, _ code: String) -> String {
-        let n: String = v.formatted(.number.grouping(.automatic).precision(.fractionLength(0)))
-        return n + " " + code
+        NumberStyle.home.grouped(v) + "\u{00A0}" + code
     }
 
     static func lastSeen(_ at: Double?, online: Bool) -> String {
@@ -288,7 +287,7 @@ final class PlayerMarketModel: ObservableObject {
 extension GameStore {
     func marketShort(_ v: Double, code: String) -> String {
         guard let e = engine, let cur = MBReceiptMoney.currency(code, self) else { return "" }
-        return cur.short(e.internalAmount(v, currency: code)).tidyMoney
+        return cur.short(e.internalAmount(v, currency: code))
     }
 
     func marketDate() -> String {

@@ -34,8 +34,8 @@ struct CompanyRenameHost: ViewModifier {
             if e.chainOf(companyID: co.id) != nil {
                 Text("This store carries its chain's name. Rebranding the whole chain is done from the chain.").mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             } else {
-                let note: String = left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.tidyDisplay(cost))."
-                                            : "Costs \(cur.tidyDisplay(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks."
+                let note: String = left > 0 ? "The name can change again in \(left) \(left == 1 ? "week" : "weeks"). Costs \(cur.display(cost))."
+                                            : "Costs \(cur.display(cost)); about a third of customers lose track of you. Then you wait \(GameEngine.renameCooldownWeeks) weeks."
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     MBField(text: $name)
                         .accessibilityIdentifier("company-name-field")
@@ -71,7 +71,7 @@ struct CompanyRenameHost: ViewModifier {
     private func confirmRename(_ name: String, _ cost: Double, _ cur: Currency) {
         isPresented = false
         StorePurchase.afterPopup {
-            pending = PendingAction(title: "Rename to \u{201C}\(name)\u{201D}?", message: "Costs \(cur.tidyDisplay(cost)) and some awareness: customers have to learn the new name.", button: "Rename", amount: cost, currency: cur, tone: .info, icon: "pencil") {
+            pending = PendingAction(title: "Rename to \u{201C}\(name)\u{201D}?", message: "Costs \(cur.display(cost)) and some awareness: customers have to learn the new name.", button: "Rename", amount: cost, currency: cur, tone: .info, icon: "pencil") {
                 rename(name, skip: false)
             }
         }

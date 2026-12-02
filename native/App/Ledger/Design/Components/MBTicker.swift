@@ -94,8 +94,7 @@ struct MBTicker: View {
     }
 
     private func signed(_ change: Double) -> String {
-        let text = (abs(change) * 100).formatted(.number.precision(.fractionLength(1)))
-        return (change > 0.0005 ? "+" : change < -0.0005 ? "\u{2212}" : "") + text + "%"
+        NumberStyle.home.percent(abs(change) < 0.0005 ? 0 : change, signed: true)
     }
 
     private func spoken(_ item: MBTickerItem) -> String {
@@ -104,9 +103,9 @@ struct MBTicker: View {
         if let currency = item.currency {
             figure = MBMoneyFormat.parts(item.value, currency: currency, signed: false, short: false).spoken
         } else {
-            figure = item.value.formatted(.number.precision(.fractionLength(item.decimals))) + item.unit
+            figure = NumberStyle.home.number(item.value, decimals: item.decimals) + item.unit
         }
-        let percent = (abs(item.change) * 100).formatted(.number.precision(.fractionLength(1)))
+        let percent = NumberStyle.home.number(abs(item.change) * 100, decimals: 1)
         let word = direction(item.change) == .up ? "up \(percent) percent" : direction(item.change) == .down ? "down \(percent) percent" : "unchanged"
         return "\(item.label) \(figure), \(word)"
     }

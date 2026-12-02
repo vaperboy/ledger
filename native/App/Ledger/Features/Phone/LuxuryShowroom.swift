@@ -142,7 +142,7 @@ struct LuxuryPage: View {
             Text(page.category).mbText(.caption, color: MB.brassInkSoft)
             Text(page.name).mbText(.screenTitle, color: MB.brassInk).fixedSize(horizontal: false, vertical: true)
             MBMoney(amount: page.price, currency: currency, role: .cardFigure, kind: .cost).foregroundStyle(MB.brassInk)
-            Text(currency.short(page.upkeep).tidyMoney + " a month to keep").mbText(.caption, color: MB.brassInkSoft)
+            Text(currency.short(page.upkeep) + " a month to keep").mbText(.caption, color: MB.brassInkSoft)
             HStack(spacing: MB.Space.s) {
                 Text(page.trend).mbText(.caption, color: MB.brassInkSoft)
                 MBPill(text: page.percent, direction: page.growth >= 0 ? .up : .down)

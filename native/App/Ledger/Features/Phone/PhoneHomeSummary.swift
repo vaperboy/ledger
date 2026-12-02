@@ -50,7 +50,7 @@ struct PhoneHomeSummary: ScreenSummary {
 
         let bill: PhoneBillLine? = e.financeOverview().upcoming.first.map { (o) -> PhoneBillLine in
             let when: String = o.daysAway <= 0 ? "today" : (o.daysAway == 1 ? "tomorrow" : "in \(o.daysAway) days")
-            return PhoneBillLine(title: o.title.tidyText, amount: o.amount, whenText: when, isDue: o.daysAway <= 1)
+            return PhoneBillLine(title: o.title, amount: o.amount, whenText: when, isDue: o.daysAway <= 1)
         }
 
         var gates: [PhoneApp: GateVisibility] = [:]
@@ -61,12 +61,12 @@ struct PhoneHomeSummary: ScreenSummary {
             let text: String
             switch m.kind {
             case .marketShare:
-                text = String(format: "%+.1f pts", m.change * 100)
+                text = NumberStyle.home.number(m.change * 100, decimals: 1, signed: true) + " pts"
             case .investment:
-                text = String(format: "%+.1f%%", m.relativeChange * 100)
+                text = NumberStyle.home.percentPoints(m.relativeChange * 100, decimals: 1, signed: true)
             }
             let signed: String = text.hasPrefix("-") ? "\u{2212}" + text.dropFirst() : text
-            mover = PhoneMoverLine(title: m.title.tidyText, detail: m.detail.tidyText, text: signed, isGain: m.isGain)
+            mover = PhoneMoverLine(title: m.title, detail: m.detail, text: signed, isGain: m.isGain)
         }
 
         return PhoneHomeSummary(

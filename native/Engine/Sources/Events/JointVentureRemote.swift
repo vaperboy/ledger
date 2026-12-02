@@ -227,7 +227,7 @@ public enum JointVentureSettlements {
             let name = tail(item.label, after: "Joined ")
             if money > 0 { Payments.playerPays(&s, money, label: "Bought shares in \(name)") }
             change(&s, ventureID: venture, name: name) { (h: inout Holding) -> Void in h.paid += money; h.name = name }
-            tell(&s, title: "You are a partner in \(name)", body: "You paid for your shares and hold \(String(format: "%.1f", item.meta["percent"].double))% of \(name). You vote at its board meetings and share in its dividends.", tone: "good")
+            tell(&s, title: "You are a partner in \(name)", body: "You paid for your shares and hold \(NumberStyle.home.percentPoints(item.meta["percent"].double, decimals: 1)) of \(name). You vote at its board meetings and share in its dividends.", tone: "good")
         case "venture_capital_call":
             let name = tail(item.label, after: "Capital call: ")
             let paidIn: Double = holdings(s).first { (h: Holding) -> Bool in h.id == venture }?.paid ?? 0

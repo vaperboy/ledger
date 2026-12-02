@@ -20,7 +20,7 @@ struct PublicCompanyCard: View {
             Text("On the stock exchange \u{00B7} \(company.name)").mbText(.caption, color: MB.inkFaint)
             if let row {
                 MBFigureGrid(items: [
-                    MBFigureItem(label: "Share price", value: cur.tidyDisplay(row.close), note: change(row.change), tint: MB.change(row.change)),
+                    MBFigureItem(label: "Share price", value: cur.display(row.close), note: change(row.change), tint: MB.change(row.change)),
                     MBFigureItem(label: "You own", value: "\(Int(saturating: company.ownership.rounded()))%", note: company.ownership > PublicRules.controlAbove ? "you keep control" : "control is shared"),
                     MBFigureItem(label: "Public owns", value: "\(Int(saturating: outside.rounded()))%", note: "anyone can buy"),
                 ])
@@ -47,6 +47,6 @@ struct PublicCompanyCard: View {
 
     private func change(_ c: Double) -> String {
         let pct: Double = (c * 1000).rounded() / 10
-        return (pct >= 0 ? "+" : "\u{2212}") + String(format: "%.1f", abs(pct)) + "% today"
+        return (pct >= 0 ? "+" : "\u{2212}") + NumberStyle.home.number(abs(pct), decimals: 1) + "% today"
     }
 }

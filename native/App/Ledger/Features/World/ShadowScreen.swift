@@ -34,7 +34,7 @@ struct ShadowSummary: ScreenSummary {
             let cur: Currency = e.context.currency(co.countryCode, e.state)
             let costs: [ShadowTrickCost] = DirtyTrick.allCases.map { (k: DirtyTrick) -> ShadowTrickCost in
                 let cost: Double = GovernmentBridge.trickCost(e.state, kind: k, companyID: co.id, context: e.context)
-                return ShadowTrickCost(kind: k, cost: cost, costText: cur.tidyDisplay(cost))
+                return ShadowTrickCost(kind: k, cost: cost, costText: cur.display(cost))
             }
             return ShadowCompany(id: co.id, name: co.name, active: world.routes.active(co.id), trickCosts: costs)
         }

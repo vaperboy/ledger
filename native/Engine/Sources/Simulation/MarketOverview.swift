@@ -221,7 +221,7 @@ public extension GameEngine {
         for p in positions {
             if let d = p.shareChange, d <= -0.02 {
                 out.append(MarketThreat(id: "lose:\(p.companyID)", kind: .losingShare, title: "\(p.name) is losing customers",
-                                        detail: "Market share down \(String(format: "%.1f", abs(d) * 100)) points last month.", companyID: p.companyID, rivalID: nil,
+                                        detail: "Market share down \(NumberStyle.home.number(abs(d) * 100, decimals: 1)) points last month.", companyID: p.companyID, rivalID: nil,
                                         severity: clamp(abs(d) * 5, 0, 1)))
             }
         }

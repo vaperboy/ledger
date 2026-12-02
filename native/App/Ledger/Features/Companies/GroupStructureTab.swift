@@ -47,7 +47,7 @@ struct StructureSummary: ScreenSummary {
             }
             let companyID: Int? = target?.companyID ?? n.companyID
             let crest: MBArtKey = companyID.map { (id: Int) -> MBArtKey in EmpireArt.company(id, in: e) } ?? EmpireArt.trade("")
-            items[n.id] = Item(node: n, crest: crest, valueText: e.homeCurrency.short(n.value).tidyMoney, entityID: own ? target?.id : nil, own: own)
+            items[n.id] = Item(node: n, crest: crest, valueText: e.homeCurrency.short(n.value), entityID: own ? target?.id : nil, own: own)
         }
         var auto = Set<String>()
         for n in nodes where n.health == .struggling || n.waitingDecisions > 0 {
