@@ -37,15 +37,22 @@ struct CompaniesView: View {
                     }
                 }
                 .overlay(alignment: .bottom) {
-                    NextDayBar(summary: barModel.summary, turning: store.isDayTurning, holding: store.dayTurn.holding, dialProgress: player.dialProgress)
-                        .padding(.horizontal, MB.Space.page)
-                        .padding(.bottom, NextDayBar.bottomOffset)
+                    if store.awayReport == nil {
+                        NextDayBar(summary: barModel.summary, turning: store.isDayTurning, holding: store.dayTurn.holding, dialProgress: player.dialProgress)
+                            .padding(.horizontal, MB.Space.page)
+                            .padding(.bottom, NextDayBar.bottomOffset)
+                            .transition(.opacity)
+                    }
                 }
                 .overlay(alignment: .bottomLeading) {
-                    AdGoldBubble()
-                        .padding(.leading, MB.Space.page)
-                        .padding(.bottom, NextDayBar.bottomOffset + 60 + MB.Space.m)
+                    if store.awayReport == nil {
+                        AdGoldBubble()
+                            .padding(.leading, MB.Space.page)
+                            .padding(.bottom, NextDayBar.bottomOffset + 60 + MB.Space.m)
+                            .transition(.opacity)
+                    }
                 }
+                .animation(MBMotion.resolved(.fade), value: store.awayReport == nil)
                 .onAppear { if let s = barSummary { barModel.summary = s } }
                 .onChange(of: barSummary) { _, s in
                     if let s, !store.isDayTurning { barModel.summary = s }
