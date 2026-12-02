@@ -25,6 +25,20 @@ public extension GameEngine {
         return ok
     }
     @discardableResult
+    mutating func receiveOrderRequest(companyID: Int, request: SalesChannel.OrderRequest) -> Bool {
+        var ok = false
+        update { s, d, _ in ok = SalesChannel.receiveOrderRequest(&s, companyID: companyID, request: request, data: d) }
+        return ok
+    }
+
+    @discardableResult
+    mutating func receiveKeyAccountRequest(companyID: Int, request: KeyAccounts.Request) -> Bool {
+        var ok = false
+        update { s, d, _ in ok = KeyAccounts.receive(&s, companyID: companyID, request: request, data: d) }
+        return ok
+    }
+
+    @discardableResult
     mutating func signContract(companyID: Int, terms: VolumeContracts.Terms) -> Int? {
         var id: Int?
         update { s, _, _ in id = VolumeContracts.sign(&s, companyID: companyID, terms: terms) }

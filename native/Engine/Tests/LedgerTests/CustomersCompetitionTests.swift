@@ -39,6 +39,27 @@ final class CustomersCompetitionTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(Ledger.gaps(e.state))")
     }
 
+    func testAKeyAccountRequestIsOfferedAndTakenOn() throws {
+        var (e, id) = try engineWithCafe(weeks: 8)
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].reputation = 70 } }
+        let tradeID = try XCTUnwrap(["cleaning", "hardware", "bakery"].first { e.data.catalog[$0] != nil })
+        XCTAssertFalse(e.receiveKeyAccountRequest(companyID: id, request: KeyAccounts.Request(id: "q1", name: "", share: 0.2, tradeID: tradeID)))
+        XCTAssertFalse(e.receiveKeyAccountRequest(companyID: id, request: KeyAccounts.Request(id: "q1", name: "Acme", share: 0.2, tradeID: "nothing")))
+        XCTAssertTrue(e.receiveKeyAccountRequest(companyID: id, request: KeyAccounts.Request(id: "q1", name: "Acme Catering", share: 0.2, tradeID: tradeID)))
+        let ask = try XCTUnwrap(e.openDecisions.first { $0.actionID == "acct" && $0.companyID == id })
+        XCTAssertTrue(e.keyAccountInfo(try XCTUnwrap(e.state.company(id))).accounts.isEmpty)
+        e.answer(messageID: ask.id, option: 0)
+        XCTAssertEqual(e.keyAccountInfo(try XCTUnwrap(e.state.company(id))).accounts.map { $0.name }, ["Acme Catering"])
+    }
+
+    func testNoKeyAccountComesFromTheEngine() throws {
+        var (e, id) = try engineWithCafe(weeks: 8)
+        e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].reputation = 90; s.companies[i].awareness = 90 } }
+        for _ in 0..<(60 * 7) { e.nextDay() }
+        XCTAssertTrue(e.keyAccountInfo(try XCTUnwrap(e.state.company(id))).accounts.isEmpty)
+        XCTAssertTrue(e.openDecisions.filter { $0.actionID == "acct" }.isEmpty)
+    }
+
     func testLawsuitAndCyberAttackDecisions() throws {
         var (e, id) = try engineWithCafe(weeks: 12)
         e.update { s, data, _ in

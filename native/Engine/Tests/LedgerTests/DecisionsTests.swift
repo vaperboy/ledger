@@ -76,19 +76,16 @@ final class DecisionsTests: XCTestCase {
 
     func testSellingACompany() throws {
         var (e, id) = try engineWithCompany(weeks: 10)
-        e.update { s, _, _ in
+        e.update { s, data, ctx in
             if let i = s.companyIndex(id) {
                 s.companies[i].reputation = 70
                 s.companies[i].monthlyHistory = (0..<12).map { MonthRecord(monthIndex: $0, revenue: 400_000, profit: 90_000, cash: 0) }
             }
-            XCTAssertTrue(CompanySale.startListing(&s, companyID: id))
+            XCTAssertTrue(CompanySale.startPlayerListing(&s, companyID: id, days: 7))
+            let worth = CompanySale.estimatedValue(s, companyID: id, data: data)
+            XCTAssertTrue(CompanySale.addPlayerOffer(&s, companyID: id, buyer: CompanySale.PlayerBuyer(name: "Bea", profileCode: "PB"), price: worth, context: ctx))
         }
-        var offer: CompanySale.Offer? = nil
-        for _ in 0..<(40 * 7) where offer == nil {
-            e.nextDay()
-            offer = CompanySale.listing(e.state, companyID: id)?.offers.first
-        }
-        let o = try XCTUnwrap(offer, "a broker finds a buyer within 40 weeks")
+        let o = try XCTUnwrap(CompanySale.listing(e.state, companyID: id)?.offers.first, "a company offer is waiting")
         let cashBefore = e.state.cash
         e.update { s, data, ctx in XCTAssertNotNil(CompanySale.accept(&s, companyID: id, offerID: o.id, data: data, context: ctx)) }
         XCTAssertEqual(e.state.company(id)?.status, .sold)

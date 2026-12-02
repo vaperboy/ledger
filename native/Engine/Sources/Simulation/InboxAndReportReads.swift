@@ -151,11 +151,7 @@ public extension GameEngine {
             func pct(_ v: Double) -> String { "\(Int(saturating: (v * 100).rounded()))%" }
             if cap > 0 && units > 0 {
                 let committed = VolumeContracts.committedUnits(co)
-                if d["k"].string == "offer" {
-                    out.append("Needs about \(pct(units / cap)) of one week's capacity at \(co.name).")
-                } else {
-                    out.append("Takes about \(pct(units / cap)) of \(co.name)'s weekly capacity" + (committed > 0 ? ", on top of the \(pct(committed / cap)) contracts already take." : "."))
-                }
+                out.append("Takes about \(pct(units / cap)) of \(co.name)'s weekly capacity" + (committed > 0 ? ", on top of the \(pct(committed / cap)) contracts already take." : "."))
                 let util = lw["util"].double
                 if util > 0 { out.append("Last week \(co.name) ran at \(pct(util)) of capacity" + (util + units / cap > 1 ? ": it may not have room, and missed deliveries bring warnings and penalties." : ".")) }
             } else {

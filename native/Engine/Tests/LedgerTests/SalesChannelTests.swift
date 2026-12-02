@@ -18,15 +18,12 @@ final class SalesChannelTests: XCTestCase {
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].set("chan", channel.rawValue) } }
     }
 
-    private func firstOffer(_ e: inout GameEngine, _ id: Int, weeks: Int, decline: Bool = false, where match: (Message) -> Bool = { _ in true }) -> Message? {
-        for _ in 0..<(weeks * 7) {
-            ChainsTests.play(&e, days: 1)
-            for m in e.openDecisions where m.actionID == VolumeContracts.action && m.companyID == id {
-                if match(m) { return m }
-                if decline { e.answer(messageID: m.id, option: 1) }
-            }
-        }
-        return nil
+    private func deliverRequest(_ e: inout GameEngine, _ id: Int, fromPlayer: Bool = false) -> Message? {
+        ChainsTests.play(&e, days: 56)
+        let request = SalesChannel.OrderRequest(id: "r1", customer: fromPlayer ? "Ann Foods" : "Bright Offices", units: 6, discount: 0.05, weeks: 8, paymentWeeks: 0,
+                                                reliability: 0.9, buyerIsPlayer: fromPlayer)
+        guard e.receiveOrderRequest(companyID: id, request: request) else { return nil }
+        return e.openDecisions.first { $0.actionID == VolumeContracts.action && $0.companyID == id }
     }
 
     func testAnOldCompanyReadsAsPrivateButNothingIsChosen() throws {
@@ -119,7 +116,7 @@ final class SalesChannelTests: XCTestCase {
     func testBusinessOffersArriveAsADecisionAndAnAcceptedOneRuns() throws {
         var e = try ChainsTests.engine()
         let id = try openBakery(&e, channel: .business)
-        let offer = try XCTUnwrap(firstOffer(&e, id, weeks: 60, decline: true), "no contract offer in sixty weeks")
+        let offer = try XCTUnwrap(deliverRequest(&e, id), "the request was not taken")
         XCTAssertEqual(offer.options.count, 2)
         XCTAssertTrue(offer.body.contains("units a week"), offer.body)
         XCTAssertFalse(offer.value("data")["pl"].bool)
@@ -137,7 +134,7 @@ final class SalesChannelTests: XCTestCase {
     func testADeclinedOfferSignsNothing() throws {
         var e = try ChainsTests.engine()
         let id = try openBakery(&e, channel: .business)
-        let offer = try XCTUnwrap(firstOffer(&e, id, weeks: 60))
+        let offer = try XCTUnwrap(deliverRequest(&e, id))
         e.answer(messageID: offer.id, option: 1)
         XCTAssertTrue(VolumeContracts.contracts(try XCTUnwrap(e.state.company(id))).isEmpty)
     }
@@ -145,29 +142,30 @@ final class SalesChannelTests: XCTestCase {
     func testPrivateCompaniesNeverGetContractOffers() throws {
         var e = try ChainsTests.engine()
         let id = try openBakery(&e, channel: .consumers)
-        XCTAssertNil(firstOffer(&e, id, weeks: 40, decline: true))
+        XCTAssertNil(deliverRequest(&e, id))
     }
 
-    func testPlayersPostDemandAndItComesBackAsAnOfferFromAPlayer() throws {
+    func testARequestFromAPlayersCompanyIsOfferedAndSignsAsAPlayerBuyer() throws {
         var e = try ChainsTests.engine()
         let id = try openBakery(&e, channel: .business)
-        e.savePlayerDemand((0..<40).map { DemandPost(id: "P\($0)", ownerName: "Ann", companyName: "Ann Foods", lineID: "bread", units: 12, weeks: 8) })
-        XCTAssertEqual(e.playerDemandPosts.count, 40)
-        let offer = try XCTUnwrap(firstOffer(&e, id, weeks: 80, decline: true, where: { $0.value("data")["pl"].bool }), "no offer from a player")
+        let offer = try XCTUnwrap(deliverRequest(&e, id, fromPlayer: true), "the request was not taken")
         XCTAssertTrue(offer.title.contains("Ann Foods"), offer.title)
         XCTAssertTrue(offer.body.contains("player"), offer.body)
+        XCTAssertEqual(offer.value("data")["rq"].string, "r1")
         e.answer(messageID: offer.id, option: 0)
         let signed = try XCTUnwrap(VolumeContracts.contracts(try XCTUnwrap(e.state.company(id))).first { $0.customer == "Ann Foods" })
         XCTAssertTrue(signed.buyerIsPlayer)
         XCTAssertGreaterThan(signed.units, 0)
-        XCTAssertLessThanOrEqual(signed.units, 12)
+        XCTAssertLessThanOrEqual(signed.units, 6)
     }
 
-    func testAPostForSomethingTheCompanyDoesNotMakeIsNeverOffered() throws {
+    func testNothingInTheEngineMakesContractOffers() throws {
         var e = try ChainsTests.engine()
         let id = try openBakery(&e, channel: .business)
-        e.savePlayerDemand((0..<40).map { DemandPost(id: "P\($0)", ownerName: "Ann", companyName: "Ann Fuel", lineID: "fuel", units: 12, weeks: 8) })
-        XCTAssertNil(firstOffer(&e, id, weeks: 60, decline: true, where: { $0.value("data")["pl"].bool }))
+        for _ in 0..<(60 * 7) {
+            ChainsTests.play(&e, days: 1)
+            XCTAssertTrue(e.openDecisions.filter { $0.actionID == VolumeContracts.action && $0.companyID == id }.isEmpty)
+        }
     }
 
     func testShortWeeksWarnTheSupplierAndOnlyBusinessSellersLoseTheirName() throws {
@@ -204,7 +202,6 @@ final class SalesChannelTests: XCTestCase {
             let id = try openBakery(&e, channel: channel)
             for _ in 0..<(40 * 7) {
                 ChainsTests.play(&e, days: 1)
-                for m in e.openDecisions where m.actionID == VolumeContracts.action { e.answer(messageID: m.id, option: 1) }
             }
             return try XCTUnwrap(e.state.company(id)).books.total["rev"] ?? 0
         }

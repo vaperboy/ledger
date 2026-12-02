@@ -129,9 +129,6 @@ public enum KeyAccounts {
         }
         s.companies[i].set("accts", .array(list))
         for n in left { s.note("\(n) took its business elsewhere from \(co.name).", tone: "bad", companyID: co.id) }
-        if s.week % 4 == 0, co.chosenChannel == nil, list.count < maximum(co), co.awareness >= 8 || co.reputation >= 50, h.next() < 0.16 + co.awareness / 400 {
-            offer(&s, i, &h, data: data)
-        }
     }
 
     static func rivalApproach(_ s: inout GameState, _ i: Int, rival: String, _ h: inout HashedRandom) {
@@ -152,26 +149,36 @@ public enum KeyAccounts {
         }
     }
 
-    static func offer(_ s: inout GameState, _ i: Int, _ h: inout HashedRandom, data: GameData) {
+    public struct Request: Equatable, Sendable {
+        public var id: String
+        public var name: String
+        public var share: Double
+        public var tradeID: String
+        public init(id: String, name: String, share: Double, tradeID: String) { self.id = id; self.name = name; self.share = share; self.tradeID = tradeID }
+    }
+
+    @discardableResult
+    public static func receive(_ s: inout GameState, companyID: Int, request r: Request, data: GameData) -> Bool {
+        guard let i = s.companyIndex(companyID), let bd = data.catalog[s.companies[i].type] else { return false }
         let co = s.companies[i]
-        let share = jsRound((0.08 + 0.2 * h.next()) * 100) / 100
-        let country = data.countries[co.countryCode] ?? data.countries.countries[0]
-        var r = DeterministicRandom(seed: Int(h.next() * 1_000_000_000))
-        let name = CompanySetup.generateName(country: country, family: "svc", &r)
+        guard allowed(co, bd), co.chosenChannel == nil, r.share > 0, r.share <= 0.3, !r.name.isEmpty, data.catalog[r.tradeID] != nil, co.value("accts").array.count < maximum(co) else { return false }
+        let waiting = s.inbox.filter { $0.status == "open" && $0.companyID == co.id && $0.actionID == "acct" }.count
+        guard waiting < 2 else { return false }
         let id = s.makeID()
-        let acct: JSONValue = .object(["id": .number(Double(id)), "name": .string(name), "f": .number(share), "rel": 0, "w0": .number(Double(s.week)), "disc": 0,
-                                       "t": .string(tradeFor(id: id, known: { data.catalog[$0] != nil && data.countries[co.countryCode].map { _ in true } ?? true }))])
-        MarketEvents.log(&s, .majorContract, title: "\(name) wants to buy in bulk", detail: "A larger business customer for \(co.name), about \(Int(saturating: (share * 100).rounded()))% on top of the normal trade.", companyID: co.id, tone: "good",
+        let acct: JSONValue = .object(["id": .number(Double(id)), "name": .string(r.name), "f": .number(r.share), "rel": 0, "w0": .number(Double(s.week)), "disc": 0,
+                                       "t": .string(r.tradeID), "rq": .string(r.id)])
+        MarketEvents.log(&s, .majorContract, title: "\(r.name) wants to buy in bulk", detail: "A larger business customer for \(co.name), about \(Int(saturating: (r.share * 100).rounded()))% on top of the normal trade.", companyID: co.id, tone: "good",
                          consequence: co.managerID.flatMap { s.people[$0]?.name }.map { "\($0) signed it." } ?? "The offer is in your inbox: accept or decline it there.")
         if let mid = co.managerID, let mgr = s.people[mid] {
             var list = co.value("accts").array; list.append(acct); s.companies[i].set("accts", .array(list))
-            s.note("\(mgr.name) signed \(name) as a business customer for \(co.name).", tone: "good", companyID: co.id)
-            return
+            s.note("\(mgr.name) signed \(r.name) as a business customer for \(co.name).", tone: "good", companyID: co.id)
+            return true
         }
-        s.addMessage(kind: "ask", from: co.name, title: "\(name) wants to buy in bulk from \(co.name)",
+        s.addMessage(kind: "ask", from: co.name, title: "\(r.name) wants to buy in bulk from \(co.name)",
                      body: "A larger business customer asks to place regular orders. They pay the normal price at first and expect better terms as you get to know each other.",
                      companyID: co.id, tone: "n", status: "open",
                      options: [.option("Take them on", "Extra orders every week"), .option("Decline")], action: "acct", data: .object(["a": acct]), expiresWeek: s.week + 3)
+        return true
     }
 
     public static func answer(_ s: inout GameState, message m: Message, option: Int) {

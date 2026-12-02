@@ -259,29 +259,7 @@ public enum CompanySale {
             guard let i = s.companyIndex(id), s.companies[i].status.isLive else { withdraw(&s, companyID: id); continue }
             let route = raw["m"].string
             if route == "auction" { auctionWeek(&s, companyIndex: i, raw: raw, data: data, context: fc); continue }
-            let pct = raw["pct"].isNull ? 100 : raw["pct"].int
-            var offers = raw["offers"].array.filter { s.week < $0["exp"].int }
-            if offers.count < 4 {
-                let co = s.companies[i]
-                let currency = fc.currency(co.countryCode, s)
-                let tr = traction(co, s)
-                let profit = CompanyFigures.yearlyProfitEstimate(co, currentWeek: s.week) > 0
-                let hostedInv = StaffPerks.hosted(s, "inv")
-                if s.random.chance(0.16 * (0.35 + tr) * (profit ? 1 : 0.45) * (1 + 0.35 * hostedInv)) {
-                    let kinds = pct == 100 ? ["private", "fund", "rival"] : ["private", "fund", "angel"]
-                    let k = s.random.pick(kinds)
-                    let f: Double = { switch k { case "rival": return s.random.range(0.95, 1.18); case "fund": return s.random.range(0.82, 1.02)
-                                                case "angel": return s.random.range(0.78, 0.98); default: return s.random.range(0.8, 1) } }() * (0.85 + tr * 0.3)
-                    let name: String = k == "rival" ? "A rival in your trade" : k == "fund" ? "An investment fund" : k == "angel" ? "A private investor" : "A private buyer"
-                    let worth = saleWorth(s, co, data: data, factor: f * BrandValues.salePremium(BrandValues.company(s, co).score) * (1 + 0.04 * hostedInv))
-                    let price = ((pct == 100 ? worth : worth * Double(pct) / 100 * co.ownership / 100) / 1000).rounded() * 1000
-                    if price > 0 {
-                        offers.append(.object(["id": .number(Double(s.makeID())), "k": .string(k), "name": .string(name), "price": .number(price), "note": .string(notes[k] ?? ""),
-                                               "exp": .number(Double(s.week + 6)), "ctr": .number(0)]))
-                        s.addMessage(from: name, title: "Offer for \(pct == 100 ? co.name : "\(pct)% of \(co.name)")", body: "\(name) offers \(currency.display(pct == 100 ? price * co.ownership / 100 : price)) for your stake.", companyID: co.id, tone: "good")
-                    }
-                }
-            }
+            let offers = raw["offers"].array.filter { s.week < $0["exp"].int }
             update(&s, companyID: id) { $0["offers"] = .array(offers) }
         }
         var keep: [JSONValue] = []

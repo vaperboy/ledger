@@ -170,48 +170,6 @@ final class IntegrationBalanceTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(BrandValues.openingAwareness(flagshipAwareness: 0, score: 0), 10)
     }
 
-    func testSaleOffersAndLicenceFeesPayForTheBrand() throws {
-        var (e, id) = try engine(weeks: 6)
-        e.update { s, _, _ in
-            s.companies[s.companyIndex(id)!].foundedWeek = s.week - 60
-            Ledger.set(&s, to: 0)
-            _ = CompanySale.startListing(&s, companyID: id)
-        }
-        var plain = e
-        var famous = e
-        famous.update { s, _, _ in s.rest["aw56"] = .object(["won": .array((0..<10).map { _ in .object(["k": "boty"]) })]) }
-        func firstOffer(_ g: inout GameEngine) -> Double? {
-            for _ in 0..<400 {
-                g.update { s, d, ctx in s.week += 1; CompanySale.weekly(&s, data: d, context: ctx) }
-                if let o = CompanySale.listing(g.state, companyID: id)?.offers.first { return o.price }
-            }
-            return nil
-        }
-        guard let p = firstOffer(&plain), let f = firstOffer(&famous) else { throw XCTSkip("no offer came") }
-        let score = BrandValues.company(famous.state, famous.state.company(id)!).score
-        let ratio = BrandValues.salePremium(score) / BrandValues.salePremium(BrandValues.company(plain.state, plain.state.company(id)!).score)
-        XCTAssertGreaterThan(f, p)
-        XCTAssertEqual(f / p, ratio, accuracy: 0.01 + 2000 / p)
-
-        func masterFee(awards: Int) throws -> Double {
-            var g = e
-            g.update { s, d, _ in
-                s.rest["aw56"] = .object(["won": .array((0..<awards).map { _ in .object(["k": "boty"]) })])
-                let i = s.companyIndex(id)!
-                s.companies[i].set("fr", .object(["on": 1, "fee": .number(1_000_000), "roy": 0.06, "supp": 1, "brand": 15, "units": .array([]), "app": .array([]), "masters": .array([])]))
-                Ledger.set(&s, to: 900_000_000)
-            }
-            var gained = 0.0
-            g.update { s, d, _ in
-                let before = s.company(id)!.cash
-                XCTAssertEqual(Franchising.sellMaster(&s, companyID: id, country: "DE", data: d), .ok)
-                gained = s.company(id)!.cash - before
-            }
-            return gained
-        }
-        XCTAssertGreaterThan(try masterFee(awards: 12), try masterFee(awards: 0))
-    }
-
     func testNewStoresOfAKnownBrandOpenWithAHeadStart() throws {
         var (e, id) = try cafe()
         e.update { s, _, _ in

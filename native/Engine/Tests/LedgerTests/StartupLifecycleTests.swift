@@ -71,18 +71,17 @@ final class StartupLifecycleTests: XCTestCase {
         days(&e, 7 * 14)
         XCTAssertTrue(CompanySale.canSell(e.state, companyID: sid))
         let net0 = e.state.cash
-        XCTAssertEqual(e.startSale(companyID: sid, percent: 100, method: .offers), .started)
-        var accepted = false
-        for _ in 0..<20 where !accepted {
-            days(&e, 7)
-            if let o = CompanySale.listing(e.state, companyID: sid)?.offers.first, e.acceptBuyerOffer(companyID: sid, offerID: o.id) != nil { accepted = true }
-        }
-        if accepted {
-            XCTAssertEqual(e.state.company(sid)?.status, .sold)
-            XCTAssertGreaterThan(e.state.cash, net0 - 1)
-            days(&e, 14)
-            XCTAssertEqual(e.foundedStartups.first?.exited, true)
-        }
+        XCTAssertTrue(e.startSaleToPlayers(companyID: sid, days: 7))
+        days(&e, 7)
+        XCTAssertNil(CompanySale.listing(e.state, companyID: sid)?.offers.first, "no buyer comes from the engine")
+        let worth = CompanySale.estimatedValue(e.state, companyID: sid, data: e.data)
+        XCTAssertTrue(e.addPlayerSaleOffer(companyID: sid, buyer: CompanySale.PlayerBuyer(name: "Bea", profileCode: "PB"), price: worth))
+        let o = try XCTUnwrap(CompanySale.listing(e.state, companyID: sid)?.offers.first)
+        XCTAssertNotNil(e.acceptBuyerOffer(companyID: sid, offerID: o.id))
+        XCTAssertEqual(e.state.company(sid)?.status, .sold)
+        XCTAssertGreaterThan(e.state.cash, net0 - 1)
+        days(&e, 14)
+        XCTAssertEqual(e.foundedStartups.first?.exited, true)
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 

@@ -5,7 +5,6 @@ import Finance
 
 public enum VolumeContracts {
     public static let action = "ctv"
-    static let termChoices = [13, 26, 52]
 
     public struct Terms: Equatable, Sendable {
         public var name: String
@@ -140,17 +139,7 @@ public enum VolumeContracts {
 
     public static func answer(_ s: inout GameState, message m: Message, option: Int) {
         guard option == 0, let i = s.companyIndex(m.companyID), s.companies[i].status == .open else { return }
-        let d = m.value("data")
-        if d["k"].string == "offer" {
-            var sw = store(s.companies[i])
-            var one = sw["one"].array
-            one.append(.object(["w": d["when"], "u": d["u"], "who": d["who"]]))
-            sw["one"] = .array(one)
-            addLog(&sw, week: s.week, "Took an order from \(d["who"].string).")
-            s.companies[i].set("sw33", sw)
-        } else {
-            sign(&s, companyID: m.companyID, terms: terms(from: d))
-        }
+        sign(&s, companyID: m.companyID, terms: terms(from: m.value("data")))
     }
 
     static func terms(from d: JSONValue) -> Terms {
@@ -164,73 +153,6 @@ public enum VolumeContracts {
     }
 
     static func ratingFactor(_ co: Company) -> Double { clamp((co.int("rvN") >= 5 ? Pricing.rating(co) : 3.8) - 3, 0, 1.5) / 1.5 }
-
-    static func offers(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) {
-        let co = s.companies[i]
-        var sw = store(co)
-        if s.week - sw["last"].int < 6 && !sw["last"].isNull { return }
-        guard let ways = World(state: s, data: data).balance.salesWays[co.type] else { return }
-        let kinds = ways.filter { $0.kind == "contract" || $0.kind == "offer" }
-        if kinds.isEmpty { return }
-        var h = HashedRandom("\(s.seed):vct:\(s.week):\(co.id)")
-        if h.next() >= 0.12 * (0.6 + (co.awareness == 0 ? 20 : co.awareness) / 60) * (0.5 + ratingFactor(co)) { return }
-        let way = kinds[min(kinds.count - 1, Int(h.next() * Double(kinds.count)))]
-        sw["last"] = .number(Double(s.week))
-        s.companies[i].set("sw33", sw)
-        let w = World(state: s, data: data)
-        let dc = max(0.3, bd.normalDemand * (w.city(co)?.demand ?? 1))
-        let lw = co.value("lastW")
-        let real = max(0.5, min(dc, max(lw["D"].double, lw["units"].double, dc * 0.15)))
-        let tk = Pricing.ticket(co, bd, w)
-        let country = data.countries[co.countryCode] ?? data.countries.countries[0]
-        var nameRandom = DeterministicRandom(seed: Int(h.next() * 1_000_000_000))
-        let who = CompanySetup.generateName(country: country, family: "svc", &nameRandom)
-        let util = lw["util"].double
-        let manager = co.managerID.flatMap { s.people[$0]?.name }
-        if way.kind == "contract" {
-            let units = max(0.2, jsRound(real * (0.08 + 0.14 * h.next()) * 10) / 10)
-            let reliability = jsRound((0.4 + 0.6 * h.next()) * 100) / 100
-            let discount = jsRound((0.05 + 0.10 * h.next() + (reliability < 0.65 ? 0.02 : 0)) * 100) / 100
-            let weeks = termChoices[min(2, Int(h.next() * 3))]
-            let pay = [0, 4, 8, 13][min(3, Int(h.next() * 4))]
-            let t = Terms(name: way.name, customer: who, units: units, discount: discount, weeks: weeks, paymentWeeks: pay, reliability: reliability)
-            let worthTotal = units * tk * (1 - discount) * Double(weeks)
-            if let m = manager {
-                let takes = discount <= 0.12 && (lw.isNull || util < 0.92) && reliability >= 0.6
-                MarketEvents.noteContractOffer(&s, company: co, customer: who, worth: worthTotal, outcome: takes ? "\(m) signed it." : "\(m) declined it: the terms or the room were not right.")
-                if takes { sign(&s, companyID: co.id, terms: t, signedBy: m) }
-                return
-            }
-            MarketEvents.noteContractOffer(&s, company: co, customer: who, worth: worthTotal)
-            let total = units * tk * (1 - discount) * Double(weeks)
-            let worth = w.currency(co).display(total)
-            let perWeek = jsRound(units * 10) / 10
-            let percent = Int(saturating: jsRound(discount * 100))
-            let paid = pay == 0 ? "on delivery" : "\(pay) weeks after delivery"
-            let look = reliability >= 0.85 ? "solid" : reliability >= 0.65 ? "average" : "shaky"
-            let body = "About \(perWeek) a week for \(weeks) weeks, at \(percent)% below your price, paid \(paid). Worth about \(worth) in total. The customer looks \(look)."
-            s.addMessage(kind: "ask", from: co.name, title: "\(who) offers \(way.name.lowercased())", body: body,
-                         companyID: co.id, tone: "n", status: "open", options: [.option("Accept"), .option("Decline")], action: action, data: json(t), expiresWeek: s.week + 2)
-        } else {
-            let units = max(1, jsRound(real * (0.1 + 0.2 * h.next())))
-            let when = s.week + 1 + Int(h.next() * 3)
-            if let m = manager {
-                if lw.isNull || util < 0.85 {
-                    var sw2 = store(s.companies[i])
-                    var one = sw2["one"].array
-                    one.append(.object(["w": .number(Double(when)), "u": .number(units), "who": .string(who)]))
-                    sw2["one"] = .array(one)
-                    addLog(&sw2, week: s.week, "\(m) took an order from \(who).")
-                    s.companies[i].set("sw33", sw2)
-                }
-                return
-            }
-            s.addMessage(kind: "ask", from: co.name, title: "\(who) asks about \(way.name.lowercased())",
-                         body: "\(Int(units)) in the week of \(when), about \(w.currency(co).display(units * tk)). You need room that week.",
-                         companyID: co.id, tone: "n", status: "open", options: [.option("Accept"), .option("Decline")], action: action,
-                         data: .object(["k": "offer", "who": .string(who), "u": .number(units), "when": .number(Double(when))]), expiresWeek: s.week + 2)
-        }
-    }
 
     static func recordDelivery(_ s: inout GameState, companyID: Int, ok: Bool) {
         var st = ProjectTenders.load(s)
@@ -250,8 +172,6 @@ public enum VolumeContracts {
             serviceAndRisk(&s, i, bd, data: data)
             endings(&s, i, data: data)
         }
-        if SalesChannel.takesContracts(s.companies[i]) { SalesChannel.offers(&s, i, bd, data: data) }
-        else if s.companies[i].chosenChannel != .consumers { offers(&s, i, bd, data: data) }
     }
 
     static func settle(_ s: inout GameState, _ i: Int, _ bd: Trade, data: GameData) {

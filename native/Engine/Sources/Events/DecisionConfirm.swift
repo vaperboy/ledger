@@ -8,7 +8,7 @@ public struct DecisionConfirmation: Equatable, Sendable {
 }
 
 public enum DecisionConfirm {
-    static let irreversibleActions: Set<String> = ["g27bid", "g27poach", "own27", "mgrsucc", "mgrpoach", "cy56r", "sue16", "fav31"]
+    static let irreversibleActions: Set<String> = ["g27poach", "own27", "mgrsucc", "mgrpoach", "cy56r", "sue16", "fav31"]
 
     static let irreversibleWords: [String] = ["sell ", "fire", "dismiss", "sack", "close ", "wind up", "terminate", "let go", "merge", "go to court", "settle"]
 
