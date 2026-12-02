@@ -7,8 +7,18 @@ import Simulation
 
 typealias ClubOffer = (id: Int, name: String, weekly: Double, years: Int)
 
+struct ClubSummary {
+    let club: FootballModel.Summary
+    let window: (name: String?, weeksToOpen: Int)
+
+    static func make(engine: GameEngine, company: Company) -> ClubSummary? {
+        guard let club = engine.clubSummary(companyID: company.id) else { return nil }
+        return ClubSummary(club: club, window: engine.transferWindow(companyID: company.id))
+    }
+}
+
 struct CompanyClub: View {
-    enum Part: String, CaseIterable, Hashable { case season = "Season", budget = "Budget", people = "Staff", transfers = "Transfers", sponsors = "Sponsors", table = "Table" }
+    enum Part: String, CaseIterable, Hashable { case budget = "Budget", people = "Staff", transfers = "Transfers", sponsors = "Sponsors", table = "Table" }
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
@@ -16,242 +26,295 @@ struct CompanyClub: View {
     @State private var candidates: [FootballModel.Coach] = []
     @State private var hiringKind = "coach"
     @State private var pending: PendingAction?
+    @State private var wageDraft: Double?
 
     var body: some View {
+        let summary = ClubSummary.make(engine: engine, company: company)
         let cur = engine.currency(for: company)
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            MoreHeader(glyph: Glyph.achievements, title: "Club", blurb: "")
-            if let c = engine.clubSummary(companyID: company.id) {
-                season(c, cur)
-                clubTable(c)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if let summary {
+                league(summary.club)
+                HStack(alignment: .top, spacing: MB.Space.m) {
+                    stadium(summary.club, cur)
+                    squad(summary.club)
+                }
+                links(summary, cur)
             } else {
-                Text("This club has no league data yet.").font(.caption).foregroundStyle(Theme.ivoryFaint)
+                Text("This club has no league data yet.").mbText(.caption, color: MB.inkFaint)
             }
         }
         .mbConfirm($pending)
         .navigationDestination(item: $part) { (p: Part) in
-            SettingsPage(title: p.rawValue, subtitle: company.name) { clubPage(p) }
+            Group {
+                if let summary { clubPage(p, summary, cur) }
+            }
+            .mbScreen(title: p.rawValue, subtitle: company.name)
         }
     }
 
-    private func clubTable(_ c: FootballModel.Summary) -> some View {
-        let pos: String = c.position > 0 ? "\(c.position) of \(c.clubs)" : "–"
-        let cur: Currency = engine.currency(for: company)
-        let window = engine.transferWindow(companyID: company.id)
-        let windowText: String = window.name.map { $0 == "summer" ? "Summer window open" : "Winter window open" } ?? "Opens in \(window.weeksToOpen) wk"
+    private func league(_ c: FootballModel.Summary) -> some View {
+        let pos: String = c.position > 0 ? ordinal(c.position) + " of \(c.clubs)" : "–"
+        let tier: String = c.division == 1 ? "Top flight" : "Second tier"
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack {
+                Text("\(c.leagueName) · season \(c.season)").mbText(.cardTitle, color: MB.ink)
+                Spacer()
+                Text(tier).mbText(.caption, color: MB.inkFaint)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.l) {
+                Text(pos).mbText(.bigFigure, color: MB.ink)
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("\(c.points) points").mbText(.name, color: MB.ink)
+                    Text("\(c.played) played").mbText(.caption, color: MB.inkFaint)
+                }
+            }
+            if c.form.isEmpty {
+                Text("Season not started").mbText(.caption, color: MB.inkFaint)
+            } else {
+                HStack(spacing: MB.Space.m) {
+                    ForEach(Array(c.form.suffix(5).enumerated()), id: \.offset) { n, r in ClubFormPip(result: r, index: n) }
+                    Spacer()
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func stadium(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
+        let fill: Double = min(1, max(0, c.fill))
+        let gate: String = cur.tidyShort(c.weekly["match"] ?? 0)
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBRingGauge(value: fill, label: "Stadium full", tone: .brass, size: .s64, centreText: c.fill > 0 ? "\(Int(saturating: (fill * 100).rounded()))%" : "–")
+            Text("Stadium").mbText(.name, color: MB.ink)
+            Text(c.fill > 0 ? "Last home gate \(gate)" : "No home match yet").mbText(.caption, color: MB.inkFaint)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func squad(_ c: FootballModel.Summary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBRingGauge(value: c.squadStrength / 100, label: "Squad", tone: .gain, size: .s44)
+            Text("Squad").mbText(.name, color: MB.ink)
+            Text(FootballModel.wordForStrength(c.squadStrength)).mbText(.caption, color: MB.inkFaint)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func links(_ s: ClubSummary, _ cur: Currency) -> some View {
+        let c = s.club
         let sponsorIncome: Double = c.sponsors.reduce(0) { $0 + $1.weekly }
-        return SettingsTable(heading: "The club") {
-            SettingsTableRow(title: Part.budget.rawValue, note: "Player wages against revenue", value: "Wages \(Int(saturating: (c.wageShare * 100).rounded()))%") { part = .budget }
-            SettingsTableRow(title: Part.people.rawValue, note: "Coach and football staff", value: "Squad " + FootballModel.wordForStrength(c.squadStrength)) { part = .people }
-            SettingsTableRow(title: Part.transfers.rawValue, note: "Bought " + cur.tidyShort(c.tradedIn) + ", sold " + cur.tidyShort(c.tradedOut), value: windowText, valueTint: window.name == nil ? Theme.ivoryMuted : Theme.gain) { part = .transfers }
-            SettingsTableRow(title: Part.sponsors.rawValue, note: "\(c.sponsors.count) of \(FootballModel.slots.count) deals signed", value: sponsorIncome > 0 ? cur.tidyShort(sponsorIncome) + " a week" : "No income") { part = .sponsors }
-            SettingsTableRow(title: Part.table.rawValue, note: "", value: pos) { part = .table }
-        }
-    }
-
-    @ViewBuilder private func clubPage(_ p: Part) -> some View {
-        let cur = engine.currency(for: company)
-        if let c = engine.clubSummary(companyID: company.id) {
-            switch p {
-            case .season: season(c, cur)
-            case .budget: budget(c, cur)
-            case .people: people(c, cur)
-            case .transfers: transfers(c, cur)
-            case .sponsors: sponsors(c, cur)
-            case .table: table(c)
+        let windowText: String = s.window.name.map { $0 == "summer" ? "Summer window open" : "Winter window open" } ?? "Opens in \(s.window.weeksToOpen) wk"
+        let pos: String = c.position > 0 ? "\(c.position) of \(c.clubs)" : "–"
+        let items: [(Part, MBIcon, String)] = [
+            (.budget, .coinOut, "Wages \(Int(saturating: (c.wageShare * 100).rounded()))%"),
+            (.people, .team, "Squad " + FootballModel.wordForStrength(c.squadStrength)),
+            (.transfers, .personPlus, windowText),
+            (.sponsors, .signature, sponsorIncome > 0 ? cur.tidyShort(sponsorIncome) + " a week" : "No income"),
+            (.table, .stats, pos),
+        ]
+        return LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], spacing: MB.Space.m) {
+            ForEach(items, id: \.0) { item in
+                MBObjectCard(picture: nil, icon: item.1, name: item.0.rawValue, detail: item.2, gauge: nil, statusText: nil, statusState: nil,
+                             action: { part = item.0 })
             }
         }
     }
 
-    private func form(_ r: String) -> some View {
-        Text(r).font(.system(size: 12, weight: .semibold)).foregroundStyle(r == "W" ? Theme.gain : r == "L" ? Theme.loss : Theme.ivoryMuted).frame(width: 16)
+    private func ordinal(_ n: Int) -> String {
+        let tens = n % 100
+        if tens >= 11 && tens <= 13 { return "\(n)th" }
+        switch n % 10 {
+        case 1: return "\(n)st"
+        case 2: return "\(n)nd"
+        case 3: return "\(n)rd"
+        default: return "\(n)th"
+        }
     }
 
-    private func seasonItems(_ c: FootballModel.Summary, _ cur: Currency) -> [KeyFigures.Item] {
-        let pos: String = c.position > 0 ? "\(c.position) of \(c.clubs)" : "–"
-        let fill: String = c.fill > 0 ? "\(Int(saturating: (c.fill * 100).rounded()))%" : "–"
-        return [
-            .init(label: "Position", value: pos),
-            .init(label: "Points", value: "\(c.points)", sub: "from \(c.played) games"),
-            .init(label: "Squad", value: FootballModel.wordForStrength(c.squadStrength)),
-            .init(label: "Club value", value: cur.tidyShort(c.clubValue)),
-            .init(label: "Titles", value: "\(c.titles)"),
-            .init(label: "Stadium full", value: fill),
-        ]
+    @ViewBuilder private func clubPage(_ p: Part, _ s: ClubSummary, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            switch p {
+            case .budget: budget(s.club, cur)
+            case .people: people(s.club, cur)
+            case .transfers: transfers(s, cur)
+            case .sponsors: sponsors(s.club, cur)
+            case .table: table(s.club)
+            }
+            if p == .budget { pastSeasons(s.club, cur) }
+        }
+        .padding(.horizontal, MB.Space.page)
+    }
+
+    private func pastSeasons(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if c.debt > 0 {
+                MBRow(title: "Club debt", subtitle: "Taken over when you bought the club") {
+                    Text(cur.tidyShort(c.debt)).mbText(.rowFigure, color: MB.loss)
+                }
+            }
+            if !c.seasons.isEmpty {
+                Text("Past seasons").mbText(.overline, color: MB.inkFaint).padding(.vertical, MB.Space.s)
+                ForEach(Array(c.seasons.enumerated()), id: \.offset) { _, s in
+                    MBRow(title: "Season \(s.season)") {
+                        Text("Position \(s.rank)\(s.division == 2 ? " (second tier)" : "")").mbText(.caption, color: MB.inkSoft)
+                    }
+                }
+            }
+        }
     }
 
     private func wageBinding(_ c: FootballModel.Summary) -> Binding<Double> {
-        let options: [Double] = [0.55, 0.65, 0.8]
-        let nearest: Double = options.min { abs($0 - c.wageShare) < abs($1 - c.wageShare) } ?? 0.65
-        return Binding<Double>(get: { nearest }, set: { (v: Double) in
+        Binding<Double>(get: { wageDraft ?? c.wageShare }, set: { (v: Double) in
+            wageDraft = v
             store.act { $0.setClubWageShare(companyID: company.id, share: v) }
-            store.saved("player wages \(Int(saturating: v * 100))% of revenue")
         })
     }
 
     private func ticketBinding(_ c: FootballModel.Summary) -> Binding<Int> {
         Binding<Int>(get: { c.ticketLevel }, set: { (v: Int) in
             store.act { $0.setClubTicketLevel(companyID: company.id, level: v) }
-            store.saved("ticket prices \(["low", "normal", "high"][min(2, max(0, v + 1))])")
         })
     }
 
-    private func season(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
-        PageGroup(title: "\(c.leagueName) · season \(c.season)", trailing: { Text(c.division == 1 ? "Top flight" : "Second tier").textStyle(.caption, tint: Theme.inkFaint) }) {
-            VStack(alignment: .leading, spacing: 0) {
-                FigureStrip(items: seasonItems(c, cur))
-                FlatRow(label: "Recent form", value: c.form.isEmpty ? "Season not started" : "", sub: "").padding(.top, 8)
-                if !c.form.isEmpty { HStack(spacing: 2) { ForEach(Array(c.form.suffix(8).enumerated()), id: \.offset) { _, r in form(r) } }.padding(.bottom, 6) }
-                if c.debt > 0 { FlatRow(label: "Club debt", value: cur.tidyShort(c.debt), sub: "taken over when you bought the club", tint: Theme.loss) }
-                stadiumCard(c, cur).padding(.top, 10)
-                if !c.seasons.isEmpty {
-                    Text("Past seasons").capsLabel().padding(.top, Theme.Space.m)
-                    ForEach(Array(c.seasons.enumerated()), id: \.offset) { n, s in
-                        FlatRow(label: "Season \(s.season)", value: "Position \(s.rank)\(s.division == 2 ? " (second tier)" : "")", rule: n >= 0)
-                    }
-                }
-            }
-        }
-    }
-
-    private func stadiumCard(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
-        let fillText: String = c.fill > 0 ? "\(Int(saturating: (c.fill * 100).rounded()))% full" : "No home match yet"
-        let gate: String = cur.tidyShort(c.weekly["match"] ?? 0)
-        return EntityCard {
-            HStack(spacing: 10) {
-                IconCircle(glyph: Glyph.gym, size: 34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Stadium").textStyle(.headline)
-                    Text(fillText).textStyle(.caption, tint: Theme.inkFaint)
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 1) {
-                    Text(gate).textStyle(.headline, numeric: true)
-                    Text("last home gate").textStyle(.caption, tint: Theme.inkFaint)
-                }
-            }
-        }
-    }
-
     private func budget(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            PageGroup("Budget") {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    Text("Player wages, share of revenue").font(.caption).foregroundStyle(Theme.ivoryMuted)
-                    SegmentedChoice(items: [0.55, 0.65, 0.8], title: { "\(Int($0 * 100))%" },
-                                selection: wageBinding(c))
-                    Text("Ticket prices").font(.caption).foregroundStyle(Theme.ivoryMuted)
-                    SegmentedChoice(items: [-1, 0, 1], title: { ["Low", "Normal", "High"][$0 + 1] },
-                                selection: ticketBinding(c))
+        let wage: Double = wageDraft ?? c.wageShare
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                HStack {
+                    Text("Player wages, share of revenue").mbText(.name, color: MB.ink)
+                    Spacer()
+                    Text("\(Int(saturating: (wage * 100).rounded()))%").mbText(.rowFigure, color: MB.ink)
                 }
+                MBSlider(value: wageBinding(c), range: 0.4...0.9, step: 0.01, marks: [MBSliderMark(value: 0.62, label: "Typical")], label: "Player wages")
+                Text("Ticket prices").mbText(.name, color: MB.ink)
+                MBSegmented(selection: ticketBinding(c), items: [-1, 0, 1], title: { ["Low", "Normal", "High"][$0 + 1] }, style: .tabs, label: "Ticket prices")
             }
-            PageGroup("A normal week") {
-                VStack(spacing: 0) {
-                    FlatRow(label: "Television", value: cur.tidyShort(c.weekly["tv"] ?? 0), rule: false)
-                    FlatRow(label: "Sponsors", value: cur.tidyShort(c.weekly["spons"] ?? 0))
-                    FlatRow(label: "Merchandise", value: cur.tidyShort(c.weekly["merch"] ?? 0))
-                    FlatRow(label: "Gate income, last home match", value: cur.tidyShort(c.weekly["match"] ?? 0))
-                    FlatRow(label: "Player wages", value: cur.tidyShort(c.weekly["wages"] ?? 0), tint: Theme.ivoryMuted)
-                    FlatRow(label: "Manager and assistant", value: cur.tidyShort(c.weekly["coaches"] ?? 0), tint: Theme.ivoryMuted)
-                    FlatRow(label: "Stadium, travel, academy", value: cur.tidyShort(c.weekly["ops"] ?? 0), tint: Theme.ivoryMuted)
-                    FlatRow(label: "Wages share of revenue", value: "\(Int(saturating: (c.wageToRevenue * 100).rounded()))%", tint: c.wageToRevenue > 0.75 ? Theme.loss : Theme.ivory)
-                    FlatRow(label: "Yearly revenue (about)", value: cur.tidyShort(c.yearlyRevenue))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            VStack(alignment: .leading, spacing: 0) {
+                budgetRow("Television", c.weekly["tv"] ?? 0, cur)
+                budgetRow("Sponsors", c.weekly["spons"] ?? 0, cur)
+                budgetRow("Merchandise", c.weekly["merch"] ?? 0, cur)
+                budgetRow("Gate income, last home match", c.weekly["match"] ?? 0, cur)
+                budgetRow("Player wages", c.weekly["wages"] ?? 0, cur)
+                budgetRow("Manager and assistant", c.weekly["coaches"] ?? 0, cur)
+                budgetRow("Stadium, travel, academy", c.weekly["ops"] ?? 0, cur)
+                MBRow(title: "Wages share of revenue") {
+                    Text("\(Int(saturating: (c.wageToRevenue * 100).rounded()))%").mbText(.rowFigure, color: c.wageToRevenue > 0.75 ? MB.loss : MB.ink)
                 }
+                MBRow(title: "Yearly revenue (about)") { Text(cur.tidyShort(c.yearlyRevenue)).mbText(.rowFigure, color: MB.ink) }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
         }
+    }
+
+    private func budgetRow(_ title: String, _ value: Double, _ cur: Currency) -> some View {
+        MBRow(title: title) { Text(cur.tidyShort(value)).mbText(.rowFigure, color: MB.ink) }
     }
 
     private func people(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            PageGroup("Football staff") {
-                VStack(alignment: .leading, spacing: 10) {
-                    person(c.coach, kind: "coach", title: "Manager", cur)
-                    person(c.assistant, kind: "asst", title: "Assistant manager", cur)
-                }
-            }
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            person(c.coach, kind: "coach", title: "Manager", cur)
+            person(c.assistant, kind: "asst", title: "Assistant manager", cur)
             if !candidates.isEmpty {
-                PageGroup("Candidates") {
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(candidates, id: \.id) { (cd: FootballModel.Coach) in candidateCard(cd, cur) }
-                        HStack { Button("Cancel") { candidates = [] }.buttonStyle(TinyButtonStyle(tint: Theme.ivoryMuted)); Spacer() }
-                    }
+                Text("Candidates").mbText(.overline, color: MB.inkFaint)
+                ForEach(Array(candidates.enumerated()), id: \.element.id) { n, cd in
+                    candidateCard(cd, cur).mbStagger(n)
                 }
+                Button("Cancel") { candidates = [] }.buttonStyle(MBQuietButtonStyle(role: .cancel, textOnly: true))
             }
         }
     }
 
     private func candidateCard(_ cd: FootballModel.Coach, _ cur: Currency) -> some View {
-        let line: String = "Age \(cd.age) · \(cd.quality) · asks \(cur.tidyShort(cd.wage)) a week"
-        return EntityCard {
-            HStack(spacing: 10) {
-                IconCircle(glyph: Glyph.person, size: 34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(cd.name).textStyle(.headline)
-                    Text(line).textStyle(.caption, tint: Theme.inkFaint)
-                }
-                Spacer()
-                Button("Hire…") { askHire(cd, cur) }.buttonStyle(TinyButtonStyle())
+        HStack(spacing: MB.Space.m) {
+            MBPortrait(face: nil, name: cd.name, mood: nil, size: .m, label: cd.name, ring: .none)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(cd.name).mbText(.name, color: MB.ink)
+                Text("Age \(cd.age) · \(cd.quality) · asks \(cur.tidyShort(cd.wage)) a week").mbText(.caption, color: MB.inkFaint)
             }
+            Spacer()
+            Button("Hire") { hire(cd) }.buttonStyle(MBSecondaryButtonStyle(size: .small))
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private func askHire(_ cd: FootballModel.Coach, _ cur: Currency) {
+    private func hire(_ cd: FootballModel.Coach) {
         let kind: String = hiringKind
         let post: String = kind == "coach" ? "manager" : "assistant manager"
-        let message: String = "\(cur.tidyDisplay(cd.wage)) a week for a \(post) of quality \(cd.quality). Whoever holds the post now is replaced."
-        pending = PendingAction(title: "Hire \(cd.name)?", message: message, button: "Hire", amount: cd.wage * 52, currency: cur, tone: .info, icon: "person.badge.plus") {
-            if store.act({ $0.hireCoach(companyID: company.id, coach: cd, kind: kind) }) == true {
-                candidates = []; store.show("\(cd.name) is the new \(post).", tone: "good")
-            } else { MBHaptics.play(.refuse); store.show("\(cd.name) could not be hired: the club is not able to take on a \(post) now.", tone: "warn") }
+        if store.act({ $0.hireCoach(companyID: company.id, coach: cd, kind: kind) }) == true {
+            candidates = []
+            MBHaptics.play(.personJoin)
+            MBSound.play(.personJoin)
+            store.show("\(cd.name) is the new \(post).", tone: "good")
+        } else {
+            MBHaptics.play(.refuse)
+            store.show("\(cd.name) could not be hired: the club is not able to take on a \(post) now.", tone: "warn")
         }
     }
 
     private func person(_ p: FootballModel.Coach?, kind: String, title: String, _ cur: Currency) -> some View {
         let detail: String = p.map { "\($0.name)\($0.interim ? " (interim)" : "") · \($0.quality) · \(cur.tidyShort($0.wage)) a week" } ?? "Vacant"
-        return EntityCard {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 10) {
-                    IconCircle(glyph: Glyph.person, size: 34)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(title).textStyle(.headline)
-                        Text(detail).textStyle(.caption, tint: Theme.inkFaint)
-                    }
-                    Spacer()
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(spacing: MB.Space.m) {
+                MBPortrait(face: nil, name: p?.name ?? title, mood: nil, size: .m, label: p?.name ?? title, ring: .none)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).mbText(.name, color: MB.ink)
+                    Text(detail).mbText(.caption, color: MB.inkFaint)
                 }
-                HStack(spacing: 8) {
-                    Button(p == nil ? "Find one" : "Replace") {
-                        hiringKind = kind
-                        candidates = store.act { $0.clubCandidates(companyID: company.id, kind: kind) } ?? []
-                        if candidates.isEmpty { store.show("Nobody suitable is available right now.", tone: "warn") }
-                    }.buttonStyle(TinyButtonStyle())
-                    if let p { Button("Dismiss…") { askDismiss(p, kind: kind) }.buttonStyle(TinyButtonStyle(tint: Theme.loss)) }
-                    Spacer()
-                }
+                Spacer()
+            }
+            HStack(spacing: MB.Space.m) {
+                Button(p == nil ? "Find one" : "Replace") {
+                    hiringKind = kind
+                    candidates = store.act { $0.clubCandidates(companyID: company.id, kind: kind) } ?? []
+                    if candidates.isEmpty { store.show("Nobody suitable is available right now.", tone: "warn") }
+                }.buttonStyle(MBSecondaryButtonStyle(size: .small))
+                if let p { Button("Dismiss") { askDismiss(p, kind: kind) }.buttonStyle(MBQuietButtonStyle(role: .cancel)) }
+                Spacer()
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
     private func askDismiss(_ p: FootballModel.Coach, kind: String) {
         let message: String = kind == "coach" ? "The assistant steps in until you hire a new manager. Results can suffer in between." : "The club has no assistant until you hire one."
-        pending = PendingAction(title: "Dismiss \(p.name)?", message: message, button: "Dismiss", destructive: true, tone: .danger, icon: "person.badge.minus") {
+        pending = PendingAction(title: "Dismiss \(p.name)?", message: message, button: "Dismiss", destructive: true, alwaysAsk: true, tone: .danger, icon: "person.badge.minus") {
             if store.act({ $0.dismissCoach(companyID: company.id, kind: kind) }) == true { MBHaptics.play(.refuse); store.show("\(p.name) has gone.", tone: "n") }
             else { store.show("\(p.name) is no longer in post.", tone: "warn") }
         }
     }
 
-    private func transfers(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
-        let w = engine.transferWindow(companyID: company.id)
-        let windowText: String = w.name.map { $0 == "summer" ? "Summer window open" : "Winter window open" } ?? "Closed · opens in \(w.weeksToOpen) wk"
-        let windowItems: [KeyFigures.Item] = [
-            .init(label: "Window", value: windowText, tint: w.name == nil ? Theme.ivoryMuted : Theme.gain),
-            .init(label: "Bought", value: cur.tidyShort(c.tradedIn)),
-            .init(label: "Sold", value: cur.tidyShort(c.tradedOut)),
-        ]
-        return PageGroup("Transfers") {
-            VStack(alignment: .leading, spacing: 10) {
-                Card(padding: 14, radius: Theme.Radius.hero) { FigureStrip(items: windowItems) }
-                ForEach(0..<FootballModel.tiers.count, id: \.self) { (i: Int) in tierCard(i, windowOpen: w.name != nil, cur) }
+    private func transfers(_ s: ClubSummary, _ cur: Currency) -> some View {
+        let open: Bool = s.window.name != nil
+        let weeks: Int = max(0, s.window.weeksToOpen)
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Bought").mbText(.caption, color: MB.inkFaint)
+                    Text(cur.tidyShort(s.club.tradedIn)).mbText(.cardFigure, color: MB.ink)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("Sold").mbText(.caption, color: MB.inkFaint)
+                    Text(cur.tidyShort(s.club.tradedOut)).mbText(.cardFigure, color: MB.ink)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            if !open {
+                MBLockedCard(title: "Transfer window closed", requirement: "Opens in \(weeks) weeks", progress: min(1, max(0, 1 - Double(weeks) / 26))) {
+                    Color.clear.frame(height: 40)
+                }
+            }
+            ForEach(0..<FootballModel.tiers.count, id: \.self) { (i: Int) in tierCard(i, windowOpen: open, cur) }
         }
     }
 
@@ -259,33 +322,27 @@ struct CompanyClub: View {
         let t = FootballModel.tiers[i]
         let fee: Double = engine.signingFee(companyID: company.id, tier: i)
         let strength: String = t.strength < 2 ? "a small" : t.strength < 5 ? "a solid" : "a big"
-        let line: String = "\(cur.tidyShort(fee)) fee, written off over three years · \(strength) boost to the squad"
-        return EntityCard {
-            HStack(spacing: 10) {
-                IconCircle(glyph: Glyph.hire, size: 34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(t.name).textStyle(.headline)
-                    Text(line).textStyle(.caption, tint: Theme.inkFaint)
-                }
-                Spacer()
-                Button("Sign…") { askSign(i, t.name, fee, cur) }.buttonStyle(TinyButtonStyle()).disabled(!windowOpen)
-            }
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(t.name).mbText(.name, color: MB.ink)
+            Text("\(cur.tidyShort(fee)) fee, written off over three years · \(strength) boost to the squad").mbText(.caption, color: MB.inkFaint)
+            MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) { sign(i, fee, cur) }
+                .disabled(!windowOpen)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .mbStagger(i)
     }
 
-    private func askSign(_ i: Int, _ tierName: String, _ fee: Double, _ cur: Currency) {
-        let message: String = "\(cur.tidyDisplay(fee)) fee now, written off over three years, and higher wages from then on. The club has \(cur.tidyShort(company.cash))."
-        pending = PendingAction(title: "Sign a \(tierName.lowercased())?", message: message, button: "Sign", amount: fee, currency: cur, tone: .investment, icon: "signature") {
-            switch store.act({ $0.signPlayer(companyID: company.id, tier: i) }) {
-            case .ok?: store.show("Signed.", tone: "good")
-            case .closed?: store.show("The transfer window is closed.", tone: "warn")
-            default: store.show("The club needs \(cur.tidyShort(fee)) in cash.", tone: "warn")
-            }
+    private func sign(_ i: Int, _ fee: Double, _ cur: Currency) {
+        switch store.act({ $0.signPlayer(companyID: company.id, tier: i) }) {
+        case .ok?: store.show("Signed.", tone: "good")
+        case .closed?: store.show("The transfer window is closed.", tone: "warn")
+        default: store.show("The club needs \(cur.tidyShort(fee)) in cash.", tone: "warn")
         }
     }
 
     private func sponsors(_ c: FootballModel.Summary, _ cur: Currency) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
             ForEach(Array(FootballModel.slots.enumerated()), id: \.offset) { (_: Int, slot: (key: String, title: String, share: Double)) in
                 sponsorSlot(c, slot.key, slot.title, cur)
             }
@@ -293,65 +350,82 @@ struct CompanyClub: View {
     }
 
     private func sponsorSlot(_ c: FootballModel.Summary, _ key: String, _ title: String, _ cur: Currency) -> some View {
-        PageGroup(title) {
-            VStack(alignment: .leading, spacing: 10) {
-                if let s = c.sponsors.first(where: { $0.slot == key }) {
-                    let line: String = String(format: "%.1f years left", s.yearsLeft)
-                    EntityCard {
-                        HStack(spacing: 10) {
-                            IconCircle(glyph: Glyph.richList, size: 34)
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(s.name).textStyle(.headline)
-                                Text(line).textStyle(.caption, tint: Theme.inkFaint)
-                            }
-                            Spacer()
-                            Text(cur.tidyShort(s.weekly) + " / wk").textStyle(.headline, numeric: true)
-                        }
-                    }
-                } else if let offers = c.offers[key], !offers.isEmpty {
-                    ForEach(Array(offers.enumerated()), id: \.offset) { (_: Int, o: ClubOffer) in offerCard(o, key, title, cur) }
-                } else {
-                    Card(padding: 12, radius: Theme.Radius.row) {
-                        Text("No offers right now.").font(.caption).foregroundStyle(Theme.ivoryFaint)
-                    }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack {
+                Text(title).mbText(.cardTitle, color: MB.ink)
+                Spacer()
+                if c.sponsors.contains(where: { $0.slot == key }) { MBSeal(text: "Signed", feel: nil, cue: nil) }
+            }
+            if let s = c.sponsors.first(where: { $0.slot == key }) {
+                MBRow(title: s.name, subtitle: String(format: "%.1f years left", s.yearsLeft)) {
+                    Text(cur.tidyShort(s.weekly) + " / wk").mbText(.rowFigure, color: MB.ink)
                 }
+            } else if let offers = c.offers[key], !offers.isEmpty {
+                ForEach(Array(offers.enumerated()), id: \.offset) { (_: Int, o: ClubOffer) in offerRow(o, key, cur) }
+            } else {
+                Text("No offers right now.").mbText(.caption, color: MB.inkFaint)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
-    private func offerCard(_ o: ClubOffer, _ key: String, _ title: String, _ cur: Currency) -> some View {
+    private func offerRow(_ o: ClubOffer, _ key: String, _ cur: Currency) -> some View {
         let plural: String = o.years == 1 ? "" : "s"
-        let line: String = "\(cur.tidyShort(o.weekly)) a week · \(o.years) year\(plural)"
-        return EntityCard {
-            HStack(spacing: 10) {
-                IconCircle(glyph: Glyph.richList, size: 34)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(o.name).textStyle(.headline)
-                    Text(line).textStyle(.caption, tint: Theme.inkFaint)
-                }
-                Spacer()
-                Button("Sign…") {
-                    let message: String = "\(cur.tidyDisplay(o.weekly)) a week for \(o.years) year\(plural) as your \(title.lowercased()). You cannot take another offer for this slot until it ends."
-                    pending = PendingAction(title: "Sign \(o.name)?", message: message, button: "Sign", alwaysAsk: true, tone: .investment, icon: "signature") {
-                        if store.act({ $0.signSponsor(companyID: company.id, slot: key, offerID: o.id) }) == .ok { store.show("\(o.name) signed.", tone: "good") }
-                        else { store.show("That offer is no longer available.", tone: "warn") }
-                    }
-                }.buttonStyle(TinyButtonStyle())
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            MBRow(title: o.name, subtitle: "\(cur.tidyShort(o.weekly)) a week · \(o.years) year\(plural)")
+            MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: .gold) {
+                if store.act({ $0.signSponsor(companyID: company.id, slot: key, offerID: o.id) }) == .ok {
+                    MBHaptics.play(.stamp)
+                    MBSound.play(.stamp)
+                    store.show("\(o.name) signed.", tone: "good")
+                } else { store.show("That offer is no longer available.", tone: "warn") }
             }
         }
     }
 
     private func table(_ c: FootballModel.Summary) -> some View {
-        let cols: [TableColumn] = [TableColumn(title: "Club"), TableColumn(title: "P", width: 30), TableColumn(title: "Pts", width: 36)]
-        return PageGroup("Table") {
-            SharpTable {
-                TableHeader(columns: cols)
-                ForEach(c.table) { (r: FootballModel.TableRow) in
-                    let name: String = "\(r.position)  " + r.name + (r.isYours ? " (you)" : "")
-                    TableRow(columns: cols, title: name, values: ["\(r.played)", "\(r.points)"], selected: r.isYours)
+        LazyVStack(spacing: 0) {
+            ForEach(c.table) { (r: FootballModel.TableRow) in
+                MBRow(title: r.name + (r.isYours ? " (you)" : "")) {
+                    Text("\(r.position)").mbText(.rowFigure, color: MB.inkSoft).frame(width: 28, alignment: .leading)
+                } trailing: {
+                    Text("\(r.played)  ·  \(r.points) pts").mbText(.caption, color: MB.ink)
+                }
+                .padding(.horizontal, MB.Space.s)
+                .background {
+                    if r.isYours {
+                        RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MB.selectedTop)
+                            .overlay(RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.hair))
+                    }
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+}
+
+private struct ClubFormPip: View {
+    let result: String
+    let index: Int
+    @State private var lit = false
+    @Environment(\.mbMotion) private var motion
+
+    private var colour: Color { result == "W" ? MB.gain : result == "L" ? MB.loss : MB.inkFaint }
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Circle().fill(colour).frame(width: 12, height: 12)
+            Text(result).mbText(.micro, color: MB.inkSoft)
+        }
+        .opacity(lit ? 1 : 0.2)
+        .onAppear {
+            if motion.reduceMotion { withAnimation(.easeOut(duration: 0.15)) { lit = true } }
+            else { withAnimation(.easeOut(duration: 0.2).delay(0.035 * Double(index))) { lit = true } }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(result == "W" ? "Win" : result == "L" ? "Loss" : "Draw")
     }
 }
 
