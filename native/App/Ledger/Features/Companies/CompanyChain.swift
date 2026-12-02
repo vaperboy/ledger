@@ -19,26 +19,49 @@ struct GrowIntoChain: View {
 
     var body: some View {
         if engine.levelOpen(.chain) {
-            MoreBlock("Start a chain") {
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
-                    Text("Every store you add carries one name and one set of rules.").textStyle(.caption, tint: Theme.inkSoft)
-                    Card(padding: Theme.Space.m, radius: Theme.Radius.table, fill: Theme.inset) {
-                        TextField("Chain name", text: $name).textFieldStyle(.plain).font(.system(size: 15))
-                    }
-                    PrimaryAction(title: "Start a chain", identifier: "chain-make") { start() }
-                }
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text("Start a chain").mbText(.cardTitle, color: MB.ink)
+                Text("Every store you add carries one name and one set of rules.").mbText(.caption, color: MB.inkSoft)
+                MBField(text: $name)
+                MBHoldButton(title: "Hold to start the chain", doneTitle: "Chain started", tone: .gold, identifier: "chain-make") { start() }
             }
+            .padding(MB.Space.l)
+            .mbCard()
             .onAppear { if name.isEmpty { name = company.name } }
         } else {
-            LevelLockCard(feature: .chain)
+            let p: LevelGates.Progress = LevelGates.progress(.chain, engine.state)
+            MBLockedCard(title: "Chains", requirement: LevelGates.lockLine(.chain), progress: p.fraction, progressText: "\(p.xpToGo) XP to go") {
+                MBCrestWell(art: EmpireArt.trade(company.type), size: .s78, label: company.name)
+                    .padding(MB.Space.l)
+            }
         }
     }
 
     private func start() {
         let chosen: String = name.trimmingCharacters(in: .whitespaces)
         let made: Int? = store.act({ $0.startChain(companyID: company.id, name: chosen.isEmpty ? company.name : chosen) }) ?? nil
-        if made != nil { store.show("It is now a chain. Add stores or open new ones.", tone: "good") }
-        else { MBHaptics.play(.refuse); store.show("A chain cannot be started yet.", tone: "warn") }
+        if let made {
+            store.push(.chain(made))
+            store.show("It is now a chain. Add stores or open new ones.", tone: "good")
+        } else {
+            MBHaptics.play(.refuse)
+            store.show("A chain cannot be started yet.", tone: "warn")
+        }
+    }
+}
+
+struct StoreStanding: ScreenSummary {
+    var rank: Int
+    var count: Int
+    var profit: Double
+    var index: Int?
+
+    static func make(_ e: GameEngine, companyID: Int, chainID: Int) -> StoreStanding {
+        let stores = e.chainSummary(id: chainID)?.stores ?? []
+        let ranked = stores.sorted { $0.profit > $1.profit }
+        let rank = (ranked.firstIndex { $0.id == companyID } ?? 0) + 1
+        let mine: Double = stores.first { $0.id == companyID }?.profit ?? 0
+        return StoreStanding(rank: rank, count: stores.count, profit: mine, index: e.branchParent(companyID: companyID)?.index)
     }
 }
 
@@ -48,22 +71,36 @@ struct StoreInChainCard: View {
     var company: Company
     var summary: Chains.Summary
 
+    private var standing: StoreStanding? {
+        store.summary("storeStanding.\(company.id)") { e in StoreStanding.make(e, companyID: company.id, chainID: summary.id) }
+    }
+
     var body: some View {
         let cur = engine.currency(for: company)
-        let ranked = summary.stores.sorted { $0.profit > $1.profit }
-        let rank = (ranked.firstIndex { $0.id == company.id } ?? 0) + 1
-        let mine: Double = summary.stores.first { $0.id == company.id }?.profit ?? 0
-        MoreBlock(title: "Store of \(summary.name)", card: false, trailing: { Text("\(summary.stores.count) \(summary.stores.count == 1 ? "store" : "stores")").textStyle(.caption, tint: Theme.inkFaint) }) {
+        let s = standing
+        let count = summary.stores.count
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(s?.index.map { $0 == 1 ? "Head office of \(count)" : "Branch \($0) of \(count)" } ?? "Store of \(summary.name)")
+                .mbText(.cardTitle, color: MB.ink)
             placeLine
-            NavigationLink { ChainView(chainID: summary.id) } label: {
-                CardRow(glyph: Glyph.group, title: "Open the chain", subtitle: "All stores compared, chain rules, chain and regional managers, board, new stores · \(summary.reach.label)",
-                        value: cur.tidyShort(summary.profit) + " / mo", valueTint: summary.profit < 0 ? Theme.loss : Theme.ivory)
-            }.buttonStyle(PressableStyle())
-            if summary.stores.count > 1 {
-                standing(rank: rank, mine: mine, cur: cur)
+            Button { store.push(.chain(summary.id)) } label: {
+                MBRow(title: summary.name, subtitle: "All stores, chain rules, managers and new stores · \(summary.reach.label)", chevron: true) {
+                    MBCrestWell(art: EmpireArt.trade(summary.tradeID), size: .s44, label: summary.name)
+                }
             }
-            EntityCard { StoreRules(engine: engine, storeID: company.id) }
+            .buttonStyle(MBRowButtonStyle())
+            if let s, count > 1 {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("No. \(s.rank) of \(count)").mbText(.bigFigure, color: MB.ink).monospacedDigit()
+                    Spacer(minLength: MB.Space.s)
+                    MBMoney(amount: s.profit, currency: cur, role: .rowFigure, kind: .change)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            StoreRules(engine: engine, storeID: company.id)
         }
+        .padding(MB.Space.l)
+        .mbCard()
     }
 
     @ViewBuilder private var placeLine: some View {
@@ -73,24 +110,9 @@ struct StoreInChainCard: View {
             let runner: String = ChainWords.runnerName(gm, companyID: company.id)
             let owner: String = ChainWords.lowered(ChainWords.ownerText(engine, companyID: company.id))
             Text(place + ", run by " + runner + ", " + owner)
-                .textStyle(.caption, tint: Theme.inkSoft)
+                .mbText(.caption, color: MB.inkSoft)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, Theme.Space.xxs)
                 .accessibilityIdentifier("store-chain-place")
-        }
-    }
-
-    private func standing(rank: Int, mine: Double, cur: Currency) -> some View {
-        var items: [KeyFigures.Item] = []
-        if summary.stores.count > 1 {
-            items.append(.init(label: "Rank by profit", value: "No. \(rank) of \(summary.stores.count)"))
-            items.append(.init(label: "Profit last month", value: cur.tidyShort(mine), tint: mine < 0 ? Theme.loss : Theme.ivory))
-        }
-        let columns: Int = max(1, min(3, items.count))
-        return Card(padding: Theme.Space.l, radius: Theme.Radius.hero) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                FigureStrip(items: items, columns: columns)
-            }
         }
     }
 }
@@ -102,32 +124,30 @@ struct StoreRules: View {
 
     var body: some View {
         let off = engine.state.company(storeID)?.value("off") ?? .null
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("Own rules for this store").capsLabel(Theme.ivoryFaint)
-            HStack {
-                Text("Price step").textStyle(.caption, tint: Theme.inkSoft)
-                Spacer()
-                ForEach([-1.0, 0.0, 1.0], id: \.self) { v in
-                    Button(v == 0 ? "Chain" : v < 0 ? "Lower" : "Higher") { store.settle(store.act { $0.setStoreRule(companyID: storeID, rule: .priceSteps(v)) }, "Store price rule saved.", same: "That price rule is already set.") }
-                        .buttonStyle(TinyButtonStyle(tint: off["price"].double == v ? Theme.gold : Theme.ivoryFaint))
-                }
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            rule(0, "Price step", values: [-1.0, 0.0, 1.0], current: off["price"].double,
+                 title: { $0 == 0 ? "Chain" : $0 < 0 ? "Lower" : "Higher" }) { v in
+                store.settle(store.act { $0.setStoreRule(companyID: storeID, rule: .priceSteps(v)) }, "Store price rule saved.", same: "That price rule is already set.", tone: "good")
             }
-            HStack {
-                Text("Local marketing").textStyle(.caption, tint: Theme.inkSoft)
-                Spacer()
-                ForEach([0.0, 0.01, 0.02], id: \.self) { v in
-                    Button(v == 0 ? "None extra" : "+\(Int(saturating: v * 100))%") { store.settle(store.act { $0.setStoreRule(companyID: storeID, rule: .marketing(v)) }, "Store marketing rule saved.", same: "That marketing rule is already set.") }
-                        .buttonStyle(TinyButtonStyle(tint: off["mkt"].double == v ? Theme.gold : Theme.ivoryFaint))
-                }
+            rule(1, "Local marketing", values: [0.0, 0.01, 0.02], current: off["mkt"].double,
+                 title: { $0 == 0 ? "None extra" : "+\(Int(saturating: ($0 * 100).rounded()))%" }) { v in
+                store.settle(store.act { $0.setStoreRule(companyID: storeID, rule: .marketing(v)) }, "Store marketing rule saved.", same: "That marketing rule is already set.", tone: "good")
             }
-            HStack {
-                Text("Pay").textStyle(.caption, tint: Theme.inkSoft)
-                Spacer()
-                ForEach([-0.1, 0.0, 0.1], id: \.self) { v in
-                    Button(v == 0 ? "Chain pay" : v < 0 ? "−10%" : "+10%") { store.settle(store.act { $0.setStoreRule(companyID: storeID, rule: .pay(v)) }, "Store pay rule saved.", same: "That pay rule is already set.") }
-                        .buttonStyle(TinyButtonStyle(tint: off["pay"].double == v ? Theme.gold : Theme.ivoryFaint))
-                }
+            rule(2, "Pay", values: [-0.1, 0.0, 0.1], current: off["pay"].double,
+                 title: { $0 == 0 ? "Chain pay" : $0 < 0 ? "−10%" : "+10%" }) { v in
+                store.settle(store.act { $0.setStoreRule(companyID: storeID, rule: .pay(v)) }, "Store pay rule saved.", same: "That pay rule is already set.", tone: "good")
             }
         }
+    }
+
+    private func rule(_ index: Int, _ label: String, values: [Double], current: Double, title: @escaping (Double) -> String, set: @escaping (Double) -> Void) -> some View {
+        let nearest: Double = values.min(by: { abs($0 - current) < abs($1 - current) }) ?? 0
+        let binding = Binding<Double>(get: { nearest }, set: { set($0) })
+        return VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(label).mbText(.caption, color: MB.inkSoft)
+            MBSegmented(selection: binding, items: values, title: title, style: .range, label: label)
+                .frame(maxWidth: .infinity)
+        }
+        .mbStagger(index)
     }
 }
