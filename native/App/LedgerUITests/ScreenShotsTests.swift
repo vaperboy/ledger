@@ -2,9 +2,9 @@ import XCTest
 
 final class ScreenShotsTests: FeatureTourCase {
     static let seenFlags: [String] = ["firstRun.tour.group", "firstRun.tour.ventures", "firstRun.tour.phone", "firstRun.tour.custom", "firstRun.tour.company",
-                                      "firstRun.appHelp.bank", "firstRun.appHelp.market", "firstRun.appHelp.atlas", "firstRun.appHelp.inbox", "firstRun.appHelp.news",
-                                      "firstRun.appHelp.competition", "firstRun.appHelp.techPro", "firstRun.appHelp.airStay", "firstRun.appHelp.luxury",
-                                      "firstRun.appHelp.marketplace", "firstRun.appHelp.auctions"]
+                                      "firstRun.appHelp.bank", "firstRun.appHelp.market", "firstRun.appHelp.atlas", "firstRun.appHelp.inbox",
+                                      "firstRun.appHelp.rankings", "firstRun.appHelp.techPro", "firstRun.appHelp.airStay", "firstRun.appHelp.luxury",
+                                      "firstRun.appHelp.marketplace"]
     static let coachIDs: [String] = ["coach-skip"]
     static let closeFirst: [String] = ["report-continue", "daily-continue", "review-later", "purchase-notice-dismiss"]
 
@@ -346,10 +346,11 @@ final class ScreenShotsTests: FeatureTourCase {
         return nil
     }
 
-    func phoneApp(_ title: String, _ name: String) {
+    func phoneApp(_ title: String, _ name: String, tab: String? = nil) {
         screen(name) {
             let why: String? = openApp(title)
             appOpen = why == nil
+            if why == nil, let tab, !tapID("phone-tab-" + tab, wait: 3) { return "no phone-tab-\(tab) button" }
             return why
         }
     }

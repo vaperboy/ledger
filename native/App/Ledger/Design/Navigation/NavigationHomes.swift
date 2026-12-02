@@ -1,14 +1,5 @@
 import Foundation
 
-enum NavPlacement: Equatable {
-    case tabRoot(AppTab)
-    case stack(AppTab)
-}
-
-extension PhoneApp {
-    var homeTab: AppTab { self == .store ? .custom : .phone }
-}
-
 extension NavRoute {
     var canonical: NavRoute { self == .market ? .app(.market) : self }
 
@@ -22,18 +13,11 @@ extension NavRoute {
         case .startup:
             return .projects
         case .market, .gallery, .galleryStates, .galleryEmpire, .saves, .cabinet, .customise, .trophies, .seasonPass,
-             .decisionChat, .bankerTalk, .loanTalk:
+             .decisionChat, .bankerTalk, .loanTalk, .app, .appTab:
             return .phone
-        case .app(let app):
-            return app.homeTab
         case .box, .storeShelf:
             return .custom
         }
-    }
-
-    var placement: NavPlacement {
-        if case .app(.store) = canonical { return .tabRoot(.custom) }
-        return .stack(canonical.homeTab)
     }
 
     var ancestors: [NavRoute] {
@@ -41,7 +25,7 @@ extension NavRoute {
         case .cabinet, .customise, .trophies: return [.app(.profile)]
         case .saves, .gallery: return [.app(.settings)]
         case .galleryStates, .galleryEmpire: return [.app(.settings), .gallery]
-        case .seasonPass: return [.app(.season)]
+        case .seasonPass: return [.app(.goals)]
         case .loanTalk, .bankerTalk: return [.app(.bank)]
         case .decisionChat: return [.app(.inbox)]
         default: return []
@@ -51,6 +35,7 @@ extension NavRoute {
     private var crumb: String? {
         switch self {
         case .app(let app): return app.title
+        case .appTab(let tab): return tab.app.title
         case .gallery: return "Gallery"
         default: return nil
         }

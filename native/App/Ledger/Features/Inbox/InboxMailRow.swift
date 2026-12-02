@@ -108,8 +108,8 @@ struct MessageDetail: View {
             return ("Open " + name, { openCompany(id, key) })
         case .app(let key):
             if key == "profile" { return ("Open your profile", { store.openProfile() }) }
-            guard let app = PhoneApp(rawValue: key), app.visibility(e) == .open else { return nil }
-            return ("Open " + app.title, { store.openApp(app) })
+            guard let target = PhoneLink(key: key), target.app.visibility(e) == .open else { return nil }
+            return ("Open " + target.title, { store.open(target) })
         }
     }
 

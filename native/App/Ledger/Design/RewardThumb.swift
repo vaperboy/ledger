@@ -279,7 +279,7 @@ struct RewardThumb: View {
 
     private var edge: Color {
         guard let rarity else { return MB.hairStrong }
-        return accent == PhoneApp.store.mbAccent ? rarity.vivid : rarity.color
+        return accent == MBAccent.store ? rarity.vivid : rarity.color
     }
 
     private var tile: some View {
@@ -426,7 +426,7 @@ extension GameStore {
         switch place {
         case .cabinet: push(.cabinet)
         case .wardrobe: push(.customise)
-        case .wallet: openApp(.store)
+        case .wallet: openStore()
         case .bank: openApp(.bank)
         case .pass: openSeasonPass()
         }

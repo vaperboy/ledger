@@ -33,10 +33,10 @@ extension ScreenShotsTests {
     func testE_AppsShopsAndWorld() {
         letter = "E"
         phoneApp("Marketplace", "app-marketplace")
-        phoneApp("Auctions", "app-auctions")
+        phoneApp("Marketplace", "app-auctions", tab: "Auctions")
         phoneApp("AirStay", "app-airstay")
         phoneApp("TechPro", "app-techpro")
-        phoneApp("Reviews", "app-reviews")
+        phoneApp("Rankings", "app-reviews", tab: "Reviews")
         phoneApp("Rankings", "app-rankings")
         screen("app-rankings-second-board") {
             inApp("no board-kind-tradingResult segment") {
@@ -57,7 +57,7 @@ extension ScreenShotsTests {
         letter = "F"
         phoneApp("Inbox", "app-inbox")
         page("app-inbox-message") { inApp("no message row in the Inbox") { seekID("inbox-row") } }
-        phoneApp("News", "app-news")
+        phoneApp("Inbox", "app-news", tab: "News")
         for part in ["players", "government", "weather"] {
             appPart("app-news-" + part, "news-section-" + part, strip: "news-section-")
         }

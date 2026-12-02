@@ -32,7 +32,7 @@ struct HomeScreen: View {
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            MBHeader(home: headerInfo, onProfile: { store.openProfile() }, onGold: { store.openApp(.store) })
+            MBHeader(home: headerInfo, onProfile: { store.openProfile() }, onGold: { store.openStore() })
         }
         .mbBottomInset(MB.Space.nextDayClearance)
         .background(MBGround(accent: nil))

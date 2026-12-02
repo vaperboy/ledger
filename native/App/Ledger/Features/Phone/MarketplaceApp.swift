@@ -163,7 +163,9 @@ struct MarketplaceApp: View {
 
     var body: some View {
         content
-            .mbScreen(title: "Marketplace", accent: PhoneApp.marketplace.mbAccent, showsBack: route == .grid) { cashPill }
+            .mbScreen(title: "Marketplace", accent: PhoneApp.marketplace.mbAccent, showsBack: route == .grid, pinned: {
+                if route == .grid { PhoneTabBar() }
+            }, trailing: { cashPill })
             .mbSheet(isPresented: $picking, title: "New listing", detent: .half) {
                 MarketPickItemSheet(model: players, onPick: { (id: String) in
                     picking = false

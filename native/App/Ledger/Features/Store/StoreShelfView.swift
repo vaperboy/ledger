@@ -28,7 +28,7 @@ struct StoreShelfView: View {
             .buttonStyle(MBQuietButtonStyle())
             .accessibilityIdentifier("shelf-look")
         }
-        .mbScreen(title: "Save slots", accent: PhoneApp.store.mbAccent) { MBGoldPill(id: "shelf", showsPlus: false) }
+        .mbScreen(title: "Save slots", accent: MBAccent.store) { MBGoldPill(id: "shelf", showsPlus: false) }
         .mbConfirm($pending)
         .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
             ShortOfGoldCard(needed: shortNeed, onPacks: {

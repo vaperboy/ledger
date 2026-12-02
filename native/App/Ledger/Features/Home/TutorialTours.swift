@@ -171,8 +171,8 @@ enum CoachTours {
 
 extension GameStore {
     func showsApp(_ app: PhoneApp) -> Bool {
-        if path(for: tab).last == .app(app) { return true }
-        return app == .store && tab == .custom && customPath.isEmpty
+        if case .appTab(let t)? = path(for: tab).last, t.app == app { return true }
+        return path(for: tab).last == .app(app)
     }
 }
 

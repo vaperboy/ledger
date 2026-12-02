@@ -11,7 +11,7 @@ extension GameStore {
         var out: Set<String> = []
         for m in UpdateFeed.freshMessages(e, app, marks: base) { out.insert("m\(m.id)") }
         switch app {
-        case .competition:
+        case .rankings:
             for co in e.state.companies where co.status == .open {
                 guard let known = base.texts["rv.\(co.id)"] else { continue }
                 let have: Set<String> = Set(known.split(separator: ",").map { (s: Substring) -> String in String(s) })
@@ -22,7 +22,7 @@ extension GameStore {
                     for l in e.reviewSummary(co, limit: 30).lines where e.state.week - l.weeksAgo > seen { out.insert(CompetitionApp.lineKey(e, co, l)) }
                 }
             }
-        case .news:
+        case .inbox:
             for n in UpdateFeed.freshNews(e, marks: base) { out.insert("n" + UpdateFeed.newsKey(n)) }
             let sig: String? = base.texts["weather"]
             if sig != nil && sig != UpdateFeed.weatherSignature(e) {

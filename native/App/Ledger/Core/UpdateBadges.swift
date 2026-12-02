@@ -18,7 +18,7 @@ struct UpdateMarks: Codable, Equatable {
 }
 
 enum UpdateFeed {
-    static let messageApps: [PhoneApp] = [.inbox, .bank, .market, .news, .airStay, .techPro, .atlas, .marketplace]
+    static let messageApps: [PhoneApp] = [.inbox, .bank, .market, .airStay, .techPro, .atlas, .marketplace]
 
     static func app(of m: Message) -> PhoneApp {
         let f: String = m.from.lowercased()
@@ -27,11 +27,9 @@ enum UpdateFeed {
         if has(["techpro"]) { return .techPro }
         if has(["atlas", "insurer"]) { return .atlas }
         if has(["marketplace"]) { return .marketplace }
-        if has(["weather"]) { return .news }
         if has(["bank", "creditor"]) { return .bank }
         if has(["payroll", "tax", "accountant", "finance manager"]) { return .bank }
         if has(["market", "competition", "consumer authority", "tourism", "industry association", "business broker", "customers"]) { return .market }
-        if has(["news"]) { return .news }
         return .inbox
     }
 
@@ -76,20 +74,19 @@ enum UpdateFeed {
     @MainActor static func count(_ e: GameEngine, _ app: PhoneApp, marks: UpdateMarks, messages: [PhoneApp: Int]) -> Int {
         switch app {
         case .inbox:
-            return e.state.inbox.filter { (m: Message) -> Bool in
+            let mail: Int = e.state.inbox.filter { (m: Message) -> Bool in
                 (m.status == "open" && m.isOwnerAddressed) || (!m.isRead && m.severity >= 2 && ownerRelevant(m))
             }.count
+            guard PhoneTab.news.visibility(e) == .open else { return mail }
+            let unseen: Bool = marks.texts["weather"] != nil && marks.texts["weather"] != weatherSignature(e)
+            return mail + freshNews(e, marks: marks).count + (unseen ? e.bigWeatherWarnings().count : 0)
         case .market:
             return freshMarket(e, marks: marks).count + (messages[app] ?? 0)
-        case .news:
-            let seenSig: String? = marks.texts["weather"]
-            let unseen: Bool = seenSig != nil && seenSig != weatherSignature(e)
-            return freshNews(e, marks: marks).count + (unseen ? e.bigWeatherWarnings().count : 0) + (messages[app] ?? 0)
         case .marketplace:
             return freshListings(e, marks: marks) + (messages[app] ?? 0)
         case .bank, .airStay, .techPro, .atlas:
             return (messages[app] ?? 0)
-        case .season:
+        case .goals:
             return e.missionsReady.count + e.claimableGoals(now: Date()).filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily }.count
         default:
             return 0
@@ -158,10 +155,10 @@ extension GameStore {
         refreshVisit(app, before: s)
         switch app {
         case .market: s.ints["market"] = UpdateFeed.maxMarketID(e)
-        case .competition:
+        case .rankings:
             s.ints["reviews"] = e.state.week
             for co in e.state.companies where co.status == .open { s.texts["rv.\(co.id)"] = rivalIDList(e, co) }
-        case .news:
+        case .inbox:
             s.texts["news"] = UpdateFeed.newsSignature(e)
             s.texts["weather"] = UpdateFeed.weatherSignature(e)
         case .marketplace: s.ints["marketplace"] = MarketplaceBridge.newestPostedDay(e)

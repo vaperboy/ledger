@@ -5,10 +5,11 @@ import Businesses
 
 struct PhoneAppScreen: View {
     var app: PhoneApp
+    var tab: PhoneTab? = nil
     @Environment(GameStore.self) var store
 
     var body: some View {
-        PhoneAppContent(app: app)
+        PhoneAppContent(app: app, tab: tab)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(MB.ground.ignoresSafeArea())
             .environment(\.mbHeaderHelp, app.helpText.map { (t: String) -> MBHeaderHelp in MBHeaderHelp(title: app.title, text: t, key: FirstRunFlags.appHelp(app.rawValue)) })
@@ -22,6 +23,7 @@ struct PhoneAppScreen: View {
 
 struct PhoneAppContent: View {
     var app: PhoneApp
+    var tab: PhoneTab? = nil
 
     var body: some View {
         switch app {
@@ -35,29 +37,17 @@ struct PhoneAppContent: View {
             MarketApp()
         case .luxury:
             LuxuryView()
-        case .marketplace:
-            MarketplaceApp()
+        case .marketplace, .rankings, .inbox:
+            PhoneTabHost(app: app, tab: tab)
         case .airStay:
             AirStayApp()
         case .techPro:
             TechProApp()
-        case .store:
-            StoreApp()
-        case .auctions:
-            LevelGuard(feature: .auctions) { AuctionsApp() }
-        case .competition:
-            CompetitionApp()
-        case .rankings:
-            RankingsApp()
         case .world:
             LevelGuard(feature: .government) { WorldApp() }
-        case .inbox:
-            InboxView()
-        case .news:
-            NewsView()
         case .desk:
             DeskApp()
-        case .season:
+        case .goals:
             GoalsApp()
         case .settings:
             SettingsView().mbScreen(title: app.title, accent: app.mbAccent)

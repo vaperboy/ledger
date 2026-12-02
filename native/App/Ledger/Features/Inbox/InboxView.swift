@@ -116,9 +116,9 @@ struct InboxView: View {
         .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .fit) { optionsSheet(s) }
         .mbConfirm($pending)
         .mbScreen(title: "Inbox", subtitle: (s?.waiting ?? 0) > 0 ? "\(s?.waiting ?? 0) waiting for you" : "Decisions, offers and warnings",
-                  accent: PhoneApp.inbox.mbAccent) {
+                  accent: PhoneApp.inbox.mbAccent, pinned: { PhoneTabBar() }, trailing: {
             MBRoundButton(icon: .list, label: "Inbox options") { showOptions = true }
-        }
+        })
     }
 
     @ViewBuilder private func content(_ s: InboxSummary) -> some View {

@@ -188,7 +188,7 @@ extension NavRoute: Codable {
             return .buyerTalk(c, o)
         case ("bankerTalk", 2): return Int(parts[1]).map { NavRoute.bankerTalk($0) }
         case ("hire", 2): return Int(parts[1]).map { NavRoute.hire($0) }
-        case ("app", 2): return PhoneApp(rawValue: parts[1]).map { NavRoute.app($0) }
+        case ("app", 2): return PhoneLink(key: parts[1]).map { $0.route }
         default: return nil
         }
     }

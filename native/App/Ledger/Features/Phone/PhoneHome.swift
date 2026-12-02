@@ -46,8 +46,10 @@ struct PhoneHome: View {
         let states: [PhoneApp: GateVisibility] = Dictionary(uniqueKeysWithValues: PhoneApp.launcher.map { (a: PhoneApp) in (a, state(a, s, badges)) })
         let ordered: [PhoneApp] = order.filter { (a: PhoneApp) -> Bool in states[a] != .hidden }
         let openApps: Set<PhoneApp> = Set(ordered.filter { (a: PhoneApp) -> Bool in states[a] == .open })
-        let rows: [[PhoneApp]] = stride(from: 0, to: ordered.count, by: 4).map { (i: Int) -> [PhoneApp] in Array(ordered[i ..< min(i + 4, ordered.count)]) }
-        return MBScroll {
+        let rows: [[PhoneApp]] = stride(from: 0, to: ordered.count, by: PhoneHomeFit.columns).map { (i: Int) -> [PhoneApp] in
+            Array(ordered[i ..< min(i + PhoneHomeFit.columns, ordered.count)])
+        }
+        func screen(_ fit: PhoneHomeFit) -> some View {
             VStack(alignment: .leading, spacing: 0) {
                 if let s {
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
@@ -57,28 +59,39 @@ struct PhoneHome: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(s.daySpoken)
-                    .padding(.top, MB.Space.xl)
+                    .padding(.top, fit.top)
                     .modifier(PhoneEntrance(index: 0, active: entering))
 
-                    PhoneWidgetRows(s: s, open: openApp)
-                        .padding(.top, MB.Space.l)
+                    PhoneWidgetRows(s: s, showsMover: fit.showsMover, open: openApp)
+                        .padding(.top, fit.top / 2)
                         .modifier(PhoneEntrance(index: 1, active: entering))
                 }
-                VStack(spacing: MB.Space.l) {
+                VStack(spacing: fit.rowGap) {
                     ForEach(Array(rows.enumerated()), id: \.offset) { (r: Int, row: [PhoneApp]) in
                         HStack(alignment: .top, spacing: MB.Space.gutter) {
                             ForEach(row) { (app: PhoneApp) in
-                                cell(app, state: states[app] ?? .open, badge: badges[app] ?? 0, s: s, ordered: ordered)
+                                cell(app, size: fit.icon, state: states[app] ?? .open, badge: badges[app] ?? 0, s: s, ordered: ordered)
                             }
-                            ForEach(0 ..< (4 - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
+                            ForEach(0 ..< (PhoneHomeFit.columns - row.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
                         }
                         .modifier(PhoneEntrance(index: r + 2, active: entering))
                     }
                 }
-                .padding(.top, MB.Space.xl)
+                .padding(.top, fit.top)
                 .coachAnchor(.phoneGrid)
             }
+            .padding(.horizontal, MB.Space.page)
+            .padding(.bottom, MB.Space.tabBarClearance)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
         }
+        return ViewThatFits(in: .vertical) {
+            screen(.roomy)
+            screen(.snug)
+            screen(.tight)
+            screen(.packed)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(MBGround())
         .id(store.rootToken(.phone))
         .onAppear {
@@ -87,7 +100,6 @@ struct PhoneHome: View {
             PhoneHomeEntrance.played = true
         }
         .onChange(of: openApps) { _, now in sweep(now) }
-        .mbBottomInset()
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("phone-home")
         .mbPageUnder(.phone)
@@ -98,7 +110,7 @@ struct PhoneHome: View {
         store.openApp(app)
     }
 
-    private func cell(_ app: PhoneApp, state: GateVisibility, badge: Int, s: PhoneHomeSummary?, ordered: [PhoneApp]) -> some View {
+    private func cell(_ app: PhoneApp, size: CGFloat, state: GateVisibility, badge: Int, s: PhoneHomeSummary?, ordered: [PhoneApp]) -> some View {
         let reason: String? = state.lockText
         let dot: Bool = app == .desk && (s?.deskWaiting ?? false) && badge == 0
         return Button {
@@ -111,7 +123,7 @@ struct PhoneHome: View {
             }
         } label: {
             VStack(spacing: MB.Space.xs) {
-                PhoneIconTile(app: app, badge: badge, dot: dot, locked: reason != nil, rim: rim.contains(app), unlocking: unlocking.contains(app), reduceMotion: reduceMotion)
+                PhoneIconTile(app: app, size: size, badge: badge, dot: dot, locked: reason != nil, rim: rim.contains(app), unlocking: unlocking.contains(app), reduceMotion: reduceMotion)
                     .mbShake(shake[app] ?? 0)
                 Text(app.title)
                     .mbText(.micro, color: reason != nil ? MB.inkFaint : MB.inkSoft)
@@ -143,6 +155,19 @@ enum PhoneHomeEntrance {
     static var played = false
 }
 
+struct PhoneHomeFit {
+    static let columns = 4
+    static let roomy = PhoneHomeFit(icon: 60, rowGap: MB.Space.l, top: MB.Space.xl, showsMover: true)
+    static let snug = PhoneHomeFit(icon: 56, rowGap: MB.Space.m, top: MB.Space.l, showsMover: true)
+    static let tight = PhoneHomeFit(icon: 52, rowGap: MB.Space.s, top: MB.Space.m, showsMover: false)
+    static let packed = PhoneHomeFit(icon: 44, rowGap: MB.Space.xs, top: MB.Space.s, showsMover: false)
+
+    let icon: CGFloat
+    let rowGap: CGFloat
+    let top: CGFloat
+    let showsMover: Bool
+}
+
 private struct PhoneEntrance: ViewModifier {
     let index: Int
     let active: Bool
@@ -155,6 +180,7 @@ private struct PhoneEntrance: ViewModifier {
 
 private struct PhoneIconTile: View {
     let app: PhoneApp
+    let size: CGFloat
     let badge: Int
     let dot: Bool
     let locked: Bool
@@ -166,11 +192,11 @@ private struct PhoneIconTile: View {
     @State private var sheenOn = false
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: MBAppIcon.corner(60), style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MBAppIcon.corner(size), style: .continuous)
         ZStack {
-            MBAppIcon(app: app, size: 60, locked: locked)
+            MBAppIcon(app: app, size: size, locked: locked)
             if unlocking {
-                MBAppIcon(app: app, size: 60, locked: true)
+                MBAppIcon(app: app, size: size, locked: true)
                     .opacity(grey)
                     .allowsHitTesting(false)
                 if sheenOn && !reduceMotion {
@@ -181,14 +207,14 @@ private struct PhoneIconTile: View {
                             .offset(x: geo.size.width * sheen)
                             .blendMode(.plusLighter)
                     }
-                    .frame(width: 60, height: 60)
+                    .frame(width: size, height: size)
                     .clipShape(shape)
                     .allowsHitTesting(false)
                 }
             }
             if rim && !locked {
                 shape.strokeBorder(MB.brassHi, lineWidth: 1.5)
-                    .frame(width: 60, height: 60)
+                    .frame(width: size, height: size)
                     .mbGlow(MB.glowHot, radius: 10)
                     .allowsHitTesting(false)
             }
@@ -219,13 +245,14 @@ private struct PhoneIconTile: View {
 
 private struct PhoneWidgetRows: View {
     let s: PhoneHomeSummary
+    let showsMover: Bool
     let open: (PhoneApp) -> Void
 
     var body: some View {
         MBRowStack {
             balance
             bill
-            if let mover = s.mover { moverRow(mover) }
+            if showsMover, let mover = s.mover { moverRow(mover) }
         }
         .frame(maxWidth: .infinity)
         .mbCard()

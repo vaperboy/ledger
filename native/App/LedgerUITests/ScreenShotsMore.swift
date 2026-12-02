@@ -26,7 +26,7 @@ extension ScreenShotsTests {
             guard openApp("Profile") == nil else { return "the Profile app did not open" }
             return ok(seekID("profile-add-friend"), "no profile-add-friend link")
         }
-        phoneApp("Auctions", "app-auctions")
+        phoneApp("Marketplace", "app-auctions", tab: "Auctions")
         page("auctions-item") { inApp("no auction lot") { seek { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix("auction-") } } }
         phoneApp("Admin", "app-admin")
     }

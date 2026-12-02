@@ -95,8 +95,8 @@ final class GameStore {
     private(set) var reportSheet: ReportDigest?
     func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
         let request: AppRequest? = tab.map { (t: GoalsTab) -> AppRequest in AppRequest.goals(tab: t, focus: focus) }
-        if path(for: self.tab).last == .app(.season) { appRequest = request; return }
-        openApp(.season, request: request)
+        if path(for: self.tab).last == .app(.goals) { appRequest = request; return }
+        openApp(.goals, request: request)
     }
 
     func openSeasonPass() { push(.seasonPass) }
@@ -797,24 +797,16 @@ final class GameStore {
         let home: AppTab = resolved.homeTab
         let crossTab: Bool = home != tab
         if crossTab, let reason = tabLockReason(home) { MBHaptics.play(.refuse); tellTabLocked(home, reason: reason); return }
-        switch resolved.placement {
-        case .tabRoot:
-            if !path(for: home).isEmpty {
-                clearStack(home)
-                rootTokens[home] = rootToken(home) + 1
-            }
-        case .stack:
-            let old: [NavRoute] = path(for: home)
-            let next: [NavRoute] = Self.opened(resolved, in: old, crossTab: crossTab)
-            if next != old {
-                ScreenOpenTimer.begin(resolved.key)
-                if crossTab {
-                    var quiet = Transaction()
-                    quiet.disablesAnimations = true
-                    withTransaction(quiet) { stacks[home] = next }
-                } else {
-                    stacks[home] = next
-                }
+        let old: [NavRoute] = path(for: home)
+        let next: [NavRoute] = Self.opened(resolved, in: old, crossTab: crossTab)
+        if next != old {
+            ScreenOpenTimer.begin(resolved.key)
+            if crossTab {
+                var quiet = Transaction()
+                quiet.disablesAnimations = true
+                withTransaction(quiet) { stacks[home] = next }
+            } else {
+                stacks[home] = next
             }
         }
         if crossTab { switchTab(home) }
@@ -875,16 +867,27 @@ final class GameStore {
         if appRequest != nil { appRequest = nil }
     }
 
-    func openApp(_ app: PhoneApp, request: AppRequest? = nil) {
+    func openApp(_ app: PhoneApp, tab: PhoneTab? = nil, request: AppRequest? = nil) {
         appRequest = request
-        push(.app(app))
-        if app == .store { noteVisit(app.rawValue); return }
+        push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app))
         Task { @MainActor [weak self] in try? await Task.sleep(for: .milliseconds(450)); self?.noteVisit(app.rawValue) }
+    }
+
+    func open(_ link: PhoneLink) { openApp(link.app, tab: link.tab) }
+
+    func openStore() {
+        if tab != .custom, let reason = tabLockReason(.custom) { MBHaptics.play(.refuse); tellTabLocked(.custom, reason: reason); return }
+        if !path(for: .custom).isEmpty {
+            clearStack(.custom)
+            rootTokens[.custom] = rootToken(.custom) + 1
+        }
+        if tab != .custom { switchTab(.custom) }
+        noteVisit("store")
     }
 
     func openStoreGold() {
         StoreFocus.shared.target = "store-gold"
-        openApp(.store)
+        openStore()
     }
 
     func openVentures() {

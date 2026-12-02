@@ -7,7 +7,7 @@ final class NavigationRoutingTests: XCTestCase {
     private var sampleRoutes: [NavRoute] {
         [
             .company(1), .newCompany, .market, .companyAt(1, .staff), .companyPart(1, .finances, "Ownership"), .ops(1, "Supply"),
-            .companyCustomise(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .app(.store), .app(.profile),
+            .companyCustomise(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
             .entity("co1", .overview), .suppliers, .supplier(1, "line"), .chain(1), .franchising(1), .startup("s1"),
             .galleryEmpire("e"), .cabinet, .customise, .seasonPass, .gallery, .saves, .galleryStates, .decisionChat(1),
             .abroad(1), .loanTalk(nil), .bankerTalk(1), .box(.cabinet), .trophies, .storeShelf, .franchises
@@ -20,17 +20,13 @@ final class NavigationRoutingTests: XCTestCase {
         }
     }
 
-    func testEveryPhoneAppLivesOnThePhoneExceptTheStore() {
+    func testEveryPhoneAppAndAppTabLivesOnThePhone() {
         for app in PhoneApp.allCases {
-            XCTAssertEqual(app.homeTab, app == .store ? .custom : .phone, app.rawValue)
-            XCTAssertEqual(NavRoute.app(app).homeTab, app.homeTab)
+            XCTAssertEqual(NavRoute.app(app).homeTab, .phone, app.rawValue)
         }
-    }
-
-    func testTheStoreAppIsTheRootOfTheStoreTabAndEveryOtherRouteIsAStackPage() {
-        XCTAssertEqual(NavRoute.app(.store).placement, .tabRoot(.custom))
-        for route in sampleRoutes where route != .app(.store) {
-            XCTAssertEqual(route.placement, .stack(route.canonical.homeTab), "\(route)")
+        for tab in PhoneTab.allCases {
+            XCTAssertEqual(NavRoute.appTab(tab).homeTab, .phone, tab.rawValue)
+            XCTAssertEqual(NavRoute.appTab(tab).trail, ["Phone"])
         }
     }
 
@@ -134,7 +130,7 @@ final class NavigationRoutingTests: XCTestCase {
         store.tab = .phone
         store.setPath([.box(.cabinet), .storeShelf], for: .custom)
         let token = store.rootToken(.custom)
-        store.openApp(.store)
+        store.openStore()
         XCTAssertEqual(store.tab, .custom)
         XCTAssertTrue(store.path(for: .custom).isEmpty)
         XCTAssertEqual(store.rootToken(.custom), token + 1)
@@ -168,7 +164,7 @@ final class NavigationRoutingTests: XCTestCase {
         store.tab = .custom
         store.push(.seasonPass)
         XCTAssertEqual(store.tab, .phone)
-        XCTAssertEqual(store.phonePath, [.app(.season), .seasonPass])
+        XCTAssertEqual(store.phonePath, [.app(.goals), .seasonPass])
     }
 
     func testAnAppRequestSurvivesTheTabSwitch() {

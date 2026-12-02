@@ -12,7 +12,7 @@ struct RankingsApp: View {
         Group {
             if store.engine != nil { RankingsBoards() } else { Color.clear }
         }
-        .mbScreen(title: "Rankings", accent: PhoneApp.rankings.mbAccent, showsBack: true)
+        .mbScreen(title: "Rankings", accent: PhoneApp.rankings.mbAccent, showsBack: true, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
         .accessibilityIdentifier("rankings-app")
     }
 }
