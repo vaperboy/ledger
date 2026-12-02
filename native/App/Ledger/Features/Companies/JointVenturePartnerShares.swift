@@ -37,12 +37,15 @@ final class PartnerSharesModel: ObservableObject {
         do {
             let all = try await api.ventures()
             let mine: [VentureInfo] = all.filter { (v: VentureInfo) -> Bool in !v.isChair }
-            var open: [VentureMeetingInfo] = []
-            for v in mine {
-                for id in v.openMeetings ?? [] {
-                    if let m = try? await api.ventureMeeting(id: id), m.closedAt == nil, m.deadline > Date() { open.append(m) }
-                }
+            let ids: [String] = mine.flatMap { (v: VentureInfo) -> [String] in v.openMeetings ?? [] }
+            let fetched: [VentureMeetingInfo] = await withTaskGroup(of: VentureMeetingInfo?.self) { (group: inout TaskGroup<VentureMeetingInfo?>) -> [VentureMeetingInfo] in
+                for id in ids { group.addTask { try? await api.ventureMeeting(id: id) } }
+                var collected: [VentureMeetingInfo] = []
+                for await m in group { if let m { collected.append(m) } }
+                return collected
             }
+            var seen: Set<String> = []
+            var open: [VentureMeetingInfo] = fetched.filter { (m: VentureMeetingInfo) -> Bool in m.closedAt == nil && m.deadline > Date() && seen.insert(m.id).inserted }
             open.sort { (a: VentureMeetingInfo, b: VentureMeetingInfo) -> Bool in a.deadline < b.deadline }
             if mine != held { held = mine }
             if open != meetings { meetings = open }
@@ -203,31 +206,50 @@ struct PartnerSharesSection: View {
     private var title: String { part == .holdings ? "Shares in other players' companies" : "Votes and answers for shared companies" }
 
     var body: some View {
-        if !rows.isEmpty {
-            LedgerSection(title) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if model.loadFailed {
-                        Text("Some of this could not be refreshed. It will try again by itself.").textStyle(.caption, tint: Theme.inkFaint).padding(.bottom, Theme.Space.s)
-                    }
-                    ForEach(Array(rows.enumerated()), id: \.element.id) { item in
-                        if item.offset > 0 { Hairline() }
-                        item.element.view
+        let list: [Row] = rows
+        if !list.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text(title).mbText(.cardTitle)
+                if model.loadFailed {
+                    Text("Some of this could not be refreshed. It will try again by itself.").mbText(.caption, color: MB.inkFaint)
+                }
+                MBRowStack {
+                    ForEach(list) { (r: Row) in
+                        Button { MBHaptics.play(.tick); r.action() } label: {
+                            MBRow(title: r.title, subtitle: r.subtitle, chevron: true,
+                                  leading: { MBIconView(r.icon, size: 22, color: MB.brass) },
+                                  trailing: {
+                                      VStack(alignment: .trailing, spacing: 4) {
+                                          if !r.value.isEmpty { Text(r.value).mbText(.rowFigure) }
+                                          if let pill = r.pill { MBStatusPill(text: pill, state: r.pillState) }
+                                      }
+                                  })
+                        }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityIdentifier(r.identifier)
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
             .mbSheet(item: $sheet, title: "") { (s: PartnerSheet) in
                 content(s).environment(store).environment(online)
             }
         } else if model.loadFailed && part == .holdings {
-            LedgerSection(title) {
-                EmptyState(glyph: Glyph.cloud, title: "Your shares could not be loaded.", actionTitle: "Try again", action: { Task { await model.refresh(online) } }, centered: false)
-            }
+            MBEmptyState(kind: .error, drawing: .error, title: "Could not be loaded.", actionTitle: "Try again", action: { Task { await model.refresh(online) } })
         }
     }
 
     private struct Row: Identifiable {
         var id: String
-        var view: LedgerRow
+        var icon: MBIcon
+        var title: String
+        var subtitle: String
+        var value: String = ""
+        var pill: String? = nil
+        var pillState: MBStatusPill.State = .ok
+        var identifier: String
+        var action: () -> Void
     }
 
     private var rows: [Row] {
@@ -235,34 +257,34 @@ struct PartnerSharesSection: View {
         let me: String? = online.accountID
         if part == .holdings {
             for o in model.offers {
-                out.append(Row(id: "o" + o.id, view: LedgerRow(leading: .symbol("envelope"), title: "\(PartnerShareText.percent(o.pct)) of \(o.companyName)",
-                                                               subtitle: "\(o.chairName ?? "A player") invites you \u{00B7} answer by \(JVClock.text(o.expiresAt))",
-                                                               value: PartnerShareText.money(o.price, o.currency), pill: "Offer", pillTone: .good,
-                                                               identifier: "partner-offer") { sheet = .offer(o.id) }))
+                out.append(Row(id: "o" + o.id, icon: .inbox, title: "\(PartnerShareText.percent(o.pct)) of \(o.companyName)",
+                               subtitle: "\(o.chairName ?? "A player") invites you \u{00B7} answer by \(JVClock.text(o.expiresAt))",
+                               value: PartnerShareText.money(o.price, o.currency), pill: "Offer", pillState: .live,
+                               identifier: "partner-offer", action: { sheet = .offer(o.id) }))
             }
             for v in model.held {
                 let pct: Double = v.partner(me)?.percent ?? 0
-                out.append(Row(id: "v" + v.id, view: LedgerRow(leading: .symbol("person.2"), title: v.name,
-                                                               subtitle: "Run by \(v.chairName ?? "a player") \u{00B7} you hold \(PartnerShareText.percent(pct))",
-                                                               value: PartnerShareText.money(v.value * pct / 100, v.currency), valueNote: "your share",
-                                                               identifier: "partner-holding") { sheet = .holding(v.id) }))
+                out.append(Row(id: "v" + v.id, icon: .team, title: v.name,
+                               subtitle: "Run by \(v.chairName ?? "a player") \u{00B7} you hold \(PartnerShareText.percent(pct))",
+                               value: PartnerShareText.money(v.value * pct / 100, v.currency),
+                               identifier: "partner-holding", action: { sheet = .holding(v.id) }))
             }
             return out
         }
         for b in model.buybacks.incoming {
             let selling: Bool = b.sellerID == me
             let title: String = selling ? "\(b.buyerName ?? "The owner") offers to buy your shares in \(b.companyName)" : "\(b.sellerName ?? "A partner") asks you to buy their shares in \(b.companyName)"
-            out.append(Row(id: "b" + b.id, view: LedgerRow(leading: .symbol("arrow.left.arrow.right"), title: title, subtitle: "Answer by \(JVClock.text(b.expiresAt))",
-                                                           value: PartnerShareText.money(b.price, b.currency), pill: "Answer", pillTone: .warn,
-                                                           identifier: "partner-buyback") { sheet = .buyback(b.id) }))
+            out.append(Row(id: "b" + b.id, icon: .arrowUpRight, title: title, subtitle: "Answer by \(JVClock.text(b.expiresAt))",
+                           value: PartnerShareText.money(b.price, b.currency), pill: "Answer", pillState: .tight,
+                           identifier: "partner-buyback", action: { sheet = .buyback(b.id) }))
         }
         for m in model.meetings {
             let name: String = model.venture(m.ventureID)?.name ?? "the company"
             let open: Bool = m.items.contains { (i: VentureMeetingItem) -> Bool in i.myVote == nil }
-            out.append(Row(id: "m" + m.id, view: LedgerRow(leading: .symbol("calendar"), title: m.planned ? "Board meeting of \(name)" : "Emergency vote at \(name)",
-                                                           subtitle: "\(m.items.count == 1 ? "1 item" : "\(m.items.count) items") \u{00B7} \(PartnerShareText.countdown(to: m.deadline))",
-                                                           pill: open ? "Vote" : "Voted", pillTone: open ? .warn : .neutral,
-                                                           identifier: "partner-meeting") { sheet = .meeting(m.id) }))
+            out.append(Row(id: "m" + m.id, icon: .calendar, title: m.planned ? "Board meeting of \(name)" : "Emergency vote at \(name)",
+                           subtitle: "\(m.items.count == 1 ? "1 item" : "\(m.items.count) items") \u{00B7} \(PartnerShareText.countdown(to: m.deadline))",
+                           pill: open ? "Vote" : "Voted", pillState: open ? .tight : .closed,
+                           identifier: "partner-meeting", action: { sheet = .meeting(m.id) }))
         }
         return out
     }
@@ -277,28 +299,21 @@ struct PartnerSharesSection: View {
     }
 }
 
-// Decline on the left, accept on the right, "Later" below: the same layout as every decision.
-private struct PartnerAnswerFooter: View {
-    var accept: String
-    var busy: Bool
-    var onAccept: () -> Void
-    var onDecline: () -> Void
-    var onLater: () -> Void
+private struct PartnerTerm: Identifiable {
+    var id: String { label }
+    var label: String
+    var value: String
+}
+
+private struct PartnerTerms: View {
+    var terms: [PartnerTerm]
 
     var body: some View {
-        VStack(spacing: 12) {
-            Button(accept, action: onAccept)
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("partner-accept")
-            Button("Decline", action: onDecline)
-                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                .accessibilityIdentifier("partner-decline")
-            Button("Later", action: onLater)
-                .buttonStyle(MBPostponeButtonStyle(size: .small))
-                .accessibilityIdentifier("confirm-cancel")
+        MBRowStack {
+            ForEach(terms) { (t: PartnerTerm) in
+                MBRow(title: t.label, trailing: { Text(t.value).mbText(.rowFigure) })
+            }
         }
-        .disabled(busy)
-        .padding(.top, 8)
     }
 }
 
@@ -307,58 +322,75 @@ struct PartnerOfferSheet: View {
     @Environment(OnlineSession.self) private var online
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
+    @Environment(\.mbMotion) private var motion
     @ObservedObject private var model = PartnerSharesModel.shared
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var offerID: String
+    @State private var sealed = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            if let o = model.offers.first(where: { (x: VentureOffer) -> Bool in x.id == offerID }) {
-                let price: String = PartnerShareText.money(o.price, o.currency)
-                let lockEnd: Date = Date().addingTimeInterval(Double(o.lockWeeks ?? JVRules.lockUpWeeks) * 86400)
-                Text("\(o.chairName ?? "A player") invites you into \(o.companyName)").popupText(.title)
-                FigureCard(items: [
-                    .init(label: "Your share", value: PartnerShareText.percent(o.pct)),
-                    .init(label: "Price", value: price),
-                    .init(label: "Fair value", value: PartnerShareText.money(o.fair, o.currency)),
-                ])
-                line("You pay \(price) from your cash when you accept. The money goes into the company.")
-                line(o.price < o.fair ? "The price is below what this share is worth today." : o.price > o.fair ? "The price is above what this share is worth today." : "The price is what this share is worth today.")
-                line("You cannot sell or leave before \(JVClock.text(lockEnd)). After that you can ask the owner to buy your shares.")
-                line("You vote at its board meetings. A proposal passes with yes votes from more than half of all shares.")
-                line("Dividends are paid to all owners by their shares.")
-                Text("The offer is open until \(JVClock.text(o.expiresAt)).").popupText(.caption)
-                Color.clear.frame(height: 0)
-                    .mbSheetFooter {
-                        PartnerAnswerFooter(accept: "Accept and pay \(price)", busy: model.busy, onAccept: { reply(o, true) }, onDecline: { reply(o, false) }, onLater: { dismiss() })
+        ZStack {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                if let o = model.offers.first(where: { (x: VentureOffer) -> Bool in x.id == offerID }) {
+                    let price: String = PartnerShareText.money(o.price, o.currency)
+                    let lockEnd: Date = Date().addingTimeInterval(Double(o.lockWeeks ?? JVRules.lockUpWeeks) * 86400)
+                    Text("\(o.chairName ?? "A player") invites you into \(o.companyName)").mbText(.cardTitle)
+                    PartnerTerms(terms: [
+                        PartnerTerm(label: "Your share", value: PartnerShareText.percent(o.pct)),
+                        PartnerTerm(label: "Price", value: price),
+                        PartnerTerm(label: "Fair value", value: PartnerShareText.money(o.fair, o.currency))
+                    ])
+                    MBRowStack {
+                        MBRow(title: "You pay \(price) from your cash when you accept. The money goes into the company.")
+                        MBRow(title: o.price < o.fair ? "The price is below what this share is worth today." : o.price > o.fair ? "The price is above what this share is worth today." : "The price is what this share is worth today.")
+                        MBRow(title: "You cannot sell or leave before \(JVClock.text(lockEnd)). After that you can ask the owner to buy your shares.")
+                        MBRow(title: "You vote at its board meetings. A proposal passes with yes votes from more than half of all shares.")
+                        MBRow(title: "Dividends are paid to all owners by their shares.")
                     }
-            } else {
-                Text("This offer is no longer open.").popupText(.body)
+                    Text("The offer is open until \(JVClock.text(o.expiresAt)).").mbText(.caption, color: MB.inkSoft)
+                    Color.clear.frame(height: 0)
+                        .mbSheetFooter {
+                            VStack(spacing: MB.Space.s) {
+                                MBHoldButton(title: "Hold to accept", doneTitle: "Accepted", tone: .gold, awaits: true) { await accept(o) }
+                                    .disabled(model.busy || sealed)
+                                Button("Decline") { decline(o) }
+                                    .buttonStyle(MBQuietButtonStyle())
+                                    .disabled(model.busy || sealed)
+                                    .accessibilityIdentifier("partner-decline")
+                            }
+                        }
+                } else {
+                    Text("This offer is no longer open.").mbText(.body, color: MB.inkSoft)
+                }
+            }
+            if sealed {
+                MBSeal(text: "Accepted")
+                    .transition(motion.reduceMotion ? .opacity : .scale(scale: 1.3).combined(with: .opacity))
             }
         }
     }
 
-    private func line(_ text: String) -> some View {
-        HStack(alignment: .top, spacing: 8) {
-            Circle().fill(Theme.accent).frame(width: 5, height: 5).padding(.top, 7)
-            Text(text).popupText(.body).fixedSize(horizontal: false, vertical: true)
+    private func accept(_ o: VentureOffer) async -> Bool {
+        if let why = await model.answer(o, accept: true, store: store, online: online) {
+            store.show(why, tone: "warn")
+            return false
         }
+        withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.reward) { sealed = true }
+        try? await Task.sleep(for: .milliseconds(800))
+        dismiss()
+        store.show("You are a partner in \(o.companyName) with \(PartnerShareText.percent(o.pct)).", tone: "good")
+        return true
     }
 
-    private func reply(_ o: VentureOffer, _ accept: Bool) {
+    private func decline(_ o: VentureOffer) {
         Task { @MainActor in
-            if let why = await model.answer(o, accept: accept, store: store, online: online) {
+            if let why = await model.answer(o, accept: false, store: store, online: online) {
                 MBHaptics.play(.refuse)
-                store.tell(accept ? "Not accepted" : "Not declined", why, tone: "warn")
+                store.show(why, tone: "warn")
                 return
             }
-            MBHaptics.play(.outcomeGood)
             dismiss()
-            if accept {
-                store.tell("You are a partner in \(o.companyName)", "You hold \(PartnerShareText.percent(o.pct)) and paid \(PartnerShareText.money(o.price, o.currency)). Board votes show in Group; your shares show in Market, under Invest.", tone: "good")
-            } else {
-                store.tell("Offer declined", "\(o.chairName ?? "The owner") is told you said no. Nothing was paid.")
-            }
+            store.show("Offer declined. Nothing was paid.")
         }
     }
 }
@@ -373,29 +405,37 @@ struct PartnerBuybackSheet: View {
     var offerID: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             if let b = model.buybacks.incoming.first(where: { (x: VentureBuyback) -> Bool in x.id == offerID }) {
                 let selling: Bool = b.sellerID == online.accountID
                 let price: String = PartnerShareText.money(b.price, b.currency)
                 let share: String = PartnerShareText.percent(b.percent ?? 0)
-                Text(selling ? "\(b.buyerName ?? "The owner") wants to buy your shares" : "\(b.sellerName ?? "A partner") wants to sell to you").popupText(.title)
-                FigureCard(items: [
-                    .init(label: "Shares", value: share),
-                    .init(label: "Price", value: price),
-                    .init(label: "Fair value", value: PartnerShareText.money(b.fair, b.currency)),
+                Text(selling ? "\(b.buyerName ?? "The owner") wants to buy your shares" : "\(b.sellerName ?? "A partner") wants to sell to you").mbText(.cardTitle)
+                PartnerTerms(terms: [
+                    PartnerTerm(label: "Shares", value: share),
+                    PartnerTerm(label: "Price", value: price),
+                    PartnerTerm(label: "Fair value", value: PartnerShareText.money(b.fair, b.currency))
                 ])
                 if selling {
-                    Text("If you accept, you are paid \(price) at once and leave the board of \(b.companyName). If you decline, nothing changes and you keep your shares.").popupText(.body)
+                    Text("If you accept, you are paid \(price) at once and leave the board of \(b.companyName). If you decline, nothing changes and you keep your shares.").mbText(.body, color: MB.inkSoft)
                 } else {
-                    Text("If you accept, you pay \(price) from your cash and their \(share) of \(b.companyName) becomes yours. If you decline, they stay a partner.").popupText(.body)
+                    Text("If you accept, you pay \(price) from your cash and their \(share) of \(b.companyName) becomes yours. If you decline, they stay a partner.").mbText(.body, color: MB.inkSoft)
                 }
-                Text("Open until \(JVClock.text(b.expiresAt)).").popupText(.caption)
+                Text("Open until \(JVClock.text(b.expiresAt)).").mbText(.caption, color: MB.inkSoft)
                 Color.clear.frame(height: 0)
                     .mbSheetFooter {
-                        PartnerAnswerFooter(accept: selling ? "Sell for \(price)" : "Buy for \(price)", busy: model.busy, onAccept: { reply(b, true) }, onDecline: { reply(b, false) }, onLater: { dismiss() })
+                        VStack(spacing: MB.Space.s) {
+                            Button(selling ? "Sell for \(price)" : "Buy for \(price)") { reply(b, true) }
+                                .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                                .accessibilityIdentifier("partner-accept")
+                            Button("Decline") { reply(b, false) }
+                                .buttonStyle(MBQuietButtonStyle())
+                                .accessibilityIdentifier("partner-decline")
+                        }
+                        .disabled(model.busy)
                     }
             } else {
-                Text("This offer is no longer open.").popupText(.body)
+                Text("This offer is no longer open.").mbText(.body, color: MB.inkSoft)
             }
         }
     }
@@ -405,14 +445,14 @@ struct PartnerBuybackSheet: View {
         Task { @MainActor in
             if let why = await model.answer(b, accept: accept, store: store, online: online) {
                 MBHaptics.play(.refuse)
-                store.tell("Not done", why, tone: "warn")
+                store.show(why, tone: "warn")
                 return
             }
-            MBHaptics.play(.outcomeGood)
+            MBHaptics.play(accept ? .stamp : .tick)
             dismiss()
-            if !accept { store.tell("Offer declined", "Nothing has changed.") }
-            else if selling { store.tell("Shares sold", "\(PartnerShareText.money(b.price, b.currency)) is in your account and you have left \(b.companyName).", tone: "good") }
-            else { store.tell("Shares bought", "\(b.sellerName ?? "Your partner") has left \(b.companyName). Their shares are yours.", tone: "good") }
+            if !accept { store.show("Offer declined. Nothing has changed.") }
+            else if selling { store.show("Shares sold. \(PartnerShareText.money(b.price, b.currency)) is in your account.", tone: "good") }
+            else { store.show("Shares bought. \(b.sellerName ?? "Your partner") has left \(b.companyName).", tone: "good") }
         }
     }
 }
@@ -432,42 +472,47 @@ struct PartnerMeetingSheet: View {
     private func title(_ choice: String?) -> String { choice == "yes" ? "For" : choice == "no" ? "Against" : "Abstain" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             if let m = model.meetings.first(where: { (x: VentureMeetingInfo) -> Bool in x.id == meetingID }) {
                 let v: VentureInfo? = model.venture(m.ventureID)
                 let pct: Double = v?.partner(online.accountID)?.percent ?? 0
+                let total: Double = m.totalShares ?? Double(v?.totalShares ?? 0)
                 Text(m.planned ? "Weekly board meeting of \(v?.name ?? "the company")" : "\(m.calledBy ?? "A co-owner") called an emergency vote at \(v?.name ?? "the company")")
-                    .popupText(.title).fixedSize(horizontal: false, vertical: true)
+                    .mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
                 TimelineView(.periodic(from: Date(), by: 30)) { context in
-                    Text("\(PartnerShareText.countdown(to: m.deadline, from: context.date)) \u{00B7} \(JVClock.text(m.deadline))").popupText(.risk)
+                    Text("\(PartnerShareText.countdown(to: m.deadline, from: context.date)) \u{00B7} \(JVClock.text(m.deadline))")
+                        .mbText(.caption, color: MB.caution)
+                        .monospacedDigit()
                 }
                 Text("You vote with \(PartnerShareText.percent(pct)) of the shares. An item passes only with yes votes from more than half of all shares; a vote you do not cast counts as an abstention.")
-                    .popupText(.caption)
+                    .mbText(.caption, color: MB.inkSoft)
                 ForEach(m.items) { (it: VentureMeetingItem) in
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(it.title ?? "A proposal").popupText(.body)
-                        Text("If this passes: \(PartnerShareText.effect(it, venture: v, share: pct))").popupText(.caption)
-                        Text(standing(it, total: m.totalShares ?? Double(v?.totalShares ?? 0), by: it.proposedBy)).popupText(.caption)
-                        SegmentedPill(items: Self.titles, title: { $0 }, selection: Binding(
-                            get: { title(picks[it.id] ?? it.myVote) },
-                            set: { picks[it.id] = choice($0) }))
+                    VStack(alignment: .leading, spacing: MB.Space.s) {
+                        Text(it.title ?? "A proposal").mbText(.name)
+                        Text("If this passes: \(PartnerShareText.effect(it, venture: v, share: pct))").mbText(.caption, color: MB.inkSoft)
+                        if let by = it.proposedBy { Text("Put by \(by).").mbText(.caption, color: MB.inkSoft) }
+                        MBBoardTallyBar(yesPercent: percent(it.yesShares, total), noPercent: percent(it.noShares, total))
+                        MBSegmented(selection: Binding(get: { title(picks[it.id] ?? it.myVote) }, set: { picks[it.id] = choice($0) }),
+                                    items: Self.titles, title: { $0 }, style: .range, label: it.title ?? "Vote")
                     }
-                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .mbCard(lift: .flat)
                 }
                 Color.clear.frame(height: 0)
                     .mbSheetFooter {
-                        PopupFooter(cancel: "Later", action: "Cast my votes", onCancel: { dismiss() }, onAction: { cast(m) }, actionEnabled: !model.busy, actionID: "partner-cast")
+                        Button("Cast my votes") { cast(m) }
+                            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                            .disabled(model.busy)
+                            .accessibilityIdentifier("partner-cast")
                     }
             } else {
-                Text("This meeting is over. What it decided is in your messages.").popupText(.body)
+                Text("This meeting is over. What it decided is in your messages.").mbText(.body, color: MB.inkSoft)
             }
         }
     }
 
-    private func standing(_ it: VentureMeetingItem, total: Double, by: String?) -> String {
-        let yes: Int = total > 0 ? Int(((it.yesShares ?? 0) / total * 100).rounded()) : 0
-        let no: Int = total > 0 ? Int(((it.noShares ?? 0) / total * 100).rounded()) : 0
-        return (by.map { "Put by \($0). " } ?? "") + "Of all shares so far: for \(yes)% \u{00B7} against \(no)%."
+    private func percent(_ shares: Double?, _ total: Double) -> Double {
+        total > 0 ? (shares ?? 0) / total * 100 : 0
     }
 
     private func cast(_ m: VentureMeetingInfo) {
@@ -476,12 +521,12 @@ struct PartnerMeetingSheet: View {
         Task { @MainActor in
             if let why = await model.vote(all, store: store, online: online) {
                 MBHaptics.play(.refuse)
-                store.tell("Votes not recorded", why, tone: "warn")
+                store.show(why, tone: "warn")
                 return
             }
-            MBHaptics.play(.outcomeGood)
+            MBHaptics.play(.stamp)
             dismiss()
-            store.tell("Votes recorded", "You can change them until voting closes. What the owners decide is carried out by the game.", tone: "good")
+            store.show("Votes recorded.", tone: "good")
         }
     }
 }
@@ -497,26 +542,30 @@ struct PartnerHoldingSheet: View {
     @State private var factor: Double = 1
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             if let v = model.venture(ventureID), let me = v.partner(online.accountID) {
                 let pct: Double = me.percent ?? 0
                 let fair: Double = v.totalShares > 0 ? (v.value * Double(me.shares) / Double(v.totalShares) * 100).rounded() / 100 : 0
-                Text(v.name).popupText(.title)
-                Text("Run by \(v.chairName ?? "a player"). \(PartnerShareText.policy(v.dividendPolicy)).").popupText(.caption)
-                FigureCard(items: [
-                    .init(label: "Your share", value: PartnerShareText.percent(pct)),
-                    .init(label: "Worth now", value: PartnerShareText.money(fair, v.currency)),
-                    .init(label: "Company", value: PartnerShareText.money(v.value, v.currency)),
+                Text(v.name).mbText(.cardTitle)
+                Text("Run by \(v.chairName ?? "a player"). \(PartnerShareText.policy(v.dividendPolicy)).").mbText(.caption, color: MB.inkSoft)
+                PartnerTerms(terms: [
+                    PartnerTerm(label: "Your share", value: PartnerShareText.percent(pct)),
+                    PartnerTerm(label: "Worth now", value: PartnerShareText.money(fair, v.currency)),
+                    PartnerTerm(label: "Company", value: PartnerShareText.money(v.value, v.currency))
                 ])
-                ForEach(v.partners, id: \.memberID) { (p: VenturePartner) in
-                    ListRow(symbol: p.memberID == me.memberID ? "person.fill" : "person", tint: p.memberID == me.memberID ? Theme.accent : Theme.inkSoft,
-                            title: p.memberID == me.memberID ? "You" : (p.name ?? "A partner"), subtitle: p.memberID == v.chairID ? "Owner, runs the company" : "Partner",
-                            trailing: PartnerShareText.percent(p.percent ?? 0))
+                MBRowStack {
+                    ForEach(v.partners, id: \.memberID) { (p: VenturePartner) in
+                        let mine: Bool = p.memberID == me.memberID
+                        let name: String = mine ? "You" : (p.name ?? "A partner")
+                        MBRow(title: name, subtitle: p.memberID == v.chairID ? "Owner, runs the company" : "Partner",
+                              leading: { MBPortrait(face: nil, name: name, mood: nil, size: .s, label: name, ring: .none) },
+                              trailing: { Text(PartnerShareText.percent(p.percent ?? 0)).mbText(.rowFigure) })
+                    }
                 }
-                if let next = v.nextMeetingAt { Text("Next board meeting: \(JVClock.text(next)).").popupText(.caption) }
+                if let next = v.nextMeetingAt { Text("Next board meeting: \(JVClock.text(next)).").mbText(.caption, color: MB.inkSoft) }
                 selling(v, me, fair: fair)
             } else {
-                Text("You no longer hold shares in this company.").popupText(.body)
+                Text("You no longer hold shares in this company.").mbText(.body, color: MB.inkSoft)
             }
         }
     }
@@ -524,23 +573,28 @@ struct PartnerHoldingSheet: View {
     @ViewBuilder private func selling(_ v: VentureInfo, _ me: VenturePartner, fair: Double) -> some View {
         let band: ClosedRange<Double> = store.engine?.state.worldRules.ventureBand ?? JVRules.priceBand
         let price: Double = min(max((fair * factor * 100).rounded() / 100, (fair * band.lowerBound * 100).rounded(.up) / 100), (fair * band.upperBound * 100).rounded(.down) / 100)
-        Text("Selling your shares").capsLabel()
+        Text("Selling your shares").mbText(.overline, color: MB.inkSoft)
         if let asked = model.asked.first(where: { (b: VentureBuyback) -> Bool in b.ventureID == v.id }) {
             Text("You asked \(v.chairName ?? "the owner") to buy your shares for \(PartnerShareText.money(asked.price, asked.currency)). They can accept or decline until \(JVClock.text(asked.expiresAt)).")
-                .popupText(.body)
-            Button { withdraw(asked) } label: { Text("Take the request back") }
-                .buttonStyle(TertiaryButtonStyle(tint: Theme.inkSoft))
+                .mbText(.body, color: MB.inkSoft)
+            Button("Take the request back") { withdraw(asked) }
+                .buttonStyle(MBQuietButtonStyle())
                 .disabled(model.busy)
                 .accessibilityIdentifier("partner-exit-withdraw")
         } else if let lock = me.lockUntil, lock > Date() {
-            Text("You cannot sell or leave before \(JVClock.text(lock)).").popupText(.caption)
+            Text("You cannot sell or leave before \(JVClock.text(lock)).").mbText(.caption, color: MB.inkSoft)
         } else if fair <= 0 {
-            Text("The company is worth nothing right now, so its shares cannot be priced.").popupText(.caption)
+            Text("The company is worth nothing right now, so its shares cannot be priced.").mbText(.caption, color: MB.inkSoft)
         } else {
-            Text("Ask \(v.chairName ?? "the owner") to buy your shares. You set the price; they accept or decline. Nothing moves until they accept.").popupText(.caption)
-            LedgerSlider(value: $factor, in: band, step: 0.05, valueText: PartnerShareText.money(price, v.currency))
-            Button { ask(v, price) } label: { Text("Ask for \(PartnerShareText.money(price, v.currency))").frame(maxWidth: .infinity) }
-                .buttonStyle(SecondaryButtonStyle(fullWidth: true))
+            Text("Ask \(v.chairName ?? "the owner") to buy your shares. You set the price; they accept or decline. Nothing moves until they accept.").mbText(.caption, color: MB.inkSoft)
+            HStack {
+                Text("Your ask").mbText(.name)
+                Spacer(minLength: MB.Space.s)
+                Text(PartnerShareText.money(price, v.currency)).mbText(.rowFigure)
+            }
+            MBSlider(value: $factor, range: band, step: 0.05, marks: band.contains(1) ? [MBSliderMark(value: 1, label: "Fair")] : [], label: "Your ask")
+            Button("Ask for \(PartnerShareText.money(price, v.currency))") { ask(v, price) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .large))
                 .disabled(model.busy)
                 .accessibilityIdentifier("partner-exit-ask")
         }
@@ -551,18 +605,19 @@ struct PartnerHoldingSheet: View {
         Task { @MainActor in
             if let why = await model.askExit(v, price: price, store: store, online: online) {
                 MBHaptics.play(.refuse)
-                store.tell("Not sent", why, tone: "warn")
+                store.show(why, tone: "warn")
                 return
             }
-            store.tell("Request sent", "\(v.chairName ?? "The owner") has your request. Nothing moves until they accept; they may also decline.", tone: "good")
+            MBHaptics.play(.stamp)
+            store.show("Request sent to \(v.chairName ?? "the owner").", tone: "good")
         }
     }
 
     private func withdraw(_ b: VentureBuyback) {
         MBHaptics.play(.tick)
         Task { @MainActor in
-            if let why = await model.withdraw(b, online: online) { store.tell("Not taken back", why, tone: "warn") }
-            else { store.tell("Request taken back", "You keep your shares. Nothing has changed.") }
+            if let why = await model.withdraw(b, online: online) { store.show(why, tone: "warn") }
+            else { store.show("Request taken back. You keep your shares.") }
         }
     }
 }

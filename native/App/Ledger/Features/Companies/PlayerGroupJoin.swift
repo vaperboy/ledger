@@ -22,21 +22,38 @@ struct AssociationConsequencePopup: View {
         if let e = store.engine, let co = e.state.company(choice.companyID) {
             let cur: Currency = e.currency(for: co)
             let lines: [String] = choice.join ? joinLines(e, co, cur) : leaveLines(e)
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                Text(choice.club.name).popupText(.subtitle)
-                VStack(alignment: .leading, spacing: PopupSpace.row) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text(choice.club.name).mbText(.cardTitle)
+                MBRowStack {
                     ForEach(Array(lines.enumerated()), id: \.offset) { (_: Int, l: String) in
-                        Text("· " + l).popupText(.body)
+                        MBRow(title: l, leading: { Circle().fill(Self.isCost(l) ? MB.caution : MB.gain).frame(width: 6, height: 6) })
                     }
-                    if working { ProgressView().tint(Theme.inkSoft) }
                 }
             }
-            .centerSheetTitle(choice.join ? "If you join, this will happen" : "If you leave, this will happen")
-            .popupFooter {
-                PopupFooter(cancel: "Not now", action: choice.join ? "Join \(choice.club.name)" : "Leave the group", tone: choice.join ? .normal : .destructive,
-                            onCancel: { done(nil) }, onAction: { act(e, co) }, cancelID: "assoc-cancel", actionID: "assoc-confirm")
+            .mbSheetTitle(choice.join ? "If you join, this will happen" : "If you leave, this will happen")
+            .mbSheetFooter {
+                VStack(spacing: MB.Space.s) {
+                    if choice.join {
+                        Button { Task { await joinNow(e, co) } } label: { Text("Join \(choice.club.name)").frame(maxWidth: .infinity) }
+                            .buttonStyle(MBPrimaryButtonStyle(size: .large))
+                            .environment(\.mbButtonLoading, working)
+                            .disabled(working)
+                            .accessibilityIdentifier("assoc-confirm")
+                    } else {
+                        MBHoldButton(title: "Hold to leave", doneTitle: "Left", tone: .danger, awaits: true) { await leaveNow(e, co) }
+                    }
+                    Button("Not now") { done(nil) }
+                        .buttonStyle(MBQuietButtonStyle(role: .cancel, textOnly: true))
+                        .accessibilityIdentifier("assoc-cancel")
+                }
             }
         }
+    }
+
+    private static func isCost(_ line: String) -> Bool {
+        let l: String = line.lowercased()
+        if l.contains("no dues") || l.contains("no fine") { return false }
+        return ["dues", "fine", "removal", "removed", "taken", "cost", "pay", "lose", "no longer", "warning"].contains { l.contains($0) }
     }
 
     private func joinLines(_ e: GameEngine, _ co: Company, _ cur: Currency) -> [String] {
@@ -53,41 +70,47 @@ struct AssociationConsequencePopup: View {
         return TradeAssociations.leavePreview(m)
     }
 
-    /// The server records the membership first, so a refusal there leaves the company untouched; if the game then refuses, the server's record is undone.
-    private func act(_ e: GameEngine, _ co: Company) {
+    private func joinNow(_ e: GameEngine, _ co: Company) async {
         guard !working else { return }
         working = true
+        defer { working = false }
+        let why: String? = await perform(e, co)
+        if let why { MBHaptics.play(.refuse); done(why); return }
+        MBHaptics.play(.stamp)
+        MBSound.play(.stamp)
+        store.show("Joined \(choice.club.name).", tone: "good")
+        done(nil)
+    }
+
+    private func leaveNow(_ e: GameEngine, _ co: Company) async -> Bool {
+        let why: String? = await perform(e, co)
+        if let why { MBHaptics.play(.refuse); done(why); return false }
+        MBHaptics.play(.personLeave)
+        store.show("Left \(choice.club.name).", tone: "good")
+        done(nil)
+        return true
+    }
+
+    private func perform(_ e: GameEngine, _ co: Company) async -> String? {
         let id: Int = choice.companyID, club: AssociationClub = choice.club, trade: String = e.tradeName(co), level: Int = e.playerLevel.level
         let city: String = e.cityName(co), region: String = co.countryCode, key: String = "\(id)"
-        let join: Bool = choice.join
-        Task { @MainActor in
-            let hub: AssociationStore = AssociationStore.shared
-            defer { working = false }
-            if join {
-                do { try await hub.service.enterGroup(club, companyKey: key, trade: trade, city: city, region: region) } catch {
-                    done(AssociationWireText.text(error))
-                    return
-                }
-                let members: Int = hub.pooledMembers(of: club, includingYou: true)
-                let result: JoinResult? = store.act { (g: inout GameEngine) -> JoinResult in
-                    var r: JoinResult = .joined
-                    g.update { s, _, _ in r = TradeAssociations.join(&s, companyID: id, club: club, members: members, tradeName: trade, playerLevel: level) }
-                    return r
-                }
-                if case .refused(let why)? = result {
-                    try? await hub.service.exitGroup(companyKey: key)
-                    done(why)
-                } else {
-                    done(nil)
-                }
-            } else {
-                do { try await hub.service.exitGroup(companyKey: key) } catch {
-                    done(AssociationWireText.text(error))
-                    return
-                }
-                _ = store.act { (g: inout GameEngine) in g.update { s, _, _ in TradeAssociations.leave(&s, companyID: id) } }
-                done(nil)
+        let hub: AssociationStore = AssociationStore.shared
+        if choice.join {
+            do { try await hub.service.enterGroup(club, companyKey: key, trade: trade, city: city, region: region) } catch { return AssociationWireText.text(error) }
+            let members: Int = hub.pooledMembers(of: club, includingYou: true)
+            let result: JoinResult? = store.act { (g: inout GameEngine) -> JoinResult in
+                var r: JoinResult = .joined
+                g.update { s, _, _ in r = TradeAssociations.join(&s, companyID: id, club: club, members: members, tradeName: trade, playerLevel: level) }
+                return r
             }
+            if case .refused(let why)? = result {
+                try? await hub.service.exitGroup(companyKey: key)
+                return why
+            }
+            return nil
         }
+        do { try await hub.service.exitGroup(companyKey: key) } catch { return AssociationWireText.text(error) }
+        _ = store.act { (g: inout GameEngine) in g.update { s, _, _ in TradeAssociations.leave(&s, companyID: id) } }
+        return nil
     }
 }

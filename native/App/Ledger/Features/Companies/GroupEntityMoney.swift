@@ -178,35 +178,27 @@ struct DividendPolicySheet: View {
     @Environment(\.popupClose) private var popupClose
     private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var companyID: Int
-    @State private var proposal: BoardProposal?
+    @State private var flow: JVCallFlow?
     @State private var chosen: String = "none"
 
     var body: some View {
         let payout: Double = Shareholders.payout[chosen] ?? 0
-        ZStack {
-            if let proposal {
-                BoardProposalSheet(proposal: proposal, onDone: { withAnimation(MBMotion.enter) { self.proposal = nil } })
-                    .transition(.asymmetric(insertion: .offset(x: 12).combined(with: .opacity), removal: .opacity))
-            } else {
-                VStack(alignment: .leading, spacing: MB.Space.m) {
-                    if let board = store.engine?.jvBoardCompany(companyID: companyID) {
-                        Text("\(board.name) has co-owners, so a new policy is a proposal the owners vote on.").mbText(.caption, color: MB.inkSoft)
-                    }
-                    HStack(alignment: .top, spacing: MB.Space.l) {
-                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: MB.Space.s) {
-                            ForEach(Shareholders.policies, id: \.self) { (p: String) in
-                                MBChip(title: Shareholders.policyNames[p] ?? p, isSelected: chosen == p) { pick(p) }
-                            }
-                        }
-                        MBRingGauge(value: payout, label: "Paid out", tone: .brass, size: .s64, centreText: "\(Int((payout * 100).rounded()))%")
-                    }
-                    Text(blurb(chosen)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                }
-                .transition(.asymmetric(insertion: .offset(x: -12).combined(with: .opacity), removal: .opacity))
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if let board = store.engine?.jvBoardCompany(companyID: companyID) {
+                Text("\(board.name) has co-owners, so a new policy is a proposal the owners vote on.").mbText(.caption, color: MB.inkSoft)
             }
+            HStack(alignment: .top, spacing: MB.Space.l) {
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: MB.Space.s) {
+                    ForEach(Shareholders.policies, id: \.self) { (p: String) in
+                        MBChip(title: Shareholders.policyNames[p] ?? p, isSelected: chosen == p) { pick(p) }
+                    }
+                }
+                MBRingGauge(value: payout, label: "Paid out", tone: .brass, size: .s64, centreText: "\(Int((payout * 100).rounded()))%")
+            }
+            Text(blurb(chosen)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
         }
-        .animation(MBMotion.enter, value: proposal == nil)
         .onAppear { chosen = store.engine?.dividendPolicy(companyID: companyID) ?? "none" }
+        .fullScreenCover(item: $flow) { (f: JVCallFlow) in JVCallTalkView(flow: f) }
         .mbSheetTitle("Dividend policy")
     }
 
@@ -224,9 +216,7 @@ struct DividendPolicySheet: View {
         let name: String = Shareholders.policyNames[p] ?? p
         if let board = store.engine?.jvBoardCompany(companyID: id) {
             if p == store.engine?.dividendPolicy(companyID: id) { store.show("That is already the dividend policy."); return }
-            withAnimation(MBMotion.enter) {
-                proposal = BoardProposal(companyID: id, boardName: board.name, change: .policy(p), title: "Dividend policy: \(name.lowercased())", effect: blurb(p))
-            }
+            flow = JVCallFlow(store: store, proposal: BoardProposal(companyID: id, boardName: board.name, change: .policy(p), title: "Dividend policy: \(name.lowercased())", effect: blurb(p)))
             return
         }
         MBHaptics.play(.select)
