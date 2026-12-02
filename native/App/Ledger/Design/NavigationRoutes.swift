@@ -25,6 +25,7 @@ enum NavRoute: Hashable {
     /// Choosing a country to open a company abroad.
     case abroad(Int)
     case hireTalk(HireRequest)
+    case tenderTalk(TenderBid)
 
     var key: String {
         switch self {
@@ -46,6 +47,7 @@ enum NavRoute: Hashable {
         case .decisionChat(let id): return "decisionChat.\(id)"
         case .abroad(let id): return "abroad.\(id)"
         case .hireTalk(let r): return "hireTalk.\(r.personID)"
+        case .tenderTalk(let bid): return "tenderTalk.\(bid.id)"
         }
     }
 

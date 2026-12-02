@@ -6,7 +6,7 @@ struct MBChatScreen: View {
     var onSeen: ((Int) -> Void)? = nil
     var onBack: (() -> Void)? = nil
     var live: MBTalk? = nil
-    var onPayChange: ((Double) -> Void)? = nil
+    var onPayChange: ((String, Double) -> Void)? = nil
 
     @Environment(GameStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -25,7 +25,7 @@ struct MBChatScreen: View {
 
     init(talk: MBTalk, seen: Int = 0, onAnswer: @escaping (MBChatOption) -> MBTalkStep? = { _ in nil },
          onSend: ((String) -> Void)? = nil, onSeen: ((Int) -> Void)? = nil, onBack: (() -> Void)? = nil,
-         live: MBTalk? = nil, onPayChange: ((Double) -> Void)? = nil) {
+         live: MBTalk? = nil, onPayChange: ((String, Double) -> Void)? = nil) {
         let placed: Int = min(max(seen, 0), talk.messages.count)
         let complete: Bool = placed >= talk.messages.count
         instant = complete
@@ -58,7 +58,7 @@ struct MBChatScreen: View {
                     if let onBack { onBack() } else { dismiss() }
                 }
                 MBChatThread(messages: Array(talk.messages.prefix(shown)), channel: talk.kind.channel, typing: typing,
-                             animatesVote: !instant, onPayChange: { (_: String, v: Double) -> Void in onPayChange?(v) }, onTap: { skip = true })
+                             animatesVote: !instant, onPayChange: { (id: String, v: Double) -> Void in onPayChange?(id, v) }, onTap: { skip = true })
                 if trayUp {
                     MBChatAnswerCards(options: talk.options, limit: limit, onPick: pick)
                         .id(talk.messages.count)

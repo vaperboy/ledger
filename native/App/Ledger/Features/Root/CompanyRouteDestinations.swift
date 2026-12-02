@@ -47,6 +47,7 @@ struct CompanyRouteDestination: View {
             case .decisionChat(let id): DecisionChatHost(id: id)
             case .abroad(let id): AbroadOptionsView(companyID: id)
             case .hireTalk(let r): HireTalkHost(companyID: r.companyID ?? 0, personID: r.personID, onHired: nil, request: r)
+            case .tenderTalk(let bid): TenderChatHost(bid: bid)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }
