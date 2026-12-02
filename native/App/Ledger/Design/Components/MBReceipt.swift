@@ -11,7 +11,8 @@ struct MBReceiptLine: Equatable, Identifiable, Sendable {
 
 struct MBReceiptSummary: Equatable, Identifiable, Sendable {
     let key: String
-    let app: PhoneApp
+    let icon: MBIcon
+    let accent: MBAccent
     let brand: String
     let lines: [MBReceiptLine]
     let total: Double
@@ -25,8 +26,14 @@ struct MBReceiptSummary: Equatable, Identifiable, Sendable {
     var id: String { reference + dateText }
 
     init(id: String, app: PhoneApp, brand: String, lines: [MBReceiptLine], total: Double, totalCaption: String = "Paid now", currencyCode: String, dateText: String, reference: String, targetID: String, totalText: String? = nil) {
+        self.init(id: id, icon: app.mbIcon, accent: app.mbAccent, brand: brand, lines: lines, total: total, totalCaption: totalCaption, currencyCode: currencyCode,
+                  dateText: dateText, reference: reference, targetID: targetID, totalText: totalText)
+    }
+
+    init(id: String, icon: MBIcon, accent: MBAccent, brand: String, lines: [MBReceiptLine], total: Double, totalCaption: String = "Paid now", currencyCode: String, dateText: String, reference: String, targetID: String, totalText: String? = nil) {
         self.key = id
-        self.app = app
+        self.icon = icon
+        self.accent = accent
         self.brand = brand
         self.lines = lines
         self.total = total
@@ -154,7 +161,7 @@ struct MBReceipt: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: MB.Space.m) {
-                MBAppIcon(app: summary.app, size: 44, badge: nil)
+                MBIconTile(icon: summary.icon, accent: summary.accent, size: 44)
                 Text(summary.brand).mbText(.name).lineLimit(1)
                 Spacer(minLength: 0)
             }

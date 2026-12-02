@@ -182,7 +182,7 @@ struct AuctionsApp: View {
                 store.show("Outbid on \(title).", tone: "warn")
             } else if a.status == .sold && a.leader == me, let currency {
                 let paid: Double = Double(a.soldFor ?? a.currentPrice) * rate
-                MBReceiptCenter.shared.show(MBReceiptSummary(id: a.id, app: .auctions, brand: "Auctions", lines: [MBReceiptLine(id: a.id, name: title, amount: paid)], total: paid,
+                MBReceiptCenter.shared.show(MBReceiptSummary(id: a.id, icon: .gavel, accent: PhoneApp.marketplace.mbAccent, brand: "Auctions", lines: [MBReceiptLine(id: a.id, name: title, amount: paid)], total: paid,
                                                              totalCaption: "Won at auction", currencyCode: currency.country.currencyCode,
                                                              dateText: Date.now.formatted(date: .abbreviated, time: .omitted),
                                                              reference: "Lot " + a.id.prefix(6).uppercased(), targetID: "auctions-tab-mine"))
@@ -757,7 +757,7 @@ struct AuctionPopup: View {
             buying = false
             if bought {
                 onDone()
-                return .paid(MBReceiptSummary(id: a.id, app: .auctions, brand: "Auctions", lines: [MBReceiptLine(id: a.id, name: title, amount: total)], total: total,
+                return .paid(MBReceiptSummary(id: a.id, icon: .gavel, accent: PhoneApp.marketplace.mbAccent, brand: "Auctions", lines: [MBReceiptLine(id: a.id, name: title, amount: total)], total: total,
                                               totalCaption: "Bought now", currencyCode: code, dateText: Date.now.formatted(date: .abbreviated, time: .omitted),
                                               reference: "Lot " + a.id.prefix(6).uppercased(), targetID: "auctions-tab-mine"))
             }

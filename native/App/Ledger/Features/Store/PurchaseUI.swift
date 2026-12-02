@@ -142,7 +142,7 @@ struct PurchaseHost: ViewModifier {
         let lines: [MBReceiptLine] = r.rows.enumerated().map { (i: Int, row: PurchaseSummary.Row) -> MBReceiptLine in
             MBReceiptLine(id: "\(i)", name: row.name, amount: 0, text: row.value)
         }
-        return MBReceiptSummary(id: "store." + r.reference, app: .store, brand: "Store", lines: lines, total: 0, totalCaption: "Total",
+        return MBReceiptSummary(id: "store." + r.reference, icon: .store, accent: .store, brand: "Store", lines: lines, total: 0, totalCaption: "Total",
                                 currencyCode: "", dateText: Date().formatted(date: .abbreviated, time: .omitted), reference: r.reference,
                                 targetID: "gold-pill-store", totalText: r.total)
     }
