@@ -16,6 +16,7 @@ struct MBSeasonTrack: View {
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var pulse = false
+    @State private var position: Int?
 
     private static let column: CGFloat = 96
     private static let height: CGFloat = 260
@@ -29,31 +30,29 @@ struct MBSeasonTrack: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 0) {
-                    ForEach(summary.nodes) { n in
-                        columnView(n).id(n.id)
-                    }
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(summary.nodes) { n in
+                    columnView(n).id(n.id)
                 }
-                .frame(height: Self.height)
-                .overlay(alignment: .topLeading) { marker }
             }
-            .scrollIndicators(.hidden)
-            .onAppear { scroll(proxy) }
-            .onChange(of: focus) { scroll(proxy) }
+            .scrollTargetLayout()
+            .frame(height: Self.height)
+            .overlay(alignment: .topLeading) { marker }
         }
+        .scrollPosition(id: $position, anchor: .center)
+        .scrollIndicators(.hidden)
         .frame(height: Self.height)
         .onAppear {
+            position = min(summary.tierCount, max(1, focus ?? summary.tier))
             guard !reduceMotion else { return }
             withAnimation(MBMotion.breathe(1.0)) { pulse = true }
         }
-    }
-
-    private func scroll(_ proxy: ScrollViewProxy) {
-        guard let target = focus else { return }
-        proxy.scrollTo(target, anchor: .center)
-        focus = nil
+        .onChange(of: focus) { _, target in
+            guard let target else { return }
+            withAnimation(MBMotion.enter) { position = target }
+            focus = nil
+        }
     }
 
     private var marker: some View {

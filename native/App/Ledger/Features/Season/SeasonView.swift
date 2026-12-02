@@ -43,6 +43,7 @@ struct SeasonView: View {
             }
         }
         .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         .mbScreen(title: "Season Pass", subtitle: subtitle, accent: PhoneApp.season.mbAccent, trailing: { MBGoldPill(id: "season") })
         .safeAreaInset(edge: .bottom) { if !premium { unlockBar } }
         .mbConfirm($pending)
