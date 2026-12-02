@@ -25,25 +25,33 @@ struct SeasonView: View {
     }
 
     var body: some View {
-        ScrollView {
+        VStack(spacing: 0) {
             if let s = summary {
-                VStack(alignment: .leading, spacing: MB.Space.l) {
-                    header(s)
-                    MBSegmented(selection: $tab, items: Tab.allCases, title: { (t: Tab) -> String in t.rawValue }, style: .tabs, label: "Season sections")
-                    switch tab {
-                    case .track:
-                        MBSeasonTrack(summary: s, onClaim: claim, onPreview: preview, nodeFrames: nodeFrames, focus: $focus)
-                    case .collection:
-                        collection(s)
+                MBSegmented(selection: $tab, items: Tab.allCases, title: { (t: Tab) -> String in t.rawValue }, style: .tabs, label: "Season sections")
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.top, MB.Space.xs)
+                    .padding(.bottom, MB.Space.s)
+                MBPager(items: Tab.allCases, selection: $tab) { (t: Tab) in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: MB.Space.l) {
+                            header(s)
+                            switch t {
+                            case .track:
+                                MBSeasonTrack(summary: s, onClaim: claim, onPreview: preview, nodeFrames: nodeFrames, focus: $focus)
+                            case .collection:
+                                collection(s)
+                            }
+                        }
+                        .padding(.horizontal, MB.Space.page)
+                        .padding(.bottom, MB.Space.l)
                     }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize, axes: .vertical)
                 }
-                .padding(.horizontal, MB.Space.page)
-                .padding(.top, MB.Space.xs)
-                .padding(.bottom, MB.Space.l)
+            } else {
+                Spacer()
             }
         }
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         .mbScreen(title: "Season Pass", subtitle: subtitle, accent: PhoneApp.season.mbAccent, trailing: { MBGoldPill(id: "season") })
         .safeAreaInset(edge: .bottom) { if !premium { unlockBar } }
         .mbConfirm($pending)

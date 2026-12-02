@@ -8,20 +8,6 @@ final class StoreFocus {
     var target: String?
 }
 
-@MainActor
-private enum StoreOpening {
-    static var played = false
-}
-
-private struct StoreStagger: ViewModifier {
-    var index: Int
-    var on: Bool
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if on { content.mbStagger(index) } else { content }
-    }
-}
-
 private struct BoxPush: Hashable, Identifiable {
     var kind: BoxKind
     var id: String { kind.rawValue }
@@ -50,7 +36,6 @@ struct StoreApp: View {
     @State private var boxPush: BoxPush?
     @State private var showSlots = false
     @State private var showPass = false
-    @State private var animates = !StoreOpening.played
 
     private var summaryKey: Int {
         var h = Hasher()
@@ -76,10 +61,6 @@ struct StoreApp: View {
             .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
             .task(id: summaryKey) { refresh() }
             .onChange(of: session.state.cabinet.items.count) { _, _ in refresh() }
-            .task {
-                try? await Task.sleep(nanoseconds: 800_000_000)
-                StoreOpening.played = true
-            }
         }
         .mbScreen(title: "Store", accent: PhoneApp.store.mbAccent) {
             HStack(spacing: MB.Space.s) {
@@ -112,11 +93,9 @@ struct StoreApp: View {
 
     @ViewBuilder private func sections(_ proxy: ScrollViewProxy) -> some View {
         StoreOffersSection(offer: summary.offer, ask: ask, openPass: { showPass = true })
-            .modifier(StoreStagger(index: 0, on: animates))
         if summary.firstPurchaseOpen {
             StoreCard(size: .wide, name: "Your first gold pack", fact: "Bonus gold on the first pack you buy", scene: .file("offer.firstpurchase"),
                       price: StorePricePill(text: "See packs"), action: { scroll(proxy, to: "store-gold") }) { EmptyView() }
-                .modifier(StoreStagger(index: 1, on: animates))
                 .accessibilityIdentifier("store-first-visit")
         }
         if !summary.stock.isEmpty {
@@ -124,7 +103,6 @@ struct StoreApp: View {
                 StoreSectionHeader(title: "Your boxes")
                 grid(summary.stock) { (kind: BoxKind) in stockCard(kind) }
             }
-            .modifier(StoreStagger(index: 2, on: animates))
         }
         VStack(alignment: .leading, spacing: MB.Space.s) {
             StoreSectionHeader(title: "Boxes", info: { showInfo = true })
@@ -133,23 +111,17 @@ struct StoreApp: View {
             }
             grid(summary.boxes) { (kind: BoxKind) in boxCard(kind) }
         }
-        .modifier(StoreStagger(index: 3, on: animates))
         EventBoxesSection(boxes: summary.eventBoxes, ends: summary.eventEnds, open: { (kind: BoxKind) in boxPush = BoxPush(kind: kind) })
-            .modifier(StoreStagger(index: 4, on: animates))
         StoreBundlesSection(bundles: summary.bundles, ask: ask)
-            .modifier(StoreStagger(index: 5, on: animates))
         ProPlansView(part: .packs).id("store-gold")
         StoreMoneySection(money: summary.money, canSellForCash: session.canSellForCash, ask: ask, claimFree: claimFree)
-            .modifier(StoreStagger(index: 7, on: animates))
         VStack(alignment: .leading, spacing: MB.Space.s) {
             StoreSectionHeader(title: "Card packs")
             grid(summary.cardPacks) { (kind: BoxKind) in boxCard(kind) }
         }
-        .modifier(StoreStagger(index: 8, on: animates))
         StoreShelfSection(picks: summary.shelf, owned: summary.shelfOwned, ask: askShelf)
-            .modifier(StoreStagger(index: 9, on: animates))
-        moreCard.modifier(StoreStagger(index: 10, on: animates))
-        ProPlansView(part: .offers).modifier(StoreStagger(index: 11, on: animates))
+        moreCard
+        ProPlansView(part: .offers)
         footer
     }
 
@@ -218,8 +190,9 @@ struct StoreApp: View {
     }
 
     private func refresh() {
-        summary = StoreSummary.make(session: session, season: season, purchases: purchases, ads: ads,
-                                    premium: season.premiumOpen(plus: ent.isPlus, founder: ent.isFounder), paidBoxesAllowed: paidBoxesAllowed)
+        let next = StoreSummary.make(session: session, season: season, purchases: purchases, ads: ads,
+                                     premium: season.premiumOpen(plus: ent.isPlus, founder: ent.isFounder), paidBoxesAllowed: paidBoxesAllowed)
+        if next != summary { summary = next }
     }
 
     private func scroll(_ proxy: ScrollViewProxy, to id: String) {

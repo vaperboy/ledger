@@ -390,15 +390,14 @@ struct TechProApp: View {
                 .padding(.horizontal, MB.Space.page)
                 .accessibilityIdentifier("tp-tabs")
                 .mbReceiptTarget("tp-tab-orders")
-            Group {
-                switch tab {
+            MBPager(items: TechProTab.allCases, selection: $tab) { (t: TechProTab) in
+                switch t {
                 case .store: storeTab
                 case .products: productsTab
                 case .owned: TechProOwnedView(companyID: companyID) { (id: String) in if id.isEmpty { tab = .store } else { showItem(id) } }
                 case .orders: ordersTab
                 }
             }
-            .animation(MBMotion.tabContent, value: tab)
         }
     }
 

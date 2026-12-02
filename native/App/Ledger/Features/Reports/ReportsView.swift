@@ -27,7 +27,7 @@ struct ReportsContent: View {
             MBSegmented(selection: $kind, items: ReportKind.allCases, title: { (k: ReportKind) in k.title }, style: .tabs, label: "Report period")
                 .padding(.horizontal, MB.Space.page)
                 .padding(.top, MB.Space.s)
-            content
+            MBPager(items: ReportKind.allCases, selection: $kind) { (_: ReportKind) in content }
         }
         .mbScreen(title: "Reports")
         .task(id: kind) { load() }
@@ -155,12 +155,10 @@ struct ReportsContent: View {
                     GeometryReader { geo in
                         Color.clear
                             .contentShape(Rectangle())
-                            .gesture(
-                                DragGesture(minimumDistance: 0).onChanged { drag in
-                                    let share = max(0, min(0.999, drag.location.x / max(geo.size.width, 1)))
-                                    select(Int(share * Double(values.count)), s, scrub: true)
-                                }
-                            )
+                            .mbHorizontalDrag(onMove: { (x: CGFloat) in
+                                let share = max(0, min(0.999, x / max(geo.size.width, 1)))
+                                select(Int(share * Double(values.count)), s, scrub: true)
+                            })
                     }
                 }
         }

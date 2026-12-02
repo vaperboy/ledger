@@ -42,12 +42,10 @@ struct MBSlider: View {
                 }
                 .frame(height: thumb)
                 .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { drag in
-                        dragging = true
-                        move(to: range.lowerBound + span * Double(min(max((drag.location.x - thumb / 2) / usable, 0), 1)))
-                    }
-                    .onEnded { _ in dragging = false })
+                .mbHorizontalDrag(onMove: { (x: CGFloat) in
+                    dragging = true
+                    move(to: range.lowerBound + span * Double(min(max((x - thumb / 2) / usable, 0), 1)))
+                }, onEnd: { dragging = false })
             }
             .frame(height: thumb)
             if !marks.isEmpty { markRow }
@@ -149,6 +147,9 @@ struct MBStepper: View {
     var label: String = ""
 
     @State private var repeating: Task<Void, Never>?
+    @State private var held = false
+    @State private var cancelled = false
+    @State private var repeated = false
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
@@ -183,9 +184,12 @@ struct MBStepper: View {
         .frame(width: MB.Space.touch, height: MB.Space.touch)
         .contentShape(Rectangle())
         .opacity(canChange(delta) ? 1 : 0.4)
-        .gesture(DragGesture(minimumDistance: 0)
-            .onChanged { _ in if repeating == nil { start(delta) } }
-            .onEnded { _ in stop() })
+        .simultaneousGesture(DragGesture(minimumDistance: 0)
+            .onChanged { (drag: DragGesture.Value) in
+                if max(abs(drag.translation.width), abs(drag.translation.height)) > 8 { cancel() }
+                else if !held && !cancelled { begin(delta) }
+            }
+            .onEnded { _ in finish(delta) })
         .accessibilityHidden(true)
     }
 
@@ -200,20 +204,32 @@ struct MBStepper: View {
         MBHaptics.play(.step)
     }
 
-    private func start(_ delta: Double) {
-        change(delta)
+    private func begin(_ delta: Double) {
+        held = true
         repeating = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(400))
             while !Task.isCancelled {
+                repeated = true
                 change(delta)
                 try? await Task.sleep(for: .milliseconds(80))
             }
         }
     }
 
-    private func stop() {
+    private func cancel() {
+        cancelled = true
         repeating?.cancel()
         repeating = nil
+    }
+
+    private func finish(_ delta: Double) {
+        let tapped: Bool = held && !cancelled && !repeated
+        repeating?.cancel()
+        repeating = nil
+        held = false
+        cancelled = false
+        repeated = false
+        if tapped { change(delta) }
     }
 }
 

@@ -77,7 +77,7 @@ struct RankingsBoards: View {
                             identifier: { (k: LeaderboardKind) -> String in "board-kind-\(k.rawValue)" })
                     .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.xs)
                     .frame(maxWidth: 560).frame(maxWidth: .infinity)
-                content(e)
+                MBPager(items: LeaderboardKind.allCases, selection: $kind) { (_: LeaderboardKind) in content(e) }
             }
             .task(id: e.state.week) { await load(e) }
             .onChange(of: kind) { _, _ in Task { await refresh(e) } }

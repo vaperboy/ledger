@@ -155,22 +155,25 @@ struct NewsView: View {
     var body: some View {
         if store.engine != nil, let s = store.summary("news.front", { NewsFrontSummary.make($0) }) {
             let shownSections: [NewsSection] = NewsSection.allCases.filter { (n: NewsSection) -> Bool in n != .weather || s.weatherOpen }
-            MBScroll {
-                weatherStrip(s)
-                MBSegmented(selection: $section, items: shownSections, title: { (n: NewsSection) -> String in n.shortTitle }, style: .tabs, label: "Section",
-                            identifier: { (n: NewsSection) -> String in "news-section-" + n.shortTitle.lowercased() })
-                Group {
-                    switch section {
-                    case .world: world(s)
-                    case .players: PlayerNewsSection()
-                    case .government: governmentSection
-                    case .weather: WeatherSection()
+            VStack(spacing: MB.Space.gutter) {
+                VStack(spacing: MB.Space.gutter) {
+                    weatherStrip(s)
+                    MBSegmented(selection: $section, items: shownSections, title: { (n: NewsSection) -> String in n.shortTitle }, style: .tabs, label: "Section",
+                                identifier: { (n: NewsSection) -> String in "news-section-" + n.shortTitle.lowercased() })
+                }
+                .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.m)
+                MBPager(items: shownSections, selection: $section) { (n: NewsSection) in
+                    MBScroll {
+                        switch n {
+                        case .world: world(s)
+                        case .players: PlayerNewsSection()
+                        case .government: governmentSection
+                        case .weather: WeatherSection()
+                        }
                     }
                 }
-                .id(section)
-                .transition(.opacity)
             }
-            .animation(MBMotion.enter, value: section)
             .mbScreen(title: s.paperName, subtitle: s.dateLine, accent: PhoneApp.news.mbAccent, showsBack: true)
             .accessibilityIdentifier("news-app")
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }

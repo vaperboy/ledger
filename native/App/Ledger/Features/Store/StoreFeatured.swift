@@ -103,7 +103,12 @@ struct StoreOffersSection: View {
 
 private struct PassTrack: View {
     var progress: Double
-    @State private var shown = 0.0
+    @State private var shown: Double
+
+    init(progress: Double) {
+        self.progress = progress
+        _shown = State(initialValue: progress)
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -116,7 +121,6 @@ private struct PassTrack: View {
             .frame(maxHeight: .infinity)
         }
         .frame(height: 12)
-        .onAppear { withAnimation(MBMotion.gauge) { shown = progress } }
         .onChange(of: progress) { _, new in withAnimation(MBMotion.gauge) { shown = new } }
         .accessibilityHidden(true)
     }

@@ -31,19 +31,21 @@ struct BankAccountScreen: View {
     }
 
     private func content(_ s: BankHomeSummary) -> some View {
-        MBScroll {
-            hero(s)
-            MBCardGrid(items: gridItems(s)) { (item: MBGridItem) in
-                accountCard(item.id, s)
-            }
+        VStack(spacing: 0) {
             MBSegmented(selection: $tab, items: BankTab.allCases, title: { (t: BankTab) -> String in t.rawValue },
                         style: .tabs, label: "Bank", identifier: { (t: BankTab) -> String in "bank-tab-\(t.rawValue)" })
-            tabContent
-                .id(tab)
-                .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: tab == .statements ? 12 : -12)),
-                                        removal: .opacity))
+                .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.xs)
+            MBPager(items: BankTab.allCases, selection: $tab) { (t: BankTab) in
+                MBScroll {
+                    hero(s)
+                    MBCardGrid(items: gridItems(s)) { (item: MBGridItem) in
+                        accountCard(item.id, s)
+                    }
+                    tabContent(t)
+                }
+            }
         }
-        .animation(MBMotion.enter, value: tab)
     }
 
     private func hero(_ s: BankHomeSummary) -> some View {
@@ -139,8 +141,8 @@ struct BankAccountScreen: View {
         .accessibilityIdentifier(identifier)
     }
 
-    @ViewBuilder private var tabContent: some View {
-        switch tab {
+    @ViewBuilder private func tabContent(_ page: BankTab) -> some View {
+        switch page {
         case .loans:
             BankLoansTab()
         case .statements:

@@ -37,6 +37,14 @@ enum OverviewPage: String, Hashable, Identifiable {
     var id: String { rawValue }
 }
 
+private struct CompanyTopStrip: ViewModifier {
+    var on: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if on { content.coachTopStrip(.companyPage, height: 150) } else { content }
+    }
+}
+
 struct CompanyDetailView: View {
     @Environment(GameStore.self) var store
     var companyID: Int
@@ -46,12 +54,10 @@ struct CompanyDetailView: View {
     @State private var salesPart: SalesPart = .sales
     @State private var moneyPart: CompanyMoneyPart = .summary
     @State private var appliedPart = false
-    @State private var heroScrolledAway = false
-    @State private var forward = true
+    @State private var scrolledAway: Set<CompanyTab> = []
     @State private var peers: GroupPeers?
     @State private var switcherOpen = false
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.mbMotion) private var motion
 
     init(companyID: Int, initial: CompanyTab? = nil, part: String? = nil) {
         self.companyID = companyID
@@ -95,44 +101,36 @@ struct CompanyDetailView: View {
     private func page(_ summary: CompanyPageSummary, _ co: Company, _ e: GameEngine) -> some View {
         let tabs: [CompanyTab] = summary.tabs
         let current: CompanyTab = tabs.contains(segment) ? segment : .overview
-        return ScrollViewReader { (proxy: ScrollViewProxy) in
-            ScrollView {
-                LazyVStack(spacing: MB.Space.gutter, pinnedViews: [.sectionHeaders]) {
-                    MBTradeHero(summary: summary.hero)
-                        .id("hero")
-                        .coachTopStrip(.companyPage, height: 150)
-                    if let world = summary.world { WorldStrip(scene: world, style: .full) }
-                    Section {
-                        Group { content(current, co, e, summary) }
-                            .id(current)
-                            .transition(.asymmetric(
-                                insertion: .opacity.combined(with: .offset(x: motion.reduceMotion ? 0 : (forward ? 12 : -12))),
-                                removal: .opacity))
-                            .animation(MBMotion.enter, value: current)
-                    } header: {
-                        tabStrip(tabs, current).id("tabs")
-                    }
-                }
+        let selection: Binding<CompanyTab> = Binding(get: { current }, set: { (t: CompanyTab) in segment = t })
+        return VStack(spacing: 0) {
+            tabStrip(tabs, selection)
                 .padding(.horizontal, MB.Space.page)
-                .padding(.top, MB.Space.m)
-                .padding(.bottom, MB.Space.xl)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
-            .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y > 170 } action: { (_: Bool, now: Bool) in
-                heroScrolledAway = now
-            }
-            .onChange(of: segment) { (_: CompanyTab, _: CompanyTab) in
-                guard heroScrolledAway else { return }
-                var t = Transaction()
-                t.disablesAnimations = true
-                withTransaction(t) { proxy.scrollTo("tabs", anchor: .top) }
+            MBPager(items: tabs, selection: selection) { (t: CompanyTab) in
+                ScrollView {
+                    LazyVStack(spacing: MB.Space.gutter) {
+                        MBTradeHero(summary: summary.hero)
+                            .modifier(CompanyTopStrip(on: t == current))
+                        if let world = summary.world { WorldStrip(scene: world, style: .full) }
+                        content(t, co, e, summary)
+                    }
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.top, MB.Space.m)
+                    .padding(.bottom, MB.Space.xl)
+                    .frame(maxWidth: 560)
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
+                .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y > 170 } action: { (_: Bool, now: Bool) in
+                    if now { scrolledAway.insert(t) } else { scrolledAway.remove(t) }
+                }
+                .onDisappear { scrolledAway.remove(t) }
             }
         }
-        .mbScreen(title: summary.title, subtitle: "", showsBack: true, titleVisible: heroScrolledAway) {
+        .mbScreen(title: summary.title, subtitle: "", showsBack: true, titleVisible: scrolledAway.contains(current)) {
             HStack(spacing: MB.Space.s) {
                 if e.state.companies.count > 1 { switcherButton(e) }
                 CompanyCustomiseButton(companyID: companyID)
@@ -144,21 +142,12 @@ struct CompanyDetailView: View {
         .onAppear { applyPart(tabs); openSalesForGuide(tabs) }
     }
 
-    private func tabStrip(_ tabs: [CompanyTab], _ current: CompanyTab) -> some View {
-        let binding: Binding<CompanyTab> = Binding(get: { current }, set: { (t: CompanyTab) in change(to: t, in: tabs) })
-        return MBSegmented(selection: binding, items: tabs, title: { (t: CompanyTab) -> String in t.rawValue }, style: .tabs,
+    private func tabStrip(_ tabs: [CompanyTab], _ selection: Binding<CompanyTab>) -> some View {
+        MBSegmented(selection: selection, items: tabs, title: { (t: CompanyTab) -> String in t.rawValue }, style: .tabs,
                            label: "Company sections", identifier: { (t: CompanyTab) -> String in "company-tab-\(t.id)" })
             .coachAnchor(.companyTabs)
             .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity)
-            .background(MB.ground)
-    }
-
-    private func change(to t: CompanyTab, in tabs: [CompanyTab]) {
-        let old: Int = tabs.firstIndex(of: segment) ?? 0
-        let new: Int = tabs.firstIndex(of: t) ?? 0
-        forward = new > old
-        segment = t
     }
 
     private func switcherButton(_ e: GameEngine) -> some View {
@@ -221,12 +210,12 @@ struct CompanyDetailView: View {
             case .overview:
                 CompanyOverview(engine: e, company: co,
                                 openPage: { (p: OverviewPage) in openPage(p, co, e) },
-                                openTab: { (t: CompanyTab) in withAnimation(MBMotion.enter) { change(to: t, in: summary.tabs) } },
+                                openTab: { (t: CompanyTab) in withAnimation(MBMotion.enter) { segment = t } },
                                 openOps: { (p: OpsPart) in openOps(p) },
                                 openMoney: { (m: CompanyMoneyPart) in
                                     moneyPart = m
                                     statsPart = .finances
-                                    withAnimation(MBMotion.enter) { change(to: .stats, in: summary.tabs) }
+                                    withAnimation(MBMotion.enter) { segment = .stats }
                                 })
                 if JointVenturePartnersCard.applies(co, e) {
                     if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: e, company: co) } else { LevelLockCard(feature: .jointVentures) }
@@ -268,8 +257,8 @@ struct CompanyDetailView: View {
     }
 
     private func show(_ t: CompanyTab) {
-        guard let e = store.engine, let co = e.state.company(companyID) else { return }
-        withAnimation(MBMotion.enter) { change(to: t, in: Self.tabs(co, e)) }
+        guard store.engine?.state.company(companyID) != nil else { return }
+        withAnimation(MBMotion.enter) { segment = t }
     }
 
     @ViewBuilder private func salesContent(_ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> some View {

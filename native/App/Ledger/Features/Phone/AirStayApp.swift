@@ -419,14 +419,12 @@ struct AirStayApp: View {
     private var feed: some View {
         VStack(spacing: 0) {
             tabs
-            ZStack {
-                explorePage
-                    .opacity(tab == .explore ? 1 : 0)
-                    .allowsHitTesting(tab == .explore)
-                    .accessibilityHidden(tab != .explore)
-                if tab == .rented { rentedPage.transition(.opacity) }
+            MBPager(items: StayTab.allCases, selection: $tab) { (t: StayTab) in
+                switch t {
+                case .explore: explorePage
+                case .rented: rentedPage
+                }
             }
-            .animation(MBMotion.tabContent, value: tab)
         }
     }
 

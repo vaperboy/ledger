@@ -126,7 +126,9 @@ struct MBBankCard: View {
                         MBHaptics.play(.tick)
                         onTap()
                     }
-                    .onLongPressGesture(minimumDuration: 0, maximumDistance: 40, pressing: { pressed = $0 }, perform: {})
+                    .simultaneousGesture(DragGesture(minimumDistance: 0)
+                        .onChanged { (drag: DragGesture.Value) in pressed = max(abs(drag.translation.width), abs(drag.translation.height)) < 8 }
+                        .onEnded { _ in pressed = false })
             } else {
                 card
             }
