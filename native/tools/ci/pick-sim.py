@@ -38,7 +38,8 @@ def create(types, kind, runtime):
     for t in sorted(found, key=lambda t: rank(t["name"]), reverse=True):
         try:
             udid = simctl("create", t["name"], t["identifier"], runtime).strip()
-        except subprocess.CalledProcessError:
+        except subprocess.CalledProcessError as e:
+            print("could not create %s: %s" % (t["name"], (e.stderr or "").strip()), file=sys.stderr)
             continue
         print("created %s on %s" % (t["name"], runtime), file=sys.stderr)
         return {"name": t["name"], "udid": udid}
@@ -61,6 +62,7 @@ def main():
     pick = best(devices, PATTERNS[kind])
     if pick is None:
         types = json.loads(simctl("list", "devicetypes", "-j"))["devicetypes"]
+        print("iPhone types: " + ", ".join(t["name"] for t in types if t["name"].startswith("iPhone")), file=sys.stderr)
         pick = create(types, kind, runtime)
         if pick is None and kind == "small":
             print("no small iPhone on this runner, using large", file=sys.stderr)
