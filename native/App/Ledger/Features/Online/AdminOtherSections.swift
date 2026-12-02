@@ -169,7 +169,6 @@ struct AdminToolsSection: View {
             do {
                 try await online.service.adminRemoveFakePlayers(reason: "Remove fake players")
                 FakePlayers.removed = true
-                _ = store.act { $0.removeFakePlayers() }
                 model.saved = "Fake players are gone from supplier lists, rankings and the world."
                 model.failure = nil
             } catch {

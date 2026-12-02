@@ -37,7 +37,7 @@ struct PlayerProfileView: View {
                 } else {
                     detailGroups(p)
                 }
-                if preset == nil || isFillIn { actions(p) }
+                if preset == nil { actions(p) }
             } else if failure != nil {
                 loadStatus
             } else {
@@ -98,18 +98,6 @@ struct PlayerProfileView: View {
         }
     }
 
-    private var isFillIn: Bool { playerID.hasPrefix("supplier:") }
-
-    private func relate(_ p: PlayerProfile, _ r: FriendRelation, done: String, feel: MBFeel? = nil, _ call: @escaping () async throws -> Void) {
-        if isFillIn {
-            profile?.relation = r
-            store.tell("", done)
-            if let feel { MBHaptics.play(feel) }
-        } else {
-            run(done: done, feel: feel, call)
-        }
-    }
-
     private func card(_ p: PlayerProfile) -> some View {
         let data: PlayerCardData = PlayerCardData(profile: p)
         return MBFounderCard(summary: MBFounderCard.Summary(profile: p), stage: .live, backdrop: FounderBackdrop(worn: data.worn),
@@ -147,7 +135,7 @@ struct PlayerProfileView: View {
             case .none:
                 HStack(spacing: MB.Space.s) {
                     Button("Add friend") {
-                        relate(p, .requestSent, done: "Friend request sent.") { try await online.service.sendFriendRequest(to: p.id) }
+                        run(done: "Friend request sent.") { try await online.service.sendFriendRequest(to: p.id) }
                     }
                     .buttonStyle(MBPrimaryButtonStyle(size: .large)).accessibilityIdentifier("profile-add-friend")
                     MBRoundButton(icon: .info, label: "About adding a friend") { showAbout = true }
@@ -155,7 +143,7 @@ struct PlayerProfileView: View {
             case .requestSent:
                 Text("Friend request sent").mbText(.body, color: MB.inkSoft)
                 Button("Cancel request") {
-                    relate(p, .none, done: "Removed.") { try await online.service.cancelFriendRequest(to: p.id) }
+                    run(done: "Removed.") { try await online.service.cancelFriendRequest(to: p.id) }
                 }.buttonStyle(MBSecondaryButtonStyle())
             case .requestReceived:
                 Button("Accept request") {
@@ -166,11 +154,11 @@ struct PlayerProfileView: View {
                 }.buttonStyle(MBSecondaryButtonStyle())
             case .friend:
                 Button("Remove friend") {
-                    relate(p, .none, done: "Removed.") { try await online.service.removeFriend(p.id) }
+                    run(done: "Removed.") { try await online.service.removeFriend(p.id) }
                 }.buttonStyle(MBSecondaryButtonStyle())
             case .blocked:
                 Button("Unblock") {
-                    relate(p, .none, done: "Unblocked.") { try await online.service.unblockPlayer(p.id) }
+                    run(done: "Unblocked.") { try await online.service.unblockPlayer(p.id) }
                 }.buttonStyle(MBSecondaryButtonStyle())
             case .you:
                 EmptyView()
@@ -178,7 +166,7 @@ struct PlayerProfileView: View {
             if p.relation != .blocked && p.relation != .you {
                 Button("Block") {
                     pending = PendingAction.online(title: "Block \(p.displayName)?", effect: "they are removed from your friends and requests, and cannot find you in search or send you requests.",
-                                                   button: "Block", destructive: true, tone: .danger, icon: "hand.raised") { relate(p, .blocked, done: "Blocked.") { try await online.service.blockPlayer(p.id) } }
+                                                   button: "Block", destructive: true, tone: .danger, icon: "hand.raised") { run(done: "Blocked.") { try await online.service.blockPlayer(p.id) } }
                 }.buttonStyle(MBQuietButtonStyle(role: .cancel)).foregroundStyle(MB.loss)
             }
             if p.relation != .you && !reportSent {

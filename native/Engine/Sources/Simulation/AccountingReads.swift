@@ -254,7 +254,7 @@ public extension GameEngine {
                 "In force", week: m.hiredWeek, amount: m.monthlyWage)
         }
         if let mid = co.managerID { add(.contracts, "employment", "emp\(mid)", "Employment contract: \(state.people[mid]?.name ?? "Manager")", "Manager", "In force", amount: co.managerMonthlyWage) }
-        if let v = Suppliers.goodsVendor(state, company: co, data: data) {
+        if let v = Suppliers.goodsVendor(state, company: co, data: data), !v.isStandard {
             add(.contracts, "supplier", "sup-" + v.id, "Supplier: \(v.name)", Suppliers.agreement(state, scope: "goods") ?? "Standing supplier, no written agreement", "Active")
         }
         for a in co.value("accts").array { add(.contracts, "customer", "cus\(a["id"].int)", "Business customer: \(a["name"].string)", "Supplied on trade terms", "Active") }

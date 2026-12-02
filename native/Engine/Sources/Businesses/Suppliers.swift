@@ -21,12 +21,7 @@ public enum Suppliers {
         public var relationship: Double
         public var relationshipWord: String
         public var discount: Double
-        public var tradeID: String = ""
-        public var ownerCode: String = ""
-        public var city: String = ""
-        public var logoID: String = ""
         public var reliability: Double = 0.95
-        public var lineID: String = ""
         public var isStandard: Bool = false
     }
 
@@ -44,30 +39,8 @@ public enum Suppliers {
                       reliability: min(0.995, max(0.8, 0.85 + (rating - 2.6) / 2.2 * 0.14)))
     }
 
-    static func make(_ p: SupplyPlayers.Supplier, scope: String, _ s: GameState) -> Vendor {
-        let r = relationship(s, p.id)
-        let rating = jsRound(clamp(2.6 + (p.reliability - 0.85) / 0.14 * 2.2, 2.6, 4.9) * 10) / 10
-        return Vendor(id: p.id, name: p.name, owner: p.owner, quality: p.quality, rating: rating, relationship: r, relationshipWord: relationshipWord(r),
-                      discount: discount(s, scope: scope, vendorID: p.id), tradeID: p.tradeID, ownerCode: p.ownerCode, city: p.city, logoID: p.logoID,
-                      reliability: p.reliability, lineID: p.lineID, isStandard: p.isStandard)
-    }
-
-    public static func fakesOff(_ s: GameState) -> Bool { (s.rest["fake"] ?? .null)["off"].bool }
-    public static func realSuppliers(_ s: GameState) -> Int { max(0, (s.rest["fake"] ?? .null)["real"].int) }
-
-    public static let minimumSuppliers = 4
-    public static let maximumSuppliers = 6
-    public static func fakeSlots(needed: Int, real: Int, off: Bool) -> Int { max(minimumSuppliers, max(needed, maximumSuppliers) - max(0, real)) }
-
-    public static func sellerTarget(line: String, day: Int) -> Int {
-        var r = HashedRandom("sellers:\(line):\(day)")
-        return minimumSuppliers + min(2, Int(r.next() * 3))
-    }
-
-    public static func shownFillIns(_ fillIns: [(id: String, isCurrent: Bool)], target: Int, real: Int) -> [String] {
-        let room = max(0, target - max(0, real))
-        return fillIns.enumerated().filter { $0.offset < room || $0.element.isCurrent }.map { $0.element.id }
-    }
+    static let wholesale = Vendor(id: Wholesale.id, name: Wholesale.name, owner: "", quality: Wholesale.quality, rating: Wholesale.rating, relationship: 0,
+                                  relationshipWord: relationshipWord(0), discount: 0, reliability: Wholesale.reliability, isStandard: true)
 
     public static func onePerCompany<T>(_ items: [T], company: (T) -> Int?, isCurrent: (T) -> Bool, isOpen: (T) -> Bool, cost: (T) -> Double) -> [(pick: T, modes: [T])] {
         var order: [Int] = []
@@ -100,36 +73,13 @@ public enum Suppliers {
         SupplyMap.needs(bd.id).first { $0.line == "upkeep" || $0.line == "machines" }?.line
     }
 
-    public static func lineSuppliers(_ s: GameState, company co: Company, line: String, data: GameData) -> [SupplyPlayers.Supplier] {
-        let trades = SupplyMap.suppliers(line: line, buyer: co.type)
-        let n = fakeSlots(needed: EquipmentMarket.brandCount(co, state: s), real: realSuppliers(s), off: fakesOff(s))
-        return SupplyPlayers.list(seed: s.seed, countryCode: co.countryCode, line: line, trades: trades, count: n, countries: data.countries)
-    }
-
     public static func candidates(_ s: GameState, company co: Company, scope: String, data: GameData) -> [Vendor] {
-        guard let bd = data.catalog[co.type], let line = scopeLine(co, bd, scope: scope) else { return [] }
-        return lineSuppliers(s, company: co, line: line, data: data).map { make($0, scope: scope, s) }
-    }
-
-    public static func setRealSuppliers(_ s: inout GameState, count: Int) {
-        var f = s.rest["fake"] ?? .object([:])
-        let n = Double(max(0, count))
-        guard f["real"].double != n else { return }
-        f["real"] = .number(n)
-        s.rest["fake"] = f
-    }
-
-    @discardableResult
-    public static func removeFakes(_ s: inout GameState) -> Int {
-        var f = s.rest["fake"] ?? .object([:])
-        let already = f["off"].bool
-        f["off"] = .bool(true)
-        s.rest["fake"] = f
-        return already ? 0 : 1
+        guard let bd = data.catalog[co.type], scopeLine(co, bd, scope: scope) != nil else { return [] }
+        return [wholesale]
     }
 
     public static func vendor(_ s: GameState, id: String, scope: String = "goods", data: GameData) -> Vendor? {
-        if let p = SupplyPlayers.supplier(seed: s.seed, id: id, countries: data.countries) { return make(p, scope: scope, s) }
+        if id == Wholesale.id { return wholesale }
         let p = id.split(separator: "-").map(String.init)
         guard p.count == 3, p[0] == "V", let i = Int(p[2]) else { return nil }
         let pool = EquipmentMarket.vendorPool(seed: s.seed, countryCode: p[1], countries: data.countries, nouns: nouns(data))
@@ -143,6 +93,7 @@ public enum Suppliers {
     public static func relationship(_ s: GameState, _ id: String) -> Double { s.rest["vr"]?[id]["r"].double ?? 0 }
 
     static func bump(_ s: inout GameState, _ id: String, by d: Double) {
+        guard id != Wholesale.id else { return }
         var vr = s.rest["vr"] ?? .object([:])
         var o = vr[id].isNull ? JSONValue.object(["r": 0, "w": .number(Double(s.week)), "meet": -99]) : vr[id]
         let r = o["r"].double
@@ -153,7 +104,7 @@ public enum Suppliers {
     }
 
     static func dock(_ s: inout GameState, _ id: String, by d: Double) {
-        guard var vr = s.rest["vr"], !vr[id].isNull else { return }
+        guard id != Wholesale.id, var vr = s.rest["vr"], !vr[id].isNull else { return }
         var o = vr[id]
         o["r"] = .number(max(0, o["r"].double - d))
         vr[id] = o
@@ -171,7 +122,7 @@ public enum Suppliers {
     public enum MeetResult: Equatable, Sendable { case ok, wait, cash, unknown }
 
     public static func meet(_ s: inout GameState, vendorID id: String, data: GameData) -> MeetResult {
-        guard let v = vendor(s, id: id, data: data) else { return .unknown }
+        guard let v = vendor(s, id: id, data: data), !v.isStandard else { return .unknown }
         var vr = s.rest["vr"] ?? .object([:])
         let o = vr[id].isNull ? JSONValue.object(["r": 0, "w": .number(Double(s.week)), "meet": -99]) : vr[id]
         let cost = homeCurrency(s, data).scaledPrice(5000)
@@ -199,7 +150,7 @@ public enum Suppliers {
     public enum AgreeResult: Equatable, Sendable { case ok, cash, unknown }
 
     public static func agree(_ s: inout GameState, scope: String, vendorID: String?, data: GameData) -> AgreeResult {
-        guard ["goods", "eq", "fix"].contains(scope) else { return .unknown }
+        guard ["goods", "eq", "fix"].contains(scope), vendorID != Wholesale.id else { return .unknown }
         let cost = homeCurrency(s, data).scaledPrice(9000)
         if s.cash < cost { return .cash }
         Payments.playerPays(&s, cost, label: "Board meeting and dinner")
@@ -244,8 +195,9 @@ public enum Suppliers {
         guard let v = goodsVendor(s, company: co, data: data) else { return (c.cost, c.quality, nil) }
         let deal = SupplyDeals.dealDiscount(co, scope: "goods", vendorID: v.id, week: s.week)
         let terms = SupplyTerms.goodsTerm(s, co, data: data)?.priceEffect ?? 0
-        let disc = ItemModels.blendedDiscount(s, co, base: v.discount) ?? v.discount
-        return (clamp(c.cost * (1 + v.quality * 0.3) * (1 - disc - deal) * (1 + terms), 0.7, 1.4), c.quality + v.quality * 10, v)
+        let disc = v.discount
+        let premium = v.isStandard ? Wholesale.priceFactor : 1
+        return (clamp(c.cost * (1 + v.quality * 0.3) * (1 - disc - deal) * (1 + terms) * premium, 0.7, 1.4), c.quality + v.quality * 10, v)
     }
 
     public static func repairVendor(_ s: GameState, company co: Company, data: GameData) -> Vendor? {

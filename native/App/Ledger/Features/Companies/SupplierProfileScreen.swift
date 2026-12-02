@@ -47,41 +47,8 @@ struct SupplierFacts: Identifiable, Equatable {
 
     @MainActor static func make(_ e: GameEngine, _ co: Company, _ subject: SupplierSubject, market: SupplyMarketStore, rows: [SupplyRow]? = nil, inputs: [SupplierInput]? = nil) -> SupplierFacts? {
         switch subject {
-        case .item(let id): return item(e, co, id)
         case .line(let id): return line(e, co, id, market: market, rows: rows, inputs: inputs)
         }
-    }
-
-    private static func item(_ e: GameEngine, _ co: Company, _ id: String) -> SupplierFacts? {
-        guard let p = e.itemPage(companyID: co.id, itemID: id), !p.offers.isEmpty else { return nil }
-        let cur: Currency = e.currency(for: co)
-        let s: ItemModels.SupplyLine? = p.supply
-        let units: Int = p.record?.monthlyUnits ?? 0
-        let weeks: Int = e.itemRepickWeeksLeft(companyID: co.id, itemID: id)
-        let hasOne: Bool = p.record?.supplierID != nil
-        let fee: Double? = hasOne ? e.itemCancelFee(companyID: co.id, itemID: id) : nil
-        let price: String = s.map { (x: ItemModels.SupplyLine) -> String in itemAmount(x.buyPrice, cur) + " a unit" } ?? "Not chosen"
-        var level: String = ""
-        if let s { level = s.discount > 0.0001 ? Currency.percent(s.discount, decimals: 0) + " below list" : "List price" }
-        var deliver: [Line] = [Line(label: "Delivers", value: p.item.name), Line(label: "Price", value: price)]
-        if let s, s.leadDays > 0 { deliver.append(Line(label: "Lead time", value: "\(s.leadDays) days")) }
-        if let s, s.need > 0 { deliver.append(Line(label: "What it needs", value: "\(s.need) units a month")) }
-        if let s { deliver.append(Line(label: "Room left with them", value: "\(s.capacityFree) units a month")) }
-        var terms: [Line] = []
-        if let s {
-            terms.append(Line(label: "Relationship", value: s.relationshipWord))
-            if s.discount > 0.0001 { terms.append(Line(label: "Your discount", value: Currency.percent(s.discount, decimals: 0))) }
-        }
-        if let fee { terms.append(Line(label: "Ending it", value: "about " + cur.tidyShort(fee))) }
-        terms.append(Line(label: "Changing supplier", value: weeks > 0 ? "again in \(weeks.weeksText)" : "free to change"))
-        var note: String?
-        if weeks > 0 { note = "You changed this supplier recently. You can pick another one in \(weeks.weeksText)." }
-        return SupplierFacts(subject: .item(id), what: p.item.name, kind: p.item.isService ? "Service" : "Product", supplier: s?.vendorName ?? "No supplier chosen",
-                             logoID: s?.logoID ?? "", ownerName: s?.owner ?? "", ownerCode: s?.ownerCode ?? "", chosen: s != nil, price: price, level: level,
-                             lead: s.map { (x: ItemModels.SupplyLine) -> String in x.leadDays > 0 ? "\(x.leadDays) days" : "" } ?? "",
-                             reliability: reliabilityWord(s?.reliability), trust: s?.reliability, termsLine: units > 0 ? "\(units) units a month" : "Pick one so it can be stocked",
-                             deliver: deliver, terms: terms, note: note, canChange: true, endFee: fee, fit: s?.fit ?? .fine,
-                             company: s.map { (x: ItemModels.SupplyLine) -> SupplierCompany in SupplierCompany.from(x, engine: e) })
     }
 
     @MainActor private static func line(_ e: GameEngine, _ co: Company, _ id: String, market: SupplyMarketStore, rows: [SupplyRow]?, inputs: [SupplierInput]?) -> SupplierFacts? {
@@ -106,7 +73,6 @@ struct SupplierFacts: Identifiable, Equatable {
         if !lead.isEmpty { deliver.append(Line(label: "Lead time", value: lead)) }
         deliver.append(Line(label: "Quality", value: listing.map { (l: SupplyListing) -> String in SupplyMarketWords.quality(l.qualityTier) } ?? r.quality))
         deliver.append(Line(label: "What you need", value: "\(r.need) units a week"))
-        if let f = now?.free, listing == nil { deliver.append(Line(label: "Room left with them", value: "\(f) units a week")) }
         deliver.append(Line(label: "Demand", value: r.scale))
         var terms: [Line] = []
         if let o = option, let rel = o.relationshipWord { terms.append(Line(label: "Relationship", value: rel)) }
@@ -302,9 +268,6 @@ struct SupplierProfileScreen: View {
         let cid: Int = companyID
         var why: String?
         switch f.subject {
-        case .item(let item):
-            let r: SettingResult? = store.act { $0.cancelItemSupplier(companyID: cid, itemID: item) }
-            if case .refused(let w)? = r { why = w }
         case .line(let line):
             why = market.end(store, companyID: cid, lineID: line)
         }

@@ -332,7 +332,7 @@ public enum JobContracts {
         let hours = sp.isStock ? 0 : sp.hours * scale
         let hc = hourlyCost(s, co, crew: sp.crew, data: data)
         let labour = hours * hc
-        let full = rec.map { ItemModels.unitCost($0, weeksHeld: $0.since.map { s.week - $0 } ?? 0, supplierDiscount: ItemModels.supplierDiscount(s, $0)) }
+        let full = rec.map { ItemModels.unitCost($0, weeksHeld: $0.since.map { s.week - $0 } ?? 0) }
             ?? materials
         let charge = materials * (1 + sp.markup)
         let labourCharge = max(0, row.price - charge)

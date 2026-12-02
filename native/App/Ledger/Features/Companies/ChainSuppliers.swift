@@ -83,6 +83,9 @@ struct ChainSupplyOverview: View {
                 ForEach(rows) { r in inputRow(r, stores: summary.stores.count) }
                 Button("Set a chain supplier") { pickedInput = nil; picking = true }
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                if links.isEmpty {
+                    Text("None of your companies supply these stores. Wholesale covers the rest at a higher price.").mbText(.caption, color: MB.inkSoft)
+                }
                 ForEach(links) { l in
                     NavigationLink(value: CompanyRoute.companyAt(l.buyerID, .operations)) {
                         MBRow(title: l.title, subtitle: l.detail, trailing: {

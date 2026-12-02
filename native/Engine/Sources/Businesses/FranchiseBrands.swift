@@ -487,27 +487,6 @@ public enum FranchiseBrands {
         return w.currency(co).scaledPrice(g)
     }
 
-    public static func requiredSupplierInputs(tradeID: String, tier: Int) -> [String] {
-        guard let url = Bundle.module.url(forResource: "franchise_standards", withExtension: "json", subdirectory: "Resources"),
-              let raw = try? Data(contentsOf: url), let j = try? JSONDecoder().decode(JSONValue.self, from: raw) else { return [] }
-        return j["supplierStandards"].array.filter { $0["standard"].string == "approved" && $0["trades"].array.contains { $0.string == tradeID } && tier >= $0["minTier"].int }.map { $0["input"].string }
-    }
-
-    static func applySupplierStandards(_ s: inout GameState, companyIndex i: Int, brand b: Brand, data: GameData) {
-        for input in requiredSupplierInputs(tradeID: b.tradeID, tier: b.tier) where input == "goods" {
-            let list = Suppliers.candidates(s, company: s.companies[i], scope: "goods", data: data).sorted { $0.id < $1.id }
-            guard !list.isEmpty else { continue }
-            var h = HashedRandom("\(s.seed):supstd:\(b.id):\(input)")
-            let v = list[min(list.count - 1, Int(h.next() * Double(list.count)))]
-            var f = s.companies[i].value("franchise")
-            var std = f["supStd"].isNull ? JSONValue.object([:]) : f["supStd"]
-            std[input] = SupplyDeals.encode(.goodsVendor(v.id))
-            f["supStd"] = std
-            s.companies[i].set("franchise", f)
-            Suppliers.chooseGoodsVendor(&s, companyID: s.companies[i].id, vendorID: v.id)
-        }
-    }
-
     public static func applyToCompany(_ s: inout GameState, companyIndex i: Int, brand b: Brand, terms t: Terms, data: GameData) {
         let id = s.companies[i].id
         s.companies[i].set("franchise", .object([
@@ -527,7 +506,6 @@ public enum FranchiseBrands {
             if let lm = FranchiseStandards.localMarketing(brand: b) { f["localMkt"] = lm }
             s.companies[i].set("franchise", f)
         }
-        applySupplierStandards(&s, companyIndex: i, brand: b, data: data)
         if let p = t.premises { s.companies[i].set("landlord", .object(["co": .number(Double(p.companyID)), "pid": .number(Double(p.propertyID))])) }
         s.companies[i].reputation = max(s.companies[i].reputation, 38 + Double(b.tier) * 6)
         s.companies[i].awareness = max(s.companies[i].awareness, 25 + b.strength * 0.55)

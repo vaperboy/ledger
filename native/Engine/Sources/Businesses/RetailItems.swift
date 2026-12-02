@@ -99,13 +99,12 @@ public enum RetailItems {
         return (k.isFinite && k > 0 ? k : 1, nm)
     }
 
-    static func buildRecord(_ d: Def, id: String, market: Double, k: Double, vendor: String?) -> ItemModels.Record {
+    static func buildRecord(_ d: Def, id: String, market: Double, k: Double) -> ItemModels.Record {
         var r = ItemModels.Record(id: id, model: d.model)
         let bought = market * k * d.costShare, extra = market * d.fix
         if d.fixIsCost { r.cost = bought + extra } else { r.cost = bought; r.prep = extra }
         r.leadDays = d.leadDays
         if d.model == .stk {
-            r.supplierID = vendor
             r.holdingPerWeek = r.cost * holdingShare
         }
         if d.isService && d.hours > 0 && d.leadDays == 0 { r.leadDays = Int(saturating: (d.hours / 8).rounded(.up)) }
@@ -139,15 +138,14 @@ public enum RetailItems {
         let w = World(state: s, data: data)
         let k = s.companies[i].value(marker)["k"].double, nm = max(1e-9, s.companies[i].value(marker)["nm"].double)
         let ticket = SalesItems.marketTicket(s.companies[i], bd, w)
-        let vendor = Suppliers.goodsVendor(s, company: s.companies[i], data: data)?.id
-        var n = 0
+                var n = 0
         for it in SalesItems.items(s.companies[i], bd) where ItemModels.record(s.companies[i], itemID: it.id) == nil {
             if let d = def(bd.id, name: it.name) {
                 if !it.id.hasPrefix("w2_"), it.ratio == 1 { SalesItems.mutate(&s, companyID: id, data: data) { list in
                     if let x = list.firstIndex(where: { $0.id == it.id }) { list[x].ratio = d.price / nm }
                 } }
                 let ratio = it.id.hasPrefix("w2_") || it.ratio != 1 ? it.ratio : d.price / nm
-                ItemModels.put(&s, i, buildRecord(d, id: it.id, market: ticket * ratio, k: k, vendor: vendor))
+                ItemModels.put(&s, i, buildRecord(d, id: it.id, market: ticket * ratio, k: k))
                 n += 1
             } else if ItemModels.migrateItem(&s, companyID: id, itemID: it.id, data: data) { n += 1 }
         }

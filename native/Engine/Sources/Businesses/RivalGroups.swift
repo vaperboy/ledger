@@ -436,7 +436,7 @@ public enum RivalGroups {
     }
 
     static func goodsSupplier(_ s: GameState, _ co: Company, data: GameData) -> (id: String, name: String)? {
-        Suppliers.goodsVendor(s, company: co, data: data).map { (id: $0.id, name: $0.name) }
+        Suppliers.goodsVendor(s, company: co, data: data).flatMap { $0.isStandard ? nil : (id: $0.id, name: $0.name) }
     }
 
     public static func supplierOwner(_ s: GameState, vendorID: String) -> String? {

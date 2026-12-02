@@ -43,12 +43,11 @@ final class ItemModelsTests: XCTestCase {
         XCTAssertEqual(c.margin, 0.1, accuracy: 1e-9)
     }
 
-    func testUnitCostAddsPrepHoldingAndSupplierDiscount() {
+    func testUnitCostAddsPrepAndHolding() {
         var r = ItemModels.Record(id: "x", model: .brk)
         r.cost = 1000; r.prep = 200; r.holdingPerWeek = 10
         XCTAssertEqual(ItemModels.unitCost(r), 1200, accuracy: 1e-9)
         XCTAssertEqual(ItemModels.unitCost(r, weeksHeld: 5), 1250, accuracy: 1e-9)
-        XCTAssertEqual(ItemModels.unitCost(r, weeksHeld: 0, supplierDiscount: 0.1), 1100, accuracy: 1e-9)
     }
 
     func testSaleProbabilityFallsWithPriceAndHasNoArtificialBounds() {
@@ -119,160 +118,15 @@ final class ItemModelsTests: XCTestCase {
         var (e, id) = try engine()
         let it = e.salesItems(companyID: id)[0]
         let old = e.itemPage(companyID: id, itemID: it.id)!
-        XCTAssertNil(old.record); XCTAssertFalse(old.offers.isEmpty); XCTAssertNil(old.supply)
+        XCTAssertNil(old.record)
         XCTAssertEqual(old.statusWord, "On sale")
         XCTAssertGreaterThan(old.saleProbability, 0)
         e.update { s, d, _ in ItemModels.migrate(&s, companyID: id, data: d) }
         let page = e.itemPage(companyID: id, itemID: it.id)!
         XCTAssertNotNil(page.record)
         XCTAssertEqual(page.statusWord, "Sold out")
-        XCTAssertFalse(page.offers.isEmpty)
         let low = e.itemPage(companyID: id, itemID: it.id, price: page.unitCost * 0.5)!
         XCTAssertEqual(low.live.outcome, .loss)
-        let v = page.offers[0].vendorID
-        if case .refused(let why) = e.setItemSupplier(companyID: id, itemID: it.id, vendorID: v) { XCTFail(why) }
-        XCTAssertEqual(e.itemPage(companyID: id, itemID: it.id)!.supply?.vendorID, v)
-    }
-
-    func testChoosingASupplierForAnItemWithoutARecordCreatesIt() throws {
-        var (e, id) = try engine()
-        let it = e.salesItems(companyID: id)[0]
-        XCTAssertEqual(e.supplyAsk(companyID: id, itemID: it.id), .item)
-        let v = try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)?.offers.first).vendorID
-        XCTAssertNil(ItemModels.record(try XCTUnwrap(e.state.company(id)), itemID: it.id))
-        if case .refused(let why) = e.setItemSupplier(companyID: id, itemID: it.id, vendorID: v) { XCTFail(why) }
-        XCTAssertNotNil(ItemModels.record(try XCTUnwrap(e.state.company(id)), itemID: it.id))
-        XCTAssertEqual(e.itemPage(companyID: id, itemID: it.id)?.supply?.vendorID, v)
-    }
-
-    func testAServiceNeedsNoItemSupplier() throws {
-        var (e, id) = try engine("barber", weeks: 3)
-        let it = try XCTUnwrap(e.salesItems(companyID: id).first { $0.isService })
-        XCTAssertTrue(try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)).offers.isEmpty)
-        let anyone = try XCTUnwrap(e.supplierCandidates(companyID: id, scope: "goods").first?.id ?? e.supplyLines(companyID: id).flatMap { $0.rows }.first?.offers.first?.id)
-        XCTAssertEqual(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: anyone), .refused("This item needs no supplier."))
-        let hasMaterials = e.supplyLines(companyID: id).flatMap { $0.rows }.contains { $0.id == "care" && $0.canSwitch }
-        XCTAssertEqual(e.supplyAsk(companyID: id, itemID: it.id), hasMaterials ? .line("care") : nil)
-    }
-
-    func testTheOrderIsAlwaysWhatTheItemNeeds() throws {
-        var (e, id) = try engine()
-        let it = e.salesItems(companyID: id)[0]
-        let need = e.itemMonthlyNeed(companyID: id, itemID: it.id)
-        XCTAssertGreaterThanOrEqual(need, 1)
-        let offer = try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)?.offers.first { $0.fit != .cannot })
-        XCTAssertEqual(offer.need, need)
-        XCTAssertFalse(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: offer.vendorID).isRefused)
-        XCTAssertEqual(ItemModels.record(try XCTUnwrap(e.state.company(id)), itemID: it.id)?.monthlyUnits, need)
-        e.week()
-        XCTAssertEqual(ItemModels.record(try XCTUnwrap(e.state.company(id)), itemID: it.id)?.monthlyUnits, e.itemMonthlyNeed(companyID: id, itemID: it.id),
-                       "the order follows the need week by week")
-    }
-
-    func testThePriceShownIsThePriceAppliedForEachSupplier() throws {
-        var (e, id) = try engine()
-        let it = e.salesItems(companyID: id)[0]
-        for o in try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)).offers {
-            XCTAssertEqual(o.buyPrice, o.listCost * (1 - Suppliers.discount(e.state, scope: "goods", vendorID: o.vendorID)), accuracy: 1e-9, o.vendorID)
-        }
-        let v = try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)?.offers.last { $0.fit != .cannot }).vendorID
-        e.update { s, _, _ in Suppliers.bumpPublic(&s, v, by: 40) }
-        e.update { s, _, _ in var a = s.rest["agree"] ?? .object([:]); a["goods"] = .string(v); s.rest["agree"] = a }
-        let shown = try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)?.offers.first { $0.vendorID == v })
-        XCTAssertFalse(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: v).isRefused)
-        let page = try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id))
-        let supply = try XCTUnwrap(page.supply)
-        XCTAssertEqual(supply.buyPrice, shown.buyPrice, accuracy: 1e-9)
-        let r = try XCTUnwrap(page.record)
-        XCTAssertEqual(page.unitCost, ItemModels.unitCost(r, weeksHeld: r.since.map { e.state.week - $0 } ?? 0, supplierDiscount: supply.discount), accuracy: 1e-9)
-    }
-
-    func testASupplierCannotBeRepickedForFourWeeksButTheFirstPickIsFree() throws {
-        var (e, id) = try engine()
-        let it = e.salesItems(companyID: id)[0]
-        let offers = try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)).offers.filter { $0.fit != .cannot }
-        guard offers.count > 1 else { throw XCTSkip("one supplier only") }
-        XCTAssertEqual(e.itemRepickWeeksLeft(companyID: id, itemID: it.id), 0)
-        XCTAssertFalse(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: offers[0].vendorID).isRefused)
-        XCTAssertEqual(e.itemRepickWeeksLeft(companyID: id, itemID: it.id), ItemModels.repickWeeks)
-        XCTAssertTrue(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: offers[1].vendorID).isRefused)
-        XCTAssertFalse(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: offers[0].vendorID).isRefused, "the same supplier may be picked again")
-        for _ in 0..<3 { e.week() }
-        XCTAssertEqual(e.itemRepickWeeksLeft(companyID: id, itemID: it.id), 1)
-        XCTAssertTrue(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: offers[1].vendorID).isRefused)
-        e.week()
-        XCTAssertEqual(e.itemRepickWeeksLeft(companyID: id, itemID: it.id), 0)
-        XCTAssertFalse(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: offers[1].vendorID).isRefused)
-        let saved = try XCTUnwrap(ItemModels.record(try XCTUnwrap(e.state.company(id)), itemID: it.id))
-        XCTAssertEqual(saved.supplierID, offers[1].vendorID)
-        XCTAssertEqual(saved.pickedWeek, e.state.week)
-    }
-
-    func testEachSupplierIsMarkedByWhetherItCanCoverTheNeed() throws {
-        var (e, id) = try engine()
-        let it = e.salesItems(companyID: id)[0]
-        let need = e.itemMonthlyNeed(companyID: id, itemID: it.id)
-        let offers = try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)).offers
-        for o in offers {
-            XCTAssertLessThanOrEqual(o.capacityFree, o.capacityTotal)
-            XCTAssertEqual(o.fit, SupplyFit.of(free: Double(o.capacityFree), need: Double(need)), o.vendorID)
-        }
-        if let short = offers.first(where: { $0.fit == .cannot }) {
-            XCTAssertEqual(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: short.vendorID),
-                           .refused("This supplier cannot supply enough: \(short.capacityFree) units a month free, this item needs \(need)."))
-        }
-        let offer = try XCTUnwrap(offers.first { $0.fit != .cannot })
-        XCTAssertFalse(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: offer.vendorID).isRefused)
-        let left = ItemModels.room(e.state, companyID: id, vendorID: offer.vendorID, excluding: nil, data: e.data).free
-        XCTAssertEqual(left, offer.capacityFree - need, "the order takes the item's need out of the supplier's room")
-        XCTAssertEqual(try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)?.supply).capacityFree, offer.capacityFree)
-    }
-
-    func testEndingASupplyCostsTwoWeeksOfTheOrderAndEitherSideCanEndIt() throws {
-        var (e, id) = try engine()
-        let it = e.salesItems(companyID: id)[0]
-        let offer = try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)?.offers.first { $0.fit != .cannot })
-        let v = offer.vendorID
-        let units = e.itemMonthlyNeed(companyID: id, itemID: it.id)
-        XCTAssertFalse(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: v).isRefused)
-        let supply = try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)?.supply)
-        let fee = Double(units) / (52.0 / 12.0) * supply.buyPrice * 2
-        XCTAssertEqual(e.itemCancelFee(companyID: id, itemID: it.id), fee, accuracy: 1e-9)
-        let before = try XCTUnwrap(e.state.company(id)).cash
-        XCTAssertFalse(e.cancelItemSupplier(companyID: id, itemID: it.id).isRefused)
-        XCTAssertEqual(before - (try XCTUnwrap(e.state.company(id)).cash), fee, accuracy: 1)
-        let gone = try XCTUnwrap(ItemModels.record(try XCTUnwrap(e.state.company(id)), itemID: it.id))
-        XCTAssertNil(gone.supplierID)
-        XCTAssertEqual(gone.monthlyUnits, 0)
-        XCTAssertEqual(e.cancelItemSupplier(companyID: id, itemID: it.id), .refused("There is no supplier to end."))
-        for _ in 0..<4 { e.week() }
-        XCTAssertFalse(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: v).isRefused)
-        let cash = try XCTUnwrap(e.state.company(id)).cash
-        XCTAssertFalse(e.cancelItemSupplier(companyID: id, itemID: it.id, bySupplier: true).isRefused)
-        XCTAssertGreaterThan(try XCTUnwrap(e.state.company(id)).cash, cash)
-    }
-
-    func testRealPlayersTakeFakePlacesButEveryLineKeepsTwoSuppliers() throws {
-        var (e, id) = try engine()
-        let it = e.salesItems(companyID: id)[0]
-        let all = try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)).offers.count
-        XCTAssertGreaterThanOrEqual(all, Suppliers.minimumSuppliers)
-        e.setRealSuppliers(count: 1)
-        XCTAssertEqual(try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)).offers.count, max(Suppliers.minimumSuppliers, all - 1))
-        e.setRealSuppliers(count: 100)
-        XCTAssertEqual(try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)).offers.count, Suppliers.minimumSuppliers, "a line is never left without suppliers")
-        e.setRealSuppliers(count: 0)
-        XCTAssertEqual(try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)).offers.count, all)
-        let v = try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)?.offers.first).vendorID
-        XCTAssertFalse(e.setItemSupplier(companyID: id, itemID: it.id, vendorID: v).isRefused)
-        XCTAssertFalse(e.fakePlayersRemoved)
-        XCTAssertEqual(e.removeFakePlayers(), 1)
-        XCTAssertTrue(e.fakePlayersRemoved)
-        XCTAssertEqual(e.removeFakePlayers(), 0, "only once")
-        XCTAssertGreaterThanOrEqual(try XCTUnwrap(e.itemPage(companyID: id, itemID: it.id)).offers.count, Suppliers.minimumSuppliers)
-        XCTAssertEqual(ItemModels.record(try XCTUnwrap(e.state.company(id)), itemID: it.id)?.supplierID, v, "the supply goes on")
-        XCTAssertGreaterThanOrEqual(e.supplierCandidates(companyID: id, scope: "goods").count, Suppliers.minimumSuppliers)
-        XCTAssertNotNil(e.currentGoodsSupplier(companyID: id))
     }
 
     func testCompanyLogosFollowFreeLevelAndBoxRules() throws {

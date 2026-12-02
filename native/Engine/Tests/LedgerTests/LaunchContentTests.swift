@@ -57,19 +57,6 @@ final class LaunchContentTests: XCTestCase {
         }
     }
 
-    func testPlayersWhoSupplyABannedTradeAreImporters() throws {
-        let book = try CountryBook.bundled()
-        for slot in 0..<4 {
-            let lt = SupplyPlayers.make(seed: 7, countryCode: "LT", line: "fish", trade: "salmon", slot: slot, countries: book)
-            let words = try XCTUnwrap(SupplyPlayers.importWords["salmon"])
-            XCTAssertTrue(words.contains { lt.name.hasSuffix($0) }, lt.name)
-            let no = SupplyPlayers.make(seed: 7, countryCode: "NO", line: "fish", trade: "salmon", slot: slot, countries: book)
-            XCTAssertFalse(words.contains { no.name.hasSuffix($0) }, no.name)
-        }
-        let fuel = SupplyPlayers.make(seed: 7, countryCode: "DE", line: "fuel", trade: "oilgas", slot: 0, countries: book)
-        XCTAssertTrue(try XCTUnwrap(SupplyPlayers.importWords["oilgas"]).contains { fuel.name.hasSuffix($0) }, fuel.name)
-    }
-
     func testElectriciansAndPlumbersSellProjects() throws {
         let data = try GameData.bundled()
         for id in ["electrician", "plumber"] { XCTAssertEqual(data.catalog[id]?.unit, "project", id) }
