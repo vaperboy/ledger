@@ -36,7 +36,7 @@ struct StatsApp: View {
                 MBGridItem(id: "company.\(c.id)", span: .half, kind: .half, priority: c.id)
             }) { (item: MBGridItem) in
                 if let c = s.companies.first(where: { (c: CompanyCardSummary) -> Bool in "company.\(c.id)" == item.id }) {
-                    CompanyCard(summary: c, wide: false, first: false, onOpen: { store.openCompany(c.id, section: .finances) })
+                    CompanyCard(summary: c, onOpen: { store.openCompany(c.id, section: .finances) })
                 }
             }
             VStack(spacing: MB.Space.gutter) {

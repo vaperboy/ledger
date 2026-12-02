@@ -38,8 +38,6 @@ struct MorningCardHost: ViewModifier {
                             .accessibilityIdentifier("daily-continue")
                             .transition(.opacity.animation(MBMotion.timed(.easeOut, 0.2)))
                         MBMorningCard(summary: s, onNeeds: needs)
-                            .padding(.horizontal, MB.Space.page)
-                            .padding(.bottom, MB.Space.tabBarClearance - MB.Space.l)
                             .offset(y: drag)
                             .gesture(
                                 DragGesture()
