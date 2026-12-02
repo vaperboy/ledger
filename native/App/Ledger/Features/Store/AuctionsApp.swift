@@ -217,8 +217,25 @@ struct AuctionClock: View {
     var endsAt: Double
     var role: MBTextRole
     @Environment(\.mbMotion) private var motion
+    @State private var extended = false
 
     var body: some View {
+        HStack(spacing: MB.Space.xs) {
+            if extended { MBStatusPill(text: "Extended", state: .tight).transition(.opacity) }
+            clock
+        }
+        .animation(MBMotion.fade, value: extended)
+        .onChange(of: endsAt) { (old: Double, new: Double) in
+            guard new > old else { return }
+            extended = true
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                if endsAt == new { extended = false }
+            }
+        }
+    }
+
+    private var clock: some View {
         TimelineView(.periodic(from: .now, by: 1)) { (context: TimelineViewDefaultContext) in
             let left: Double = endsAt - context.date.addingTimeInterval(OnlineLink.shared.serverNow.timeIntervalSinceNow).timeIntervalSince1970
             let urgent: Bool = left > 0 && left < 10
@@ -484,6 +501,7 @@ struct AuctionRung: Equatable, Identifiable {
     var isMe: Bool
     var isTop: Bool
     var ago: String
+    var pending: Bool = false
 }
 
 struct AuctionLadder: View, Equatable {
@@ -532,6 +550,7 @@ struct AuctionLadder: View, Equatable {
         }
         .padding(.horizontal, MB.Space.m)
         .frame(height: 52)
+        .mbPending(r.pending)
         .overlay {
             if flashID == r.id {
                 shape.strokeBorder(MB.loss, lineWidth: 1.5)
@@ -541,7 +560,7 @@ struct AuctionLadder: View, Equatable {
                 shape.strokeBorder(MB.brassEdge, lineWidth: 1)
             }
         }
-        .transition(motion.reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+        .transition(motion.reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity))
         .accessibilityElement(children: .combine)
     }
 }
@@ -554,6 +573,8 @@ struct AuctionPopup: View {
     @State private var amount: Double = 0
     @State private var seeded = false
     @State private var bidding = false
+    @State private var pendingBid: Int?
+    @State private var buying = false
 
     private var currency: Currency? { store.engine?.homeCurrency }
     private var rate: Double { currency?.rate ?? 1 }
@@ -568,6 +589,7 @@ struct AuctionPopup: View {
             }
         }
         .mbSheetFooter { footer(auction) }
+        .task { await watchBids() }
     }
 
     @ViewBuilder private func page(_ a: Auction) -> some View {
@@ -577,6 +599,10 @@ struct AuctionPopup: View {
         let live: Bool = a.isLive(at: now)
         VStack(alignment: .leading, spacing: MB.Space.m) {
             AuctionHero(item: a.item, height: 240)
+                .overlay(alignment: .topLeading) {
+                    if buying { MBStatusPill(text: "Buying", state: .live, overPicture: true).padding(MB.Space.s).transition(.opacity) }
+                }
+                .animation(MBMotion.fade, value: buying)
             HStack(spacing: MB.Space.s) {
                 Text(AuctionLook.title(a.item)).mbText(.screenTitle).lineLimit(2)
                 if let r = def?.rarity ?? card?.rarity { Text(r.title).mbText(.caption, color: MBRarity(r).color) }
@@ -585,8 +611,8 @@ struct AuctionPopup: View {
             if let note = def?.note, !note.isEmpty { Text(note).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
             HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(a.bids.isEmpty ? "Starting bid" : "Current bid").mbText(.caption, color: MB.inkSoft)
-                    AuctionFigure(value: Double(a.currentPrice) * rate, currency: currency, role: .heroFigure)
+                    Text(a.bids.isEmpty && pendingBid == nil ? "Starting bid" : "Current bid").mbText(.caption, color: MB.inkSoft)
+                    AuctionFigure(value: Double(max(a.currentPrice, pendingBid ?? 0)) * rate, currency: currency, role: .heroFigure)
                 }
                 Spacer(minLength: MB.Space.s)
                 if live { AuctionClock(endsAt: a.endsAt, role: .cardFigure) } else { Text(statusText(a)).mbText(.name) }
@@ -605,17 +631,42 @@ struct AuctionPopup: View {
 
     private func rungs(_ a: Auction, now: Double) -> [AuctionRung] {
         let me: String = GoldVault.meID
-        return Array(a.bids.suffix(6).reversed()).enumerated().map { (i: Int, b: AuctionBid) -> AuctionRung in
+        let placed: [AuctionRung] = Array(a.bids.suffix(6).reversed()).enumerated().map { (i: Int, b: AuctionBid) -> AuctionRung in
             AuctionRung(id: b.bidder + String(b.at), name: b.bidder == me ? "You" : session.name(of: b.bidder), amount: Double(b.amount) * rate,
-                        isMe: b.bidder == me, isTop: i == 0, ago: AuctionLook.ago(now - b.at))
+                        isMe: b.bidder == me, isTop: i == 0 && pendingBid == nil, ago: AuctionLook.ago(now - b.at))
         }
+        guard let mine = pendingBid else { return placed }
+        return [AuctionRung(id: "pending-" + a.id, name: "You", amount: Double(mine) * rate, isMe: true, isTop: true, ago: AuctionLook.ago(0), pending: true)] + placed.prefix(5)
+    }
+
+    private func watchBids() async {
+        let live = OnlineLive.shared
+        let id = auctionID
+        let ticket = live.subscribe([.auctions], screen: .auctions, owner: "auction-" + id) { (event: LiveEvent) in
+            guard event.kind == "bid", event.ref == id else { return }
+            Task { await session.refreshAuctions() }
+        }
+        await withTaskCancellationHandler {
+            try? await Task.sleep(nanoseconds: UInt64.max)
+        } onCancel: {
+            Task { @MainActor in live.unsubscribe(ticket) }
+        }
+    }
+
+    private func placeBid(_ a: Auction) async {
+        let offered: Int = Int(amount)
+        bidding = true
+        withAnimation(MBMotion.enter) { pendingBid = offered }
+        _ = await session.bid(a.id, amount: offered)
+        bidding = false
+        withAnimation(MBMotion.exit) { pendingBid = nil }
     }
 
     @ViewBuilder private func bidControls(_ a: Auction, now: Double) -> some View {
         let minimum: Int = AuctionRules.minimumBid(a)
         if a.seller == GoldVault.meID {
             Text(a.bids.isEmpty ? "Nobody has bid, so you can still take it back." : "It has bids, so it runs to the end.").mbText(.caption, color: MB.inkSoft)
-        } else if a.leader == GoldVault.meID {
+        } else if a.leader == GoldVault.meID && pendingBid == nil {
             Text("You lead. \(session.money(a.currentPrice)) is held and is free again if you are outbid.").mbText(.body, color: MB.gain)
         } else {
             let p = AuctionRules.preview(a, amount: Int(amount), bidder: GoldVault.meID, cash: session.cash, held: session.heldCash, now: now)
@@ -625,6 +676,7 @@ struct AuctionPopup: View {
                     Spacer()
                     MBStepper(value: $amount, range: Double(minimum)...Double(max(minimum, session.spendableCash)),
                               step: Double(AuctionRules.increment(at: max(1, Int(amount)))), label: "Bid")
+                        .disabled(bidding)
                 }
                 Text("Lowest bid now: \(session.money(p.minimum)).").mbText(.caption, color: MB.inkSoft)
                 Text("Cash free after: \(session.money(p.availableAfter)).").mbText(.caption, color: MB.inkSoft)
@@ -666,12 +718,8 @@ struct AuctionPopup: View {
         let p = AuctionRules.preview(a, amount: Int(amount), bidder: GoldVault.meID, cash: session.cash, held: session.heldCash, now: now)
         let allowed: Bool = !leading && p.allowed && StoreGate.access(countryCode: nil) != .hidden
         return Button(leading ? "You lead" : "Bid \(session.money(max(0, Int(amount))))") {
-            Task {
-                bidding = true
-                let ok: Bool = await session.bid(a.id, amount: Int(amount))
-                bidding = false
-                if !ok { store.show(session.problem ?? "The bid did not go through.", tone: "bad") }
-            }
+            MBHaptics.play(.pressMain)
+            Task { await placeBid(a) }
         }
         .buttonStyle(MBPrimaryButtonStyle(size: .large))
         .environment(\.mbButtonLoading, bidding)
@@ -688,7 +736,10 @@ struct AuctionPopup: View {
         let code: String = currency.country.currencyCode
         return BrandPayBar(total: total, currencyCode: code, caption: "Ends the auction now", holdTitle: "Hold to buy now", blockedReason: nil,
                            askBelow: ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: currency), identifier: "auction-buy-now", doneTitle: "Paying") {
-            if await session.buyNow(a.id) {
+            buying = true
+            let bought: Bool = await session.buyNow(a.id)
+            buying = false
+            if bought {
                 onDone()
                 return .paid(MBReceiptSummary(id: a.id, app: .auctions, brand: "Auctions", lines: [MBReceiptLine(id: a.id, name: title, amount: total)], total: total,
                                               totalCaption: "Bought now", currencyCode: code, dateText: Date.now.formatted(date: .abbreviated, time: .omitted),

@@ -5,6 +5,7 @@ import Businesses
 import Finance
 import Events
 import Simulation
+import OnlineLogic
 
 enum MarketOrderKind: Hashable, Identifiable {
     case buyAsset(assetID: String?)
@@ -396,10 +397,19 @@ struct MarketOrderTicket: View {
             book = try? await live.service.book(id)
             bookLoading = false
         }
+        .mbLive(topics: liveTopics, screen: .marketOrExchange) {
+            guard case .live(let id) = kind, let live else { return }
+            book = try? await live.service.book(id)
+        }
         .onChange(of: model.phase) { _, new in settle(new) }
     }
 
     private var cur: Currency? { store.engine?.homeCurrency }
+
+    private var liveTopics: Set<LiveTopic> {
+        guard case .live(let id) = kind else { return [] }
+        return [.exchangeBook(id)]
+    }
 
     private var assetList: some View {
         let assets: [MarketUI.Asset] = store.engine.map { (e: GameEngine) -> [MarketUI.Asset] in MarketData.assets(e) } ?? []
@@ -759,18 +769,45 @@ struct MarketOrderTicket: View {
         let px: Double? = model.market ? nil : model.parsedLimit(1)
         let buy: Bool = model.side == .buy
         let market: Bool = model.market
-        do {
-            let r: LiveOrderResult = try await live.service.place(listingID: id, buy: buy, shares: n, price: px, currency: l.currency, cash: cash)
-            await live.refresh()
-            if r.queued { return .placed("Order placed. It is matched when the market opens.") }
-            if r.filled > 0 {
-                let text: String = "\(r.filled.formatted()) shares " + (buy ? "bought." : "sold.") + (r.remaining > 0 ? " The rest waits in the book." : "")
-                return r.remaining > 0 ? .placed(text) : .filled(text)
+        var args: [String: JSONScalar] = ["listing": .string(id), "side": .string(buy ? "buy" : "sell"), "shares": .number(Double(n)),
+                                          "currency": .string(l.currency), "cash": .number(cash)]
+        if let px { args["price"] = .number(px) }
+        let spec = WriteSpec(op: "place_live_order", args: args, label: (buy ? "Buy " : "Sell ") + "\(n) " + l.name.tidyText,
+                             scope: "order:" + id, overlay: .insert, needsLiveLink: true, timeToLive: nil)
+        let draft = LiveOrder(id: "sending-" + id, listingID: id, name: l.name, side: buy ? "buy" : "sell", shares: n, remaining: n,
+                              price: px ?? l.price, queued: false, createdAt: Date())
+        let result: WriteResult = await OnlineActions.shared.perform(spec, apply: {
+            withAnimation(MBMotion.enter) { live.sending.append(draft) }
+        }, undo: {
+            withAnimation(MBMotion.fade) { live.sending.removeAll { (o: LiveOrder) -> Bool in o.id == draft.id } }
+        })
+        await live.refresh()
+        withAnimation(MBMotion.fade) { live.sending.removeAll { (o: LiveOrder) -> Bool in o.id == draft.id } }
+        switch result {
+        case .rolledBack:
+            return .editing
+        case .pending:
+            return .placed("Order sent. It shows in your orders once the exchange answers.")
+        case .done(let answer):
+            let filled: Int = Self.count(answer.raw, "filled")
+            let remaining: Int = Self.count(answer.raw, "remaining")
+            if Self.flag(answer.raw, "queued") { return .placed("Order placed. It is matched when the market opens.") }
+            if filled > 0 {
+                if remaining > 0 { return .placed("\(filled.formatted()) of \((filled + remaining).formatted()) shares filled. The rest waits in the book.") }
+                return .filled("\(filled.formatted()) shares " + (buy ? "bought." : "sold."))
             }
             return .placed(market ? "Nothing was on offer at a price you can trade at." : "Order placed. It waits in the book.")
-        } catch {
-            return .failed(OnlineWords.friendly(error))
         }
+    }
+
+    private static func count(_ raw: JSONValue, _ key: String) -> Int {
+        guard case .object(let o) = raw, case .number(let n)? = o[key] else { return 0 }
+        return Int(n)
+    }
+
+    private static func flag(_ raw: JSONValue, _ key: String) -> Bool {
+        guard case .object(let o) = raw, case .bool(let b)? = o[key] else { return false }
+        return b
     }
 }
 

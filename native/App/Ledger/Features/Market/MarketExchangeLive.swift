@@ -13,6 +13,9 @@ import OnlineLogic
     @Published var loaded = false
     @Published private(set) var lastGood: Date?
     @Published private(set) var history: [String: [Double]] = [:]
+    @Published var sending: [LiveOrder] = []
+    @Published private(set) var pulsing: Set<String> = []
+    private var prints: [String: Int] = [:]
     let service: any ExchangeLiveService = OnlineBackend.exchangeLive
 
     var live: Bool { service.isLive }
@@ -24,6 +27,7 @@ import OnlineLogic
             me = try await service.me()
             board = fresh
             record(fresh)
+            pulse(fresh)
             failed = false
             lastGood = Date()
         } catch {
@@ -42,27 +46,23 @@ import OnlineLogic
         }
     }
 
-    func reportOwnValues(_ values: [String: Double]) async {
-        guard service.isLive else { return }
-        for l in board where l.mine {
-            guard let v = values[l.companyKey], v > 0 else { continue }
-            let current: Double = l.navPerShare * Double(l.totalShares)
-            let target: Double = min(current * 1.1, max(current * 0.9, v))
-            if current > 0, abs(target / current - 1) >= 0.01 { try? await service.reportValue(listingID: l.id, value: target.rounded()) }
+    private func pulse(_ listings: [LiveListing]) {
+        var next: [String: Int] = [:]
+        for l in listings {
+            var h = Hasher()
+            h.combine(l.price)
+            h.combine(l.volume)
+            next[l.id] = h.finalize()
         }
-    }
-}
-
-struct LiveOwnValuesSummary: ScreenSummary {
-    var values: [String: Double]
-
-    static func make(_ e: GameEngine) -> LiveOwnValuesSummary {
-        var out: [String: Double] = [:]
-        for co in e.state.companies where co.status == .open {
-            let cur: Currency = e.currency(for: co)
-            out["own.\(co.id)"] = Valuation.companyValue(co, state: e.state, trades: e.data.catalog) / max(cur.rate, 0.000001)
+        let first: Bool = prints.isEmpty
+        let ids: [String] = LiveDiff.changed(old: prints, new: next, limit: 3)
+        prints = next
+        guard !first, !ids.isEmpty else { return }
+        pulsing = Set(ids)
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 700_000_000)
+            pulsing = []
         }
-        return LiveOwnValuesSummary(values: out)
     }
 }
 
@@ -153,7 +153,6 @@ struct ExchangeLivePage: View {
 
     var body: some View {
         if let e = store.engine {
-            let own: LiveOwnValuesSummary? = store.summary("market.live.values", { (g: GameEngine) -> LiveOwnValuesSummary in LiveOwnValuesSummary.make(g) })
             MBScroll {
                 if !model.live {
                     MBEmptyState(drawing: .glyph(.cloudOff), title: "The players' exchange is offline. Sign in to trade other players' shares.")
@@ -172,7 +171,6 @@ struct ExchangeLivePage: View {
                     try? await Task.sleep(nanoseconds: 15_000_000_000)
                 }
             }
-            .task(id: own?.values ?? [:]) { await model.reportOwnValues(own?.values ?? [:]) }
             .mbLive(topics: [.exchange], screen: .marketOrExchange) { await model.refresh() }
             .mbSheet(item: $ticket, title: { _ in "Order" }, detent: .full) { (l: LiveListing) in
                 MarketOrderTicket(kind: .live(listingID: l.id), live: model)
@@ -187,7 +185,7 @@ struct ExchangeLivePage: View {
         let others: [LiveListing] = model.board.filter { (l: LiveListing) -> Bool in !l.mine }
         let mine: [LiveListing] = model.board.filter { (l: LiveListing) -> Bool in l.mine }
         statusRow
-        if !model.me.orders.isEmpty { orders(e) }
+        if !model.me.orders.isEmpty || !model.sending.isEmpty { orders(e) }
         if !model.me.holdings.isEmpty { holdings(e) }
         Text("Companies of other players").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
         if others.isEmpty {
@@ -206,6 +204,7 @@ struct ExchangeLivePage: View {
 
     private func listing(_ e: GameEngine, _ l: LiveListing) -> some View {
         LiveListingCard(listing: l, currency: ExchangeLive.currency(l.currency, e), history: model.history[l.id] ?? []) { ticket = l }
+            .mbLivePulse(model.pulsing.contains(l.id))
     }
 
     private var statusRow: some View {
@@ -232,7 +231,23 @@ struct ExchangeLivePage: View {
             HStack {
                 Text("Your open orders").mbText(.cardTitle, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
-                Text("\(model.me.orders.count)").mbText(.caption, color: MB.inkSoft)
+                Text("\(model.me.orders.count + model.sending.count)").mbText(.caption, color: MB.inkSoft)
+            }
+            ForEach(model.sending) { (o: LiveOrder) in
+                let l: LiveListing? = model.board.first { (x: LiveListing) -> Bool in x.id == o.listingID }
+                let cur: Currency = ExchangeLive.currency(l?.currency ?? "", e)
+                let buy: Bool = o.side == "buy"
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
+                    Text(o.name.tidyText).mbText(.name, color: MB.ink).lineLimit(1)
+                    Spacer(minLength: MB.Space.s)
+                    Text("Sending").mbText(.caption, color: MB.inkSoft)
+                    Text("\(o.remaining.formatted()) at " + ExchangeLive.price(o.price, cur)).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
+                .mbPending(true)
+                .transition(.opacity)
             }
             ForEach(model.me.orders) { (o: LiveOrder) in
                 let l: LiveListing? = model.board.first { (x: LiveListing) -> Bool in x.id == o.listingID }
@@ -253,6 +268,8 @@ struct ExchangeLivePage: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mbCard()
+                .opacity(OnlineActions.shared.isPending(scope: "order:" + o.id) ? 0.4 : 1)
+                .animation(MBMotion.fade, value: OnlineActions.shared.isPending(scope: "order:" + o.id))
             }
         }
     }
@@ -267,7 +284,7 @@ struct ExchangeLivePage: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(h.name.tidyText).mbText(.name, color: MB.ink).lineLimit(1)
                         Spacer(minLength: MB.Space.s)
-                        MBMoney(amount: h.value * cur.rate, currency: cur, role: .rowFigure)
+                        MBRollingFigure(value: h.value * cur.rate, currency: cur, role: .rowFigure)
                     }
                     HStack(alignment: .firstTextBaseline) {
                         Text("\(h.shares.formatted()) shares \u{00B7} paid " + cur.tidyShort(h.cost * cur.rate)).mbText(.caption, color: MB.inkSoft).lineLimit(1)
@@ -296,13 +313,10 @@ struct ExchangeLivePage: View {
     }
 
     private func cancel(_ o: LiveOrder) {
+        let spec = WriteSpec(op: "cancel_exchange_order", args: ["order": .string(o.id)], label: "Cancel order for " + o.name.tidyText,
+                             scope: "order:" + o.id, overlay: .remove, needsLiveLink: false, timeToLive: 3_600)
         Task {
-            do {
-                try await model.service.cancel(orderID: o.id)
-                store.show("Order cancelled.")
-            } catch {
-                store.show((error as? OnlineError)?.errorDescription ?? "That order is already settled.", tone: "warn")
-            }
+            if case .done = await OnlineActions.shared.perform(spec) { store.show("Order cancelled.") }
             await model.refresh()
         }
     }
