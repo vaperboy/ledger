@@ -1,11 +1,12 @@
-import Foundation
-import SwiftUI
-import GameCore
-import Countries
 import Businesses
-import Finance
+import Countries
 import Events
+import Finance
+import Foundation
+import GameCore
+import OnlineLogic
 import Simulation
+import SwiftUI
 
 typealias CrowdStartup = CrowdStartupRules.Startup
 typealias CrowdHolding = CrowdStartupRules.Holding
@@ -271,11 +272,12 @@ final class StartupMarketStore: ObservableObject {
                                    cur.tidyShort(amt), q.percent, q.releasedAtMilestone.lowercased(), CrowdStartupRules.lockWeeks)
         if let s = server {
             return await run {
-                do {
-                    try await s.invest(st, amount: amt, currency: cur.country.currencyCode, today: today)
+                switch await s.invest(st, amount: amt, currency: cur.country.currencyCode, today: today) {
+                case .rolledBack(let voice): return .refused(voice.text)
+                case .pending, .done:
                     await settle(store, online)
                     return .done(words)
-                } catch { return .refused(OnlineWords.friendly(error)) }
+                }
             }
         }
         var st2: CrowdStartup = st
@@ -308,11 +310,12 @@ final class StartupMarketStore: ObservableObject {
                                        cur.tidyShort(q.transferTax), CrowdStartupRules.lockWeeks)
             if let s = server {
                 return await run {
-                    do {
-                        try await s.buy(o, currency: cur.country.currencyCode, today: today)
+                    switch await s.buy(o, currency: cur.country.currencyCode, today: today) {
+                    case .rolledBack(let voice): return .refused(voice.text)
+                    case .pending, .done:
                         await settle(store, online)
                         return .done(words)
-                    } catch { return .refused(OnlineWords.friendly(error)) }
+                    }
                 }
             }
             var out: Result<(CrowdStartupRules.SaleQuote, CrowdHolding), CrowdStartups.SaleFailure>?

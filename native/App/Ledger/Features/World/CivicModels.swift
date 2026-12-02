@@ -1,8 +1,9 @@
-import Foundation
-import GameCore
+import Businesses
 import Countries
 import Finance
-import Businesses
+import Foundation
+import GameCore
+import OnlineLogic
 import Simulation
 
 enum ElectionPhase: Int, Equatable, Sendable {
@@ -340,8 +341,10 @@ enum CivicActions {
             }
         }
         guard let electionID else { return false }
-        return await server(store) { (server: SupabaseOnlineService) -> Void in
-            try await server.castBallot(electionID: electionID, candidateID: id)
+        let spec = WriteSpec(op: "cast_ballot", args: ["election": .string(electionID), "candidate": .string(id)], label: "Your vote", scope: "ballot:\(electionID)",
+                             needsLiveLink: false)
+        return await server(store) { (_: SupabaseOnlineService) -> Void in
+            if case .rolledBack(let voice) = await OnlineActions.shared.perform(spec) { throw OnlineError.rejected(voice.text) }
         }
     }
 

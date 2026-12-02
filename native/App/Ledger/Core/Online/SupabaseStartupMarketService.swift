@@ -1,7 +1,8 @@
-import Foundation
-import GameCore
 import Businesses
 import Events
+import Foundation
+import GameCore
+import OnlineLogic
 
 // Startups funded by players through the server. Every startup, investment and resale lives there and money moves only as
 // settlements the game books; the device market answers only while no player is signed in.
@@ -150,16 +151,21 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
         return listed
     }
 
-    func invest(_ s: CrowdStartup, amount: Double, currency: String, today: Int) async throws {
-        let params: [String: Any] = ["p_startup": s.id, "p_amount": amount, "p_currency": currency, "p_ref": UUID().uuidString]
-        _ = try await online.rpcData("invest_in_startup", params)
+    func invest(_ s: CrowdStartup, amount: Double, currency: String, today: Int) async -> WriteResult {
+        let spec = WriteSpec(op: "invest_in_startup", args: ["startup": .string(s.id), "amount": .number(amount), "currency": .string(currency)],
+                             label: "Investment in \(s.name)", scope: "invest:\(s.id)", overlay: .figure(delta: amount), needsLiveLink: true)
+        let result: WriteResult = await OnlineActions.shared.perform(spec)
         await refresh(currency: currency, today: today)
+        return result
     }
 
-    func buy(_ o: StartupShareOffer, currency: String, today: Int) async throws {
-        _ = try await online.rpcData("buy_startup_offer", ["p_offer": o.id, "p_currency": currency])
-        lock.withLock { offerRows[o.startupID]?.removeAll { (x: StartupShareOffer) -> Bool in x.id == o.id } }
+    func buy(_ o: StartupShareOffer, currency: String, today: Int) async -> WriteResult {
+        let spec = WriteSpec(op: "buy_startup_offer", args: ["offer": .string(o.id), "currency": .string(currency)],
+                             label: "Shares bought", scope: "offer:\(o.id)", needsLiveLink: true)
+        let result: WriteResult = await OnlineActions.shared.perform(spec)
+        if case .done = result { lock.withLock { offerRows[o.startupID]?.removeAll { (x: StartupShareOffer) -> Bool in x.id == o.id } } }
         await refresh(currency: currency, today: today)
+        return result
     }
 
     func offer(_ s: CrowdStartup, percent: Double, price: Double, today: Int) async throws {

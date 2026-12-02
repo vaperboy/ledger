@@ -1,7 +1,8 @@
-import SwiftUI
-import GameCore
 import Events
+import GameCore
+import OnlineLogic
 import Simulation
+import SwiftUI
 
 // The player's side of companies run by other players: offers to join, shares held, votes to cast, and offers for those shares.
 @MainActor
@@ -90,7 +91,10 @@ final class PartnerSharesModel: ObservableObject {
         defer { busy = false }
         do {
             for (item, choice) in picks.sorted(by: { (a: (key: String, value: String), b: (key: String, value: String)) -> Bool in a.key < b.key }) {
-                try await api.castVentureVote(itemID: item, choice: choice)
+                let deadline: Date? = meetings.first(where: { (m: VentureMeetingInfo) -> Bool in m.items.contains { (i: VentureMeetingItem) -> Bool in i.id == item } })?.deadline
+                let spec = WriteSpec(op: "cast_venture_vote", args: ["item": .string(item), "choice": .string(choice)], label: "Your vote", scope: "vote:\(item)",
+                                     needsLiveLink: false, timeToLive: deadline.map { (d: Date) -> Double in max(60, d.timeIntervalSinceNow) })
+                if case .rolledBack(let voice) = await OnlineActions.shared.perform(spec) { await refresh(online); return voice.text }
             }
             await finish(store, online)
             return nil

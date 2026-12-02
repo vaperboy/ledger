@@ -56,10 +56,6 @@ extension SupabaseOnlineService: VentureBoardService {
         return try decode(VentureProposeResult.self, try await rpcData("propose_venture_change", args))
     }
 
-    func castVentureVote(itemID: String, choice: String) async throws {
-        _ = try await rpcData("cast_venture_vote", ["p_item": itemID, "p_choice": choice])
-    }
-
     func closeVentureMeeting(id: String) async throws { _ = try await rpcData("close_venture_meeting", ["p_meeting": id]) }
 
     func offerVentureBuyback(ventureID: String, partnerID: String, price: Double) async throws -> VentureCreated {

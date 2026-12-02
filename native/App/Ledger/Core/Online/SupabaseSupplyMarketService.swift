@@ -1,6 +1,7 @@
+import Businesses
 import Foundation
 import GameCore
-import Businesses
+import OnlineLogic
 import Simulation
 
 // Supply between players through the server: every supplier is a player's company, and the player's own companies are
@@ -259,9 +260,7 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
             return true
         }
         guard start else { return }
-        // A short wait lets a deal that the game refuses to book be taken back before anything is sent.
         Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 400_000_000)
             await self?.run()
         }
     }
@@ -373,13 +372,10 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
                 drop(c, reason: .stopped)
                 continue
             }
-            do {
-                let params: [String: Any] = ["p_company_key": key, "p_line_id": c.lineID, "p_listing": c.listingID, "p_units": c.unitsPerWeek, "p_currency": currency]
-                _ = try await online.rpcData("sign_supply_contract", params)
-            } catch {
-                guard refused(error) else { throw error }
-                drop(c, reason: .expired)
-            }
+            let args: [String: JSONScalar] = ["company": .string(key), "line": .string(c.lineID), "listing": .string(c.listingID),
+                                              "units": .number(Double(c.unitsPerWeek)), "currency": .string(currency)]
+            let spec = WriteSpec(op: "sign_supply_contract", args: args, label: "Supply contract", scope: "supply:\(c.listingID):\(key)", needsLiveLink: true)
+            if case .rolledBack = await OnlineActions.shared.perform(spec) { drop(c, reason: .expired) }
         }
         let kept: [SupplyContract] = lock.withLock { contracts }
         for a in deals.active {

@@ -1,6 +1,7 @@
+import Events
 import Foundation
 import GameCore
-import Events
+import OnlineLogic
 import Simulation
 
 // Keeps shared companies moving. Partners who are real players are handled by the game server; sample partners exist only when playing offline.
@@ -346,8 +347,10 @@ final class JointVentureCoordinator {
             var changed = false
             if Date() > info.deadline {
                 changed = (try? await api.closeVentureMeeting(id: info.id)) != nil
-            } else if let mine = item(store, id, meetingID, it.id)?.votes[JointVenture.Member.me], mine.rawValue != remote.myVote {
-                changed = (try? await api.castVentureVote(itemID: remote.id, choice: mine.rawValue)) != nil
+            } else if let mine = item(store, id, meetingID, it.id)?.votes[JointVenture.Member.me], mine.rawValue != remote.myVote, !OnlineActions.shared.isPending(scope: "vote:\(remote.id)") {
+                let spec = WriteSpec(op: "cast_venture_vote", args: ["item": .string(remote.id), "choice": .string(mine.rawValue)], label: "Your vote",
+                                     scope: "vote:\(remote.id)", needsLiveLink: false, timeToLive: max(60, info.deadline.timeIntervalSinceNow))
+                if case .rolledBack = await OnlineActions.shared.perform(spec) { changed = false } else { changed = true }
             }
             if changed, let got = try? await api.ventureMeeting(id: info.id) {
                 cache[info.id] = got
