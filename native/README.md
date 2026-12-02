@@ -29,6 +29,7 @@ set -o pipefail && xcodebuild -scheme Ledger -destination 'platform=iOS Simulato
 - `RELEASE_NOTES.md` at the repository root is written only when a build is about to go to players.
 - `.github/workflows/native-testflight.yml` uploads to TestFlight when run by hand or on a push to `testflight-build`, and needs the App Store Connect secrets set in the repository.
 - Manual runs of `native-ios.yml` take `which`: `build`, `launch`, `proof`, `popup`, `screens`. Feature tours run from `native-tours.yml`.
+- The design guard (`native/tools/ci/design-guard.py`) runs first on every push and dispatch; it fails on a one-off font, colour, radius, spacing or a retired API.
 
 ## Test hooks
 
