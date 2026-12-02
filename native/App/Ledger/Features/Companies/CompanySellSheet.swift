@@ -21,7 +21,7 @@ struct CompanySellSheet: View {
             if let e = store.engine, let co = e.state.company(companyID) {
                 content(e, co)
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "This company is no longer yours.", action: nil)
+                MBEmptyState.nothingYet(title: "This company is no longer yours.", action: nil)
             }
         }
         .mbSheetTitle("Sell or go public")

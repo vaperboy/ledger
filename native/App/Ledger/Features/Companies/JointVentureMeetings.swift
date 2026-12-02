@@ -117,7 +117,7 @@ struct JointVentureMeetingsView: View {
                 }
                 .mbScreen(title: "Board meetings", subtitle: s.companyName)
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "No board yet. Invite a friend to this company first.")
+                MBEmptyState.nothingYet(title: "No board yet. Invite a friend to this company first.")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .mbScreen(title: "Board meetings")
             }
@@ -156,14 +156,14 @@ struct JointVentureMeetingsView: View {
     @ViewBuilder private func urgent(_ s: JVBoardSummary) -> some View {
         let list: [JVMeetingSummary] = s.live.filter { $0.urgent }
         if list.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: "No emergency meeting. Any owner can call one when something cannot wait.")
+            MBEmptyState.nothingYet(title: "No emergency meeting. Any owner can call one when something cannot wait.")
         }
         ForEach(list) { (m: JVMeetingSummary) in meetingCard(m) }
     }
 
     @ViewBuilder private func history(_ s: JVBoardSummary) -> some View {
         if s.history.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: "No meetings yet. What each meeting decided is kept here.")
+            MBEmptyState.nothingYet(title: "No meetings yet. What each meeting decided is kept here.")
         }
         ForEach(s.history) { (m: JVMeetingSummary) in meetingCard(m) }
     }

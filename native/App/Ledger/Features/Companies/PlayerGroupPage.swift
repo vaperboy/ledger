@@ -58,11 +58,11 @@ struct PlayerGroupPage: View {
     @ViewBuilder private func serverState(_ c: AssociationClub) -> some View {
         switch hub.service.detailStatus(of: c) {
         case .failed(let why):
-            MBEmptyState(kind: .error, drawing: .error, title: why, actionTitle: "Try again", action: { Task { await reload() } })
+            MBEmptyState.error(title: why, retry: { Task { await reload() } })
         case .signedOut:
-            MBEmptyState(drawing: .nothingYet, title: "Sign in to see the members.")
+            MBEmptyState.nothingYet(title: "Sign in to see the members.")
         case .loading:
-            MBSkeletonCard(kind: .row).accessibilityIdentifier("pg-loading")
+            MBSkeletonCard(kind: .fit).accessibilityIdentifier("pg-loading")
         case .ready: EmptyView()
         }
     }
@@ -127,7 +127,7 @@ struct PlayerGroupPage: View {
 
     @ViewBuilder private func memberList(_ e: GameEngine, _ c: AssociationClub, _ rows: [AssociationMemberRow], _ mine: [Company]) -> some View {
         if rows.isEmpty && mine.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: "No members yet.")
+            MBEmptyState.nothingYet(title: "No members yet.")
         } else {
             MBRowStack {
                 ForEach(mine) { (co: Company) in
@@ -152,11 +152,11 @@ struct PlayerGroupPage: View {
     @ViewBuilder private func applications(_ c: AssociationClub) -> some View {
         let list: [GroupApplication] = hub.service.applications(for: c)
         if c.needsApproval != true {
-            MBEmptyState(drawing: .nothingYet, title: "This group is open, so nothing waits for you. Turn on \"I accept each member\" in the rules to review applicants.")
+            MBEmptyState.nothingYet(title: "This group is open, so nothing waits for you. Turn on \"I accept each member\" in the rules to review applicants.")
         } else if list.isEmpty && hub.service.isLive && hub.service.detailStatus(of: c) != .ready {
             serverState(c)
         } else if list.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: "No applications waiting.")
+            MBEmptyState.nothingYet(title: "No applications waiting.")
         } else {
             ForEach(list) { (a: GroupApplication) in
                 VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -201,7 +201,7 @@ struct PlayerGroupPage: View {
     @ViewBuilder private func join(_ e: GameEngine, _ c: AssociationClub, _ leader: Bool) -> some View {
         let open: [Company] = e.state.companies.filter { (co: Company) -> Bool in co.status == .open }
         if open.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: "Open a company first. Companies join groups, not players.")
+            MBEmptyState.nothingYet(title: "Open a company first. Companies join groups, not players.")
         } else {
             Text(c.needsApproval == true && !leader ? "The leader accepts each member. Apply with a company; once accepted, you join and the dues start." : "Pick the company that joins.")
                 .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

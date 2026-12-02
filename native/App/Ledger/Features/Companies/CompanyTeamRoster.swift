@@ -265,7 +265,7 @@ struct TeamSlotSheet: View {
                 head(s)
                 if s.personID != nil { filled(s) } else { vacant(s) }
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "This post no longer exists.", action: nil)
+                MBEmptyState.nothingFound(title: "This post no longer exists.", action: nil)
             }
         }
         .centerSheetTitle("Management post")

@@ -20,7 +20,7 @@ struct CompanyTeam: View {
         VStack(spacing: MB.Space.gutter) {
             if let summary, let currency {
                 if summary.headcount == 0 && summary.manager == nil {
-                    MBEmptyState(drawing: .glyph(.person), title: "Hire the people the business needs to open and serve customers.", actionTitle: "Hire", action: { hiring = true })
+                    MBEmptyState(drawing: .person, title: "Hire the people the business needs to open and serve customers.", actionTitle: "Hire", action: { hiring = true })
                 } else {
                     TeamHeadline(summary: summary, currency: currency, onHire: { hiring = true })
                 }

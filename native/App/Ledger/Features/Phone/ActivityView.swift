@@ -152,14 +152,14 @@ struct ActivityView: View {
         MBScroll {
             if let summary {
                 if summary.rows.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "Nothing has moved yet. Sales, tax, wages, loans and purchases are listed here as they happen.", action: nil)
+                    MBEmptyState.nothingYet(title: "Nothing has moved yet. Sales, tax, wages, loans and purchases are listed here as they happen.", action: nil)
                 } else {
                     search
                     chips(summary.scopes.map { ($0.0, $0.1) }, selected: scope, identifier: "activity-account") { scope = $0 }
                     chips(kindChips, selected: kind, identifier: "activity-kind") { kind = $0 }
                     totalsCard(summary.currency(for: scope))
                     if visible.isEmpty {
-                        MBEmptyState(drawing: .nothingFound, title: "No movement matches. Clear the search or choose another account or kind.", action: nil)
+                        MBEmptyState.nothingFound(title: "No movement matches. Clear the search or choose another account or kind.", action: nil)
                     } else {
                         feed
                     }

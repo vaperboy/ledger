@@ -236,7 +236,7 @@ private struct GalleryPortraitSample: View {
 private struct GalleryStatesSample: View {
     var body: some View {
         VStack(spacing: MB.Space.l) {
-            MBEmptyState(drawing: .nothingYet, title: "Nothing here yet.", actionTitle: "Add one", action: {})
+            MBEmptyState.nothingYet(title: "Nothing here yet.", actionTitle: "Add one", action: {})
             MBSkeletonCard(kind: .half)
             MBLockedCard(title: "Startups", requirement: "Unlocks at level 12", progress: 0.75, progressText: "Level 9 of 12")
         }
@@ -550,6 +550,7 @@ enum GalleryCatalog {
                 GalleryEntry(id: "gallery-first-founder", title: "Founder card stages", note: "The founder card through its five stages.", changesGame: false,
                              run: { s, ent in GalleryViewPresenter.present(GalleryFounderHost(), store: s, ent: ent) }),
             ]),
+            stage10,
         ]
     }
 }

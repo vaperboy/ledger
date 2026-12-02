@@ -73,7 +73,7 @@ struct PlayerGroupsScreen: View {
         }
         if found.isEmpty {
             if hub.service.status == .ready || hub.service.status == .loading && !hub.service.isLive {
-                MBEmptyState(drawing: .nothingFound, title: emptyWords)
+                MBEmptyState.nothingFound(title: emptyWords)
             }
         } else {
             groupCard("Find a group", found, trades)
@@ -89,14 +89,14 @@ struct PlayerGroupsScreen: View {
         case .loading:
             if hub.service.isLive && hub.service.groups().isEmpty {
                 VStack(spacing: MB.Space.m) {
-                    ForEach(0..<3, id: \.self) { _ in MBSkeletonCard(kind: .row) }
+                    ForEach(0..<3, id: \.self) { _ in MBSkeletonCard(kind: .fit) }
                 }
                 .accessibilityIdentifier("groups-loading")
             }
         case .signedOut:
-            MBEmptyState(drawing: .nothingYet, title: "Sign in to find, join and lead groups with real players.")
+            MBEmptyState.nothingYet(title: "Sign in to find, join and lead groups with real players.")
         case .failed(let why):
-            MBEmptyState(kind: .error, drawing: .error, title: why, actionTitle: "Try again", action: { Task { await hub.refresh(query: query) } })
+            MBEmptyState.error(title: why, retry: { Task { await hub.refresh(query: query) } })
         }
     }
 

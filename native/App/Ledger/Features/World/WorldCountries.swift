@@ -235,7 +235,7 @@ struct CountryPage: View {
                     }
                 }
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "Unknown country")
+                MBEmptyState.nothingFound(title: "Unknown country")
                     .mbScreen(title: "Country", subtitle: "World \u{00B7} Countries", accent: MBAccent.civic)
             }
         }
@@ -489,7 +489,7 @@ struct WorldAroundView: View {
     private func people(_ s: WorldPeopleSummary) -> some View {
         card("People you know") {
             if s.people.isEmpty {
-                MBEmptyState(drawing: .glyph(.team), title: "You know nobody in business yet. Open a company and people will find you.")
+                MBEmptyState(drawing: .team, title: "You know nobody in business yet. Open a company and people will find you.")
             } else {
                 LazyVStack(spacing: 0) {
                     ForEach(s.people) { (p: WorldPeopleSummary.Person) in

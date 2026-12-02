@@ -1,142 +1,146 @@
 import SwiftUI
 
-/// Which line drawing an empty state shows; the three shared ones, or any icon.
-enum MBEmptyDrawing: Equatable {
-    case nothingYet, nothingFound, error
-    case glyph(MBIcon)
-
-    fileprivate var icon: MBIcon {
-        switch self {
-        case .nothingYet: return .emptyTray
-        case .nothingFound: return .emptySearch
-        case .error: return .brokenLink
-        case .glyph(let icon): return icon
-        }
-    }
-
-    fileprivate var size: CGFloat {
-        if case .glyph = self { return 48 }
-        return 80
-    }
-}
-
-/// Remembers which screens have already drawn their empty state on, so the draw-on plays once per device.
+@MainActor
 enum MBEmptySeen {
-    private static let key = "mb.emptySeen"
+    static let key = "mb.emptySeen"
 
-    static func contains(_ id: String) -> Bool {
-        (UserDefaults.standard.stringArray(forKey: key) ?? []).contains(id)
+    private static var seen: [String] {
+        (UserDefaults.standard.string(forKey: key) ?? "").split(separator: ",").map(String.init)
     }
 
-    static func mark(_ id: String) {
-        var seen = UserDefaults.standard.stringArray(forKey: key) ?? []
-        guard !seen.contains(id) else { return }
-        seen.append(id)
-        UserDefaults.standard.set(seen, forKey: key)
+    static func isFirst(_ icon: MBIcon) -> Bool {
+        MBIcon.emptyDrawings.contains(icon) && !seen.contains(icon.rawValue)
+    }
+
+    static func mark(_ icon: MBIcon) {
+        var list = seen
+        guard !list.contains(icon.rawValue) else { return }
+        list.append(icon.rawValue)
+        UserDefaults.standard.set(list.joined(separator: ","), forKey: key)
+    }
+
+    static func reset() {
+        UserDefaults.standard.removeObject(forKey: key)
     }
 }
 
-/// A gold line drawing, one line of text and an optional action, for a screen with nothing to show.
 struct MBEmptyState: View {
     enum Kind { case normal, error }
 
-    let drawing: MBEmptyDrawing
+    let drawing: MBIcon
     let title: String
-    var actionTitle: String? = nil
-    var action: (() -> Void)? = nil
-    var kind: Kind = .normal
-    /// A screen id; when set, the drawing draws on only the first time that screen shows it.
-    var seenKey: String? = nil
+    let actionTitle: String?
+    let action: (() -> Void)?
+    let kind: Kind
 
-    @State private var drawn: CGFloat = 0
+    @State private var drawn: CGFloat = 1
+    @State private var textShown = true
+    @State private var actionShown = true
+    @State private var faded = false
     @Environment(\.mbMotion) private var motion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    init(drawing: MBEmptyDrawing, title: String, actionTitle: String? = nil, action: (() -> Void)? = nil,
-         kind: Kind = .normal, seenKey: String? = nil) {
+    init(drawing: MBIcon, title: String, actionTitle: String? = nil, action: (() -> Void)? = nil, kind: Kind = .normal) {
         self.drawing = drawing
         self.title = title
         self.actionTitle = actionTitle
         self.action = action
         self.kind = kind
-        self.seenKey = seenKey
     }
 
     static func nothingYet(title: String, actionTitle: String? = nil, action: (() -> Void)? = nil) -> MBEmptyState {
-        MBEmptyState(drawing: .nothingYet, title: title, actionTitle: actionTitle, action: action)
+        MBEmptyState(drawing: .emptyTray, title: title, actionTitle: actionTitle, action: action)
     }
 
     static func nothingFound(title: String, actionTitle: String? = nil, action: (() -> Void)? = nil) -> MBEmptyState {
-        MBEmptyState(drawing: .nothingFound, title: title, actionTitle: actionTitle, action: action)
+        MBEmptyState(drawing: .emptySearch, title: title, actionTitle: actionTitle, action: action)
     }
 
-    static func error(title: String = "Something went wrong.", retry: @escaping () -> Void) -> MBEmptyState {
-        MBEmptyState(drawing: .error, title: title, actionTitle: "Try again", action: retry, kind: .error)
+    static func error(title: String = "Something went wrong.", retry: (() -> Void)?) -> MBEmptyState {
+        MBEmptyState(drawing: .brokenLink, title: title, actionTitle: retry == nil ? nil : "Try again", action: retry, kind: .error)
     }
 
-    private var tone: Color { kind == .error ? MB.loss.opacity(0.7) : MB.brass.opacity(0.7) }
+    private var tint: Color { kind == .error ? MB.loss.opacity(0.7) : MB.brass.opacity(0.7) }
 
     var body: some View {
-        VStack(spacing: MB.Space.l) {
-            drawingView
-                .opacity(motion.reduceMotion ? drawn : 1)
-                .frame(width: drawing.size, height: drawing.size)
+        VStack(spacing: MB.Space.m) {
+            MBGlyphShape(icon: drawing)
+                .trim(from: 0, to: drawn)
+                .stroke(tint, style: StrokeStyle(lineWidth: MB.Stroke.icon, lineCap: .round, lineJoin: .round))
                 .frame(width: 120, height: 80)
+                .opacity(faded ? 0 : 1)
                 .accessibilityHidden(true)
             Text(title)
                 .mbText(.body, color: MB.inkSoft)
                 .multilineTextAlignment(.center)
-                .lineLimit(2)
+                .lineLimit(dynamicTypeSize >= .accessibility1 ? 5 : 2)
+                .fixedSize(horizontal: false, vertical: true)
+                .opacity(textShown ? 1 : 0)
+                .offset(y: textShown || motion.reduceMotion ? 0 : 8)
             if let actionTitle, let action {
                 Button(actionTitle, action: action)
                     .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .opacity(actionShown ? 1 : 0)
+                    .offset(y: actionShown || motion.reduceMotion ? 0 : 8)
             }
         }
-        .padding(MB.Space.xl)
+        .padding(.vertical, MB.Space.xl)
         .frame(maxWidth: .infinity)
-        .onAppear(perform: drawOn)
         .accessibilityElement(children: .contain)
+        .onAppear(perform: firstTime)
     }
 
-    /// Drawn glyphs are stroked on with a trim; an icon that is a system symbol fades in instead.
-    @ViewBuilder private var drawingView: some View {
-        if let path = drawing.icon.glyph {
-            LedgerIcon(svg: path)
-                .trim(from: 0, to: motion.reduceMotion ? 1 : drawn)
-                .stroke(tone, style: StrokeStyle(lineWidth: MB.Stroke.icon, lineCap: .round, lineJoin: .round))
-        } else {
-            MBIconView(drawing.icon, size: drawing.size, color: tone)
-                .opacity(drawn)
-        }
-    }
-
-    private func drawOn() {
-        if let seenKey, MBEmptySeen.contains(seenKey) {
-            drawn = 1
+    private func firstTime() {
+        guard MBEmptySeen.isFirst(drawing) else { return }
+        let icon = drawing
+        var instant = Transaction()
+        instant.disablesAnimations = true
+        if motion.reduceMotion {
+            withTransaction(instant) {
+                faded = true
+                textShown = false
+                actionShown = false
+            }
+            withAnimation(MBMotion.fade) {
+                faded = false
+                textShown = true
+                actionShown = true
+            }
+            MBEmptySeen.mark(icon)
             return
         }
+        withTransaction(instant) {
+            drawn = 0
+            textShown = false
+            actionShown = false
+        }
         withAnimation(MBMotion.draw) { drawn = 1 }
-        if let seenKey { MBEmptySeen.mark(seenKey) }
+        withAnimation(MBMotion.enter.delay(0.15)) { textShown = true }
+        withAnimation(MBMotion.enter.delay(0.3)) { actionShown = true }
+        MBEmptySeen.mark(icon)
     }
 }
 
-/// The five card outlines a loading screen can show.
-enum MBSkeletonKind {
-    case hero, half, wide, strip, row
-
-    fileprivate var height: CGFloat {
+private extension MBGridItem.Kind {
+    var skeletonHeight: CGFloat {
         switch self {
         case .hero: return 238
         case .half: return 140
         case .wide: return 168
         case .strip: return 64
-        case .row: return 52
+        case .fit: return 52
         }
     }
 }
 
-/// A card outline with the real card's blocks drawn as wells; a band of light crosses it while loading.
 struct MBSkeletonCard: View {
-    let kind: MBSkeletonKind
+    let kind: MBGridItem.Kind
+    let height: CGFloat
+
+    init(kind: MBGridItem.Kind, height: CGFloat? = nil) {
+        self.kind = kind
+        self.height = height ?? kind.skeletonHeight
+    }
 
     @State private var phase: CGFloat = 0
     @State private var pulse = false
@@ -148,7 +152,7 @@ struct MBSkeletonCard: View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         blocks
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: kind.height - 2 * MB.Space.l)
+            .frame(height: max(0, height - 2 * MB.Space.l))
             .opacity(calm ? (pulse ? 1 : 0.6) : 1)
             .mbCard(lift: .flat)
             .overlay {
@@ -205,7 +209,7 @@ struct MBSkeletonCard: View {
             HStack(spacing: MB.Space.s) {
                 ForEach(0..<3, id: \.self) { _ in block(nil, 32, radius: MB.Radius.control) }
             }
-        case .row:
+        case .fit:
             HStack(spacing: MB.Space.m) {
                 Circle().fill(MB.well).frame(width: 20, height: 20)
                 VStack(alignment: .leading, spacing: 6) {

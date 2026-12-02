@@ -240,7 +240,7 @@ struct PartnerSharesSection: View {
                 content(s).environment(store).environment(online)
             }
         } else if model.loadFailed && part == .holdings {
-            MBEmptyState(kind: .error, drawing: .error, title: "Could not be loaded.", actionTitle: "Try again", action: { Task { await model.refresh(online) } })
+            MBEmptyState.error(title: "Could not be loaded.", retry: { Task { await model.refresh(online) } })
         }
     }
 

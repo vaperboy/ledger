@@ -205,7 +205,7 @@ struct SupplierProfileScreen: View {
         if let e = store.engine, let co = e.state.company(companyID), let f = SupplierFacts.make(e, co, subject, market: market) {
             content(e, co, f)
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This supplier is gone.", actionTitle: "Back", action: { dismiss() })
+            MBEmptyState.nothingFound(title: "This supplier is gone.", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .mbScreen(title: "Supplier", showsBack: true)
         }

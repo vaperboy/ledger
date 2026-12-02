@@ -262,7 +262,7 @@ struct StartupBrowseSection: View {
                 }
                 filters(data.trades)
                 if data.rows.isEmpty {
-                    MBEmptyState(drawing: data.anyRaising ? .nothingFound : .nothingYet,
+                    MBEmptyState(drawing: data.anyRaising ? .emptySearch : .emptyTray,
                                  title: data.anyRaising ? "No startup matches. Change a filter to see more." : "No startup is raising. New ones open every week.")
                 } else {
                     LazyVStack(spacing: MB.Space.m) {
@@ -332,7 +332,7 @@ struct StartupPageView: View {
                 }
                 .scrollIndicators(.hidden)
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "This startup is gone.", actionTitle: "Back") { dismiss() }
+                MBEmptyState.nothingYet(title: "This startup is gone.", actionTitle: "Back") { dismiss() }
             }
         }
         .mbScreen(title: found?.name ?? "Startup", subtitle: found.map { "\($0.trade) \u{00B7} \(StartupText.stageName($0))" } ?? "", showsBack: true)

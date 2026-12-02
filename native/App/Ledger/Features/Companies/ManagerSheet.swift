@@ -123,7 +123,7 @@ struct ManagerSheet: View {
                 if s.managerID != nil { manage(s, e, co, cur) } else if s.levelOpen { hire(s, e, co, cur) } else { locked(e) }
             }
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This company no longer exists.", action: nil)
+            MBEmptyState.nothingFound(title: "This company no longer exists.", action: nil)
         }
     }
 

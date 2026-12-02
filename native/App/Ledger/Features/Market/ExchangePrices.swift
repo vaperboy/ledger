@@ -44,7 +44,7 @@ struct ExchangePriceBoard: View {
             MBScroll {
                 energy(s.snapshot)
                 if s.rows.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "Raw material prices show after the first week.")
+                    MBEmptyState.nothingYet(title: "Raw material prices show after the first week.")
                 } else {
                     Text("Against 12 weeks ago").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(s.rows) { (r: EnergyMarket.PriceRow) in

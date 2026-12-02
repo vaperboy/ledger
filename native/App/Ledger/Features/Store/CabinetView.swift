@@ -31,7 +31,7 @@ struct CabinetView: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             Text("Your pieces").mbText(.cardTitle, color: MB.ink)
             if s.pieces.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "Pieces from boxes, the Season Pass and auctions stand here.",
+                MBEmptyState.nothingYet(title: "Pieces from boxes, the Season Pass and auctions stand here.",
                              actionTitle: "Open the Store", action: { store.openApp(.store) })
             } else {
                 LazyVGrid(columns: columns, spacing: MB.Space.gutter) {

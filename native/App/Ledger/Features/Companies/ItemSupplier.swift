@@ -189,7 +189,7 @@ struct SupplierPopup: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if gone {
-                MBEmptyState(drawing: .nothingFound, title: "This is gone.", actionTitle: "Done", action: onClose)
+                MBEmptyState.nothingFound(title: "This is gone.", actionTitle: "Done", action: onClose)
                     .mbSheetTitle("Supplier")
             } else if let sheet, let summary {
                 if let c = confirming {

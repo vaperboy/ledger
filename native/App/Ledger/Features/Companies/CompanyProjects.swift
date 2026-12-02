@@ -4,10 +4,6 @@ import Countries
 import Businesses
 import Simulation
 
-extension MBEmptyDrawing {
-    static let emptyProjects = MBEmptyDrawing.glyph(.projects)
-}
-
 extension ProjectBoard: @retroactive @unchecked Sendable {}
 
 struct ProjectBoardSummary: ScreenSummary {

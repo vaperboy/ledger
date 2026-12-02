@@ -87,7 +87,7 @@ struct MarketingSheet: View {
                     Text(n.text).mbText(.body, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
                 }
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This company no longer exists")
+            MBEmptyState.nothingFound(title: "This company no longer exists")
         }
     }
 
@@ -95,7 +95,7 @@ struct MarketingSheet: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             header(s)
             if s.rows.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "No marketing channels are open yet")
+                MBEmptyState.nothingYet(title: "No marketing channels are open yet")
             } else {
                 ForEach(s.rows) { (r: MarketingSummary.Row) in row(r, s) }
             }

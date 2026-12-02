@@ -78,7 +78,7 @@ struct AbroadOptionsView: View {
             if let s = summary, s.found, let e = store.engine {
                 content(s, e)
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "This company is no longer open, so it cannot expand.")
+                MBEmptyState.nothingFound(title: "This company is no longer open, so it cannot expand.")
             }
         }
         .mbScreen(title: "Where to?", subtitle: summary.map { "Pick the country for \($0.companyName)" } ?? "", accent: MBAccent.brass, showsBack: true)
@@ -113,7 +113,7 @@ struct AbroadOptionsView: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 if s.options.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "This trade cannot be opened in any other country.")
+                    MBEmptyState.nothingYet(title: "This trade cannot be opened in any other country.")
                 } else {
                     ForEach(s.options) { o in
                         countryRow(o, selected: chosen == o.code)

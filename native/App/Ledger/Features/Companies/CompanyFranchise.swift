@@ -196,7 +196,7 @@ struct FranchisingScreen: View {
             if let e = store.engine, let co = e.state.company(companyID) {
                 MBScroll { content(e, co) }
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "This company no longer exists.")
+                MBEmptyState.nothingYet(title: "This company no longer exists.")
             }
         }
         .mbScreen(title: "Franchising", subtitle: name, showsBack: true)
@@ -736,7 +736,7 @@ struct FranchiseTalkView: View {
             if let session, let talk {
                 MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in session.answer(o, store: store) }, onSend: nil, onBack: { leave(session) })
             } else if loaded {
-                MBEmptyState(drawing: .nothingYet, title: "This applicant has moved on.")
+                MBEmptyState.nothingYet(title: "This applicant has moved on.")
                     .mbScreen(title: "Franchise talk", showsBack: true)
             } else {
                 Color.clear

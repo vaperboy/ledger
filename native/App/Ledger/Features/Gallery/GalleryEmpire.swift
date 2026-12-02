@@ -20,7 +20,7 @@ struct GalleryEmpireStage: View {
         case "sale": GalleryEmpireSale.sample(sampleID)
         case "network": GalleryEmpireNetwork.sample(sampleID)
         case "startup": GalleryEmpireStartups.sample(sampleID)
-        default: MBEmptyState(drawing: .nothingFound, title: "No sample \(sampleID)", action: nil)
+        default: MBEmptyState.nothingFound(title: "No sample \(sampleID)", action: nil)
         }
     }
 }

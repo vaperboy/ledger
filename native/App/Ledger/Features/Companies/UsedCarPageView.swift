@@ -148,7 +148,7 @@ struct UsedCarPageView: View {
             if let s = shown {
                 content(s)
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "This car is no longer in your yard", actionTitle: "Back", action: { dismiss() })
+                MBEmptyState.nothingFound(title: "This car is no longer in your yard", actionTitle: "Back", action: { dismiss() })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }

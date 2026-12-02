@@ -43,7 +43,7 @@ struct ReportsContent: View {
     @ViewBuilder private var content: some View {
         if let s = summary, s.kind == kind {
             if s.reports.isEmpty {
-                MBEmptyState(drawing: .glyph(.document),
+                MBEmptyState(drawing: .document,
                              title: "A report is written each time a week, month or year ends. The first one arrives after your first full week.")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let cur = store.engine?.homeCurrency {

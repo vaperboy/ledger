@@ -433,7 +433,7 @@ struct BuyerTalkSheet: View {
         } else {
             ZStack {
                 MBGround().ignoresSafeArea()
-                MBEmptyState(drawing: .nothingYet, title: "This buyer has left.", action: nil)
+                MBEmptyState.nothingYet(title: "This buyer has left.", action: nil)
             }
         }
     }

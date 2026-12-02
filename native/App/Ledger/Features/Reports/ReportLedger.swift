@@ -120,7 +120,7 @@ struct ReportMovements: View {
         }
         .scrollIndicators(.hidden)
         if slice.lines.isEmpty {
-            MBEmptyState(drawing: .glyph(.emptyTray),
+            MBEmptyState(drawing: .emptyTray,
                          title: s.all.lines.isEmpty ? "Nothing moved in this period, or it is older than what the companies keep." : "Nothing of this kind in this period.")
         } else {
             let shown = Array(slice.lines.prefix(limit))
@@ -243,7 +243,7 @@ struct ReportBills: View {
 
     @ViewBuilder private func section(_ title: String, count: String, lines: [BillLine], empty: String) -> some View {
         if lines.isEmpty {
-            MBEmptyState(drawing: .glyph(.emptyTray), title: empty)
+            MBEmptyState(drawing: .emptyTray, title: empty)
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {

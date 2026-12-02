@@ -146,7 +146,7 @@ struct CompanyEquipmentScreen: View {
             if let s = summary {
                 MBScroll {
                     if !s.relevant {
-                        MBEmptyState(drawing: .nothingYet, title: "No equipment yet", actionTitle: "Open TechPro") {
+                        MBEmptyState.nothingYet(title: "No equipment yet", actionTitle: "Open TechPro") {
                             store.openApp(.techPro)
                         }
                     } else {
@@ -159,7 +159,7 @@ struct CompanyEquipmentScreen: View {
                     }
                 }
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "This company no longer exists")
+                MBEmptyState.nothingFound(title: "This company no longer exists")
             }
         }
         .onChange(of: store.revision, initial: true) { _, _ in refresh() }

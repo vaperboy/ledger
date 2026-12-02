@@ -251,7 +251,7 @@ struct FounderSetupScreen: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             MBField(text: $query, placeholder: "Search countries").accessibilityIdentifier("country-search")
             if shown.isEmpty {
-                MBEmptyState(drawing: .nothingFound, title: "No country matches \u{201C}\(query)\u{201D}.")
+                MBEmptyState.nothingFound(title: "No country matches \u{201C}\(query)\u{201D}.")
             } else {
                 LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
                     ForEach(shown) { (c: Country) in countryCard(c) }
@@ -303,7 +303,7 @@ struct FounderSetupScreen: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if let list = trades {
                 if list.isEmpty {
-                    MBEmptyState(drawing: .nothingFound, title: "No trade can open in this country yet.", actionTitle: "Choose another country", action: { go(to: .country) })
+                    MBEmptyState.nothingFound(title: "No trade can open in this country yet.", actionTitle: "Choose another country", action: { go(to: .country) })
                 } else {
                     LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
                         ForEach(list) { (t: StarterTrade) in tradeCard(t) }

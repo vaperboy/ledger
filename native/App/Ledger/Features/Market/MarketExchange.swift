@@ -259,7 +259,7 @@ struct MarketExchangePage: View {
     private func board(_ s: ExchangeBoardSummary) -> some View {
         Group {
             if s.rows.isEmpty {
-                MBEmptyState(drawing: .glyph(.stats), title: "No shares to show yet. Shares appear once the market has its first prices.")
+                MBEmptyState(drawing: .stats, title: "No shares to show yet. Shares appear once the market has its first prices.")
             } else {
                 LazyVStack(spacing: MB.Space.s) {
                     ForEach(Array(s.rows.enumerated()), id: \.element.id) { (pair: (offset: Int, element: ExchangeRow)) in

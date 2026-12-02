@@ -89,7 +89,7 @@ struct CarDealerSection: View {
                 Text("\(s.used) of \(s.total) spaces").mbText(.caption, color: MB.inkFaint)
             }
             if s.entries.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "The showroom is empty", actionTitle: "Order cars", action: { ordering = true })
+                MBEmptyState.nothingYet(title: "The showroom is empty", actionTitle: "Order cars", action: { ordering = true })
             } else {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible())], spacing: MB.Space.gutter) {
                     ForEach(s.entries) { (entry: Entry) in

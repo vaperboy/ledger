@@ -96,7 +96,7 @@ struct CompanyCustomiseView: View {
                 }
                 .scrollIndicators(.hidden)
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "This company no longer exists", actionTitle: "Back", action: { dismiss() })
+                MBEmptyState.nothingFound(title: "This company no longer exists", actionTitle: "Back", action: { dismiss() })
             }
         }
         .mbScreen(title: "Customise", subtitle: store.engine?.state.company(companyID)?.name ?? "")

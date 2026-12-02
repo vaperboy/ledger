@@ -52,7 +52,7 @@ struct MarketStockPage: View {
                     MarketOrderTicket(kind: k)
                 }
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "This share is no longer on the exchange.")
+                MBEmptyState.nothingFound(title: "This share is no longer on the exchange.")
                     .mbScreen(title: "Share", subtitle: "Market \u{00B7} Exchange", accent: PhoneApp.market.mbAccent)
             }
         }

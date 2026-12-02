@@ -88,8 +88,7 @@ struct RankingsBoards: View {
         MBScroll {
             hero
             if loaded, realCount == 0, online.offline {
-                MBEmptyState(drawing: .error, title: "You are offline, so other players could not be loaded.",
-                             actionTitle: "Try again", action: { Task { await load(e) } }, kind: .error)
+                MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
             }
             if loaded, let b = board {
                 lists(b)

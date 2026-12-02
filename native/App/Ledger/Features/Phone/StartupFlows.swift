@@ -22,7 +22,7 @@ struct InvestStartupSheet: View {
             if let e = store.engine, let st = market.service.startup(startupID) {
                 content(e, st)
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "This startup is gone.")
+                MBEmptyState.nothingYet(title: "This startup is gone.")
             }
         }
         .mbSheetTitle("Invest")
@@ -44,7 +44,7 @@ struct InvestStartupSheet: View {
         let check: CrowdStartupRules.InvestResult = CrowdStartupRules.investCheck(st, investorID: CrowdStartups.me, linkKeys: keys, accountWeeks: weeks, amount: max(amt, 1), today: today)
         switch check {
         case .refused(let r):
-            MBEmptyState(drawing: .error, title: r.message, kind: .error)
+            MBEmptyState.error(title: r.message, retry: nil)
         case .ok(let q):
             let total: Double = st.invested(by: CrowdStartups.me) + amt
             let cap: Double = CrowdStartupRules.perInvestorCap(st.plan)
@@ -110,7 +110,7 @@ struct BuySharesSheet: View {
             if let e = store.engine, let o = offer, let st = market.service.startup(o.startupID) {
                 content(e, o, st)
             } else if resolved {
-                MBEmptyState(drawing: .nothingYet, title: "These shares are no longer for sale.")
+                MBEmptyState.nothingYet(title: "These shares are no longer for sale.")
             } else {
                 MBSkeletonCard(kind: .wide)
             }
@@ -133,7 +133,7 @@ struct BuySharesSheet: View {
                                               buyerAccountWeeks: market.accountWeeks(e), gainsRate: rate, today: StartupMarketStore.today(e), rules: e.state.worldRules)
         switch res {
         case .refused(let r):
-            MBEmptyState(drawing: .error, title: r.message, kind: .error)
+            MBEmptyState.error(title: r.message, retry: nil)
         case .ok(let q):
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 MBOrderTicket(
@@ -193,7 +193,7 @@ struct SellSharesSheet: View {
             if let e = store.engine, let st = market.service.startup(startupID), let h = market.service.myHoldings().first(where: { $0.startupID == startupID }) {
                 content(e, st, h)
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "You hold no shares here.")
+                MBEmptyState.nothingYet(title: "You hold no shares here.")
             }
         }
         .mbSheetTitle("Sell shares")
@@ -216,11 +216,11 @@ struct SellSharesSheet: View {
         let gainsTax: Double = max(0, price - basis) * rate
         let offering: Bool = market.server != nil
         if today < h.lockedUntil() {
-            MBEmptyState(drawing: .nothingYet, title: CrowdStartupRules.SaleRefusal.locked(untilDay: h.lockedUntil()).message)
+            MBEmptyState.nothingYet(title: CrowdStartupRules.SaleRefusal.locked(untilDay: h.lockedUntil()).message)
         } else if fair <= 0 {
-            MBEmptyState(drawing: .nothingYet, title: "These shares are worth nothing now, so they cannot be priced.")
+            MBEmptyState.nothingYet(title: "These shares are worth nothing now, so they cannot be priced.")
         } else if market.server == nil && market.deviceBuyer(startupID: st.id) == nil {
-            MBEmptyState(drawing: .nothingYet, title: "Nobody is buying shares in this startup now.")
+            MBEmptyState.nothingYet(title: "Nobody is buying shares in this startup now.")
         } else {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 MBOrderTicket(

@@ -239,7 +239,7 @@ struct ProPlansView: View {
                 }
             }
             if let problem = purchases.catalogError {
-                MBEmptyState(drawing: .error, title: problem, actionTitle: "Try again", action: { Task { await purchases.loadProducts() } }, kind: .error)
+                MBEmptyState.error(title: problem, retry: { Task { await purchases.loadProducts() } })
             }
         }
     }

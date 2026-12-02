@@ -51,9 +51,9 @@ struct PlayerNewsSection: View {
         if !loaded {
             ForEach(0..<3, id: \.self) { (_: Int) in MBSkeletonCard(kind: .strip) }
         } else if shown.isEmpty && online.offline && events.isEmpty {
-            MBEmptyState(drawing: .error, title: "Player news could not load.", actionTitle: "Try again", action: { Task { await load() } }, kind: .error)
+            MBEmptyState.error(title: "Player news could not load.", retry: { Task { await load() } })
         } else if shown.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: emptyText, action: nil)
+            MBEmptyState.nothingYet(title: emptyText, action: nil)
         } else {
             LazyVStack(spacing: MB.Space.gutter) {
                 ForEach(shown) { (line: PlayerNewsLine) in

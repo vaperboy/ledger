@@ -85,7 +85,7 @@ struct CustomiseView: View {
                 tabs
                 swatchRow
                 if items.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: tab == .flair ? "Flairs come from the rich list and the Season Pass." : "Nothing to try on here yet.")
+                    MBEmptyState.nothingYet(title: tab == .flair ? "Flairs come from the rich list and the Season Pass." : "Nothing to try on here yet.")
                 } else {
                     carousel
                     actionRow

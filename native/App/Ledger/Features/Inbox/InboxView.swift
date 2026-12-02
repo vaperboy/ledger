@@ -201,7 +201,7 @@ struct InboxView: View {
 
     private var empty: some View {
         let searching: Bool = !query.trimmingCharacters(in: .whitespaces).isEmpty
-        return MBEmptyState(drawing: searching ? .nothingFound : .nothingYet,
+        return MBEmptyState(drawing: searching ? .emptySearch : .emptyTray,
                             title: searching ? "No message matches \u{201C}\(query)\u{201D}." : "Nothing here yet.")
             .padding(.top, MB.Space.xl)
     }

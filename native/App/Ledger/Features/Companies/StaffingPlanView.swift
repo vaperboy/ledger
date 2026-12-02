@@ -30,7 +30,7 @@ struct StaffingPlanView: View {
             if let s = store.summary("staffing.\(companyID)", { (e: GameEngine) -> StaffingPlanSummary in Self.build(e, companyID) }), s.exists {
                 plan(s)
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "This company no longer exists.", action: nil)
+                MBEmptyState.nothingFound(title: "This company no longer exists.", action: nil)
             }
         }
         .centerSheetTitle("Staffing plan")

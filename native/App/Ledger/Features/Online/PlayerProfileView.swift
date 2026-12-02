@@ -79,7 +79,7 @@ struct PlayerProfileView: View {
 
     @ViewBuilder private var loadStatus: some View {
         if let failure {
-            MBEmptyState(drawing: .error, title: failure, actionTitle: "Try again", action: { Task { await load() } }, kind: .error)
+            MBEmptyState.error(title: failure, retry: { Task { await load() } })
                 .accessibilityIdentifier("profile-retry")
         } else if loading {
             VStack(spacing: MB.Space.s) {

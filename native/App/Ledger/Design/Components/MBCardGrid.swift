@@ -11,18 +11,6 @@ struct MBGridItem: Identifiable, Equatable, Sendable {
     var priority: Int
 }
 
-extension MBGridItem.Kind {
-    var skeleton: MBSkeletonKind {
-        switch self {
-        case .hero: return .hero
-        case .half: return .half
-        case .wide: return .wide
-        case .strip: return .strip
-        case .fit: return .row
-        }
-    }
-}
-
 private struct MBGridItemKey: LayoutValueKey {
     static let defaultValue: MBGridItem? = nil
 }

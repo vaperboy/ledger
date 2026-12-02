@@ -99,7 +99,7 @@ struct SeasonView: View {
 
     @ViewBuilder private func collection(_ s: SeasonSummary) -> some View {
         if s.collection.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: "Rewards you claim from the pass stand here.")
+            MBEmptyState.nothingYet(title: "Rewards you claim from the pass stand here.")
         } else {
             VStack(spacing: 0) {
                 ForEach(s.collection) { r in

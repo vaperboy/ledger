@@ -46,7 +46,7 @@ struct StartupSharesSection: View {
         let stakes: [Startups.Stake] = engine.startupStakes.filter { (s: Startups.Stake) -> Bool in s.live }
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if data.holdings.isEmpty && stakes.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "You hold no startup shares. Back one under Browse.", actionTitle: "Browse", action: onBrowse)
+                MBEmptyState.nothingYet(title: "You hold no startup shares. Back one under Browse.", actionTitle: "Browse", action: onBrowse)
             }
             if !data.holdings.isEmpty {
                 Text("In players' startups").mbText(.overline, color: MB.inkSoft).accessibilityAddTraits(.isHeader)
@@ -161,7 +161,7 @@ struct SellStakeSheet: View {
             if let e = store.engine, let st = e.startupStakes.first(where: { (x: Startups.Stake) -> Bool in x.id == stakeID && x.live }) {
                 content(e, st)
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "This stake is no longer held.")
+                MBEmptyState.nothingYet(title: "This stake is no longer held.")
             }
         }
         .mbSheetTitle("Sell shares")
@@ -226,7 +226,7 @@ struct SellStakeSheet: View {
                 phase = .idle
             }
         } else {
-            MBEmptyState(drawing: .nothingYet, title: q.reason)
+            MBEmptyState.nothingYet(title: q.reason)
         }
     }
 

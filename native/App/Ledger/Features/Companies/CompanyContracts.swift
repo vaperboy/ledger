@@ -184,7 +184,7 @@ struct CompanyContracts: View {
             if !shown.isEmpty || !s.orders.isEmpty { summaryCard(s, count: shown.count) }
             if !s.tenders.isEmpty { tendersRow(s.tenders.count) }
             if shown.isEmpty && s.orders.isEmpty {
-                MBEmptyState(drawing: .glyph(.document), title: "None yet. Offers from business customers arrive in the Inbox.")
+                MBEmptyState(drawing: .document, title: "None yet. Offers from business customers arrive in the Inbox.")
             }
             if !shown.isEmpty {
                 Text("Units not served bring warnings, then a penalty.").mbText(.caption, color: MB.inkSoft)

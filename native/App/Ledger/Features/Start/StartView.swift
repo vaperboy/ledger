@@ -120,7 +120,7 @@ struct StartView: View {
     @ViewBuilder private var bottom: some View {
         VStack(spacing: MB.Space.s) {
             if let problem = store.loadProblem {
-                MBEmptyState(drawing: .error, title: "Your save could not be opened. " + problem, actionTitle: "Try again", action: {
+                MBEmptyState.error(title: "Your save could not be opened. " + problem, retry: {
                     Task { await store.loadCurrent(); refreshSummary() }
                 })
                 newGameButton

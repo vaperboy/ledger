@@ -368,7 +368,7 @@ struct TechProApp: View {
             case .checkout: checkoutPage
             }
         } else {
-            MBEmptyState(drawing: .nothingYet, title: "The store sells to your companies. Start one first.")
+            MBEmptyState.nothingYet(title: "The store sells to your companies. Start one first.")
         }
     }
 

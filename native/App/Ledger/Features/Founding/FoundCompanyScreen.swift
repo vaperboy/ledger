@@ -173,7 +173,7 @@ struct FoundCompanyScreen: View {
     @ViewBuilder private func tradeList(_ s: FoundCompanySummary) -> some View {
         let list: [TradeChoice] = shown(s)
         if list.isEmpty {
-            MBEmptyState(drawing: .nothingFound, title: "No trade matches.", actionTitle: "Clear filters", action: { clearFilters() })
+            MBEmptyState.nothingFound(title: "No trade matches.", actionTitle: "Clear filters", action: { clearFilters() })
         } else {
             if !s.suggested.isEmpty && !filtering {
                 Text("Suggested for your cash").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)

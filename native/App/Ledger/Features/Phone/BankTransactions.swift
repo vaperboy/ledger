@@ -115,7 +115,7 @@ struct BankTransactionDetailScreen: View {
                     noteBlock(s)
                     linkBlock(s)
                 } else {
-                    MBEmptyState(drawing: .nothingFound,
+                    MBEmptyState.nothingFound(
                                  title: "This transaction is no longer in the ledger. Older rows are folded together as the ledger grows.",
                                  action: nil)
                 }

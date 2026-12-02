@@ -67,7 +67,7 @@ struct CompanyLicences: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             head(held: held, total: lines.count)
             if lines.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "This business has no licences to add.")
+                MBEmptyState.nothingYet(title: "This business has no licences to add.")
             } else {
                 ForEach(lines) { l in card(l) }
             }

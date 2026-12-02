@@ -66,7 +66,7 @@ struct BankLoansTab: View {
                         .accessibilityIdentifier("bank-apply-loan")
                     owedCard(s)
                     if s.loans.isEmpty {
-                        MBEmptyState(drawing: .nothingYet, title: "You owe nothing.", action: nil)
+                        MBEmptyState.nothingYet(title: "You owe nothing.", action: nil)
                             .frame(maxWidth: .infinity)
                             .mbCard()
                     }

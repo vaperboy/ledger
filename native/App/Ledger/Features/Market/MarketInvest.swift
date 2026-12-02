@@ -121,7 +121,7 @@ struct MarketInvestPage: View {
     @ViewBuilder private func hero(_ s: InvestSummary, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if s.positions.isEmpty {
-                MBEmptyState(drawing: .glyph(.chartUp), title: "Nothing invested yet. Funds, crypto and deposits are a tap away.",
+                MBEmptyState(drawing: .chartUp, title: "Nothing invested yet. Funds, crypto and deposits are a tap away.",
                              actionTitle: "Buy", action: { ticket = .buyAsset(assetID: nil) })
             } else {
                 MBHeroFigure(label: "Portfolio", amount: s.value, currency: cur, unit: cur.country.currencyCode, delta: s.pnl, deltaCaption: "since bought")
@@ -216,7 +216,7 @@ struct PositionPage: View {
                 .navigationDestination(item: $next) { (r: MarketRoute) in MarketDestination(route: r) }
                 .mbSheet(item: $ticket, detent: .full) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "Nothing held here any more.")
+                MBEmptyState.nothingFound(title: "Nothing held here any more.")
                     .mbScreen(title: "Position", subtitle: "Market", accent: PhoneApp.market.mbAccent)
             }
         }

@@ -14,7 +14,7 @@ struct OpsPageDestination: View {
         if let e = store.engine, let co = e.state.company(companyID) {
             page(e, co)
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This company no longer exists")
+            MBEmptyState.nothingFound(title: "This company no longer exists")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .mbScreen(title: "Company")
         }
@@ -23,7 +23,7 @@ struct OpsPageDestination: View {
     @ViewBuilder private func page(_ e: GameEngine, _ co: Company) -> some View {
         switch part {
         case .setup:
-            MBEmptyState(drawing: .nothingFound, title: "Nothing here", actionTitle: "Back", action: { dismiss() })
+            MBEmptyState.nothingFound(title: "Nothing here", actionTitle: "Back", action: { dismiss() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .mbScreen(title: "Operations", subtitle: co.name)
         case .premises: premisesPage(e, co)
@@ -38,7 +38,7 @@ struct OpsPageDestination: View {
         if e.tradeInfo(companyID: co.id)?.family == "rent" {
             CompanyProperties(engine: e, company: co).mbScreen(title: "Properties", subtitle: co.name)
         } else {
-            MBEmptyState(drawing: .nothingYet, title: "Premises are in AirStay", actionTitle: "Find a place in AirStay", action: { store.openAirStay(companyID: co.id) })
+            MBEmptyState.nothingYet(title: "Premises are in AirStay", actionTitle: "Find a place in AirStay", action: { store.openAirStay(companyID: co.id) })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .mbScreen(title: "Premises", subtitle: co.name)
         }
@@ -59,7 +59,7 @@ struct StockSheet: View {
         if let e = store.engine, let co = e.state.company(companyID) {
             content(e, co)
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This company no longer exists")
+            MBEmptyState.nothingFound(title: "This company no longer exists")
         }
     }
 

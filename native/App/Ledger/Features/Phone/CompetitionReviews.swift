@@ -73,7 +73,7 @@ struct CompetitionReviews: View {
         Group {
             if let s = summary {
                 if s.companies.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "Reviews arrive once a business is open and customers come.", action: nil)
+                    MBEmptyState.nothingYet(title: "Reviews arrive once a business is open and customers come.", action: nil)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     page(s)
@@ -112,7 +112,7 @@ struct CompetitionReviews: View {
                 .id(s.chosenID)
                 .transition(.opacity)
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "No reviews yet. Customers write once they have bought.", action: nil)
+                MBEmptyState.nothingYet(title: "No reviews yet. Customers write once they have bought.", action: nil)
             }
         }
     }
