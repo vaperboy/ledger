@@ -19,6 +19,11 @@ public enum LevelGates {
     public struct Progress: Equatable, Sendable {
         public var fraction: Double
         public var xpToGo: Int
+
+        public init(fraction: Double, xpToGo: Int) {
+            self.fraction = fraction
+            self.xpToGo = xpToGo
+        }
     }
 
     public static func progress(_ f: LevelFeature, _ s: GameState) -> Progress {
