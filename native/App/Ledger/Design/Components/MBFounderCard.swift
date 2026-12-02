@@ -87,13 +87,9 @@ struct MBFounderCard: View {
                     portrait
                     VStack(alignment: .leading, spacing: MB.Space.s) {
                         field(summary.name.isEmpty ? nil : summary.name, width: geo.size.width * 0.42, height: 22) {
-                            nameRow
+                            nameLabel
                         }
-                        if !badgeTexts.isEmpty {
-                            HStack(spacing: MB.Space.xs) {
-                                ForEach(badgeTexts.prefix(2), id: \.self) { (t: String) in MBPill(text: t, direction: .flat) }
-                            }
-                        }
+                        if hasBadges { badgeRow }
                         field(summary.country.isEmpty ? nil : summary.country, width: geo.size.width * 0.34, height: 14) {
                             Text("\(summary.flag) \(summary.country)").mbText(.caption, color: MB.inkSoft).lineLimit(1)
                         }
@@ -150,15 +146,21 @@ struct MBFounderCard: View {
         .allowsHitTesting(false)
     }
 
-    private var nameRow: some View {
-        HStack(spacing: MB.Space.xs) {
-            nameLabel
-            if hallOfFame { HallOfFameMark() }
-            ForEach(badges, id: \.self) { (id: String) in
-                if let b = ProfileBadge(rawValue: id) { ProfileBadgeMark(badge: b) }
+    private var hasBadges: Bool { hallOfFame || supporter || !badges.isEmpty || !badgeTexts.isEmpty }
+
+    private var badgeRow: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                if hallOfFame { HallOfFameMark() }
+                ForEach(badges, id: \.self) { (id: String) in
+                    if let b = ProfileBadge(rawValue: id) { ProfileBadgeMark(badge: b) }
+                }
+                if supporter { SupporterMark() }
+                ForEach(badgeTexts.prefix(2), id: \.self) { (t: String) in MBPill(text: t, direction: .flat).padding(.leading, MB.Space.xs) }
             }
-            if supporter { SupporterMark() }
         }
+        .scrollIndicators(.hidden)
+        .frame(height: 36)
     }
 
     @ViewBuilder private var nameLabel: some View {

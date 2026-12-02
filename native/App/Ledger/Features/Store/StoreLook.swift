@@ -103,8 +103,8 @@ struct StoreCard<Picture: View>: View {
     @ViewBuilder var picture: () -> Picture
     @Environment(GameStore.self) private var store
 
-    private var pictureHeight: CGFloat { size == .wide ? 112 : 96 }
-    private var height: CGFloat { size == .wide ? 200 : 168 }
+    private var pictureHeight: CGFloat { size == .wide ? 96 : 76 }
+    private var height: CGFloat { size == .wide ? 176 : 148 }
 
     var body: some View {
         let radius: CGFloat = MB.Radius.card
@@ -114,6 +114,7 @@ struct StoreCard<Picture: View>: View {
             VStack(alignment: .leading, spacing: 0) {
                 pictureArea(closed: closed)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    if let tag { MBStatusPill(text: tag, state: .live) }
                     Text(name).mbText(.name).lineLimit(1).minimumScaleFactor(0.8)
                     if !fact.isEmpty { Text(fact).mbText(.caption, color: MB.brass).lineLimit(1) }
                     Spacer(minLength: 0)
@@ -145,15 +146,12 @@ struct StoreCard<Picture: View>: View {
                 Ellipse()
                     .fill(RadialGradient(colors: [MB.brassHi.opacity(0.14), .clear], center: .center, startRadius: 0, endRadius: 60))
                     .frame(width: 120, height: 80)
-                picture().frame(width: 80, height: 80).frame(height: pictureHeight)
+                picture().frame(width: 64, height: 64).frame(height: pictureHeight)
             }
         }
         .frame(maxWidth: .infinity)
         .frame(height: pictureHeight)
         .saturation(closed ? 0.3 : 1)
-        .overlay(alignment: .topLeading) {
-            if let tag { MBStatusPill(text: tag, state: .live, overPicture: true).padding(MB.Space.s) }
-        }
         .overlay(alignment: .topTrailing) {
             if let back = soldOutBack { MBStatusPill(text: back, state: .closed, overPicture: true).padding(MB.Space.s) }
         }
