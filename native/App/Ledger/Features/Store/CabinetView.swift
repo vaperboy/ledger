@@ -457,7 +457,7 @@ struct CompanyCardView: View {
                         .shadow(color: Color.black.opacity(0.5), radius: 4, x: 0, y: 1)
                 }
                 Spacer(minLength: 0)
-                if let def { RarityTag(rarity: def.rarity) }
+                if let def { Text(def.rarity.title).mbText(.caption, color: MBRarity(def.rarity).color) }
             }
             .padding(Theme.Space.m)
             .frame(minHeight: 64)

@@ -297,7 +297,7 @@ struct AuctionLiveCard: View {
                 }
             HStack(spacing: MB.Space.s) {
                 Text(card.title).mbText(.name).lineLimit(1)
-                if let r = card.rarity { RarityTag(rarity: r) }
+                if let r = card.rarity { Text(r.title).mbText(.caption, color: MBRarity(r).color) }
                 Spacer(minLength: 0)
                 if let s = card.stance { MBStatusPill(text: s.text, state: s.state) }
             }
@@ -579,7 +579,7 @@ struct AuctionPopup: View {
             AuctionHero(item: a.item, height: 240)
             HStack(spacing: MB.Space.s) {
                 Text(AuctionLook.title(a.item)).mbText(.screenTitle).lineLimit(2)
-                if let r = def?.rarity ?? card?.rarity { RarityTag(rarity: r) }
+                if let r = def?.rarity ?? card?.rarity { Text(r.title).mbText(.caption, color: MBRarity(r).color) }
                 Spacer(minLength: 0)
             }
             if let note = def?.note, !note.isEmpty { Text(note).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }

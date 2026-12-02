@@ -88,7 +88,7 @@ extension Unlockable {
 
     /// The colour of the frame: the rarity, or the colour of the currency.
     var tint: Color {
-        if let r = rarity { return r.tint }
+        if let r = rarity { return MBRarity(r).color }
         switch self {
         case .gold, .box: return Theme.gold
         case .cash: return Theme.gain
@@ -222,7 +222,7 @@ struct RewardPicture: View {
             // The same chest picture as the Store tile and the opening.
             BoxArt(kind: k, size: size / 1.1)
         case .gold(let n):
-            pictured(RewardPicture.fileSource("reward.gold.\(RewardPicture.goldTier(n))")) { StoreCoin(size: size * 0.62) }
+            pictured(RewardPicture.fileSource("reward.gold.\(RewardPicture.goldTier(n))")) { MBCoin(size: size * 0.62) }
         case .cash:
             pictured(RewardPicture.fileSource("moneypack.handful")) { symbol(.coin) }
         case .xp(let n):
