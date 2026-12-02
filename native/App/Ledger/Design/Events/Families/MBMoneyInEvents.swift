@@ -138,7 +138,7 @@ enum MBMoneyInEvents {
         var e = base
         let code = MBEventKit.code(currency)
         e.title = "First sale"
-        e.text = "\(from) paid \(currency.display(amount).tidyMoney)."
+        e.text = "\(from) paid \(currency.display(amount))."
         e.amount = amount
         e.currencyCode = code
         e.goldEdge = true
