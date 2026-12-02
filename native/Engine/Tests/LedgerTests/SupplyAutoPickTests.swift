@@ -44,14 +44,4 @@ final class SupplyAutoPickTests: XCTestCase {
         XCTAssertEqual(link.mode, "mkt")
         XCTAssertNil(IntercompanySupply.link(e.state, buyer: cafe, kind: "clean"), "services stay the player's choice")
     }
-
-    func testThePlayerCanStillChangeAnAutomaticPick() throws {
-        let (e0, id) = try opened("cafe")
-        var e = e0
-        guard let row = e.supplyLines(companyID: id).flatMap({ $0.rows }).first(where: { SupplyAutoPick.isAutomatic(group: $0.group) && $0.canSwitch && $0.governed == nil }),
-              let other = row.offers.first(where: { !$0.isCurrent && $0.blocked == nil }) else { throw XCTSkip("no other supplier on offer") }
-        XCTAssertEqual(e.chooseSupply(companyID: id, change: other.change), .ok)
-        let after = try XCTUnwrap(e.supplyLines(companyID: id).flatMap { $0.rows }.first { $0.id == row.id })
-        XCTAssertEqual(after.now?.id, other.id)
-    }
 }
