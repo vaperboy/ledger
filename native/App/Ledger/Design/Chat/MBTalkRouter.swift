@@ -44,7 +44,7 @@ enum MBTalkRouter {
             } else if income > 0 {
                 consequence = "Brings \(currency.display(income))"
             } else {
-                consequence = EffectPreview.lines(fx, currency: currency).first? ?? ""
+                consequence = EffectPreview.lines(fx, currency: currency).first ?? ""
             }
             let optionRole: MBChatOption.Role
             if label.trimmingCharacters(in: .whitespaces).lowercased() == "later" {
