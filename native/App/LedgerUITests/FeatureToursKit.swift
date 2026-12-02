@@ -182,9 +182,8 @@ class FeatureTourCase: XCTestCase {
 
     func win() -> CGRect {
         if winCache.width < 200 {
-            let a: CGRect = app.frame
-            if a.width >= 200 { winCache = a }
-            else { winCache = app.windows.allElementsBoundByIndex.map { $0.frame }.max { $0.width * $0.height < $1.width * $1.height } ?? .zero }
+            let largest: CGRect = app.windows.allElementsBoundByIndex.map { $0.frame }.max { $0.width * $0.height < $1.width * $1.height } ?? .zero
+            winCache = largest.width >= 200 ? largest : app.frame
         }
         return winCache.width < 200 ? CGRect(x: 0, y: 0, width: 402, height: 874) : winCache
     }
