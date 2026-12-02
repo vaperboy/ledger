@@ -229,34 +229,7 @@ public extension Company {
     var channel: SalesChannel { chosenChannel ?? .consumers }
 }
 
-public struct DemandPost: Equatable, Identifiable, Sendable {
-    public var id: String
-    public var ownerName: String
-    public var companyName: String
-    public var lineID: String
-    public var units: Int
-    public var weeks: Int
-
-    public init(id: String, ownerName: String, companyName: String, lineID: String, units: Int, weeks: Int) {
-        self.id = id; self.ownerName = ownerName; self.companyName = companyName; self.lineID = lineID; self.units = units; self.weeks = weeks
-    }
-
-    init(_ j: JSONValue) {
-        self.init(id: j["id"].string, ownerName: j["o"].string, companyName: j["c"].string, lineID: j["l"].string, units: j["u"].int, weeks: j["w"].int)
-    }
-
-    var json: JSONValue {
-        .object(["id": .string(id), "o": .string(ownerName), "c": .string(companyName), "l": .string(lineID), "u": .number(Double(units)), "w": .number(Double(weeks))])
-    }
-}
-
 extension SalesChannel {
-    public static func demandPosts(_ s: GameState) -> [DemandPost] { (s.rest["pdm"]?.array ?? []).map { DemandPost($0) } }
-
-    public static func saveDemandPosts(_ s: inout GameState, _ posts: [DemandPost]) {
-        s.rest["pdm"] = .array(posts.prefix(60).map { $0.json })
-    }
-
     public struct OrderRequest: Equatable, Sendable {
         public var id: String
         public var customer: String
@@ -270,6 +243,23 @@ extension SalesChannel {
             self.id = id; self.customer = customer; self.units = units; self.discount = discount; self.weeks = weeks
             self.paymentWeeks = paymentWeeks; self.reliability = reliability; self.buyerIsPlayer = buyerIsPlayer
         }
+    }
+
+    static func noteDecision(_ s: inout GameState, requestID: String, accepted: Bool) {
+        guard !requestID.isEmpty else { return }
+        var d = s.rest["rqd"]?.object ?? [:]
+        d[requestID] = .bool(accepted)
+        s.rest["rqd"] = .object(d)
+    }
+
+    public static func orderRequestDecisions(_ s: GameState) -> [(id: String, accepted: Bool)] {
+        (s.rest["rqd"]?.object ?? [:]).map { (id: $0.key, accepted: $0.value.bool) }.sorted { $0.id < $1.id }
+    }
+
+    public static func clearOrderRequestDecisions(_ s: inout GameState, ids: [String]) {
+        var d = s.rest["rqd"]?.object ?? [:]
+        for id in ids { d.removeValue(forKey: id) }
+        s.rest["rqd"] = d.isEmpty ? nil : .object(d)
     }
 
     @discardableResult
@@ -295,6 +285,7 @@ extension SalesChannel {
             MarketEvents.noteContractOffer(&s, company: co, customer: r.customer, worth: worth,
                                            outcome: takes ? "\(manager) signed it." : "\(manager) declined it: the terms or the room were not right.")
             if takes { VolumeContracts.sign(&s, companyID: co.id, terms: terms, signedBy: manager) }
+            noteDecision(&s, requestID: r.id, accepted: takes)
             return true
         }
         MarketEvents.noteContractOffer(&s, company: co, customer: r.customer, worth: worth)

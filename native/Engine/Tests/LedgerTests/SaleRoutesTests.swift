@@ -22,19 +22,22 @@ final class SaleRoutesTests: XCTestCase {
         for _ in 0..<weeks { e.update { s, d, c in s.week += 1; CompanySale.weekly(&s, data: d, context: c) } }
     }
 
-    func testAuctionRunsThreeRoundsThenHammerSellsAndBooksBalance() throws {
+    func testAuctionTakesBidsOnlyFromPlayersAboveTheReserveThenHammerSellsAndBooksBalance() throws {
         var (e, id) = try shop()
         let value = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
         XCTAssertEqual(e.startSale(companyID: id, percent: 100, method: .auction, reserve: value * 0.3), .started)
         var l = try XCTUnwrap(e.saleListing(companyID: id))
         XCTAssertEqual(l.route, "auction")
         XCTAssertEqual(l.round, 1)
-        XCTAssertGreaterThanOrEqual(l.offers.count, 3)
-        let r1 = l.offers.map { $0.price }.max() ?? 0
-        tick(&e); tick(&e)
+        XCTAssertTrue(l.offers.isEmpty, "nobody bids on their own")
+        tick(&e, weeks: 2)
+        XCTAssertTrue(try XCTUnwrap(e.saleListing(companyID: id)).offers.isEmpty)
+        XCTAssertFalse(e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Low", profileCode: "P1"), price: value * 0.1))
+        XCTAssertTrue(e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Mid", profileCode: "P2"), price: value * 0.5))
+        XCTAssertTrue(e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "High", profileCode: "P3"), price: value * 0.8))
         l = try XCTUnwrap(e.saleListing(companyID: id))
         XCTAssertEqual(l.round, 3)
-        XCTAssertGreaterThan(l.offers.map { $0.price }.max() ?? 0, r1, "bids rise from round to round")
+        XCTAssertEqual(l.offers.count, 2)
         let cash0 = e.state.cash
         let got = try XCTUnwrap(e.hammerSale(companyID: id))
         XCTAssertGreaterThan(got, 0)
@@ -44,21 +47,14 @@ final class SaleRoutesTests: XCTestCase {
         XCTAssertTrue(Ledger.gaps(e.state).isEmpty)
     }
 
-    func testAuctionIsDeterministicAndAReserveNobodyMeetsEndsUnsold() throws {
-        var (a, ida) = try shop(seed: 22), (b, idb) = try shop(seed: 22)
-        let v = CompanySale.estimatedValue(a.state, companyID: ida, data: a.data)
-        XCTAssertEqual(a.startSale(companyID: ida, percent: 100, method: .auction, reserve: v * 0.3), .started)
-        XCTAssertEqual(b.startSale(companyID: idb, percent: 100, method: .auction, reserve: v * 0.3), .started)
-        tick(&a, weeks: 2); tick(&b, weeks: 2)
-        XCTAssertEqual(a.saleListing(companyID: ida)?.offers.map { $0.price }, b.saleListing(companyID: idb)?.offers.map { $0.price })
-        XCTAssertEqual(a.saleListing(companyID: ida)?.offers.map { $0.buyer }, b.saleListing(companyID: idb)?.offers.map { $0.buyer })
-
+    func testAuctionWithoutBidsEndsUnsoldAndOnlyWholeCompaniesGoToAuction() throws {
         var (c, idc) = try shop(seed: 23)
-        XCTAssertEqual(c.startSale(companyID: idc, percent: 100, method: .auction, reserve: v * 20), .started)
-        XCTAssertEqual(c.saleListing(companyID: idc)?.offers.count, 0)
+        let v = CompanySale.estimatedValue(c.state, companyID: idc, data: c.data)
+        XCTAssertEqual(c.startSale(companyID: idc, percent: 100, method: .auction, reserve: v * 0.3), .started)
         tick(&c, weeks: 8)
         XCTAssertNil(c.saleListing(companyID: idc), "the auction ended with no sale")
         XCTAssertEqual(c.state.company(idc)?.status, .open)
+        guard case .refused = c.startSale(companyID: idc, percent: 40, method: .auction) else { return XCTFail("a part cannot go to auction") }
     }
 
     func testOneQuoteShowsValueFeeTaxAndWhatYouKeepForEveryMethod() throws {

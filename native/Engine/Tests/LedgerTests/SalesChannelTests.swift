@@ -137,6 +137,8 @@ final class SalesChannelTests: XCTestCase {
         let offer = try XCTUnwrap(deliverRequest(&e, id))
         e.answer(messageID: offer.id, option: 1)
         XCTAssertTrue(VolumeContracts.contracts(try XCTUnwrap(e.state.company(id))).isEmpty)
+        XCTAssertEqual(e.orderRequestDecisions.map { $0.id }, ["r1"])
+        XCTAssertEqual(e.orderRequestDecisions.map { $0.accepted }, [false])
     }
 
     func testPrivateCompaniesNeverGetContractOffers() throws {
@@ -157,6 +159,7 @@ final class SalesChannelTests: XCTestCase {
         XCTAssertTrue(signed.buyerIsPlayer)
         XCTAssertGreaterThan(signed.units, 0)
         XCTAssertLessThanOrEqual(signed.units, 6)
+        XCTAssertEqual(e.orderRequestDecisions.map { $0.accepted }, [true])
     }
 
     func testNothingInTheEngineMakesContractOffers() throws {

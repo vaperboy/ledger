@@ -35,7 +35,7 @@ extension CompanySale {
         var list = s.rest["sales"]?.array ?? []
         guard let k = list.firstIndex(where: { $0["co"].int == companyID }) else { return false }
         var offers = list[k]["offers"].array.filter { s.week < $0["exp"].int }
-        guard offers.count < 6, !offers.contains(where: { $0["pcode"].string == buyer.profileCode }) else { return false }
+        guard price >= list[k]["res"].double, offers.count < 6, !offers.contains(where: { $0["pcode"].string == buyer.profileCode }) else { return false }
         let name = buyer.name + " (player)"
         let rounded = buyer.offerID.isEmpty ? (price / 1000).rounded() * 1000 : price
         var offer: [String: JSONValue] = ["id": .number(Double(s.makeID())), "k": .string("player"), "name": .string(name), "price": .number(rounded), "note": .string(notes["player"] ?? ""),

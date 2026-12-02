@@ -63,7 +63,6 @@ protocol SupplyMarketService: AnyObject {
     var ownerID: String { get }
     func restore(contracts: [SupplyContract])
     func openContractsAsSupplier(ownerID: String) -> Int
-    func demandPosts(today: Int) -> [DemandPost]
 
     func advance(today: Int) -> [SupplyMarketEvent]
     func supplierStopped(ownerID: String, reason: SupplyEnd) -> [SupplyFallback]
@@ -113,8 +112,6 @@ protocol SupplyMarketService: AnyObject {
                 fallBack(store, f)
             }
         }
-        let posts: [DemandPost] = service.demandPosts(today: today)
-        if posts != e.playerDemandPosts { _ = store.act { $0.savePlayerDemand(posts) } }
         if !(service is SupabaseSupplyMarketService) {
             let real: Int = realSuppliers()
             if Suppliers.realSuppliers(e.state) != real { _ = store.act { $0.setRealSuppliers(count: real) } }

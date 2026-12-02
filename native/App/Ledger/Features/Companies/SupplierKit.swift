@@ -36,6 +36,11 @@ struct SupplierCompany: Equatable {
     var backdropID: String = ""
     var companyID: Int? = nil
     var isFill: Bool = false
+    var ownerID: String = ""
+    var companyKey: String = ""
+    var lineName: String = ""
+
+    var canRequestOrder: Bool { !isOwn && !isFill && !ownerID.isEmpty && !companyKey.isEmpty && UUID(uuidString: ownerID) != nil }
 
     var ownerRef: SupplierOwnerRef { SupplierOwnerRef(code: ownerCode, name: owner, company: name, trade: trade, city: city) }
 
@@ -72,7 +77,7 @@ struct SupplierCompany: Equatable {
                                city: SupplyMarketWords.place(l), logoID: logo, owner: l.ownerName, ownerCode: l.profileCode,
                                size: cap < 80 ? "Small" : cap < 240 ? "Mid-sized" : "Large", weeksTrading: l.record.weeksTrading,
                                reliability: l.record.ordersTotal == 0 ? nil : l.record.deliveredShare, priceLevel: SupplyMarketWords.price(l.priceTier),
-                               isOwn: l.companyID != nil, backdropID: backdrop, companyID: l.companyID)
+                               isOwn: l.companyID != nil, backdropID: backdrop, companyID: l.companyID, ownerID: l.ownerID, companyKey: l.companyKey, lineName: l.lineName)
     }
 
     static func from(_ s: ItemModels.SupplyLine, engine e: GameEngine?) -> SupplierCompany {
@@ -177,6 +182,7 @@ struct SupplierCompanyCard: View {
     @ObservedObject private var owners: SupplierOwners = SupplierOwners.shared
     var company: SupplierCompany
     var onOpenOwner: (() -> Void)? = nil
+    @State private var requesting = false
 
     private var owner: PlayerProfile? {
         if company.ownerCode.isEmpty { return nil }
@@ -192,6 +198,11 @@ struct SupplierCompanyCard: View {
             } else if !company.owner.isEmpty {
                 ownerRow
             }
+            if company.canRequestOrder {
+                Button("Request an order") { requesting = true }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("order-request-open")
+            }
             VStack(spacing: 0) {
                 if !company.size.isEmpty { SupplierFact(label: "Size", value: company.staff > 0 ? "\(company.size), \(company.staff) staff" : company.size) }
                 if company.weeksTrading > 0 { SupplierFact(label: "Trading for", value: Self.age(company.weeksTrading)) }
@@ -201,6 +212,10 @@ struct SupplierCompanyCard: View {
             }
         }
         .accessibilityElement(children: .contain)
+        .mbSheet(isPresented: $requesting, detent: .fit) {
+            OrderRequestSheet(target: OrderRequestTarget(ownerID: company.ownerID, companyKey: company.companyKey, companyName: company.name, product: company.lineName.isEmpty ? company.trade : company.lineName))
+                .environment(store)
+        }
         .task(id: company.ownerCode) { if let online, !company.isFill { await owners.load(code: company.ownerCode, online: online) } }
     }
 

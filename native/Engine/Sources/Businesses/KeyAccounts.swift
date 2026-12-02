@@ -172,6 +172,7 @@ public enum KeyAccounts {
         if let mid = co.managerID, let mgr = s.people[mid] {
             var list = co.value("accts").array; list.append(acct); s.companies[i].set("accts", .array(list))
             s.note("\(mgr.name) signed \(r.name) as a business customer for \(co.name).", tone: "good", companyID: co.id)
+            SalesChannel.noteDecision(&s, requestID: r.id, accepted: true)
             return true
         }
         s.addMessage(kind: "ask", from: co.name, title: "\(r.name) wants to buy in bulk from \(co.name)",
@@ -182,9 +183,12 @@ public enum KeyAccounts {
     }
 
     public static func answer(_ s: inout GameState, message m: Message, option: Int) {
-        guard option == 0, let i = s.companyIndex(m.companyID) else { return }
+        let requestID = m.value("data")["a"]["rq"].string
+        guard option == 0, let i = s.companyIndex(m.companyID) else { SalesChannel.noteDecision(&s, requestID: requestID, accepted: false); return }
         var list = s.companies[i].value("accts").array
-        if list.count < maximum(s.companies[i]) + 1 { list.append(m.value("data")["a"]); s.companies[i].set("accts", .array(list)) }
+        let room = list.count < maximum(s.companies[i]) + 1
+        if room { list.append(m.value("data")["a"]); s.companies[i].set("accts", .array(list)) }
+        SalesChannel.noteDecision(&s, requestID: requestID, accepted: room)
     }
 
     public enum MeetResult: Equatable { case ok, wait, cash, missing }

@@ -38,6 +38,12 @@ public extension GameEngine {
         return ok
     }
 
+    var orderRequestDecisions: [(id: String, accepted: Bool)] { SalesChannel.orderRequestDecisions(state) }
+
+    mutating func clearOrderRequestDecisions(ids: [String]) {
+        update { s, _, _ in SalesChannel.clearOrderRequestDecisions(&s, ids: ids) }
+    }
+
     @discardableResult
     mutating func signContract(companyID: Int, terms: VolumeContracts.Terms) -> Int? {
         var id: Int?

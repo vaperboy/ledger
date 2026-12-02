@@ -76,8 +76,20 @@ extension PlayerDealsService {
         return MockPlayerDealsService()
     }
 
-    init(service: PlayerDealsService = PlayerDealsStore.makeService()) {
+    nonisolated static func makeOrderService() -> OrderRequestsService {
+        if let server = OnlineBackend.shared as? SupabaseOnlineService { return SupabaseOrderRequestsService(online: server) }
+        return MockOrderRequestsService()
+    }
+
+    var orders: OrderRequestsService
+
+    private var orderSyncRunning = false
+    private var fedRequests: Set<String> = []
+    private var toldAnswers: Set<String> = []
+
+    init(service: PlayerDealsService = PlayerDealsStore.makeService(), orders: OrderRequestsService = PlayerDealsStore.makeOrderService()) {
         self.service = service
+        self.orders = orders
         service.onChange = { [weak self] in self?.touch() }
     }
 
@@ -106,6 +118,7 @@ extension PlayerDealsService {
                 service.withdrawCompany(companyID: co.id)
             }
         }
+        syncOrderRequests(store)
         for ev in service.advance(today: today) {
             switch ev {
             case .applicant(let id, let a):
@@ -128,6 +141,66 @@ extension PlayerDealsService {
                 if store.act({ $0.answerPlayerFranchiseApplication(brandID: brandID, answer: answer) }) == true { service.taken(token) }
             }
         }
+    }
+
+    func sendOrderRequest(_ draft: OrderRequestDraft) async throws { try await orders.send(draft) }
+
+    private func syncOrderRequests(_ store: GameStore) {
+        guard !orderSyncRunning else { return }
+        orderSyncRunning = true
+        let service: OrderRequestsService = orders
+        Task { [weak self, weak store] in
+            guard let self else { return }
+            defer { self.orderSyncRunning = false }
+            guard let store else { return }
+            if let inbox = try? await service.inbox() { await self.take(inbox, store, service) }
+            await self.deliverDecisions(store, service)
+        }
+    }
+
+    private func take(_ inbox: OrderRequestInbox, _ store: GameStore, _ service: OrderRequestsService) async {
+        var acked: [String] = []
+        var declined: [String] = []
+        for r in inbox.incoming {
+            if !fedRequests.contains(r.id) {
+                let companyID: Int? = OnlineSettlements.companyID(fromKey: r.companyKey)
+                guard let fed = store.act({ (e: inout GameEngine) -> Bool in
+                    guard let companyID else { return false }
+                    if r.kind == "account" { return e.receiveKeyAccountRequest(companyID: companyID, request: KeyAccounts.Request(id: r.id, name: r.name, share: r.share, tradeID: r.trade)) }
+                    return e.receiveOrderRequest(companyID: companyID, request: SalesChannel.OrderRequest(id: r.id, customer: r.name, units: r.units, discount: r.discount, weeks: r.weeks,
+                                                                                                           paymentWeeks: r.payWeeks, reliability: r.reliability, buyerIsPlayer: !r.fromBot))
+                }) else { continue }
+                fedRequests.insert(r.id)
+                if !fed { declined.append(r.id) }
+            }
+            acked.append(r.id)
+        }
+        for id in declined { _ = try? await service.answer(requestID: id, accepted: false) }
+        var seen: [String] = []
+        for a in inbox.answers {
+            if !toldAnswers.contains(a.id) {
+                toldAnswers.insert(a.id)
+                store.tell("Order request", a.status == "accepted" ? "\(a.name) accepted your order request." : "\(a.name) declined your order request.", tone: a.status == "accepted" ? "good" : "n")
+            }
+            seen.append(a.id)
+        }
+        if !acked.isEmpty || !seen.isEmpty { _ = try? await service.acknowledge(incoming: acked, answers: seen) }
+    }
+
+    private func deliverDecisions(_ store: GameStore, _ service: OrderRequestsService) async {
+        guard let e = store.engine else { return }
+        var done: [String] = []
+        for d in e.orderRequestDecisions {
+            do {
+                try await service.answer(requestID: d.id, accepted: d.accepted)
+                done.append(d.id)
+            } catch {
+                let known: OnlineError? = error as? OnlineError
+                if known == .offline || known == .notSignedIn || known == .timedOut || known == .busy { break }
+                done.append(d.id)
+            }
+        }
+        if !done.isEmpty { _ = store.act { $0.clearOrderRequestDecisions(ids: done) } }
     }
 
     private func book(_ store: GameStore, _ e: GameEngine, companyID id: Int, applicant: PlayerDeals.PlayerApplicant) -> Bool {

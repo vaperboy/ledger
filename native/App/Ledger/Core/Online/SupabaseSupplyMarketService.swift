@@ -93,7 +93,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         return mine ?? (serverAuthoritative ? 0 : device.openContractsAsSupplier(ownerID: ownerID))
     }
 
-    func demandPosts(today: Int) -> [DemandPost] { device.demandPosts(today: today) }
 
     func sign(buyerCompanyID: Int, lineID: String, listingID: String, unitsPerWeek: Int, today: Int) -> SupplySignResult {
         let previous: SupplyContract? = contract(buyerCompanyID: buyerCompanyID, lineID: lineID)
