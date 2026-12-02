@@ -183,6 +183,7 @@ struct WeatherSection: View {
 
 enum WeatherText {
     static func word(_ kind: String) -> String { WeatherEvents.kindWords[kind] ?? kind.capitalized }
+    static func deg(_ t: Double) -> String { "\(Int(saturating: t.rounded()))°" }
     static func pct(_ f: Double) -> String { (f >= 1 ? "+" : "−") + "\(Int(saturating: (abs(f - 1) * 100).rounded()))%" }
     static func icon(_ kind: String) -> MBIcon {
         switch kind {

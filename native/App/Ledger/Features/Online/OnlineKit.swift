@@ -6,7 +6,7 @@ enum OnlineCountry {
 }
 
 extension PlayerProfile {
-    func subline(now: Date = Date()) -> String {
+    @MainActor func subline(now: Date = Date()) -> String {
         var parts: [String] = countryCode.isEmpty ? [] : [OnlineCountry.name(countryCode)]
         if let l = level { parts.append("Level \(l)") }
         let line: String = statusLine(now: now)
@@ -14,14 +14,14 @@ extension PlayerProfile {
         return parts.joined(separator: " · ")
     }
 
-    func isOnline(now: Date) -> Bool {
+    @MainActor func isOnline(now: Date) -> Bool {
         guard relation != .you, privacy != .onlyMe else { return false }
         if FriendPresenceWatch.shared.isOnline(id, now: now.timeIntervalSince1970) { return true }
         guard let t = lastSeen else { return false }
         return now.timeIntervalSince1970 - t < 150
     }
 
-    func statusLine(now: Date) -> String {
+    @MainActor func statusLine(now: Date) -> String {
         if isOnline(now: now) { return "Online" }
         let seen: Double? = FriendPresenceWatch.shared.lastSeen[id] ?? lastSeen
         guard let t = seen, privacy != .onlyMe else { return "" }

@@ -272,7 +272,7 @@ struct FriendCompaniesView: View {
 }
 
 extension MBFounderCard.Summary {
-    init(profile p: PlayerProfile) {
+    @MainActor init(profile p: PlayerProfile) {
         let hidden: Bool = p.relation != .you && p.privacy == .onlyMe
         let country: Country? = (try? CountryBook.bundled())?.countries.first { (c: Country) -> Bool in c.code == p.countryCode }
         self.init(name: p.displayName,

@@ -26,7 +26,7 @@ struct PlayerCardData {
 }
 
 extension PlayerCardData {
-    init(profile p: PlayerProfile) {
+    @MainActor init(profile p: PlayerProfile) {
         let shared = ProfileLookCode.decode(p.avatarLook)
         let hidden: Bool = p.relation != .you && p.privacy == .onlyMe
         var figures: [PlayerCardFigure] = []
