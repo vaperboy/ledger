@@ -365,7 +365,15 @@ struct TechProApp: View {
             switch step {
             case .browse: browsePage
             case .item: itemPage
-            case .checkout: checkoutPage
+            case .checkout:
+                if basket.isEmpty {
+                    MBEmptyState(drawing: .emptyBasket, title: "Your basket is empty.", actionTitle: "Go to the store", action: { step = .browse; tab = .store })
+                        .frame(maxWidth: .infinity, minHeight: 360)
+                        .padding(.top, MB.Space.xxl)
+                        .accessibilityIdentifier("empty-basket")
+                } else {
+                    checkoutPage
+                }
             }
         } else {
             MBEmptyState.nothingYet(title: "The store sells to your companies. Start one first.")

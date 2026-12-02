@@ -121,8 +121,9 @@ struct MarketInvestPage: View {
     @ViewBuilder private func hero(_ s: InvestSummary, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             if s.positions.isEmpty {
-                MBEmptyState(drawing: .chartUp, title: "Nothing invested yet. Funds, crypto and deposits are a tap away.",
-                             actionTitle: "Buy", action: { ticket = .buyAsset(assetID: nil) })
+                MBEmptyState(drawing: .emptyPortfolio, title: "You hold no shares or funds yet. Pick one under Overview to invest.")
+                    .mbCard()
+                    .accessibilityIdentifier("empty-portfolio")
             } else {
                 MBHeroFigure(label: "Portfolio", amount: s.value, currency: cur, unit: cur.country.currencyCode, delta: s.pnl, deltaCaption: "since bought")
                 if s.history.count >= 2 {
