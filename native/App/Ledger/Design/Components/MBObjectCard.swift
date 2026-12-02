@@ -17,6 +17,7 @@ struct MBObjectCard: View, Equatable {
     let statusText: String?
     let statusState: MBStatusPill.State?
     var phase: Phase = .rest
+    var lift: MBLift = .card
     var action: (() -> Void)? = nil
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -26,7 +27,7 @@ struct MBObjectCard: View, Equatable {
     static func == (lhs: MBObjectCard, rhs: MBObjectCard) -> Bool {
         lhs.picture == rhs.picture && lhs.icon == rhs.icon && lhs.name == rhs.name && lhs.detail == rhs.detail
             && lhs.gauge == rhs.gauge && lhs.statusText == rhs.statusText && lhs.statusState == rhs.statusState
-            && lhs.phase == rhs.phase
+            && lhs.phase == rhs.phase && lhs.lift == rhs.lift
     }
 
     var body: some View {
@@ -71,7 +72,7 @@ struct MBObjectCard: View, Equatable {
             Spacer(minLength: 0)
         }
         .frame(height: 140)
-        .mbCard()
+        .mbCard(lift: lift)
         .overlay(alignment: .topTrailing) {
             if let statusText, let statusState {
                 MBStatusPill(text: statusText, state: statusState, overPicture: picture != nil)

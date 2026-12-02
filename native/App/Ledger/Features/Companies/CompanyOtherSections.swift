@@ -16,10 +16,17 @@ struct CompanyOtherSections: View {
         var raw: JSONValue
     }
 
+    private struct Folded {
+        var complaint: Complaint
+        var text: String
+        var good: Bool
+    }
+
+    @State private var picked: [Int: Satisfaction.Answer] = [:]
+    @State private var folded: [Int: Folded] = [:]
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            complaints
-        }
+        complaints
     }
 
     private var complaintItems: [Complaint] {
@@ -27,64 +34,100 @@ struct CompanyOtherSections: View {
     }
 
     @ViewBuilder private var complaints: some View {
-        let open: [Complaint] = complaintItems
-        if !open.isEmpty {
-            PageGroup(title: "Complaints", spacing: Theme.Space.s, trailing: {
-                HStack(spacing: 6) {
-                    RedBubble(count: open.count, size: .small)
-                    Text("answer within two weeks").textStyle(.caption, tint: Theme.inkFaint)
-                }
-            }) {
-                ForEach(open) { c in complaintCard(c) }
-            }
-        }
-    }
-
-    private func complaintCard(_ c: Complaint) -> some View {
-        Card(padding: 14, radius: Theme.Radius.card) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    TeamInitials(name: c.who, size: 34)
-                    Text(c.who).textStyle(.headline)
+        let live: [Complaint] = complaintItems
+        let liveIDs: Set<Int> = Set(live.map { $0.id })
+        let kept: [Complaint] = folded.values.map { $0.complaint }.filter { !liveIDs.contains($0.id) }
+        let all: [Complaint] = (live + kept).sorted { $0.id < $1.id }
+        if !all.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                HStack(spacing: MB.Space.s) {
+                    Text("Complaints").mbText(.cardTitle)
+                    MBBadge(count: live.count)
                     Spacer(minLength: 0)
                 }
-                Text("\u{201C}\(c.text)\u{201D}").font(.serifTitle(15)).foregroundStyle(Theme.ivoryMuted).fixedSize(horizontal: false, vertical: true)
-                CardLine()
-                HStack(alignment: .top, spacing: 8) {
-                    answerTile(c, .refund, glyph: Glyph.cost, title: "Refund", note: "Costs money, settles it", tint: Theme.gold)
-                    answerTile(c, .sorry, glyph: Glyph.person, title: "Apologise", note: "Free, may not be enough", tint: Theme.gold)
-                    answerTile(c, .ignore, glyph: Glyph.warning, title: "Ignore", note: "Risks a bad review", tint: Theme.caution)
+                Text("Answer within two weeks").mbText(.caption, color: MB.inkSoft)
+                ForEach(all) { c in
+                    mbFold(folded[c.id] != nil, outgoing: block(c), incoming: line(folded[c.id]))
+                        .transition(.opacity)
                 }
             }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
         }
     }
 
-    private func answerTile(_ c: Complaint, _ a: Satisfaction.Answer, glyph: String, title: String, note: String, tint: Color) -> some View {
-        Button {
-            MBHaptics.play(.tick)
-            answer(c.raw, a)
-        } label: {
-            VStack(spacing: Theme.Space.xs) {
-                LedgerGlyph(glyph: glyph, size: Theme.Icon.medium, tint: tint)
-                Text(title).textStyle(.caption, tint: Theme.ink, weight: .medium)
-                Text(note).textStyle(.caption, tint: Theme.inkFaint).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+    private func block(_ c: Complaint) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
+                MBPortrait(face: nil, name: c.who, mood: nil, size: .s, label: c.who, ring: .none)
+                Text(c.who).mbText(.name)
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .padding(.vertical, Theme.Space.s).padding(.horizontal, Theme.Space.xs)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).fill(Theme.inset))
-            .contentShape(Rectangle())
+            Text(c.text).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: MB.Space.s) {
+                chip(c, .refund, "Refund", "complaint-refund")
+                chip(c, .sorry, "Apologise", "complaint-apologise")
+                chip(c, .ignore, "Ignore", "complaint-ignore")
+            }
         }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel("\(title). \(note)")
+        .padding(MB.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbWell()
     }
 
-    private func answer(_ c: JSONValue, _ a: Satisfaction.Answer) {
-        let r = store.act { $0.answerComplaint(companyID: company.id, complaintID: c["id"].int, answer: a) }
+    private func chip(_ c: Complaint, _ a: Satisfaction.Answer, _ title: String, _ identifier: String) -> some View {
+        MBChip(title: title, isSelected: picked[c.id] == a) { choose(c, a) }
+            .opacity(picked[c.id] != nil && picked[c.id] != a ? 0.3 : 1)
+            .animation(MBMotion.fade, value: picked[c.id] == nil)
+            .accessibilityIdentifier(identifier)
+    }
+
+    @ViewBuilder private func line(_ f: Folded?) -> some View {
+        HStack(spacing: MB.Space.s) {
+            Circle().fill((f?.good ?? true) ? MB.gain : MB.loss).frame(width: 8, height: 8)
+            Text(f?.text ?? "").mbText(.body, color: MB.ink)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, MB.Space.s)
+    }
+
+    private func choose(_ c: Complaint, _ a: Satisfaction.Answer) {
+        guard picked[c.id] == nil else { return }
+        MBHaptics.play(.tick)
+        withAnimation(MBMotion.fade) { picked[c.id] = a }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(150))
+            let outcome: Folded = answer(c, a)
+            withAnimation(MBMotion.enter) { folded[c.id] = outcome }
+            try? await Task.sleep(for: .milliseconds(2500))
+            withAnimation(MBMotion.exit) {
+                folded.removeValue(forKey: c.id)
+                picked.removeValue(forKey: c.id)
+            }
+        }
+    }
+
+    private func answer(_ c: Complaint, _ a: Satisfaction.Answer) -> Folded {
+        let r = store.act { $0.answerComplaint(companyID: company.id, complaintID: c.raw["id"].int, answer: a) }
         switch (a, r ?? nil) {
-        case (.refund, _): store.show("Refunded. The customer is satisfied.", tone: "good")
-        case (.sorry, true?): store.show("They accepted the apology.", tone: "good")
-        case (.sorry, _): store.show("They are still unhappy.", tone: "warn")
-        default: store.show("Ignored. Expect a bad review.", tone: "warn")
+        case (.refund, _):
+            let size: MBMoneySize = .s
+            MBHaptics.play(.moneyOut(size))
+            MBSound.play(.coinOut(size))
+            return Folded(complaint: c, text: "Refunded. The customer is satisfied.", good: true)
+        case (.sorry, true?):
+            MBHaptics.play(.outcomeGood)
+            MBSound.play(.outcomeGood)
+            return Folded(complaint: c, text: "They accepted the apology.", good: true)
+        case (.sorry, _):
+            MBHaptics.play(.outcomeBad)
+            MBSound.play(.outcomeBad)
+            return Folded(complaint: c, text: "They are still unhappy.", good: false)
+        default:
+            MBHaptics.play(.outcomeBad)
+            MBSound.play(.outcomeBad)
+            return Folded(complaint: c, text: "Ignored. Expect a bad review.", good: false)
         }
     }
 }
