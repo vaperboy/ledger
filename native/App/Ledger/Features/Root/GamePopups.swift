@@ -14,7 +14,6 @@ struct PopupLayer: View {
                 if let n = store.outcomes.first { OutcomePopup(note: n).environment(store) }
             }
             .groupReviewPopup(store)
-            .homePopups(store)
     }
 }
 

@@ -88,3 +88,11 @@ struct HomeGoalStrip: View {
         .accessibilityIdentifier("home-goal")
     }
 }
+
+extension View {
+    func homeRow() -> some View {
+        self.padding(.vertical, Theme.Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .top) { Hairline() }
+    }
+}

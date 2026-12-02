@@ -6,12 +6,6 @@ import Businesses
 
 typealias NetWorthCardRange = MBGlowChart.Range
 
-@MainActor @Observable
-final class HomeScrollTarget {
-    static let shared = HomeScrollTarget()
-    var request: String?
-}
-
 extension GameStore {
     func openProfile() { openApp(.profile) }
     func openSeason() { openApp(.season) }

@@ -7,9 +7,11 @@ struct DayTurnPayload: Sendable {
     var result: DayResult
     var morning: MorningSummary?
     var recap: RecapSummary?
+    var home: HomeSummary?
 
-    static func make(_ r: DayResult, seasonReady: Int) -> DayTurnPayload {
-        DayTurnPayload(result: r, morning: MorningSummary.make(r), recap: nil)
+    static func make(_ r: DayResult, seasonReady: Int) async -> DayTurnPayload {
+        let home: HomeSummary = await HomeSummary.make(r.engine, cards: [], seasonReady: seasonReady)
+        return DayTurnPayload(result: r, morning: MorningSummary.make(r), recap: nil, home: home)
     }
 }
 
@@ -73,6 +75,7 @@ extension GameStore {
     private func swapInDay() {
         guard let p = turnPayload else { return }
         applyDay(p.result)
+        pendingHome = p.home
         dayTurn.openGate()
     }
 
@@ -94,6 +97,7 @@ extension GameStore {
             postSource(.payment(amount: p.amount, from: p.from, companyID: 0), phase: .day)
         }
         events.endHold()
+        pendingHome = nil
         var spoken: String = ""
         if let r = turnPayload?.recap {
             recap = r
