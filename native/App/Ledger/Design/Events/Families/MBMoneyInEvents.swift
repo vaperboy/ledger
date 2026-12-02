@@ -54,13 +54,14 @@ enum MBMoneyInEvents {
             return e
         case .dividendIn:
             guard case .journal(let j) = src else { return nil }
-            var e = MBEventKit.base(row, id: noteID(j.body, ctx), ctx)
+            let note: String = j.body.isEmpty ? j.title : j.body
+            var e = MBEventKit.base(row, id: noteID(note, ctx), ctx)
             e.level = .toast
             e.title = "Dividend"
-            e.text = ctx.engine.displayText(j.body, companyID: j.companyID)
+            e.text = ctx.engine.displayText(note, companyID: j.companyID)
             let currency = MBEventKit.currency(ctx, companyID: j.companyID)
             e.currencyCode = MBEventKit.code(currency)
-            e.amount = MBEventKit.amount(in: j.body, currency: currency)
+            e.amount = MBEventKit.amount(in: note, currency: currency)
             e.companyID = j.companyID
             e.tone = .good
             if let a = e.amount { MBEventKit.withSize(&e, change: a, netWorth: ctx.netWorthBefore) }
@@ -94,13 +95,14 @@ enum MBMoneyInEvents {
             return e
         case .deferredSaleMoney:
             guard case .journal(let j) = src else { return nil }
-            var e = MBEventKit.base(row, id: noteID(j.body, ctx), ctx)
+            let note: String = j.body.isEmpty ? j.title : j.body
+            var e = MBEventKit.base(row, id: noteID(note, ctx), ctx)
             e.level = .toast
             e.title = ""
-            e.text = ctx.engine.displayText(j.body, companyID: j.companyID)
+            e.text = ctx.engine.displayText(note, companyID: j.companyID)
             let currency = MBEventKit.currency(ctx, companyID: j.companyID)
             e.currencyCode = MBEventKit.code(currency)
-            e.amount = MBEventKit.amount(in: j.body, currency: currency)
+            e.amount = MBEventKit.amount(in: note, currency: currency)
             e.companyID = j.companyID
             e.tone = .good
             if let a = e.amount {
@@ -112,7 +114,7 @@ enum MBMoneyInEvents {
             return e
         case .startupExit:
             guard case .journal(let j) = src else { return nil }
-            let text = ctx.engine.displayText(j.body, companyID: j.companyID)
+            let text = ctx.engine.displayText(j.body.isEmpty ? j.title : j.body, companyID: j.companyID)
             let name = between(text, "Exit: ", " was acquired")
             let n = number(text, "pays ([0-9]+)") ?? 0
             let x = capture(text, "\\(([0-9.]+)x\\)") ?? ""

@@ -38,9 +38,9 @@ final class OnlineWorldTests: XCTestCase {
         XCTAssertNil(rows[1].companyKey)
     }
 
-    func testWorldPulseIgnoresTheServerClock() throws {
+    func testWorldPulseCarriesTheServerClock() throws {
         let p = try decode(WorldPulse.self, #"{"online":14,"players":41,"now":1762761600.25}"#)
-        XCTAssertEqual(p, WorldPulse(online: 14, players: 41))
+        XCTAssertEqual(p, WorldPulse(online: 14, players: 41, now: 1762761600.25))
     }
 
     func testNewsFeedRowsBecomeEngineEvents() throws {

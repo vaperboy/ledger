@@ -17,8 +17,9 @@ private func dealParts(_ src: MBEventSource, _ ctx: MBEventContext) -> DealParts
     case .message(let m):
         return DealParts(id: "msg-\(m.id)", messageID: m.id, from: m.from, title: m.title, body: m.body, companyID: m.companyID)
     case .journal(let j):
-        let id = j.kind == .message ? "msg-\(j.messageID)" : "note-" + MBEventKit.stableID(j.body) + "-\(ctx.engine.state.week)"
-        return DealParts(id: id, messageID: j.messageID, from: j.from, title: j.title, body: j.body, companyID: j.companyID)
+        let text: String = j.body.isEmpty ? j.title : j.body
+        let id = j.kind == .message ? "msg-\(j.messageID)" : "note-" + MBEventKit.stableID(text) + "-\(ctx.engine.state.week)"
+        return DealParts(id: id, messageID: j.messageID, from: j.from, title: j.title, body: text, companyID: j.companyID)
     default:
         return nil
     }

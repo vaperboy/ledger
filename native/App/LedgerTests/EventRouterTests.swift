@@ -89,9 +89,9 @@ final class EventRouterTests: XCTestCase {
         XCTAssertEqual(MBEventRouter.event(for: .journal(note), ctx)?.id, "sold-\(id)-\(engine.state.week)")
     }
 
-    func testAWeekOfJournalRoutes() async {
-        let store = await makeStore()
-        var e = store.engine!
+    func testAWeekOfJournalRoutes() throws {
+        var e = try GameEngine.showcase(days: 7)
+        _ = e.takeJournal()
         var total = 0
         for _ in 0..<7 {
             let r = DayCompute.run(e, today: 1)

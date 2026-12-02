@@ -64,7 +64,7 @@ final class SupabaseWireTests: XCTestCase {
         XCTAssertEqual(map(400, #"{"code":"P0001","message":"name_rejected: That name is reserved."}"#), .nameRejected("That name is reserved."))
         XCTAssertEqual(map(401, #"{"message":"JWT expired"}"#), .notSignedIn)
         XCTAssertEqual(map(400, #"{"error_code":"bad_id_token","msg":"Bad ID token"}"#), .notSignedIn)
-        XCTAssertEqual(map(503, ""), .offline)
+        XCTAssertEqual(map(503, ""), .busy)
         XCTAssertEqual(map(400, #"{"code":"P0001","message":"adult_required"}"#), .adultRequired)
         XCTAssertEqual(map(400, #"{"code":"P0001","message":"not_admin"}"#), .notAdmin)
         XCTAssertEqual(map(400, #"{"code":"P0001","message":"outside_hard_limits"}"#), .rejected("That value is outside the fixed limits of this rule."))

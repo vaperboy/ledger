@@ -1,16 +1,17 @@
 import XCTest
 import GameCore
 import Simulation
+import Businesses
 @testable import Ledger
 
 @MainActor
 final class RecapSummaryTests: XCTestCase {
-    private func closing(_ kind: ReportKind) throws -> (GameEngine, ReportDigest) {
+    private func closing(_ kind: ReportKind, once ready: (GameState) -> Bool = { _ in true }) throws -> (GameEngine, ReportDigest) {
         var e = try GameEngine.showcase(wealthy: false)
         for _ in 0..<420 {
             _ = e.nextDay()
             guard let p = e.pendingReportPrompt() else { continue }
-            if p.kind == kind { return (e, e.reportDigest(p)) }
+            if p.kind == kind, ready(e.state) { return (e, e.reportDigest(p)) }
             e.dismissReportPrompt(p)
         }
         throw XCTSkip("no \(kind.rawValue) report closed")
@@ -33,7 +34,7 @@ final class RecapSummaryTests: XCTestCase {
     }
 
     func testYearHasAnnual() throws {
-        let (e, d) = try closing(.year)
+        let (e, d) = try closing(.year, once: Gates.reviewOpen)
         let s = RecapSummary.make(e, digest: d)
         XCTAssertNotNil(s.annual)
     }

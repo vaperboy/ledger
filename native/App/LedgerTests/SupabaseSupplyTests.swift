@@ -167,6 +167,6 @@ final class SupabaseSupplyTests: XCTestCase {
         XCTAssertEqual(words("listing_stopped"), .rejected("That offer is not available."))
         XCTAssertEqual(words("too_soon"), .rejected("Too soon after the last change of that kind."))
         XCTAssertEqual(words("own_listing"), .rejected("You cannot buy your own listing or one from a linked account."))
-        XCTAssertEqual(words("rate_limited"), .rejected("Too many requests. Try again later."))
+        XCTAssertEqual(words("rate_limited"), .rejected("Too many requests. Wait a moment and try again."))
     }
 }
