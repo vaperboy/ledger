@@ -22,7 +22,7 @@ final class MBSkinCatalogTests: XCTestCase {
     func testEveryArtKeyResolves() {
         for item in MBSkinCatalog.cards + MBSkinCatalog.backgrounds {
             guard case .file(let name)? = item.art else { continue }
-            XCTAssertNotNil(ArtLibrary.droppedImage(name), item.id)
+            XCTAssertNotNil(ArtAsset.source(name), item.id)
         }
     }
 

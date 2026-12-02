@@ -18,6 +18,14 @@ public struct DecisionAnswer: Equatable, Sendable {
     public var link: DecisionLink?
     public var good: Bool = true
     public var cashChange: Double = 0
+
+    public init(applied: Bool, lines: [String], link: DecisionLink?, good: Bool = true, cashChange: Double = 0) {
+        self.applied = applied
+        self.lines = lines
+        self.link = link
+        self.good = good
+        self.cashChange = cashChange
+    }
 }
 
 public enum DecisionLinks {

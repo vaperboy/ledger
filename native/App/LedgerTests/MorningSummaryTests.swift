@@ -1,16 +1,18 @@
 import XCTest
+import GameCore
+import Simulation
 @testable import Ledger
 
 @MainActor
 final class MorningSummaryTests: XCTestCase {
-    private func makeStore() -> GameStore {
+    private func makeStore() async -> GameStore {
         let s = GameStore()
-        s.newGame(name: "Morning", countryCode: "UK")
+        _ = await s.newGame(name: "Morning", countryCode: "UK")
         return s
     }
 
-    func testWeekCloseHasNoMorning() {
-        let store = makeStore()
+    func testWeekCloseHasNoMorning() async {
+        let store = await makeStore()
         var e: GameEngine = store.engine!
         for _ in 0..<6 {
             let r = DayCompute.run(e, today: 1, mark: nil)
@@ -20,8 +22,8 @@ final class MorningSummaryTests: XCTestCase {
         XCTAssertNil(MorningSummary.make(seventh))
     }
 
-    func testLinesCapAtThree() {
-        let store = makeStore()
+    func testLinesCapAtThree() async {
+        let store = await makeStore()
         let r = DayCompute.run(store.engine!, today: 1, mark: nil)
         let summary = MorningSummary.make(r)
         XCTAssertNotNil(summary)
@@ -30,8 +32,8 @@ final class MorningSummaryTests: XCTestCase {
         XCTAssertEqual(Set(more.lines).count, 3)
     }
 
-    func testQuietDayShowsTwoTiles() {
-        let store = makeStore()
+    func testQuietDayShowsTwoTiles() async {
+        let store = await makeStore()
         var e: GameEngine = store.engine!
         e.update { (s: inout GameState, _, _) -> Void in s.companies = [] }
         let r = DayCompute.run(e, today: 1, mark: nil)

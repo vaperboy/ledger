@@ -4,9 +4,9 @@ import Observation
 
 @MainActor
 final class QuietStoreTests: XCTestCase {
-    func testAnUnchangedActionDoesNotPublish() {
+    func testAnUnchangedActionDoesNotPublish() async {
         let store = GameStore()
-        store.newGame(name: "Quiet", countryCode: "UK")
+        _ = await store.newGame(name: "Quiet", countryCode: "UK")
         var fired = false
         withObservationTracking({ _ = store.engine }, onChange: { fired = true })
         store.act { _ in }
@@ -15,9 +15,9 @@ final class QuietStoreTests: XCTestCase {
         XCTAssertTrue(fired)
     }
 
-    func testSyncingPlayerCompaniesTwiceDoesNotPublish() {
+    func testSyncingPlayerCompaniesTwiceDoesNotPublish() async {
         let store = GameStore()
-        store.newGame(name: "Quiet", countryCode: "UK")
+        _ = await store.newGame(name: "Quiet", countryCode: "UK")
         store.syncPlayerCompanies()
         var fired = false
         withObservationTracking({ _ = store.engine }, onChange: { fired = true })
