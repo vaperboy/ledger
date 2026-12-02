@@ -148,6 +148,8 @@ struct HomeScreen: View {
         } else if id == "companies.all" {
             StripCard(title: "All companies (\(summary.companies.count))", icon: .factory) { showAll = true }
                 .accessibilityIdentifier("show-all-companies")
+        } else if id == "firstWeek", let firstWeek = summary.firstWeek {
+            FirstWeekGoalCard(goal: firstWeek).equatable()
         } else if id == "goal", let goal = summary.goal {
             HomeGoalCard(next: goal)
         } else if id == "start" {

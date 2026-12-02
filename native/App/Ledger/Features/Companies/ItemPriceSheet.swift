@@ -371,7 +371,7 @@ struct ItemPriceSheet: View {
     private func footer(owner: Bool, current: Double, cur: Currency) -> some View {
         Button("Done") { finish(owner: owner, current: current, cur: cur) }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
-            .guideHint(owner && store.tutorialStep == .setPrice, key: "price.\(itemID)")
+            .coachAnchor(.itemPrice, enabled: owner && store.tutorialStep == .setPrice)
             .accessibilityIdentifier("item-price-done")
     }
 

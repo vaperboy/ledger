@@ -1,32 +1,36 @@
 import XCTest
-import GameCore
-import Events
 import Simulation
 @testable import Ledger
 
 @MainActor
 final class StartupCueTests: XCTestCase {
-    private func makeStore() -> GameStore {
+    private func makeStore() async -> GameStore {
         let s = GameStore()
-        s.newGame(name: "Cue", countryCode: "UK")
+        _ = await s.newGame(name: "Cue", countryCode: "UK")
         return s
     }
 
-    func testServerAnswerPendingActionAddsNoOutcomeOnConfirm() {
-        let store = makeStore()
+    private func postedCount(_ store: GameStore) -> Int {
+        store.events.toasts.count + store.events.heldToasts.count
+    }
+
+    func testServerAnswerPendingActionPostsNothingOnConfirm() async {
+        let store = await makeStore()
+        let before: Int = postedCount(store)
         let action = PendingAction(title: "Open?", message: "", button: "Open", waitsForAnswer: true) {
             store.show("Server said yes")
         }
         store.runConfirmed(action)
-        XCTAssertTrue(store.outcomes.isEmpty)
+        XCTAssertEqual(postedCount(store), before)
     }
 
-    func testLocalPendingActionAddsOutcome() {
-        let store = makeStore()
+    func testLocalPendingActionPostsOutcome() async {
+        let store = await makeStore()
+        let before: Int = postedCount(store)
         let action = PendingAction(title: "Sell?", message: "", button: "Sell") {
             store.show("Sold")
         }
         store.runConfirmed(action)
-        XCTAssertEqual(store.outcomes.count, 1)
+        XCTAssertEqual(postedCount(store), before + 1)
     }
 }
