@@ -199,13 +199,13 @@ private struct KeyAccountsSection: View {
                     .accessibilityIdentifier("empty-customers")
             }
             ForEach(summary.accounts) { (a: CustomersSummary.Account) in
-                AccountCard(engine: engine, company: company, entry: a)
+                CustomerAccountCard(engine: engine, company: company, entry: a)
             }
         }
     }
 }
 
-private struct AccountCard: View {
+private struct CustomerAccountCard: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var company: Company
