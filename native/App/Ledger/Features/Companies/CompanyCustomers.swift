@@ -159,7 +159,7 @@ private struct RatioBar: View {
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .mbGaugeSettle(settled)
+        .mbGaugeSettle(settled ? 1.0 : 0.0)
         .onAppear { settled = true }
     }
 }
