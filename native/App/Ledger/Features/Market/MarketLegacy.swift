@@ -4,58 +4,6 @@ import Countries
 import Businesses
 import Simulation
 
-// Old Market pieces kept only for screens not yet rebuilt (Rankings).
-
-struct MarketHero: View {
-    var label: String
-    var value: String
-    var context: String = ""
-    var contextTint: Color? = nil
-    var series: [Double] = []
-    var seriesTint: Color? = nil
-    var identifier: String = ""
-    @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 40
-    @Environment(\.outsidePalette) private var P
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text(label.tidyText).textStyle(.label, tint: P.inkFaint)
-            Text(value.tidyText)
-                .font(.system(size: size, weight: .medium, design: .serif)).monospacedDigit()
-                .foregroundStyle(P.ink)
-                .lineLimit(2).minimumScaleFactor(0.8)
-                .accessibilityIdentifier(identifier.isEmpty ? "market-hero" : identifier)
-            if !context.isEmpty {
-                Text(context.tidyText).textStyle(.body, tint: contextTint ?? P.inkSoft, numeric: true)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if series.count >= 2 {
-                Sparkline(values: series, tint: seriesTint ?? P.accent, filled: true)
-                    .frame(height: 48)
-                    .padding(.top, Theme.Space.s)
-                    .accessibilityHidden(true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct MarketLabel: View {
-    var title: String
-    var note: String = ""
-    @Environment(\.outsidePalette) private var P
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-            Text(title.tidyText).textStyle(.label, tint: P.inkFaint)
-            Spacer(minLength: Theme.Space.s)
-            if !note.isEmpty { Text(note.tidyText).textStyle(.caption, tint: P.inkFaint).lineLimit(1) }
-        }
-        .padding(.top, Theme.Space.l)
-    }
-}
-
 enum MarketFormat {
     static func percent(_ share: Double, decimals: Int = 1) -> String {
         let v: Double = share * 100

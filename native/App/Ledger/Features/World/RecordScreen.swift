@@ -231,13 +231,13 @@ struct RecordScreen: View {
                                 .frame(width: 36, height: 36)
                                 .mbWell(radius: 18)
                         }, trailing: { EmptyView() })
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(w.offence).mbText(.caption, color: MB.loss)
                             Text(w.summary).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                             Text(w.listed).mbText(.caption, color: MB.inkFaint)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.leading, 36 + MB.Space.m)
+                        .padding(.leading, MB.Space.xl + MB.Space.m)
                         .padding(.bottom, MB.Space.m)
                     }
                 }

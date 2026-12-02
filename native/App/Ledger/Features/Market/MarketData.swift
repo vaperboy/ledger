@@ -166,40 +166,6 @@ enum MarketUI {
         var forSale: Bool
     }
 
-    struct RivalItem: Identifiable, Hashable {
-        var companyID: Int
-        var rivalID: Int
-        var name: String
-        var owner: String
-        var trade: String
-        var city: String
-        var country: String
-        var sizeWord: String
-        var valuation: Double
-        var moneyWord: String
-        var forSale: Bool
-        var inTrouble: Bool
-        var groupID: String?
-        var groupName: String?
-        var shareText: String
-        var yourCompany: String
-        var watched: Bool
-        var id: String { "co\(companyID).r\(rivalID)" }
-    }
-
-    struct GroupItem: Identifiable, Hashable {
-        var id: String
-        var name: String
-        var owner: String
-        var strategy: String
-        var sites: Int
-        var revenue: Double
-        var profit: Double
-        var inTrouble: Bool
-        var countries: [String]
-        var rivalsInYourMarkets: Int
-    }
-
     struct Signal: Identifiable, Hashable {
         enum Target: Hashable { case rival(Int, Int), company(Int), asset(String), country(String), nothing }
         var id: String
@@ -265,10 +231,6 @@ enum MarketData {
 
     static func position(_ e: GameEngine, id: String) -> MarketUI.Position? {
         e.portfolio.positions.first { (p: PortfolioPosition) -> Bool in p.id == id }.map { (p: PortfolioPosition) -> MarketUI.Position in position(p) }
-    }
-
-    static func investedHistory(_ e: GameEngine) -> [Double] {
-        Array(e.portfolio.history.suffix(52))
     }
 
     static func assets(_ e: GameEngine) -> [MarketUI.Asset] {
@@ -359,52 +321,6 @@ enum MarketData {
     }
 
     private static func pct(_ v: Double) -> String { v < 0.1 ? String(format: "%.1f%%", v * 100) : String(format: "%.0f%%", v * 100) }
-
-    static func whatWins(_ e: GameEngine, _ co: Company) -> [String] {
-        var out: [String] = []
-        if let t = e.data.catalog[co.type] {
-            if t.elasticity >= 1.4 { out.append("Price decides") }
-            else if t.elasticity <= 0.8 { out.append("Quality and name beat price") }
-            else { out.append("Price and quality weigh the same") }
-        }
-        out.append("Name: " + StandingWords.awareness(co.awareness).lowercased())
-        out.append("Reputation: " + StandingWords.reputation(co.reputation).lowercased())
-        if let m = MarketMap.markets(e.state, data: e.data).first(where: { (x: MarketMap.Market) -> Bool in x.companyIDs.contains(co.id) }) {
-            let know: MarketMap.Knowledge = MarketMap.knowledge(e.state, m)
-            if know.level != .feeling { out.append(contentsOf: MarketMap.report(e.state, m, know, data: e.data).prefix(2).map { (s: String) -> String in s.tidyText }) }
-        }
-        return out
-    }
-
-    static func marketKey(_ e: GameEngine, companyID: Int) -> String? { e.marketPosition(companyID: companyID)?.marketKey }
-
-    static func rivals(_ e: GameEngine) -> [MarketUI.RivalItem] {
-        let names: [Int: String] = Dictionary(e.state.companies.map { (c: Company) -> (Int, String) in (c.id, c.name) }, uniquingKeysWith: { (a, _) in a })
-        let list: [MarketUI.RivalItem] = e.marketRivals().map { (r: MarketRivalRow) -> MarketUI.RivalItem in
-            MarketUI.RivalItem(companyID: r.companyID, rivalID: r.id, name: r.name, owner: r.owner, trade: r.tradeName, city: r.cityName,
-                               country: e.data.countries[r.countryCode]?.name ?? r.countryCode, sizeWord: r.sizeWord, valuation: r.valuation,
-                               moneyWord: r.isNewEntrant ? "New" : r.strategy, forSale: r.forSale, inTrouble: r.inTrouble, groupID: r.groupID,
-                               groupName: r.groupName, shareText: pct(r.share), yourCompany: names[r.companyID] ?? "", watched: r.watched)
-        }
-        return list.sorted { (a: MarketUI.RivalItem, b: MarketUI.RivalItem) -> Bool in
-            if a.forSale != b.forSale { return a.forSale }
-            return a.valuation > b.valuation
-        }
-    }
-
-    static func groups(_ e: GameEngine) -> [MarketUI.GroupItem] {
-        e.marketRivalGroups().map { (g: MarketGroupRow) -> MarketUI.GroupItem in
-            MarketUI.GroupItem(id: g.id, name: g.name, owner: g.owner, strategy: g.strategyName, sites: g.branches, revenue: g.revenue, profit: g.profit,
-                               inTrouble: g.inTrouble, countries: g.countries.map { (c: String) -> String in e.data.countries[c]?.name ?? c },
-                               rivalsInYourMarkets: g.rivalIDs.count)
-        }.sorted { (a: MarketUI.GroupItem, b: MarketUI.GroupItem) -> Bool in a.revenue > b.revenue }
-    }
-
-    static func isWatched(_ e: GameEngine, rivalID: Int) -> Bool { e.isWatched(rivalID: rivalID) }
-
-    @MainActor static func toggleWatch(_ store: GameStore, rivalID: Int) {
-        _ = store.act { (g: inout GameEngine) -> Bool in g.toggleWatch(rivalID: rivalID) }
-    }
 
     static func combinedShare(_ e: GameEngine) -> Double? {
         guard e.marketPositions().contains(where: { (m: CompanyMarketPosition) -> Bool in m.knowledge != .feeling }) else { return nil }

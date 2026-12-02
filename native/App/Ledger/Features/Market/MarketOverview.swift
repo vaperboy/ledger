@@ -129,7 +129,7 @@ struct MarketOverviewPage: View {
             MBArt(.file("trade." + type))
                 .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
         }, trailing: {
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: .trailing, spacing: MB.Space.xs) {
                 if let share = l.share {
                     MBRollingFigure(value: share, format: { (v: Double) -> String in String(format: "%.1f%%", v * 100) }, start: .zero)
                 } else {
@@ -162,7 +162,7 @@ struct MarketOverviewPage: View {
         return MBRow(title: m.title.tidyText, subtitle: m.detail.tidyText, leading: {
             MBIconView(up ? .arrowUpRight : .chartDown, size: 18, color: up ? MB.gain : MB.loss)
         }, trailing: {
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: .trailing, spacing: MB.Space.xs) {
                 MBPill(text: change, direction: up ? .up : .down)
                 if let a = m.amount { MBMoney(amount: a, currency: cur, role: .rowFigure, kind: .change) }
             }
@@ -239,7 +239,7 @@ struct MarketSignalCard: View {
                 MBIconView(MBIcon(legacyGlyph: signal.glyph) ?? .chartUp, size: 18, color: tint)
                     .frame(width: 36, height: 36)
                     .mbWell(radius: 18)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(signal.title.tidyText).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                     Text(signal.detail.tidyText).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                 }

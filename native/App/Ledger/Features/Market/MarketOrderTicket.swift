@@ -327,7 +327,7 @@ struct OrderBookLadder: View {
 
     private func column(_ levels: [LiveBook.Level], peak: Double, tint: Color, who: String, leading: Bool) -> some View {
         let half: CGFloat = max(0, (width - MB.Space.s) / 2)
-        return VStack(spacing: 4) {
+        return VStack(spacing: MB.Space.xs) {
             if levels.isEmpty { Text("None").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, minHeight: 24) }
             ForEach(Array(levels.enumerated()), id: \.offset) { (_: Int, l: LiveBook.Level) in
                 Button {
@@ -337,7 +337,7 @@ struct OrderBookLadder: View {
                     Text("\(l.shares.formatted()) at " + ExchangeLive.price(l.price, currency))
                         .mbText(.smallFigure, color: MB.ink)
                         .frame(maxWidth: .infinity, minHeight: 24, alignment: leading ? .leading : .trailing)
-                        .padding(.horizontal, 6)
+                        .padding(.horizontal, MB.Space.s)
                         .background(alignment: leading ? .leading : .trailing) {
                             Rectangle().fill(tint.opacity(0.35)).frame(width: half * CGFloat(Double(l.shares) / peak))
                         }
@@ -618,7 +618,7 @@ struct MarketOrderTicket: View {
         } else {
             ForEach(Array(p.lines.enumerated()), id: \.offset) { (_: Int, line: String) in
                 HStack(alignment: .top, spacing: MB.Space.s) {
-                    Circle().fill(MB.gain).frame(width: 6, height: 6).padding(.top, 6)
+                    Circle().fill(MB.gain).frame(width: 6, height: 6).padding(.top, MB.Space.s)
                     Text(line.tidyText).mbText(.caption, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -644,7 +644,7 @@ struct MarketOrderTicket: View {
             }
         case .declined(let why):
             HStack(alignment: .top, spacing: MB.Space.s) {
-                Circle().fill(MB.loss).frame(width: 6, height: 6).padding(.top, 6)
+                Circle().fill(MB.loss).frame(width: 6, height: 6).padding(.top, MB.Space.s)
                 Text(why).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
             }
             .padding(MB.Space.l)

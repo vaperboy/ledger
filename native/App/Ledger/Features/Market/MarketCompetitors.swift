@@ -103,7 +103,7 @@ struct PlayerCompetitorsSection: View {
         return MBRow(title: c.name, subtitle: who + place + " \u{00B7} " + c.health.title, chevron: c.owner != nil, leading: {
             PlayerAvatar(colour: c.owner?.avatarColour ?? 0, size: 36, seed: c.owner?.displayName ?? c.name, look: c.owner?.avatarLook)
         }, trailing: {
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: .trailing, spacing: MB.Space.xs) {
                 MBPill(text: Self.priceWord(c.priceLevel), direction: .flat)
                 if !size.isEmpty { Text(size).mbText(.caption, color: MB.inkSoft) }
             }

@@ -178,7 +178,7 @@ struct CivicHeader: View {
     var body: some View {
         HStack(alignment: .center, spacing: Theme.Space.s) {
             if let onBack { RoundBackButton { onBack() } } else { OutsideBack() }
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(title).textStyle(.title).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
                 if !subtitle.isEmpty { Text(subtitle).textStyle(.caption).lineLimit(2) }
             }
@@ -194,7 +194,7 @@ struct CivicPage<Content: View>: View {
     var body: some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: spacing) { content() }
-                .padding(.horizontal, Theme.Space.page).padding(.top, 6).padding(.bottom, 40)
+                .padding(.horizontal, Theme.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.xxl)
                 .frame(maxWidth: 760)
                 .frame(maxWidth: .infinity)
         }
@@ -214,7 +214,7 @@ struct CivicDial: View {
     var soft: Color
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: MB.Space.s) {
             ZStack {
                 Circle().trim(from: 0, to: 0.75).rotation(.degrees(135))
                     .stroke(track, style: StrokeStyle(lineWidth: 9, lineCap: .round))
@@ -290,7 +290,7 @@ struct CivicTag: View {
     var body: some View {
         Text(text).font(.system(size: 11, weight: .semibold)).tracking(0.6).textCase(.uppercase)
             .foregroundStyle(filled ? onFill : tint)
-            .padding(.horizontal, 8).padding(.vertical, 3)
+            .padding(.horizontal, MB.Space.s).padding(.vertical, MB.Space.xxs)
             .background(Capsule().fill(filled ? tint : tint.opacity(0.14)))
     }
 }
@@ -305,7 +305,7 @@ struct CivicAmountField: View {
     var edge: Color
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: MB.Space.s) {
             Text(symbol).font(.system(size: 20, weight: .medium, design: .serif)).foregroundStyle(soft)
             TextField(placeholder, text: $text)
                 .keyboardType(.decimalPad)
@@ -313,9 +313,9 @@ struct CivicAmountField: View {
                 .foregroundStyle(ink)
                 .tint(ink)
         }
-        .padding(.horizontal, 14).frame(minHeight: 56)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(fill))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(edge, lineWidth: 1))
+        .padding(.horizontal, MB.Space.m).frame(minHeight: 56)
+        .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(fill))
+        .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(edge, lineWidth: 1))
     }
 }
 
@@ -335,15 +335,15 @@ struct CivicTile: View {
             MBHaptics.play(.tick)
             action()
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 GlyphView(glyph: glyph, size: 26, weight: 1.6, tint: tint)
                 Text(title).font(.system(size: 16, weight: .semibold, design: .serif)).foregroundStyle(ink)
                 Text(line).font(.system(size: 12)).foregroundStyle(soft).lineLimit(2).fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(fill))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(edge, lineWidth: 1))
+            .padding(MB.Space.m)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(fill))
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(edge, lineWidth: 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
