@@ -192,7 +192,6 @@ struct LuxuryInspectSheet: View {
     @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var systemDismiss
     @Environment(\.popupClose) private var popupClose
-    @Environment(\.mbMotion) private var motion
     var pieceID: Int
     @State private var pending: PendingAction? = nil
     @State private var useChoice: String? = nil
@@ -343,7 +342,7 @@ struct LuxuryInspectSheet: View {
             return
         }
         sealed = true
-        withAnimation(motion.reduceMotion ? MBMotion.fade : .easeInOut(duration: 0.4 / MBMotion.speed)) { grey = true }
+        withAnimation(MBMotion.dim) { grey = true }
         store.show("Sold for \(store.money(v)).", tone: "good")
         Task { @MainActor in
             await MBMotion.sleep(0.9)

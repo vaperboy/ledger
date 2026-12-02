@@ -36,7 +36,7 @@ extension EnvironmentValues {
 enum MBMotion {
     enum Curve: CaseIterable {
         case enter, exit, pressDown, release, zoom, pill, tabContent, roll
-        case gauge, reward, flashIn, flashOut, delta, draw, fade
+        case gauge, reward, flashIn, flashOut, delta, draw, fade, reveal, dim
     }
 
     static func base(_ c: Curve) -> Animation {
@@ -56,6 +56,8 @@ enum MBMotion {
         case .delta: return .easeOut(duration: 0.90)
         case .draw: return .easeOut(duration: 0.60)
         case .fade: return .easeInOut(duration: 0.15)
+        case .reveal: return .easeOut(duration: 0.25)
+        case .dim: return .easeInOut(duration: 0.40)
         }
     }
 
@@ -110,6 +112,8 @@ enum MBMotion {
     static var delta: Animation { resolved(.delta) }
     static var draw: Animation { resolved(.draw) }
     static var fade: Animation { resolved(.fade) }
+    static var reveal: Animation { resolved(.reveal) }
+    static var dim: Animation { resolved(.dim) }
     @MainActor static func sleep(_ seconds: Double) async {
         try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * TestHooks.shared.slow * 1_000_000_000))
     }

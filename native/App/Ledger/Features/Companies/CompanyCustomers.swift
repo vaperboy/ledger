@@ -132,7 +132,7 @@ private struct Star: View {
         .frame(width: MB.Icon.m, height: MB.Icon.m)
         .onAppear {
             let delay: Double = motion.reduceMotion ? 0 : Double(index) * MBMotion.stagger
-            withAnimation(motion.reduceMotion ? .easeOut(duration: 0.15) : MBMotion.enter.delay(delay)) { lit = true }
+            withAnimation(MBMotion.enter.delay(delay)) { lit = true }
         }
     }
 }
@@ -159,7 +159,7 @@ private struct RatioBar: View {
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .animation(motion.reduceMotion ? .easeOut(duration: 0.15) : MBMotion.gauge, value: settled)
+        .mbGaugeSettle(settled)
         .onAppear { settled = true }
     }
 }

@@ -168,7 +168,7 @@ struct MBTradeHero: View, Equatable {
                 .opacity(summary.lightsOff ? 0.7 : 1)
                 .offset(x: MB.Space.l, y: bandHeight - 39)
         }
-        .animation(reduceMotion ? MBMotion.fade : .easeInOut(duration: 0.6), value: summary.lightsOff)
+        .animation(MBMotion.dim, value: summary.lightsOff)
         .animation(MBMotion.fade, value: summary.statusText)
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
         .accessibilityElement(children: .ignore)
