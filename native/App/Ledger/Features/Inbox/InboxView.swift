@@ -33,7 +33,7 @@ struct InboxView: View {
     }
 
     private func build() async {
-        if summary != nil { await Motion.sleep(0.15) }
+        if summary != nil { await MBMotion.sleep(0.15) }
         guard !Task.isCancelled, let e = store.engine else { return }
         let guide: [Int] = store.tutorialActive ? e.tutorialInboxGuide : []
         summary = InboxSummary.make(e, query: query, companyFilter: companyFilter, limit: limit, pinned: pinned,

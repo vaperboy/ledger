@@ -77,33 +77,33 @@ struct LaunchLine: View {
         if motion.reduceMotion {
             markOpacity = 0
             drawn = 1
-            await Motion.sleep(0.05)
+            await MBMotion.sleep(0.05)
             withAnimation(MBMotion.fade) { markOpacity = 1 }
-            await Motion.sleep(0.15)
+            await MBMotion.sleep(0.15)
             await waitForLoad(state)
             state.phase = .revealing
             withAnimation(MBMotion.fade) { ground = 0; markOpacity = 0 }
-            await Motion.sleep(0.15)
+            await MBMotion.sleep(0.15)
             state.phase = .done
             state.playedThisProcess = true
-            await Motion.sleep(0.5)
+            await MBMotion.sleep(0.5)
             state.arrivalPending = false
             return
         }
-        await Motion.sleep(0.05)
+        await MBMotion.sleep(0.05)
         withAnimation(.easeOut(duration: 0.55).speed(MBMotion.speed)) { drawn = 1 }
-        await Motion.sleep(0.55)
+        await MBMotion.sleep(0.55)
         await waitForLoad(state)
         withAnimation(.easeOut(duration: 0.2).speed(MBMotion.speed)) { bloom = 0.6 }
-        await Motion.sleep(0.1)
+        await MBMotion.sleep(0.1)
         state.phase = .revealing
         withAnimation(.easeOut(duration: 0.2).speed(MBMotion.speed)) { ground = 0; markOpacity = 0 }
-        await Motion.sleep(0.1)
+        await MBMotion.sleep(0.1)
         withAnimation(.easeIn(duration: 0.2).speed(MBMotion.speed)) { bloom = 0 }
-        await Motion.sleep(0.4)
+        await MBMotion.sleep(0.4)
         state.phase = .done
         state.playedThisProcess = true
-        await Motion.sleep(0.5)
+        await MBMotion.sleep(0.5)
         state.arrivalPending = false
     }
 
@@ -111,7 +111,7 @@ struct LaunchLine: View {
         guard store.isLoadingSave else { return }
         state.phase = .holding
         holding = true
-        while store.isLoadingSave { await Motion.sleep(0.05) }
+        while store.isLoadingSave { await MBMotion.sleep(0.05) }
         holding = false
     }
 }

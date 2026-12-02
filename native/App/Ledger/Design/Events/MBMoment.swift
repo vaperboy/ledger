@@ -704,7 +704,7 @@ private struct MBMomentScene: View {
                 jumping = true
                 settled = true
                 withAnimation(MBMotion.fade) { phase = MBMomentRise.copy }
-                await Motion.sleep(0.15)
+                await MBMotion.sleep(0.15)
                 if Task.isCancelled { return }
                 MBHaptics.play(c.landFeel)
                 if let cue = c.landSounds.first { MBSound.play(cue) }
@@ -719,7 +719,7 @@ private struct MBMomentScene: View {
             var clock = first ? 0 : 350
             for item in events {
                 let wait = item.ms - clock
-                if wait > 0 { await Motion.sleep(Double(wait) / 1000) }
+                if wait > 0 { await MBMotion.sleep(Double(wait) / 1000) }
                 if Task.isCancelled { return }
                 clock = max(clock, item.ms)
                 if !first && item.ms == 350 {
@@ -750,7 +750,7 @@ private struct MBMomentScene: View {
             runner?.cancel()
             withAnimation(MBMotion.exit) { cardX = -420 }
             Task { @MainActor in
-                await Motion.sleep(0.32)
+                await MBMotion.sleep(0.32)
                 page += 1
                 var t = Transaction()
                 t.disablesAnimations = true
@@ -772,7 +772,7 @@ private struct MBMomentScene: View {
         withAnimation(.easeOut(duration: 0.2).speed(MBMotion.speed)) { exiting = true }
         let id = event.id
         Task { @MainActor in
-            await Motion.sleep(0.25)
+            await MBMotion.sleep(0.25)
             center.resolve(id)
         }
     }

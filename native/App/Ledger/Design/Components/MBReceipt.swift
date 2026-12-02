@@ -119,19 +119,19 @@ struct MBReceiptHost: View {
         shown = false
         sealed = false
         withAnimation(reduceMotion ? MBMotion.fade : MBMotion.enter) { shown = true }
-        await Motion.sleep(0.45)
+        await MBMotion.sleep(0.45)
         guard center.current?.id == summary.id, !center.exiting else { return }
         withAnimation(reduceMotion ? MBMotion.fade : MBMotion.reward) { sealed = true }
         MBHaptics.play(.sealThud)
         MBSound.play(.till)
-        await Motion.sleep(UIAccessibility.isVoiceOverRunning ? 7.0 : 3.5)
+        await MBMotion.sleep(UIAccessibility.isVoiceOverRunning ? 7.0 : 3.5)
         guard center.current?.id == summary.id else { return }
         center.dismiss()
     }
 
     private func leave() async {
         withAnimation(MBMotion.fade) { shown = false }
-        await Motion.sleep(0.25)
+        await MBMotion.sleep(0.25)
         center.finish()
         sealed = false
     }
@@ -251,7 +251,7 @@ private struct ReceiptTarget: ViewModifier {
                 guard center.flashID == id else { return }
                 flash = MB.brass
                 Task { @MainActor in
-                    await Motion.sleep(0.5)
+                    await MBMotion.sleep(0.5)
                     flash = nil
                 }
             }

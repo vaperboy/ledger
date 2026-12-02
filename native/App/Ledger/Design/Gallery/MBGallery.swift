@@ -362,7 +362,7 @@ private struct GalleryServicingCard: View {
             phase: phase, action: { if phase == .needsService { phase = .servicing } })
             .task(id: phase) {
                 guard phase == .servicing else { return }
-                await Motion.sleep(MBMotion.speed > 0 ? 0.7 / MBMotion.speed : 0.7)
+                await MBMotion.sleep(MBMotion.speed > 0 ? 0.7 / MBMotion.speed : 0.7)
                 phase = .rest
             }
     }

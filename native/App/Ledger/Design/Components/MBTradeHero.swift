@@ -121,7 +121,7 @@ struct MBTradeHero: View, Equatable {
             return
         }
         Task { @MainActor in
-            await Motion.sleep(0.42)
+            await MBMotion.sleep(0.42)
             shown = summary.gaugeFraction
         }
     }

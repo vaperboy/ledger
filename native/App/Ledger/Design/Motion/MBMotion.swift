@@ -93,4 +93,12 @@ enum MBMotion {
     static var delta: Animation { resolved(.delta) }
     static var draw: Animation { resolved(.draw) }
     static var fade: Animation { resolved(.fade) }
+    @MainActor static func sleep(_ seconds: Double) async {
+        try? await Task.sleep(nanoseconds: UInt64(max(0, seconds) * TestHooks.shared.slow * 1_000_000_000))
+    }
+
+    @MainActor static func elapsed(_ now: Date, since start: Date) -> Double {
+        now.timeIntervalSince(start) / TestHooks.shared.slow
+    }
+
 }

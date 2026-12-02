@@ -28,7 +28,7 @@ struct MBAlarmStage: View {
                 shownID = nil
                 return
             }
-            await Motion.sleep(motion.reduceMotion ? 0.15 : 0.7)
+            await MBMotion.sleep(motion.reduceMotion ? 0.15 : 0.7)
             guard !Task.isCancelled else { return }
             shownID = e.id
         }
@@ -122,13 +122,13 @@ struct MBAlarmCard: View {
                 MBSound.play(.alarm)
                 return
             }
-            await Motion.sleep(0.25)
+            await MBMotion.sleep(0.25)
             settled = true
             MBHaptics.play(.alarm)
             MBSound.play(.alarm)
-            await Motion.sleep(0.15)
+            await MBMotion.sleep(0.15)
             revealed = true
-            await Motion.sleep(0.7)
+            await MBMotion.sleep(0.7)
             sealed = true
         }
     }

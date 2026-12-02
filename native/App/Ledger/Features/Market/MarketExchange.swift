@@ -328,19 +328,19 @@ struct MarketExchangePage: View {
         MBHaptics.play(.bell)
         MBSound.play(.closingBell)
         if !reduceMotion { rock += 1 }
-        await Motion.sleep(0.45)
+        await MBMotion.sleep(0.45)
         let steps: Int = min(8, s.rows.count)
         for k in 1...steps {
             let settled: Int = k == steps ? s.rows.count : k
             withAnimation(MBMotion.roll) { bell?.settled = settled }
-            if k < steps { await Motion.sleep(0.06) }
+            if k < steps { await MBMotion.sleep(0.06) }
         }
-        await Motion.sleep(0.3)
+        await MBMotion.sleep(0.3)
         for f in fills {
             withAnimation(MBMotion.enter) { bell?.fills.append(f) }
-            await Motion.sleep(0.22)
+            await MBMotion.sleep(0.22)
         }
-        await Motion.sleep(0.4)
+        await MBMotion.sleep(0.4)
         withAnimation(MBMotion.fade) { bell = nil }
         if total > 0 { store.show("Closing auction: \(total) orders filled.") }
     }

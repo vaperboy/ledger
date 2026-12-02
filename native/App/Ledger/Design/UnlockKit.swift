@@ -3,15 +3,6 @@ import GameCore
 import Businesses
 import Simulation
 
-struct UnlockPrompt: Identifiable, Equatable {
-    var id: String
-    var companyID: Int
-    var featureID: String
-    var title: String
-    var line: String
-    var target: String
-}
-
 extension GameStore {
     func unlock(_ id: String, companyID: Int) -> UnlockItem? { engine?.unlockItem(id, companyID: companyID) }
 

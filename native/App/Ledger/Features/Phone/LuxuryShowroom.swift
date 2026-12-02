@@ -156,9 +156,9 @@ struct LuxuryPage: View {
         guard lit, !motion.reduceMotion else { return }
         while !Task.isCancelled {
             withAnimation(.linear(duration: 1.2 / MBMotion.speed)) { sheen = 1.4 }
-            await Motion.sleep(1.2)
+            await MBMotion.sleep(1.2)
             sheen = -0.4
-            await Motion.sleep(4.8)
+            await MBMotion.sleep(4.8)
         }
     }
 }

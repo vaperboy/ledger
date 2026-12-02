@@ -77,7 +77,6 @@ enum Theme {
     }
     static func change(_ v: Double) -> Color { v > 0.0000001 ? gain : v < -0.0000001 ? loss : inkSoft }
 
-    static var windowInsets: UIEdgeInsets { MB.windowInsets }
 }
 
 extension Color {

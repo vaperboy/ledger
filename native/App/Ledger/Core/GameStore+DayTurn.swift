@@ -32,12 +32,12 @@ extension GameStore {
 
     private func playDayTurn() async {
         let reduced: Bool = motion?.reduceMotion == true
-        await Motion.sleep(reduced ? 0.15 : 0.35)
+        await MBMotion.sleep(reduced ? 0.15 : 0.35)
         if turnPayload == nil {
             dayTurn.set(.night)
             var waited: Double = 0
             while turnPayload == nil && !Task.isCancelled {
-                await Motion.sleep(0.05)
+                await MBMotion.sleep(0.05)
                 waited += 0.05
                 if waited >= 0.65 { dayTurn.setHolding(true) }
             }
@@ -48,21 +48,21 @@ extension GameStore {
             dayTurn.set(.dawn)
             ambient?.dawn()
             events.releaseCards()
-            await Motion.sleep(0.45)
+            await MBMotion.sleep(0.45)
             guard !Task.isCancelled else { return }
             finishDayTurn()
             return
         }
-        await Motion.sleep(0.05)
+        await MBMotion.sleep(0.05)
         guard !Task.isCancelled else { return }
         swapInDay()
         dayTurn.set(.posting)
-        await Motion.sleep(0.65)
+        await MBMotion.sleep(0.65)
         guard !Task.isCancelled else { return }
         dayTurn.set(.dawn)
         ambient?.dawn()
         events.releaseCards()
-        await Motion.sleep(0.35)
+        await MBMotion.sleep(0.35)
         guard !Task.isCancelled else { return }
         finishDayTurn()
     }
