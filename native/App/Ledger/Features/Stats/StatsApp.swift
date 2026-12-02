@@ -224,11 +224,9 @@ struct CompanyCard: View {
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(spacing: MB.Space.s) {
-                    if let art = summary.crest ?? summary.picture {
-                        MBArt(art, contentMode: .fill)
-                            .frame(width: 36, height: 36)
-                            .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
-                    }
+                    MBArt(summary.crest, contentMode: .fill)
+                        .frame(width: 36, height: 36)
+                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
                     Spacer(minLength: 0)
                     MBStatusPill(text: summary.statusText, state: summary.status)
                 }

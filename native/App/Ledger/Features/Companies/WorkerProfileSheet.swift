@@ -9,27 +9,6 @@ struct WorkerRef: Identifiable, Hashable {
     var id: Int
 }
 
-enum MoodScale {
-    static func value(_ word: String) -> Double {
-        switch word {
-        case "Leaving": return 0.05
-        case "Unhappy": return 0.25
-        case "Mixed": return 0.45
-        case "Content": return 0.7
-        case "Happy": return 0.9
-        default: return 0.6
-        }
-    }
-
-    static func pill(_ word: String) -> MBStatusPill.State {
-        switch word {
-        case "Leaving": return .bad
-        case "Unhappy", "Mixed": return .tight
-        default: return .ok
-        }
-    }
-}
-
 struct InfoRow: Equatable, Sendable, Identifiable {
     let id: String
     var label: String

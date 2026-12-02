@@ -20,19 +20,6 @@ enum StaffIssue {
     static func firstProblem(_ m: StaffMember) -> String? { list(m).first { !$0.hasSuffix("warning") && !$0.hasSuffix("warnings") } }
 }
 
-enum MoodScale {
-    static func value(_ word: String) -> Double? {
-        switch word {
-        case "Happy": return 0.9
-        case "Content": return 0.7
-        case "Mixed": return 0.45
-        case "Unhappy": return 0.2
-        case "Leaving": return 0.1
-        default: return nil
-        }
-    }
-}
-
 struct TeamWallSummary: ScreenSummary {
     struct Face: Equatable, Sendable, Identifiable {
         let id: Int

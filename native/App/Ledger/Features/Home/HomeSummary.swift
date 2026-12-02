@@ -6,12 +6,6 @@ import Businesses
 
 typealias NetWorthCardRange = MBGlowChart.Range
 
-@MainActor @Observable
-final class HomeScrollTarget {
-    static let shared = HomeScrollTarget()
-    var request: String?
-}
-
 extension GameStore {
     func openProfile() { openApp(.profile) }
     func openSeason() { openApp(.season) }
@@ -75,7 +69,7 @@ struct GoalCardSummary: Equatable, Sendable {
     var focus: String?
 }
 
-struct HomeSummary: Equatable, Sendable {
+struct HomeScreenSummary: Equatable, Sendable {
     var header: HomeHeaderSummary
     var netWorth: NetWorthSummary
     var week: WeekCardSummary
@@ -95,7 +89,7 @@ struct HomeSummary: Equatable, Sendable {
     static let maxWide = 2
     static let maxCompanies = 8
 
-    static let placeholder = HomeSummary(
+    static let placeholder = HomeScreenSummary(
         header: HomeHeaderSummary(name: "", level: 1, levelProgress: 0, dateText: "", avatar: nil),
         netWorth: NetWorthSummary(
             card: MBBankCardSummary(
@@ -109,7 +103,7 @@ struct HomeSummary: Equatable, Sendable {
         canStartCompany: false)
 
     @MainActor
-    static func make(_ e: GameEngine, cards: [MBEvent], seasonReady: Int) -> HomeSummary {
+    static func make(_ e: GameEngine, cards: [MBEvent], seasonReady: Int) -> HomeScreenSummary {
         let live: [Company] = e.state.liveCompanies
         let netWorth: NetWorthSummary = makeNetWorth(e, liveCount: live.count)
         let week: WeekCardSummary = makeWeek(e, live: live)
@@ -131,7 +125,7 @@ struct HomeSummary: Equatable, Sendable {
             GoalCardSummary(label: n.label, title: n.title, ready: n.ready, count: n.count, tab: n.tab, focus: n.focus)
         }
         let canStart: Bool = e.canStartCompany
-        var summary = HomeSummary(
+        var summary = HomeScreenSummary(
             header: makeHeader(e), netWorth: netWorth, week: week, rewards: rewards, companies: companies,
             decisions: decisions, moreDecisions: max(0, allDecisions.count - decisions.count),
             events: events, moreEvents: max(0, newest.count - events.count), goal: goal,
@@ -159,11 +153,11 @@ struct HomeSummary: Equatable, Sendable {
         } else {
             add("week", .full, .half)
         }
-        let collapsed: Bool = companies.count > HomeSummary.maxCompanies
-        let shown: [CompanyCardSummary] = collapsed ? Array(companies.prefix(HomeSummary.maxCompanies - 1)) : companies
+        let collapsed: Bool = companies.count > HomeScreenSummary.maxCompanies
+        let shown: [CompanyCardSummary] = collapsed ? Array(companies.prefix(HomeScreenSummary.maxCompanies - 1)) : companies
         var wide: Int = 0
         for c in shown {
-            if c.attention >= 60 && wide < HomeSummary.maxWide {
+            if c.attention >= 60 && wide < HomeScreenSummary.maxWide {
                 wide += 1
                 add("company.\(c.id)", .full, .wide)
             } else {
@@ -202,7 +196,7 @@ struct HomeSummary: Equatable, Sendable {
     }
 
     @MainActor
-    private static func makeNetWorth(_ e: GameEngine, liveCount: Int) -> NetWorthSummary {
+    static func makeNetWorth(_ e: GameEngine, liveCount: Int) -> NetWorthSummary {
         let currency: Currency = e.homeCurrency
         let code: String = currency.country.currencyCode
         let ranges: [(NetWorthCardRange, Int)] = [(.week, 7), (.month, 30), (.year, 365)]
@@ -295,7 +289,7 @@ struct HomeSummary: Equatable, Sendable {
         return WeekCardSummary(profit: profit, slots: slots, labels: labels, currentIndex: today, spoken: spoken, inProfit: inProfit)
     }
 
-    private static func makeCompany(_ co: Company, _ e: GameEngine, cards: [MBEvent]) -> CompanyCardSummary {
+    static func makeCompany(_ co: Company, _ e: GameEngine, cards: [MBEvent]) -> CompanyCardSummary {
         let health: CompanyHealth = e.companyHealth(co)
         let currency: Currency = e.currency(for: co)
         let weekProfit: Double = Books.profit(co.books.week)
