@@ -218,7 +218,7 @@ struct CarContractView: View {
             Text("Results this year").mbText(.cardTitle)
             HStack(spacing: MB.Space.l) {
                 MBRingGauge(value: a.pace, label: "Pace", tone: a.pace >= 1 ? .gain : (a.pace >= 0.6 ? .brass : .loss), size: .s64,
-                            centreText: String(format: "%.2f", a.pace))
+                            centre: String(format: "%.2f", a.pace))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Pace").mbText(.name)
                     Text("\(a.sold) of \(a.target) cars this year").mbText(.caption, color: MB.inkSoft)

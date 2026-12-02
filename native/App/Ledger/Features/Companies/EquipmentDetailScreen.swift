@@ -205,7 +205,7 @@ struct EquipmentDetailScreen: View {
             HStack(alignment: .bottom, spacing: MB.Space.m) {
                 MBHeroFigure(label: "Value now", amount: f.value, currency: f.currency)
                 if let c = f.condition {
-                    MBRingGauge(value: serviced ? 1 : c, label: "Condition", tone: tone(c), size: .s64, centreText: "\(Int(((serviced ? 1 : c) * 100).rounded()))%")
+                    MBRingGauge(value: serviced ? 1 : c, label: "Condition", tone: tone(c), size: .s64, centre: "\(Int(((serviced ? 1 : c) * 100).rounded()))%")
                 }
             }
         }

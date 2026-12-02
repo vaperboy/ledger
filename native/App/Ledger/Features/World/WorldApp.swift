@@ -403,7 +403,7 @@ struct WorldOverview: View {
 
     private func dial(_ value: Double, _ label: String, _ centre: String, _ note: String) -> some View {
         VStack(spacing: MB.Space.xs) {
-            MBRingGauge(value: value, label: label, tone: .brass, size: .s96, centreText: centre)
+            MBRingGauge(value: value, label: label, tone: .brass, size: .s96, centre: centre)
             Text(note).mbText(.caption, color: MB.inkSoft)
         }
         .frame(maxWidth: .infinity)

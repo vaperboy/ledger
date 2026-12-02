@@ -169,7 +169,7 @@ struct UsedCarYardSection: View {
         let note: String = s.spaces == 0 ? "No space for cars here" : (s.free == 0 ? "Full: sell one before buying" : "\(s.free) free \(s.free == 1 ? "space" : "spaces")")
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.l) {
-                MBRingGauge(value: s.fill, label: "Cars on the lot", tone: s.free == 0 ? .loss : .brass, size: .s64, centreText: "\(s.used)/\(s.spaces)")
+                MBRingGauge(value: s.fill, label: "Cars on the lot", tone: s.free == 0 ? .loss : .brass, size: .s64, centre: "\(s.used)/\(s.spaces)")
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Cars on the lot").mbText(.cardTitle, color: MB.ink)
                     Text(note).mbText(.caption, color: s.free == 0 ? MB.loss : MB.inkSoft)

@@ -202,7 +202,7 @@ struct CompanyTeamRoster: View {
             }
             .padding(MB.Space.l)
             .mbCard()
-            .mbSheet(item: $openSlot, title: "Management post", detent: .full) { ref in
+            .mbSheet(item: $openSlot, title: { _ in "Management post" }, detent: .full) { ref in
                 TeamSlotSheet(companyID: company.id, slotID: ref.id, candidates: Binding(get: { candidates[ref.id] ?? [] }, set: { candidates[ref.id] = $0 }))
                     .environment(store)
             }

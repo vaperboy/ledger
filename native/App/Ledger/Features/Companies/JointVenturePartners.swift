@@ -80,7 +80,7 @@ struct JointVenturePartnersCard: View {
             JointVentureCoordinator.shared.attach(online.service)
             await JointVentureCoordinator.shared.sync(store)
         }
-        .mbSheet(item: $buyTarget, title: "Offer for their shares") { (t: BuyTarget) in JVBuybackSheet(companyID: company.id, memberID: t.id).environment(store) }
+        .mbSheet(item: $buyTarget, title: { _ in "Offer for their shares" }) { (t: BuyTarget) in JVBuybackSheet(companyID: company.id, memberID: t.id).environment(store) }
     }
 
     private func stakeRow(_ s: JointVenture.Stake, offer: JointVenture.Buyback?, cur: Currency) -> some View {

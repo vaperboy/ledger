@@ -76,7 +76,7 @@ struct BankLoansTab: View {
                 }
             }
         }
-        .mbSheet(item: $openLoan, title: "Loan", detent: .full) { (item: LoanSheetItem) in LoanDetailSheet(loanID: item.id) }
+        .mbSheet(item: $openLoan, title: { _ in "Loan" }, detent: .full) { (item: LoanSheetItem) in LoanDetailSheet(loanID: item.id) }
         .onAppear { openWithAmount() }
         .onChange(of: store.pendingLoanApply) { _, _ in openWithAmount() }
     }

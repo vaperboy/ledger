@@ -49,7 +49,7 @@ struct CompanyCoverageScreen: View {
         let total = o.policies.count + 2
         let filled = o.activeCount + (o.lawFirm == nil ? 0 : 1) + (e.cyberInfo(co).status.level > 0 ? 1 : 0)
         HStack(spacing: MB.Space.l) {
-            MBRingGauge(value: Double(filled) / Double(total), label: "Covered", tone: .brass, size: .s96, style: .segments(total), centreText: "\(filled) of \(total)")
+            MBRingGauge(value: Double(filled) / Double(total), label: "Covered", tone: .brass, size: .s96, style: .segments(total), centre: "\(filled) of \(total)")
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("Covered").mbText(.cardTitle)
                 Text("Each policy, the law firm and cyber protection add a segment.").mbText(.caption, color: MB.inkFaint)

@@ -143,7 +143,7 @@ struct ReliabilityMeter: View {
         if let t = trust {
             let share: Double = min(1, max(0, t))
             MBRingGauge(value: share, label: "Delivered on time", tone: share >= 0.95 ? .gain : share >= 0.88 ? .brass : .caution, size: .s64,
-                        centreText: "\(Int(saturating: (share * 100).rounded()))%")
+                        centre: "\(Int(saturating: (share * 100).rounded()))%")
         } else {
             Text(word).mbText(.caption, color: MB.inkSoft)
         }

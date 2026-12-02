@@ -160,7 +160,7 @@ private struct JobCard: View {
             }
             Spacer(minLength: MB.Space.s)
             if let p = line.progress {
-                MBRingGauge(value: p, label: "Done", tone: .brass, size: .s44, centreText: String(format: "%.0f%%", min(1, max(0, p)) * 100))
+                MBRingGauge(value: p, label: "Done", tone: .brass, size: .s44, centre: String(format: "%.0f%%", min(1, max(0, p)) * 100))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

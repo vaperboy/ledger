@@ -111,7 +111,7 @@ struct CompanySales: View {
                 }
             }
         }
-        .mbSheet(item: $sheet, title: sheet?.title ?? "", detent: .full) { (p: SalesSheet) in
+        .mbSheet(item: $sheet, title: { _ in sheet?.title ?? "" }, detent: .full) { (p: SalesSheet) in
             switch p {
             case .marketing:
                 MarketingSheet(companyID: company.id)

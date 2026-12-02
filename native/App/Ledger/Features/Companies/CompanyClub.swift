@@ -86,7 +86,7 @@ struct CompanyClub: View {
         let fill: Double = min(1, max(0, c.fill))
         let gate: String = cur.tidyShort(c.weekly["match"] ?? 0)
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            MBRingGauge(value: fill, label: "Stadium full", tone: .brass, size: .s64, centreText: c.fill > 0 ? "\(Int(saturating: (fill * 100).rounded()))%" : "–")
+            MBRingGauge(value: fill, label: "Stadium full", tone: .brass, size: .s64, centre: c.fill > 0 ? "\(Int(saturating: (fill * 100).rounded()))%" : "–")
             Text("Stadium").mbText(.name, color: MB.ink)
             Text(c.fill > 0 ? "Last home gate \(gate)" : "No home match yet").mbText(.caption, color: MB.inkFaint)
         }

@@ -72,7 +72,7 @@ struct AnnualReportsScreen: View {
             }
             .scrollIndicators(.hidden)
             .mbScreen(title: "Reviews and reports", subtitle: "Quarterly targets and the year in one page")
-            .mbSheet(item: $sharing, title: "Share", detent: .half) { (item: ShareFiles) in
+            .mbSheet(item: $sharing, title: { _ in "Share" }, detent: .half) { (item: ShareFiles) in
                 ActivityShare(items: item.urls)
             }
         }

@@ -75,7 +75,7 @@ struct FriendPlayGroups: View {
             let prize: String = GoldCosmetics.cosmetic(g.reward)?.item.title ?? ""
             OnlineGroup(title: "Shared goal", footer: prize.isEmpty ? "You already own every reward on offer." : "Everyone who plays adds the units they sold. Reach the target together for \(prize).") {
                 HStack(spacing: MB.Space.l) {
-                    MBRingGauge(value: fraction, label: "Shared goal", tone: .brass, size: .s64, centreText: "\(Int(fraction * 100))%")
+                    MBRingGauge(value: fraction, label: "Shared goal", tone: .brass, size: .s64, centre: "\(Int(fraction * 100))%")
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
                         Text("Sell \(Int(saturating: g.target)) units together this week").mbText(.body)
                         Text("\(Int(saturating: g.total)) of \(Int(saturating: g.target)) units").mbText(.caption).monospacedDigit()

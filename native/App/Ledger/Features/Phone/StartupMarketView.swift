@@ -336,7 +336,7 @@ struct StartupPageView: View {
             }
         }
         .mbScreen(title: found?.name ?? "Startup", subtitle: found.map { "\($0.trade) \u{00B7} \(StartupText.stageName($0))" } ?? "", showsBack: true)
-        .mbSheet(item: $sheet, title: "", detent: .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environment(store).environment(online) }
+        .mbSheet(item: $sheet, title: { _ in "" }, detent: .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environment(store).environment(online) }
         .mbSheet(isPresented: $escrowInfo, title: "Escrow", detent: .fit) {
             Text("If a stage does not reach its milestone in \(CrowdStartupRules.stageDeadlineWeeks) weeks, or the startup fails first, the money in escrow goes back to the investors.")
                 .mbText(.body).fixedSize(horizontal: false, vertical: true)

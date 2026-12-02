@@ -115,10 +115,10 @@ struct ExecutivePosts: View {
         .padding(MB.Space.l)
         .mbCard()
         .mbConfirm($pending)
-        .mbSheet(item: $sheet, title: "Group limit", detent: .fit) { (kind: Sheet) in
+        .mbSheet(item: $sheet, title: { _ in "Group limit" }, detent: .fit) { (kind: Sheet) in
             if let s = summary { picker(kind, s).environment(store) }
         }
-        .mbSheet(item: $budgetPost, title: "Budget", detent: .fit) { (id: String) in
+        .mbSheet(item: $budgetPost, title: { _ in "Budget" }, detent: .fit) { (id: String) in
             if let s = summary, let p = s.posts.first(where: { $0.id == id }) { budgetSheet(p).environment(store) }
         }
     }

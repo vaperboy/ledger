@@ -1,5 +1,5 @@
 import SwiftUI
-import GameCore
+import Countries
 
 struct MBTickerItem: Identifiable, Equatable {
     let id: String
@@ -16,26 +16,22 @@ struct MBTicker: View {
     var items: [MBTickerItem]
     var onTap: (String) -> Void
 
-    @State private var rowWidth: CGFloat = 0
-    @State private var offset: CGFloat = 0
-    @State private var visible = false
     @Environment(\.mbAmbient) private var ambient
-    @Environment(\.mbMotion) private var motion
-
-    private static let speed: CGFloat = 28
-
-    private var moving: Bool { visible && ambient.isRunning && motion.decorates && rowWidth > 0 }
+    @State private var rowWidth: CGFloat = 0
 
     var body: some View {
         Group {
-            if moving {
-                HStack(spacing: MB.Space.xl) { row; row }
-                    .fixedSize()
-                    .offset(x: offset)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .clipped()
+            if ambient.isRunning {
+                HStack(spacing: 0) {
+                    row
+                    row
+                }
+                .fixedSize()
+                .mbTickerLoop(rowWidth: rowWidth)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .clipped()
             } else {
-                ScrollView(.horizontal) { row.padding(.horizontal, MB.Space.page) }
+                ScrollView(.horizontal) { row }
                     .scrollIndicators(.hidden)
             }
         }
@@ -51,14 +47,6 @@ struct MBTicker: View {
                 LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 24)
             }
         }
-        .background(alignment: .leading) {
-            row.fixedSize().hidden()
-                .onGeometryChange(for: CGFloat.self) { $0.size.width + MB.Space.xl } action: { rowWidth = $0 }
-        }
-        .onAppear { visible = true; restart() }
-        .onDisappear { visible = false; restart() }
-        .onChange(of: moving) { _, _ in restart() }
-        .onChange(of: rowWidth) { _, _ in restart() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Market ticker")
         .accessibilityValue(items.map(spoken).joined(separator: "; "))
@@ -76,53 +64,50 @@ struct MBTicker: View {
                 Button {
                     MBHaptics.play(.tick)
                     onTap(item.id)
-                } label: { cell(item) }
-                    .buttonStyle(.plain)
+                } label: {
+                    cell(item)
+                }
+                .buttonStyle(.plain)
             }
         }
+        .padding(.horizontal, MB.Space.xl / 2)
+        .fixedSize()
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
     }
 
     @ViewBuilder private func cell(_ item: MBTickerItem) -> some View {
-        if let headline = item.headline {
-            HStack(spacing: MB.Space.xs) {
+        HStack(spacing: MB.Space.xs) {
+            if let headline = item.headline {
                 Circle().fill(MB.info).frame(width: 6, height: 6)
                 Text(headline).mbText(.micro, color: MB.inkSoft).lineLimit(1)
-            }
-        } else {
-            HStack(spacing: MB.Space.xs) {
+            } else {
                 Text(item.label).mbText(.micro, color: MB.inkSoft)
-                figure(item)
-                MBPill(text: Self.signed(item.change), direction: item.change > 0.0005 ? .up : item.change < -0.0005 ? .down : .flat)
+                MBRollingFigure(value: item.value, currency: item.currency, role: .smallFigure, kind: .amount,
+                                unit: item.unit, decimals: item.decimals)
+                MBPill(text: signed(item.change), direction: direction(item.change))
             }
         }
     }
 
-    @ViewBuilder private func figure(_ item: MBTickerItem) -> some View {
-        if let cur = item.currency {
-            MBRollingFigure(value: item.value, currency: cur, role: .smallFigure, kind: .amount)
-        } else {
-            MBRollingFigure(value: item.value, format: { Self.plain($0, item.decimals) + item.unit })
-        }
+    private func direction(_ change: Double) -> MBPill.Direction {
+        change > 0.0005 ? .up : change < -0.0005 ? .down : .flat
     }
 
-    private func restart() {
-        withTransaction(Transaction(animation: nil)) { offset = 0 }
-        guard moving else { return }
-        withAnimation(.linear(duration: Double(rowWidth / Self.speed)).repeatForever(autoreverses: false)) { offset = -rowWidth }
+    private func signed(_ change: Double) -> String {
+        let text = (abs(change) * 100).formatted(.number.precision(.fractionLength(1)))
+        return (change > 0.0005 ? "+" : change < -0.0005 ? "\u{2212}" : "") + text + "%"
     }
 
     private func spoken(_ item: MBTickerItem) -> String {
-        if let h = item.headline { return h }
-        let dir = item.change > 0.0005 ? "up" : item.change < -0.0005 ? "down" : "unchanged"
-        let amount = item.currency.map { $0.tidyDisplay(item.value) } ?? Self.plain(item.value, item.decimals) + item.unit
-        return "\(item.label) \(amount), \(dir) \(Self.plain(abs(item.change), 1)) percent"
-    }
-
-    private static func plain(_ v: Double, _ decimals: Int) -> String {
-        v.formatted(.number.precision(.fractionLength(decimals)))
-    }
-
-    private static func signed(_ v: Double) -> String {
-        (v > 0.0005 ? "+" : v < -0.0005 ? "\u{2212}" : "") + plain(abs(v), 1) + "%"
+        if let headline = item.headline { return headline }
+        let figure: String
+        if let currency = item.currency {
+            figure = MBMoneyFormat.parts(item.value, currency: currency, signed: false, short: false).spoken
+        } else {
+            figure = item.value.formatted(.number.precision(.fractionLength(item.decimals))) + item.unit
+        }
+        let percent = (abs(item.change) * 100).formatted(.number.precision(.fractionLength(1)))
+        let word = direction(item.change) == .up ? "up \(percent) percent" : direction(item.change) == .down ? "down \(percent) percent" : "unchanged"
+        return "\(item.label) \(figure), \(word)"
     }
 }

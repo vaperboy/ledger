@@ -56,7 +56,7 @@ struct MBSlider: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
-        .accessibilityValue(shown)
+        .accessibilityValue(value.formatted())
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: move(to: value + step)
@@ -152,20 +152,14 @@ struct MBStepper: View {
     var unit: String = ""
     var decimals: Int = 0
     var label: String = ""
-    var format: ((Double) -> String)? = nil
 
     @State private var repeating: Task<Void, Never>?
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
             button(.minus, delta: -step)
-            Text(shown)
-                .mbText(.rowFigure)
-                .contentTransition(.numericText(value: value))
-                .animation(MBMotion.roll, value: value)
+            MBRollingFigure(value: value, currency: nil, role: .rowFigure, kind: .amount, unit: unit, decimals: decimals)
                 .frame(minWidth: 36)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
             button(.plus, delta: step)
         }
         .padding(.horizontal, 3)
@@ -182,12 +176,6 @@ struct MBStepper: View {
             @unknown default: break
             }
         }
-    }
-
-    private var shown: String {
-        if let format { return format(value) }
-        let text = value.formatted(.number.precision(.fractionLength(decimals)))
-        return unit.isEmpty ? text : text + " " + unit
     }
 
     private func button(_ icon: MBIcon, delta: Double) -> some View {

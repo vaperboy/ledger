@@ -92,8 +92,8 @@ struct AtlasApp: View {
                     MBCashPill(label: "Cash", amount: s.cash, currencyCode: s.currencyCode, spokenOwner: name)
                 }
             }
-            .mbSheet(item: $quoting, title: quoting?.name ?? "", detent: .fit) { (p: AtlasPolicy) in quoteSheet(p) }
-            .mbSheet(item: $covering, title: covering?.name ?? "", detent: .fit) { (p: AtlasPolicy) in policySheet(p) }
+            .mbSheet(item: $quoting, title: { _ in quoting?.name ?? "" }, detent: .fit) { (p: AtlasPolicy) in quoteSheet(p) }
+            .mbSheet(item: $covering, title: { _ in covering?.name ?? "" }, detent: .fit) { (p: AtlasPolicy) in policySheet(p) }
             .onAppear { start() }
             .onChange(of: store.appRequest) { _, _ in take() }
             .onChange(of: summary?.activeCount) { _, _ in sync() }

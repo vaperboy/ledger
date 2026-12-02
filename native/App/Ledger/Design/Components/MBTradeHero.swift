@@ -101,7 +101,7 @@ struct MBTradeHero: View, Equatable {
                 .padding(.leading, 78 + MB.Space.s)
                 Spacer(minLength: 0)
                 VStack(spacing: MB.Space.xxs) {
-                    MBRingGauge(value: shown, label: summary.gaugeLabel, tone: summary.gaugeTone, size: .s64, centreText: summary.gaugeCentre)
+                    MBRingGauge(value: shown, label: summary.gaugeLabel, tone: summary.gaugeTone, size: .s64, centre: summary.gaugeCentre)
                     Text(summary.gaugeLabel).mbText(.caption, color: MB.ink).lineLimit(1)
                     Text(summary.gaugeCaption).mbText(.micro, color: MB.inkFaint).lineLimit(1)
                 }

@@ -71,7 +71,7 @@ struct StatsApp: View {
 
     private func levelCard(_ s: StatsSummary) -> some View {
         HStack(spacing: MB.Space.m) {
-            MBRingGauge(value: s.levelProgress, label: "Level progress", tone: .brass, size: .s64, centreText: "\(s.level)")
+            MBRingGauge(value: s.levelProgress, label: "Level progress", tone: .brass, size: .s64, centre: "\(s.level)")
             VStack(alignment: .leading, spacing: 2) {
                 Text("Level").mbText(.cardTitle, color: MB.ink)
                 Text(s.rank).mbText(.caption, color: MB.inkSoft).lineLimit(2)

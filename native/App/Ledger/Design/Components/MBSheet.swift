@@ -205,7 +205,7 @@ private struct MBSheetBool<Card: View>: ViewModifier {
 
 private struct MBSheetItem<Item: Identifiable, Card: View>: ViewModifier {
     @Binding var item: Item?
-    var title: String
+    var title: (Item) -> String
     var detent: MBSheetDetent
     var bleed: Bool
     var onDismiss: (() -> Void)?
@@ -216,7 +216,7 @@ private struct MBSheetItem<Item: Identifiable, Card: View>: ViewModifier {
         let slot: Binding<Item?> = $item
         let build: (Item) -> Card = card
         return content.modifier(HostedPopupModifier(key: current.map { (i: Item) -> String in "item-\(i.id)" } ?? "item", priority: .panel, active: current != nil,
-                                                    draw: .sheet(title: title, detent: detent, bleed: bleed),
+                                                    draw: .sheet(title: current.map(title) ?? "", detent: detent, bleed: bleed),
                                                     onClose: { slot.wrappedValue = nil }, onDismiss: onDismiss,
                                                     card: { () -> AnyView in
                                                         if let i = current { return AnyView(build(i)) }
@@ -231,7 +231,7 @@ extension View {
         modifier(MBSheetBool(isPresented: isPresented, title: title, detent: detent, bleed: bleed, onDismiss: onDismiss, card: content))
     }
 
-    func mbSheet<Item: Identifiable, C: View>(item: Binding<Item?>, title: String = "", detent: MBSheetDetent = .fit, bleed: Bool = false,
+    func mbSheet<Item: Identifiable, C: View>(item: Binding<Item?>, title: @escaping (Item) -> String = { _ in "" }, detent: MBSheetDetent = .fit, bleed: Bool = false,
                                               onDismiss: (() -> Void)? = nil, @ViewBuilder content: @escaping (Item) -> C) -> some View {
         modifier(MBSheetItem(item: item, title: title, detent: detent, bleed: bleed, onDismiss: onDismiss, card: content))
     }

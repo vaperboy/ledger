@@ -116,7 +116,7 @@ struct CompanySoftwareSection: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.l) {
                 MBRingGauge(value: p.progress, label: "Build progress", tone: .brass, size: .s96, style: .segments(10),
-                            centreText: "\(Int((p.progress * 100).rounded()))%")
+                            centre: "\(Int((p.progress * 100).rounded()))%")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(p.name).mbText(.cardTitle, color: MB.ink)
                     Text(phase).mbText(.caption, color: MB.inkSoft)

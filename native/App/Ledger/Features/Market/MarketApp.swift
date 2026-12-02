@@ -27,7 +27,7 @@ struct MarketApp: View {
                                 identifier: { (t: MarketUI.Tab) -> String in "market-tab-" + t.rawValue })
                         .padding(.horizontal, MB.Space.page)
                 }
-            })
+            }, trailing: { EmptyView() })
             .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r) }
             .task(id: store.revision) {
                 guard let e = store.engine else { return }

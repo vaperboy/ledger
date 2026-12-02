@@ -93,7 +93,7 @@ struct AuctionsApp: View {
                 MBCashPill(label: "Cash", amount: Double(session.spendableCash) * rate, currencyCode: currency.country.currencyCode, spokenOwner: "you")
             }
         }
-        .mbSheet(item: $listing, title: "Put it up for auction", detent: .fit) { (item: ArtifactItem) in
+        .mbSheet(item: $listing, title: { _ in "Put it up for auction" }, detent: .fit) { (item: ArtifactItem) in
             ListingCard(item: item) { (listed: Bool) in
                 if listed { tab = .mine }
                 listing = nil

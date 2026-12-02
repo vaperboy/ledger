@@ -38,7 +38,7 @@ struct PlayerGroupPage: View {
         }
         .task { await reload() }
         .mbScreen(title: c.name, subtitle: c.ownerName.map { "Led by \($0)" } ?? "Founding group")
-        .mbSheet(item: $consequence, title: "") { (ch: AssociationChoice) in
+        .mbSheet(item: $consequence, title: { _ in "" }) { (ch: AssociationChoice) in
             AssociationConsequencePopup(choice: ch) { (why: String?) in
                 consequence = nil
                 problem = why

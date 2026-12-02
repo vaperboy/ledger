@@ -169,7 +169,7 @@ private struct WhoBuysCard: View {
 
     var body: some View {
         HStack(spacing: MB.Space.l) {
-            MBRingGauge(value: share, label: "Business", tone: .brass, size: .s44, centreText: String(format: "%.0f%%", share * 100))
+            MBRingGauge(value: share, label: "Business", tone: .brass, size: .s44, centre: String(format: "%.0f%%", share * 100))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Who buys").mbText(.cardTitle, color: MB.ink)
                 Text(String(format: "%.0f%% private customers", (1 - share) * 100)).mbText(.caption, color: MB.inkSoft)

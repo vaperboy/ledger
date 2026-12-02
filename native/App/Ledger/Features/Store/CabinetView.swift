@@ -24,7 +24,7 @@ struct CabinetView: View {
             summary = CabinetSummary.make(session.state.cabinet, claimed: season.pass.owned)
         }
         .onDisappear { CabinetSeen.markSeen(summary?.pieces.map { $0.id } ?? []) }
-        .mbSheet(item: $detail, title: "", detent: .fit) { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
+        .mbSheet(item: $detail, title: { _ in "" }, detent: .fit) { (item: ArtifactItem) in ArtifactDetailCard(item: item, onDone: { detail = nil }) }
     }
 
     @ViewBuilder private func content(_ s: CabinetSummary) -> some View {

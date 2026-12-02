@@ -223,7 +223,7 @@ struct PlayerGroupEditor: View {
             .environment(\.mbButtonLoading, saving)
             .disabled(saving)
             .accessibilityIdentifier("group-edit-save")
-            .mbSheet(item: $picking, title: "", detent: .fit) { (p: Pick) in picker(p, trades: trades, regions: regions) }
+            .mbSheet(item: $picking, title: { _ in "" }, detent: .fit) { (p: Pick) in picker(p, trades: trades, regions: regions) }
     }
 
     private func section<Inner: View>(_ title: String, footer: String, @ViewBuilder _ inner: () -> Inner) -> some View {

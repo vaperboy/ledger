@@ -118,7 +118,7 @@ struct PurchaseHost: ViewModifier {
         let notice: Binding<PurchaseNotice?> = Binding(get: { purchases.notice }, set: { purchases.notice = $0 })
         return content
             .mbConfirm(confirmation)
-            .mbSheet(item: notice, title: "Purchase", detent: .fit) { (n: PurchaseNotice) in
+            .mbSheet(item: notice, title: { _ in "Purchase" }, detent: .fit) { (n: PurchaseNotice) in
                 PurchaseNoticeCard(notice: n)
             }
     }

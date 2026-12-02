@@ -97,7 +97,7 @@ struct ChainNetworkCard: View {
         }
         .mbCard(lift: .flat)
         .task(id: key) { await relayout() }
-        .mbSheet(item: $picked, title: picked?.label ?? "") { node in
+        .mbSheet(item: $picked, title: { _ in picked?.label ?? "" }) { node in
             sheet(node)
         }
     }
@@ -148,7 +148,7 @@ struct ChainNetworkCard: View {
                     }
                     Spacer(minLength: 0)
                     if let info {
-                        MBRingGauge(value: Double(info.staff) / 44, label: "Staff", tone: .brass, size: .s44, centreText: "\(info.staff)")
+                        MBRingGauge(value: Double(info.staff) / 44, label: "Staff", tone: .brass, size: .s44, centre: "\(info.staff)")
                     }
                 }
                 if let info {

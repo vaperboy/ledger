@@ -39,6 +39,8 @@ enum MBIcon: String, CaseIterable {
     case question
     case personPlus
     case personMinus
+    case eye
+    case cloudOff
     case signature
     case wrench
     case storm
@@ -145,6 +147,8 @@ enum MBIcon: String, CaseIterable {
         case .question: return "questionmark.circle"
         case .personPlus: return "person.badge.plus"
         case .personMinus: return "person.badge.minus"
+        case .eye: return "eye"
+        case .cloudOff: return "icloud.slash"
         case .signature: return "signature"
         case .wrench: return "wrench.and.screwdriver"
         case .storm: return "cloud.bolt.rain"

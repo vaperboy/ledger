@@ -127,7 +127,7 @@ struct CompanyEnergy: View {
                 VStack(alignment: .leading, spacing: MB.Space.m) {
                     HStack(spacing: MB.Space.l) {
                         VStack(spacing: MB.Space.xs) {
-                            MBRingGauge(value: share, label: "Output", tone: .brass, size: .s96, centreText: "\(Int((share * 100).rounded()))%")
+                            MBRingGauge(value: share, label: "Output", tone: .brass, size: .s96, centre: "\(Int((share * 100).rounded()))%")
                             Text("\(Int(saturating: p.megawatts.rounded())) MW installed").mbText(.caption, color: MB.inkSoft)
                         }
                         if p.building > 0 {

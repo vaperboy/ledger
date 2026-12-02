@@ -46,7 +46,7 @@ struct CompanyCloseButton: View {
                 .accessibilityIdentifier("company-close")
             }
         }
-        .mbSheet(item: $ask, title: "", detent: .fit) { (a: CloseAsk) in
+        .mbSheet(item: $ask, title: { _ in "" }, detent: .fit) { (a: CloseAsk) in
             CompanyCloseSheet(ask: a, commit: { commit(a) }, finish: { (ok: Bool) in finish(a, ok) }, cancel: { ask = nil })
         }
     }

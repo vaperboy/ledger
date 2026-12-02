@@ -7,6 +7,7 @@ import Simulation
 @Observable
 final class MBEventCenter {
     private(set) var toasts: [MBEvent] = []
+    @ObservationIgnored private var diverts: [MBEventFamily: (token: UUID, sink: (MBEvent) -> Void)] = [:]
     private(set) var cards: [MBEvent] = []
     private var waiting: [MBEvent] = []
     private(set) var heldToasts: [MBEvent] = []
@@ -47,17 +48,6 @@ final class MBEventCenter {
     var taskOpen: Bool { !openTasks.isEmpty }
     var alarmPending: Bool { stage?.level == .alarm || !waitingAlarms.isEmpty }
 
-    @ObservationIgnored private var diverts: [MBEventFamily: (id: UUID, sink: (MBEvent) -> Void)] = [:]
-
-    func divert(_ family: MBEventFamily, to sink: @escaping (MBEvent) -> Void) -> MBDivertToken {
-        let id = UUID()
-        diverts[family] = (id, sink)
-        return MBDivertToken { [weak self] in
-            guard let self, self.diverts[family]?.id == id else { return }
-            self.diverts[family] = nil
-        }
-    }
-
     func post(_ e: MBEvent) {
         if gameOverStarted != nil && e.row != .gameOver { return }
         let stamp = Date()
@@ -77,8 +67,8 @@ final class MBEventCenter {
             pump()
             return
         }
-        if e.level == .toast, let d = diverts[e.family] {
-            d.sink(e)
+        if e.level == .toast, let divert = diverts[e.family] {
+            divert.sink(e)
             return
         }
         if isHolding {
@@ -111,6 +101,15 @@ final class MBEventCenter {
             }
         case .moment, .alarm:
             break
+        }
+    }
+
+    func divert(_ family: MBEventFamily, to sink: @escaping (MBEvent) -> Void) -> MBDivertToken {
+        let id = UUID()
+        diverts[family] = (id, sink)
+        return MBDivertToken { [weak self] in
+            guard let self, self.diverts[family]?.token == id else { return }
+            self.diverts[family] = nil
         }
     }
 
@@ -317,7 +316,7 @@ final class MBEventCenter {
 final class MBDivertToken {
     private var onCancel: (() -> Void)?
 
-    init(onCancel: @escaping () -> Void) { self.onCancel = onCancel }
+    init(_ onCancel: @escaping () -> Void) { self.onCancel = onCancel }
 
     func cancel() {
         onCancel?()

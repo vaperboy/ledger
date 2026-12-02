@@ -309,7 +309,7 @@ struct AirStayApp: View {
         content
             .mbScreen(title: "AirStay", accent: PhoneApp.airStay.mbAccent, showsBack: step == .explore) { cashPill }
             .mbConfirm($pending)
-            .mbSheet(item: $moving, title: "Move this rent", detent: .fit) { (m: StayPick) in moveSheet(m.id) }
+            .mbSheet(item: $moving, title: { _ in "Move this rent" }, detent: .fit) { (m: StayPick) in moveSheet(m.id) }
             .mbSheet(item: $acting, detent: .fit, onDismiss: { runAfterSheet() }) { (a: StayPick) in actionsSheet(a.id) }
             .swipeBackEnabled(canStep: { step != .explore }, step: { back() })
             .onAppear { take() }

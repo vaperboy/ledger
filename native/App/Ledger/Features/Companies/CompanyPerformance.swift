@@ -33,7 +33,7 @@ struct CompanyPerformance: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             HStack(alignment: .center, spacing: MB.Space.l) {
-                MBRingGauge(value: figures.capacityUse ?? 0, label: "How busy", tone: tone, size: .s96, centreText: centre)
+                MBRingGauge(value: figures.capacityUse ?? 0, label: "How busy", tone: tone, size: .s96, centre: centre)
                 Text(figures.limitText)
                     .mbText(.body, color: MB.inkSoft)
                     .lineLimit(3)

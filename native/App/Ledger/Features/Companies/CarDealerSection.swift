@@ -68,7 +68,7 @@ struct CarDealerSection: View {
             showroom(s)
             supplierBlock(s)
         }
-        .mbSheet(item: $carSheet, title: "Car", detent: .fit) { (c: CarSheetID) in
+        .mbSheet(item: $carSheet, title: { _ in "Car" }, detent: .fit) { (c: CarSheetID) in
             if let entry = s.entries.first(where: { $0.id == c.id && $0.row.status == .inStock }) {
                 CarPriceSheet(companyID: company.id, car: entry.row, currency: s.currency, step: s.priceStep).environment(store)
             } else {

@@ -258,7 +258,7 @@ struct MissionCard: View {
     private var card: some View {
         HStack(alignment: .center, spacing: MB.Space.m) {
             MBRingGauge(value: summary.fraction, label: "Progress", tone: summary.done ? .gain : .brass, size: .s44,
-                        centreText: "\(Int(saturating: (summary.fraction * 100).rounded()))%")
+                        centre: "\(Int(saturating: (summary.fraction * 100).rounded()))%")
                 .brightness(summary.ready && breathing && !motion.reduceMotion ? 0.12 : 0)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(summary.title).mbText(.name).fixedSize(horizontal: false, vertical: true)
@@ -364,9 +364,9 @@ struct GoalCard: View {
     @ViewBuilder private var ring: some View {
         if let p = line.progress {
             MBRingGauge(value: line.done ? 1 : p, label: "Progress", tone: line.done ? .gain : .brass, size: .s44,
-                        centreText: "\(Int(saturating: ((line.done ? 1 : p) * 100).rounded()))%")
+                        centre: "\(Int(saturating: ((line.done ? 1 : p) * 100).rounded()))%")
         } else if line.done {
-            MBRingGauge(value: 1, label: "Done", tone: .gain, size: .s44, centreText: "100%")
+            MBRingGauge(value: 1, label: "Done", tone: .gain, size: .s44, centre: "100%")
         } else {
             Circle().strokeBorder(line.current ? MB.brass : MB.hair, lineWidth: MB.Stroke.gauge).frame(width: 44, height: 44).accessibilityHidden(true)
         }
@@ -533,7 +533,7 @@ struct LongTermPage: View {
             Text("Your level").mbText(.overline, color: MB.inkFaint)
             Button { showLadder = true } label: {
                 HStack(spacing: MB.Space.m) {
-                    MBRingGauge(value: info.progress, label: "Level progress", tone: .brass, size: .s64, centreText: "\(info.level)")
+                    MBRingGauge(value: info.progress, label: "Level progress", tone: .brass, size: .s64, centre: "\(info.level)")
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
                         Text("Level \(info.level)").mbText(.cardTitle).monospacedDigit()
                         Text(info.xpForNext == 0 ? "Max level" : "\(info.xpIntoLevel) / \(info.xpForNext) XP").mbText(.caption, color: MB.inkSoft).monospacedDigit()
@@ -554,7 +554,7 @@ struct LongTermPage: View {
 
     private var rank: some View {
         HStack(spacing: MB.Space.m) {
-            MBRingGauge(value: summary.rank.progress, label: "Rank progress", tone: summary.rank.atTop ? .gain : .brass, size: .s64, centreText: summary.rank.percentText)
+            MBRingGauge(value: summary.rank.progress, label: "Rank progress", tone: summary.rank.atTop ? .gain : .brass, size: .s64, centre: summary.rank.percentText)
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 Text(summary.rank.title).mbText(.cardTitle)
                 Text(summary.rank.nextLine).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

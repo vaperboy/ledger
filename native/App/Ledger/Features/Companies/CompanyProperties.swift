@@ -229,9 +229,9 @@ private struct PropertySheet: View {
             VStack(alignment: .leading, spacing: MB.Space.l) {
                 band(p)
                 HStack(spacing: MB.Space.xl) {
-                    MBRingGauge(value: share, label: "Let", tone: share < 0.8 ? .caution : .gain, size: .s64, centreText: Currency.percent(share, decimals: 0))
+                    MBRingGauge(value: share, label: "Let", tone: share < 0.8 ? .caution : .gain, size: .s64, centre: Currency.percent(share, decimals: 0))
                     MBRingGauge(value: p.condition, label: "Condition", tone: p.condition > 0.6 ? .gain : p.condition >= 0.35 ? .caution : .loss, size: .s64,
-                                centreText: Currency.percent(p.condition, decimals: 0))
+                                centre: Currency.percent(p.condition, decimals: 0))
                     Spacer(minLength: 0)
                 }
                 HStack(alignment: .top, spacing: MB.Space.m) {

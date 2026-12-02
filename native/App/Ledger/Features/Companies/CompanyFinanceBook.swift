@@ -109,7 +109,7 @@ struct CompanyFinanceBook: View {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.l) {
                     MBRingGauge(value: b.requiredRatio > 0 ? b.capitalRatio / b.requiredRatio : 0, label: "Capital ratio", tone: under ? .caution : .gain, size: .s64,
-                                centreText: Currency.percent(b.capitalRatio, decimals: 1))
+                                centre: Currency.percent(b.capitalRatio, decimals: 1))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Capital ratio").mbText(.cardTitle, color: MB.ink)
                         Text("minimum " + Currency.percent(b.requiredRatio, decimals: 0)).mbText(.caption, color: under ? MB.caution : MB.inkSoft)

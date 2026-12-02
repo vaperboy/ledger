@@ -242,7 +242,7 @@ struct UsedCarPageView: View {
             if let live {
                 HStack(alignment: .center, spacing: MB.Space.l) {
                     MBRingGauge(value: live.odds, label: "Sells this week", tone: live.odds < 0.2 ? .caution : .brass, size: .s64,
-                                centreText: "\(Int((min(max(live.odds, 0), 1) * 100).rounded()))%")
+                                centre: "\(Int((min(max(live.odds, 0), 1) * 100).rounded()))%")
                     VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("Sells this week").mbText(.name, color: MB.ink)
                         Text(waitText(live.weeks)).mbText(.caption, color: MB.inkSoft)

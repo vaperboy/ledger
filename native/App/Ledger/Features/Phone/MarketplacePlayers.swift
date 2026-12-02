@@ -577,7 +577,7 @@ struct MarketDealsView: View {
         }
         .refreshable { await model.refresh(online) }
         .accessibilityIdentifier("mk-deals")
-        .mbSheet(item: $discussing, title: "Lower the price", detent: .fit) { (d: MarketDeal) in
+        .mbSheet(item: $discussing, title: { _ in "Lower the price" }, detent: .fit) { (d: MarketDeal) in
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 Text("Set a price just for \(d.otherName). They can take it or leave it.").mbText(.body).fixedSize(horizontal: false, vertical: true)
                 MarketPriceField(symbol: MBReceiptMoney.currency(d.currency, store)?.country.currencySymbol ?? "", value: $special)
