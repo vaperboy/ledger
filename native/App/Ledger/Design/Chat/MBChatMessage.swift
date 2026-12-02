@@ -68,4 +68,5 @@ struct MBPayTrackModel: Equatable, Codable {
     var range: ClosedRange<Double>
     var marks: [Mark] = []
     var currency: String = ""
+    var asPercent: Bool? = nil
 }

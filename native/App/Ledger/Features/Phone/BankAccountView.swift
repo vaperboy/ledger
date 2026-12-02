@@ -27,7 +27,7 @@ struct BankAccountScreen: View {
                 SegmentPager(items: BankTab.allCases, selection: $tab) { (t: BankTab) in
                     ScrollScreen(spacing: Theme.Space.l, top: Theme.Space.m, maxWidth: 560) {
                         switch t {
-                        case .loans: BankLoansTab(account: id, loans: d.loans)
+                        case .loans: BankLoansTab()
                         case .statements:
                             BankStatementsTab()
                             givingLink

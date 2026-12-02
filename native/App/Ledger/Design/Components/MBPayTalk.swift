@@ -19,7 +19,10 @@ struct MBPayTalk: View {
 
     private var span: Double { max(track.range.upperBound - track.range.lowerBound, .leastNonzeroMagnitude) }
     private func fraction(_ v: Double) -> Double { min(max((v - track.range.lowerBound) / span, 0), 1) }
-    private func text(_ v: Double) -> String { "\(track.currency)\(Int(v.rounded()).formatted())" }
+    private func text(_ v: Double) -> String {
+        if track.asPercent == true { return String(format: "%.1f%% a year", v * 100) }
+        return "\(track.currency)\(Int(v.rounded()).formatted())"
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
