@@ -162,10 +162,11 @@ final class PopupShotsTests: CompanyBatchTourCase {
             guard hero.waitForExistence(timeout: 3) else { return false }
             hero.tap(); sleep(1)
             guard exists("luxury-item-sheet", 3) || exists("luxury-confirm", 1) else { return false }
+            app.buttons["luxury-confirm"].press(forDuration: 1.3)
             popup("luxury-purchase")
             closeAny()
-            if tapID("luxury-tab-owned", wait: 2) || tapContaining("Owned", wait: 1) {
-                let owned = app.descendants(matching: .any)["luxury-hero"].firstMatch
+            if tapID("luxury-tab-vault", wait: 2) || tapContaining("Owned", wait: 1) {
+                let owned = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "luxury-inspect-")).firstMatch
                 if owned.waitForExistence(timeout: 2) { owned.tap(); popup("luxury-inspect"); closeAny() }
             }
             return true

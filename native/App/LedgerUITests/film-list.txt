@@ -166,3 +166,17 @@ testF8cK3_Reduced 6 4
 testF8cL1_Profile 5 5
 testF8cL2_Report 4 4
 testF8cN1_Gallery 6 4
+testF8bA_Receipt 7 4
+testF8bA_ReceiptReduced 5 1
+testF8bB_StayOpen 6 4
+testF8bB_StayRent 8 2
+testF8bB_StayOpenReduced 3 1
+testF8bD_ShieldLock 9 2
+testF8bD_ShieldLockReduced 6 1
+testF8bE_GateOpens 4 4
+testF8bE_Showroom 6 1
+testF8bE_Buy 9 2
+testF8bF_Haggle 8 2
+testF8bF_HaggleBuy 9 1
+testF8bG_Ladder 8 1
+testF8bG_BuyNow 9 1
