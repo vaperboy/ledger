@@ -64,7 +64,7 @@ final class AccessibilityAuditTests: XCTestCase {
             attachment.name = "ax-\(route).txt"
             attachment.lifetime = .keepAlways
             add(attachment)
-            XCTAssertEqual(failing, 0, route)
+            XCTAssertEqual(failing, 0, route + " | " + lines.prefix(6).joined(separator: " | ").replacingOccurrences(of: "\n", with: " "))
         }
     }
 
