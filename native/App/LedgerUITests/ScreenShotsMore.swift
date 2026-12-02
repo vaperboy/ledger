@@ -86,4 +86,25 @@ extension ScreenShotsTests {
         screen("S9-season") { openTestRoute("seasonPass"); return nil }
         screen("S9-claim") { openTestRoute("gallery:s9"); return ok(tapID("gallery-s9-claim", wait: 4), "no claim entry") }
     }
+
+    func testS11_Online() {
+        letter = "S"
+        screen("S11-friends-stale") { openTestRoute("gallery:s11"); return ok(tapID("gallery-s11-state-stale", wait: 4), "no stale entry") }
+        screen("S11-chat-pending") { openTestRoute("gallery:s11"); return ok(tapID("gallery-s11-chat-pending", wait: 4), "no chat entry") }
+        screen("S11-market-failed") { openTestRoute("gallery:s11"); return ok(tapID("gallery-s11-state-failed", wait: 4), "no failed entry") }
+        screen("S11-save-conflict") { openTestRoute("gallery:s11"); return ok(tapID("gallery-s11-conflict", wait: 4), "no conflict entry") }
+        screen("S11-lease") { openTestRoute("gallery:s11"); return ok(tapID("gallery-s11-lease", wait: 4), "no lease entry") }
+        screen("S11-auctions-offline") {
+            openTestRoute("gallery:s11")
+            _ = tapID("gallery-s11-link-offline", wait: 4)
+            openTestRoute("app:auctions")
+            return nil
+        }
+        screen("S11-home-offline") {
+            openTestRoute("gallery:s11")
+            _ = tapID("gallery-s11-link-offline", wait: 4)
+            fromHome()
+            return nil
+        }
+    }
 }

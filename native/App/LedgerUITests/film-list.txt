@@ -166,3 +166,13 @@ testF8cK3_Reduced 6 4
 testF8cL1_Profile 5 5
 testF8cL2_Report 4 4
 testF8cN1_Gallery 6 4
+testF110_LiveRow 6 1
+testF111_BidPending 6 1
+testF112_BidRefused 6 1
+testF113_FriendLive 6 1
+testF114_ChatSend 8 1
+testF115_VoteLive 5 1
+testF116_LeaseSheet 4 1
+testF117_OfflineMark 8 1
+testF118_LinkReduced 6 1
+testF119_StaleStamp 5 1
