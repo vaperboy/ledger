@@ -25,6 +25,9 @@ enum TestEvent: String, CaseIterable {
     case foundingFirst = "founding.first"
     case launchLine = "launch"
     case tutorialDone = "tutorial.done"
+    case linkSlow = "link.slow"
+    case linkOffline = "link.offline"
+    case linkReconnecting = "link.reconnecting"
 
     /// True for events that play the real game forward or change saved state.
     var changesGame: Bool {
@@ -76,6 +79,9 @@ enum TestHookRunner {
         case .year:
             store.act { (e: inout GameEngine) -> Void in for _ in 0..<420 { var probe = e; _ = probe.nextDay(); if probe.pendingReportPrompt()?.kind == .year { return }; if let r = probe.pendingReportPrompt() { probe.dismissReportPrompt(r) }; e = probe } }
             store.nextDay()
+        case .linkSlow: OnlineLink.force(.slow)
+        case .linkOffline: OnlineLink.force(.offline)
+        case .linkReconnecting: OnlineLink.force(.reconnecting)
         case .morning:
             if (store.engine?.state.day ?? 0) >= 6 {
                 store.act { (e: inout GameEngine) -> Void in _ = e.nextDay(); if let r = e.pendingReportPrompt() { e.dismissReportPrompt(r) } }
@@ -211,6 +217,9 @@ enum TestHookRunner {
         case "accountChoice":
             guard let online, online.isSignedIn else { return false }
             online.accountChoice = .chooseGame(sampleAccountOffer())
+        case "friends", "chat", "lease":
+            store.selectTab(.phone)
+            store.openApp(.profile)
         default: return false
         }
         return true

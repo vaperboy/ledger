@@ -19,6 +19,8 @@ final class TestHooks {
     let urlsAllowed: Bool
     let firstLaunch: Bool
     var forceTitle = false
+    let net: NetMode?
+    let netFor: Double
 
     /// The gallery is available in debug builds and in TestFlight builds, never in the App Store build.
     static var galleryAllowed: Bool {
@@ -53,6 +55,8 @@ final class TestHooks {
         startupsPart = nil
         urlsAllowed = a.contains("-showcase")
         firstLaunch = a.contains("-showcase") && a.contains("-ui-first-launch")
+        net = a.contains("-showcase") ? value("-ui-net").flatMap { NetMode(rawValue: $0) } : nil
+        netFor = value("-ui-net-for").flatMap { Double($0) } ?? 0
     }
 
     /// Slows every window layer so UIKit pushes and sheets follow the slow-motion factor.

@@ -14,6 +14,10 @@ enum OnlineBackend {
     }
 
     static func make() -> any OnlineService {
+        if let mode = TestHooks.shared.net {
+            let sim = NetSimTransport(FakeSupabase(), mode, forSeconds: TestHooks.shared.netFor)
+            return SupabaseOnlineService(baseURL: URL(string: "https://sim.ledger.invalid")!, apiKey: "sim", tokens: SimTokens(), transport: ResilientTransport(base: sim))
+        }
         guard OnlineConfig.useServer, !standInOnly, let url = OnlineConfig.projectURL else { return standIn }
         let tokens = SupabaseIdentityProvider(baseURL: url, apiKey: OnlineConfig.publishableKey)
         return SupabaseOnlineService(baseURL: url, apiKey: OnlineConfig.publishableKey, tokens: tokens, transport: ResilientTransport())

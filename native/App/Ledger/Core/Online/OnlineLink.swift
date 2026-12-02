@@ -72,6 +72,11 @@ final class OnlineLink {
 
     func attach(_ center: MBEventCenter) { events = center }
 
+    static func force(_ q: LinkQuality) {
+        guard TestHooks.shared.urlsAllowed else { return }
+        shared.quality = q
+    }
+
     func noteQueue(count: Int, sent: Int = 0) {
         queueCount = count
         if quality != .online { sentWhileOffline += sent }
