@@ -141,4 +141,32 @@ final class SalesDeskTests: XCTestCase {
         var (e, id) = try factory()
         XCTAssertEqual(e.setDeskManager(companyID: id, personID: -123456), .refused("Hire this person into the company first."))
     }
+
+    func testReceivedRequestPostsOneDecisionAndAnsweringAcceptsIt() throws {
+        var (e, id) = try factory()
+        let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
+        e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice)
+        let rid = try XCTUnwrap(e.receiveDeskRequest(companyID: id, buyerKey: "shop", buyerName: "Shop", product: product.id, quantity: 1, price: product.referencePrice * 0.6, deliveryWeeks: 1))
+        let message = try XCTUnwrap(e.state.inbox.first { $0.actionID == SalesDesk.action && $0.companyID == id })
+        XCTAssertEqual(message.status, "open")
+        XCTAssertEqual(message.options.count, 3)
+        XCTAssertTrue(e.answerDecision(messageID: message.id, option: 1).applied)
+        XCTAssertEqual(SalesDesk.requests(e.state, companyID: id).first { $0.id == rid }?.status, .countered)
+    }
+
+    func testDeskAnswerClosesTheDecisionMessage() throws {
+        var (e, id) = try factory()
+        let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
+        e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice)
+        let rid = try XCTUnwrap(e.receiveDeskRequest(companyID: id, buyerKey: "shop", buyerName: "Shop", product: product.id, quantity: 1, price: product.referencePrice, deliveryWeeks: 1))
+        XCTAssertEqual(e.declineDeskRequest(companyID: id, requestID: rid), .done)
+        XCTAssertEqual(e.state.inbox.first { $0.actionID == SalesDesk.action && $0.companyID == id }?.status, "done")
+    }
+
+    func testOwnerCanOverrideTheManagersDecision() {
+        var r = request("a", buyer: "x", qty: 5, price: 10)
+        r.managedWeek = 3
+        XCTAssertTrue(r.managerDecision(week: 4))
+        XCTAssertFalse(r.managerDecision(week: 6))
+    }
 }

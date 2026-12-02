@@ -21,27 +21,30 @@ public struct DeskRequest: Identifiable, Equatable, Sendable {
     public var dueWeek: Int?
     public var allocated: Int
     public var status: DeskStatus
+    public var managedWeek: Int?
 
     public var unitPrice: Double { counter ?? offered }
     public var isPending: Bool { status == .open }
 
+    public func managerDecision(week: Int) -> Bool { managedWeek.map { week - $0 <= 1 } ?? false }
+
     public init(id: String, buyerKey: String, buyerName: String, buyerCompanyID: Int? = nil, product: String, quantity: Int, offered: Double, counter: Double? = nil,
-                deliveryWeeks: Int, receivedWeek: Int, dueWeek: Int? = nil, allocated: Int = 0, status: DeskStatus = .open) {
+                deliveryWeeks: Int, receivedWeek: Int, dueWeek: Int? = nil, allocated: Int = 0, status: DeskStatus = .open, managedWeek: Int? = nil) {
         self.id = id; self.buyerKey = buyerKey; self.buyerName = buyerName; self.buyerCompanyID = buyerCompanyID; self.product = product; self.quantity = quantity
         self.offered = offered; self.counter = counter; self.deliveryWeeks = deliveryWeeks; self.receivedWeek = receivedWeek; self.dueWeek = dueWeek
-        self.allocated = allocated; self.status = status
+        self.allocated = allocated; self.status = status; self.managedWeek = managedWeek
     }
 
     init(json j: JSONValue) {
         self.init(id: j["id"].string, buyerKey: j["bk"].string, buyerName: j["bn"].string, buyerCompanyID: j["bc"].isNull ? nil : j["bc"].int, product: j["p"].string,
                   quantity: j["q"].int, offered: j["o"].double, counter: j["c"].isNull ? nil : j["c"].double, deliveryWeeks: j["dw"].int, receivedWeek: j["rw"].int,
-                  dueWeek: j["due"].isNull ? nil : j["due"].int, allocated: j["al"].int, status: DeskStatus(rawValue: j["st"].string) ?? .open)
+                  dueWeek: j["due"].isNull ? nil : j["due"].int, allocated: j["al"].int, status: DeskStatus(rawValue: j["st"].string) ?? .open, managedWeek: j["mw"].isNull ? nil : j["mw"].int)
     }
 
     var json: JSONValue {
         .object(["id": .string(id), "bk": .string(buyerKey), "bn": .string(buyerName), "bc": buyerCompanyID.map { .number(Double($0)) } ?? .null, "p": .string(product),
                  "q": .number(Double(quantity)), "o": .number(offered), "c": counter.map { .number($0) } ?? .null, "dw": .number(Double(deliveryWeeks)),
-                 "rw": .number(Double(receivedWeek)), "due": dueWeek.map { .number(Double($0)) } ?? .null, "al": .number(Double(allocated)), "st": .string(status.rawValue)])
+                 "rw": .number(Double(receivedWeek)), "due": dueWeek.map { .number(Double($0)) } ?? .null, "al": .number(Double(allocated)), "st": .string(status.rawValue), "mw": managedWeek.map { .number(Double($0)) } ?? .null])
     }
 }
 
@@ -93,6 +96,7 @@ public enum SalesDesk {
     public static let spoilRate = 0.15
     public static let requestWeeks = 2
     public static let priceBand: ClosedRange<Double> = 0.5...2
+    public static let action = "deskreq"
     static let key = "desk"
 
     public static func eligible(_ co: Company, _ bd: Trade) -> Bool {
@@ -142,6 +146,45 @@ public enum SalesDesk {
         var d = desk(s, companyID)
         d["reqs"] = .array(list.map { $0.json })
         save(&s, companyID, d)
+        closeAnswered(&s, companyID, list)
+    }
+
+    static func closeAnswered(_ s: inout GameState, _ companyID: Int, _ list: [DeskRequest]) {
+        for k in s.inbox.indices where s.inbox[k].actionID == action && s.inbox[k].companyID == companyID && s.inbox[k].status == "open" {
+            let id = s.inbox[k].value("data")["req"].string
+            if let r = list.first(where: { $0.id == id }), r.status == .open { continue }
+            s.inbox[k].status = "done"
+        }
+    }
+
+    public static func announce(_ s: inout GameState, companyID: Int, requestID: String, data: GameData) {
+        guard let co = s.company(companyID), let bd = data.catalog[co.type],
+              let r = requests(s, companyID: companyID).first(where: { $0.id == requestID && $0.status == .open }) else { return }
+        let listed = listPrice(s, companyID: companyID, product: r.product) ?? r.offered
+        let cur = World(state: s, data: data).currency(co)
+        let name = lines(bd).first { $0.id == r.product }?.name ?? r.product
+        let below = r.offered < listed
+        var options: [JSONValue] = [.option("Accept", "Deliver in \(r.deliveryWeeks) weeks at their price.")]
+        if below { options.append(.option("Counter at \(cur.short(listed))", "Ask for your list price.")) }
+        options.append(.option("Decline", "Turn the order down."))
+        s.addMessage(kind: "ask", from: r.buyerName, title: "Offer for \(r.quantity) \(name) at \(co.name)",
+                     body: "\(r.buyerName) offers \(cur.short(r.offered)) a unit. Your list price is \(cur.short(listed)).",
+                     companyID: companyID, tone: "n", status: "open", options: options, action: action,
+                     data: .object(["req": .string(r.id), "c": .bool(below)]), expiresWeek: s.week + requestWeeks)
+    }
+
+    public static func answer(_ s: inout GameState, message m: Message, option: Int) {
+        let d = m.value("data")
+        let id = d["req"].string
+        let counters = d["c"].bool
+        switch (counters, option) {
+        case (_, 0): accept(&s, companyID: m.companyID, requestID: id)
+        case (true, 1):
+            if let r = requests(s, companyID: m.companyID).first(where: { $0.id == id }), let listed = listPrice(s, companyID: m.companyID, product: r.product) {
+                counter(&s, companyID: m.companyID, requestID: id, price: listed)
+            }
+        default: decline(&s, companyID: m.companyID, requestID: id)
+        }
     }
 
     public static func managerID(_ s: GameState, companyID: Int) -> Int? {
@@ -221,7 +264,7 @@ public enum SalesDesk {
     @discardableResult
     public static func accept(_ s: inout GameState, companyID: Int, requestID: String) -> String? {
         var list = requests(s, companyID: companyID)
-        guard let i = list.firstIndex(where: { $0.id == requestID }), list[i].status == .open else { return "That request is closed." }
+        guard let i = list.firstIndex(where: { $0.id == requestID }), list[i].status == .open || (list[i].status == .declined && list[i].managerDecision(week: s.week)) else { return "That request is closed." }
         guard buyerCanPay(s, list[i], price: list[i].offered) else {
             list[i].status = .declined
             saveRequests(&s, companyID, list)
@@ -237,8 +280,9 @@ public enum SalesDesk {
     @discardableResult
     public static func decline(_ s: inout GameState, companyID: Int, requestID: String) -> String? {
         var list = requests(s, companyID: companyID)
-        guard let i = list.firstIndex(where: { $0.id == requestID }), list[i].status == .open || list[i].status == .countered else { return "That request is closed." }
+        guard let i = list.firstIndex(where: { $0.id == requestID }), list[i].status == .open || list[i].status == .countered || (list[i].status == .accepted && list[i].managerDecision(week: s.week)) else { return "That request is closed." }
         list[i].status = .declined
+        list[i].allocated = 0
         saveRequests(&s, companyID, list)
         return nil
     }
@@ -372,6 +416,7 @@ public enum SalesDesk {
         if managerID(s, companyID: companyID) != nil {
             for k in list.indices where list[k].status == .open {
                 guard let listed = listPrice(s, companyID: companyID, product: list[k].product) else { continue }
+                list[k].managedWeek = s.week
                 switch managerAnswer(list[k], listPrice: listed, rules: rules) {
                 case .accept:
                     if buyerCanPay(s, list[k], price: list[k].offered) {

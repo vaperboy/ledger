@@ -2,6 +2,12 @@ import Foundation
 import GameCore
 import Businesses
 
+public struct DeskStaffMember: Identifiable, Equatable, Sendable {
+    public var id: Int
+    public var name: String
+    public var role: String
+}
+
 public struct SalesDeskSummary: Equatable, Sendable {
     public var companyID: Int
     public var companyName: String
@@ -14,6 +20,8 @@ public struct SalesDeskSummary: Equatable, Sendable {
     public var managerName: String?
     public var storagePerWeek: Double
     public var unsoldUnits: Int
+    public var staff: [DeskStaffMember]
+    public var week: Int
 }
 
 public extension GameEngine {
@@ -29,7 +37,9 @@ public extension GameEngine {
                                 rules: SalesDesk.rules(state, companyID: companyID), managerID: managerID,
                                 managerName: managerID.flatMap { state.people[$0]?.name },
                                 storagePerWeek: products.reduce(0) { $0 + ($1.listPrice == nil ? 0 : $1.storagePerWeek) },
-                                unsoldUnits: products.reduce(0) { $0 + ($1.listPrice == nil ? 0 : $1.stock) })
+                                unsoldUnits: products.reduce(0) { $0 + ($1.listPrice == nil ? 0 : $1.stock) },
+                                staff: state.people.values.filter { $0.employerID == companyID }.sorted { $0.id < $1.id }.map { DeskStaffMember(id: $0.id, name: $0.name, role: $0.role) },
+                                week: state.week)
     }
 
     @discardableResult
@@ -89,9 +99,10 @@ public extension GameEngine {
     mutating func receiveDeskRequest(companyID: Int, buyerKey: String, buyerName: String, buyerCompanyID: Int? = nil, product: String, quantity: Int,
                                      price: Double, deliveryWeeks: Int, requestID: String? = nil) -> String? {
         var id: String?
-        update { s, _, _ in
+        update { s, d, _ in
             id = SalesDesk.receive(&s, companyID: companyID, buyerKey: buyerKey, buyerName: buyerName, buyerCompanyID: buyerCompanyID, product: product,
                                    quantity: quantity, price: price, deliveryWeeks: deliveryWeeks, requestID: requestID)
+            if let made = id { SalesDesk.announce(&s, companyID: companyID, requestID: made, data: d) }
         }
         return id
     }
