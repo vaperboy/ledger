@@ -376,7 +376,7 @@ final class BoxStageModel {
 
     private func openNext() {
         let length: Double = holdLength
-        holdPhase(.began(at: Date(), duration: length))
+        holdPhase(.began(Date(), duration: length))
         script = Task {
             guard await wait(length) else { return }
             commit()
