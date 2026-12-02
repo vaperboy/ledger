@@ -54,6 +54,33 @@ public struct LoanApplicationQuote: Equatable, Sendable {
     public var refusal: String?
     public var needsIncomeProof: Bool
     public var needsCompanyPapers: Bool
+
+    public init(kind: String, amount: Double, termMonths: Int, minimum: Double, maximum: Double, minTermMonths: Int, maxTermMonths: Int,
+                creditBand: String, yearlyRate: Double, feeRate: Double, fee: Double, disbursal: Double, monthlyPayment: Double, totalRepaid: Double,
+                totalInterest: Double, firstPaymentText: String, paymentDayText: String, schedule: [LoanScheduleRow], refusal: String?,
+                needsIncomeProof: Bool, needsCompanyPapers: Bool) {
+        self.kind = kind
+        self.amount = amount
+        self.termMonths = termMonths
+        self.minimum = minimum
+        self.maximum = maximum
+        self.minTermMonths = minTermMonths
+        self.maxTermMonths = maxTermMonths
+        self.creditBand = creditBand
+        self.yearlyRate = yearlyRate
+        self.feeRate = feeRate
+        self.fee = fee
+        self.disbursal = disbursal
+        self.monthlyPayment = monthlyPayment
+        self.totalRepaid = totalRepaid
+        self.totalInterest = totalInterest
+        self.firstPaymentText = firstPaymentText
+        self.paymentDayText = paymentDayText
+        self.schedule = schedule
+        self.refusal = refusal
+        self.needsIncomeProof = needsIncomeProof
+        self.needsCompanyPapers = needsCompanyPapers
+    }
 }
 
 public enum LoanApplicationOutcome: Equatable, Sendable {

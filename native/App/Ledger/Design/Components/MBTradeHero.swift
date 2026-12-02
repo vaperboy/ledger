@@ -53,6 +53,8 @@ struct MBTradeHero: View, Equatable {
     let summary: MBTradeHeroSummary
     var style: Style = .full
 
+    static func == (a: MBTradeHero, b: MBTradeHero) -> Bool { a.summary == b.summary && a.style == b.style }
+
     @Environment(GameStore.self) private var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var shown: Double = 0

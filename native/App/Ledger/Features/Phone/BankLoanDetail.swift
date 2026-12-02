@@ -38,7 +38,7 @@ struct LoanDetailSummary: ScreenSummary {
         let value: LoanDetailSummary?
     }
 
-    static func make(_ store: GameStore, _ loanID: Int) -> LoanDetailSummary? {
+    @MainActor static func make(_ store: GameStore, _ loanID: Int) -> LoanDetailSummary? {
         store.summary("bank.loan.\(loanID)", { (e: GameEngine) -> Box in Box(value: build(e, loanID)) })?.value
     }
 
@@ -227,7 +227,7 @@ struct LoanDetailSheet: View {
 
     private func guaranteeCard(_ s: LoanDetailSummary, _ g: GuaranteeLine) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Personal guarantee").mbText(.headline)
+            Text("Personal guarantee").mbText(.cardTitle)
             Text(MBTalkRouter.guaranteeExplanation).mbText(.body)
             if let why = g.unavailable {
                 Text(why).mbText(.caption, color: MB.caution)

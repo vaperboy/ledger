@@ -4,7 +4,7 @@ import Countries
 import Finance
 import Simulation
 
-struct TaxLine: Identifiable {
+struct TaxLine: Identifiable, Equatable, Sendable {
     var id: String
     var title: String
     var rule: String

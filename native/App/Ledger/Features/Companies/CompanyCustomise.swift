@@ -155,7 +155,7 @@ struct CompanyCustomiseView: View {
         let cost: Double = e.renameCost(companyID: co.id)
         let inChain: Bool = e.chainOf(companyID: co.id) != nil
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text(co.name).mbText(.title)
+            Text(co.name).mbText(.screenTitle)
             if inChain {
                 Text("This store carries its chain's name. Rebranding the whole chain is done from the chain.").mbText(.caption, color: MB.inkSoft)
             } else {

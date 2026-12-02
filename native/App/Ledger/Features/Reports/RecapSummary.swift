@@ -3,8 +3,6 @@ import GameCore
 import Countries
 import Simulation
 
-extension TaxLine: Equatable, Sendable {}
-
 struct RecapCardSummary: Equatable, Sendable, Identifiable {
     var id: String
     var title: String

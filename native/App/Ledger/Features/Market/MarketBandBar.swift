@@ -14,6 +14,11 @@ struct MarketBandBar: View, Equatable {
     var rangeText: String = ""
     var spoken: String = ""
 
+    static func == (a: MarketBandBar, b: MarketBandBar) -> Bool {
+        a.low == b.low && a.high == b.high && a.dayLow == b.dayLow && a.dayHigh == b.dayHigh && a.close == b.close && a.style == b.style
+            && a.lowText == b.lowText && a.highText == b.highText && a.rangeText == b.rangeText && a.spoken == b.spoken
+    }
+
     @State private var width: CGFloat = 0
     @State private var trail: Double? = nil
     @State private var trailOpacity: Double = 0
