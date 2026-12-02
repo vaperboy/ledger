@@ -211,7 +211,7 @@ struct MBPopupLayer: View {
     }
 
     private func transition(for e: MBPopupEntry) -> AnyTransition {
-        if case .sheet = e.draw { return .mbSheet }
+        if case .drawer = e.draw { return .mbSheet }
         return e.priority == .celebration ? .mbReward : .mbCard
     }
 
@@ -221,7 +221,7 @@ struct MBPopupLayer: View {
     }
 
     private static func feel(for e: MBPopupEntry) {
-        if case .sheet = e.draw { opens(); return }
+        if case .drawer = e.draw { opens(); return }
         let k: String = registration(e.key)
         if k == "error" { MBHaptics.play(.refuse) }
         else if k.hasPrefix("alert-") { MBHaptics.play(.alarm) }
