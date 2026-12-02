@@ -122,7 +122,7 @@ struct InboxView: View {
     }
 
     @ViewBuilder private func content(_ s: InboxSummary) -> some View {
-        hero(s)
+        if !s.isEmpty || isSearching { hero(s) }
         HStack(spacing: MB.Space.s) {
             MBIconView(.magnifier, size: 16, color: MB.inkFaint)
             MBField(text: $query, prefix: "", suffix: "", message: nil)
@@ -199,11 +199,18 @@ struct InboxView: View {
         }
     }
 
-    private var empty: some View {
-        let searching: Bool = !query.trimmingCharacters(in: .whitespaces).isEmpty
-        return MBEmptyState(drawing: searching ? .nothingFound : .nothingYet,
-                            title: searching ? "No message matches \u{201C}\(query)\u{201D}." : "Nothing here yet.")
-            .padding(.top, MB.Space.xl)
+    private var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    @ViewBuilder private var empty: some View {
+        if isSearching {
+            MBEmptyState.nothingFound(title: "No message matches \u{201C}\(query)\u{201D}.")
+                .padding(.top, MB.Space.xl)
+        } else {
+            MBEmptyState(drawing: .glyph(.emptyInbox), title: "No messages yet. Staff, customers and the bank write to you here.")
+                .accessibilityIdentifier("empty-inbox")
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
+        }
     }
 
     private var detailDetent: MBSheetDetent {

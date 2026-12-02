@@ -43,9 +43,12 @@ struct ReportsContent: View {
     @ViewBuilder private var content: some View {
         if let s = summary, s.kind == kind {
             if s.reports.isEmpty {
-                MBEmptyState(drawing: .glyph(.document),
-                             title: "A report is written each time a week, month or year ends. The first one arrives after your first full week.")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                MBScroll {
+                    MBEmptyState(drawing: .glyph(.emptyReports), title: "The first report arrives at the end of your first full week.")
+                        .accessibilityIdentifier("empty-reports")
+                        .frame(maxWidth: .infinity, minHeight: 360)
+                        .padding(.top, MB.Space.xxl)
+                }
             } else if let cur = store.engine?.homeCurrency {
                 page(s, cur)
             }

@@ -126,9 +126,11 @@ struct CompaniesView: View {
         if rows.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 HomeGroupLabel("Companies")
-                EmptyState(glyph: Glyph.group, title: "No companies yet", message: "Pick a trade, see the full start-up cost, then decide.",
-                           actionTitle: "Choose a trade", action: { store.push(.newCompany, on: .company) }, centered: false)
-                    .padding(.vertical, Theme.Space.s)
+                MBEmptyState(drawing: .glyph(.emptyHome), title: "Pick a trade, see the full start-up cost, then decide.",
+                             actionTitle: "Choose a trade", action: { store.push(.newCompany, on: .company) })
+                    .frame(maxWidth: .infinity)
+                    .mbCard()
+                    .accessibilityIdentifier("empty-home")
             }
         } else {
             let shown: [(co: Company, h: CompanyHealth)] = limit.map { Array(rows.prefix($0)) } ?? rows
