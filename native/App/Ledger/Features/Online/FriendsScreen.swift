@@ -51,8 +51,8 @@ struct FriendsScreen: View {
         .task(id: online.isSignedIn) { await reload() }
         .task(id: online.accountID) { await watchLive() }
         .task(id: query) { await search() }
-        .onAppear { FriendPresence.shared.begin() }
-        .onDisappear { FriendPresence.shared.end() }
+        .onAppear { FriendPresenceWatch.shared.begin() }
+        .onDisappear { FriendPresenceWatch.shared.end() }
     }
 
     @ViewBuilder private var signedIn: some View {

@@ -20,8 +20,6 @@ enum StaffIssue {
     static func firstProblem(_ m: StaffMember) -> String? { list(m).first { !$0.hasSuffix("warning") && !$0.hasSuffix("warnings") } }
 }
 
-extension Optional: ScreenSummary where Wrapped: ScreenSummary {}
-
 struct TeamWallSummary: ScreenSummary {
     struct Face: Equatable, Sendable, Identifiable {
         let id: Int

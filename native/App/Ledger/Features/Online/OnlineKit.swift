@@ -16,14 +16,14 @@ extension PlayerProfile {
 
     func isOnline(now: Date) -> Bool {
         guard relation != .you, privacy != .onlyMe else { return false }
-        if FriendPresence.shared.isOnline(id, now: now.timeIntervalSince1970) { return true }
+        if FriendPresenceWatch.shared.isOnline(id, now: now.timeIntervalSince1970) { return true }
         guard let t = lastSeen else { return false }
         return now.timeIntervalSince1970 - t < 150
     }
 
     func statusLine(now: Date) -> String {
         if isOnline(now: now) { return "Online" }
-        let seen: Double? = FriendPresence.shared.lastSeen[id] ?? lastSeen
+        let seen: Double? = FriendPresenceWatch.shared.lastSeen[id] ?? lastSeen
         guard let t = seen, privacy != .onlyMe else { return "" }
         let s: Double = max(0, now.timeIntervalSince1970 - t)
         if s < 86_400 { return Self.seenText(t, now: now) }

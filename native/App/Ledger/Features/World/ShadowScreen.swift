@@ -335,11 +335,11 @@ struct ShadowScreen: View {
         let ok: Bool = store.govRun { (s: inout GameState, _: GameData, c: FinanceContext) -> Void in
             switch a {
             case .route(let rt):
-                guard let w = GovernmentBridge.routeWarning(&s, route: rt, companyID: id) else { return }
+                let w: RouteWarning = GovernmentBridge.routeWarning(&s, route: rt, companyID: id)
                 issued = true
                 try GovernmentBridge.beginRoute(&s, route: rt, companyID: id, token: w.token, confirmed: true)
             case .trick(let k):
-                guard let w = GovernmentBridge.trickWarning(&s, kind: k, companyID: id) else { return }
+                let w: RouteWarning = GovernmentBridge.trickWarning(&s, kind: k, companyID: id)
                 issued = true
                 out = try GovernmentBridge.trick(&s, kind: k, companyID: id, target: who, token: w.token, confirmed: true, context: c)
             }

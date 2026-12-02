@@ -7,3 +7,5 @@ extension GameStore {
         memo("summary." + key, build)
     }
 }
+
+extension Optional: ScreenSummary where Wrapped: ScreenSummary {}

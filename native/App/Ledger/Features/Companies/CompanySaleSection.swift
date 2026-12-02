@@ -5,8 +5,6 @@ import Events
 import Simulation
 import OnlineLogic
 
-extension Optional: ScreenSummary where Wrapped: ScreenSummary {}
-
 struct SaleSummary: ScreenSummary {
     struct Rung: Equatable, Sendable, Identifiable {
         var id: Int

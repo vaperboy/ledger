@@ -253,8 +253,8 @@ final class ChatUnreadCounts {
 }
 
 @MainActor @Observable
-final class FriendPresence {
-    static let shared = FriendPresence()
+final class FriendPresenceWatch {
+    static let shared = FriendPresenceWatch()
     private(set) var lastSeen: [String: Double] = [:]
     @ObservationIgnored private var watchers = 0
     @ObservationIgnored private var loop: Task<Void, Never>?

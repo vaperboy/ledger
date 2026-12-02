@@ -36,7 +36,7 @@ struct SkinEquipView: View {
         Group {
             if kind == .bankCard {
                 if let e = store.engine {
-                    MBBankCard(summary: NetWorthSummary.make(e).card, style: .net, skin: MBSkinCatalog.skin(t?.id))
+                    MBBankCard(summary: HomeSummary.makeNetWorth(e, liveCount: e.state.liveCompanies.count).card, style: .net, skin: MBSkinCatalog.skin(t?.id))
                 }
             } else {
                 MBGround(background: MBSkinCatalog.background(t?.id))
