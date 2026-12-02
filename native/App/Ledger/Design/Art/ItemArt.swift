@@ -62,11 +62,6 @@ struct ItemArt: View {
         self.init(reward: c.item, rarity: c.rarity, size: size, wide: wide)
     }
 
-    init(avatar id: String, size: CGFloat = 44) {
-        let def: AvatarDef? = AvatarCatalog.def(id)
-        self.init(category: .avatar, id: id, rarity: def?.tier, size: size, shape: .round)
-    }
-
     static func category(of r: SeasonReward) -> ArtCategory {
         switch r.kind {
         case .badge: return .badge

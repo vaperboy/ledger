@@ -2,8 +2,6 @@ import SwiftUI
 import Simulation
 
 enum FirstRunFlags {
-    static let tour = "firstRun.tour"
-    static let customTabTip = "firstRun.customTabTip"
     static func appHelp(_ appID: String) -> String { "firstRun.appHelp." + appID }
     static func tourFlag(_ id: String) -> String { "firstRun.tour." + id }
 
@@ -12,7 +10,7 @@ enum FirstRunFlags {
 }
 
 enum CoachStop: Hashable {
-    case nextDay, happened, homeCompany
+    case nextDay, homeCompany
     case firstPick, firstItemRow, itemPrice, goalCard, inboxGuided
     case tabBar, customTab, tabItem(String)
     case groupAdd, groupStructure, groupPeople, groupCard

@@ -93,7 +93,6 @@ enum TestHookRunner {
             LaunchState.shared.arrivalPending = true
         case .tutorialDone:
             store.tutorialFinish()
-            store.noteTutorialDone()
         }
         return true
     }

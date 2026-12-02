@@ -23,20 +23,14 @@ extension GameStore {
         default:
             return
         }
-        noteTutorialDone()
     }
 
     func tutorialFinish() {
         guard tutorialActive else { return }
         act { (e: inout GameEngine) in e.tutorialFinish() }
-        noteTutorialDone()
     }
 
     func tutorialReplay() {
         act { (e: inout GameEngine) in e.tutorialRestart() }
-    }
-
-    func noteTutorialDone() {
-        if tutorialStep == nil { FirstRunFlags.mark(FirstRunFlags.tour) }
     }
 }

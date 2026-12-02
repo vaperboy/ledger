@@ -668,7 +668,6 @@ final class GameStore {
             guard let self, var e = self.engine, e.state.inbox.contains(where: { $0.id == id && !$0.isRead }) || e.tutorialStep != nil else { return }
             e.markMessageRead(id)
             self.engine = e
-            self.noteTutorialDone()
         }
     }
 
