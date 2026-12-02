@@ -535,6 +535,7 @@ enum GalleryCatalog {
                 skinReveal("gallery-skins-reveal-bg", "Background reveal", "screen.aurorapeaks"),
             ]),
             GallerySection(id: "eventRows", title: "Event rows", entries: eventRows),
+            GalleryEmpire.section,
             stage8c,
             GallerySection(id: "first", title: "First impression", entries: [
                 GalleryEntry(id: "gallery-first-launch", title: "Launch line", note: "Plays the gold line that opens the game.", changesGame: false,

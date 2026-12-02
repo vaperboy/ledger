@@ -1,105 +1,308 @@
 import SwiftUI
+import Employees
+import Countries
 
-struct MBBoardSeat: Identifiable, Equatable, Sendable {
-    var id: String
+struct MBBoardSeat: Equatable, Identifiable {
+    enum Vote: Equatable { case none, yes, no, away }
+
+    let id: String
     var name: String
+    var title: String
     var percent: Double
+    var face: FaceKey?
+    var isYou: Bool
+    var isChair: Bool
+    var isOpen: Bool
+    var vote: Vote
     var mood: Double?
-    var isYou = false
 }
 
-struct MBDividendSplit: Equatable, Sendable {
-    struct Share: Equatable, Sendable {
-        var seatID: String
-        var amount: Double
-        var text: String
-    }
-    var week: Int
+struct MBDividendSplit: Equatable {
     var total: Double
-    var totalText: String
-    var shares: [Share]
+    var currencyCode: String
+    var shares: [String: Double]
+    var week: Int
 }
 
-struct MBBoardTableSummary: ScreenSummary {
+struct MBBoardTableSummary: Equatable {
     var seats: [MBBoardSeat]
+    var yesPercent: Double
+    var showsTally: Bool
+    var seal: String?
+    var dividend: MBDividendSplit?
+    var spoken: String
 }
 
-struct MBBoardTable: View {
-    let summary: MBBoardTableSummary
-    @Binding var dividend: MBDividendSplit?
-    var scale: CGFloat = 1
-    @State private var launched = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+struct MBBoardTallyBar: View, Equatable {
+    var yesPercent: Double
+    var noPercent: Double
 
-    private func size(_ percent: Double) -> MBPortrait.Size {
+    var body: some View {
+        VStack(spacing: 2) {
+            GeometryReader { geo in
+                let w = geo.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(MB.well)
+                    Capsule().fill(MB.litBrass)
+                        .frame(width: w * max(0, min(1, yesPercent / 100)))
+                    Capsule().fill(MB.inkFaint)
+                        .frame(width: w * max(0, min(1, noPercent / 100)))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    Rectangle().fill(MB.ink)
+                        .frame(width: 2, height: 14)
+                        .position(x: w / 2, y: 4)
+                }
+            }
+            .frame(height: 8)
+            .animation(MBMotion.gauge, value: yesPercent)
+            .animation(MBMotion.gauge, value: noPercent)
+            Text("50%").mbText(.micro, color: MB.inkFaint)
+                .padding(.top, 8)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Vote")
+        .accessibilityValue("\(Int(max(0, min(100, yesPercent)).rounded())) percent yes")
+    }
+}
+
+struct MBBoardTable: View, Equatable {
+    static let seatStep = 0.22
+    static let sealDelay = 0.3
+    static let travel = 0.42
+    static let labelStep = 0.06
+
+    var summary: MBBoardTableSummary
+    var namespace: Namespace.ID
+    var onSeat: (MBBoardSeat) -> Void = { _ in }
+
+    @Environment(GameStore.self) private var store
+    @Environment(\.mbMotion) private var motion
+    @State private var width: CGFloat = 320
+    @State private var launched: Set<String> = []
+    @State private var landed: Set<String> = []
+    @State private var centreTotal: Double = 0
+    @State private var showsCentre = false
+
+    static func == (l: MBBoardTable, r: MBBoardTable) -> Bool { l.summary == r.summary }
+
+    static func resolveOrder(_ seats: [MBBoardSeat]) -> [String] {
+        let present = seats.filter { !$0.isOpen && ($0.isYou || $0.percent > 0) }
+        let you = present.filter { $0.isYou }
+        let rest = present.filter { !$0.isYou }.sorted { $0.percent > $1.percent }
+        return (you + rest).map { $0.id }
+    }
+
+    private static func portraitSize(_ percent: Double) -> MBPortrait.Size {
         if percent <= 5 { return .xs }
         if percent <= 20 { return .s }
         if percent <= 50 { return .m }
         return .l
     }
 
-    private func point(_ index: Int, w: CGFloat, h: CGFloat) -> CGPoint {
-        let cx = w / 2
-        let cy = h / 2
-        if summary.seats[index].isYou { return CGPoint(x: cx, y: cy + h * 0.46) }
-        let others = summary.seats.enumerated().filter { !$0.element.isYou }.map { $0.offset }
-        let k = Double(others.firstIndex(of: index) ?? 0)
-        let n = Double(others.count)
-        let theta = Double.pi - Double.pi * (k + 1) / (n + 1)
-        return CGPoint(x: cx + CGFloat(cos(theta)) * w * 0.43, y: cy - CGFloat(sin(theta)) * h * 0.46)
+    private struct Placement: Identifiable {
+        var seat: MBBoardSeat
+        var point: CGPoint
+        var id: String { seat.id }
     }
 
-    private var slide: Animation { reduceMotion ? .easeInOut(duration: 0.15) : MBMotion.zoom }
+    private var centreY: CGFloat { 0.25 * width + 60 }
+
+    private var overflow: Int { max(0, summary.seats.filter { !$0.isYou }.count - 8) }
+
+    private var placements: [Placement] {
+        let you = summary.seats.first { $0.isYou }
+        let rest = Array(summary.seats.filter { !$0.isYou }.prefix(8))
+        let rx = 0.43 * width + 8
+        let ry = 0.25 * width + 8
+        var out: [Placement] = []
+        func point(_ degrees: Double, _ seat: MBBoardSeat) -> CGPoint {
+            let a = degrees * .pi / 180
+            let half: CGFloat = seat.isOpen ? 14 : MBBoardTable.portraitSize(seat.percent).rawValue / 2
+            let x = width / 2 + rx * CGFloat(cos(a))
+            return CGPoint(x: min(max(x, half + 2), width - half - 2), y: centreY + ry * CGFloat(sin(a)))
+        }
+        if let you { out.append(Placement(seat: you, point: point(90, you))) }
+        for (k, seat) in rest.enumerated() {
+            let degrees = 90 + Double(k + 1) * 360 / Double(rest.count + 1)
+            out.append(Placement(seat: seat, point: point(degrees, seat)))
+        }
+        return out
+    }
+
+    private var noPercent: Double {
+        summary.seats.filter { $0.vote == .no }.reduce(0) { $0 + $1.percent }
+    }
+
+    private var currency: Currency? {
+        guard let code = summary.dividend?.currencyCode, let e = store.engine else { return nil }
+        return ExchangeLive.currency(code, e)
+    }
 
     var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width
-            let h = w * 0.62
+        VStack(spacing: MB.Space.m) {
             ZStack {
-                RoundedRectangle(cornerRadius: 48, style: .continuous)
-                    .fill(Color(hex: 0x1E1812))
-                    .overlay(RoundedRectangle(cornerRadius: 48, style: .continuous).stroke(MB.brass.opacity(0.6), lineWidth: 2))
-                    .frame(width: w * 0.86, height: w * 0.5)
-                    .position(x: w / 2, y: h / 2)
-                ForEach(Array(summary.seats.enumerated()), id: \.element.id) { n, seat in
-                    MBPortrait(face: nil, name: seat.name, mood: seat.mood, size: size(seat.percent), label: seat.name)
-                        .position(point(n, w: w, h: h))
+                Canvas { ctx, size in
+                    let tw = 0.86 * size.width
+                    let th = 0.5 * size.width
+                    let rect = CGRect(x: (size.width - tw) / 2, y: centreY - th / 2, width: tw, height: th)
+                    let path = Path(roundedRect: rect, cornerRadius: 60)
+                    ctx.fill(path, with: .radialGradient(
+                        Gradient(colors: [Color(hex: 0x2A2118), Color(hex: 0x14100C)]),
+                        center: CGPoint(x: rect.midX, y: rect.midY), startRadius: 0, endRadius: tw / 2))
+                    ctx.stroke(Path(roundedRect: rect.insetBy(dx: 4, dy: 4), cornerRadius: 56), with: .color(MB.cardGlow), lineWidth: 6)
+                    ctx.stroke(path, with: .style(MB.brassEdge), lineWidth: 2)
                 }
-                if let split = dividend {
-                    Text(split.totalText)
-                        .mbText(.cardFigure, color: MB.brassHi)
-                        .position(x: w / 2, y: h / 2)
-                        .opacity(launched ? 0 : 1)
-                        .animation(slide, value: launched)
-                    ForEach(Array(split.shares.enumerated()), id: \.element.seatID) { n, share in
-                        if let index = summary.seats.firstIndex(where: { $0.id == share.seatID }) {
-                            let target = point(index, w: w, h: h)
-                            Text(share.text)
-                                .mbText(.rowFigure, color: MB.brassHi)
-                                .monospacedDigit()
-                                .position(x: reduceMotion || launched ? target.x : w / 2, y: reduceMotion || launched ? target.y : h / 2)
-                                .opacity(launched ? 1 : 0)
-                                .animation(slide.delay(reduceMotion ? 0 : 0.06 * Double(n)), value: launched)
-                        }
-                    }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+                centre
+                ForEach(placements) { p in
+                    seatView(p.seat)
+                        .position(x: p.point.x, y: p.point.y + 16)
+                        .transition(.opacity)
+                }
+                if overflow > 0 {
+                    MBPortrait(face: nil, mood: nil, size: .xs, label: "\(overflow) more owners", ring: .none, count: overflow)
+                        .position(x: width / 2, y: centreY - (0.25 * width + 8))
                 }
             }
-            .frame(width: w, height: h)
-        }
-        .aspectRatio(1 / 0.62, contentMode: .fit)
-        .scaleEffect(scale)
-        .frame(maxWidth: .infinity)
-        .onChange(of: dividend) { _, new in
-            var t = Transaction()
-            t.disablesAnimations = true
-            withTransaction(t) { launched = false }
-            guard new != nil else { return }
-            Task { @MainActor in
-                try? await Task.sleep(nanoseconds: 60_000_000)
-                launched = true
+            .frame(height: 0.5 * width + 140)
+            if summary.showsTally {
+                MBBoardTallyBar(yesPercent: summary.yesPercent, noPercent: noPercent)
             }
         }
+        .animation(MBMotion.enter, value: summary.seats.map { $0.id })
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max(240, $0) }
+        .onChange(of: summary.dividend) { old, new in
+            if old == nil, let new { start(new) }
+            if new == nil { reset() }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(summary.spoken)
+    }
+
+    @ViewBuilder private var centre: some View {
+        ZStack {
+            if let seal = summary.seal {
+                MBSeal(text: seal, feel: nil, cue: nil)
+                    .mbSealLand(true)
+                    .transition(.opacity)
+            } else if showsCentre, let cur = currency {
+                MBRollingFigure(value: centreTotal, currency: cur, role: .cardFigure, kind: .amount, start: .previous, feedback: false)
+                    .transition(.opacity)
+            }
+        }
+        .position(x: width / 2, y: centreY)
+    }
+
+    private func ring(_ seat: MBBoardSeat) -> MBPortrait.Ring { seat.vote == .none ? .mood : .none }
+
+    private func seatView(_ seat: MBBoardSeat) -> some View {
+        VStack(spacing: 2) {
+            if seat.isOpen {
+                Circle()
+                    .strokeBorder(MB.hair, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .frame(width: 28, height: 28)
+                    .overlay { MBIconView(.person, size: MB.Icon.s, color: MB.inkFaint) }
+            } else {
+                MBPortrait(face: seat.face.map { MBArtKey.face($0.string) }, name: seat.name, mood: seat.mood,
+                           size: Self.portraitSize(seat.percent), label: seat.name, ring: ring(seat))
+                    .overlay { voteRing(seat) }
+                    .opacity(seat.vote == .away ? 0.35 : 1)
+                    .matchedGeometryEffect(id: seat.id, in: namespace)
+                    .animation(MBMotion.gauge, value: seat.vote)
+            }
+            Text(seat.isOpen ? "Open seat" : seat.name).mbText(.micro, color: MB.inkSoft).lineLimit(1)
+                .frame(maxWidth: 76)
+            if !seat.isOpen {
+                Text("\(Int(seat.percent.rounded()))%").mbText(.micro, color: MB.inkFaint).monospacedDigit()
+                dividendLine(seat)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { onSeat(seat) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(summary.seats.map { "\($0.name), \(Int($0.percent.rounded())) percent" }.joined(separator: ". "))
+        .accessibilityLabel(spoken(seat))
+        .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder private func voteRing(_ seat: MBBoardSeat) -> some View {
+        switch seat.vote {
+        case .yes:
+            Circle().strokeBorder(MB.brassHi, lineWidth: MB.Stroke.rim).shadow(color: MB.glowHot, radius: 6)
+        case .no:
+            Circle().strokeBorder(MB.inkFaint, lineWidth: MB.Stroke.rim)
+        default:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder private func dividendLine(_ seat: MBBoardSeat) -> some View {
+        if let d = summary.dividend, let amount = d.shares[seat.id], amount > 0, let cur = currency {
+            ZStack {
+                if launched.contains(seat.id) && !landed.contains(seat.id) {
+                    Text("+" + cur.tidyShort(amount)).mbText(.smallFigure, color: MB.gain)
+                        .transition(.opacity)
+                }
+                if landed.contains(seat.id) {
+                    MBRollingFigure(value: amount, currency: cur, role: .smallFigure, kind: .change, start: .zero, feedback: false)
+                        .transition(.opacity)
+                }
+            }
+            .frame(minHeight: 14)
+            .animation(MBMotion.zoom, value: launched)
+            .animation(MBMotion.fade, value: landed)
+        }
+    }
+
+    private func spoken(_ seat: MBBoardSeat) -> String {
+        if seat.isOpen { return "Open seat" }
+        var s = "\(seat.name), \(Int(seat.percent.rounded())) percent"
+        switch seat.vote {
+        case .yes: s += ", voted yes"
+        case .no: s += ", voted no"
+        case .away: s += ", away"
+        case .none: break
+        }
+        return s
+    }
+
+    private func start(_ d: MBDividendSplit) {
+        let order = Self.resolveOrder(summary.seats).filter { (d.shares[$0] ?? 0) > 0 }
+        centreTotal = d.total
+        withAnimation(MBMotion.fade) { showsCentre = true }
+        if motion.reduceMotion {
+            withAnimation(MBMotion.fade) {
+                landed = Set(order)
+                showsCentre = false
+            }
+            return
+        }
+        let pace = TestHooks.shared.slow
+        for (k, id) in order.enumerated() {
+            let leave = Double(k) * Self.labelStep
+            DispatchQueue.main.asyncAfter(deadline: .now() + leave * pace) {
+                launched.insert(id)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + (leave + Self.travel) * pace) {
+                landed.insert(id)
+                withAnimation(MBMotion.roll) { centreTotal = max(0, centreTotal - (d.shares[id] ?? 0)) }
+                if k == 0 { firstLanding(d) }
+                if k == order.count - 1 { withAnimation(MBMotion.fade) { showsCentre = false } }
+            }
+        }
+    }
+
+    private func firstLanding(_ d: MBDividendSplit) {
+        guard let mine = summary.seats.first(where: { $0.isYou }), let amount = d.shares[mine.id],
+              let size = MBMoneySize.of(change: amount, netWorthBefore: max(1, d.total * 10)) else { return }
+        MBHaptics.play(.moneyIn(size))
+        MBSound.play(.coinIn(size))
+    }
+
+    private func reset() {
+        launched = []
+        landed = []
+        centreTotal = 0
+        showsCentre = false
     }
 }

@@ -13,7 +13,13 @@ struct BoardLinkRow: View {
         let jobs: Int = engine.boardFollowUps(key: key).filter { $0.status.isEmpty }.count
         let kind: String = key.hasPrefix("ch:") ? "Chain board" : "Company board"
         let sub: String = kind + (waiting > 0 ? " \u{00B7} \(waiting) to decide" : "") + (jobs > 0 ? " \u{00B7} \(jobs) follow-up \(jobs == 1 ? "job" : "jobs")" : "")
-        CardRow(glyph: key.hasPrefix("ch:") ? Glyph.group : Glyph.achievements, title: engine.boardName(key: key), subtitle: sub, badge: waiting)
+        MBRow(title: engine.boardName(key: key), subtitle: sub, chevron: true, leading: {
+            MBIconView(.boardTable, size: MB.Icon.m, color: MB.brass)
+                .frame(width: 36, height: 36)
+                .mbWell(radius: 18)
+        }, trailing: {
+            if waiting > 0 { MBBadge(count: waiting) }
+        })
     }
 }
 
@@ -22,21 +28,54 @@ struct BoardView: View {
     var key: String
 
     var body: some View {
-        if let engine = store.engine, !ManagerModel.boardCompanies(engine.state, key: key).isEmpty {
+        if let engine = store.engine {
             let companies: [Company] = ManagerModel.boardCompanies(engine.state, key: key)
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.xl) {
+            if companies.isEmpty {
+                MBEmptyState(drawing: .nothingYet, title: "This board no longer meets.", action: nil)
+                    .mbScreen(title: "Board", showsBack: true)
+            } else {
+                MBScroll {
                     BoardroomContent(engine: engine, key: key, keys: [key], companies: Array(companies.prefix(1)))
                 }
-                .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.page)
-                .frame(maxWidth: 760).frame(maxWidth: .infinity)
+                .mbScreen(title: "Board of " + engine.boardName(key: key),
+                          subtitle: key.hasPrefix("ch:") ? "\(companies.count) \(companies.count == 1 ? "location" : "locations")" : "Board of the company",
+                          showsBack: true)
             }
-            .scrollIndicators(.hidden).noSidewaysDrag()
-            .ledgerBackground()
-            .appScreen(title: "Board of " + engine.boardName(key: key), subtitle: key.hasPrefix("ch:") ? "\(companies.count) \(companies.count == 1 ? "location" : "locations")" : "Board of the company", tab: .group, backdrop: LookKit.boardBackdrop(engine, key))
         } else {
-            Text("This board no longer meets.").foregroundStyle(Theme.ivoryMuted).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
+            MBEmptyState(drawing: .nothingYet, title: "This board no longer meets.", action: nil)
+                .mbScreen(title: "Board", showsBack: true)
         }
+    }
+}
+
+struct BoardAgendaSummary: ScreenSummary {
+    struct EmergencyLine: Equatable, Identifiable, Sendable {
+        var key: String
+        var meeting: ManagerModel.BoardMeeting
+        var id: String { key + ":\(meeting.id)" }
+    }
+
+    struct KeyedJob: Equatable, Identifiable, Sendable {
+        var key: String
+        var job: ManagerModel.FollowUp
+        var id: String { key + ":\(job.id)" }
+    }
+
+    var points: [ManagerModel.BoardDecision]
+    var emergencies: [EmergencyLine]
+    var jobs: [KeyedJob]
+    var agendaCount: Int
+
+    static func make(_ e: GameEngine, keys: [String]) -> BoardAgendaSummary {
+        let list: [ManagerModel.BoardDecision] = keys.flatMap { (k: String) -> [ManagerModel.BoardDecision] in e.boardDecisionList(key: k) }
+        let sorted: [ManagerModel.BoardDecision] = list.filter { $0.recommends } + list.filter { !$0.recommends }
+        let emergencies: [EmergencyLine] = keys.flatMap { (k: String) -> [EmergencyLine] in
+            e.boardMeetings(key: k).filter { $0.isOpen && $0.isEmergency }.map { (m: ManagerModel.BoardMeeting) -> EmergencyLine in EmergencyLine(key: k, meeting: m) }
+        }
+        let jobs: [KeyedJob] = keys.flatMap { (k: String) -> [KeyedJob] in
+            e.boardFollowUps(key: k).filter { $0.status.isEmpty }.map { (f: ManagerModel.FollowUp) -> KeyedJob in KeyedJob(key: k, job: f) }
+        }
+        return BoardAgendaSummary(points: sorted, emergencies: emergencies, jobs: jobs, agendaCount: e.boardMeetingAgenda(keys: keys).count)
     }
 }
 
@@ -44,132 +83,147 @@ struct BoardDecisions: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var keys: [String]
+    @Binding var meetingOpen: Bool
     @State private var pending: PendingAction?
-    @State private var meetingOpen = false
-
-    private struct KeyedJob: Identifiable {
-        var key: String
-        var job: ManagerModel.FollowUp
-        var id: String { key + ":\(job.id)" }
-    }
 
     var body: some View {
-        let list: [ManagerModel.BoardDecision] = keys.flatMap { (k: String) -> [ManagerModel.BoardDecision] in engine.boardDecisionList(key: k) }
-        let sorted: [ManagerModel.BoardDecision] = list.filter { $0.recommends } + list.filter { !$0.recommends }
-        let emergencies: [ManagerModel.BoardMeeting] = keys.flatMap { (k: String) -> [ManagerModel.BoardMeeting] in engine.boardMeetings(key: k).filter { $0.isOpen && $0.isEmergency } }
-        let jobs: [KeyedJob] = keys.flatMap { (k: String) -> [KeyedJob] in
-            engine.boardFollowUps(key: k).filter { $0.status.isEmpty }.map { (f: ManagerModel.FollowUp) -> KeyedJob in KeyedJob(key: k, job: f) }
-        }
-        let n: Int = sorted.count + emergencies.count
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text("To decide").textStyle(.label, tint: Theme.inkFaint)
-                Text(n == 0 ? "Nothing waits" : "\(n) \(n == 1 ? "point" : "points")").textStyle(.display, tint: n == 0 ? Theme.inkSoft : nil)
-                    .lineLimit(1).minimumScaleFactor(0.6)
+        if let s = store.summary("boardAgenda." + keys.joined(separator: ","), { (e: GameEngine) -> BoardAgendaSummary in BoardAgendaSummary.make(e, keys: keys) }) {
+            let n: Int = s.points.count + s.emergencies.count
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                HStack(spacing: MB.Space.s) {
+                    Text("To decide").mbText(.cardTitle, color: MB.ink)
+                    if n > 0 { MBBadge(count: n) }
+                }
+                .accessibilityElement(children: .combine)
+                if n == 0 {
+                    Text("Nothing waits for the board.").mbText(.caption, color: MB.inkSoft)
+                }
+                ForEach(s.emergencies) { (line: BoardAgendaSummary.EmergencyLine) in emergency(line) }
+                ForEach(s.points) { (d: ManagerModel.BoardDecision) in decisionCard(d) }
+                callMeeting(s.agendaCount)
+                if !s.jobs.isEmpty { followUps(s.jobs) }
             }
-            .accessibilityElement(children: .combine)
-            ForEach(emergencies) { (m: ManagerModel.BoardMeeting) in emergency(m, key: keyOf(m)) }
-            ForEach(sorted) { (d: ManagerModel.BoardDecision) in decisionCard(d) }
-            callMeeting()
-            if !jobs.isEmpty { followUps(jobs) }
+            .mbConfirm($pending)
         }
-        .mbConfirm($pending)
-        .navigationDestination(isPresented: $meetingOpen) { BoardMeetingScreen(keys: keys) }
     }
 
-    @ViewBuilder private func callMeeting() -> some View {
-        let points: [ManagerModel.BoardDecision] = engine.boardMeetingAgenda(keys: keys)
-        if !points.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("Call a board meeting").textStyle(.label, tint: Theme.inkFaint)
-                Text("\(points.count) \(points.count == 1 ? "question" : "questions"), voted by shares.")
-                    .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-                Button("Call the meeting") { MBHaptics.play(.tick); meetingOpen = true }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
+    @ViewBuilder private func callMeeting(_ count: Int) -> some View {
+        if count > 0 {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Call a board meeting").mbText(.cardTitle, color: MB.ink)
+                Text("\(count) \(count == 1 ? "question" : "questions"), voted by shares.")
+                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Button("Call the meeting") { meetingOpen = true }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("board-call-meeting")
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
         }
-    }
-
-    private func keyOf(_ m: ManagerModel.BoardMeeting) -> String {
-        keys.first { (k: String) -> Bool in engine.boardMeetings(key: k).contains { (x: ManagerModel.BoardMeeting) -> Bool in x.id == m.id } } ?? (keys.first ?? "")
     }
 
     private func decisionCard(_ d: ManagerModel.BoardDecision) -> some View {
         let co: Company? = engine.state.company(d.companyID)
-        let cost: String = d.cost > 0 ? (co.map { (c: Company) -> String in store.short(d.cost, in: c) } ?? store.short(d.cost)) : "Nothing"
-        return Card(padding: Theme.Space.l, radius: Theme.Radius.hero, fill: Theme.surface) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                Text(d.title.tidyMoney).textStyle(.headline).fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    if !d.advisor.isEmpty { Text(d.advisor).textStyle(.caption, tint: Theme.inkFaint).lineLimit(1) }
+        let rate: Double = co.map { engine.currency(for: $0).rate } ?? engine.homeCurrency.rate
+        let cur: Currency = co.map { engine.currency(for: $0) } ?? engine.homeCurrency
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text(d.title.tidyMoney).mbText(.cardTitle, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            if !d.advisor.isEmpty { Text(d.advisor).mbText(.caption, color: MB.inkFaint).lineLimit(1) }
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                detailLine("If it passes", d.effect.tidyMoney)
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    Text("Cost now").mbText(.caption, color: MB.inkFaint).frame(width: 92, alignment: .leading)
+                    if d.cost > 0 {
+                        MBMoney(amount: d.cost * rate, currency: cur, role: .smallFigure, kind: .cost)
+                    } else {
+                        Text("Nothing").mbText(.caption, color: MB.inkSoft)
+                    }
                 }
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    detailLine("If it passes", d.effect.tidyMoney)
-                    detailLine("Cost now", cost)
-                    detailLine("Risk", d.risk)
-                }
+                detailLine("Risk", d.risk)
             }
+            Text("Put to the vote at the next meeting.").mbText(.caption, color: MB.inkFaint)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard(lift: .flat)
     }
 
     @ViewBuilder private func detailLine(_ label: String, _ value: String) -> some View {
         if !value.isEmpty {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                Text(label).textStyle(.caption, tint: Theme.inkFaint, weight: .medium).frame(width: 92, alignment: .leading)
-                Text(value).textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                Text(label).mbText(.caption, color: MB.inkFaint).frame(width: 92, alignment: .leading)
+                Text(value).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private func emergency(_ m: ManagerModel.BoardMeeting, key: String) -> some View {
-        Card(padding: Theme.Space.l, radius: Theme.Radius.hero, fill: Theme.surface) {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                HStack(alignment: .top, spacing: Theme.Space.m) {
-                    IconCircle(glyph: Glyph.warning, size: 36, tint: Theme.caution)
-                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                        Text(m.title.tidyMoney).textStyle(.body, tint: Theme.ink, weight: .medium).fixedSize(horizontal: false, vertical: true)
-                        Text(GameCalendar.dateString(week: m.week)).textStyle(.caption, tint: Theme.inkSoft)
-                        if !m.why.isEmpty { Text(m.why.tidyMoney).textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true) }
-                    }
+    private func emergency(_ line: BoardAgendaSummary.EmergencyLine) -> some View {
+        let m: ManagerModel.BoardMeeting = line.meeting
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                MBIconView(.warning, size: MB.Icon.m, color: MB.caution)
+                    .frame(width: 36, height: 36)
+                    .mbWell(radius: 18)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(m.title.tidyMoney).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(GameCalendar.dateString(week: m.week)).mbText(.caption, color: MB.inkSoft)
+                    if !m.why.isEmpty { Text(m.why.tidyMoney).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 }
+            }
+            HStack(spacing: MB.Space.s) {
                 ForEach(Array(m.options.enumerated()), id: \.offset) { (choice: (offset: Int, element: String)) in
-                    let i: Int = choice.offset
-                    let o: String = choice.element
-                    Button(o) {
-                    pending = PendingAction(title: "Decide: \(o)?", message: "An emergency decision of the board takes effect at once and cannot be undone.", button: "Decide", destructive: true) {
-                        let meetingID: Int = m.id
-                        let r: String? = store.act { $0.pickEmergency(key: key, meetingID: meetingID, option: i) } ?? nil
-                        let said: String = r == "hire" ? "Decided. Pick a new manager in the company's Team." : "Decided: \(o)."
-                        store.outcome(chosen: "Decide: \(o)", result: said)
-                    }
-                    }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("board-emergency-\(i)")
+                    MBChip(title: choice.element) { pick(line, choice.offset, choice.element) }
+                        .accessibilityIdentifier("board-emergency-\(choice.offset)")
                 }
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, MB.Space.s)
+        .overlay(alignment: .leading) {
+            Rectangle().fill(MB.caution).frame(width: 2)
+        }
+        .mbCard()
+    }
+
+    private func pick(_ line: BoardAgendaSummary.EmergencyLine, _ i: Int, _ o: String) {
+        let k: String = line.key
+        let meetingID: Int = line.meeting.id
+        let message: String = "Decide: \(o)?"
+        pending = PendingAction(title: message, message: message, button: "Hold to decide", destructive: true) {
+            let r: String? = store.act { $0.pickEmergency(key: k, meetingID: meetingID, option: i) } ?? nil
+            let said: String = r == "hire" ? "Decided. Pick a new manager in the company's Team." : "Decided: \(o)."
+            MBHaptics.play(.sealThud)
+            MBSound.play(.stamp)
+            store.show(said, tone: "good")
         }
     }
 
-    private func followUps(_ jobs: [KeyedJob]) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack(spacing: Theme.Space.s) {
-                Text("Follow-up jobs").textStyle(.label, tint: Theme.inkFaint)
-                RedBubble(count: jobs.count, size: .small)
+    private func followUps(_ jobs: [BoardAgendaSummary.KeyedJob]) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
+                Text("Follow-up jobs").mbText(.cardTitle, color: MB.ink)
+                MBBadge(count: jobs.count)
             }
-            ForEach(jobs) { (j: KeyedJob) in
-                Card(padding: Theme.Space.m, radius: Theme.Radius.card) {
-                    VStack(alignment: .leading, spacing: Theme.Space.s) {
-                        Text(j.job.text.tidyMoney).textStyle(.body, tint: Theme.ink).fixedSize(horizontal: false, vertical: true)
-                        Text(j.job.assignee + " \u{00B7} lapses " + GameCalendar.dateString(week: j.job.due)).textStyle(.caption, tint: Theme.inkFaint)
-                        Button("Mark done") {
-                            let k: String = j.key
-                            let id: Int = j.job.id
-                            _ = store.act { $0.completeBoardFollowUp(key: k, id: id) }
-                        }.buttonStyle(GreyOutlineButtonStyle())
-                    }
+            VStack(spacing: 0) {
+                ForEach(jobs) { (j: BoardAgendaSummary.KeyedJob) in
+                    MBRow(title: j.job.text.tidyMoney, subtitle: j.job.assignee + " \u{00B7} lapses " + GameCalendar.dateString(week: j.job.due), trailing: {
+                        Button("Mark done") { complete(j) }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    })
+                    .transition(.opacity.combined(with: .move(edge: .trailing)))
                 }
             }
+            .mbCard()
         }
+    }
+
+    private func complete(_ j: BoardAgendaSummary.KeyedJob) {
+        let k: String = j.key
+        let id: Int = j.job.id
+        withAnimation(MBMotion.exit) {
+            _ = store.act { $0.completeBoardFollowUp(key: k, id: id) }
+        }
+        MBHaptics.play(.stamp)
+        MBSound.play(.stamp)
+        store.show("Done: " + j.job.text.tidyMoney, tone: "good")
     }
 }

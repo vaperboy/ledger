@@ -43,14 +43,17 @@ struct EntityMoneySummary: ScreenSummary {
             if e.isListed(companyID: c.id) || Shareholders.outside(c) <= 0 { continue }
             let cur = e.currency(for: c)
             let holders = e.owners(companyID: c.id)
-            var seats = [MBBoardSeat(id: "you", name: "You", percent: c.ownership, mood: nil, isYou: true)]
-            for h in holders { seats.append(MBBoardSeat(id: h.name, name: h.name, percent: h.pct, mood: h.mood / 100)) }
+            var seats = [MBBoardSeat(id: "you", name: "You", title: "You", percent: c.ownership, face: nil, isYou: true, isChair: false, isOpen: false, vote: .none, mood: nil)]
+            for h in holders.sorted(by: { $0.pct > $1.pct }) {
+                seats.append(MBBoardSeat(id: h.name, name: h.name, title: "Co-owner", percent: h.pct, face: nil, isYou: false, isChair: false, isOpen: false, vote: .none, mood: h.mood / 100))
+            }
             let d = e.lastDividendDecision(companyID: c.id)
             let last = d.map { LastPayout(week: $0.week, paid: $0.paid, profit: $0.profit) }
             var split: MBDividendSplit?
             if let last, last.paid > 0 {
-                let shares = seats.map { MBDividendSplit.Share(seatID: $0.id, amount: last.paid * $0.percent / 100, text: cur.short(last.paid * $0.percent / 100).tidyMoney) }
-                split = MBDividendSplit(week: last.week, total: last.paid, totalText: cur.short(last.paid).tidyMoney, shares: shares)
+                var shares: [String: Double] = [:]
+                for seat in seats { shares[seat.id] = last.paid * seat.percent / 100 }
+                split = MBDividendSplit(total: last.paid, currencyCode: cur.country.currencyCode, shares: shares, week: last.week)
             }
             let policy = e.dividendPolicy(companyID: c.id)
             let lastText: String
@@ -59,7 +62,7 @@ struct EntityMoneySummary: ScreenSummary {
             } else {
                 lastText = "No dividend paid yet"
             }
-            lines.append(DividendLine(companyID: c.id, name: c.name, policy: policy, policyName: Shareholders.policyNames[policy] ?? policy, last: last, lastText: lastText, table: MBBoardTableSummary(seats: seats), split: split))
+            lines.append(DividendLine(companyID: c.id, name: c.name, policy: policy, policyName: Shareholders.policyNames[policy] ?? policy, last: last, lastText: lastText, table: MBBoardTableSummary(seats: seats, yesPercent: 0, showsTally: false, seal: nil, dividend: nil, spoken: "Owners of \(c.name), you hold \(Int(c.ownership.rounded())) percent"), split: split))
         }
         return EntityMoneySummary(profit: profit, revenue: revenue, month: month, dividends: lines)
     }
@@ -124,11 +127,18 @@ private struct DividendCard: View {
     var line: EntityMoneySummary.DividendLine
     var openPolicy: () -> Void
     @State private var dividend: MBDividendSplit?
+    @Namespace private var ns
+
+    private var table: MBBoardTableSummary {
+        var t = line.table
+        t.dividend = dividend
+        return t
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("Dividends \u{00B7} \(line.name)").mbText(.cardTitle, color: MB.ink)
-            MBBoardTable(summary: line.table, dividend: $dividend, scale: 0.8)
+            MBBoardTable(summary: table, namespace: ns)
             Button(action: openPolicy) {
                 MBRow(title: "Policy", chevron: true) {
                     Text(line.policyName).mbText(.rowFigure, color: MB.inkBright)

@@ -53,6 +53,7 @@ struct CompanyRouteDestination: View {
             case .hireTalk(let r): HireTalkHost(companyID: r.companyID ?? 0, personID: r.personID, onHired: nil, request: r)
             case .tenderTalk(let bid): TenderChatHost(bid: bid)
             case .contractTalk(let c, let p, let t): ContractDiscussionHost(companyID: c, personID: p, startTopic: t)
+            case .reviewTalk(let c, let p): OwnerReviewHost(companyID: c, personID: p)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

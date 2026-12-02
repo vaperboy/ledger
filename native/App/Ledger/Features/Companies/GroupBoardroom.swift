@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Businesses
 import Simulation
+import Employees
 
 struct GroupBoardroom: View {
     var engine: GameEngine
@@ -31,13 +32,46 @@ struct BoardroomContent: View {
     var key: String
     var keys: [String]
     var companies: [Company]
+    @State private var meetingOpen = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
+        VStack(alignment: .leading, spacing: MB.Space.xl) {
             if !key.isEmpty { BoardTable(engine: engine, key: key) }
-            BoardDecisions(engine: engine, keys: keys)
+            BoardDecisions(engine: engine, keys: keys, meetingOpen: $meetingOpen)
             BoardReviews(engine: engine, companies: companies)
         }
+        .navigationDestination(isPresented: $meetingOpen) { BoardMeetingScreen(keys: keys) }
+    }
+}
+
+struct BoardReviewSummary: ScreenSummary {
+    struct ReviewRow: Equatable, Identifiable, Sendable {
+        var companyID: Int
+        var personID: Int
+        var name: String
+        var face: FaceKey?
+        var subtitle: String
+        var wait: Int
+        var id: String { "\(companyID)-\(personID)" }
+    }
+
+    var rows: [ReviewRow]
+
+    static func make(_ e: GameEngine, companyIDs: [Int]) -> BoardReviewSummary {
+        var out: [ReviewRow] = []
+        for id in companyIDs {
+            guard let c = e.state.company(id) else { continue }
+            for p in e.ownerCounterparts(companyID: id) where p.position == "ceo" {
+                var parts: [String] = []
+                if companyIDs.count > 1 { parts.append(c.name) }
+                parts.append(p.title)
+                if let dir = e.companyDirective(companyID: id) { parts.append("Direction: " + OwnerMeetings.directiveLabel(dir).lowercased()) }
+                out.append(ReviewRow(companyID: id, personID: p.id, name: p.name, face: FaceBook.key(of: p.id, in: e.state),
+                                     subtitle: parts.joined(separator: " \u{00B7} "),
+                                     wait: e.ownerTopics(companyID: id, personID: p.id).first?.waitWeeks ?? 0))
+            }
+        }
+        return BoardReviewSummary(rows: out)
     }
 }
 
@@ -45,185 +79,303 @@ struct BoardReviews: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var companies: [Company]
-    @State private var talk: ReviewRef?
-
-    struct ReviewRef: Identifiable, Hashable {
-        var companyID: Int
-        var personID: Int
-        var id: String { "\(companyID)-\(personID)" }
-    }
-
-    private struct ReviewRow: Identifiable {
-        var company: Company
-        var person: OwnerMeetings.Counterpart
-        var wait: Int
-        var id: String { "\(company.id)-\(person.id)" }
-    }
-
-    private var rows: [ReviewRow] {
-        var out: [ReviewRow] = []
-        for c in companies {
-            for p in engine.ownerCounterparts(companyID: c.id) where p.position == "ceo" {
-                out.append(ReviewRow(company: c, person: p, wait: engine.ownerTopics(companyID: c.id, personID: p.id).first?.waitWeeks ?? 0))
-            }
-        }
-        return out
-    }
 
     var body: some View {
-        let list: [ReviewRow] = rows
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("Quarterly review").textStyle(.label, tint: Theme.inkFaint)
-            if list.isEmpty {
-                EmptyState(glyph: Glyph.person, title: "Nobody runs it but you", centered: false)
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(Array(list.enumerated()), id: \.element.id) { (n: Int, r: ReviewRow) in
-                        if n > 0 { Hairline().padding(.leading, 40 + Theme.Space.m) }
-                        row(r, showCompany: companies.count > 1)
+        let ids: [Int] = companies.map { (c: Company) -> Int in c.id }
+        if let s = store.summary("boardReviews." + ids.map { String($0) }.joined(separator: ","), { (e: GameEngine) -> BoardReviewSummary in BoardReviewSummary.make(e, companyIDs: ids) }) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                Text("Quarterly review").mbText(.cardTitle, color: MB.ink)
+                if s.rows.isEmpty {
+                    MBEmptyState(drawing: .nothingYet, title: "Nobody runs it but you.", action: nil)
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(s.rows) { (r: BoardReviewSummary.ReviewRow) in row(r) }
                     }
+                    .mbCard()
                 }
             }
-        }
-        .mbSheet(item: $talk) { (t: ReviewRef) in
-            OwnerReviewSheet(companyID: t.companyID, personID: t.personID).environment(store)
         }
     }
 
-    private func row(_ r: ReviewRow, showCompany: Bool) -> some View {
-        let cid: Int = r.company.id
-        let pid: Int = r.person.id
-        var parts: [String] = []
-        if showCompany { parts.append(r.company.name) }
-        parts.append(r.person.title)
-        if let dir = engine.companyDirective(companyID: cid) { parts.append("Direction: " + OwnerMeetings.directiveLabel(dir).lowercased()) }
-        let sub: String = parts.joined(separator: " \u{00B7} ")
-        let action: String = r.wait > 0 ? "Again in \(r.wait) \(r.wait == 1 ? "week" : "weeks")" : "Review"
-        return Button { MBHaptics.play(.tick); talk = ReviewRef(companyID: cid, personID: pid) } label: {
-            HStack(spacing: Theme.Space.m) {
-                if let person = engine.state.people[pid] {
-                    ThumbnailView(kind: .person, key: person.role, size: 40, initials: r.person.name, face: person.faceKey)
+    private func row(_ r: BoardReviewSummary.ReviewRow) -> some View {
+        Button { MBHaptics.play(.tick); store.push(.reviewTalk(r.companyID, r.personID)) } label: {
+            MBRow(title: r.name, subtitle: r.subtitle, leading: {
+                MBPortrait(face: r.face.map { MBArtKey.face($0.string) }, name: r.name, mood: nil, size: .s, label: r.name, ring: .none)
+            }, trailing: {
+                if r.wait > 0 {
+                    MBStatusPill(text: "Again in \(r.wait) \(r.wait == 1 ? "week" : "weeks")", state: .closed)
+                } else {
+                    MBChip(title: "Review", action: {})
+                        .allowsHitTesting(false)
                 }
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(r.person.name).textStyle(.headline).lineLimit(1)
-                    Text(sub).textStyle(.caption, tint: Theme.inkFaint).lineLimit(2)
-                }
-                Spacer(minLength: Theme.Space.s)
-                Text(action).textStyle(.body, tint: r.wait > 0 ? Theme.inkFaint : Theme.accent, weight: .medium)
-                LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: Theme.inkFaint)
-            }
-            .padding(.vertical, Theme.Space.s)
-            .frame(minHeight: 60)
-            .contentShape(Rectangle())
+            })
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(MBRowButtonStyle())
         .disabled(r.wait > 0)
-        .accessibilityIdentifier("boardroom-review-\(pid)")
+        .accessibilityIdentifier("boardroom-review-\(r.personID)")
     }
 }
 
-struct ReviewForm: View {
-    var scene: OwnerMeetings.Scene
-    var settle: ([OwnerMeetings.Choice]) -> Void
-    @State private var direction: String?
-    @State private var budget: String?
+struct OwnerReviewSummary: ScreenSummary {
+    var scene: OwnerMeetings.Scene?
+    var name: String
+    var title: String
+    var face: FaceKey?
+    var hints: [String]
 
-    init(scene: OwnerMeetings.Scene, settle: @escaping ([OwnerMeetings.Choice]) -> Void) {
-        self.scene = scene
+    static func make(_ e: GameEngine, companyID: Int, personID: Int) -> OwnerReviewSummary {
+        let who: OwnerMeetings.Counterpart? = e.ownerCounterparts(companyID: companyID).first { (c: OwnerMeetings.Counterpart) -> Bool in c.id == personID }
+        let topics: [OwnerMeetings.Topic] = e.ownerTopics(companyID: companyID, personID: personID)
+        let scene: OwnerMeetings.Scene? = topics.first.flatMap { (t: OwnerMeetings.Topic) -> OwnerMeetings.Scene? in e.ownerScene(companyID: companyID, personID: personID, topic: t.id) }
+        return OwnerReviewSummary(scene: scene, name: who?.name ?? "", title: who?.title ?? "", face: FaceBook.key(of: personID, in: e.state),
+                                  hints: topics.prefix(2).map { (t: OwnerMeetings.Topic) -> String in t.label + ": " + t.hint })
+    }
+}
+
+@MainActor
+final class OwnerReviewFlow {
+    private let talkID: String
+    private let summary: OwnerReviewSummary
+    private let groups: [String]
+    private let party: MBTalkParty
+    private let settle: ([OwnerMeetings.Choice]) -> (lines: [String], bad: Bool)
+    private var picks: [String: String] = [:]
+    private var stage = 0
+    private var count = 0
+    var result: (lines: [String], bad: Bool)?
+
+    init(talkID: String, summary: OwnerReviewSummary, party: MBTalkParty, settle: @escaping ([OwnerMeetings.Choice]) -> (lines: [String], bad: Bool)) {
+        self.talkID = talkID
+        self.summary = summary
+        self.party = party
         self.settle = settle
-        _direction = State(initialValue: ReviewForm.current(scene, "direction"))
-        _budget = State(initialValue: ReviewForm.current(scene, "budget"))
+        let present: Set<String> = Set((summary.scene?.choices ?? []).map { (c: OwnerMeetings.Choice) -> String in c.group })
+        groups = ["direction", "budget"].filter { present.contains($0) }
     }
 
-    private static func current(_ scene: OwnerMeetings.Scene, _ group: String) -> String? {
-        scene.choices.first { (c: OwnerMeetings.Choice) -> Bool in c.group == group && c.preview.hasPrefix("Current.") }?.id
+    private func current(_ group: String) -> String? {
+        summary.scene?.choices.first { (c: OwnerMeetings.Choice) -> Bool in c.group == group && c.preview.hasPrefix("Current.") }?.id
     }
 
     private var changes: [OwnerMeetings.Choice] {
-        let nowDirection: String? = ReviewForm.current(scene, "direction")
-        let nowBudget: String? = ReviewForm.current(scene, "budget")
-        return scene.choices.filter { (c: OwnerMeetings.Choice) -> Bool in
-            (c.group == "direction" && c.id == direction && c.id != nowDirection) || (c.group == "budget" && c.id == budget && c.id != nowBudget)
+        (summary.scene?.choices ?? []).filter { (c: OwnerMeetings.Choice) -> Bool in
+            picks[c.group] == c.id && c.id != current(c.group)
         }
     }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            DialogueQuote(speaker: scene.speaker, lines: scene.lines)
-            group("Direction", "direction", $direction)
-            group("Budget", "budget", $budget)
-            Button("Settle the review") { settle(changes) }
-                .buttonStyle(SecondaryButtonStyle(fullWidth: true))
-                .disabled(changes.isEmpty)
-                .accessibilityIdentifier("boardroom-review-settle")
+    private func line(_ text: String) -> MBChatMessage {
+        count += 1
+        return MBChatMessage(id: "\(talkID).m\(count)", kind: .theirs, sender: party, text: text.tidyMoney)
+    }
+
+    private func prompt(_ group: String) -> String { group == "direction" ? "Which way should the company go?" : "And how much may it spend?" }
+
+    private func options(_ group: String) -> [MBChatOption] {
+        let list: [OwnerMeetings.Choice] = (summary.scene?.choices ?? []).filter { (c: OwnerMeetings.Choice) -> Bool in c.group == group }
+        return list.prefix(4).map { (c: OwnerMeetings.Choice) -> MBChatOption in
+            MBChatOption(id: c.id, title: c.label, consequence: c.preview.tidyMoney, role: .neutral)
         }
     }
 
-    private func group(_ title: String, _ group: String, _ selection: Binding<String?>) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title).popupText(.subtitle).padding(.bottom, Theme.Space.xs)
-            ForEach(scene.choices.filter { (c: OwnerMeetings.Choice) -> Bool in c.group == group }) { (c: OwnerMeetings.Choice) in
-                option(c, selected: selection.wrappedValue == c.id) { selection.wrappedValue = c.id }
-            }
-        }
+    func opening() -> MBTalk {
+        var messages: [MBChatMessage] = (summary.scene?.lines ?? []).map { (l: String) -> MBChatMessage in line(l) }
+        messages += summary.hints.map { (h: String) -> MBChatMessage in line(h) }
+        if let first = groups.first { messages.append(line(prompt(first))) }
+        return MBTalk(id: talkID, kind: .review, party: party, title: "Quarterly review", status: .needsAnswer, messages: messages,
+                      options: groups.first.map { (g: String) -> [MBChatOption] in options(g) } ?? [])
     }
 
-    private func option(_ c: OwnerMeetings.Choice, selected: Bool, pick: @escaping () -> Void) -> some View {
-        Button { MBHaptics.play(.tick); pick() } label: {
-            HStack(spacing: Theme.Space.s) {
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(selected ? Theme.gold : Theme.ivoryDim)
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(c.label).popupText(.button).fixedSize(horizontal: false, vertical: true)
-                    Text(c.preview).popupText(.caption).fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.vertical, Theme.Space.s)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+    func answer(_ option: MBChatOption) -> MBTalkStep? {
+        if option.id == "settle" {
+            let r = settle(changes)
+            result = r
+            let text: String = r.lines.isEmpty ? "Nothing changed." : r.lines.joined(separator: " ")
+            return MBTalkStep(messages: [line(text)], options: [], status: .resolved)
         }
-        .buttonStyle(PressableStyle())
-        .overlay(alignment: .top) { Rectangle().fill(Theme.divider).frame(height: 0.5) }
-        .accessibilityIdentifier("boardroom-choice-\(c.id)")
+        if option.id == "again" {
+            picks = [:]
+            stage = 0
+            guard let first = groups.first else { return nil }
+            return MBTalkStep(messages: [line(prompt(first))], options: options(first), status: .needsAnswer)
+        }
+        guard stage < groups.count else { return nil }
+        picks[groups[stage]] = option.id
+        stage += 1
+        if stage < groups.count {
+            return MBTalkStep(messages: [line(prompt(groups[stage]))], options: options(groups[stage]), status: .needsAnswer)
+        }
+        let blocked: String? = changes.isEmpty ? "Nothing differs from today." : nil
+        return MBTalkStep(messages: [line("Shall we settle it?")], options: [
+            MBChatOption(id: "settle", title: "Settle the review", role: .positive, blockedReason: blocked),
+            MBChatOption(id: "again", title: "Choose again", role: .postpone)
+        ], status: .needsAnswer)
     }
 }
 
-struct OwnerReviewSheet: View {
+extension MBTalkRouter {
+    @MainActor
+    static func ownerReview(_ s: OwnerReviewSummary, companyID: Int, personID: Int,
+                            settle: @escaping ([OwnerMeetings.Choice]) -> (lines: [String], bad: Bool)) -> (talk: MBTalk, flow: OwnerReviewFlow) {
+        let party = MBTalkParty(name: s.name, role: s.title, face: s.face.map { MBArtKey.face($0.string) })
+        let flow = OwnerReviewFlow(talkID: "review.\(companyID).\(personID)", summary: s, party: party, settle: settle)
+        return (flow.opening(), flow)
+    }
+}
+
+struct OwnerReviewHost: View {
     @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var systemDismiss
-    @Environment(\.popupClose) private var popupClose
-    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
     var companyID: Int
     var personID: Int
+    @State private var built: (talk: MBTalk, flow: OwnerReviewFlow)?
+    @State private var loaded = false
 
     var body: some View {
-        let who: OwnerMeetings.Counterpart? = store.engine?.ownerCounterparts(companyID: companyID).first { (c: OwnerMeetings.Counterpart) -> Bool in c.id == personID }
-        let topic: String? = store.engine?.ownerTopics(companyID: companyID, personID: personID).first?.id
         Group {
-            if let e = store.engine, let t = topic, let sc = e.ownerScene(companyID: companyID, personID: personID, topic: t) {
-                ReviewForm(scene: sc) { (picks: [OwnerMeetings.Choice]) in settle(t, picks) }
+            if let built {
+                MBChatScreen(talk: built.talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in built.flow.answer(o) })
+            } else if loaded {
+                MBEmptyState(drawing: .nothingYet, title: "They are not here any more.", action: nil)
+                    .mbScreen(title: "Review", showsBack: true)
             } else {
-                Text("They are not here any more.").popupText(.body)
+                MBGround().ignoresSafeArea()
             }
         }
-        .mbSheetTitle(who.map { (w: OwnerMeetings.Counterpart) -> String in "Review with \(w.name)" } ?? "Review")
+        .onAppear { build() }
+        .onDisappear {
+            guard let r = built?.flow.result, !r.lines.isEmpty else { return }
+            built?.flow.result = nil
+            store.show(r.lines.joined(separator: " "), tone: r.bad ? "bad" : "good")
+        }
     }
 
-    private func settle(_ topic: String, _ picks: [OwnerMeetings.Choice]) {
+    private func build() {
+        guard !loaded else { return }
+        loaded = true
         let c: Int = companyID
         let p: Int = personID
-        var lines: [String] = []
-        var bad = false
-        for pick in picks {
-            let id: String = pick.id
-            let r: OwnerMeetings.Outcome? = store.act { $0.ownerChoose(companyID: c, personID: p, topic: topic, choice: id) } ?? nil
-            if let r { lines.append(r.text); if r.tone == "bad" { bad = true } }
+        guard let e = store.engine else { return }
+        let s: OwnerReviewSummary = OwnerReviewSummary.make(e, companyID: c, personID: p)
+        guard let scene = s.scene else { return }
+        let topic: String = scene.topic
+        built = MBTalkRouter.ownerReview(s, companyID: c, personID: p, settle: { (picks: [OwnerMeetings.Choice]) -> (lines: [String], bad: Bool) in
+            var lines: [String] = []
+            var bad = false
+            for pick in picks {
+                let id: String = pick.id
+                let r: OwnerMeetings.Outcome? = store.act { $0.ownerChoose(companyID: c, personID: p, topic: topic, choice: id) } ?? nil
+                if let r { lines.append(r.text); if r.tone == "bad" { bad = true } }
+            }
+            return (lines, bad)
+        })
+    }
+}
+
+@MainActor @Observable
+final class BoardMeetingFlow {
+    private static let chair = MBTalkParty(name: "The board", role: "Board room", icon: .boardTable)
+
+    var table: MBBoardTableSummary
+    private let points: [ManagerModel.BoardDecision]
+    private let guests: [ManagerModel.Attendee]
+    private let vote: (String, String, Bool) -> ManagerModel.MeetingRuling?
+    private var index = 0
+    private var rulings: [ManagerModel.MeetingRuling] = []
+    private var resolving = false
+    private var count = 0
+
+    init(points: [ManagerModel.BoardDecision], guests: [ManagerModel.Attendee], vote: @escaping (String, String, Bool) -> ManagerModel.MeetingRuling?) {
+        self.points = points
+        self.guests = guests
+        self.vote = vote
+        let others: Double = guests.reduce(0) { $0 + $1.percent }
+        var seats: [MBBoardSeat] = [BoardMeetingFlow.seat(id: "you", name: "You", title: "You", percent: max(0, 100 - others), isYou: true)]
+        seats += guests.filter { $0.present }.sorted { $0.percent > $1.percent }.map { (a: ManagerModel.Attendee) -> MBBoardSeat in
+            BoardMeetingFlow.seat(id: a.id, name: a.name, title: "Co-owner", percent: a.percent, isYou: false)
         }
-        guard !lines.isEmpty else { return }
-        if bad { MBHaptics.play(.outcomeBad) } else { MBHaptics.play(.outcomeGood) }
-        dismiss()
-        store.outcome(chosen: picks.map { (x: OwnerMeetings.Choice) -> String in x.label }.joined(separator: ", "), result: lines.joined(separator: "\n"))
+        table = MBBoardTableSummary(seats: seats, yesPercent: 0, showsTally: false, seal: nil, dividend: nil,
+                                    spoken: "Board meeting, \(seats.count) \(seats.count == 1 ? "seat" : "seats")")
+    }
+
+    private static func seat(id: String, name: String, title: String, percent: Double, isYou: Bool) -> MBBoardSeat {
+        MBBoardSeat(id: id, name: name, title: title, percent: percent, face: nil, isYou: isYou, isChair: false, isOpen: false, vote: .none, mood: nil)
+    }
+
+    private func message(_ kind: MBChatMessage.Kind, _ text: String = "") -> MBChatMessage {
+        count += 1
+        return MBChatMessage(id: "board.m\(count)", kind: kind, sender: kind == .theirs ? BoardMeetingFlow.chair : nil, text: text)
+    }
+
+    private func questionMessages() -> [MBChatMessage] {
+        let d: ManagerModel.BoardDecision = points[index]
+        var out: [MBChatMessage] = [message(.theirs, d.title.tidyMoney + ": " + d.effect.tidyMoney)]
+        if !d.reason.isEmpty { out.append(message(.theirs, d.advisor + ": " + d.reason.tidyMoney)) }
+        return out
+    }
+
+    private func next(_ lead: [MBChatMessage]) -> MBTalkStep {
+        if index < points.count {
+            let options: [MBChatOption] = [
+                MBChatOption(id: "yes", title: "Vote yes", role: .positive),
+                MBChatOption(id: "no", title: "Vote no", role: .refusal)
+            ]
+            return MBTalkStep(messages: lead + questionMessages(), options: options, status: .needsAnswer)
+        }
+        var out: [MBChatMessage] = lead
+        if rulings.isEmpty {
+            out.append(message(.system, "Nothing was left on the table."))
+        } else {
+            let carried: Int = rulings.filter { $0.kind == .carried }.count
+            var details: [MBChatOffer.Detail] = rulings.prefix(3).enumerated().map { (n: Int, r: ManagerModel.MeetingRuling) -> MBChatOffer.Detail in
+                MBChatOffer.Detail(label: "Question \(n + 1)", value: r.kind == .carried ? "Carried" : "Not carried")
+            }
+            if rulings.count > 3 { details.append(MBChatOffer.Detail(label: "More", value: "and \(rulings.count - 3) more")) }
+            var m = message(.offer)
+            m.offer = MBChatOffer(kindLine: "The minutes", amount: Double(carried), unit: "carried", details: details)
+            out.append(m)
+        }
+        return MBTalkStep(messages: out, options: [MBChatOption(id: "close", title: "Close", role: .neutral)], status: .needsAnswer)
+    }
+
+    func opening() -> MBTalk {
+        var messages: [MBChatMessage] = [message(.system, "Board meeting, \(points.count) \(points.count == 1 ? "question" : "questions")")]
+        let present: [ManagerModel.Attendee] = guests.filter { $0.present }.sorted { $0.arrives < $1.arrives }
+        for a in present { messages.append(message(.system, "\(a.name) has joined")) }
+        if present.isEmpty { messages.append(message(.system, "You hold every share. Your vote decides.")) }
+        let step: MBTalkStep = next(messages)
+        return MBTalk(id: "board.meeting", kind: .board, party: BoardMeetingFlow.chair, title: "Board meeting", status: step.status,
+                      messages: step.messages, options: step.options)
+    }
+
+    func answer(_ option: MBChatOption) -> MBTalkStep? {
+        guard !resolving, index < points.count else { return nil }
+        resolving = true
+        defer { resolving = false }
+        let d: ManagerModel.BoardDecision = points[index]
+        guard let r = vote(d.key, d.id, option.id == "yes") else {
+            index += 1
+            return next([message(.system, "This question is no longer on the table.")])
+        }
+        index += 1
+        rulings.append(r)
+        let present: [ManagerModel.Attendee] = r.attendees.filter { $0.present }
+        let ordered: [ManagerModel.Attendee] = present.filter { $0.isYou } + present.filter { !$0.isYou }.sorted { $0.percent > $1.percent }
+        let seats: [MBChatVote.Seat] = ordered.map { (a: ManagerModel.Attendee) -> MBChatVote.Seat in MBChatVote.Seat(face: nil, name: a.isYou ? "You" : a.name, yes: a.yes) }
+        var ballot = message(.vote)
+        ballot.vote = MBChatVote(seats: seats, yesShare: r.yesPercent / 100, needed: 0.5, result: r.kind == .carried ? .carried : .rejected)
+        settle(r)
+        return next([ballot, message(.system, r.line.tidyMoney)])
+    }
+
+    private func settle(_ r: ManagerModel.MeetingRuling) {
+        var seats: [MBBoardSeat] = table.seats
+        for n in seats.indices {
+            let mine: MBBoardSeat = seats[n]
+            let a: ManagerModel.Attendee? = r.attendees.first { (x: ManagerModel.Attendee) -> Bool in mine.isYou ? x.isYou : x.id == mine.id }
+            guard let a else { continue }
+            seats[n].vote = a.present ? (a.yes ? .yes : .no) : .away
+        }
+        table = MBBoardTableSummary(seats: seats, yesPercent: r.yesPercent, showsTally: guests.contains { $0.present },
+                                    seal: r.kind == .carried ? "Carried" : "Rejected", dividend: nil, spoken: table.spoken)
     }
 }
 
@@ -231,212 +383,46 @@ struct BoardMeetingScreen: View {
     @Environment(GameStore.self) var store
     @Environment(\.dismiss) private var dismiss
     var keys: [String]
+    @State private var flow: BoardMeetingFlow?
+    @State private var talk: MBTalk?
+    @State private var failed = false
     @State private var started = false
-    @State private var joining = true
-    @State private var progress: Double = 0
-    @State private var points: [ManagerModel.BoardDecision] = []
-    @State private var guests: [ManagerModel.Attendee] = []
-    @State private var index = 0
-    @State private var current: ManagerModel.MeetingRuling?
-    @State private var rulings: [ManagerModel.MeetingRuling] = []
-    private static let seconds: Double = 4
-    private static let steps: Int = 20
+    @State private var tableOpen = false
+    @Namespace private var ns
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            if joining {
-                joinView
-            } else if index < points.count {
-                questionView(points[index])
-            } else {
-                summaryView
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.page)
-        .frame(maxWidth: 760).frame(maxWidth: .infinity)
-        .ledgerBackground()
-        .appScreen(title: "Board meeting", subtitle: points.isEmpty ? "" : "\(points.count) \(points.count == 1 ? "question" : "questions")", tab: .group,
-                    backdrop: store.engine.flatMap { (e: GameEngine) -> SeasonReward? in keys.first.flatMap { (k: String) -> SeasonReward? in LookKit.boardBackdrop(e, k) } })
-        .task { await open() }
-    }
-
-    private var joinView: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("Waiting for the shareholders to join.").textStyle(.headline)
-            ProgressView(value: progress).tint(Theme.accent)
-            ForEach(guests.prefix(6)) { (a: ManagerModel.Attendee) in
-                tableRow(a, status: a.present && progress >= a.arrives ? "Joined" : "Waiting\u{2026}")
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("boardroom-meeting-progress")
-    }
-
-    private func questionView(_ d: ManagerModel.BoardDecision) -> some View {
-        let table: [ManagerModel.Attendee] = current.map { (r: ManagerModel.MeetingRuling) -> [ManagerModel.Attendee] in r.attendees.filter { !$0.isYou } } ?? (store.engine?.boardMeetingGuests([d]) ?? [])
-        return VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("Question \(index + 1) of \(points.count)").textStyle(.label, tint: Theme.inkFaint)
-            Text(d.title.tidyMoney).textStyle(.headline).fixedSize(horizontal: false, vertical: true)
-            Text(d.effect.tidyMoney).textStyle(.caption, tint: Theme.inkSoft).lineLimit(3)
-            if !d.reason.isEmpty { Text(d.advisor + ": " + d.reason.tidyMoney).textStyle(.caption, tint: Theme.inkFaint).lineLimit(2) }
-            Hairline()
-            if table.isEmpty {
-                Text("You hold every share. Your vote decides.").textStyle(.caption, tint: Theme.inkSoft)
-            } else {
-                ForEach(table.prefix(5)) { (a: ManagerModel.Attendee) in
-                    tableRow(a, status: current == nil ? (a.present ? "Here" : "Away") : (a.present ? (a.yes ? "Voted yes" : "Voted no") : "Away"))
+        Group {
+            if let talk, let flow {
+                MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in
+                    if o.id == "close" { dismiss(); return nil }
+                    return flow.answer(o)
+                })
+                .environment(\.mbShowTable, { tableOpen = true })
+                .mbSheet(isPresented: $tableOpen, title: "The table", detent: .full) {
+                    MBBoardTable(summary: flow.table, namespace: ns)
                 }
-                if table.count > 5 { Text("and \(table.count - 5) more").textStyle(.caption, tint: Theme.inkFaint) }
-            }
-            Hairline()
-            if let r = current {
-                Text(r.line.tidyMoney).textStyle(.body, tint: r.kind == .carried ? Theme.gain : Theme.caution, weight: .medium)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("boardroom-meeting-result")
-                Button(index + 1 < points.count ? "Next question" : "See summary") { MBHaptics.play(.tick); current = nil; index += 1 }
-                    .buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                    .accessibilityIdentifier("boardroom-meeting-next")
+            } else if failed {
+                MBEmptyState.error(title: "The meeting could not start.", retry: { started = false; failed = false; open() })
+                    .mbScreen(title: "Board meeting", showsBack: true)
             } else {
-                Button("Vote no") { vote(false) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("boardroom-vote-no")
-                Button("Vote yes") { vote(true) }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
-                    .accessibilityIdentifier("boardroom-vote-yes")
+                MBGround().ignoresSafeArea()
             }
         }
+        .task { open() }
     }
 
-    private var summaryView: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            Text("Meeting closed").textStyle(.headline)
-            if rulings.isEmpty {
-                Text("Nothing was left on the table.").textStyle(.caption, tint: Theme.inkSoft)
-            }
-            ForEach(rulings) { (r: ManagerModel.MeetingRuling) in
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                    Circle().fill(r.kind == .carried ? Theme.gain : Theme.caution).frame(width: 6, height: 6)
-                    Text(r.line.tidyMoney).textStyle(.caption, tint: Theme.ink).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            Button("Close") { MBHaptics.play(.tick); dismiss() }.buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                .accessibilityIdentifier("boardroom-meeting-close")
-        }
-    }
-
-    private func tableRow(_ a: ManagerModel.Attendee, status: String) -> some View {
-        HStack(spacing: Theme.Space.s) {
-            Text(a.name).textStyle(.caption, tint: Theme.ink).lineLimit(1)
-            Spacer(minLength: Theme.Space.s)
-            Text("\(Int(saturating: a.percent.rounded()))% \u{00B7} " + status).textStyle(.caption, tint: Theme.inkSoft).lineLimit(1)
-        }
-    }
-
-    private func open() async {
+    private func open() {
         guard !started else { return }
         started = true
         let k: [String] = keys
-        _ = store.act { (e: inout GameEngine) -> Bool in e.beginBoardMeeting(keys: k); return true }
-        guard let e = store.engine else { joining = false; return }
-        points = e.boardMeetingAgenda(keys: k)
-        guests = e.boardMeetingGuests(points)
-        if !guests.isEmpty {
-            let step: UInt64 = UInt64(Self.seconds / Double(Self.steps) * 1_000_000_000)
-            for n in 1...Self.steps {
-                try? await Task.sleep(nanoseconds: step)
-                if Task.isCancelled { break }
-                withAnimation(.linear(duration: 0.2)) { progress = Double(n) / Double(Self.steps) }
-            }
-        }
-        joining = false
-    }
-
-    private func vote(_ yes: Bool) {
-        guard index < points.count, current == nil else { return }
-        let d: ManagerModel.BoardDecision = points[index]
-        let k: String = d.key
-        let id: String = d.id
-        let r: ManagerModel.MeetingRuling? = store.act { (e: inout GameEngine) -> ManagerModel.MeetingRuling? in e.voteOnBoardPoint(key: k, id: id, yes: yes) } ?? nil
-        guard let r else { index += 1; return }
-        if r.kind == .carried { MBHaptics.play(.outcomeGood) } else { MBHaptics.play(.outcomeBad) }
-        rulings.append(r)
-        current = r
-    }
-}
-
-struct BoardVoteLines: View {
-    var vote: ManagerModel.BoardVote
-    var kind: String
-
-    private var question: String { kind == "sell" ? "Sell the company" : kind == "close" ? "Close the company" : kind == "ceo" ? "Replace the CEO" : "Take the loan" }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text(question).popupText(.subtitle)
-            Text(vote.active ? "Co-owners vote by shares." : "You decide alone.").popupText(.caption)
-            ForEach(vote.advice + vote.board) { (l: ManagerModel.VoteLine) in line(l, shares: false) }
-            ForEach(vote.owners.filter { (l: ManagerModel.VoteLine) -> Bool in !l.isYou }) { (l: ManagerModel.VoteLine) in line(l, shares: true) }
-            if vote.active {
-                Text(vote.passes ? "It would pass with \(Int(saturating: vote.percentYes.rounded()))% of the shares." : "It would fail: only \(Int(saturating: vote.percentYes.rounded()))% of the shares are for it.")
-                    .popupText(vote.passes ? .effect : .risk)
-                if vote.pushedThroughAlone { Text("Everyone else is against it: going ahead upsets the board.").popupText(.risk) }
-            }
-        }
-    }
-
-    private func line(_ l: ManagerModel.VoteLine, shares: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text("\(l.name) \u{00B7} \(l.title)" + (shares ? " \(Int(saturating: l.percent.rounded()))%" : "") + ": " + (l.yes ? "Yes" : "No")).popupText(.rowLabel)
-            if !l.reason.isEmpty { Text(l.reason).popupText(.caption).fixedSize(horizontal: false, vertical: true) }
-        }
-    }
-}
-
-struct DialogueQuote: View {
-    var speaker: String
-    var lines: [String]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text(speaker).popupText(.rowLabel)
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { (_: Int, l: String) in
-                    Text("\u{201C}\(l)\u{201D}").popupText(.body).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .padding(.leading, Theme.Space.m)
-            .overlay(alignment: .leading) { Rectangle().fill(Theme.accent.opacity(0.5)).frame(width: 1.5) }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-struct PopupChoiceRow: View {
-    var title: String
-    var subtitle: String = ""
-    var enabled: Bool = true
-    var identifier: String = ""
-    var action: () -> Void
-
-    var body: some View {
-        Button { MBHaptics.play(.tick); action() } label: {
-            HStack(spacing: Theme.Space.s) {
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(title).popupText(.button).fixedSize(horizontal: false, vertical: true)
-                    if !subtitle.isEmpty { Text(subtitle).popupText(.caption).fixedSize(horizontal: false, vertical: true) }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                GlyphView(glyph: Glyph.chevron, size: 12, weight: 2, tint: Theme.ivoryDim)
-            }
-            .padding(.vertical, Theme.Space.s)
-            .frame(minHeight: 52)
-            .contentShape(Rectangle())
-            .opacity(enabled ? 1 : 0.45)
-        }
-        .buttonStyle(PressableStyle())
-        .disabled(!enabled)
-        .overlay(alignment: .top) { Rectangle().fill(Theme.divider).frame(height: 0.5) }
-        .modifier(OptionalIdentifier(identifier: identifier))
+        let began: Bool? = store.act { (e: inout GameEngine) -> Bool in e.beginBoardMeeting(keys: k); return true }
+        guard began != nil, let e = store.engine else { failed = true; return }
+        let points: [ManagerModel.BoardDecision] = e.boardMeetingAgenda(keys: k)
+        let guests: [ManagerModel.Attendee] = e.boardMeetingGuests(points)
+        let f = BoardMeetingFlow(points: points, guests: guests, vote: { (key: String, id: String, yes: Bool) -> ManagerModel.MeetingRuling? in
+            store.act { (e: inout GameEngine) -> ManagerModel.MeetingRuling? in e.voteOnBoardPoint(key: key, id: id, yes: yes) } ?? nil
+        })
+        flow = f
+        talk = f.opening()
     }
 }
