@@ -3,77 +3,104 @@ import GameCore
 import Businesses
 import Simulation
 
-private func priceMove(_ d: EnergyMarket.Direction) -> (symbol: String, up: Bool?) {
+private func priceDirection(_ d: EnergyMarket.Direction) -> MBPill.Direction {
     switch d {
-    case .up: return ("arrow.up.right", true)
-    case .down: return ("arrow.down.right", false)
-    case .flat: return ("arrow.right", nil)
+    case .up: return .up
+    case .down: return .down
+    case .flat: return .flat
+    }
+}
+
+private func priceTone(_ d: EnergyMarket.Direction) -> MBSparkline.Tone {
+    switch d {
+    case .up: return .gain
+    case .down: return .loss
+    case .flat: return .neutral
+    }
+}
+
+struct PriceBoardSummary: ScreenSummary {
+    var snapshot: EnergyMarket.Snapshot
+    var rows: [EnergyMarket.PriceRow]
+    var histories: [String: [Double]]
+    var exchangeIDs: Set<String>
+
+    static func make(_ e: GameEngine) -> PriceBoardSummary {
+        let rows: [EnergyMarket.PriceRow] = EnergyMarket.worldPrices(e.state).filter { (r: EnergyMarket.PriceRow) -> Bool in r.id != "power" }
+        let x: JSONValue = (e.state.rest["emkt"] ?? .object([:]))["x"]
+        var histories: [String: [Double]] = [:]
+        for r in rows { histories[r.id] = Array(x[r.id].array.map { (v: JSONValue) -> Double in v.double }.suffix(26)) }
+        let ids: Set<String> = Set(e.exchangeMarket.map { (r: ExchangeRow) -> String in r.id })
+        return PriceBoardSummary(snapshot: EnergyMarket.snapshot(e.state), rows: rows, histories: histories, exchangeIDs: ids)
     }
 }
 
 struct ExchangePriceBoard: View {
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
+    var open: (MarketRoute) -> Void = { _ in }
 
     var body: some View {
-        if let e = store.engine {
-            let snap: EnergyMarket.Snapshot = EnergyMarket.snapshot(e.state)
-            let rows: [EnergyMarket.PriceRow] = EnergyMarket.worldPrices(e.state)
-            VStack(spacing: 0) {
-                MarketLabel(title: "Raw materials and energy", note: "against 12 weeks ago")
-                energy(snap)
-                ForEach(rows) { (r: EnergyMarket.PriceRow) in
-                    Hairline()
-                    row(r)
+        if let s = store.summary("market.prices", { (e: GameEngine) -> PriceBoardSummary in PriceBoardSummary.make(e) }) {
+            MBScroll {
+                energy(s.snapshot)
+                if s.rows.isEmpty {
+                    MBEmptyState(drawing: .nothingYet, title: "Raw material prices show after the first week.")
+                } else {
+                    Text("Against 12 weeks ago").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(s.rows) { (r: EnergyMarket.PriceRow) in
+                        row(r, s)
+                    }
                 }
-                Text(snap.summary).textStyle(.caption, tint: P.inkFaint)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, Theme.Space.s)
             }
             .accessibilityIdentifier("exchange-price-board")
         }
     }
 
     private func energy(_ snap: EnergyMarket.Snapshot) -> some View {
-        let mv: (symbol: String, up: Bool?) = priceMove(snap.direction)
-        let tint: Color = mv.up == nil ? P.inkFaint : (mv.up == true ? P.gain : P.loss)
-        return HStack(spacing: Theme.Space.m) {
-            Image(systemName: mv.symbol)
-                .font(.system(size: Theme.Icon.small, weight: .medium))
-                .foregroundStyle(tint)
-                .frame(width: Theme.Icon.large)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text("Electricity").textStyle(.headline)
-                Text("Demand \(snap.demandWord.lowercased()), supply \(snap.supplyWord.lowercased())").textStyle(.caption).lineLimit(2)
+        let percent: Int = Int((snap.priceIndex * 100).rounded())
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.l) {
+                MBRingGauge(value: min(1, snap.priceIndex / 2), label: "Electricity price", tone: snap.priceIndex > 1.15 ? .caution : .brass, size: .s64, centreText: "\(percent)%")
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
+                    Text("of normal").mbText(.caption, color: MB.inkSoft)
+                    Text("Demand \(snap.demandWord.lowercased()), supply \(snap.supplyWord.lowercased())").mbText(.caption, color: MB.inkSoft)
+                    HStack(spacing: MB.Space.s) {
+                        MBPill(text: String(format: "%+.0f%%", snap.change * 100), direction: priceDirection(snap.direction))
+                        Text("in 12 weeks").mbText(.caption, color: MB.inkSoft)
+                    }
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: Theme.Space.s)
-            VStack(alignment: .trailing, spacing: Theme.Space.xxs) {
-                Text(String(format: "%.0f%% of normal", snap.priceIndex * 100)).textStyle(.headline, numeric: true)
-                Text(String(format: "%+.0f%% in 12 weeks", snap.change * 100)).textStyle(.caption, tint: P.inkFaint, numeric: true)
-            }
+            Text(snap.summary).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, Theme.Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("exchange-energy-row")
     }
 
-    private func row(_ r: EnergyMarket.PriceRow) -> some View {
-        let mv: (symbol: String, up: Bool?) = priceMove(r.direction)
-        let tint: Color = mv.up == nil ? P.inkFaint : (mv.up == true ? P.gain : P.loss)
-        return HStack(spacing: Theme.Space.m) {
-            Image(systemName: mv.symbol)
-                .font(.system(size: Theme.Icon.small, weight: .medium))
-                .foregroundStyle(tint)
-                .frame(width: Theme.Icon.large)
-                .accessibilityHidden(true)
-            Text(r.name).textStyle(.headline).lineLimit(1)
-            Spacer(minLength: Theme.Space.s)
-            VStack(alignment: .trailing, spacing: Theme.Space.xxs) {
-                Text(String(format: "%.0f%%", r.index * 100)).textStyle(.headline, numeric: true)
-                Text(String(format: "%+.0f%%", r.change * 100)).textStyle(.caption, tint: P.inkFaint, numeric: true)
+    private func row(_ r: EnergyMarket.PriceRow, _ s: PriceBoardSummary) -> some View {
+        let target: String = "com:" + r.id
+        let history: [Double] = s.histories[r.id] ?? []
+        let tappable: Bool = s.exchangeIDs.contains(target)
+        return Button {
+            guard tappable else { return }
+            MBHaptics.play(.tick)
+            open(.stock(target))
+        } label: {
+            MBRow(title: r.name, subtitle: "against 12 weeks ago") {
+                HStack(spacing: MB.Space.m) {
+                    if history.count >= 2 {
+                        MBSparkline(points: history, tone: priceTone(r.direction)).frame(width: 64, height: 30)
+                    }
+                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                        MBRollingFigure(value: r.index * 100, format: { (v: Double) -> String in String(format: "%.0f%%", v) }).mbText(.rowFigure)
+                        MBPill(text: String(format: "%+.0f%%", r.change * 100), direction: priceDirection(r.direction))
+                    }
+                }
             }
+            .mbCard(lift: .flat)
         }
-        .padding(.vertical, Theme.Space.m)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(MBPressStyle())
     }
 }

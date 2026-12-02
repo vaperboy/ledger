@@ -10,6 +10,10 @@ struct MBMoneyParts: Equatable {
     var spoken: String
     /// True for currencies printed after the digits (kr, zł, three-letter codes).
     var symbolTrails: Bool
+
+    var text: String {
+        symbolTrails ? sign + digits + suffix + (symbol.hasPrefix("\u{00A0}") ? "" : "\u{00A0}") + symbol : sign + symbol + digits + suffix
+    }
 }
 
 enum MBMoneyFormat {

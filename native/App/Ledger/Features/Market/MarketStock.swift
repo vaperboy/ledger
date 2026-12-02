@@ -17,7 +17,7 @@ struct StockPageSummary: ScreenSummary {
             row: row,
             history: ExchangeBook(e.state).instruments[id]?.history ?? [],
             orders: e.exchangeOrders.filter { (o: ExchangeOpenOrder) -> Bool in o.instrument == id },
-            closeWord: ExchangeUI.closeWord(day: e.state.day),
+            closeWord: MarketBoardWords.closeWord(day: e.state.day),
             day: e.state.day
         )
     }
@@ -66,9 +66,9 @@ struct MarketStockPage: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
             MarketBandBar(low: row.low, high: row.high, dayLow: row.dayLow, dayHigh: row.dayHigh, close: row.close, style: .hero,
-                          lowText: ExchangeUI.price(row.low, cur), highText: ExchangeUI.price(row.high, cur),
-                          rangeText: ExchangeUI.price(row.dayLow, cur) + " to " + ExchangeUI.price(row.dayHigh, cur),
-                          spoken: "Price band " + ExchangeUI.price(row.low, cur) + " to " + ExchangeUI.price(row.high, cur) + ", close " + ExchangeUI.price(row.close, cur))
+                          lowText: MBMoneyFormat.price(row.low, cur).text, highText: MBMoneyFormat.price(row.high, cur).text,
+                          rangeText: MBMoneyFormat.price(row.dayLow, cur).text + " to " + MBMoneyFormat.price(row.dayHigh, cur).text,
+                          spoken: "Price band " + MBMoneyFormat.price(row.low, cur).text + " to " + MBMoneyFormat.price(row.high, cur).text + ", close " + MBMoneyFormat.price(row.close, cur).text)
                 .equatable()
         }
         .padding(MB.Space.l)
@@ -79,9 +79,9 @@ struct MarketStockPage: View {
 
     private func figures(_ row: ExchangeRow, _ cur: Currency) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            figure("Value per share", ExchangeUI.price(row.nav, cur))
-            figure("Price band", ExchangeUI.price(row.low, cur) + " to " + ExchangeUI.price(row.high, cur))
-            figure("Next close can land", ExchangeUI.price(row.dayLow, cur) + " to " + ExchangeUI.price(row.dayHigh, cur))
+            figure("Value per share", MBMoneyFormat.price(row.nav, cur).text)
+            figure("Price band", MBMoneyFormat.price(row.low, cur).text + " to " + MBMoneyFormat.price(row.high, cur).text)
+            figure("Next close can land", MBMoneyFormat.price(row.dayLow, cur).text + " to " + MBMoneyFormat.price(row.dayHigh, cur).text)
             figure("Traded at last close", row.volume.formatted() + " shares")
             if row.mine > 0 { figure("Your shares", row.mine.formatted() + " \u{00B7} " + cur.tidyShort(row.value)) }
             Text("The closing price moves at most \(Int(saturating: ExchangeRules.dayMoveShare * 100))% a day and stays within \(Int(saturating: ExchangeRules.bandShare * 100))% of the value per share.")

@@ -196,7 +196,7 @@ struct OrderPreview: Equatable {
         let gross: Double = Double(shares) * px
         let fee: Double = ExchangeRules.fee(gross, currency: cur)
         let isBuy: Bool = side == .buy
-        let when: String = ExchangeUI.closeWord(day: e.state.day)
+        let when: String = MarketBoardWords.closeWord(day: e.state.day)
         return OrderPreview(name: row.name, kindLine: row.kind == "own" ? "Your company" : "Settled at " + when, price: row.close, priceChange: row.change,
                             cost: isBuy ? gross + fee : 0, receive: isBuy ? 0 : max(gross - fee, 0), fee: fee, feeLabel: "Fee",
                             cashNow: e.state.cash, cashAfter: isBuy ? e.state.cash - gross - fee : e.state.cash, lines: happenings(e, row, cur, shares: shares, limit: limit),
@@ -206,7 +206,7 @@ struct OrderPreview: Equatable {
 
     static func refusalText(_ why: OrderRefusal, _ cur: Currency) -> String {
         switch why {
-        case .outsideBand(let lo, let hi): return why.words + " Today that is " + ExchangeUI.price(lo, cur) + " to " + ExchangeUI.price(hi, cur) + "."
+        case .outsideBand(let lo, let hi): return why.words + " Today that is " + MBMoneyFormat.price(lo, cur).text + " to " + MBMoneyFormat.price(hi, cur).text + "."
         case .notEnoughCash(let n): return why.words + " It needs " + cur.tidyShort(n) + " with the fee."
         case .tooSmall(let m): return why.words + " The smallest is " + cur.tidyShort(m) + "."
         case .positionLimit(let m): return why.words + " The most is " + cur.tidyShort(m) + "."
@@ -216,16 +216,16 @@ struct OrderPreview: Equatable {
 
     private func happenings(_ e: GameEngine, _ row: ExchangeRow, _ cur: Currency, shares: Int, limit: Double) -> [String] {
         var out: [String] = []
-        let when: String = ExchangeUI.closeWord(day: e.state.day)
+        let when: String = MarketBoardWords.closeWord(day: e.state.day)
         let px: Double = ExchangeRules.round4(limit)
         let gross: Double = Double(shares) * px
         let fee: Double = ExchangeRules.fee(gross, currency: cur)
         if side == .buy {
-            out.append("Your order waits for \(when). It fills only if the price closes at or below " + ExchangeUI.price(px, cur) + ".")
+            out.append("Your order waits for \(when). It fills only if the price closes at or below " + MBMoneyFormat.price(px, cur).text + ".")
             out.append("The most you pay is " + cur.tidyShort(gross + fee) + ", fee of " + cur.tidyShort(fee) + " included. The cash leaves your account only if it fills.")
-            if px < row.dayLow { out.append("Your price is under the lowest close allowed next time (" + ExchangeUI.price(row.dayLow, cur) + "), so it cannot fill at the next close.") }
+            if px < row.dayLow { out.append("Your price is under the lowest close allowed next time (" + MBMoneyFormat.price(row.dayLow, cur).text + "), so it cannot fill at the next close.") }
         } else {
-            out.append("Your order waits for \(when). It fills only if the price closes at or above " + ExchangeUI.price(px, cur) + ".")
+            out.append("Your order waits for \(when). It fills only if the price closes at or above " + MBMoneyFormat.price(px, cur).text + ".")
             let net: Double = gross - fee
             if row.kind == "own" {
                 out.append("At least " + cur.tidyShort(net) + " comes to you after the fee. The shares leave your stake, and you always keep a majority. The whole sale counts as a gain for tax.")
@@ -234,7 +234,7 @@ struct OrderPreview: Equatable {
                 let gain: Double = net - basis
                 out.append("At least " + cur.tidyShort(net) + " comes to you after the fee: " + MarketFormat.money(gain, cur) + " against what they cost. Gains are taxed.")
             }
-            if px > row.dayHigh { out.append("Your price is above the highest close allowed next time (" + ExchangeUI.price(row.dayHigh, cur) + "), so it cannot fill at the next close.") }
+            if px > row.dayHigh { out.append("Your price is above the highest close allowed next time (" + MBMoneyFormat.price(row.dayHigh, cur).text + "), so it cannot fill at the next close.") }
         }
         return out
     }
@@ -504,7 +504,7 @@ struct MarketOrderTicket: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(spacing: MB.Space.s) {
                 if let px = p.price, let c = priceCurrency(p) {
-                    MBRollingFigure(value: px, format: { (v: Double) -> String in ExchangeUI.price(v, c) }).mbText(.cardFigure)
+                    MarketPriceFigure(value: px, currency: c, role: .cardFigure)
                 }
                 if let ch = p.priceChange {
                     MBPill(text: MarketFormat.percent(ch, decimals: 2), direction: ch > 0 ? .up : (ch < 0 ? .down : .flat))
@@ -723,7 +723,7 @@ struct MarketOrderTicket: View {
             let limit: Double = model.parsedLimit(cu.rate)
             let r: OrderResult? = store.act { (g: inout GameEngine) -> OrderResult in g.placeExchangeOrder(instrument: id, side: side, shares: shares, limit: limit) }
             switch r {
-            case .placed?: return .placed("Order placed. It is settled at " + ExchangeUI.closeWord(day: e.state.day) + ".")
+            case .placed?: return .placed("Order placed. It is settled at " + MarketBoardWords.closeWord(day: e.state.day) + ".")
             case .refused(let why)?: return .failed(why.words)
             case nil: return .failed("No game is open.")
             }
