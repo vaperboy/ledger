@@ -36,3 +36,24 @@ Owner decisions are final. A stage is done when the compile is green, unit tests
 1. Per-screen review against this plan with screenshots.
 2. Performance pass.
 3. TestFlight, then release notes.
+
+## F. Owner review, December 2
+Round 1, fixes, then TestFlight:
+1. Layout: no cut-off headers, no cropping, no oversized popups, no overlapping boxes, no doubled company cards; each screen fills the display; the phone home fits one screen.
+2. Touch: every box scrolls wherever you drag; every segment bar swipes the same way; main tabs change by tap only; the Store stops jumping.
+3. Navigation: each screen has one home tab; opening it from elsewhere switches to that tab with a smooth transition; headers name the parent ("Phone › Bank"); one navigation system for every screen.
+4. Chests: "Open all" opens every owned box in one sequence with a summary; the chest glow climbs through the rarity colours and stops at the real rarity just before the flip.
+5. Phone: about 12 apps with clear names and jobs (Marketplace with Auctions, Reviews with Rankings, News with Inbox).
+6. Store: unopened boxes with "Open all" on top, then segments Featured, Boxes, Gold, Cosmetics, Plans.
+7. Admin: remembered on every device; "View as free player" switch; bot controls (list, cash, actions, pause, count); World merged into the Admin app.
+8. Progress: one XP for level and season track; missions, streaks and season in one Goals app with one Home tile. A new season starts at tier 0 for everyone whatever their level; no tier is granted by past XP; claims are idempotent; season change mid-session, offline and on reinstall are tested.
+
+Round 2, rules, then TestFlight:
+1. Prices: the price sheet shows the price, market price and last week's result only; no curve, no chips, no "best". One sheet for items and factory price lists.
+2. Suppliers: only players and bot companies, matched to the products the buyer sells. The buyer sends a weekly contract offer; the supplier accepts, counters or declines. No quality tiers, no one-time orders, no Wholesale fallback; bots fill markets with no supplier.
+3. Factories: the Sales tab is the sales desk (price list, requests, deliveries, stock); output comes from real production.
+4. Customers: shops and cafés sell to simulated consumers and buy supplies from players and bots. Factories and producers sell to players and bots, never to consumers at factory prices. Mixed trades (for example car dealers) sell to both in a trade-specific share. Sales charts split consumers from business customers. Business deals come only from players and smart bots that order from real needs and answer by price and stock. Government tenders stay.
+5. Company and stake sales: players and smart bots only; remove the invented buyers and the duplicate sale path in Group (one engine path). Company selling is "Sell company"; "Auctions" means items only.
+6. Bots look and play like players; the board gets City and Country scopes.
+7. Startups: players and bots only; remove the old engine startups and the signed-out fake founders.
+8. Chat: fix sending and reading; every player-to-player deal opens a thread with the offer as a card.
