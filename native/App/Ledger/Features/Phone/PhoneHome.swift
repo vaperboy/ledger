@@ -61,11 +61,9 @@ struct PhoneHome: View {
                     .padding(.top, MB.Space.xl)
                     .modifier(PhoneEntrance(index: 0, active: entering))
 
-                    MBCardGrid(items: widgetItems(s)) { (item: MBGridItem) in
-                        widget(item.id, s)
-                    }
-                    .padding(.top, MB.Space.l)
-                    .modifier(PhoneEntrance(index: 1, active: entering))
+                    PhoneWidgetRows(s: s, open: openApp)
+                        .padding(.top, MB.Space.l)
+                        .modifier(PhoneEntrance(index: 1, active: entering))
                 }
                 VStack(spacing: MB.Space.l) {
                     ForEach(Array(rows.enumerated()), id: \.offset) { (r: Int, row: [PhoneApp]) in
@@ -94,35 +92,6 @@ struct PhoneHome: View {
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("phone-home")
         .mbPageUnder(.phone)
-    }
-
-    private func widgetItems(_ s: PhoneHomeSummary) -> [MBGridItem] {
-        var items: [MBGridItem] = [
-            MBGridItem(id: "w.balance", span: .half, kind: .half, priority: 0),
-            MBGridItem(id: "w.bill", span: .half, kind: .half, priority: 1)
-        ]
-        if s.mover != nil { items.append(MBGridItem(id: "w.mover", span: .full, kind: .strip, priority: 2)) }
-        return items
-    }
-
-    @ViewBuilder
-    private func widget(_ id: String, _ s: PhoneHomeSummary) -> some View {
-        switch id {
-        case "w.balance":
-            Button { openApp(.bank) } label: { PhoneBalanceWidget(s: s) }
-                .buttonStyle(MBPressStyle())
-                .accessibilityIdentifier("phone-widget-bank")
-        case "w.bill":
-            Button { openApp(.bank) } label: { PhoneBillWidget(s: s) }
-                .buttonStyle(MBPressStyle())
-                .accessibilityIdentifier("phone-widget-bill")
-        default:
-            if let mover = s.mover {
-                Button { openApp(.market) } label: { PhoneMoverWidget(mover: mover) }
-                    .buttonStyle(MBPressStyle())
-                    .accessibilityIdentifier("phone-widget-market")
-            }
-        }
     }
 
     private func openApp(_ app: PhoneApp) {
@@ -242,74 +211,73 @@ private struct PhoneIconTile: View {
     }
 }
 
-private struct PhoneBalanceWidget: View {
+private struct PhoneWidgetRows: View {
     let s: PhoneHomeSummary
+    let open: (PhoneApp) -> Void
 
     var body: some View {
+        MBRowStack {
+            balance
+            bill
+            if let mover = s.mover { moverRow(mover) }
+        }
+        .frame(maxWidth: .infinity)
+        .mbCard()
+    }
+
+    private var balance: some View {
         let tone: MBSparkline.Tone = (s.balanceSpark.last ?? 0) >= (s.balanceSpark.first ?? 0) ? .gain : .loss
         let spoken: String = MBMoneyFormat.parts(s.balance, currency: s.currency, signed: false, short: false).spoken
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
+        return Button { open(.bank) } label: {
+            MBRow(title: "Bank balance", chevron: true) {
                 MBAppIcon(app: .bank, size: 28, badge: nil)
-                Text("Bank").mbText(.caption)
-            }
-            MBRollingFigure(value: s.balance, currency: s.currency, role: .cardFigure, kind: .amount)
-            HStack {
-                Spacer(minLength: 0)
-                MBSparkline(points: s.balanceSpark, tone: tone)
-                    .frame(width: 64, height: 30)
-                    .accessibilityHidden(true)
+            } trailing: {
+                HStack(spacing: MB.Space.s) {
+                    MBSparkline(points: s.balanceSpark, tone: tone)
+                        .frame(width: 40, height: 20)
+                        .accessibilityHidden(true)
+                    MBRollingFigure(value: s.balance, currency: s.currency, role: .rowFigure, kind: .amount)
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .buttonStyle(MBRowButtonStyle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Bank balance, \(spoken)")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("phone-widget-bank")
     }
-}
 
-private struct PhoneBillWidget: View {
-    let s: PhoneHomeSummary
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
-                MBIconView(.calendar, size: MB.Icon.s, color: MB.brass)
-                    .frame(width: 28, height: 28)
-                    .mbWell(radius: 14)
-                Text("Next bill").mbText(.caption)
-                Spacer(minLength: 0)
-                if let bill = s.bill, bill.isDue { MBStatusPill(text: "Due", state: .tight) }
-            }
+    private var bill: some View {
+        Button { open(.bank) } label: {
             if let bill = s.bill {
-                Text(bill.title).mbText(.name).lineLimit(1)
-                MBMoney(amount: bill.amount, currency: s.currency, role: .rowFigure, kind: .cost)
-                Text(bill.whenText).mbText(.caption)
+                MBRow(title: "Next bill: " + bill.title, subtitle: bill.whenText, chevron: true) {
+                    MBIconView(.calendar, size: MB.Icon.s, color: MB.brass)
+                } trailing: {
+                    HStack(spacing: MB.Space.s) {
+                        if bill.isDue { MBStatusPill(text: "Due", state: .tight) }
+                        MBMoney(amount: bill.amount, currency: s.currency, role: .rowFigure, kind: .cost)
+                    }
+                }
             } else {
-                MBIconView(.check, size: MB.Icon.s, color: MB.gain)
-                Text("No bills due").mbText(.caption)
+                MBRow(title: "Next bill", subtitle: "No bills due", chevron: true) {
+                    MBIconView(.check, size: MB.Icon.s, color: MB.gain)
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("phone-widget-bill")
     }
-}
 
-private struct PhoneMoverWidget: View {
-    let mover: PhoneMoverLine
-
-    var body: some View {
-        HStack(spacing: MB.Space.s) {
-            MBAppIcon(app: .market, size: 28, badge: nil)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(mover.title).mbText(.name).lineLimit(1)
-                Text(mover.detail).mbText(.caption).lineLimit(1)
+    private func moverRow(_ mover: PhoneMoverLine) -> some View {
+        Button { open(.market) } label: {
+            MBRow(title: "Market mover: " + mover.title, subtitle: mover.detail, chevron: true) {
+                MBAppIcon(app: .market, size: 28, badge: nil)
+            } trailing: {
+                MBPill(text: mover.text, direction: mover.isGain ? .up : .down)
             }
-            Spacer(minLength: 0)
-            MBPill(text: mover.text, direction: mover.isGain ? .up : .down)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("phone-widget-market")
     }
 }
 

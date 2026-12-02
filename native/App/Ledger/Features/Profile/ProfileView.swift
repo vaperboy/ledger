@@ -16,6 +16,7 @@ struct ProfileView: View {
     @State private var friends: [PlayerProfile]?
     @State private var privacy: PrivacyLevel = .everyone
     @State private var seal = 1.0
+    @State private var choosingPrivacy = false
     private let session = StoreSession.shared
     private static let lastSeenKey = "ledger.profile.lastSeenLevel"
 
@@ -25,17 +26,20 @@ struct ProfileView: View {
                 MBScroll {
                     if let s = summary {
                         founder(s)
-                        levelCard(s)
-                        HStack(spacing: MB.Space.gutter) {
-                            wardrobeCard
-                            cabinetCard(s)
-                        }
                         InviteAcceptCard()
-                        trophiesCard(s)
-                        friendsCard
-                        groupsRow
+                        MBRowStack {
+                            levelRow(s)
+                            wardrobeRow
+                            cabinetRow(s)
+                            trophiesRow(s)
+                            friendsRow
+                            groupsRow
+                            if online.isSignedIn, online.profile != nil { privacyRow }
+                        }
+                        .frame(maxWidth: .infinity)
+                        .mbCard()
+                        .mbStagger(1)
                         accountCard
-                        if online.isSignedIn, online.profile != nil { privacyCard }
                     }
                 }
                 .levelLadderPopup(isPresented: $showLadder, engine: e)
@@ -85,135 +89,77 @@ struct ProfileView: View {
         }
     }
 
-    private func levelCard(_ s: ProfileSummary) -> some View {
+    private func levelRow(_ s: ProfileSummary) -> some View {
         Button { MBHaptics.play(.tick); showLadder = true } label: {
-            HStack(spacing: MB.Space.l) {
-                MBRingGauge(value: s.level.progress, label: "Level progress", tone: .brass, size: .s64, centre: "\(s.level.level)")
+            MBRow(title: "Level \(s.level.level)", subtitle: s.rank, chevron: true) {
+                MBRingGauge(value: s.level.progress, label: "Level progress", tone: .brass, size: .s28, centre: nil)
                     .scaleEffect(seal)
-                VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Level \(s.level.level)").mbText(.cardTitle, color: MB.ink)
-                    Text(s.rank).mbText(.caption, color: MB.inkSoft)
-                    Text(s.xpLine).mbText(.caption, color: MB.brass)
-                }
-                Spacer(minLength: 0)
+            } trailing: {
+                Text(s.xpLine).mbText(.caption, color: MB.brass).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity)
-            .mbCard()
-            .contentShape(Rectangle())
         }
-        .buttonStyle(MBPressStyle())
+        .buttonStyle(MBRowButtonStyle())
         .accessibilityLabel("Level \(s.level.level), \(s.rank). Shows every level and what it unlocks.")
         .accessibilityIdentifier("profile-level")
-        .mbStagger(1)
     }
 
-    private var wardrobeCard: some View {
+    private var wardrobeRow: some View {
         NavigationLink { CustomiseView() } label: {
-            VStack(spacing: MB.Space.s) {
-                AvatarHead(look: local.avatar, size: 56)
-                Text("Wardrobe").mbText(.cardTitle, color: MB.ink)
-                Text("Outfit, hair, backdrop").mbText(.caption, color: MB.inkSoft).multilineTextAlignment(.center)
+            MBRow(title: "Wardrobe", subtitle: "Outfit, hair, backdrop", chevron: true) {
+                AvatarHead(look: local.avatar, size: 36)
             }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity)
-            .mbCard()
         }
-        .buttonStyle(MBPressStyle())
+        .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("profile-customise")
-        .mbStagger(2)
     }
 
-    private func cabinetCard(_ s: ProfileSummary) -> some View {
+    private func cabinetRow(_ s: ProfileSummary) -> some View {
         NavigationLink { CabinetView() } label: {
-            VStack(spacing: MB.Space.s) {
-                HStack(spacing: MB.Space.xs) {
-                    ForEach(s.recent) { (item: ArtifactItem) in
-                        RewardThumb(item: .piece(item), size: 36, opensPreview: false)
-                    }
-                }
-                .frame(minHeight: 56)
-                Text("Cabinet").mbText(.cardTitle, color: MB.ink)
-                HStack(spacing: MB.Space.xs) {
-                    Text("\(s.pieceCount) pieces").mbText(.caption, color: MB.inkSoft)
-                    if s.newPieces > 0 {
-                        MBNewDot()
-                        Text("\(s.newPieces) new").mbText(.caption, color: MB.brassHi)
-                    }
-                }
+            MBRow(title: "Cabinet", subtitle: s.newPieces > 0 ? "\(s.newPieces) new" : nil, chevron: true, isNew: s.newPieces > 0) {
+                if let last = s.recent.last { RewardThumb(item: .piece(last), size: 36, opensPreview: false) }
+                else { MBIconView(.diamond, size: 24, color: MB.brass) }
+            } trailing: {
+                Text("\(s.pieceCount) pieces").mbText(.rowFigure, color: MB.ink).monospacedDigit()
             }
-            .padding(MB.Space.l)
-            .frame(maxWidth: .infinity)
-            .mbCard()
         }
-        .buttonStyle(MBPressStyle())
+        .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("profile-collection")
         .task { await session.load() }
-        .mbStagger(2)
     }
 
-    private func trophiesCard(_ s: ProfileSummary) -> some View {
+    private func trophiesRow(_ s: ProfileSummary) -> some View {
         NavigationLink { TrophyShowcase() } label: {
-            MBRow(title: "Trophies", subtitle: "\(s.trophyCount) of \(s.trophyTotal)", chevron: true,
-                  leading: { MBIconView(.trophy, size: 24, color: MB.brass) }, trailing: { EmptyView() })
-                .padding(MB.Space.l)
-                .mbCard()
+            MBRow(title: "Trophies", chevron: true, leading: { MBIconView(.trophy, size: 24, color: MB.brass) }, trailing: {
+                Text("\(s.trophyCount) of \(s.trophyTotal)").mbText(.rowFigure, color: MB.ink).monospacedDigit()
+            })
         }
-        .buttonStyle(MBPressStyle())
+        .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("profile-trophies-all")
-        .mbStagger(3)
     }
 
-    private var friendsCard: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack {
-                Text("Friends").mbText(.cardTitle, color: MB.ink)
-                Spacer()
-                if online.isSignedIn {
-                    NavigationLink { FriendsScreen() } label: { Text("Add friend") }
-                        .buttonStyle(MBQuietButtonStyle())
-                        .accessibilityIdentifier("profile-add-friend")
-                }
+    @ViewBuilder private var friendsRow: some View {
+        if online.isSignedIn {
+            NavigationLink { FriendsScreen() } label: {
+                MBRow(title: "Friends", subtitle: friends?.isEmpty == true ? "Add your first friend" : nil, chevron: true,
+                      leading: { MBIconView(.personPlus, size: 24, color: MB.brass) },
+                      trailing: {
+                          if let list = friends, !list.isEmpty { Text("\(list.count)").mbText(.rowFigure, color: MB.ink).monospacedDigit() }
+                      })
             }
-            if let list = friends {
-                if list.isEmpty {
-                    if online.isSignedIn {
-                        NavigationLink { FriendsScreen() } label: { Text("No friends yet.").mbText(.body, color: MB.inkSoft) }
-                            .buttonStyle(MBPressStyle())
-                    } else {
-                        Text("Friends show here once you are online.").mbText(.caption, color: MB.inkSoft)
-                    }
-                } else {
-                    ForEach(list.prefix(5)) { (p: PlayerProfile) in
-                        NavigationLink { PlayerProfileView(playerID: p.id) } label: {
-                            MBRow(title: p.displayName, subtitle: p.subline(), chevron: true,
-                                  leading: { MBPortrait(look: AvatarLook.generated(for: p.displayName), mood: nil, size: .s, label: p.displayName) },
-                                  trailing: { EmptyView() })
-                        }
-                        .buttonStyle(MBPressStyle())
-                    }
-                }
-            } else if online.isSignedIn {
-                MBSkeletonCard(kind: .half)
-                MBSkeletonCard(kind: .half)
-            }
+            .buttonStyle(MBRowButtonStyle())
+            .accessibilityIdentifier("profile-add-friend")
+        } else {
+            MBRow(title: "Friends", subtitle: "Shown once you are online", leading: { MBIconView(.personPlus, size: 24, color: MB.inkFaint) })
         }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .mbStagger(4)
     }
 
     private var groupsRow: some View {
         NavigationLink { PlayerGroupsScreen() } label: {
             MBRow(title: "Player groups", subtitle: "Find a group or start your own", chevron: true,
                   leading: { MBIconView(.team, size: 24, color: MB.brass) }, trailing: { EmptyView() })
-                .padding(MB.Space.l)
-                .mbCard()
         }
-        .buttonStyle(MBPressStyle())
+        .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("profile-player-groups")
-        .mbStagger(5)
     }
 
     @ViewBuilder private var accountCard: some View {
@@ -235,16 +181,18 @@ struct ProfileView: View {
         return "Link an account to get a friend code and use the online world. Your game stays on this device."
     }
 
-    private var privacyCard: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Who can see my profile").mbText(.cardTitle, color: MB.ink)
-            MBSegmented(selection: Binding(get: { privacy }, set: { (level: PrivacyLevel) in setPrivacy(level) }),
+    private var privacyRow: some View {
+        Button { MBHaptics.play(.tick); choosingPrivacy = true } label: {
+            MBRow(title: "Who can see my profile", chevron: true, leading: { MBIconView(.eye, size: 24, color: MB.brass) }, trailing: {
+                Text(privacy.title).mbText(.rowFigure, color: MB.ink)
+            })
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("profile-privacy")
+        .mbSheet(isPresented: $choosingPrivacy, title: "Who can see my profile", detent: .fit) {
+            MBSegmented(selection: Binding(get: { privacy }, set: { (level: PrivacyLevel) in setPrivacy(level); choosingPrivacy = false }),
                         items: PrivacyLevel.allCases, title: { (l: PrivacyLevel) -> String in l.title }, style: .tabs, label: "Who can see my profile")
         }
-        .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityIdentifier("profile-privacy")
     }
 
     private func setPrivacy(_ level: PrivacyLevel) {
