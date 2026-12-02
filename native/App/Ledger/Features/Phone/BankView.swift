@@ -91,7 +91,7 @@ struct BankLoansTab: View {
     private func owedCard(_ s: BankLoansSummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text("You owe").mbText(.cardTitle)
                     if s.owed > 0 {
                         MBRollingFigure(value: s.owed, currency: s.currency, role: .bigFigure, kind: .cost)
@@ -101,7 +101,7 @@ struct BankLoansTab: View {
                     }
                 }
                 Spacer(minLength: MB.Space.s)
-                VStack(alignment: .trailing, spacing: 4) {
+                VStack(alignment: .trailing, spacing: MB.Space.xs) {
                     if s.missed > 0 { MBStatusPill(text: "\(s.missed) missed", state: .bad) }
                     Text(s.creditWord).mbText(.name)
                     Text(s.bankRateText).mbText(.caption)
@@ -122,13 +122,13 @@ struct BankLoansTab: View {
             ZStack(alignment: .topTrailing) {
                 HStack(spacing: MB.Space.l) {
                     MBRingGauge(value: c.repaid, label: "Repaid", tone: c.missed > 0 ? .loss : .brass, size: .s64)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(c.name).mbText(.name).lineLimit(1)
                         Text(c.line).mbText(.caption).lineLimit(2)
                         if !c.interestLine.isEmpty { Text(c.interestLine).mbText(.caption).lineLimit(2) }
                     }
                     Spacer(minLength: MB.Space.s)
-                    VStack(alignment: .trailing, spacing: 2) {
+                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                         MBRollingFigure(value: c.balance, currency: c.currency, role: .cardFigure, kind: .cost)
                         Text("left to pay").mbText(.micro)
                     }

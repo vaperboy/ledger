@@ -320,7 +320,7 @@ struct RankingsBoards: View {
         MBHaptics.play(.select)
         MBSound.play(.select)
         if motion.reduceMotion {
-            withAnimation(.easeInOut(duration: 0.15)) {
+            withAnimation(MBMotion.timed(.easeInOut, 0.15)) {
                 showBefore = false
                 heroShown = rank
             }
@@ -335,7 +335,7 @@ struct RankingsBoards: View {
             try? await Task.sleep(for: .milliseconds(50))
             sheenPhase = -0.4
             sheenOn = true
-            withAnimation(.easeOut(duration: 0.6)) { sheenPhase = 1.0 }
+            withAnimation(MBMotion.timed(.easeOut, 0.6)) { sheenPhase = 1.0 }
             try? await Task.sleep(for: .milliseconds(650))
             sheenOn = false
         }

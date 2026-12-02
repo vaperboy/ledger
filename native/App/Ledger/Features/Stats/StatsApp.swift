@@ -73,7 +73,7 @@ struct StatsApp: View {
     private func levelCard(_ s: StatsSummary) -> some View {
         HStack(spacing: MB.Space.m) {
             MBRingGauge(value: s.levelProgress, label: "Level progress", tone: .brass, size: .s64, centre: "\(s.level)")
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("Level").mbText(.cardTitle, color: MB.ink)
                 Text(s.rank).mbText(.caption, color: MB.inkSoft).lineLimit(2)
             }
@@ -113,7 +113,7 @@ struct StatsApp: View {
     }
 
     private func figure<F: View>(_ label: String, _ value: F) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(label).mbText(.caption, color: MB.inkSoft)
             value
         }

@@ -344,7 +344,7 @@ struct MBEventCard: View, Equatable {
         withAnimation(MBMotion.enter) { entered = true }
         if isRivalPair { clock = 0 }
         if event.family == .weather, event.painting != nil {
-            withAnimation(.easeOut(duration: 0.5).speed(MBMotion.speed)) { bandBrightness = 0 }
+            withAnimation(MBMotion.timed(.easeOut, 0.5).speed(MBMotion.speed)) { bandBrightness = 0 }
         }
         if isLawGlyph { lawTick += 1 }
         if isRivalPair { await wait(until: 0.15) }
@@ -364,7 +364,7 @@ struct MBEventCard: View, Equatable {
         }
         if isGreyedCrest {
             await wait(until: 0.20)
-            withAnimation(.easeInOut(duration: 0.4).speed(MBMotion.speed)) {
+            withAnimation(MBMotion.timed(.easeInOut, 0.4).speed(MBMotion.speed)) {
                 leadSaturation = 0
                 leadOpacity = 0.6
                 leadY = motion.reduceMotion ? 0 : 6
@@ -372,7 +372,7 @@ struct MBEventCard: View, Equatable {
         }
         if isLeaving {
             await wait(until: 0.30)
-            withAnimation(.easeInOut(duration: 0.6).speed(MBMotion.speed)) {
+            withAnimation(MBMotion.timed(.easeInOut, 0.6).speed(MBMotion.speed)) {
                 leadSaturation = 0
                 leadOpacity = 0.5
             }

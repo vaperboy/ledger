@@ -168,9 +168,9 @@ struct MBSkeletonCard: View {
             }
             .onAppear {
                 if calm {
-                    withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) { pulse = true }
+                    withAnimation(MBMotion.breathe(0.7)) { pulse = true }
                 } else {
-                    withAnimation(.linear(duration: 1.4).repeatForever(autoreverses: false)) { phase = 1 }
+                    withAnimation(MBMotion.cycle(1.4)) { phase = 1 }
                 }
             }
             .accessibilityElement(children: .ignore)

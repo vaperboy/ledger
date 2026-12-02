@@ -14,7 +14,7 @@ struct MBSeasonTrack: View {
     let nodeFrames: SeasonNodeFrames
     @Binding var focus: Int?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var pulse = false
 
     private static let column: CGFloat = 96
@@ -46,7 +46,7 @@ struct MBSeasonTrack: View {
         .frame(height: Self.height)
         .onAppear {
             guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true)) { pulse = true }
+            withAnimation(MBMotion.breathe(1.0)) { pulse = true }
         }
     }
 

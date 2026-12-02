@@ -20,7 +20,7 @@ struct MBLinkMark: View {
                     .opacity(motion.decorates ? (pulse ? 0.55 : 1) : 1)
                     .onAppear {
                         guard motion.decorates else { return }
-                        withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true }
+                        withAnimation(MBMotion.breathe(0.9)) { pulse = true }
                     }
                     .onDisappear { pulse = false }
             }

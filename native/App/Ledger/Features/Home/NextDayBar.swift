@@ -2,6 +2,7 @@ import SwiftUI
 
 struct NextDayBar: View, Equatable {
     @Environment(GameStore.self) private var store
+    @Environment(\.mbMotion) private var motion
     let summary: NextDayBarSummary
     let turning: Bool
     let holding: Bool
@@ -36,7 +37,7 @@ struct NextDayBar: View, Equatable {
         }
         .buttonStyle(MBPrimaryButtonStyle(size: .large))
         .brightness(holding && glow ? 0.07 : 0)
-        .animation(holding && !ProcessInfo.processInfo.isLowPowerModeEnabled ? .easeInOut(duration: 0.6).repeatForever(autoreverses: true) : .default, value: glow)
+        .animation(holding && !motion.lowPower ? MBMotion.breathe(0.6) : .default, value: glow)
         .onChange(of: holding) { _, on in glow = on }
         .disabled(turning || summary.gameOver)
         .opacity(summary.gameOver ? 0.4 : 1)
@@ -67,7 +68,7 @@ struct NextDayBar: View, Equatable {
     }
 
     private var dots: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: MB.Space.xs) {
             ForEach(1...7, id: \.self) { (i: Int) in
                 Circle()
                     .fill(i <= current ? MB.brass : MB.brass.opacity(0.25))

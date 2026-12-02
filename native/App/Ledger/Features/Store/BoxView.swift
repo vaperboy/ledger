@@ -97,7 +97,7 @@ struct BoxView: View {
                 RadialGradient(colors: [MB.brassHi.opacity(0.14), .clear], center: .center, startRadius: 0, endRadius: 130)
                     .frame(width: 260, height: 200)
                     .offset(y: -40)
-                Ellipse().fill(Color.black.opacity(0.45)).frame(width: 150, height: 18).offset(y: height / 2 + 4)
+                Ellipse().fill(MB.shadowInk.opacity(0.45)).frame(width: 150, height: 18).offset(y: height / 2 + 4)
                 BoxPicture(kind: kind, size: height)
                     .mbTravelTarget(id: "picture-" + travelKey)
                     .overlay { if working && xray && scan == nil { sweep(height: height) } }
@@ -134,9 +134,9 @@ struct BoxView: View {
         Capsule()
             .fill(MB.brassHi)
             .frame(width: height, height: 2)
-            .shadow(color: MB.glowHot, radius: 6)
+            .mbGlow(MB.glowHot, radius: 6)
             .offset(y: scanSweep ? height / 2 : -height / 2)
-            .onAppear { withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { scanSweep = true } }
+            .onAppear { withAnimation(MBMotion.breathe(0.8)) { scanSweep = true } }
             .onDisappear { scanSweep = false }
     }
 

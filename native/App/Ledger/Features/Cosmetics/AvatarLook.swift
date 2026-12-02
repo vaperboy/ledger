@@ -182,7 +182,7 @@ enum AvatarParts {
 
     static func clamp(_ n: Int, _ count: Int) -> Int { max(0, min(count - 1, n)) }
 
-    static func hairColour(_ i: Int) -> Color { Color(hex: hairColours[clamp(i, hairColours.count)]) }
+    static func hairColour(_ i: Int) -> Color { MB.swatch(hairColours[clamp(i, hairColours.count)]) }
 }
 
 @MainActor

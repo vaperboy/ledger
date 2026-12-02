@@ -186,7 +186,7 @@ struct MBFounderCard: View {
             }
         }
         .frame(width: 96, height: 96)
-        .animation(.easeInOut(duration: 0.15), value: summary.look)
+        .animation(MBMotion.timed(.easeInOut, 0.15), value: summary.look)
     }
 
     private var levelRing: some View {
@@ -249,7 +249,7 @@ struct MBFounderCard: View {
         if motion.reduceMotion || new.isEmpty { nameProgress = 1; return }
         let start = new.hasPrefix(old) && !old.isEmpty ? Double(old.count) / Double(new.count) : 0
         nameProgress = start
-        withAnimation(.linear(duration: min(0.72, 0.03 * Double(new.count - Int(start * Double(new.count)))))) { nameProgress = 1 }
+        withAnimation(MBMotion.timed(.linear, min(0.72, 0.03 * Double(new.count - Int(start * Double(new.count)))))) { nameProgress = 1 }
     }
 
     private func stageChanged(old: Stage, new: Stage) {

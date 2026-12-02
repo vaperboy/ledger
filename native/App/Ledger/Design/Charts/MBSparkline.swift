@@ -147,7 +147,7 @@ struct MBSparkline: View {
             if kind == .still {
                 phase = base + 1
             } else {
-                withAnimation(.easeInOut(duration: 0.5)) { phase = base + 1 }
+                withAnimation(MBMotion.timed(.easeInOut, 0.5)) { phase = base + 1 }
             }
         }
         .accessibilityElement(children: .ignore)

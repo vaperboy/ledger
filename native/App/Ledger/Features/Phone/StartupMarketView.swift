@@ -149,7 +149,7 @@ struct EscrowTrack: View {
                 .animation(motion.reduceMotion ? MBMotion.fade : MBMotion.draw, value: reached)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 21)
+        .padding(.top, MB.Space.page)
         .accessibilityHidden(true)
     }
 

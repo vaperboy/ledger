@@ -27,13 +27,6 @@ extension PhoneApp {
     }
 }
 
-extension MBAccent {
-    var glyph: Color {
-        let c = color.resolve(in: EnvironmentValues())
-        return Color(.sRGBLinear, red: Double(c.linearRed) * 0.8 + 0.2, green: Double(c.linearGreen) * 0.8 + 0.2, blue: Double(c.linearBlue) * 0.8 + 0.2, opacity: Double(c.opacity))
-    }
-}
-
 struct MBAppIcon: View {
     let app: PhoneApp
     var size: CGFloat = 60
@@ -41,9 +34,11 @@ struct MBAppIcon: View {
     var dot = false
     var locked = false
 
+    static func corner(_ size: CGFloat) -> CGFloat { size * 0.233 }
+
     var body: some View {
         let accent = app.mbAccent
-        let shape = RoundedRectangle(cornerRadius: size * 0.233, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Self.corner(size), style: .continuous)
         ZStack {
             Color.clear
                 .frame(width: size, height: size)

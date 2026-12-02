@@ -23,17 +23,6 @@ enum LootTiming {
     }
 }
 
-enum LootLight {
-    static let brass: (red: Double, green: Double, blue: Double) = (red: 0.941, green: 0.831, blue: 0.604)
-
-    static func shade(_ k: Double) -> Color {
-        let x: Double = min(1, max(0, k))
-        return Color(red: ClipGrade.smokeRed + (brass.red - ClipGrade.smokeRed) * x,
-                     green: ClipGrade.smokeGreen + (brass.green - ClipGrade.smokeGreen) * x,
-                     blue: ClipGrade.smokeBlue + (brass.blue - ClipGrade.smokeBlue) * x)
-    }
-}
-
 struct LootPulse {
     var build: Double
     var burst: Double
@@ -98,7 +87,7 @@ struct BoxShake: View {
                         LootSparks(t: t, rise: pulse.burst, color: shade, count: 20, center: seam, reach: side * 0.5)
                     }
                 }
-                RadialGradient(colors: [Color.white.opacity(0.9 * pulse.flash), MB.brassHi.opacity(0.7 * pulse.flash), MB.brassHi.opacity(0)],
+                RadialGradient(colors: [MB.glint.opacity(0.9 * pulse.flash), MB.brassHi.opacity(0.7 * pulse.flash), MB.brassHi.opacity(0)],
                                center: .center, startRadius: 0, endRadius: side * (0.3 + 0.6 * CGFloat(pulse.flash)))
                     .blendMode(.plusLighter)
             }
@@ -206,13 +195,13 @@ struct LootFlash: View {
     @State private var gone: Bool = false
 
     var body: some View {
-        RadialGradient(colors: [Color.white.opacity(0.85), color.opacity(0.6), color.opacity(0)], center: .center, startRadius: 0, endRadius: 150)
+        RadialGradient(colors: [MB.glint.opacity(0.85), color.opacity(0.6), color.opacity(0)], center: .center, startRadius: 0, endRadius: 150)
             .frame(width: 300, height: 300)
             .scaleEffect(gone ? 1.5 : 0.7)
             .opacity(gone ? 0 : 1)
             .blendMode(.plusLighter)
             .allowsHitTesting(false)
-            .onAppear { withAnimation(.easeOut(duration: 0.6)) { gone = true } }
+            .onAppear { withAnimation(MBMotion.timed(.easeOut, 0.6)) { gone = true } }
     }
 }
 
@@ -318,7 +307,7 @@ struct LootCardFront: View {
             .overlay(shape.strokeBorder(rarity.vivid, lineWidth: 1.5).opacity(lit ? 1 : 0))
             .overlay {
                 if rarity == .legendary {
-                    LinearGradient(colors: [.clear, Color.white.opacity(0.4), .clear], startPoint: .leading, endPoint: .trailing)
+                    LinearGradient(colors: [.clear, MB.glint.opacity(0.4), .clear], startPoint: .leading, endPoint: .trailing)
                         .frame(width: width * 0.4)
                         .rotationEffect(.degrees(20))
                         .offset(x: sheen ? width : -width)
@@ -326,11 +315,11 @@ struct LootCardFront: View {
                 }
             }
             .clipShape(shape)
-            .shadow(color: rarity.vivid.opacity(lit && glow > 0 ? 0.5 : 0), radius: glow * 1.5)
-            .animation(.easeOut(duration: 0.25), value: lit)
+            .mbGlow(rarity.vivid.opacity(lit && glow > 0 ? 0.5 : 0), radius: glow * 1.5)
+            .animation(MBMotion.timed(.easeOut, 0.25), value: lit)
             .onChange(of: lit) { _, now in
                 guard now, rarity == .legendary else { return }
-                withAnimation(.easeInOut(duration: 0.8)) { sheen = true }
+                withAnimation(MBMotion.timed(.easeInOut, 0.8)) { sheen = true }
             }
     }
 }
@@ -358,7 +347,7 @@ struct LootFlipCard: View {
                 }
             } else {
                 FlipFaces(angle: faceUp ? 180 : 0, front: LootCardFront(entry: entry, width: width, lit: lit), back: LootCardBack(width: width), onHalfTurn: halfTurn)
-                    .animation(.easeInOut(duration: duration), value: faceUp)
+                    .animation(MBMotion.timed(.easeInOut, duration), value: faceUp)
                     .onChange(of: faceUp) { _, up in
                         if !up {
                             lit = false

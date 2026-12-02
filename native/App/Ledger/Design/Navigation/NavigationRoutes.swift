@@ -157,7 +157,7 @@ struct SidebarLabel: View {
         Label {
             Text(title)
         } icon: {
-            Image(systemName: symbol).frame(width: 28, alignment: .center)
+            MBSymbolView(symbol).frame(width: 28, alignment: .center)
         }
     }
 }

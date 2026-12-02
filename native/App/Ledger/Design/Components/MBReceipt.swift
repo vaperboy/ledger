@@ -232,7 +232,7 @@ private struct ReceiptSealLand: ViewModifier {
                     return
                 }
                 guard !reduceMotion else { return }
-                withAnimation(.easeOut(duration: 0.4).speed(MBMotion.speed)) { specks = true }
+                withAnimation(MBMotion.timed(.easeOut, 0.4).speed(MBMotion.speed)) { specks = true }
             }
     }
 }

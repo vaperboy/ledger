@@ -18,7 +18,7 @@ struct ShortOfGoldCard: View {
             HStack(spacing: MB.Space.l) {
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text("You need").mbText(.caption, color: MB.inkSoft)
-                    HStack(spacing: 8) {
+                    HStack(spacing: MB.Space.s) {
                         MBIconView(.coin, size: 22, color: MB.brassHi)
                         Text(short.formatted()).mbText(.bigFigure)
                     }
@@ -54,7 +54,7 @@ struct ShortOfGoldCard: View {
         let best: Bool = p.id == StorePurchase.bestPack?.id
         return HStack(spacing: MB.Space.m) {
             MBArt(.file("goldpack." + p.id)).frame(width: 36, height: 36)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(p.name).mbText(.name)
                 if best {
                     MBStatusPill(text: "Best value", state: .live)

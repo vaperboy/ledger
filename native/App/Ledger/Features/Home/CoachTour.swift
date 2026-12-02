@@ -88,7 +88,7 @@ struct CoachSpotlight: View {
         var path = Path(CGRect(origin: .zero, size: size))
         path.addRoundedRect(in: hole, cornerSize: CGSize(width: MB.Radius.card, height: MB.Radius.card))
         let hit: Path = passThrough ? path : Path(CGRect(origin: .zero, size: size))
-        return path.fill(Color.black.opacity(blocking ? 0.62 : 0.3), style: FillStyle(eoFill: true))
+        return path.fill(MB.shadowInk.opacity(blocking ? 0.62 : 0.3), style: FillStyle(eoFill: true))
             .contentShape(hit, eoFill: true)
             .onTapGesture { }
             .allowsHitTesting(blocking)
@@ -309,19 +309,18 @@ struct GuidePointer: View {
             .scaleEffect(moving ? 1.06 : 1)
             .opacity(moving ? 0.55 : 1)
             .overlay(alignment: handAbove ? .top : .bottom) {
-                Image(systemName: handAbove ? "hand.point.down.fill" : "hand.point.up.fill")
-                    .font(.system(size: 28, weight: .regular))
+                MBSymbolView(handAbove ? "hand.point.down.fill" : "hand.point.up.fill", size: 28, weight: .regular)
                     .foregroundStyle(MB.ink)
-                    .shadow(color: Color.black.opacity(0.5), radius: 2, y: 1)
+                    .mbDrop(0.5, radius: 2, y: 1)
                     .offset(y: (handAbove ? -1 : 1) * (moving ? 30 : 22))
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .onAppear {
                 guard !still else { return }
-                withAnimation(.easeInOut(duration: 0.7).repeatForever(autoreverses: true)) { on = true }
+                withAnimation(MBMotion.breathe(0.7)) { on = true }
             }
-            .onDisappear { withAnimation(.linear(duration: 0)) { on = false } }
+            .onDisappear { withAnimation(MBMotion.timed(.linear, 0)) { on = false } }
     }
 }
 

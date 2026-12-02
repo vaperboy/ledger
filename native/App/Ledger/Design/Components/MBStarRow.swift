@@ -25,8 +25,7 @@ struct MBStarRow: View {
         let visible = !animated || shownCount > i
         return ZStack(alignment: .leading) {
             MBIconView(.star, size: size, color: MB.inkFaint)
-            Image(systemName: "star.fill")
-                .font(.system(size: size, weight: .regular))
+            MBSymbolView("star.fill", size: size, weight: .regular)
                 .foregroundStyle(MB.brassHi)
                 .mask(alignment: .leading) {
                     Rectangle().frame(width: size * fraction(i), height: size * 2)
@@ -41,7 +40,7 @@ struct MBStarRow: View {
         guard animated else { return }
         shownCount = 0
         if reduceMotion {
-            withAnimation(.easeOut(duration: 0.15)) { shownCount = 5 }
+            withAnimation(MBMotion.timed(.easeOut, 0.15)) { shownCount = 5 }
             return
         }
         for i in 0..<5 {

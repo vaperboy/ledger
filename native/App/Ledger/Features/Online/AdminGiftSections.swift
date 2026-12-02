@@ -6,14 +6,15 @@ struct AdminBoxPicker: View {
     @Binding var boxes: [String: Int]
     var single = false
 
-    @Environment(\.mbAccent) private var accent
     private var kinds: [BoxKind] { BoxKind.allCases.filter { (k: BoxKind) -> Bool in k != .free } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             ForEach(boxes.keys.sorted(), id: \.self) { (k: String) in
-                Stepper(value: Binding(get: { boxes[k] ?? 1 }, set: { boxes[k] = $0 }), in: 1...100) {
+                HStack(spacing: MB.Space.s) {
                     Text("\(boxes[k] ?? 1) \u{00D7} " + AdminKit.boxName(k)).mbText(.body, color: MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    MBStepper(value: Binding<Double>(get: { Double(boxes[k] ?? 1) }, set: { (v: Double) in boxes[k] = Int(v) }), range: 1...100, label: AdminKit.boxName(k))
                 }
                 .contextMenu { Button("Remove", role: .destructive) { boxes[k] = nil } }
             }
@@ -22,12 +23,12 @@ struct AdminBoxPicker: View {
                     .buttonStyle(MBQuietButtonStyle(textOnly: true))
             }
             if !single || boxes.isEmpty {
-                Menu {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text("Add a box").mbText(.caption, color: MB.inkFaint)
                     ForEach(kinds) { (k: BoxKind) in
-                        Button(k.title) { boxes[k.rawValue] = boxes[k.rawValue] ?? 1 }
+                        Button(k.title) { MBHaptics.play(.tick); boxes[k.rawValue] = boxes[k.rawValue] ?? 1 }
+                            .buttonStyle(MBQuietButtonStyle(textOnly: true))
                     }
-                } label: {
-                    Text("Add a box").mbText(.body, color: accent.color).frame(minHeight: MB.Space.touch)
                 }
                 .accessibilityIdentifier("admin-add-box")
             }
@@ -97,7 +98,7 @@ struct AdminGiftsSection: View {
                             HStack {
                                 AdminRow(title: AdminKit.itemName(i), detail: GoldCosmetics.cosmetic(i)?.kindLabel ?? "")
                                 Button { MBHaptics.play(.tick); items.removeAll { (x: String) -> Bool in x == i } } label: {
-                                    Image(systemName: "xmark.circle.fill").mbText(.cardTitle, color: MB.inkFaint).frame(width: MB.Space.touch, height: MB.Space.touch)
+                                    MBSymbolView("xmark.circle.fill").mbText(.cardTitle, color: MB.inkFaint).frame(width: MB.Space.touch, height: MB.Space.touch)
                                 }
                                 .buttonStyle(MBPressStyle())
                                 .accessibilityLabel("Remove " + AdminKit.itemName(i))
@@ -109,8 +110,11 @@ struct AdminGiftsSection: View {
                         Text("Boxes").mbText(.caption, color: MB.inkFaint)
                         AdminBoxPicker(boxes: $boxes)
                     }
-                    Stepper(value: $uses, in: 1...1_000_000, step: uses >= 100 ? 100 : (uses >= 10 ? 10 : 1)) {
+                    HStack(spacing: MB.Space.s) {
                         Text(uses == 1 ? "One account" : "\(uses.formatted()) accounts").mbText(.body, color: MB.ink)
+                        Spacer(minLength: MB.Space.s)
+                        MBStepper(value: Binding<Double>(get: { Double(uses) }, set: { (v: Double) in uses = Int(v) }), range: 1...1_000_000,
+                                  step: uses >= 100 ? 100 : (uses >= 10 ? 10 : 1), label: "Accounts")
                     }
                     .accessibilityIdentifier("admin-gift-uses")
                     HStack {

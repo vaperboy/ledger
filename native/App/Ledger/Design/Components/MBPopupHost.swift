@@ -54,7 +54,7 @@ struct MBPopupQueue: Equatable {
 
 
 enum MBPopupDraw {
-    case sheet(title: String, detent: MBSheetDetent, bleed: Bool)
+    case drawer(title: String, detent: MBSheetDetent, bleed: Bool)
     case raw
 }
 
@@ -175,7 +175,7 @@ extension MBPopupDraw {
     var signature: String {
         switch self {
         case .raw: return "raw"
-        case .sheet(let t, let d, let bleed): return "sheet|\(t)|\(d)|\(bleed)"
+        case .drawer(let t, let d, let bleed): return "sheet|\(t)|\(d)|\(bleed)"
         }
     }
 }
@@ -198,7 +198,7 @@ struct MBPopupLayer: View {
         let topEntry: MBPopupEntry? = all.first { (e: MBPopupEntry) -> Bool in e.key == top }
         return ZStack {
             if top != nil {
-                MB.scrim.ignoresSafeArea().allowsHitTesting(false).transition(.opacity.animation(.easeOut(duration: 0.2)))
+                MB.scrim.ignoresSafeArea().allowsHitTesting(false).transition(.opacity.animation(MBMotion.timed(.easeOut, 0.2)))
             }
             if let e = topEntry {
                 entryView(e).id(e.key).transition(transition(for: e)).zIndex(1)
@@ -241,7 +241,7 @@ struct MBPopupLayer: View {
 
     @ViewBuilder private func entryView(_ e: MBPopupEntry) -> some View {
         switch e.draw {
-        case .sheet(let title, let detent, let bleed):
+        case .drawer(let title, let detent, let bleed):
             MBSheet(title: title, detent: detent, bleed: bleed, onClose: e.onClose) { e.content() }
         case .raw:
             e.content().environment(\.popupClose, e.onClose)

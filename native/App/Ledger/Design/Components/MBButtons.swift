@@ -184,7 +184,7 @@ private struct OutlineBody: View {
             Capsule()
                 .fill(Color.clear)
                 .mbGlass(Capsule(), tint: pressed ? kind.pressedTint : kind.tint)
-                .animation(.easeOut(duration: 0.09), value: pressed)
+                .animation(MBMotion.timed(.easeOut, 0.09), value: pressed)
         }
         .overlay {
             if outlined {

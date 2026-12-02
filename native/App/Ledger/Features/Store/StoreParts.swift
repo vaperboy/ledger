@@ -66,7 +66,7 @@ struct BoxOddsTable: View {
                     let tone: MBRarity = MBRarity(rarities[i].rarity)
                     MBRow(title: rarities[i].rarity.title) {
                         Circle().fill(tone.vivid).frame(width: 10, height: 10)
-                            .shadow(color: tone.vivid.opacity(tone.glowOpacity), radius: tone.glowRadius)
+                            .mbGlow(tone.vivid.opacity(tone.glowOpacity), radius: tone.glowRadius)
                     } trailing: {
                         Text(String(format: "%.2f%%", rarities[i].percent)).mbText(.rowFigure).monospacedDigit()
                     }

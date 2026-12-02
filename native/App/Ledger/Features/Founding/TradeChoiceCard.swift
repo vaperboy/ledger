@@ -46,7 +46,7 @@ struct TradeChoiceCard: View, Equatable {
                     MBRollingFigure(value: choice.cost ?? 0, currency: currency, role: .rowFigure, kind: .cost)
                     caption
                 }
-                .padding(.top, 26)
+                .padding(.top, MB.Space.stageSide)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer(minLength: 0)
             }

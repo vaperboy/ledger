@@ -49,6 +49,14 @@ enum MBFont {
         return Font(f)
     }
 
+    @MainActor static func fixed(size: CGFloat, weight: CGFloat) -> Font {
+        let key = "fixed|\(size)|\(weight)"
+        if let hit = cache[key] { return Font(hit) }
+        let f = make(size: size, weight: weight, figure: false)
+        cache[key] = f
+        return Font(f)
+    }
+
     static func checkInstalled() {
         #if DEBUG
         assert(UIFont(name: postScriptName, size: 12) != nil, "Plus Jakarta Sans is not registered")

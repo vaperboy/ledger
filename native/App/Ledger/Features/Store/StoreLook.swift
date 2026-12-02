@@ -52,7 +52,7 @@ struct StorePricePill: View {
     init(text: String) { content = .text(text) }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: MB.Space.xs) {
             switch content {
             case .gold(let n):
                 MBIconView(.coin, size: 14, color: MB.brassInk)
@@ -62,10 +62,10 @@ struct StorePricePill: View {
             }
         }
         .lineLimit(1)
-        .padding(.horizontal, 12)
+        .padding(.horizontal, MB.Space.m)
         .frame(height: 30)
         .background(Capsule().fill(MB.litBrass))
-        .overlay(alignment: .top) { Capsule().fill(Color.white.opacity(0.7)).frame(height: 1).padding(.horizontal, 10) }
+        .overlay(alignment: .top) { Capsule().fill(MB.glint.opacity(0.7)).frame(height: 1).padding(.horizontal, MB.Space.s) }
         .accessibilityHidden(true)
     }
 }
@@ -113,7 +113,7 @@ struct StoreCard<Picture: View>: View {
         Button(action: tap) {
             VStack(alignment: .leading, spacing: 0) {
                 pictureArea(closed: closed)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(name).mbText(.name).lineLimit(1).minimumScaleFactor(0.8)
                     if !fact.isEmpty { Text(fact).mbText(.caption, color: MB.brass).lineLimit(1) }
                     Spacer(minLength: 0)
@@ -152,10 +152,10 @@ struct StoreCard<Picture: View>: View {
         .frame(height: pictureHeight)
         .saturation(closed ? 0.3 : 1)
         .overlay(alignment: .topLeading) {
-            if let tag { MBStatusPill(text: tag, state: .live, overPicture: true).padding(9) }
+            if let tag { MBStatusPill(text: tag, state: .live, overPicture: true).padding(MB.Space.s) }
         }
         .overlay(alignment: .topTrailing) {
-            if let back = soldOutBack { MBStatusPill(text: back, state: .closed, overPicture: true).padding(9) }
+            if let back = soldOutBack { MBStatusPill(text: back, state: .closed, overPicture: true).padding(MB.Space.s) }
         }
     }
 
@@ -182,7 +182,7 @@ private struct RarityEdge: View {
 
     var body: some View {
         shape.strokeBorder(rarity.vivid, lineWidth: 1.5)
-            .shadow(color: rarity.vivid.opacity(rarity.glowOpacity * 1.5), radius: rarity.glowRadius)
+            .mbGlow(rarity.vivid.opacity(rarity.glowOpacity * 1.5), radius: rarity.glowRadius)
             .modifier(RaritySheen(on: rarity == .legendary))
             .allowsHitTesting(false)
     }
@@ -259,11 +259,11 @@ struct StoreInsideRow: View {
     var body: some View {
         HStack(spacing: MB.Space.s) {
             ForEach(items) { (i: StoreInside) in
-                HStack(spacing: 3) {
+                HStack(spacing: MB.Space.xxs) {
                     if let item = i.item {
                         RewardThumb(item: item, size: size, opensPreview: false)
                     } else {
-                        Image(systemName: i.symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(MB.brassInk)
+                        MBSymbolView(i.symbol, size: size * 0.5, weight: .bold).foregroundStyle(MB.brassInk)
                             .frame(width: size, height: size)
                             .background(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous).fill(MB.brassInk.opacity(0.15)))
                     }
@@ -286,7 +286,7 @@ struct StoreItemPicture: View {
             case .image(let picture): picture.resizable().scaledToFit().frame(width: size, height: size).accessibilityHidden(true)
             case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: size, height: size).accessibilityHidden(true)
             case .missing:
-                Image(systemName: symbol).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(MB.ink)
+                MBSymbolView(symbol, size: size * 0.5, weight: .bold).foregroundStyle(MB.ink)
                     .frame(width: size, height: size).accessibilityHidden(true)
             }
         }

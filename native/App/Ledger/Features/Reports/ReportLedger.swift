@@ -127,7 +127,7 @@ struct ReportMovements: View {
                 ForEach(Array(shown.enumerated()), id: \.element.id) { i, m in
                     if i > 0 { MBHairline() }
                     MBRow(title: m.title, subtitle: m.caption) {
-                        VStack(alignment: .trailing, spacing: 2) {
+                        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                             MBMoney(amount: m.amount, currency: m.currency, role: .rowFigure, kind: .change)
                             if let balance = m.balance { Text("Balance " + balance).mbText(.micro, color: MB.inkFaint) }
                         }

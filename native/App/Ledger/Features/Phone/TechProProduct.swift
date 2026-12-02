@@ -296,7 +296,7 @@ struct TechProProduct: View {
         options(s)
             .id(s.chosenKey)
             .transition(.opacity)
-            .animation(.easeInOut(duration: 0.15), value: s.chosenKey)
+            .animation(MBMotion.timed(.easeInOut, 0.15), value: s.chosenKey)
     }
 
     private func suppliersCard(_ s: TechProItemSummary) -> some View {

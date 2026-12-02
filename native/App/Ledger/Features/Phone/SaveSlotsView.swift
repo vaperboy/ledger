@@ -27,7 +27,7 @@ struct SaveSlotsView: View {
     private var limit: Int { ent.effective.saveSlots(now: Date()) + SeasonModel.shared.pass.bonusSaveSlots }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack {
                 Text("\(rows.count) of \(limit) careers").mbText(.caption, color: MB.inkSoft)
                 Spacer(minLength: 8)
@@ -85,11 +85,11 @@ struct SaveSlotsView: View {
     private func careerCard(_ r: SlotRow) -> some View {
         let isCurrent: Bool = r.id == "current"
         let isOpen: Bool = open == r.id && !isCurrent
-        return VStack(alignment: .leading, spacing: 12) {
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
             header(r, isCurrent: isCurrent, isOpen: isOpen)
             if isOpen { details(r) }
         }
-        .padding(16)
+        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
         .mbCard()
         .matchedGeometryEffect(id: r.id, in: ns)
@@ -99,8 +99,8 @@ struct SaveSlotsView: View {
     }
 
     private func header(_ r: SlotRow, isCurrent: Bool, isOpen: Bool) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .top, spacing: MB.Space.m) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
                 if renaming == r.id {
                     renameEditor(r)
                 } else {
@@ -111,7 +111,7 @@ struct SaveSlotsView: View {
                 }
             }
             Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 6) {
+            VStack(alignment: .trailing, spacing: MB.Space.snug) {
                 if isCurrent {
                     MBStatusPill(text: "Playing", state: .live)
                 } else if r.summary == nil {
@@ -128,7 +128,7 @@ struct SaveSlotsView: View {
     }
 
     private func details(_ r: SlotRow) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
             if let s = r.summary {
                 if let t = s.trend, t.count >= 2 {
                     MBSparkline(points: t, tone: tone(s)).frame(maxWidth: .infinity).frame(height: 60)
@@ -139,7 +139,7 @@ struct SaveSlotsView: View {
                 Button("Play this career") { askSwitch(r) }
                     .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .disabled(r.summary == nil)
-                HStack(spacing: 12) {
+                HStack(spacing: MB.Space.m) {
                     Button("Rename") {
                         renameText = r.id
                         renameInvalid = false
@@ -160,9 +160,9 @@ struct SaveSlotsView: View {
     }
 
     private func renameEditor(_ r: SlotRow) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             MBField(text: $renameText, message: renameInvalid ? "That name is empty or already used." : nil)
-            HStack(spacing: 12) {
+            HStack(spacing: MB.Space.m) {
                 Button("Save") {
                     if store.renameSlot(r.id, to: renameText) {
                         renaming = nil
@@ -180,7 +180,7 @@ struct SaveSlotsView: View {
     }
 
     private var newCareer: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack {
                 Text("New career").mbText(.cardTitle, color: MB.ink)
                 Spacer(minLength: 8)
@@ -193,7 +193,7 @@ struct SaveSlotsView: View {
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 .disabled(store.engine == nil)
         }
-        .padding(16)
+        .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
     }

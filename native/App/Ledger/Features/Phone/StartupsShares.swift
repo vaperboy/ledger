@@ -74,7 +74,7 @@ struct StartupSharesSection: View {
         Button { store.push(.startup(h.id)) } label: {
             HStack(spacing: MB.Space.m) {
                 MBCrestWell(art: .file("trade." + h.tradeKey), size: .s44, label: h.name)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(h.name).mbText(.name).lineLimit(1)
                     Text(h.detail).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 }
@@ -102,7 +102,7 @@ struct StartupSharesSection: View {
             } label: {
                 HStack(spacing: MB.Space.m) {
                     MBCrestWell(art: EmpireArt.trade(StartupText.tradeKey(st.sector, engine)), size: .s44, label: st.name)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(st.name).mbText(.name).lineLimit(1)
                         Text("\(st.sector) \u{00B7} \(st.stageName) \u{00B7} \(String(format: "%.1f", st.ownership))%" + (st.boardSeat ? " \u{00B7} board seat" : ""))
                             .mbText(.caption, color: MB.inkSoft).lineLimit(2)

@@ -23,8 +23,8 @@ struct RecapHost: ViewModifier {
                             }
                     }
                 }
-                .animation(.easeOut(duration: reduceMotion ? 0.15 : 0.25), value: current?.id)
-                .animation(.easeOut(duration: reduceMotion ? 0.15 : 0.25), value: leaving)
+                .animation(MBMotion.timed(.easeOut, reduceMotion ? 0.15 : 0.25), value: current?.id)
+                .animation(MBMotion.timed(.easeOut, reduceMotion ? 0.15 : 0.25), value: leaving)
             }
     }
 

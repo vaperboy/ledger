@@ -59,6 +59,25 @@ enum MBMotion {
         }
     }
 
+    enum Ease { case linear, easeIn, easeOut, easeInOut }
+
+    nonisolated static func timed(_ ease: Ease, _ seconds: Double) -> Animation {
+        switch ease {
+        case .linear: return .linear(duration: seconds)
+        case .easeIn: return .easeIn(duration: seconds)
+        case .easeOut: return .easeOut(duration: seconds)
+        case .easeInOut: return .easeInOut(duration: seconds)
+        }
+    }
+
+    nonisolated static func breathe(_ seconds: Double) -> Animation {
+        .easeInOut(duration: seconds).repeatForever(autoreverses: true)
+    }
+
+    nonisolated static func cycle(_ seconds: Double) -> Animation {
+        .linear(duration: seconds).repeatForever(autoreverses: false)
+    }
+
     static let stagger: Double = 0.035
 
     static let sheetOutSeconds: Double = 0.45

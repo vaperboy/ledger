@@ -278,7 +278,7 @@ struct NewsView: View {
 
     private func storyCard(_ n: NewsStorySummary) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: 4) {
+            HStack(spacing: MB.Space.xs) {
                 MBIconView(toneIcon(n.tone), size: 12, color: toneColor(n.tone))
                 Text(n.kicker).mbText(.caption, color: toneColor(n.tone))
             }

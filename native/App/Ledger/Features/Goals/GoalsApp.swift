@@ -44,7 +44,7 @@ struct GoalsContent: View {
                     ScrollViewReader { (proxy: ScrollViewProxy) in
                         ScrollView {
                             page(t, s)
-                                .padding(.horizontal, MB.Space.l).padding(.top, MB.Space.m).padding(.bottom, 40)
+                                .padding(.horizontal, MB.Space.l).padding(.top, MB.Space.m).padding(.bottom, MB.Space.xxl)
                                 .frame(maxWidth: 760, alignment: .leading).frame(maxWidth: .infinity)
                         }
                         .scrollIndicators(.hidden)
@@ -190,7 +190,7 @@ struct GoalsPassStrip: View {
             let x: CGFloat = max(6, min(w - 6, w * CGFloat(pass.tierProgress)))
             ZStack(alignment: .leading) {
                 Capsule().fill(MB.well).overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair)).frame(height: 6)
-                Capsule().fill(MB.litBrass).frame(width: x, height: 6).shadow(color: MB.glowHot, radius: 4)
+                Capsule().fill(MB.litBrass).frame(width: x, height: 6).mbGlow(MB.glowHot, radius: 4)
                 Circle().fill(MB.litBrass).frame(width: 12, height: 12).position(x: x, y: g.size.height / 2)
             }
             .animation(MBMotion.enter, value: pass.tierProgress)
@@ -286,7 +286,7 @@ struct MissionCard: View {
 
     private func startBreathing() {
         guard summary.ready, !motion.reduceMotion else { breathing = false; return }
-        withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { breathing = true }
+        withAnimation(MBMotion.breathe(1.4)) { breathing = true }
     }
 
     private func claim() {

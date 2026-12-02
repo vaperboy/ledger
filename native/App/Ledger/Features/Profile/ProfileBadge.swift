@@ -9,7 +9,7 @@ enum ProfileBadge: String, CaseIterable {
 
     var title: String { self == .creator ? "Creator" : "Beta tester" }
     var symbol: String { self == .creator ? "hammer.fill" : "flask.fill" }
-    var tint: Color { self == .creator ? MB.brass : Color(hex: 0x6FC3B8) }
+    var tint: Color { self == .creator ? MB.brass : MB.badgeTeal }
     var explanation: String { self == .creator ? "Given to the people who build Ledger." : "Given to players who tested Ledger before release." }
 
     static func ids(isAdmin: Bool, isBeta: Bool) -> [String] {
@@ -47,7 +47,7 @@ struct ProfileBadgePicture: View {
     }
 
     private var symbol: some View {
-        Image(systemName: badge.symbol).font(.system(size: size * 0.7, weight: .semibold)).foregroundStyle(badge.tint)
+        MBSymbolView(badge.symbol, size: size * 0.7, weight: .semibold).foregroundStyle(badge.tint)
     }
 }
 

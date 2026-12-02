@@ -96,7 +96,7 @@ struct PlayerNewsSection: View {
 
     private func rowBody(_ line: PlayerNewsLine) -> some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(spacing: 6) {
+            HStack(spacing: MB.Space.snug) {
                 Text(line.kicker).mbText(.caption, color: PhoneApp.news.mbAccent.color)
                 Text(line.country).mbText(.micro)
                 Spacer(minLength: 0)

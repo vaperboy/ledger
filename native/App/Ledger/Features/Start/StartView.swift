@@ -190,7 +190,7 @@ struct StartView: View {
         if cold || motion.reduceMotion {
             markDrawn = 1
         } else {
-            withAnimation(.easeOut(duration: 0.55)) { markDrawn = 1 }
+            withAnimation(MBMotion.timed(.easeOut, 0.55)) { markDrawn = 1 }
         }
         let wait: UInt64 = cold ? 700_000_000 : (motion.reduceMotion ? 0 : 650_000_000)
         try? await Task.sleep(nanoseconds: wait)

@@ -220,7 +220,7 @@ private struct MBSheetBool<Card: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         let flag: Binding<Bool> = $isPresented
-        return content.modifier(MBPopupModifier(key: "sheet", priority: .panel, active: isPresented, draw: .sheet(title: title, detent: detent, bleed: bleed),
+        return content.modifier(MBPopupModifier(key: "sheet", priority: .panel, active: isPresented, draw: .drawer(title: title, detent: detent, bleed: bleed),
                                                     onClose: { flag.wrappedValue = false }, onDismiss: onDismiss, card: card))
     }
 }
@@ -238,7 +238,7 @@ private struct MBSheetItem<Item: Identifiable, Card: View>: ViewModifier {
         let slot: Binding<Item?> = $item
         let build: (Item) -> Card = card
         return content.modifier(MBPopupModifier(key: current.map { (i: Item) -> String in "item-\(i.id)" } ?? "item", priority: .panel, active: current != nil,
-                                                    draw: .sheet(title: current.map(title) ?? "", detent: detent, bleed: bleed),
+                                                    draw: .drawer(title: current.map(title) ?? "", detent: detent, bleed: bleed),
                                                     onClose: { slot.wrappedValue = nil }, onDismiss: onDismiss,
                                                     card: { () -> AnyView in
                                                         if let i = current { return AnyView(build(i)) }

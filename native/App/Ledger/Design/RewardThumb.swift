@@ -705,7 +705,7 @@ struct RewardRevealCard: View {
                             RadialGradient(colors: [(isClaim ? tone : item.tint).opacity(0.35), Color.clear], center: .center, startRadius: 4, endRadius: 150)
                                 .frame(width: 300, height: 300)
                                 .opacity(lifted ? 1 : 0)
-                                .animation(.easeOut(duration: 0.25), value: landed)
+                                .animation(MBMotion.timed(.easeOut, 0.25), value: landed)
                         )
                         .scaleEffect(lifted || reduceMotion ? 1 : 0.6)
                         .opacity(lifted ? 1 : 0)

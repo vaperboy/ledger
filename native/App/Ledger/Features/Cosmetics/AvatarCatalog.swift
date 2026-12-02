@@ -179,7 +179,7 @@ struct PlayerAvatar: View {
         if let r = backdrop {
             ZStack(alignment: .bottom) {
                 BackdropFill(reward: r, scrim: 0.2)
-                AvatarHead(look: resolved, size: size * 0.78, backdrop: tone.opacity(0.5)).padding(.bottom, 2)
+                AvatarHead(look: resolved, size: size * 0.78, backdrop: tone.opacity(0.5)).padding(.bottom, MB.Space.xxs)
             }
             .frame(width: size, height: size)
             .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))

@@ -248,7 +248,7 @@ private struct WeatherNowCard: View {
         VStack(spacing: MB.Space.xs) {
             Text(line.city).mbText(.cardTitle)
             MBIconView(WeatherText.icon(line.kind), size: MB.Icon.l, color: MB.ink)
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: MB.Space.xxs) {
                 Text("\(degrees)").mbText(.heroFigure).monospacedDigit()
                 Text("°").mbText(.caption)
             }

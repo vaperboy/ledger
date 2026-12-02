@@ -109,7 +109,9 @@ struct AdminToolsSection: View {
                         }
                         Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
                         HStack(spacing: MB.Space.s) {
-                            Stepper(value: $level, in: 1...100) { Text("Level \(level)").mbText(.body, color: MB.ink) }
+                            Text("Level \(level)").mbText(.body, color: MB.ink)
+                            Spacer(minLength: MB.Space.s)
+                            MBStepper(value: Binding<Double>(get: { Double(level) }, set: { (v: Double) in level = Int(v) }), range: 1...100, label: "Level")
                                 .accessibilityIdentifier("admin-self-level")
                             Button("Set") {
                                 MBHaptics.play(.tick)

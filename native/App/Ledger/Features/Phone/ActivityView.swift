@@ -203,7 +203,7 @@ struct ActivityView: View {
                     .accessibilityIdentifier("activity-search")
                 if query.isEmpty {
                     Text("Search what, who or why").mbText(.body, color: MB.inkSoft)
-                        .padding(.leading, 14).allowsHitTesting(false).accessibilityHidden(true)
+                        .padding(.leading, MB.Space.fieldInset).allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
         }

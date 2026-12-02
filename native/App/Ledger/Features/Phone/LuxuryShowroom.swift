@@ -155,7 +155,7 @@ struct LuxuryPage: View {
         sheen = -0.4
         guard lit, !motion.reduceMotion else { return }
         while !Task.isCancelled {
-            withAnimation(.linear(duration: 1.2 / MBMotion.speed)) { sheen = 1.4 }
+            withAnimation(MBMotion.timed(.linear, 1.2 / MBMotion.speed)) { sheen = 1.4 }
             await MBMotion.sleep(1.2)
             sheen = -0.4
             await MBMotion.sleep(4.8)

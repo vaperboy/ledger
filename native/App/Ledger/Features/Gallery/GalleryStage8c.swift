@@ -69,11 +69,11 @@ private struct GalleryDecreeHost: View {
         }
         .padding(MB.Space.l)
         .mbGlassCard()
-        .padding(.horizontal, 20)
+        .padding(.horizontal, MB.Space.page)
         .task {
-            withAnimation(.easeInOut(duration: 0.9)) { trim = 1 }
+            withAnimation(MBMotion.timed(.easeInOut, 0.9)) { trim = 1 }
             try? await Task.sleep(for: .milliseconds(1_000))
-            withAnimation(.easeOut(duration: 0.2)) { signed = true }
+            withAnimation(MBMotion.timed(.easeOut, 0.2)) { signed = true }
         }
     }
 }
@@ -108,11 +108,11 @@ private struct GalleryBallotHost: View {
             }
         }
         .task {
-            withAnimation(.easeOut(duration: 0.15)) { phase = 1 }
+            withAnimation(MBMotion.timed(.easeOut, 0.15)) { phase = 1 }
             try? await Task.sleep(for: .milliseconds(1_250))
-            withAnimation(.easeIn(duration: 0.32)) { phase = 2 }
+            withAnimation(MBMotion.timed(.easeIn, 0.32)) { phase = 2 }
             try? await Task.sleep(for: .milliseconds(320))
-            withAnimation(.easeIn(duration: 0.15)) { phase = 3 }
+            withAnimation(MBMotion.timed(.easeIn, 0.15)) { phase = 3 }
         }
     }
 }
@@ -138,11 +138,11 @@ private struct GalleryGiftHost: View {
                 }
             }
             .task {
-                withAnimation(.easeInOut(duration: 0.7)) { travelled = true }
+                withAnimation(MBMotion.timed(.easeInOut, 0.7)) { travelled = true }
                 try? await Task.sleep(for: .milliseconds(700))
-                withAnimation(.easeOut(duration: 0.6)) { ring = true }
+                withAnimation(MBMotion.timed(.easeOut, 0.6)) { ring = true }
                 try? await Task.sleep(for: .milliseconds(300))
-                withAnimation(.easeOut(duration: 0.2)) { toast = true }
+                withAnimation(MBMotion.timed(.easeOut, 0.2)) { toast = true }
             }
         }
     }
@@ -181,14 +181,14 @@ private struct GalleryBellHost: View {
                 .padding(MB.Space.m).mbCard(lift: .flat)
             }
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, MB.Space.page)
         .task {
-            withAnimation(.easeOut(duration: 0.2)) { ring = true }
+            withAnimation(MBMotion.timed(.easeOut, 0.2)) { ring = true }
             for i in rows.indices {
                 try? await Task.sleep(for: .milliseconds(350))
-                withAnimation(.easeOut(duration: 0.3)) { settled = i + 1 }
+                withAnimation(MBMotion.timed(.easeOut, 0.3)) { settled = i + 1 }
             }
-            withAnimation(.easeIn(duration: 0.3)) { ring = false }
+            withAnimation(MBMotion.timed(.easeIn, 0.3)) { ring = false }
         }
     }
 }

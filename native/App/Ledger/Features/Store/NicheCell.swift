@@ -41,7 +41,7 @@ struct NicheCell: View {
         .onScrollVisibilityChange(threshold: 0.2) { visible in
             guard visible, isNew, !crossed, !motion.reduceMotion else { return }
             crossed = true
-            withAnimation(.easeInOut(duration: 1.1).speed(MBMotion.speed)) { crossing = 1.4 }
+            withAnimation(MBMotion.timed(.easeInOut, 1.1).speed(MBMotion.speed)) { crossing = 1.4 }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
@@ -94,9 +94,9 @@ struct NicheCell: View {
             .overlay {
                 if let edge { shape.strokeBorder(edge.color, lineWidth: 1.5) }
             }
-            .shadow(color: edge?.color.opacity(edge?.glowOpacity ?? 0) ?? .clear, radius: edge?.glowRadius ?? 0)
+            .mbGlow(edge?.color.opacity(edge?.glowOpacity ?? 0) ?? .clear, radius: edge?.glowRadius ?? 0)
             .modifier(LegendarySheen(on: edge == .legendary, radius: radius))
-            .padding(.bottom, 9)
+            .padding(.bottom, MB.Space.s)
     }
 
     private var plateView: some View {
@@ -113,7 +113,7 @@ struct NicheCell: View {
     @ViewBuilder private var art: some View {
         let side: CGFloat = width * 0.62
         ZStack {
-            Ellipse().fill(Color.black.opacity(0.4)).frame(width: width * 0.5, height: 8).offset(y: side * 0.5)
+            Ellipse().fill(MB.shadowInk.opacity(0.4)).frame(width: width * 0.5, height: 8).offset(y: side * 0.5)
             switch picture {
             case .piece(let item):
                 if let def = ArtifactCatalog.def(item.defID) { ItemArt(artifact: def, size: side) }

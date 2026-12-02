@@ -51,7 +51,7 @@ struct PhoneHome: View {
         return MBScroll {
             VStack(alignment: .leading, spacing: 0) {
                 if let s {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(s.dayTitle).mbText(.heroFigure)
                         Text(s.dayLine).mbText(.caption)
                     }
@@ -142,7 +142,7 @@ struct PhoneHome: View {
                 openApp(app)
             }
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: MB.Space.xs) {
                 PhoneIconTile(app: app, badge: badge, dot: dot, locked: reason != nil, rim: rim.contains(app), unlocking: unlocking.contains(app), reduceMotion: reduceMotion)
                     .mbShake(shake[app] ?? 0)
                     .mbGrowSource(.app(app))
@@ -199,7 +199,7 @@ private struct PhoneIconTile: View {
     @State private var sheenOn = false
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 60 * 0.233, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MBAppIcon.corner(60), style: .continuous)
         ZStack {
             MBAppIcon(app: app, size: 60, badge: badge, dot: dot, locked: locked)
             if unlocking {
@@ -222,7 +222,7 @@ private struct PhoneIconTile: View {
             if rim && !locked {
                 shape.strokeBorder(MB.brassHi, lineWidth: 1.5)
                     .frame(width: 60, height: 60)
-                    .shadow(color: MB.glowHot, radius: 10)
+                    .mbGlow(MB.glowHot, radius: 10)
                     .allowsHitTesting(false)
             }
         }
@@ -230,14 +230,14 @@ private struct PhoneIconTile: View {
             guard unlocking else { return }
             grey = 1
             if reduceMotion {
-                withAnimation(.easeOut(duration: 0.15)) { grey = 0 }
+                withAnimation(MBMotion.timed(.easeOut, 0.15)) { grey = 0 }
                 return
             }
-            withAnimation(.easeInOut(duration: 0.6)) { grey = 0 }
+            withAnimation(MBMotion.timed(.easeInOut, 0.6)) { grey = 0 }
             try? await Task.sleep(for: .seconds(0.15))
             sheen = -0.4
             sheenOn = true
-            withAnimation(.easeOut(duration: 0.6)) { sheen = 1.4 }
+            withAnimation(MBMotion.timed(.easeOut, 0.6)) { sheen = 1.4 }
         }
     }
 }

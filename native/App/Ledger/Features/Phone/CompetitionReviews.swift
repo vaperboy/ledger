@@ -109,7 +109,7 @@ struct CompetitionReviews: View {
 
     private func chips(_ s: ReviewsSummary) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: MB.Space.s) {
                 ForEach(s.companies) { (c: ReviewsSummary.CompanyRef) in
                     MBChip(title: c.name, isSelected: c.id == s.chosenID) {
                         MBHaptics.play(.tick)
@@ -122,9 +122,9 @@ struct CompetitionReviews: View {
     }
 
     private func ratingCard(_ s: ReviewsSummary) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: MB.Space.snug) {
             if s.enough {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text(String(format: "%.1f", s.rating)).mbText(.heroFigure).contentTransition(.numericText(value: s.rating))
                     Text("out of 5").mbText(.caption, color: MB.inkFaint)
                 }
@@ -151,7 +151,7 @@ struct CompetitionReviews: View {
     }
 
     private func reviewCard(_ line: ReviewCardLine) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline) {
                 MBStarRow(rating: Double(line.stars), size: 16, animated: false)
                 Spacer()

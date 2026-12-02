@@ -124,7 +124,7 @@ struct CustomiseView: View {
                 Button { MBHaptics.play(.select); try_(look: shownLook.applying(s)) } label: {
                     ZStack {
                         Circle().fill(MB.well)
-                        if case .swatch(let hex) = s.art { Circle().fill(Color(hex: UInt32(truncatingIfNeeded: hex))).frame(width: 24, height: 24).opacity(s.owned ? 1 : 0.5) }
+                        if case .swatch(let hex) = s.art { Circle().fill(MB.swatch(UInt32(truncatingIfNeeded: hex))).frame(width: 24, height: 24).opacity(s.owned ? 1 : 0.5) }
                     }
                     .frame(width: 36, height: 36)
                     .overlay(Circle().strokeBorder(on ? MB.selectedEdge : Color.clear, lineWidth: 1.5))
@@ -199,7 +199,7 @@ struct CustomiseView: View {
         case .backdrop(let r): BackdropFill(reward: r, scrim: 0.2).frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
         case .card(let d): CardThumb(def: d, width: 72)
         case .flair(let r): ItemArt(reward: r, rarity: nil, size: 56, wide: false)
-        case .swatch(let hex): Circle().fill(Color(hex: UInt32(truncatingIfNeeded: hex))).frame(width: 48, height: 48)
+        case .swatch(let hex): Circle().fill(MB.swatch(UInt32(truncatingIfNeeded: hex))).frame(width: 48, height: 48)
         }
     }
 

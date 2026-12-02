@@ -169,7 +169,7 @@ struct StoreApp: View {
             BoxPicture(kind: kind, size: 64)
         }
         .overlay(alignment: .topTrailing) {
-            MBBadge(count: session.state.count(kind)).padding(9).allowsHitTesting(false)
+            MBBadge(count: session.state.count(kind)).padding(MB.Space.s).allowsHitTesting(false)
         }
         .accessibilityIdentifier("store-stock-" + kind.rawValue)
     }

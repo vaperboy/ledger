@@ -411,9 +411,9 @@ private struct PitchCardPreview: View {
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard()
-        .animation(.easeInOut(duration: 0.15), value: tradeKey)
-        .animation(.easeInOut(duration: 0.15), value: productName)
-        .animation(.easeInOut(duration: 0.15), value: modelName)
+        .animation(MBMotion.timed(.easeInOut, 0.15), value: tradeKey)
+        .animation(MBMotion.timed(.easeInOut, 0.15), value: productName)
+        .animation(MBMotion.timed(.easeInOut, 0.15), value: modelName)
     }
 }
 

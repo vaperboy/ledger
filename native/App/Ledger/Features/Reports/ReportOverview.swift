@@ -129,7 +129,7 @@ struct ReportLineDetail: View {
                         if i > 0 { ReportDivider() }
                         let change = ReportChangeText(now: e.now, before: e.before, isCost: key.isCost, format: format)
                         MBRow(title: e.name) {
-                            VStack(alignment: .trailing, spacing: 2) {
+                            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                                 MBMoney(amount: e.now, currency: currency, role: .rowFigure)
                                 if !change.text.isEmpty { Text(change.text).mbText(.caption, color: change.tint) }
                             }

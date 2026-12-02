@@ -82,7 +82,7 @@ struct LayeredHalfBodyAvatar: View {
         let face: FaceDef? = AvatarParts.face(look.face) ?? AvatarParts.faces.first
         let hairKey: String = AvatarParts.hair(look.hair)?.id ?? "short"
         let tint: Color = AvatarParts.hairColour(look.hairColour)
-        let skin: Color = Color(hex: AvatarParts.skin(look.skin)?.colour ?? 0xE0B48E)
+        let skin: Color = MB.swatch(AvatarParts.skin(look.skin)?.colour ?? MBAvatarPalette.skinFallback)
         let faceName: String? = face.map { "avatar.face.\($0.id)" }
         let hasFace: Bool = faceName.map { ArtAsset.exists($0) } ?? false
         let bodyName: String? = outfit.map { "avatar.body." + $0.id }
@@ -105,7 +105,7 @@ struct LayeredHalfBodyAvatar: View {
             if hasFace, let faceName {
                 if hasBase {
                     AvatarLayer(name: faceName, width: width, tint: nil)
-                        .mask(LinearGradient(stops: [.init(color: Color.black, location: 0), .init(color: Color.black, location: AvatarArt.faceFade.0),
+                        .mask(LinearGradient(stops: [.init(color: MB.shadowInk, location: 0), .init(color: MB.shadowInk, location: AvatarArt.faceFade.0),
                                                      .init(color: Color.clear, location: AvatarArt.faceFade.1)], startPoint: .top, endPoint: .bottom))
                 } else {
                     AvatarLayer(name: faceName, width: width, tint: nil)
@@ -133,7 +133,7 @@ struct LayeredHalfBodyAvatar: View {
 struct AvatarHead: View {
     var look: AvatarLook
     var size: CGFloat
-    var backdrop: Color = Color(hex: 0x2A2C30)
+    var backdrop: Color = MBAvatarPalette.backdrop
 
     #if canImport(UIKit)
     @Environment(\.self) private var env
@@ -200,7 +200,7 @@ private struct AvatarFaceArt: View {
 
     var body: some View {
         let sharp: Bool = face.variant % 2 == 1
-        let ink: Color = Color(hex: 0x1E1B1A)
+        let ink: Color = MBAvatarPalette.line
         ZStack {
             Circle().fill(skin).frame(width: w * 0.06, height: w * 0.06).position(x: w * 0.315, y: w * 0.385)
             Circle().fill(skin).frame(width: w * 0.06, height: w * 0.06).position(x: w * 0.685, y: w * 0.385)
@@ -211,8 +211,8 @@ private struct AvatarFaceArt: View {
                 .rotationEffect(.degrees(sharp ? 8 : -3)).position(x: w * 0.425, y: w * 0.335)
             Capsule().fill(ink.opacity(0.7)).frame(width: w * 0.07, height: w * 0.012)
                 .rotationEffect(.degrees(sharp ? -8 : 3)).position(x: w * 0.575, y: w * 0.335)
-            Capsule().fill(Color.black.opacity(0.13)).frame(width: w * 0.022, height: w * 0.05).position(x: w * 0.5, y: w * 0.425)
-            Capsule().fill(Color(hex: 0x8A4A44)).frame(width: w * (sharp ? 0.07 : 0.09), height: w * 0.018)
+            Capsule().fill(MB.shadowInk.opacity(0.13)).frame(width: w * 0.022, height: w * 0.05).position(x: w * 0.5, y: w * 0.425)
+            Capsule().fill(MBAvatarPalette.lip).frame(width: w * (sharp ? 0.07 : 0.09), height: w * 0.018)
                 .rotationEffect(.degrees(sharp ? -6 : 0)).position(x: w * 0.5, y: w * 0.495)
         }
         .frame(width: w, height: w * AvatarArt.aspect)
@@ -225,8 +225,8 @@ private struct AvatarBodyArt: View {
     var w: CGFloat
 
     var body: some View {
-        let main: Color = Color(hex: outfit.main)
-        let trim: Color = Color(hex: outfit.trim)
+        let main: Color = MB.swatch(outfit.main)
+        let trim: Color = MB.swatch(outfit.trim)
         ZStack {
             Rectangle().fill(skin).frame(width: w * 0.12, height: w * 0.14).position(x: w * 0.5, y: w * 0.58)
             UnevenRoundedRectangle(topLeadingRadius: w * 0.26, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: w * 0.26)
@@ -256,7 +256,7 @@ private struct AvatarBodyArt: View {
             VShape().fill(main.opacity(0.7)).frame(width: w * 0.1, height: w * 0.24).rotationEffect(.degrees(24)).position(x: w * 0.4, y: w * 0.74)
             VShape().fill(main.opacity(0.7)).frame(width: w * 0.1, height: w * 0.24).rotationEffect(.degrees(-24)).position(x: w * 0.6, y: w * 0.74)
         case "suit":
-            VShape().fill(Color(hex: 0xF1EBDD)).frame(width: w * 0.22, height: w * 0.2).position(x: w * 0.5, y: w * 0.72)
+            VShape().fill(MBAvatarPalette.collar).frame(width: w * 0.22, height: w * 0.2).position(x: w * 0.5, y: w * 0.72)
             Capsule().fill(trim).frame(width: w * 0.045, height: w * 0.17).position(x: w * 0.5, y: w * 0.76)
             Circle().fill(trim).frame(width: w * 0.05, height: w * 0.05).position(x: w * 0.5, y: w * 0.665)
         case "turtleneck":
@@ -266,7 +266,7 @@ private struct AvatarBodyArt: View {
             RoundedRectangle(cornerRadius: w * 0.04).fill(main).frame(width: w * 0.5, height: w * 0.42).position(x: w * 0.5, y: w * 0.89)
             VShape().fill(trim).frame(width: w * 0.16, height: w * 0.16).position(x: w * 0.5, y: w * 0.7)
         default:
-            VShape().fill(Color(hex: 0xF1EBDD)).frame(width: w * 0.18, height: w * 0.2).position(x: w * 0.5, y: w * 0.72)
+            VShape().fill(MBAvatarPalette.collar).frame(width: w * 0.18, height: w * 0.2).position(x: w * 0.5, y: w * 0.72)
             Capsule().fill(trim).frame(width: w * 0.12, height: w * 0.035).position(x: w * 0.5, y: w * 0.655)
         }
     }

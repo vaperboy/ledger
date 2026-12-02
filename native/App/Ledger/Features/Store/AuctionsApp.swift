@@ -319,7 +319,7 @@ struct AuctionLiveCard: View {
                 if let s = card.stance { MBStatusPill(text: s.text, state: s.state) }
             }
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Current bid").mbText(.caption, color: MB.inkSoft)
                     AuctionFigure(value: card.price, currency: currency, role: .cardFigure)
                 }
@@ -487,7 +487,7 @@ struct AuctionMineRow: View {
         MBRow(title: card.title, subtitle: card.reserveText, leading: {
             AuctionArt(item: card.item, size: 30)
         }, trailing: {
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                 if let currency { MBMoney(amount: card.price, currency: currency, role: .rowFigure, kind: .amount) }
                 if let s = card.stance { MBStatusPill(text: s.text, state: s.state) }
                 else if card.canBuyNow { Text("Buy now").mbText(.caption, color: MB.brass) }
@@ -612,7 +612,7 @@ struct AuctionPopup: View {
             }
             if let note = def?.note, !note.isEmpty { Text(note).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
             HStack(alignment: .bottom) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(a.bids.isEmpty && pendingBid == nil ? "Starting bid" : "Current bid").mbText(.caption, color: MB.inkSoft)
                     AuctionFigure(value: Double(max(a.currentPrice, pendingBid ?? 0)) * rate, currency: currency, role: .heroFigure)
                 }

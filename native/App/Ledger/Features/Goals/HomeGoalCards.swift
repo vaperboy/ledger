@@ -47,7 +47,7 @@ struct HomeRewardsCard: View {
         let frames: [String: CGRect] = Dictionary(claims.map { (c: RewardClaim) -> (String, CGRect) in (c.id, frame) }, uniquingKeysWith: { (a: CGRect, _: CGRect) -> CGRect in a })
         ClaimCascade.play(claims, from: frames, pill: "home")
         holding = claims.count
-        withAnimation(.easeOut(duration: 0.6)) { holding = 0 }
+        withAnimation(MBMotion.timed(.easeOut, 0.6)) { holding = 0 }
     }
 }
 

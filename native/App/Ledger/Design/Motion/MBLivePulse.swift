@@ -13,7 +13,7 @@ extension EnvironmentValues {
 
 struct MBLivePulse: ViewModifier {
     let active: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.mbScrolling) private var scrolling
     @State private var edge = 0.0
     @State private var wash = 0.0

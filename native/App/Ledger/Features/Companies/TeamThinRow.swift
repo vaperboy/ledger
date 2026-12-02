@@ -52,7 +52,7 @@ struct ThinPersonRow: View {
         }
         var out: Text = parts.first ?? Text("")
         for p in parts.dropFirst() { out = out + Text(" \u{00B7} ").foregroundColor(MB.inkFaint) + p }
-        return out.font(MBFont.font(.caption, .large))
+        return out.font(MBFont.font(MBTextRole.caption, .large))
     }
 
     static func moodTint(_ word: String) -> Color {

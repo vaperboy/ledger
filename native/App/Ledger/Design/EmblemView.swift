@@ -222,8 +222,7 @@ struct EmblemView: View {
             }
             frameLayer(outline: outline, line: line)
             if frame == .legendary && size >= 28 {
-                Image(systemName: "sparkle")
-                    .font(.system(size: size * 0.2, weight: .bold))
+                MBSymbolView("sparkle", size: size * 0.2, weight: .bold)
                     .foregroundStyle(MB.brassSpark)
                     .padding(size * 0.1)
                     .frame(width: width, height: size, alignment: .topTrailing)
@@ -252,18 +251,15 @@ struct EmblemView: View {
         let ink: Color = Color(hex: spec.ink)
         switch spec.placement {
         case .center:
-            Image(systemName: spec.symbol)
-                .font(.system(size: size * 0.42, weight: .semibold))
+            MBSymbolView(spec.symbol, size: size * 0.42, weight: .semibold)
                 .foregroundStyle(ink)
         case .leading:
-            Image(systemName: spec.symbol)
-                .font(.system(size: size * 0.36, weight: .semibold))
+            MBSymbolView(spec.symbol, size: size * 0.36, weight: .semibold)
                 .foregroundStyle(ink)
                 .padding(.leading, isWide ? size * 0.28 : 0)
                 .frame(width: width, height: size, alignment: isWide ? .leading : .center)
         case .corner:
-            Image(systemName: spec.symbol)
-                .font(.system(size: size * 0.3, weight: .semibold))
+            MBSymbolView(spec.symbol, size: size * 0.3, weight: .semibold)
                 .foregroundStyle(ink)
                 .padding(size * 0.14)
                 .frame(width: width, height: size, alignment: .topTrailing)
@@ -272,8 +268,7 @@ struct EmblemView: View {
 
     private func badgeLayer(_ name: String) -> some View {
         let d: CGFloat = size * 0.32
-        return Image(systemName: name)
-            .font(.system(size: d * 0.5, weight: .bold))
+        return MBSymbolView(name, size: d * 0.5, weight: .bold)
             .foregroundStyle(Color(hex: spec.ink))
             .frame(width: d, height: d)
             .background(Circle().fill(Color(hex: spec.bottom)))

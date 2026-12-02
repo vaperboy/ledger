@@ -83,7 +83,7 @@ private struct SignInPlaceholder: View {
             .opacity(lit ? 1.0 : 0.6)
             .onAppear {
                 guard !motion.reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) { lit = true }
+                withAnimation(MBMotion.breathe(1.4)) { lit = true }
             }
             .accessibilityHidden(true)
     }

@@ -114,32 +114,49 @@ struct SidebarShell: View {
 
     var body: some View {
         NavigationSplitView {
-            List(selection: Binding<AppTab?>(get: { store.tab }, set: { if let t = $0, t != store.tab { store.selectTab(t); MBHaptics.play(.select) } })) {
-                if let e = store.engine {
-                    Section {
-                        VStack(alignment: .leading, spacing: 2) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    if let e = store.engine {
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(e.state.player.name).mbText(.name).lineLimit(1)
                             Text("\(e.homeCountry.flag) \(GameCalendar.dateString(week: e.state.week, dayOffset: e.state.day)) · week \(e.state.week + 1)")
                                 .mbText(.caption, color: MB.inkFaint).lineLimit(1)
                         }
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, MB.Space.m)
+                        .padding(.vertical, MB.Space.s)
                         .accessibilityElement(children: .combine)
                     }
-                }
-                Section {
                     ForEach(AppTab.allCases) { (tab: AppTab) in
-                        SidebarLabel(title: tab.title, symbol: store.tabLockReason(tab) != nil ? "lock" : tab.symbol)
-                            .badge(tab == .phone ? store.waitingCount : 0)
-                            .tag(tab)
+                        sidebarRow(tab)
                     }
                 }
+                .padding(MB.Space.s)
             }
             .navigationTitle("Ledger")
-            .scrollContentBackground(.hidden)
             .background(MB.chromeTop)
         } detail: {
             TabContent(tab: store.tab).id(store.tab)
         }
+    }
+
+    private func sidebarRow(_ tab: AppTab) -> some View {
+        let chosen = tab == store.tab
+        return Button {
+            if !chosen { store.selectTab(tab); MBHaptics.play(.select) }
+        } label: {
+            HStack(spacing: MB.Space.s) {
+                SidebarLabel(title: tab.title, symbol: store.tabLockReason(tab) != nil ? "lock" : tab.symbol)
+                    .mbText(.body, color: chosen ? MB.ink : MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                if tab == .phone && store.waitingCount > 0 { MBBadge(count: store.waitingCount) }
+            }
+            .padding(.horizontal, MB.Space.m)
+            .frame(minHeight: MB.Space.touch)
+            .background(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(chosen ? MB.selectedTop : Color.clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 

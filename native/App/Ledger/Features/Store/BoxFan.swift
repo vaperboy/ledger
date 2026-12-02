@@ -109,7 +109,7 @@ struct BoxHaulPanel: View {
         VStack(spacing: MB.Space.s) {
             HStack(spacing: MB.Space.s) {
                 RewardThumb(item: e.unlockable, size: 52)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(e.title).mbText(.name).lineLimit(1).minimumScaleFactor(0.8)
                     Text(e.unlockable.kindLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                     Text(note(e)).mbText(.caption, color: MBRarity(e.rarity).color).lineLimit(2).fixedSize(horizontal: false, vertical: true)

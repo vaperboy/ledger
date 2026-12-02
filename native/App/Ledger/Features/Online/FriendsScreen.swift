@@ -205,7 +205,7 @@ struct FriendsScreen: View {
                     .overlay(alignment: .leading) {
                         Circle().strokeBorder(MB.brassHi, lineWidth: 2).frame(width: 40, height: 40)
                             .opacity(ringFlash == p.id ? 1 : 0)
-                            .animation(.easeOut(duration: 0.6), value: ringFlash)
+                            .animation(MBMotion.timed(.easeOut, 0.6), value: ringFlash)
                             .allowsHitTesting(false)
                     }
             }

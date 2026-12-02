@@ -45,7 +45,7 @@ struct GroupReviewSheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MB.Space.l) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Quarterly review").mbText(.cardTitle, color: MB.ink)
                     Text(offer.label).mbText(.caption, color: MB.inkSoft)
                 }
@@ -156,7 +156,7 @@ struct GroupReviewSheet: View {
             Text("Targets for \(offer.nextLabel)").mbText(.cardTitle, color: MB.ink)
             Text("Pick one or two. They are graded when the quarter closes.").mbText(.caption, color: MB.inkSoft)
             ForEach(offer.options) { (t: ReviewTarget) in
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
                     MBChip(title: t.title, isSelected: picked.contains(t.kind), action: { toggle(t.kind) })
                         .accessibilityIdentifier("review-target-" + t.kind.rawValue)
                     Text(t.goalText + ". " + t.stretchText + ". Now: " + t.nowText).mbText(.caption, color: MB.inkSoft)

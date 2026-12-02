@@ -81,7 +81,7 @@ struct BankAccountScreen: View {
     @ViewBuilder private func accountCard(_ id: String, _ s: BankHomeSummary) -> some View {
         switch id {
         case "acc.available":
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: MB.Space.snug) {
                 Text("Available").mbText(.caption)
                 MBMoney(amount: s.available, currency: s.currency, role: .cardFigure, kind: .amount)
                 if s.overdraftLimit > 0 {
@@ -92,7 +92,7 @@ struct BankAccountScreen: View {
             .padding(MB.Space.l)
             .mbCard()
         case "acc.due":
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: MB.Space.snug) {
                 Text("Due in 30 days").mbText(.caption)
                 MBMoney(amount: s.dueWithin30Days, currency: s.currency, role: .cardFigure, kind: .cost)
                 MBStatusPill(text: s.covered ? "Covered" : "Short", state: s.covered ? .ok : .bad)
@@ -109,7 +109,7 @@ struct BankAccountScreen: View {
 
     private func marketCard(title: String, amount: Double, currency: Currency, identifier: String) -> some View {
         Button { store.openMarket(tab: .invest) } label: {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: MB.Space.snug) {
                 HStack {
                     Text(title).mbText(.caption)
                     Spacer(minLength: 0)

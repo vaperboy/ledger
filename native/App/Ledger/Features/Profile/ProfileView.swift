@@ -90,7 +90,7 @@ struct ProfileView: View {
             HStack(spacing: MB.Space.l) {
                 MBRingGauge(value: s.level.progress, label: "Level progress", tone: .brass, size: .s64, centreText: "\(s.level.level)")
                     .scaleEffect(seal)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Level \(s.level.level)").mbText(.cardTitle, color: MB.ink)
                     Text(s.rank).mbText(.caption, color: MB.inkSoft)
                     Text(s.xpLine).mbText(.caption, color: MB.brass)

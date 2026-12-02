@@ -191,7 +191,7 @@ struct AdminItemPicker: View {
                 HStack {
                     AdminRow(title: AdminKit.itemName(chosen), detail: GoldCosmetics.cosmetic(chosen)?.kindLabel ?? "")
                     Button { MBHaptics.play(.tick); self.chosen = nil } label: {
-                        Image(systemName: "xmark.circle.fill").mbText(.cardTitle, color: MB.inkFaint).frame(width: MB.Space.touch, height: MB.Space.touch)
+                        MBSymbolView("xmark.circle.fill").mbText(.cardTitle, color: MB.inkFaint).frame(width: MB.Space.touch, height: MB.Space.touch)
                     }
                     .buttonStyle(MBPressStyle())
                     .accessibilityLabel("Remove the item")

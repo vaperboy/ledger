@@ -41,7 +41,7 @@ struct MarketBandBar: View, Equatable {
                         .position(x: place(trail), y: barHeight / 2)
                 }
                 Circle().fill(MB.brassHi).frame(width: dot, height: dot)
-                    .shadow(color: MB.glowHot, radius: hero ? 8 : 4)
+                    .mbGlow(MB.glowHot, radius: hero ? 8 : 4)
                     .position(x: place(close), y: barHeight / 2)
                     .animation(MBMotion.resolved(.gauge), value: close)
             }

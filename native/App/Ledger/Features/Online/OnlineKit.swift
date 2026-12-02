@@ -5,11 +5,6 @@ enum OnlineCountry {
     static func name(_ code: String) -> String { Locale.current.localizedString(forRegionCode: code == "UK" ? "GB" : code) ?? code }
 }
 
-enum ProfileAvatar {
-    static let colours: [Color] = [Color(hex: 0xD6B889), Color(hex: 0x86B4A0), Color(hex: 0x7F9BC4), Color(hex: 0xC48CB8),
-                                   Color(hex: 0xCF9A6A), Color(hex: 0xA8B88A), Color(hex: 0xC8706A), Color(hex: 0x9A94C4)]
-}
-
 extension PlayerProfile {
     func subline(now: Date = Date()) -> String {
         var parts: [String] = countryCode.isEmpty ? [] : [OnlineCountry.name(countryCode)]
@@ -132,7 +127,7 @@ enum HallOfFameBadge {
 struct HallOfFameMark: View {
     var body: some View {
         MBIconView(.trophy, size: MB.Icon.s, color: MB.brassHi)
-            .shadow(color: MB.glowHot, radius: 6)
+            .mbGlow(MB.glowHot, radius: 6)
             .accessibilityLabel(HallOfFameBadge.name)
             .accessibilityIdentifier("hall-of-fame-mark")
     }

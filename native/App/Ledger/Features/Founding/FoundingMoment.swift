@@ -27,6 +27,8 @@ struct FoundingMoment: View {
 
     private let copyInset: CGFloat = 30
     private let cardHeight: CGFloat = 300
+    private let tagTop: CGFloat = 78
+    private let titleTop: CGFloat = 113
 
     @Environment(GameStore.self) private var store
     @Environment(\.dynamicTypeSize) private var type
@@ -55,10 +57,10 @@ struct FoundingMoment: View {
                 ZStack(alignment: .top) {
                     backdrop(s, w: w, h: h, cardMid: cardTop + cardHeight / 2)
                     MBTag(text: "Founded · " + s.dateText)
-                        .padding(.top, 78)
+                        .padding(.top, tagTop)
                         .opacity(tagShown && !chromeOut ? 1 : 0)
                     title(w: w)
-                        .padding(.top, 113)
+                        .padding(.top, titleTop)
                     MBGoldDust(layer: .front)
                         .opacity(chromeOut ? 0 : 1)
                         .allowsHitTesting(false)
@@ -67,9 +69,9 @@ struct FoundingMoment: View {
                     copy(s, w: w)
                         .padding(.top, cardTop + cardHeight + 18)
                     continueButton
-                        .padding(.horizontal, 26)
+                        .padding(.horizontal, MB.Space.stageSide)
                         .frame(maxHeight: .infinity, alignment: .bottom)
-                        .padding(.bottom, 50)
+                        .padding(.bottom, MB.Space.stageFoot)
                 }
                 .frame(width: w, height: h, alignment: .top)
                 .contentShape(Rectangle())
@@ -124,8 +126,8 @@ struct FoundingMoment: View {
     private func title(w: CGFloat) -> some View {
         Text("Company founded")
             .mbText(.momentTitle)
-            .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFFDF7), Color(hex: 0xEBDCBC)], startPoint: .top, endPoint: .bottom))
-            .shadow(color: MB.brassHi.opacity(0.28), radius: 9)
+            .foregroundStyle(LinearGradient(colors: [MB.foundingTitleTop, MB.foundingTitleBottom], startPoint: .top, endPoint: .bottom))
+            .mbGlow(MB.brassHi.opacity(0.28), radius: 9)
             .multilineTextAlignment(.center)
             .frame(width: w - 60)
             .opacity(titleShown && !chromeOut ? 1 : 0)
@@ -152,7 +154,7 @@ struct FoundingMoment: View {
                 .offset(y: 7)
             Text(s.companyName)
                 .mbText(.momentTitle)
-                .foregroundStyle(LinearGradient(colors: [Color(hex: 0xFFFFFF), Color(hex: 0xF1E3C3)], startPoint: .top, endPoint: .bottom))
+                .foregroundStyle(LinearGradient(colors: [MB.foundingNameTop, MB.foundingNameBottom], startPoint: .top, endPoint: .bottom))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .mbLetterSet(nameProgress)
@@ -171,13 +173,13 @@ struct FoundingMoment: View {
 
     private var underline: some View {
         let line = LinearGradient(
-            colors: [.clear, MB.brass.opacity(0.8), MB.brassHi, Color(hex: 0xFFF8E4)],
+            colors: [.clear, MB.brass.opacity(0.8), MB.brassHi, MB.foundingSpark],
             startPoint: .leading, endPoint: .trailing
         )
         return ZStack(alignment: .leading) {
-            Rectangle().fill(line).frame(width: 270, height: 2).blur(radius: 5).opacity(0.75)
+            Rectangle().fill(line).frame(width: 270, height: 2).mbBloom(5).opacity(0.75)
             Rectangle().fill(line).frame(width: 270, height: 2)
-            MBFourPoint().fill(Color(hex: 0xFFF8E4))
+            MBFourPoint().fill(MB.foundingSpark)
                 .frame(width: 14, height: 14)
                 .offset(x: 270 - 7)
                 .opacity(underlineShown ? 1 : 0)
@@ -189,20 +191,20 @@ struct FoundingMoment: View {
     }
 
     private func well(_ s: Summary, width: CGFloat) -> some View {
-        VStack(spacing: 4) {
+        VStack(spacing: MB.Space.xs) {
             HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Your cash").mbText(.caption, color: MB.inkSoft)
                     MBRollingFigure(value: cashShown, currency: s.currency, role: .smallFigure, kind: .amount, start: .value(s.cashBefore), duration: 0.7)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     Text(s.cityName).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                     Text(s.opensLine).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, MB.Space.m)
             .frame(width: width - 32, height: 58)
             .mbWell()
             if s.loan > 0 {
@@ -221,7 +223,7 @@ struct FoundingMoment: View {
 
     private func styled(_ s: Summary) -> AttributedString {
         var out = AttributedString(s.companyName + " opens in " + s.cityName + ". " + moneyText(s.cashAfter, s.currency) + " stays in your account.")
-        out.font = MBFont.font(.body, type).weight(.medium)
+        out.font = MBFont.font(MBTextRole.body, type).weight(.medium)
         out.foregroundColor = MB.inkSoft
         for run in [s.companyName, s.cityName, moneyText(s.cashAfter, s.currency)] {
             if let r = out.range(of: run) {

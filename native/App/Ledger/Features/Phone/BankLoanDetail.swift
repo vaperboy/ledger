@@ -202,7 +202,7 @@ struct LoanDetailSheet: View {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { (n: Int, r: LoanScheduleRow) in
                             MBRow(title: r.dateText, subtitle: "Payment \(r.number)") {
-                                VStack(alignment: .trailing, spacing: 2) {
+                                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                                     MBMoney(amount: r.payment, currency: s.currency, role: .rowFigure, kind: .cost)
                                     Text("Left " + s.currency.tidyShort(r.balance)).mbText(.caption)
                                 }
@@ -246,7 +246,7 @@ struct LoanDetailSheet: View {
     }
 
     private func tile(_ title: String, _ value: Double, _ s: LoanDetailSummary, kind: MBMoneyKind, feedback: Bool, tint: Color? = nil, short: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(title).mbText(.caption)
             MBRollingFigure(value: value, currency: s.currency, role: .cardFigure, kind: kind, tint: tint, feedback: feedback)
             if short { MBStatusPill(text: "Short", state: .bad) }
@@ -368,7 +368,7 @@ struct LoanDetailSheet: View {
         withAnimation(MBMotion.reward, completionCriteria: .logicallyComplete) {
             sealed = true
         } completion: {
-            withAnimation(Animation.linear(duration: 1.2).speed(MBMotion.speed), completionCriteria: .logicallyComplete) {
+            withAnimation(MBMotion.timed(.linear, 1.2).speed(MBMotion.speed), completionCriteria: .logicallyComplete) {
                 hold = 1
             } completion: {
                 close()

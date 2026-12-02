@@ -5,13 +5,17 @@ extension MB {
     enum Space {
         static let xxs: CGFloat = 2
         static let xs: CGFloat = 4
+        static let snug: CGFloat = 6
         static let s: CGFloat = 8
         static let gutter: CGFloat = 12
         static let m: CGFloat = 12
+        static let fieldInset: CGFloat = 14
         static let l: CGFloat = 16
         static let page: CGFloat = 20
+        static let stageSide: CGFloat = 26
         static let xl: CGFloat = 32
         static let xxl: CGFloat = 40
+        static let stageFoot: CGFloat = 50
         static let touch: CGFloat = 44
         static let row: CGFloat = 52
         static let tabBarClearance: CGFloat = 80

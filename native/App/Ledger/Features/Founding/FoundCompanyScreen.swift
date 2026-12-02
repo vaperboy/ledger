@@ -473,7 +473,7 @@ private struct FoundingPreview: View {
                     Text(shownName).mbText(.name, color: trade == nil && draft.name.isEmpty ? MB.inkFaint : MB.ink).lineLimit(1)
                     Text((trade?.name ?? "No trade yet") + " · " + (summary?.cityName ?? "")).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 }
-                .padding(.leading, 52)
+                .padding(.leading, MB.Space.touch + MB.Space.s)
                 Spacer(minLength: MB.Space.s)
                 VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     if let currency = summary?.currency {

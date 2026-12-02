@@ -45,8 +45,7 @@ struct OnlineScreenBody<Value: Equatable, Content: View>: View {
                         MBStaleStamp(updated: updated)
                         MBStatusPill(text: "Could not refresh", state: .tight)
                         Text(text)
-                            .font(.caption)
-                            .foregroundStyle(MB.inkFaint)
+                            .mbText(.caption, color: MB.inkFaint)
                         content(stale)
                     }
                 } else {

@@ -251,7 +251,7 @@ struct MBField: View {
                     .mbText(isAmount ? .rowFigure : .body, color: MB.ink)
                 if !suffix.isEmpty { Text(suffix).mbText(isAmount ? .rowFigure : .body, color: MB.inkSoft) }
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, MB.Space.fieldInset)
             .padding(.vertical, lines.upperBound > 1 ? 12 : 0)
             .frame(minHeight: lines.upperBound > 1 ? 48 : 44)
             .frame(height: lines.upperBound > 1 ? nil : 44)

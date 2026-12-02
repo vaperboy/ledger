@@ -148,7 +148,7 @@ struct FounderSetupScreen: View {
     private var header: some View {
         HStack(spacing: MB.Space.m) {
             MBRoundButton(icon: .back, label: "Back") { back() }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(step.title).mbText(.screenTitle)
                 Text("Step \(step.rawValue + 1) of 6").mbText(.caption, color: MB.inkSoft)
             }

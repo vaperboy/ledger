@@ -273,7 +273,7 @@ struct MarketSignalCard: View {
         .onAppear {
             withAnimation(MBMotion.enter) { tagShown = true }
             if signal.tone == .threat && motion.decorates {
-                withAnimation(.easeInOut(duration: 4.2).repeatForever(autoreverses: true)) { breathe = true }
+                withAnimation(MBMotion.breathe(4.2)) { breathe = true }
             }
         }
     }

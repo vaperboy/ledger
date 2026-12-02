@@ -467,7 +467,7 @@ struct AirStayApp: View {
             MBField(text: $query)
                 .overlay(alignment: .leading) {
                     if query.isEmpty {
-                        Text("Search offices, shops or spaces").mbText(.body, color: MB.inkFaint).padding(.leading, 14).allowsHitTesting(false)
+                        Text("Search offices, shops or spaces").mbText(.body, color: MB.inkFaint).padding(.leading, MB.Space.fieldInset).allowsHitTesting(false)
                     }
                 }
                 .accessibilityIdentifier("stay-search")

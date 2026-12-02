@@ -175,8 +175,10 @@ struct AdminLimitsSection: View {
     private func editor(_ o: AdminOffer, name: String) -> some View {
         let period: String = weekly ? "week" : "day"
         return VStack(alignment: .leading, spacing: MB.Space.s) {
-            Stepper(value: $cap, in: 1...1000) {
+            HStack(spacing: MB.Space.s) {
                 Text("\(cap) per account a " + period).mbText(.body, color: MB.ink)
+                Spacer(minLength: MB.Space.s)
+                MBStepper(value: Binding<Double>(get: { Double(cap) }, set: { (v: Double) in cap = Int(v) }), range: 1...1000, label: "Limit")
             }
             .accessibilityIdentifier("admin-limit-cap")
             MBSegmented(selection: $weekly, items: [false, true], title: { (w: Bool) -> String in w ? "Per week" : "Per day" }, style: .range, label: "Period")

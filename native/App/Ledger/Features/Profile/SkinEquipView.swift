@@ -74,7 +74,7 @@ struct SkinEquipView: View {
                 ZStack {
                     if let art = t.art { MBArt(art) } else { Rectangle().fill(MB.ground) }
                     if !t.owned {
-                        Color.black.opacity(0.5)
+                        MB.shadowInk.opacity(0.5)
                         MBIconView(.lock, size: 22, color: MB.ink)
                     }
                 }

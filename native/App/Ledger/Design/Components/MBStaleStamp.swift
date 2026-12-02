@@ -23,8 +23,7 @@ struct MBStaleStamp: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { context in
             Text(line(now: context.date))
-                .font(.caption)
-                .foregroundStyle(MB.inkFaint)
+                .mbText(.caption, color: MB.inkFaint)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("stale-stamp")
         }

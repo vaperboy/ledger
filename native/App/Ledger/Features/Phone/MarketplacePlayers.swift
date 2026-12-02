@@ -338,7 +338,7 @@ struct MarketBusyLabel: View {
     var busy: Bool
 
     var body: some View {
-        if busy { ProgressView() } else { Text(title) }
+        if busy { MBLoadingDots(color: MB.ink) } else { Text(title) }
     }
 }
 

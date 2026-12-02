@@ -315,7 +315,7 @@ private struct MBNetworkFreshNode: View {
             try? await Task.sleep(for: .milliseconds(300))
             MBHaptics.play(.cardLand)
             MBSound.play(.toast)
-            withAnimation(.easeOut(duration: 0.5)) { pulsed = true }
+            withAnimation(MBMotion.timed(.easeOut, 0.5)) { pulsed = true }
         }
     }
 }

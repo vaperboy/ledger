@@ -39,7 +39,7 @@ struct LaunchLine: View {
             ZStack {
                 MB.groundDeep.opacity(ground).ignoresSafeArea()
                 ZStack {
-                    mark(MB.brassHi).blur(radius: 20).opacity(bloom)
+                    mark(MB.brassHi).mbBloom(20).opacity(bloom)
                     breathing
                 }
                 .opacity(markOpacity)
@@ -90,15 +90,15 @@ struct LaunchLine: View {
             return
         }
         await MBMotion.sleep(0.05)
-        withAnimation(.easeOut(duration: 0.55).speed(MBMotion.speed)) { drawn = 1 }
+        withAnimation(MBMotion.timed(.easeOut, 0.55).speed(MBMotion.speed)) { drawn = 1 }
         await MBMotion.sleep(0.55)
         await waitForLoad(state)
-        withAnimation(.easeOut(duration: 0.2).speed(MBMotion.speed)) { bloom = 0.6 }
+        withAnimation(MBMotion.timed(.easeOut, 0.2).speed(MBMotion.speed)) { bloom = 0.6 }
         await MBMotion.sleep(0.1)
         state.phase = .revealing
-        withAnimation(.easeOut(duration: 0.2).speed(MBMotion.speed)) { ground = 0; markOpacity = 0 }
+        withAnimation(MBMotion.timed(.easeOut, 0.2).speed(MBMotion.speed)) { ground = 0; markOpacity = 0 }
         await MBMotion.sleep(0.1)
-        withAnimation(.easeIn(duration: 0.2).speed(MBMotion.speed)) { bloom = 0 }
+        withAnimation(MBMotion.timed(.easeIn, 0.2).speed(MBMotion.speed)) { bloom = 0 }
         await MBMotion.sleep(0.4)
         state.phase = .done
         state.playedThisProcess = true

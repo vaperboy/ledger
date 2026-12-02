@@ -386,7 +386,7 @@ struct MarketplaceApp: View {
                 MBField(text: $query)
                     .overlay(alignment: .leading) {
                         if query.isEmpty {
-                            Text("Search").mbText(.body, color: MB.inkFaint).padding(.leading, 14).allowsHitTesting(false)
+                            Text("Search").mbText(.body, color: MB.inkFaint).padding(.leading, MB.Space.fieldInset).allowsHitTesting(false)
                         }
                     }
                     .accessibilityIdentifier("mk-search")

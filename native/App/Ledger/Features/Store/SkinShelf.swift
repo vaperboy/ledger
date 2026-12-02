@@ -20,7 +20,7 @@ struct SkinFace: View {
             }
             .frame(width: width, height: width * 1.4)
             .clipShape(RoundedRectangle(cornerRadius: width * 0.1, style: .continuous))
-            .shadow(color: item.rarity.color.opacity(0.5), radius: width * 0.12)
+            .mbGlow(item.rarity.color.opacity(0.5), radius: width * 0.12)
         }
     }
 }

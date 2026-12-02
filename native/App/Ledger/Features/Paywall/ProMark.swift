@@ -9,11 +9,11 @@ struct ProMark: View {
 
     var body: some View {
         if !ent.isUnlocked(feature) {
-            HStack(spacing: 4) {
+            HStack(spacing: MB.Space.xs) {
                 MBIconView(.lock, size: 11, color: MB.brass)
                 Text("Pro").mbText(.pill, color: MB.brass)
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, MB.Space.s)
             .frame(height: 22)
             .background(Capsule().fill(MB.brassWash))
             .overlay(Capsule().strokeBorder(MB.brassWashEdge, lineWidth: MB.Stroke.hair))
@@ -32,7 +32,7 @@ struct ProMark: View {
             .task {
                 guard !Self.shown, MBMotionContext.shared.decorates else { return }
                 Self.shown = true
-                withAnimation(.easeInOut(duration: 0.6)) { sheenX = 1.2 }
+                withAnimation(MBMotion.timed(.easeInOut, 0.6)) { sheenX = 1.2 }
             }
         }
     }

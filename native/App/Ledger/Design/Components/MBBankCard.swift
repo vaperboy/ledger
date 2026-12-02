@@ -217,8 +217,7 @@ struct MBBankCard: View {
             : parts.sign + parts.symbol + parts.digits + parts.suffix
         let color = MB.change(value)
         return HStack(spacing: 3) {
-            Image(systemName: value < 0 ? "arrowtriangle.down.fill" : "arrowtriangle.up.fill")
-                .font(.system(size: 7))
+            MBSymbolView(value < 0 ? "arrowtriangle.down.fill" : "arrowtriangle.up.fill", size: 7)
             Text(text + " " + suffix).mbText(.pill, color: color).fontWeight(.bold).lineLimit(1)
         }
         .foregroundStyle(color)

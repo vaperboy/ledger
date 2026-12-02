@@ -85,9 +85,9 @@ struct FrameMeterOverlay: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("\(Int(clock.fps)) fps")
-                .font(.caption.weight(.semibold).monospacedDigit())
+                .mbText(.smallFigure)
             Text("\(clock.dropped) dropped · worst \(Int(clock.worstMs)) ms")
-                .font(.system(size: 9).monospacedDigit())
+                .mbText(.micro)
             Canvas { ctx, size in
                 let barW = size.width / 60
                 let limit = clock.expectedMs * 1.5

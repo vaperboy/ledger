@@ -409,7 +409,7 @@ struct ElectionScreen: View {
             }
             let ok: Bool = await call.value
             guard ok else {
-                withAnimation(.easeInOut(duration: 0.3)) { stage = .idle }
+                withAnimation(MBMotion.timed(.easeInOut, 0.3)) { stage = .idle }
                 casting = false
                 return
             }

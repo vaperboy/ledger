@@ -91,7 +91,7 @@ private struct MBMomentCount: View {
             .contentTransition(.numericText(value: Double(value)))
             .onAppear {
                 guard value != to else { return }
-                withAnimation(.easeOut(duration: 0.7).speed(MBMotion.speed)) { value = to }
+                withAnimation(MBMotion.timed(.easeOut, 0.7).speed(MBMotion.speed)) { value = to }
             }
     }
 }
@@ -604,7 +604,7 @@ private struct MBMomentScene: View {
 
     private func styled(_ text: String, bold: [String]) -> AttributedString {
         var out = AttributedString(text)
-        out.font = MBFont.font(.body, type).weight(.medium)
+        out.font = MBFont.font(MBTextRole.body, type).weight(.medium)
         out.foregroundColor = MB.inkSoft
         for run in bold {
             if let r = out.range(of: run) {
@@ -658,7 +658,7 @@ private struct MBMomentScene: View {
             if painting != nil, let n = wanted.first, let s = ArtAsset.source(n) {
                 let px = ArtLoader.bucket(points: UIScreen.main.bounds.size, scale: scale)
                 if await ArtLoader.shared.image(s, pixels: px, scale: scale) != nil {
-                    withAnimation(.easeOut(duration: 0.25)) { paintingShown = true }
+                    withAnimation(MBMotion.timed(.easeOut, 0.25)) { paintingShown = true }
                 }
             }
         }
@@ -769,7 +769,7 @@ private struct MBMomentScene: View {
 
     private func finish() {
         guard !exiting else { return }
-        withAnimation(.easeOut(duration: 0.2).speed(MBMotion.speed)) { exiting = true }
+        withAnimation(MBMotion.timed(.easeOut, 0.2).speed(MBMotion.speed)) { exiting = true }
         let id = event.id
         Task { @MainActor in
             await MBMotion.sleep(0.25)

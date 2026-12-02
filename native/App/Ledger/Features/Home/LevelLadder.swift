@@ -73,7 +73,7 @@ struct LevelLadderView: View {
         if let r = LevelRewards.all.first(where: { (x: LevelRewards.Reward) -> Bool in x.level > info.level && x.outfit != nil }), let id = r.outfit, let outfit = GoldCosmetics.cosmetic(id) {
             HStack(spacing: MB.Space.m) {
                 RewardThumb(item: Unlockable(outfit), size: 48)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Next outfit").mbText(.caption, color: MB.brass)
                     Text("Level \(r.level): " + outfit.item.title).mbText(.bodyStrong)
                 }
@@ -107,7 +107,7 @@ struct LevelLadderView: View {
                 ForEach(unlocks) { (u: LevelGates.Entry) in
                     HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                         MBGlyphView(glyph: reached ? MBGlyph.check : MBGlyph.lock, size: 12, tint: reached ? MB.gain : MB.inkFaint)
-                        VStack(alignment: .leading, spacing: 1) {
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(u.title).mbText(.bodyStrong, color: reached ? MB.ink : MB.inkSoft)
                             Text(u.gives.prefix(1).uppercased() + u.gives.dropFirst()).mbText(.caption).fixedSize(horizontal: false, vertical: true)
                         }

@@ -120,13 +120,13 @@ struct MBHoldButton: View {
         if down {
             holding = true
             withAnimation(MBMotion.pressDown) { scale = 0.98 }
-            withAnimation(.linear(duration: duration * TestHooks.shared.slow)) { progress = 1 }
+            withAnimation(MBMotion.timed(.linear, duration * TestHooks.shared.slow)) { progress = 1 }
             MBHaptics.play(.holdClimb, duration: duration)
             MBSound.play(riseSound)
             onPhase?(.began(Date(), duration: duration * TestHooks.shared.slow))
         } else if holding {
             holding = false
-            withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
+            withAnimation(MBMotion.timed(.easeOut, 0.2)) { progress = 0 }
             withAnimation(MBMotion.release) { scale = 1 }
             MBHaptics.stop(.holdClimb)
             MBHaptics.play(.holdCancel)
@@ -154,7 +154,7 @@ struct MBHoldButton: View {
                     onPhase?(.landed)
                 } else {
                     landed = false
-                    withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
+                    withAnimation(MBMotion.timed(.easeOut, 0.2)) { progress = 0 }
                     MBHaptics.play(.refuse)
                     MBSound.play(.refuse)
                     onPhase?(.cancelled)
@@ -169,7 +169,7 @@ struct MBHoldButton: View {
             try? await Task.sleep(for: .milliseconds(1500))
             guard !holding else { return }
             landed = false
-            withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
+            withAnimation(MBMotion.timed(.easeOut, 0.2)) { progress = 0 }
         }
     }
 }

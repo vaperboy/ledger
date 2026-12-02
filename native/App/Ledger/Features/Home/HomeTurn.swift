@@ -77,7 +77,7 @@ final class HomeTurnPlayer {
         dialTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .milliseconds(100))
             guard !Task.isCancelled else { return }
-            withAnimation(.easeInOut(duration: 0.30)) { self?.dialProgress = 1 }
+            withAnimation(MBMotion.timed(.easeInOut, 0.30)) { self?.dialProgress = 1 }
         }
     }
 }

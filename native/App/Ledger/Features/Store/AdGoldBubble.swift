@@ -46,7 +46,7 @@ private struct AdGoldBubbleBody: View {
         let waiting: Date? = nextAt(Date())
         let ready: Bool = left > 0 && waiting == nil && !busy && (session.canSpend || !session.isServerBacked)
         return Button { watch() } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: MB.Space.snug) {
                 if busy {
                     MBLoadingDots(color: MB.brassHi)
                 } else if let paid {
@@ -66,7 +66,7 @@ private struct AdGoldBubbleBody: View {
                     MBIconView(.coin, size: 16, color: MB.brassHi)
                 }
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, MB.Space.m)
             .frame(height: 40)
             .background(Capsule().fill(MB.chromeTop))
             .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))

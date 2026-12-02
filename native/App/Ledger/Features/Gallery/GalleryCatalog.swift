@@ -141,7 +141,7 @@ private struct GalleryRollingSample: View {
         MBRollingFigure(value: high ? 48_000 : 12_300, format: { (v: Double) -> String in Int(v.rounded()).formatted() }, tint: MB.ink,
                         delta: true, feedback: true)
             .mbText(.bigFigure)
-            .padding(.top, 18)
+            .padding(.top, MB.Space.l)
             .task {
                 while !Task.isCancelled {
                     await MBMotion.sleep(1.5)
@@ -155,8 +155,8 @@ private struct GalleryEdgeSample: View {
     @State private var color: Color?
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.clear).frame(height: 56)
-            .mbEdgeFlash(color, radius: 12)
+        RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).fill(Color.clear).frame(height: 56)
+            .mbEdgeFlash(color, radius: MB.Radius.control)
             .task {
                 await MBMotion.sleep(0.3)
                 color = MB.gain
@@ -254,16 +254,16 @@ struct GalleryMotionView: View {
         case "gallery-motion-pressLit":
             MBRoundButton(icon: .plus, label: "Add", lit: true) {}
         case "gallery-motion-rowStagger":
-            VStack(spacing: 6) {
+            VStack(spacing: MB.Space.snug) {
                 ForEach(0..<8, id: \.self) { (i: Int) in
-                    RoundedRectangle(cornerRadius: 8, style: .continuous).fill(MB.hair).frame(height: 28).mbStagger(i)
+                    RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous).fill(MB.hair).frame(height: 28).mbStagger(i)
                 }
             }
         case "gallery-motion-cardIn":
             GalleryLoop(interval: 1.4) { (on: Bool) in
                 ZStack {
                     if on {
-                        RoundedRectangle(cornerRadius: 14, style: .continuous).fill(MB.hair).frame(height: 64).transition(.mbCard)
+                        RoundedRectangle(cornerRadius: MB.Radius.well, style: .continuous).fill(MB.hair).frame(height: 64).transition(.mbCard)
                     }
                 }
                 .frame(height: 64)

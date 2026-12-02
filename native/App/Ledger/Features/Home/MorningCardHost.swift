@@ -36,7 +36,7 @@ struct MorningCardHost: ViewModifier {
                             .accessibilityLabel("Dismiss")
                             .accessibilityAddTraits(.isButton)
                             .accessibilityIdentifier("daily-continue")
-                            .transition(.opacity.animation(.easeOut(duration: 0.2)))
+                            .transition(.opacity.animation(MBMotion.timed(.easeOut, 0.2)))
                         MBMorningCard(summary: s, onNeeds: needs)
                             .padding(.horizontal, MB.Space.page)
                             .padding(.bottom, MB.Space.tabBarClearance - MB.Space.l)

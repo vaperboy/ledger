@@ -453,3 +453,23 @@ struct MBIconView: View {
         .accessibilityHidden(true)
     }
 }
+
+struct MBSymbolView: View {
+    let name: String
+    let size: CGFloat?
+    let weight: Font.Weight
+
+    init(_ name: String, size: CGFloat? = nil, weight: Font.Weight = .regular) {
+        self.name = name
+        self.size = size
+        self.weight = weight
+    }
+
+    var body: some View {
+        if let size {
+            Image(systemName: name).font(.system(size: size, weight: weight))
+        } else {
+            Image(systemName: name)
+        }
+    }
+}

@@ -201,7 +201,7 @@ struct DeskApp: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(spacing: MB.Space.m) {
                 MBIconView(.document, size: MB.Icon.l, color: tint)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("\(s.storyCount) \(s.storyCount == 1 ? "story" : "stories") kept").mbText(.name)
                     Text(s.covers.isEmpty ? "Finish a chapter to earn a cover." : "\(s.covers.count) of \(s.pages.count) covers earned").mbText(.caption)
                 }
@@ -235,12 +235,12 @@ struct DeskApp: View {
                 }
             } label: {
                 HStack(spacing: MB.Space.m) {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(p.name).mbText(.name)
                         Text(p.blurb).mbText(.caption)
                     }
                     Spacer(minLength: 8)
-                    VStack(alignment: .trailing, spacing: 2) {
+                    VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                         MBRingGauge(value: Double(p.count) / Double(max(1, p.need)), label: p.name, tone: p.finished ? .gain : .brass, size: .s28)
                         Text(p.finished ? "Complete" : "\(p.count) of \(p.need)").mbText(.caption)
                     }
@@ -251,7 +251,7 @@ struct DeskApp: View {
             .accessibilityHint(open ? "Hides the stories" : "Shows the stories")
             if open {
                 if p.finished {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: MB.Space.xs) {
                         Text("What this chapter taught").mbText(.caption)
                         Text(p.fact).mbText(.body)
                     }
@@ -267,7 +267,7 @@ struct DeskApp: View {
     }
 
     private func story(_ s: DeskStorySummary) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text(s.title).mbText(.name)
                 Spacer(minLength: 6)

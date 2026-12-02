@@ -190,7 +190,7 @@ struct LendPieceSection: View {
                     .padding(.top, MB.Space.s)
             }
         }
-        .animation(.easeInOut(duration: 0.15), value: summary.lentTo)
+        .animation(MBMotion.timed(.easeInOut, 0.15), value: summary.lentTo)
         .mbSheet(isPresented: $choosing, title: "Lend to", detent: .fit) {
             VStack(spacing: 0) {
                 ForEach(summary.people) { r in
@@ -309,17 +309,17 @@ struct FundManagerCard: View {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.m) {
                     MBPortrait(face: .face(managerFace(h.id)), name: h.name, mood: nil, size: .m, label: h.name)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(h.name).mbText(.name)
                         Text("Fund manager · \(h.mandateTitle) · fee \(h.feeText) a year").mbText(.caption)
                     }
                 }
                 HStack(alignment: .top, spacing: MB.Space.l) {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("Managed").mbText(.caption)
                         MBRollingFigure(value: h.balance, currency: cur, role: .cardFigure, kind: .amount, feedback: false)
                     }
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("Your account").mbText(.caption)
                         MBRollingFigure(value: summary.cash, currency: cur, role: .cardFigure, kind: .amount, feedback: true)
                     }
@@ -403,7 +403,7 @@ struct FundManagerCard: View {
     private func candidateCard(_ c: FundCandidateLine, _ cur: Currency) -> some View {
         HStack(spacing: MB.Space.m) {
             MBPortrait(face: .face(managerFace(c.id)), name: c.name, mood: nil, size: .s, label: c.name)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(c.name).mbText(.name)
                 Text(c.line).mbText(.caption)
             }

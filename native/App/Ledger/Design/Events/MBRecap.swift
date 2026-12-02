@@ -41,7 +41,7 @@ struct MBRecapCard: View {
         guard !Task.isCancelled else { return }
         onFlare()
         guard !reduceMotion else { return }
-        withAnimation(.easeInOut(duration: 1.2)) { sheen = 1.4 }
+        withAnimation(MBMotion.timed(.easeInOut, 1.2)) { sheen = 1.4 }
     }
 }
 
@@ -303,7 +303,7 @@ struct MBRecapStage: View {
         onFigureLand()
         await MBMotion.sleep(0.05)
         guard !Task.isCancelled else { return }
-        withAnimation(.easeOut(duration: 0.2)) { storyIn = true }
+        withAnimation(MBMotion.timed(.easeOut, 0.2)) { storyIn = true }
         await MBMotion.sleep(0.15)
         guard !Task.isCancelled else { return }
         cardsIn = true

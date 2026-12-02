@@ -220,14 +220,14 @@ enum LookKit {
     static func deep(_ r: SeasonReward) -> UInt32 { r.colors.count > 1 ? r.colors[1] : EmblemCatalog.mix(tint(r), 0x000000, 0.7) }
 
     static func accent(_ look: [String: String]) -> Color? {
-        reward(look, .theme).map { Color(hex: tint($0)) }
+        reward(look, .theme).map { MB.swatch(tint($0)) }
     }
 
     static func plate(_ r: SeasonReward) -> LinearGradient {
-        LinearGradient(colors: [Color(hex: EmblemCatalog.mix(deep(r), tint(r), 0.22)), Color(hex: deep(r))], startPoint: .top, endPoint: .bottom)
+        LinearGradient(colors: [MB.swatch(EmblemCatalog.mix(deep(r), tint(r), 0.22)), MB.swatch(deep(r))], startPoint: .top, endPoint: .bottom)
     }
 
-    static func ink(_ r: SeasonReward) -> Color { Color(hex: tint(r)) }
+    static func ink(_ r: SeasonReward) -> Color { MB.swatch(tint(r)) }
 
     static func card(_ look: [String: String], cabinet: Cabinet) -> CardDef? {
         guard let id = look[SeasonPass.profileCardKey], cabinet.contains(id), let d = CardCatalog.def(forItem: id), d.kind == .profile else { return nil }
@@ -246,9 +246,9 @@ struct BackdropFill: View {
     var body: some View {
         GeometryReader { (g: GeometryProxy) in
             ZStack {
-                LinearGradient(colors: [Color(hex: EmblemCatalog.mix(LookKit.tint(reward), 0x000000, 0.1)), Color(hex: LookKit.deep(reward))], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [MB.swatch(EmblemCatalog.mix(LookKit.tint(reward), 0x000000, 0.1)), MB.swatch(LookKit.deep(reward))], startPoint: .top, endPoint: .bottom)
                 picture(g.size)
-                LinearGradient(colors: [Color.black.opacity(scrim), Color.black.opacity(scrim * 0.6)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [MB.shadowInk.opacity(scrim), MB.shadowInk.opacity(scrim * 0.6)], startPoint: .top, endPoint: .bottom)
             }
             .frame(width: g.size.width, height: g.size.height)
             .clipped()
@@ -274,9 +274,9 @@ struct BackdropStill: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: EmblemCatalog.mix(LookKit.tint(reward), 0x000000, 0.1)), Color(hex: LookKit.deep(reward))], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [MB.swatch(EmblemCatalog.mix(LookKit.tint(reward), 0x000000, 0.1)), MB.swatch(LookKit.deep(reward))], startPoint: .top, endPoint: .bottom)
             Color.clear.overlay { picture }.clipped()
-            LinearGradient(colors: [Color.black.opacity(scrim), Color.black.opacity(scrim * 0.6)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [MB.shadowInk.opacity(scrim), MB.shadowInk.opacity(scrim * 0.6)], startPoint: .top, endPoint: .bottom)
         }
     }
 
@@ -311,7 +311,7 @@ struct CardMotion: View {
     var def: CardDef
     @State private var visible: Bool = true
 
-    private func tone(_ i: Int) -> Color { Color(hex: def.colors[min(i, def.colors.count - 1)]) }
+    private func tone(_ i: Int) -> Color { MB.swatch(def.colors[min(i, def.colors.count - 1)]) }
 
     var body: some View {
         GeometryReader { (geo: GeometryProxy) in
@@ -334,7 +334,7 @@ struct CardMotion: View {
             EmptyView()
         case .shimmer:
             let p: Double = t.truncatingRemainder(dividingBy: 5) / 5
-            LinearGradient(colors: [.clear, Color.white.opacity(0.24), .clear], startPoint: .leading, endPoint: .trailing)
+            LinearGradient(colors: [.clear, MB.glint.opacity(0.24), .clear], startPoint: .leading, endPoint: .trailing)
                 .frame(width: w * 0.45, height: h * 2.4)
                 .rotationEffect(.degrees(22))
                 .offset(x: CGFloat(p * 2 - 1) * w * 0.8)
@@ -381,14 +381,14 @@ struct CardFace: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         ZStack {
-            shape.fill(LinearGradient(colors: def.colors.map { (c: UInt32) -> Color in Color(hex: c) }, startPoint: .topLeading, endPoint: .bottomTrailing))
+            shape.fill(LinearGradient(colors: def.colors.map { (c: UInt32) -> Color in MB.swatch(c) }, startPoint: .topLeading, endPoint: .bottomTrailing))
             if live && def.isAnimated && !reduceMotion && !lowPower { CardMotion(def: def) }
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name.NSProcessInfoPowerStateDidChange)) { (_: Notification) in
             lowPower = MBMotionContext.shared.lowPower
         }
         .clipShape(shape)
-        .overlay(shape.strokeBorder(Color.white.opacity(rim), lineWidth: 1))
+        .overlay(shape.strokeBorder(MB.glint.opacity(rim), lineWidth: 1))
     }
 }
 
@@ -400,12 +400,12 @@ struct CardThumb: View {
         ZStack {
             CardFace(def: def, radius: MB.Radius.thumb, live: false)
             if !def.logo.isEmpty {
-                Image(systemName: def.logo).font(.system(size: width * 0.3, weight: .semibold)).foregroundStyle(Color.white.opacity(0.92))
+                MBSymbolView(def.logo, size: width * 0.3, weight: .semibold).foregroundStyle(MB.glint.opacity(0.92))
             }
         }
         .frame(width: width, height: width * 0.62)
         .overlay(alignment: .topTrailing) {
-            if def.isAnimated { Image(systemName: "sparkles").font(.system(size: 10, weight: .semibold)).foregroundStyle(Color.white.opacity(0.9)).padding(4) }
+            if def.isAnimated { MBSymbolView("sparkles", size: 10, weight: .semibold).foregroundStyle(MB.glint.opacity(0.9)).padding(MB.Space.xs) }
         }
         .accessibilityHidden(true)
     }
@@ -438,8 +438,8 @@ struct CompanyCardView: View {
             HStack(spacing: MB.Space.m) {
                 tap(onLogo, label: "Logo") { logo }
                 tap(onName, label: "Company name") {
-                    Text(name).mbText(.name, color: def == nil ? MB.ink : Color.white).lineLimit(1)
-                        .shadow(color: Color.black.opacity(0.5), radius: 4, x: 0, y: 1)
+                    Text(name).mbText(.name, color: def == nil ? MB.ink : MB.glint).lineLimit(1)
+                        .mbDrop(0.5, radius: 4, y: 1)
                 }
                 Spacer(minLength: 0)
                 if let def { Text(def.rarity.title).mbText(.caption, color: MBRarity(def.rarity).color) }
@@ -453,7 +453,7 @@ struct CompanyCardView: View {
                 if let def { CardFace(def: def, live: !still) } else { shape.fill(MB.well) }
                 if let backdrop { if still { BackdropStill(reward: backdrop, scrim: 0.12) } else { BackdropFill(reward: backdrop, scrim: 0.12) } }
                 if backdrop != nil || def != nil {
-                    LinearGradient(stops: [.init(color: Color.black.opacity(0), location: 0.35), .init(color: Color.black.opacity(0.7), location: 1)], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(stops: [.init(color: MB.shadowInk.opacity(0), location: 0.35), .init(color: MB.shadowInk.opacity(0.7), location: 1)], startPoint: .top, endPoint: .bottom)
                 }
             }
             .contentShape(Rectangle())
@@ -467,9 +467,8 @@ struct CompanyCardView: View {
         if logoID.isEmpty && !tradeID.isEmpty {
             MBThumbnail(kind: .trade, key: tradeID, size: 40, shape: .round, glyph: MBGlyph.group)
         } else if logoID.isEmpty {
-            Image(systemName: def?.logo ?? "briefcase.fill")
-                .font(.system(size: 18, weight: .semibold)).foregroundStyle(Color.white.opacity(0.92))
-                .frame(width: 40, height: 40).background(Circle().fill(Color.white.opacity(0.16)))
+            MBSymbolView(def?.logo ?? "briefcase.fill", size: 18, weight: .semibold).foregroundStyle(MB.glint.opacity(0.92))
+                .frame(width: 40, height: 40).background(Circle().fill(MB.glint.opacity(0.16)))
         } else {
             LogoBadge(logoID: logoID, size: 40)
         }

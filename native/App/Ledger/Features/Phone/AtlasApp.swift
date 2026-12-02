@@ -55,7 +55,7 @@ struct AtlasSummary: ScreenSummary {
 
 struct AtlasApp: View {
     @Environment(GameStore.self) var store
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
 
     @State private var companyID = 0
     @State private var quoting: AtlasPolicy?

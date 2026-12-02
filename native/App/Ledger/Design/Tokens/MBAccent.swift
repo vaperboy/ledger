@@ -61,3 +61,10 @@ extension PhoneApp {
         }
     }
 }
+
+extension MBAccent {
+    var glyph: Color {
+        let c = color.resolve(in: EnvironmentValues())
+        return Color(.sRGBLinear, red: Double(c.linearRed) * 0.8 + 0.2, green: Double(c.linearGreen) * 0.8 + 0.2, blue: Double(c.linearBlue) * 0.8 + 0.2, opacity: Double(c.opacity))
+    }
+}

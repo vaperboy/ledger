@@ -298,7 +298,7 @@ final class BoxStageModel {
         MBHaptics.play(.boxBurst(.common))
         MBSound.play(.boxBurst)
         guard await wait(back - lid) else { return }
-        withAnimation(.easeOut(duration: 0.15)) { chestGone = true }
+        withAnimation(MBMotion.timed(.easeOut, 0.15)) { chestGone = true }
         if count > 1 {
             await playFan()
             return
@@ -335,12 +335,12 @@ final class BoxStageModel {
         if full {
             guard await wait(0.15) else { return }
             figureOn = true
-            if goldTotal > 0 { withAnimation(.easeOut(duration: 0.7)) { goldShown = goldTotal } }
+            if goldTotal > 0 { withAnimation(MBMotion.timed(.easeOut, 0.7)) { goldShown = goldTotal } }
             guard await wait(0.25) else { return }
             withAnimation(MBMotion.enter) { footerOn = true }
         } else {
             figureOn = true
-            if goldTotal > 0 { withAnimation(.easeOut(duration: 0.7)) { goldShown = goldTotal } }
+            if goldTotal > 0 { withAnimation(MBMotion.timed(.easeOut, 0.7)) { goldShown = goldTotal } }
         }
     }
 
@@ -542,7 +542,7 @@ final class BoxStageModel {
             skipping = false
             count = all.count
             flipped = 0
-            withAnimation(.easeOut(duration: 0.15)) { chestGone = true }
+            withAnimation(MBMotion.timed(.easeOut, 0.15)) { chestGone = true }
             script = Task {
                 if reduce { await playReduced() } else { await playFan() }
             }
@@ -599,7 +599,7 @@ struct BoxStage: View {
                 caption
                     .position(x: g.size.width / 2, y: g.size.height * 0.42 + side / 2 + 28)
                 details(g, side: side)
-                VStack { Spacer(); footer.padding(.horizontal, 26).padding(.bottom, 50) }
+                VStack { Spacer(); footer.padding(.horizontal, MB.Space.stageSide).padding(.bottom, MB.Space.stageFoot) }
             }
             .contentShape(Rectangle())
             .onTapGesture { model.skipAhead() }
@@ -609,7 +609,7 @@ struct BoxStage: View {
             model.calm = calm
             model.reduce = motion.reduceMotion
             store.events.beginTask("boxStage")
-            withAnimation(.easeOut(duration: fade)) { opacity = 1 }
+            withAnimation(MBMotion.timed(.easeOut, fade)) { opacity = 1 }
             model.begin()
         }
         .onDisappear {
@@ -640,7 +640,7 @@ struct BoxStage: View {
     }
 
     private func leave(_ then: @escaping () -> Void) {
-        withAnimation(.easeOut(duration: fade)) { opacity = 0 }
+        withAnimation(MBMotion.timed(.easeOut, fade)) { opacity = 0 }
         DispatchQueue.main.asyncAfter(deadline: .now() + fade) {
             close()
             then()
@@ -658,7 +658,7 @@ struct BoxStage: View {
             MBGoldPill(id: "box", showsPlus: false)
         }
         .padding(.horizontal, MB.Space.page)
-        .padding(.top, 6)
+        .padding(.top, MB.Space.snug)
     }
 
     private var headerLine: String {
@@ -779,7 +779,7 @@ struct BoxStage: View {
                 Text(r.rarity.title)
                     .mbText(.pill, color: rarity.ink)
                     .padding(.horizontal, MB.Space.s)
-                    .padding(.vertical, 3)
+                    .padding(.vertical, MB.Space.xxs)
                     .background(Capsule().fill(rarity.vivid))
                 if !extra(r).isEmpty { Text(extra(r)).mbText(.caption, color: MB.inkSoft) }
             }
@@ -801,7 +801,7 @@ struct BoxStage: View {
                 Text(model.goldShown.formatted()).mbText(.cardFigure).contentTransition(.numericText())
             }
         case .money(let amount):
-            VStack(spacing: 2) {
+            VStack(spacing: MB.Space.xxs) {
                 if model.figureOn {
                     MBRollingFigure(value: Double(amount), format: { (v: Double) -> String in session.money(Int(v)) }, start: .zero, duration: 0.7)
                         .mbText(.cardFigure)

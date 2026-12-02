@@ -202,7 +202,7 @@ struct GameOverView: View {
     private func outcomeBar(standing: Int, sold: Int, bust: Int) -> some View {
         let total = CGFloat(max(1, standing + sold + bust))
         return GeometryReader { g in
-            HStack(spacing: 2) {
+            HStack(spacing: MB.Space.xxs) {
                 if standing > 0 { Rectangle().fill(MB.gain).frame(width: g.size.width * barGrown * CGFloat(standing) / total) }
                 if sold > 0 { Rectangle().fill(MB.inkSoft).frame(width: g.size.width * barGrown * CGFloat(sold) / total) }
                 if bust > 0 { Rectangle().fill(MB.loss).frame(width: g.size.width * barGrown * CGFloat(bust) / total) }

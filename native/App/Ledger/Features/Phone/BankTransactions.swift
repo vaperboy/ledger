@@ -132,7 +132,7 @@ struct BankTransactionDetailScreen: View {
             MBIconView(s.icon, size: MB.Icon.m, color: MB.brass)
                 .frame(width: 44, height: 44)
                 .mbWell(radius: 22)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(s.label).mbText(.name).lineLimit(2)
                 Text(s.categoryText).mbText(.caption)
             }

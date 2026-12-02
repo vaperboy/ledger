@@ -135,7 +135,7 @@ struct CompanyCard: View, Equatable {
                 MBPictureBand(art: summary.picture, kind: summary.kindLine.uppercased(),
                               status: (text: summary.statusText, state: summary.status), height: wide ? 84 : 66)
                     .mbBreathe(enabled: summary.isOpen)
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(summary.name).mbText(.name, color: MB.ink).lineLimit(1)
                     HStack(alignment: .center, spacing: MB.Space.s) {
                         VStack(alignment: .leading, spacing: 0) {
@@ -154,7 +154,7 @@ struct CompanyCard: View, Equatable {
                         Text(summary.reason).mbText(.caption, color: summary.status == .bad ? MB.loss : MB.caution).lineLimit(1)
                     }
                 }
-                .padding(.horizontal, 14)
+                .padding(.horizontal, MB.Space.m)
                 .padding(.vertical, MB.Space.s)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -192,7 +192,7 @@ struct ReportsContent: View {
                     ReportDetailHost(kind: kind, reportID: p.id, dest: .line(line.key))
                 } label: {
                     MBRow(title: line.key.title, chevron: true) {
-                        VStack(alignment: .trailing, spacing: 2) {
+                        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                             MBMoney(amount: line.amount, currency: cur, role: .rowFigure, kind: line.key.id == "net" ? .change : .amount)
                             if !change.text.isEmpty { Text(change.text).mbText(.caption, color: change.tint) }
                         }
@@ -425,7 +425,7 @@ private struct ReportCompaniesCard: View {
                     HStack(spacing: MB.Space.s) {
                         if c.id == report.bestCompanyID { MBStatusPill(text: "Best", state: .ok) }
                         if c.id == report.worstCompanyID { MBStatusPill(text: "Weakest", state: .bad) }
-                        VStack(alignment: .trailing, spacing: 2) {
+                        VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                             MBMoney(amount: c.pnl.netProfit, currency: currency, role: .rowFigure, kind: .change)
                             if !change.text.isEmpty { Text(change.text).mbText(.caption, color: change.tint) }
                         }

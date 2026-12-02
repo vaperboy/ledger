@@ -81,7 +81,7 @@ struct PaywallView: View {
                 .mbText(.screenTitle, color: MB.brassInk)
                 .background(alignment: .leading) {
                     Text(profile.name)
-                        .mbText(.screenTitle, color: Color(hex: 0xFFF6DE, opacity: 0.55))
+                        .mbText(.screenTitle, color: MB.paywallTitleSoft)
                         .offset(y: 1)
                 }
                 .lineLimit(1)
@@ -100,7 +100,7 @@ struct PaywallView: View {
         withAnimation(MBMotion.resolved(.enter)) { risen = true }
         guard !reduceMotion else { return }
         try? await Task.sleep(for: .milliseconds(400))
-        withAnimation(.easeInOut(duration: 1.2)) { sheen = 1.4 }
+        withAnimation(MBMotion.timed(.easeInOut, 1.2)) { sheen = 1.4 }
     }
 
     @ViewBuilder private var passLink: some View {

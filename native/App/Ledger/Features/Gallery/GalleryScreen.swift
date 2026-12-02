@@ -95,7 +95,7 @@ struct GalleryScreen: View {
     private func row(_ entry: GalleryEntry) -> some View {
         let locked: Bool = entry.changesGame && !store.isShowcaseGame
         return Button { entry.run(store, ent) } label: {
-            VStack(spacing: 2) {
+            VStack(spacing: MB.Space.xxs) {
                 Text(entry.title)
                 Text(locked ? "Plays in the showcase game only." : entry.note).mbText(.caption)
             }

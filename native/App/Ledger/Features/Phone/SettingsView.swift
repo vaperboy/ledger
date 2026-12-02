@@ -191,7 +191,7 @@ struct SettingsView: View {
     }
 
     private func titleBlock(_ title: String, _ detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(title).mbText(.name).fixedSize(horizontal: false, vertical: true)
             if !detail.isEmpty { Text(detail).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
         }

@@ -19,4 +19,16 @@ extension View {
         let s = lift.shadow
         return shadow(color: Color.black.opacity(s.opacity), radius: s.radius, x: 0, y: s.y)
     }
+
+    func mbGlow(_ color: Color, radius: CGFloat, x: CGFloat = 0, y: CGFloat = 0) -> some View {
+        shadow(color: color, radius: radius, x: x, y: y)
+    }
+
+    func mbDrop(_ opacity: Double, radius: CGFloat, x: CGFloat = 0, y: CGFloat = 0) -> some View {
+        shadow(color: MB.shadowInk.opacity(opacity), radius: radius, x: x, y: y)
+    }
+
+    func mbBloom(_ radius: CGFloat) -> some View {
+        blur(radius: radius)
+    }
 }

@@ -118,7 +118,7 @@ struct MBPortrait: View {
             noticeDim = false
             return
         }
-        withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { noticeDim = true }
+        withAnimation(MBMotion.breathe(1.6)) { noticeDim = true }
     }
 
     static func vacant(size: Size) -> some View {
@@ -144,7 +144,7 @@ struct MBPortrait: View {
                     MBIconView(.person, size: faceDiameter * 0.43, color: MB.inkSoft)
                 } else {
                     Text(initials)
-                        .font(.system(size: faceDiameter * 0.38, weight: .semibold, design: .rounded))
+                        .font(MBFont.fixed(size: faceDiameter * 0.38, weight: 600))
                         .foregroundStyle(MB.inkSoft)
                         .minimumScaleFactor(0.5)
                         .lineLimit(1)

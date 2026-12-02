@@ -120,7 +120,7 @@ struct BankStatementsTab: View {
             .disabled(back >= s.count - 1)
             .accessibilityIdentifier("bank-statement-earlier")
             Spacer(minLength: MB.Space.s)
-            VStack(spacing: 2) {
+            VStack(spacing: MB.Space.xxs) {
                 Text(s.title).mbText(.cardTitle)
                 Text(s.range).mbText(.caption)
             }
@@ -150,7 +150,7 @@ struct BankStatementsTab: View {
     }
 
     private func tile(_ label: String, _ value: Double, _ currency: Currency, kind: MBMoney.Kind, tint: Color?) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(label).mbText(.caption)
             MBRollingFigure(value: value, currency: currency, role: .cardFigure, kind: kind, tint: tint, feedback: false)
         }
@@ -197,9 +197,9 @@ struct BankStatementsTab: View {
                 let slices = Self.slices(lines)
                 HStack(spacing: MB.Space.gutter) {
                     MBDonut(slices: slices, centre: c.currency.short(total).tidyMoney, centreCaption: "Total")
-                    VStack(spacing: 7) {
+                    VStack(spacing: MB.Space.snug) {
                         ForEach(slices) { slice in
-                            HStack(spacing: 6) {
+                            HStack(spacing: MB.Space.snug) {
                                 Circle().fill(slice.color).frame(width: 6, height: 6)
                                 Text(slice.label).mbText(.caption).lineLimit(1)
                                 Spacer(minLength: 4)
@@ -254,7 +254,7 @@ struct BankTransactionRow: View {
                 .frame(width: 36, height: 36)
                 .mbWell(radius: 18)
         } trailing: {
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                 MBMoney(amount: line.amount, currency: currency, role: .rowFigure, kind: .change)
                 if let b = line.balance {
                     Text("Balance " + currency.short(b).tidyMoney).mbText(.micro)

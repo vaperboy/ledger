@@ -57,7 +57,7 @@ private struct MBHeaderHelpButton: View {
                     .allowsHitTesting(false)
                     .onAppear {
                         guard !reduceMotion else { return }
-                        withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { dim = true }
+                        withAnimation(MBMotion.breathe(1.6)) { dim = true }
                     }
             }
         }

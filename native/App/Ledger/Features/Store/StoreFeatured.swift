@@ -84,7 +84,7 @@ struct StoreOffersSection: View {
         } actions: {
             if let b, offer.back == nil {
                 Button { MBHaptics.play(.tick); ask(.boxBundle(b)) } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: MB.Space.snug) {
                         MBIconView(.coin, size: 14, color: MB.brassPale)
                         Text(b.price.formatted()).monospacedDigit()
                     }
@@ -220,12 +220,12 @@ struct FlipSlot<Face, Content: View>: View {
 
     private func turn(to next: Face, key new: String) {
         if motion.reduceMotion {
-            withAnimation(.easeOut(duration: 0.15)) { shown = next; shownKey = new }
+            withAnimation(MBMotion.timed(.easeOut, 0.15)) { shown = next; shownKey = new }
             return
         }
         incoming = next
         angle = 0
-        withAnimation(.easeInOut(duration: 0.45).delay(delay)) {
+        withAnimation(MBMotion.timed(.easeInOut, 0.45).delay(delay)) {
             angle = 180
         } completion: {
             shown = next
