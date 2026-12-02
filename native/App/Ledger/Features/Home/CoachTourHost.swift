@@ -8,7 +8,19 @@ struct CoachTourHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content.overlayPreferenceValue(CoachAnchorKey.self) { (anchors: [CoachStop: Anchor<CGRect>]) in
-            if let host = popupHost { CoachTourLayer(host: host, anchors: anchors) }
+            if let host = popupHost { CoachTourGate(host: host, anchors: anchors) }
+        }
+    }
+}
+
+private struct CoachTourGate: View {
+    @Environment(GameStore.self) var store
+    @ObservedObject var host: MBPopupHost
+    var anchors: [CoachStop: Anchor<CGRect>]
+
+    var body: some View {
+        if store.tutorialStep != nil || TutorialTours.anyUnseen {
+            CoachTourLayer(host: host, anchors: anchors)
         }
     }
 }
@@ -25,7 +37,7 @@ private struct CoachTourLayer: View {
     @State private var idleKey: String = ""
 
     private var blocked: Bool {
-        host.hasVisible || store.popupOpen || store.workerPopup != nil || store.isAdvancing
+        host.hasVisible || store.popupOpen || store.workerPopup != nil || store.isAdvancing || FoundingCenter.shared.isActive
     }
 
     private var onSupplierPage: Bool {
@@ -107,19 +119,18 @@ private struct CoachTourLayer: View {
             let key: String = blocked ? "" : (step != nil ? (onSupplierPage ? "" : guideKey) : (tour?.id ?? ""))
             let drawn: Bool = !key.isEmpty && readyKey == key
             ZStack {
-                if drawn, let s = step, let g = guide {
-                    CoachHintView(mark: g.mark, hole: g.hole, size: geo.size,
-                                  position: (TutorialStep.allCases.firstIndex(of: s) ?? 0) + 1, total: Tutorial.stepCount,
-                                  pointing: idleKey == key, onSkip: { store.tutorialFinish() })
-                } else if let t = tour, let i = index {
+                if drawn, step != nil, let g = guide {
+                    MBSpotlight(hole: g.hole, advice: g.mark.text, actionTitle: nil, idle: idleKey == key, onSkip: skipTutorial)
+                        .transition(.opacity)
+                } else if drawn, let t = tour, let i = index {
                     let later: Int = remaining(t, after: i, geo)
-                    let done: Int = passed[t.id] ?? 0
-                    CoachSpotlight(marks: [shownMark(t, i, last: later == 0)], anchors: anchors, step: 0, visible: drawn,
-                               position: done + 1, total: done + 1 + later,
-                               onNext: { advance(t, from: i, geo) }, onSkip: { finish(t) })
-                        .allowsHitTesting(drawn)
+                    let mark: CoachMark = shownMark(t, i, last: later == 0)
+                    MBSpotlight(hole: onScreen(mark, geo), advice: mark.text, actionTitle: mark.button, idle: false,
+                                onAction: { advance(t, from: i, geo) }, onSkip: { finish(t) })
+                        .transition(.opacity)
                 }
             }
+            .animation(MBMotion.fade, value: drawn)
             .task(id: key) { await settle(key) }
             .onChange(of: tour?.id) { _, id in activeID = id }
         }
@@ -136,12 +147,12 @@ private struct CoachTourLayer: View {
         idleKey = ""
         guard !key.isEmpty else { return }
         let guide: Bool = key.hasPrefix("tutorial.")
-        let wait: UInt64 = guide ? GuideTiming.settleNanos : UInt64((CoachTours.all.first(where: { (t: CoachTour) -> Bool in t.id == key })?.delay ?? 0.6) * 1_000_000_000)
+        let wait: UInt64 = guide ? 300_000_000 : UInt64((CoachTours.all.first(where: { (t: CoachTour) -> Bool in t.id == key })?.delay ?? 0.6) * 1_000_000_000)
         try? await Task.sleep(nanoseconds: wait)
         guard !Task.isCancelled else { return }
         readyKey = key
         guard guide else { return }
-        try? await Task.sleep(nanoseconds: GuideTiming.idleNanos)
+        await MBMotion.sleep(5)
         guard !Task.isCancelled else { return }
         idleKey = key
     }
@@ -160,6 +171,11 @@ private struct CoachTourLayer: View {
         } else {
             finish(t)
         }
+    }
+
+    private func skipTutorial() {
+        store.tutorialFinish(quiet: true)
+        store.tell("", "Tutorial skipped. Replay it in Settings.", tone: "n")
     }
 
     private func finish(_ t: CoachTour) {

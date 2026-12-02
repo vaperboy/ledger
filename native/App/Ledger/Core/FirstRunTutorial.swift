@@ -26,17 +26,27 @@ extension GameStore {
         noteTutorialDone()
     }
 
-    func tutorialFinish() {
+    func tutorialFinish(quiet: Bool = false) {
         guard tutorialActive else { return }
+        if quiet, let e = engine { UserDefaults.standard.set(true, forKey: GameStore.tutorialDoneKey(e.state)) }
         act { (e: inout GameEngine) in e.tutorialFinish() }
         noteTutorialDone()
     }
 
+    nonisolated static func tutorialDoneKey(_ s: GameState) -> String { "firstRun.tutorialDone." + saveID(s) }
+
     func tutorialReplay() {
+        if let e = engine { UserDefaults.standard.removeObject(forKey: GameStore.tutorialDoneKey(e.state)) }
         act { (e: inout GameEngine) in e.tutorialRestart() }
     }
 
     func noteTutorialDone() {
-        if tutorialStep == nil { FirstRunFlags.mark(FirstRunFlags.tour) }
+        guard tutorialStep == nil, let e = engine else { return }
+        let key: String = GameStore.tutorialDoneKey(e.state)
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        UserDefaults.standard.set(true, forKey: key)
+        MBHaptics.play(.outcomeGood)
+        MBSound.play(.outcomeGood)
+        tell("", "Tutorial done. Play out your first week.", tone: "good")
     }
 }
