@@ -94,6 +94,7 @@ public enum EnergyMarket {
         public var priceIndex: Double
         public var priceThen: Double
         public var change: Double
+        public var weekChange: Double
         public var direction: Direction
         public var pricePerMWh: Double
         public var demandWord: String
@@ -110,6 +111,7 @@ public enum EnergyMarket {
         let now = s.economy.power
         let then = h.count > 12 ? h[h.count - 13] : (h.first ?? now)
         let change = then > 0 ? now / then - 1 : 0
+        let weekChange = h.count > 1 && h[h.count - 2] > 0 ? now / h[h.count - 2] - 1 : 0
         let demand = m["d"].isNull ? worldDemand * s.economy.demand : m["d"].double
         let supply = m["s"].isNull ? worldSupply : m["s"].double
         let ratio = supply > 0 ? demand / supply : 1
@@ -122,7 +124,7 @@ public enum EnergyMarket {
         case "Plentiful": say = "Supply is ahead of demand, so electricity is cheaper."
         default: say = "Supply and demand are about level."
         }
-        return Snapshot(priceIndex: now, priceThen: then, change: change, direction: direction(change: change), pricePerMWh: basePrice * now * s.economy.inflationIndex,
+        return Snapshot(priceIndex: now, priceThen: then, change: change, weekChange: weekChange, direction: direction(change: change), pricePerMWh: basePrice * now * s.economy.inflationIndex,
                         demandWord: dWord, supplyWord: sWord, balanceWord: bal, summary: say)
     }
 
@@ -131,19 +133,21 @@ public enum EnergyMarket {
         public var name: String
         public var index: Double
         public var change: Double
+        public var weekChange: Double
         public var direction: Direction
     }
 
     public static func worldPrices(_ s: GameState) -> [PriceRow] {
         let e = snapshot(s)
-        var rows = [PriceRow(id: "power", name: "Electricity", index: e.priceIndex, change: e.change, direction: e.direction)]
+        var rows = [PriceRow(id: "power", name: "Electricity", index: e.priceIndex, change: e.change, weekChange: e.weekChange, direction: e.direction)]
         let x = (s.rest["emkt"] ?? .object([:]))["x"]
         let names = ["oil": "Oil", "fuel": "Fuel", "materials": "Building and raw materials", "freight": "Freight"]
         for (k, now) in goods(s.economy) {
             let h = x[k].array.map { $0.double }
             let then = h.count > 12 ? h[h.count - 13] : (h.first ?? now)
             let ch = then > 0 ? now / then - 1 : 0
-            rows.append(PriceRow(id: k, name: names[k] ?? k, index: now, change: ch, direction: direction(change: ch)))
+            let wk = h.count > 1 && h[h.count - 2] > 0 ? now / h[h.count - 2] - 1 : 0
+            rows.append(PriceRow(id: k, name: names[k] ?? k, index: now, change: ch, weekChange: wk, direction: direction(change: ch)))
         }
         return rows
     }
