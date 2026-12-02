@@ -165,6 +165,7 @@ struct CompanyCard: View, Equatable {
         }
         .buttonStyle(MBPressStyle())
         .mbGrowSource(.company(summary.id))
+        .foundingArrival(companyID: summary.id)
         .coachAnchor(.homeCompany, enabled: first)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(summary.name), \(summary.statusText), \(summary.weekProfitSpoken)")

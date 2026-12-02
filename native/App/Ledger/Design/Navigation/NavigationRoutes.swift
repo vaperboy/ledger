@@ -25,6 +25,7 @@ enum NavRoute: Hashable {
     case cabinet, customise
     case seasonPass
     case gallery
+    case saves
     case galleryStates
     case decisionChat(Int)
     case abroad(Int)
@@ -62,6 +63,7 @@ enum NavRoute: Hashable {
         case .customise: return "customise"
         case .seasonPass: return "seasonPass"
         case .gallery: return "gallery"
+        case .saves: return "saves"
         case .galleryStates: return "gallery.states"
         case .box(let kind): return "box.\(kind.rawValue)"
         case .trophies: return "trophies"

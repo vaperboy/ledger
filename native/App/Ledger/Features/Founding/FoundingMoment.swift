@@ -45,7 +45,12 @@ struct FoundingMoment: View {
     @State private var cashShown: Double = 0
     @State private var underlineShown = true
     @State private var chromeOut = false
-    @State private var gone = false
+    @State private var stageOut = false
+    @State private var cardOut = false
+    @State private var cardFrame: CGRect = .zero
+    @State private var travelOffset: CGSize = .zero
+    @State private var travelScale: CGSize = CGSize(width: 1, height: 1)
+    @State private var screenSize: CGSize = .zero
 
     private var center: FoundingCenter { FoundingCenter.shared }
 
@@ -57,6 +62,7 @@ struct FoundingMoment: View {
                 let cardTop = max(150, 160 + (h - 190 - 160 - cardHeight) / 2)
                 ZStack(alignment: .top) {
                     backdrop(s, w: w, h: h, cardMid: cardTop + cardHeight / 2)
+                        .opacity(stageOut ? 0 : 1)
                     MBTag(text: "Founded · " + s.dateText)
                         .padding(.top, tagTop)
                         .opacity(tagShown && !chromeOut ? 1 : 0)
@@ -78,8 +84,9 @@ struct FoundingMoment: View {
                 .contentShape(Rectangle())
             }
             .ignoresSafeArea()
-            .opacity(gone ? 0 : 1)
+            .allowsHitTesting(center.phase != .travelling)
             .accessibilityAddTraits(.isModal)
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { screenSize = $0 }
             .onAppear {
                 titleFocused = true
                 cashShown = s.cashAfter
@@ -141,7 +148,10 @@ struct FoundingMoment: View {
             .frame(width: width, height: cardHeight)
             .mbGlassCard()
             .overlay(alignment: .top) { dressing(s, width: width) }
-            .opacity(cardShown ? 1 : 0)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { cardFrame = $0 }
+            .scaleEffect(travelScale)
+            .offset(travelOffset)
+            .opacity(cardShown && !cardOut ? 1 : 0)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(spoken(s))
     }
@@ -257,8 +267,47 @@ struct FoundingMoment: View {
     private func travel() async {
         guard center.phase == .travelling else { return }
         withAnimation(MBMotion.fade) { chromeOut = true }
-        withAnimation(MBMotion.exit) { gone = true }
-        try? await Task.sleep(for: .milliseconds(420))
+        if reduceMotion {
+            withAnimation(MBMotion.timed(.easeOut, 0.15)) { stageOut = true; cardOut = true }
+            center.arrived()
+            await MBMotion.sleep(0.15)
+            MBHaptics.play(.close)
+            center.landed()
+            return
+        }
+        var target: CGRect? = center.targets[center.moment?.companyID ?? -1]
+        var waited = 0
+        while target == nil && waited < 8 {
+            await MBMotion.sleep(0.05)
+            waited += 1
+            target = center.targets[center.moment?.companyID ?? -1]
+        }
+        guard cardFrame.width > 0, cardFrame.height > 0 else {
+            center.arrived()
+            center.landed()
+            return
+        }
+        if let t = target {
+            withAnimation(MBMotion.zoom) {
+                travelOffset = CGSize(width: t.midX - cardFrame.midX, height: t.midY - cardFrame.midY)
+                travelScale = CGSize(width: t.width / cardFrame.width, height: t.height / cardFrame.height)
+            }
+            withAnimation(MBMotion.timed(.linear, 0.3)) { stageOut = true }
+            await MBMotion.sleep(0.42)
+            center.arrived()
+            withAnimation(MBMotion.timed(.easeOut, 0.15)) { cardOut = true }
+            await MBMotion.sleep(0.15)
+        } else {
+            withAnimation(MBMotion.zoom) {
+                travelOffset = CGSize(width: screenSize.width / 2 - cardFrame.midX, height: screenSize.height - cardFrame.midY)
+                travelScale = CGSize(width: 0.2, height: 0.2)
+            }
+            withAnimation(MBMotion.timed(.linear, 0.3)) { stageOut = true }
+            try? await Task.sleep(for: .milliseconds(290))
+            withAnimation(MBMotion.timed(.easeIn, 0.13)) { cardOut = true }
+            await MBMotion.sleep(0.13)
+            center.arrived()
+        }
         MBHaptics.play(.close)
         center.landed()
     }

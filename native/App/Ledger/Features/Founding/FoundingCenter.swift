@@ -38,6 +38,10 @@ import SwiftUI
         store.selectTab(.company)
     }
 
+    func arrived() {
+        arriving = nil
+    }
+
     func landed() {
         moment = nil
         phase = .idle
@@ -48,5 +52,19 @@ import SwiftUI
     }
 }
 
+private struct FoundingArrival: ViewModifier {
+    let companyID: Int
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+                if FoundingCenter.shared.isActive { FoundingCenter.shared.targets[companyID] = frame }
+            }
+            .opacity(FoundingCenter.shared.arriving == companyID ? 0 : 1)
+            .animation(MBMotion.fade, value: FoundingCenter.shared.arriving)
+    }
+}
+
 extension View {
+    func foundingArrival(companyID: Int) -> some View { modifier(FoundingArrival(companyID: companyID)) }
 }

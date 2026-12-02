@@ -23,7 +23,7 @@ struct MBSpotlight: View {
                     SpotlightScrim(hole: lit, radius: MB.Radius.card)
                         .fill(MB.scrim.opacity(0.7), style: FillStyle(eoFill: true))
                         .opacity(shown ? 1 : 0)
-                        .animation(.easeOut(duration: 0.2), value: shown)
+                        .animation(MBMotion.timed(.easeOut, 0.2), value: shown)
                         .allowsHitTesting(false)
                     RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
                         .strokeBorder(MB.brassHi, lineWidth: 1.5)
@@ -57,7 +57,7 @@ struct MBSpotlight: View {
             withAnimation(MBMotion.fade) { breathe = false }
             return
         }
-        withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { breathe = true }
+        withAnimation(MBMotion.breathe(1.6)) { breathe = true }
     }
 
     private var capsule: some View {

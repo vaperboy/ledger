@@ -49,7 +49,7 @@ struct FirstWeekGoalCard: View, Equatable {
         .accessibilityLabel("Your first week, \(goal.done) of 7 done. \(goal.line).")
         .task(id: goal.finished) {
             guard goal.finished, !stamped, let e = store.engine else { return }
-            await Motion.sleep(0.6)
+            await MBMotion.sleep(0.6)
             guard !Task.isCancelled else { return }
             withAnimation(MBMotion.reward) { stamped = true }
             MBHaptics.play(.stamp)
