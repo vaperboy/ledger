@@ -72,7 +72,7 @@ struct WorldStrip: View {
     private var sky: some View {
         LinearGradient(colors: [ambient.phase.topGlow, .clear], startPoint: .top, endPoint: .bottom)
             .allowsHitTesting(false)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 2), value: ambient.phase)
+            .animation(reduceMotion ? nil : MBMotion.timed(.easeInOut, 2).speed(MBMotion.speed), value: ambient.phase)
     }
 
     private var bars: some View {
