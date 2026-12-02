@@ -112,9 +112,7 @@ enum MarketRoute: Hashable, Identifiable {
     case company(Int)
     case position(String)
     case buy(assetID: String?, owner: MarketUI.Owner?)
-    case sell(String)
     case country(String)
-    case exchange
     case fundManager
     case dataAnalyst
     case stock(String)
@@ -125,9 +123,7 @@ enum MarketRoute: Hashable, Identifiable {
         case .company(let id): return "company.\(id)"
         case .position(let id): return "position.\(id)"
         case .buy(let a, let o): return "buy.\(a ?? "").\(o?.id ?? "")"
-        case .sell(let id): return "sell.\(id)"
         case .country(let c): return "country.\(c)"
-        case .exchange: return "exchange"
         case .fundManager: return "fundManager"
         case .dataAnalyst: return "dataAnalyst"
         case .stock(let id): return "stock.\(id)"
@@ -145,9 +141,7 @@ struct MarketDestination: View {
             case .company(let id): CompanyInMarketPage(companyID: id)
             case .position(let id): PositionPage(positionID: id)
             case .buy(let a, let o): MarketTradeFlow(side: .buy, assetID: a, owner: o, positionID: nil)
-            case .sell(let id): MarketTradeFlow(side: .sell, assetID: nil, owner: nil, positionID: id)
             case .country(let c): CountryPage(countryCode: c)
-            case .exchange: ExchangeDestination()
             case .fundManager: FundManagerPage()
             case .prices: ExchangePriceBoard().mbScreen(title: "Prices", subtitle: "Market", accent: PhoneApp.market.mbAccent)
             case .stock(let id): MarketStockPage(instrumentID: id)
@@ -157,16 +151,6 @@ struct MarketDestination: View {
             }
         }
         .id(route)
-    }
-}
-
-private struct ExchangeDestination: View {
-    @State private var route: MarketRoute?
-
-    var body: some View {
-        MarketExchangePage(open: { (r: MarketRoute) in route = r })
-            .appScreen(title: "Exchange", subtitle: "Market")
-            .navigationDestination(item: $route) { (r: MarketRoute) in MarketDestination(route: r) }
     }
 }
 
