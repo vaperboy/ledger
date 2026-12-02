@@ -76,3 +76,11 @@ final class PlayStreakTests: XCTestCase {
         XCTAssertTrue(r.first?.body.hasSuffix("A small question is waiting on your desk.") ?? false)
     }
 }
+
+final class FirstSaleTests: XCTestCase {
+    func testFirstSaleIsClaimedOnce() throws {
+        var s = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 1).state
+        XCTAssertTrue(FirstSale.claim(&s))
+        XCTAssertFalse(FirstSale.claim(&s))
+    }
+}

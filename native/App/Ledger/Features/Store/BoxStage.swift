@@ -107,6 +107,7 @@ final class BoxStageModel {
     var holdLength: Double { nextShort ? LootTiming.holdRepeat : LootTiming.holdFull }
     var chestActive: Bool { !chestGone && (phase == .ready || phase == .holding || phase == .waiting || phase == .burst || phase == .failed) }
     var single: Bool { results.count == 1 }
+    var burstTone: Color { results.isEmpty || bestRarity == .common ? MB.brassHi : MBRarity(bestRarity).vivid }
     var bestRarity: BoxRarity { results.map(\.rarity).max() ?? .common }
 
     var clip: OpeningClip? {
@@ -295,7 +296,7 @@ final class BoxStageModel {
         let lid: Double = full ? 0.55 : 0.2
         let back: Double = full ? 1.0 : 0.4
         guard await wait(lid) else { return }
-        MBHaptics.play(.boxBurst(.common))
+        MBHaptics.play(.boxBurst(MBRarity(bestRarity)))
         MBSound.play(.boxBurst)
         guard await wait(back - lid) else { return }
         withAnimation(MBMotion.timed(.easeOut, 0.15)) { chestGone = true }
@@ -375,7 +376,7 @@ final class BoxStageModel {
     }
 
     private func playReduced() async {
-        MBHaptics.play(.boxBurst(.common))
+        MBHaptics.play(.boxBurst(MBRarity(bestRarity)))
         MBSound.play(.boxBurst)
         guard await wait(0.15) else { return }
         withAnimation(MBMotion.fade) { chestGone = true; cardIn = true }
@@ -689,7 +690,7 @@ struct BoxStage: View {
         ZStack {
             if model.chestActive {
                 TimelineView(.animation(minimumInterval: 1.0 / 120.0, paused: !model.chestActive)) { (tl: TimelineViewDefaultContext) in
-                    BoxShake(kind: model.kind, pulse: model.pulse(at: tl.date), t: tl.date.timeIntervalSince(model.appeared),
+                    BoxShake(kind: model.kind, pulse: model.pulse(at: tl.date), tone: model.burstTone, t: tl.date.timeIntervalSince(model.appeared),
                              clip: model.clip, driver: model.driver, calm: calm, side: side)
                 }
                 .transition(.opacity)

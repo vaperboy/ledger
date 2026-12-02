@@ -33,6 +33,9 @@ enum MBMoneyInEvents {
             e.tone = .good
             e.size = MBMoneySize.of(change: amount, netWorthBefore: ctx.netWorthBefore)
             return e
+        case .firstSale:
+            guard case .firstSale(let amount, let from) = src else { return nil }
+            return firstSale(amount: amount, from: from, currency: ctx.engine.homeCurrency, tag: MBEventKit.tag("First sale", ctx), base: MBEventKit.base(row, id: "first-sale", ctx))
         case .goodAutoEvent:
             guard let f = fields(src, ctx) else { return nil }
             var e = MBEventKit.base(row, id: f.id, ctx)
@@ -130,7 +133,34 @@ enum MBMoneyInEvents {
         }
     }
 
+    private static func firstSale(amount: Double, from: String, currency: Currency, tag: String, base: MBEvent) -> MBEvent {
+        var e = base
+        let code = MBEventKit.code(currency)
+        e.title = "First sale"
+        e.text = "\(from) paid \(currency.display(amount).tidyMoney)."
+        e.amount = amount
+        e.currencyCode = code
+        e.goldEdge = true
+        var m = MBMomentContent()
+        m.tag = tag
+        m.headline = "First sale"
+        m.leftName = from
+        m.leftRole = "Customer"
+        m.figureLabel = "Sale price"
+        m.figure = .money(amount, currencyCode: code)
+        m.wellLeft = "Paid by"
+        m.wellRight = from
+        m.copy = "Your first customer paid. The money is in your account."
+        m.landFeel = .sealThud
+        m.landSounds = [.till, .stamp]
+        e.moment = m
+        return e
+    }
+
     static let samples: [MBEventSample] = [
+        MBEventSample(row: .firstSale, name: "firstSale") {
+            firstSale(amount: 240, from: "Northgate Offices", currency: MBSample.currency, tag: "First sale", base: sampleBase(.firstSale, id: "first-sale-sample"))
+        },
         MBEventSample(row: .bigPayment, name: "bigPayment") {
             var e = sampleBase(.bigPayment, id: "pay-sample")
             e.level = .card

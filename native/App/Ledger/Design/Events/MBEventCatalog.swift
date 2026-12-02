@@ -304,6 +304,8 @@ enum MBEventCatalog {
             return MBEventSpec(level: .card, family: .board, drawn: .decisionCard, feel: .cardLand, sound: .toast, painting: nil, sizedMoney: false, layout: nil, seal: nil, glyph: nil)
         case .cashLow:
             return MBEventSpec(level: .toast, family: .debt, drawn: .toast, feel: .cashLow, sound: .cashLow, painting: nil, sizedMoney: false, layout: nil, seal: nil, glyph: nil)
+        case .firstSale:
+            return MBEventSpec(level: .moment, family: .moneyIn, drawn: .moment, feel: .momentRise, sound: .momentRise, painting: "moment.windfall", sizedMoney: false, layout: .sale, seal: "First sale", glyph: nil)
         case .firstCompanyFounded:
             return MBEventSpec(level: .moment, family: .dealSigned, drawn: .moment, feel: .holdLand, sound: .signature, painting: "moment.founding", sizedMoney: false, layout: .contract, seal: "Founded", glyph: nil)
         case .laterCompanyFounded:

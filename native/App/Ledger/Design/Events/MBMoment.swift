@@ -15,12 +15,12 @@ struct MBMomentRise {
     static let well = 8
     static let copy = 9
 
-    static func beats(first: Bool) -> [(ms: Int, phase: Int)] {
+    static func beats(first: Bool, lead: Int = 0) -> [(ms: Int, phase: Int)] {
         let all: [(ms: Int, phase: Int)] = [
             (0, scrim), (150, headline), (350, card), (600, crests), (850, thread),
             (1100, land), (1800, underline), (2000, well), (2200, copy)
         ]
-        return first ? all : all.filter { $0.ms >= 350 }
+        return first ? all.map { (ms: $0.ms == 0 ? 0 : $0.ms + lead, phase: $0.phase) } : all.filter { $0.ms >= 350 }
     }
 }
 
@@ -447,6 +447,7 @@ private struct MBMomentScene: View {
     @State private var phase = 0
     @State private var jumping = false
     @State private var settled = false
+    @State private var staged = 0
     @State private var exiting = false
     @State private var page = 0
     @State private var cardX: CGFloat = 0
@@ -471,6 +472,7 @@ private struct MBMomentScene: View {
     private var closingTitle: String { event.row == .alsoToday ? "Also today" : "Also won" }
     private var ready: Bool { phase >= MBMomentRise.copy }
     private var currency: Currency { store.engine?.homeCurrency ?? MBSample.currency }
+    private var stagedIcon: MBIcon? { MBMomentStaging.object(event.row) }
 
     private func curve(_ c: Animation) -> Animation { jumping ? MBMotion.fade : c }
 
@@ -551,6 +553,10 @@ private struct MBMomentScene: View {
             }
             .position(x: w / 2, y: cardMid)
             MBGoldDust(layer: .far)
+            if let icon = stagedIcon {
+                MBMomentObject(icon: icon, stage: staged, jumping: jumping)
+                    .position(x: w / 2, y: cardMid)
+            }
         }
         .frame(width: w, height: h)
         .allowsHitTesting(false)
@@ -666,8 +672,9 @@ private struct MBMomentScene: View {
 
     private func schedule(first: Bool) -> [(ms: Int, run: () -> Void)] {
         let c = current
+        let lead = first && stagedIcon != nil ? MBMomentStaging.lead : 0
         var list: [(ms: Int, run: () -> Void)] = []
-        for beat in MBMomentRise.beats(first: first) {
+        for beat in MBMomentRise.beats(first: first, lead: lead) {
             list.append((beat.ms, { phase = beat.phase }))
         }
         if first {
@@ -676,18 +683,22 @@ private struct MBMomentScene: View {
                 MBSound.play(.momentRise)
             }))
         }
-        list.append((1100, { MBHaptics.play(c.landFeel) }))
+        if lead > 0 {
+            list.append((60, { staged = 1 }))
+            list.append((lead - 120, { staged = 2 }))
+        }
+        list.append((1100 + lead, { MBHaptics.play(c.landFeel) }))
         for (i, cue) in c.landSounds.enumerated() {
-            list.append((1100 + i * 120, { MBSound.play(cue) }))
+            list.append((1100 + lead + i * 120, { MBSound.play(cue) }))
         }
         if case .money = c.figure, let size = event.size {
-            list.append((1220, { MBHaptics.play(.moneyIn(size)) }))
+            list.append((1220 + lead, { MBHaptics.play(.moneyIn(size)) }))
         }
         if c.landFeel != .figureLand {
-            list.append((1800, { MBHaptics.play(.figureLand) }))
+            list.append((1800 + lead, { MBHaptics.play(.figureLand) }))
         }
         if !c.landSounds.contains(.figureLand) {
-            list.append((1800, { MBSound.play(.figureLand) }))
+            list.append((1800 + lead, { MBSound.play(.figureLand) }))
         }
         return list.enumerated().sorted { ($0.element.ms, $0.offset) < ($1.element.ms, $1.offset) }.map { $0.element }
     }
@@ -703,6 +714,7 @@ private struct MBMomentScene: View {
                 }
                 jumping = true
                 settled = true
+                staged = 2
                 withAnimation(MBMotion.fade) { phase = MBMomentRise.copy }
                 await MBMotion.sleep(0.15)
                 if Task.isCancelled { return }
@@ -739,6 +751,7 @@ private struct MBMomentScene: View {
         withAnimation(MBMotion.fade) {
             jumping = true
             settled = true
+            staged = 2
             cardX = 0
             phase = MBMomentRise.copy
         }

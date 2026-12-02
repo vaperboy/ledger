@@ -11,6 +11,7 @@ enum MBEventSource {
     case celebration(Celebration)
     case unlock(UnlockPrompt)
     case payment(amount: Double, from: String, companyID: Int)
+    case firstSale(amount: Double, from: String)
     case cash(MBCashStage)
     case weather(WeatherEvents.BigWarning)
     case answer(Message, label: String, answer: DecisionAnswer, newContractIDs: [Int])

@@ -40,11 +40,20 @@ struct BoxFan: View {
         let placed: Bool = i < dealt
         let picked: Bool = pick.wrappedValue == e.id
         let slot: CGSize = CGSize(width: radius * sin(rad), height: radius * (1 - cos(rad)))
+        let tone: MBRarity = MBRarity(e.rarity)
+        let revealed: Bool = i < flipped
         LootFlipCard(entry: e, faceUp: i < flipped, width: width, duration: best ? LootTiming.flipFull : LootTiming.fanFlip,
                      onFace: { if best { onBestFace?() } else { onFace?(i) } })
             .overlay {
                 if picked {
                     RoundedRectangle(cornerRadius: width * 0.14, style: .continuous).strokeBorder(MB.brassHi, lineWidth: 1.5)
+                } else if revealed, tone > .common {
+                    RoundedRectangle(cornerRadius: width * 0.14, style: .continuous).strokeBorder(tone.vivid, lineWidth: 1)
+                }
+            }
+            .background {
+                if revealed, !reduceMotion, tone > .common {
+                    LootFlash(color: tone.vivid).scaleEffect(0.4)
                 }
             }
             .rotationEffect(.degrees(theta), anchor: .bottom)
