@@ -72,18 +72,6 @@ extension StrategicDecisions {
     static func corporateDecisions() -> [Def] {
         var L: [Def] = []
 
-        L.append(Def(id: "s_acqoffer", cls: "opp", stages: ["start", "grow", "est"], w: 2,
-                     cond: { s, co, data in ebit12(co, s) > 0 && value(co, s, data) > scaled(s, co, data, 500_000) && s.week - (co.openedWeek ?? co.foundedWeek) > 40 && !(co.num("bid27") > Double(s.week)) && SaleListings.boardBlock(s, companyID: co.id) == nil },
-                     make: { s, i, data, fc in
-                         s.companies[i].set("bid27", s.week + 40)
-                         let co = s.companies[i]
-                         guard let g = GroupStakes.groups(s, country: co.countryCode).first(where: { $0["dist"].int == 0 && $0["types"].array.contains { $0.string == co.type } }) else { return nil }
-                         let v0 = value(co, s, data)
-                         GroupDeals.bidFor(&s, companyIndex: i, groupID: g["id"].string, price: (v0 * s.random.range(1.05, 1.3) / 1000).rounded() * 1000, value: v0, context: fc)
-                         return .object([:]) },
-                     silent: true,
-                     title: { co, _, _ in "Someone wants to buy \(co.name)" }))
-
         L.append(Def(id: "g_location", cls: "opp", stages: ["grow", "est"], w: 3, def: 2,
                      cond: { s, co, data in ebit12(co, s) > 0 && isLocalTrade(co, data) && (data.countries[co.countryCode]?.cities.count ?? 0) > 1 },
                      make: { s, i, data, _ in

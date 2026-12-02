@@ -5,8 +5,6 @@ import Finance
 import Businesses
 
 public enum GroupDeals {
-    public static let bidAction = "g27bid"
-
     static func writeGroup(_ s: inout GameState, _ id: String, _ g: JSONValue) {
         guard s.rest["g27"] != nil else { return }
         s.rest["g27"]!["g"][id] = g
@@ -29,18 +27,6 @@ public enum GroupDeals {
         guard let g = GroupStakes.group(s, id: groupID), CompanySale.complete(&s, companyIndex: i, buyer: g["name"].string, price: price, data: data, context: fc) != nil else { return false }
         RivalGroups.completeSale(&s, groupID: groupID, company: co, price: price, data: data)
         return true
-    }
-
-    public static func bidFor(_ s: inout GameState, companyIndex i: Int, groupID: String, price: Double, value v0: Double, context fc: FinanceContext) {
-        guard let g = GroupStakes.group(s, id: groupID) else { return }
-        let co = s.companies[i], cur = fc.currency(co.countryCode, s)
-        let out = 100 - co.ownership
-        var body = "\(g["name"].string) offers \(cur.display(price)) for all of \(co.name) (about \(Int(saturating: ((price / max(1, v0) - 1) * 100).rounded()).magnitude)% \(price >= v0 ? "above" : "below") what it is worth today). "
-        if co.ownership < 100 { body += "You own \(Int(saturating: co.ownership.rounded()))%, so you would get \(cur.display(price * co.ownership / 100)). " }
-        body += out > 50 ? "Outside owners hold \(Int(saturating: out.rounded()))%. If the price is good they can accept without you." : out >= 33.4 ? "Outside owners hold \(Int(saturating: out.rounded()))% and will want a say." : ""
-        s.addMessage(kind: "ask", from: "\(g["owner"].string), \(g["name"].string)", title: "\(g["name"].string) wants to buy \(co.name)", body: body, companyID: co.id, tone: "n", status: "open",
-                     options: [.option("Accept", "Sell now for \(cur.display(price * co.ownership / 100)) to you."), .option("Ask for more", "They may raise their offer, or walk away."), .option("Refuse", "Keep it. They may come back, or compete harder.")],
-                     action: bidAction, data: .object(["co": .number(Double(co.id)), "g": .string(groupID), "price": .number(price), "V0": .number(v0), "round": 0]), expiresWeek: s.week + 3)
     }
 
     public struct Stake: Identifiable, Equatable {

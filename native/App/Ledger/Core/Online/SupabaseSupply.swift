@@ -95,6 +95,7 @@ enum SupabaseSupply {
                               linkKey: mine || r.availability == "linkedAccount" ? ownLinkKey : "owner:" + r.ownerID, record: rec, isFriend: r.isFriend,
                               paused: r.paused, stopped: r.stopped, expiresDay: r.availability == "offerEnded" ? -1 : nil,
                               committedUnits: max(0, r.committedUnits), country: r.country ?? "")
+        l.companyKey = r.companyKey
         l.logoID = r.logoID ?? ""
         l.backdropID = r.backdropID ?? ""
         return l

@@ -152,7 +152,6 @@ public struct GameEngine: Sendable {
             if m.actionID == "acct" { KeyAccounts.answer(&s, message: m, option: idx); return true }
             if m.actionID == VolumeContracts.action { VolumeContracts.answer(&s, message: m, option: idx); return true }
             if m.actionID == "g27poach" { RivalGroups.answerPoach(&s, message: m, option: idx, data: d); return true }
-            if m.actionID == RivalBids.action { RivalBids.answer(&s, message: m, option: idx, data: d, context: c); return true }
             if m.actionID == WeeklyFocus.action { WeeklyFocus.answer(&s, message: m, option: idx, data: d); return true }
             if RivalStories.handlesAnswer(m.actionID) { RivalStories.answer(&s, message: m, option: idx, data: d, context: c); return true }
             if m.actionID == DailyOrders.action { DailyOrders.answer(&s, message: m, option: idx); return true }

@@ -169,19 +169,6 @@ final class MockSupplyMarketService: SupplyMarketService {
 
     func openContractsAsSupplier(ownerID: String) -> Int { contracts.filter { $0.supplierOwnerID == ownerID }.count }
 
-    func demandPosts(today: Int) -> [DemandPost] {
-        let week: Int = today / 7
-        let lines: [String] = Array(Set(SupplyMarketCatalogue.supplies.values.flatMap { $0 })).sorted()
-        return (0..<6).map { (n: Int) -> DemandPost in
-            let key: String = "demand\(week):\(n)"
-            let f: String = Self.first[Int(roll(key + "f") * Double(Self.first.count))]
-            let l: String = Self.last[Int(roll(key + "l") * Double(Self.last.count))]
-            let noun: String = Self.nouns[Int(roll(key + "n") * Double(Self.nouns.count))]
-            return DemandPost(id: "D\(week):\(n)", ownerName: "\(f) \(l)", companyName: "\(l) \(noun)", lineID: lines[Int(roll(key + "x") * Double(lines.count))],
-                              units: 5 + Int(roll(key + "u") * 40), weeks: [4, 8, 13][Int(roll(key + "w") * 3)])
-        }
-    }
-
     func advance(today: Int) -> [SupplyMarketEvent] {
         let week: Int = today / 7
         guard let last = processedWeek else {

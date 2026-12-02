@@ -364,26 +364,20 @@ final class PlaytestReworkTours: XCTestCase {
         let v = CompanySale.estimatedValue(e.state, companyID: id, data: e.data)
         guard e.startSale(companyID: id, percent: 100, method: .auction, reserve: v * 0.3) == .started else { return find(2, "startAuction refused for an open company") }
         var l = e.saleListing(companyID: id)!
-        ex(l.round == 1 && l.offers.count >= 3, "round 1 brings at least three named bids (\(l.offers.count))")
-        ex(Set(l.offers.map { $0.buyer }).count == l.offers.count, "bidders have distinct names")
-        ex(l.offers.allSatisfy { $0.price >= l.reserve }, "bids start at the reserve or higher")
+        ex(l.round == 1 && l.offers.isEmpty, "round 1 has no invented bidders (\(l.offers.count))")
+        ex(!e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Low", profileCode: "P0"), price: v * 0.1), "a bid under the reserve is refused")
+        ex(e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Ann", profileCode: "P1"), price: v * 0.6), "a bid over the reserve is taken")
+        ex(e.addPlayerSaleOffer(companyID: id, buyer: CompanySale.PlayerBuyer(name: "Bo", profileCode: "P2"), price: v * 0.7), "a second bid is taken")
+        l = e.saleListing(companyID: id)!
         do { var f = e; let n0 = netBook(f, id); let got = f.hammerSale(companyID: id); ex(got != nil && got! > 0 && netBook(f, id) > n0, "hammer in round 1 sells"); soldClean(f, id, "hammer r1") }
-        var best: [Double] = [l.offers.map { $0.price }.max() ?? 0]
-        var counts = [l.offers.count]
-        for _ in 0..<2 {
-            run(&e, weeks: 1)
-            guard let nl = e.saleListing(companyID: id) else { break }
-            l = nl
-            best.append(l.offers.map { $0.price }.max() ?? 0); counts.append(l.offers.count)
-        }
-        ex(counts.last! <= counts.first!, "bidders drop out, they do not multiply (\(counts))")
+        run(&e, weeks: 1)
+        l = e.saleListing(companyID: id) ?? l
         ex(l.round <= 3, "no more than three rounds (\(l.round))")
         let n0 = netBook(e, id)
         let got = e.hammerSale(companyID: id)
         ex(got != nil && netBook(e, id) > n0, "hammer after waiting sells (got \(String(describing: got)))")
         soldClean(e, id, "hammer after wait")
-        let fee = (got ?? 0)
-        ex(fee > 0, "auction proceeds positive")
+        ex((got ?? 0) > 0, "auction proceeds positive")
         run(&e, weeks: 6)
         saves(e, "after auction")
         var (g, gid) = try fixture(manager: true, accountant: true, weeks: 16, seed: 8)
@@ -396,13 +390,7 @@ final class PlaytestReworkTours: XCTestCase {
         let hh = h.playtestHash
         ex(h.hammerSale(companyID: hid) == nil && h.playtestHash == hh, "hammer with no bids over the reserve does nothing")
         var (k, kid) = try fixture(manager: true, accountant: true, weeks: 16, seed: 10)
-        let own0 = k.state.company(kid)?.ownership ?? 100
-        if k.startSale(companyID: kid, percent: 25, method: .auction, reserve: gv * 0.05) == .started {
-            let got = k.hammerSale(companyID: kid)
-            ex(got != nil, "a 25% stake auction can be hammered")
-            ex((k.state.company(kid)?.ownership ?? own0) < own0 && k.state.company(kid)?.status == .open, "a stake auction lowers ownership and keeps the company")
-            ex(Ledger.gaps(k.state).isEmpty, "ledger after a stake auction", sev: 1)
-        } else { find(3, "startAuction for a 25% stake refused") }
+        ex(k.startSale(companyID: kid, percent: 25, method: .auction, reserve: gv * 0.05) != .started, "a stake does not go to auction")
     }
 
     func payrollShort(_ e: inout GameEngine, _ id: Int, fraction: Double) -> [Message] {

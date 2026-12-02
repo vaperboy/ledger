@@ -7,11 +7,11 @@ public enum RivalGroups {
     struct Strategy { var name: String, text: String, margin: Double, growth: Double, leverage: Double, weights: [(String, Double)] }
     static let strategies: [(String, Strategy)] = [
         ("cost", Strategy(name: "Cost leader", text: "Low prices and thin margins. Wins on volume.", margin: 0.055, growth: 0.006, leverage: 0.5,
-                          weights: [("undercut", 6), ("beside", 2), ("buyrival", 1), ("buysup", 2), ("poach", 1), ("abroad", 1), ("bid", 1), ("campaign", 1)])),
+                          weights: [("undercut", 6), ("beside", 2), ("buyrival", 1), ("buysup", 2), ("poach", 1), ("abroad", 1), ("campaign", 1)])),
         ("premium", Strategy(name: "Premium", text: "Higher prices, better quality, a strong brand.", margin: 0.14, growth: 0.005, leverage: 0.3,
-                             weights: [("campaign", 4), ("poach", 1.5), ("beside", 1), ("buyrival", 1), ("abroad", 2), ("bid", 1), ("raise", 3)])),
+                             weights: [("campaign", 4), ("poach", 1.5), ("beside", 1), ("buyrival", 1), ("abroad", 2), ("raise", 3)])),
         ("acq", Strategy(name: "Acquirer", text: "Grows by buying others, often with borrowed money.", margin: 0.08, growth: 0.004, leverage: 0.9,
-                         weights: [("buyrival", 6), ("buysup", 3), ("bid", 5), ("abroad", 1), ("poach", 0.5)])),
+                         weights: [("buyrival", 6), ("buysup", 3), ("abroad", 1), ("poach", 0.5)])),
         ("expand", Strategy(name: "Aggressive expander", text: "Opens new sites fast and takes risks.", margin: 0.07, growth: 0.011, leverage: 0.8,
                             weights: [("beside", 6), ("undercut", 2), ("abroad", 3), ("campaign", 2), ("poach", 1)])),
         ("cautious", Strategy(name: "Cautious", text: "Slow and steady, with a strong balance sheet.", margin: 0.11, growth: 0.003, leverage: 0.15,
@@ -227,8 +227,8 @@ public enum RivalGroups {
             var x = h.next() * tot
             var kindName = st.weights[0].0
             for w in st.weights { if x < w.1 { kindName = w.0; break }; x -= w.1 }
-            if ["undercut", "beside", "buysup", "poach", "bid"].contains(kindName), sent >= 3 { continue }
-            if move(&s, id, kindName, &h, data: data), ["undercut", "beside", "buysup", "poach", "bid"].contains(kindName) { sent += 1 }
+            if ["undercut", "beside", "buysup", "poach"].contains(kindName), sent >= 3 { continue }
+            if move(&s, id, kindName, &h, data: data), ["undercut", "beside", "buysup", "poach"].contains(kindName) { sent += 1 }
         }
     }
 
@@ -399,37 +399,6 @@ public enum RivalGroups {
             s.addMessage(from: "Market", title: "\(name) bought your supplier \(v.name)",
                          body: "\(v.name), which supplies \(hit.joined(separator: ", ")), now belongs to \(name), a competitor. Prices to you go up about 6% and deliveries come second to their own shops.",
                          companyID: co.id, tone: "bad", sev: 1)
-            return true
-        case "bid":
-            guard !troubled else { return false }
-            let acq = g["strat"].string == "acq"
-            let types = g["types"].array.map { $0.string }
-            let T = s.companies.indices.filter { i in
-                let c = s.companies[i]
-                return c.status == .open && g["cs"].array.contains(where: { $0.string == c.countryCode }) && (types.contains(c.type) || acq)
-                    && Valuation.companyValue(c, state: s, trades: data.catalog) > 0 && CompanyFigures.yearlyProfitEstimate(c, currentWeek: week) > 0
-                    && week - (c.openedWeek ?? c.foundedWeek) > 78 && !(c.num("bid27") > Double(week))
-                    && SaleListings.boardBlock(s, companyID: c.id) == nil
-            }
-            guard let ti = T.max(by: { Valuation.companyValue(s.companies[$0], state: s, trades: data.catalog) < Valuation.companyValue(s.companies[$1], state: s, trades: data.catalog) }) else { return false }
-            let co = s.companies[ti]
-            let V0 = Valuation.companyValue(co, state: s, trades: data.catalog)
-            let price = ((V0 * (acq ? 1.1 + h.next() * 0.3 : 1.0 + h.next() * 0.25)) / 1000).rounded() * 1000
-            guard g["cash"].double + g["rev"].double * 0.6 - g["debt"].double * 0.3 >= price, cooldown("bid:all", 26) else { return false }
-            s.companies[ti].set("bid27", Double(week + 104))
-            let cur = World(state: s, data: data).currency(co)
-            logMove(&g, week: week, "Bid \(cur.short(price)) for \(co.name)"); save()
-            let out = 100 - co.ownership
-            let pct = Int(saturating: jsRound((price / max(1, V0) - 1) * 100))
-            let mine = price * co.ownership / 100
-            s.addMessage(kind: "ask", from: "\(g["owner"].string), \(name)", title: "\(name) wants to buy \(co.name)",
-                         body: "\(name) offers \(cur.display(price)) for all of \(co.name) (about \(abs(pct))% \(price >= V0 ? "above" : "below") what it is worth today). "
-                            + (co.ownership < 100 ? "You own \(Int(saturating: jsRound(co.ownership)))%, so you would get \(cur.display(mine)). " : "")
-                            + (out > 50 ? "Outside owners hold \(Int(saturating: jsRound(out)))%. If the price is good they can accept without you." : out >= 33.4 ? "Outside owners hold \(Int(saturating: jsRound(out)))% and will want a say." : ""),
-                         companyID: co.id, tone: "n", status: "open",
-                         options: [.option("Accept", "Sell now for \(cur.display(mine)) to you."), .option("Ask for more", "They may raise their offer, or walk away."),
-                                   .option("Refuse", "Keep it. They may come back, or compete harder.")],
-                         action: "g27bid", data: .object(["co": .number(Double(co.id)), "g": .string(id), "price": .number(price), "V0": .number(V0), "round": 0]), expiresWeek: week + 3)
             return true
         default: return false
         }

@@ -43,7 +43,7 @@ struct CompanySellSheet: View {
     private static func blurb(_ m: CompanySale.Method) -> String {
         switch m {
         case .offers: return "Buyers make offers. You answer or wait."
-        case .auction: return "Three weekly rounds. You set the lowest price."
+        case .auction: return "Players and bots bid for three weeks. You set the lowest price."
         case .ipo: return "Shares list at a small discount. You keep control."
         }
     }

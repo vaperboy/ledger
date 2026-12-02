@@ -49,7 +49,7 @@ final class InboxReportsGoalsTests: XCTestCase {
     }
 
     func testIrreversibleAnswersAlwaysAskButDeclinesDoNot() {
-        let bid = message(action: "g27bid", options: [.option("Sell the company"), .option("Decline")])
+        let bid = message(action: "own27", options: [.option("Sell the company"), .option("Decline")])
         XCTAssertTrue(DecisionConfirm.confirmation(for: bid, option: 0).irreversible)
         XCTAssertFalse(DecisionConfirm.confirmation(for: bid, option: 1).needsQuestion)
         let sue = message(action: "sue16", options: [.option("Settle · £5,000"), .option("Go to court · £8,000 lawyer")])

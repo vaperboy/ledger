@@ -79,8 +79,8 @@ struct GroupEntityOwnership: View {
         }
     }
 
-    static let ownerActions: Set<String> = ["g27bid", "own27"]
-    static let ownerDecisions: Set<String> = ["s_acqoffer", "e_merger", "t_pe", "t_auction", "t_activist"]
+    static let ownerActions: Set<String> = ["own27"]
+    static let ownerDecisions: Set<String> = ["e_merger", "t_pe", "t_auction", "t_activist"]
     static func isOwnerOffer(_ m: Message) -> Bool {
         ownerActions.contains(m.actionID) || (m.actionID == StrategicDecisions.action && ownerDecisions.contains(m.value("data")["id"].string))
     }
