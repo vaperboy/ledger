@@ -87,31 +87,3 @@ struct ListingStats<Left: View, Right: View>: View {
         }
     }
 }
-
-struct ListingCountdown: View {
-    @Environment(\.outsidePalette) private var P
-    var seconds: Double
-
-    var body: some View {
-        let s: Int = max(0, Int(saturating: seconds.rounded(.down)))
-        HStack(spacing: Theme.Space.xs) {
-            unit(s / 3_600, "HRS")
-            Text(":").textStyle(.headline, tint: P.inkFaint)
-            unit((s % 3_600) / 60, "MIN")
-            Text(":").textStyle(.headline, tint: P.inkFaint)
-            unit(s % 60, "SEC")
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Time left")
-        .accessibilityValue("\(s / 3_600) hours \((s % 3_600) / 60) minutes \(s % 60) seconds")
-    }
-
-    private func unit(_ value: Int, _ label: String) -> some View {
-        VStack(spacing: 0) {
-            Text(String(format: "%02d", value)).textStyle(.headline, tint: seconds < 120 ? P.loss : P.ink, numeric: true)
-            Text(label).textStyle(.caption, tint: P.inkFaint)
-        }
-        .padding(.horizontal, Theme.Space.s).padding(.vertical, Theme.Space.xs)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).fill(P.surfaceRaised))
-    }
-}
