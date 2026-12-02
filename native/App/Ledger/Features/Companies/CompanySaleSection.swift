@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Events
 import Simulation
+import OnlineLogic
 
 extension Optional: ScreenSummary where Wrapped: ScreenSummary {}
 
@@ -513,7 +514,12 @@ struct BuyerTalkSheet: View {
         let told: Bool = store.settle(store.act { $0.declineSaleOffer(companyID: s.companyID, offerID: s.offerID) }, "Offer from \(s.buyer) declined.", same: "That offer had already gone.", tone: "n")
         MBHaptics.play(.tick)
         guard told, s.isPlayer, let serverID = serverID(s) else { return }
-        Task { _ = try? await PlayerDealsStore.shared.service.answer(offerID: serverID, accepted: false) }
+        Task { @MainActor in _ = await OnlineActions.shared.perform(Self.answerSpec(serverID, accepted: false, buyer: s.buyer)) }
+    }
+
+    private static func answerSpec(_ serverID: String, accepted: Bool, buyer: String) -> WriteSpec {
+        WriteSpec(op: "answer_company_offer", args: ["p_offer": .string(serverID), "p_accept": .bool(accepted)], label: "Answer " + buyer,
+                  scope: "company-offer:" + serverID, overlay: nil, needsLiveLink: true, timeToLive: nil, expect: nil)
     }
 
     private func serverID(_ s: BuyerTalkSummary) -> String? {
@@ -562,19 +568,16 @@ struct BuyerTalkSheet: View {
 
     private func acceptOnline(_ s: BuyerTalkSummary, serverID: String) {
         Task { @MainActor in
-            do {
-                let verdict: String = try await PlayerDealsStore.shared.service.answer(offerID: serverID, accepted: true)
-                if verdict == "buyer_short" {
-                    MBHaptics.play(.refuse)
-                    store.show("\(s.buyer) no longer has the cash for this, so the offer has failed. Nothing was sold.", tone: "warn")
-                    store.act { $0.update { st, _, _ in CompanySale.decline(&st, companyID: s.companyID, offerID: s.offerID) } }
-                    return
-                }
-                store.show("\(s.name) is sold to \(s.buyer). The money and the hand-over come through within a couple of minutes.", tone: "good")
-            } catch {
+            MBHaptics.play(.pressMain)
+            guard case .done(let answer) = await OnlineActions.shared.perform(Self.answerSpec(serverID, accepted: true, buyer: s.buyer)) else { return }
+            PlayerDealsStore.shared.sync(store)
+            if answer.raw["status"].string == "buyer_short" || answer.raw.string == "buyer_short" {
                 MBHaptics.play(.refuse)
-                store.show((error as? OnlineError)?.errorDescription ?? "The sale could not be completed. Check your connection and try again.", tone: "warn")
+                store.show("\(s.buyer) no longer has the cash for this, so the offer has failed. Nothing was sold.", tone: "warn")
+                store.act { $0.update { st, _, _ in CompanySale.decline(&st, companyID: s.companyID, offerID: s.offerID) } }
+                return
             }
+            store.show("\(s.name) is sold to \(s.buyer). The money and the hand-over come through within a couple of minutes.", tone: "good")
         }
     }
 }

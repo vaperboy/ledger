@@ -538,6 +538,7 @@ final class OnlineSession {
         await OnlineActions.shared.claim()
         followLease()
         await OnlineActions.shared.drain()
+        await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
         if !store.isAdvancing { SupplyMarketStore.shared.sync(store) }
         // Franchise applications and answers from other players are picked up here, not only when a franchise screen is open.

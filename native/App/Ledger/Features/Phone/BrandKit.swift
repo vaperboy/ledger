@@ -87,7 +87,7 @@ struct BrandPayBar: View {
             busy = false
             self.result = nil
         case .refused(let why):
-            store.show(why, tone: "bad")
+            if !why.isEmpty { store.show(why, tone: "bad") }
             busy = false
             self.result = nil
             withAnimation(MBMotion.exit) { resetToken += 1 }

@@ -22,6 +22,7 @@ struct PlayerListing: Decodable, Equatable, Identifiable, Sendable {
     var mine: Bool
     var offerUsed: Bool
     var myDeal: MarketDeal?
+    var rev: Int?
 
     var family: String { item["family"].string }
     var itemID: String { item["id"].string }
@@ -49,6 +50,7 @@ struct MarketDeal: Decodable, Equatable, Identifiable, Sendable {
     var otherOnline: Bool
     var createdAt: Double
     var answeredAt: Double?
+    var rev: Int?
 
     var isOpen: Bool { status == "pending" || status == "discussing" }
     var isBuyer: Bool { role == "buyer" }
