@@ -166,7 +166,6 @@ struct AccountStatus: Codable, Equatable, Sendable {
     var isAdmin: Bool
     var linkRewardGold: Int
     var linkRewardClaimed: Bool
-    var fakePlayersRemoved: Bool? = nil
     var isBetaTester: Bool? = nil
 }
 
@@ -180,6 +179,7 @@ struct WorldPulse: Decodable, Equatable, Sendable {
     var online: Int
     var players: Int
     var now: Double?
+    var activeByCountry: [String: Int]? = nil
 }
 
 struct FriendActivityItem: Decodable, Equatable, Identifiable, Sendable {

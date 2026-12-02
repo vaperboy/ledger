@@ -39,7 +39,7 @@ extension OnlineSession {
         let rows: [LeaderboardSubmission] = await LeaderboardBackend.make().submissions()
         guard !rows.isEmpty, let mine = store.engine?.leaderboardSubmission(playerID: id) else { return }
         let rivals: [RichRival] = rows.filter { (r: LeaderboardSubmission) -> Bool in r.playerID != id }.map { (r: LeaderboardSubmission) -> RichRival in
-            RichRival(id: r.playerID, name: r.name, netWorth: r.netWorth, isReal: !SampleRoster.isComputer(r.playerID), visible: false)
+            RichRival(id: r.playerID, name: r.name, netWorth: r.netWorth, isReal: true, visible: false)
         }
         guard let found = store.act({ (e: inout GameEngine) -> [RichRival] in e.notePassedPlayers(rivals, netWorth: mine.netWorth) }), !found.isEmpty else { return }
         var named: [RichRival] = []

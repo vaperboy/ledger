@@ -20,7 +20,6 @@ actor MockOnlineService: OnlineService {
     private let defaults: UserDefaults
     private let key: String
     private let latency: UInt64
-    private let roster: [PlayerProfile]
     private var state: State
     private var adminBook = MockAdminBook()
     static let previewAdmin: Bool = {
@@ -36,7 +35,6 @@ actor MockOnlineService: OnlineService {
         self.defaults = defaults
         self.key = key
         self.latency = latencyMilliseconds * 1_000_000
-        self.roster = SampleRoster.players()
         if let data = defaults.data(forKey: key), let saved = try? JSONDecoder().decode(State.self, from: data) { state = saved } else { state = State() }
     }
 
@@ -47,10 +45,6 @@ actor MockOnlineService: OnlineService {
         let existing: String? = state.account?.playerID ?? state.me?.id
         let account = OnlineAccount(playerID: existing ?? "me-" + UUID().uuidString.prefix(8).lowercased(), provider: provider, createdAt: state.account?.createdAt ?? Date())
         state.account = account
-        if state.extra["testFriends.v1"] == nil {
-            for id in SampleRoster.testPlayerIDs where !state.friendIDs.contains(id) && !state.blocked.contains(id) { state.friendIDs.append(id) }
-            state.extra["testFriends.v1"] = Data([1])
-        }
         save()
         return account
     }
@@ -107,12 +101,6 @@ actor MockOnlineService: OnlineService {
         await pause()
         try requireAdmin()
         try adminBook.decide(id: id, approve: approve, reason: reason)
-    }
-
-    func adminRemoveFakePlayers(reason: String) async throws {
-        await pause()
-        try requireAdmin()
-        FakePlayers.removed = true
     }
 
     func adminAudit(before: Int?, limit: Int) async throws -> [AuditEntry] {
@@ -195,27 +183,23 @@ actor MockOnlineService: OnlineService {
         guard ProfileRules.problem(with: name) == nil else { return .invalid }
         let key: String = ProfileRules.clean(name).lowercased()
         if key == state.me?.displayName.lowercased() { return .ok }
-        return roster.contains(where: { (p: PlayerProfile) -> Bool in p.displayName.lowercased() == key }) ? .taken : .ok
+        return .ok
     }
 
     func profile(id: String) async throws -> PlayerProfile {
         await pause()
         try requireAccount()
-        settle()
         if id == state.me?.id, state.account != nil { return try await myProfile() }
-        guard let p = roster.first(where: { $0.id == id }) else { throw OnlineError.notFound }
-        return view(p)
+        throw OnlineError.notFound
     }
 
     func profile(code: String) async throws -> PlayerProfile {
         await pause()
         try requireAccount()
-        settle()
         let wanted: String = Self.normalise(code)
         guard wanted.count == 7 else { throw OnlineError.notFound }
         if let me = state.me, state.account != nil, Self.normalise(me.code) == wanted { throw OnlineError.cannotTargetYourself }
-        guard let p = roster.first(where: { Self.normalise($0.code) == wanted }) else { throw OnlineError.notFound }
-        return view(p)
+        throw OnlineError.notFound
     }
 
     func searchPlayers(query: String) async throws -> [PlayerProfile] {
@@ -223,21 +207,13 @@ actor MockOnlineService: OnlineService {
         let q: String = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return [] }
         try requireAccount()
-        settle()
-        let code: String = Self.normalise(q)
-        let hits: [PlayerProfile] = roster.filter { (p: PlayerProfile) -> Bool in
-            guard !state.blocked.contains(p.id) else { return false }
-            return p.displayName.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil || (code.count == 7 && Self.normalise(p.code) == code)
-        }
-        return hits.prefix(30).map { view($0) }
+        return []
     }
 
     func friends() async throws -> FriendsOverview {
         await pause()
         try requireAccount()
-        settle()
-        return FriendsOverview(friends: state.friendIDs.compactMap { id in roster.first { $0.id == id } }.map { view($0) }.sorted { $0.displayName < $1.displayName },
-                               incoming: requests(state.incoming), outgoing: requests(state.outgoing))
+        return FriendsOverview(friends: [], incoming: [], outgoing: [])
     }
 
     func sendFriendRequest(to playerID: String) async throws {
@@ -302,7 +278,7 @@ actor MockOnlineService: OnlineService {
 
     func blockedPlayers() async throws -> [PlayerProfile] {
         try requireAccount()
-        return state.blocked.compactMap { id in roster.first { $0.id == id } }.map { view($0) }
+        return []
     }
 
     func report(_ playerID: String, reason: ReportReason, note: String) async throws {
@@ -312,8 +288,6 @@ actor MockOnlineService: OnlineService {
         state.reports.append(Report(playerID: p.id, reason: reason, note: String(note.prefix(500)), at: Date()))
         save()
     }
-
-    func visibleDirectory() -> [PlayerProfile] { settle(); return roster.map { view($0) } }
 
     func extensionData(for key: String) -> Data? { state.extra[key] }
 
@@ -330,8 +304,19 @@ actor MockOnlineService: OnlineService {
 
     private func target(_ id: String) throws -> PlayerProfile {
         if id == state.me?.id { throw OnlineError.cannotTargetYourself }
-        guard let p = roster.first(where: { $0.id == id }) else { throw OnlineError.notFound }
-        return p
+        throw OnlineError.notFound
+    }
+
+    private static func code(for id: String) -> String {
+        let alphabet: [Character] = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+        var h: UInt64 = 0xcbf29ce484222325
+        for b in ("code:" + id).utf8 { h = (h ^ UInt64(b)) &* 0x100000001b3 }
+        var chars: [Character] = []
+        for _ in 0..<7 {
+            h = h &* 6364136223846793005 &+ 1442695040888963407
+            chars.append(alphabet[Int((h >> 33) % UInt64(alphabet.count))])
+        }
+        return String(chars[0..<3]) + "-" + String(chars[3..<7])
     }
 
     private static func normalise(_ code: String) -> String { String(code.uppercased().filter { $0.isLetter || $0.isNumber }) }
@@ -343,66 +328,23 @@ actor MockOnlineService: OnlineService {
     private func createMyProfile(_ account: OnlineAccount) {
         let region: String = Locale.current.region?.identifier ?? "NO"
         let digits: String = String(account.playerID.suffix(4))
-        state.me = PlayerProfile(id: account.playerID, code: SampleRoster.code(for: account.playerID), displayName: "Player " + digits.uppercased(), avatarColour: 0,
+        state.me = PlayerProfile(id: account.playerID, code: Self.code(for: account.playerID), displayName: "Player " + digits.uppercased(), avatarColour: 0,
                                  countryCode: region == "GB" ? "UK" : region, level: 1, badges: [], privacy: .everyone, companyCount: 0, companies: [],
                                  gameWeek: nil, tradesCompleted: 0, relation: .you)
-        state.friendIDs = ["p01", "p16"]
-        state.incoming = ["p06": Date().addingTimeInterval(-3600 * 5), "p12": Date().addingTimeInterval(-3600 * 30)]
     }
 
-    private func settle(now: Date = Date()) {
-        var changed = false
-        for (id, at) in state.outgoing where SampleRoster.isComputer(id) {
-            guard now >= PlayerRhythm.replyTime(id: id, countryCode: SampleRoster.countryCode(of: id), sentAt: at) else { continue }
-            state.outgoing[id] = nil
-            if !state.friendIDs.contains(id) { state.friendIDs.append(id) }
-            changed = true
-        }
-        if changed { save() }
-    }
-
-    private func relation(_ id: String) -> FriendRelation {
-        if state.account == nil { return .none }
-        if state.blocked.contains(id) { return .blocked }
-        if state.friendIDs.contains(id) { return .friend }
-        if state.outgoing[id] != nil { return .requestSent }
-        if state.incoming[id] != nil { return .requestReceived }
-        return .none
-    }
-
-    private func view(_ p: PlayerProfile) -> PlayerProfile { ProfileVisibility.apply(p, relation: relation(p.id)) }
-
-    private func requests(_ table: [String: Date]) -> [FriendRequest] {
-        table.compactMap { (id: String, at: Date) -> FriendRequest? in
-            roster.first { $0.id == id }.map { FriendRequest(player: view($0), sentAt: at) }
-        }.sorted { $0.sentAt > $1.sentAt }
-    }
 }
 
 extension MockOnlineService {
     func heartbeat() async throws -> WorldPulse {
-        let slot: Int = Int(Date().timeIntervalSince1970 / 600)
-        return WorldPulse(online: 8 + slot % 11, players: SampleRoster.players().count + 1)
+        WorldPulse(online: 1, players: 1)
     }
 
     func registerDevice(_ device: String) async throws {}
 
     func friendActivity() async throws -> FriendActivity {
         try requireAccount()
-        let now: Double = Date().timeIntervalSince1970
-        let slot: Int = Int(now / 3600)
-        var presence: [FriendPresence] = []
-        var items: [FriendActivityItem] = []
-        for id in state.friendIDs {
-            guard let p = roster.first(where: { (r: PlayerProfile) -> Bool in r.id == id }), p.privacy != .onlyMe else { continue }
-            var s = SampleRoster.Stream("seen:\(id):\(slot)")
-            let ago: Double = Double(s.next(40 * 3600))
-            presence.append(FriendPresence(playerID: id, lastSeen: now - ago, online: ago < 300))
-            if let level = view(p).level {
-                items.append(FriendActivityItem(id: "mock.\(id).level", playerID: id, playerName: p.displayName, kind: "levelUp", count: level, label: nil, at: now - ago))
-            }
-        }
-        return FriendActivity(activity: items.sorted { $0.at > $1.at }, presence: presence)
+        return FriendActivity(activity: [], presence: [])
     }
 
     func pendingSettlements() async throws -> [OnlineSettlementRow] { await MockMarketBook.shared.pending() }

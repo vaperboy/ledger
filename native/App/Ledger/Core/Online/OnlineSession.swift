@@ -187,7 +187,6 @@ final class OnlineSession {
         let s: AccountStatus
         do { s = try await service.accountStatus() } catch { return }
         status = s
-        if s.fakePlayersRemoved == true { FakePlayers.removed = true }
         setAdmin(s.isAdmin)
         isBetaTester = s.isBetaTester ?? false
         await WorldRulesSync.refresh()
@@ -521,7 +520,9 @@ final class OnlineSession {
         if !deviceRegistered { deviceRegistered = (try? await service.registerDevice(DeviceIdentity.current)) != nil }
         do {
             pulse = try await service.heartbeat()
+            ActivePlayerCache.apply(pulse?.activeByCountry)
         } catch OnlineError.offline {
+            ActivePlayerCache.restore()
             return
         } catch OnlineError.notSignedIn {
             clearAccount()

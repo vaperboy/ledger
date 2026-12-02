@@ -5,11 +5,10 @@ public protocol PlayerCountProvider: Sendable {
     func playerCount(country: String) -> Int
 }
 
-public struct StandInPlayerCounts: PlayerCountProvider {
+public struct ActivePlayerCounts: PlayerCountProvider {
     public var counts: [String: Int]
-    public var fallback: Int
-    public init(counts: [String: Int] = [:], fallback: Int = PlayerDemand.referenceCount) { self.counts = counts; self.fallback = fallback }
-    public func playerCount(country: String) -> Int { counts[country] ?? fallback }
+    public init(counts: [String: Int]) { self.counts = counts }
+    public func playerCount(country: String) -> Int { counts[country] ?? 0 }
 }
 
 public enum PlayerDemand {

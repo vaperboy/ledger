@@ -72,7 +72,7 @@ final class LogisticsTests: XCTestCase {
         defer { PlayerDemand.provider = nil }
         PlayerDemand.provider = nil
         XCTAssertEqual(PlayerDemand.factor(country: "UK"), 1)
-        PlayerDemand.provider = StandInPlayerCounts(counts: ["UK": 5000, "NO": 3], fallback: 200)
+        PlayerDemand.provider = ActivePlayerCounts(counts: ["UK": 5000, "NO": 3, "DE": 200])
         XCTAssertGreaterThan(PlayerDemand.factor(country: "UK"), 1.2)
         XCTAssertLessThan(PlayerDemand.factor(country: "NO"), 0.9)
         XCTAssertEqual(PlayerDemand.factor(country: "DE"), 1, accuracy: 1e-9)
@@ -87,7 +87,7 @@ final class LogisticsTests: XCTestCase {
         PlayerDemand.provider = nil
         let base = DemandModel.compute(co, bd, w)
         XCTAssertNil(base.part("players"))
-        PlayerDemand.provider = StandInPlayerCounts(counts: [co.countryCode: 100_000])
+        PlayerDemand.provider = ActivePlayerCounts(counts: [co.countryCode: 100_000])
         let boosted = DemandModel.compute(co, bd, w)
         XCTAssertEqual(try XCTUnwrap(boosted.part("players")), PlayerDemand.highest, accuracy: 1e-9)
         XCTAssertGreaterThanOrEqual(boosted.customers, base.customers)
