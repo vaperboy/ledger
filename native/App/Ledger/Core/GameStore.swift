@@ -144,7 +144,7 @@ final class GameStore {
         guard let p = previousTab, p != tab else { return }
         selectTab(p, resetRoot: false)
     }
-    private struct LastPush { var route: NavRoute; var tab: AppTab; var at: Date }
+    private struct LastPush { var route: NavRoute; var at: Date }
     @ObservationIgnored private var lastPush: LastPush?
     private(set) var stacks: [AppTab: [NavRoute]] = [:] { didSet { routeChanged() } }
     private(set) var rootTokens: [AppTab: Int] = [:]
@@ -761,18 +761,24 @@ final class GameStore {
     func setPath(_ new: [NavRoute], for tab: AppTab) {
         let old = path(for: tab)
         var next = new
-        if new.count == old.count + 1, var last = new.last {
-            if last == .market {
-                appRequest = .market(companyID: 0)
-                last = .app(.market)
-            }
-            next = Self.collapse(old, pushing: last)
-            if case .companyPart(let id, let section, let part) = last, section == .operations, let ops = OpsPart(rawValue: part) {
-                next = Self.collapse(Self.collapse(old, pushing: .companyAt(id, .operations)), pushing: .ops(id, ops.rawValue))
-            }
-        }
+        if new.count == old.count + 1, let last = new.last { next = Self.pushed(old, last) }
         guard next != old else { return }
         stacks[tab] = next
+    }
+
+    static func pushed(_ old: [NavRoute], _ route: NavRoute) -> [NavRoute] {
+        let route: NavRoute = route.canonical
+        if case .companyPart(let id, let section, let part) = route, section == .operations, let ops = OpsPart(rawValue: part) {
+            return collapse(collapse(old, pushing: .companyAt(id, .operations)), pushing: .ops(id, ops.rawValue))
+        }
+        return collapse(old, pushing: route)
+    }
+
+    static func opened(_ route: NavRoute, in old: [NavRoute], crossTab: Bool) -> [NavRoute] {
+        let ancestors: [NavRoute] = route.ancestors
+        let keeps: Bool = !crossTab && ancestors.allSatisfy { (a: NavRoute) -> Bool in old.contains { (r: NavRoute) -> Bool in r.key == a.key } }
+        let base: [NavRoute] = keeps ? old : ancestors.reduce([]) { (stack: [NavRoute], a: NavRoute) -> [NavRoute] in pushed(stack, a) }
+        return pushed(base, route)
     }
 
     static func collapse(_ old: [NavRoute], pushing route: NavRoute) -> [NavRoute] {
@@ -782,19 +788,42 @@ final class GameStore {
         return base + [route]
     }
 
-    func push(_ route: NavRoute, on target: AppTab? = nil) {
-        let t = target ?? tab
+    func push(_ route: NavRoute) {
         let now: Date = Date()
-        if let last = lastPush, last.route == route, last.tab == t, now.timeIntervalSince(last.at) < 0.4 { return }
-        lastPush = LastPush(route: route, tab: t, at: now)
-        ScreenOpenTimer.begin(route.key)
-        setPath(path(for: t) + [route], for: t)
+        if let last = lastPush, last.route == route, now.timeIntervalSince(last.at) < 0.4 { return }
+        lastPush = LastPush(route: route, at: now)
+        let resolved: NavRoute = route.canonical
+        if route == .market { appRequest = .market(companyID: 0) }
+        let home: AppTab = resolved.homeTab
+        let crossTab: Bool = home != tab
+        if crossTab, let reason = tabLockReason(home) { MBHaptics.play(.refuse); tellTabLocked(home, reason: reason); return }
+        switch resolved.placement {
+        case .tabRoot:
+            if !path(for: home).isEmpty {
+                clearStack(home)
+                rootTokens[home] = rootToken(home) + 1
+            }
+        case .stack:
+            let old: [NavRoute] = path(for: home)
+            let next: [NavRoute] = Self.opened(resolved, in: old, crossTab: crossTab)
+            if next != old {
+                ScreenOpenTimer.begin(resolved.key)
+                if crossTab {
+                    var quiet = Transaction()
+                    quiet.disablesAnimations = true
+                    withTransaction(quiet) { stacks[home] = next }
+                } else {
+                    stacks[home] = next
+                }
+            }
+        }
+        if crossTab { switchTab(home) }
     }
 
     func replaceTop(with route: NavRoute) {
         let t = tab
         var base = path(for: t)
-        guard !base.isEmpty else { push(route, on: t); return }
+        guard !base.isEmpty else { push(route); return }
         base.removeLast()
         if let i = base.lastIndex(where: { $0.key == route.key }) { base = Array(base.prefix(i)) }
         MBHaptics.play(.select)
@@ -805,8 +834,7 @@ final class GameStore {
         if section == .market { openMarket(companyID: id); return }
         if section == .chain { openGroupEntity(companyID: id); return }
         let route = NavRoute.make(id, section, part)
-        let target = tab
-        Task { @MainActor [weak self] in self?.push(route, on: target) }
+        Task { @MainActor [weak self] in self?.push(route) }
     }
 
     func openGroupEntity(companyID: Int, section: String = "expansion") {
@@ -829,11 +857,15 @@ final class GameStore {
             popToRoot(t)
         } else {
             if resetRoot { popToRoot(t) }
-            previousTab = tab
-            TabSwitchTimer.begin(t)
-            tab = t
+            switchTab(t)
         }
         if appRequest != nil { appRequest = nil }
+    }
+
+    private func switchTab(_ t: AppTab) {
+        previousTab = tab
+        TabSwitchTimer.begin(t)
+        tab = t
     }
 
     func popToRoot(_ t: AppTab) {
@@ -845,9 +877,14 @@ final class GameStore {
 
     func openApp(_ app: PhoneApp, request: AppRequest? = nil) {
         appRequest = request
-        if app == .store { selectTab(.custom); noteVisit(app.rawValue); return }
         push(.app(app))
+        if app == .store { noteVisit(app.rawValue); return }
         Task { @MainActor [weak self] in try? await Task.sleep(for: .milliseconds(450)); self?.noteVisit(app.rawValue) }
+    }
+
+    func openStoreGold() {
+        StoreFocus.shared.target = "store-gold"
+        openApp(.store)
     }
 
     func openVentures() {

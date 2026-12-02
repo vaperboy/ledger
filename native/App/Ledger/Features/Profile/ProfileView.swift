@@ -104,7 +104,7 @@ struct ProfileView: View {
     }
 
     private var wardrobeRow: some View {
-        NavigationLink { CustomiseView() } label: {
+        Button { MBHaptics.play(.tick); store.push(.customise) } label: {
             MBRow(title: "Wardrobe", subtitle: "Outfit, hair, backdrop", chevron: true) {
                 AvatarHead(look: local.avatar, size: 36)
             }
@@ -114,7 +114,7 @@ struct ProfileView: View {
     }
 
     private func cabinetRow(_ s: ProfileSummary) -> some View {
-        NavigationLink { CabinetView() } label: {
+        Button { MBHaptics.play(.tick); store.push(.cabinet) } label: {
             MBRow(title: "Cabinet", subtitle: s.newPieces > 0 ? "\(s.newPieces) new" : nil, chevron: true, isNew: s.newPieces > 0) {
                 if let last = s.recent.last { RewardThumb(item: .piece(last), size: 36, opensPreview: false) }
                 else { MBIconView(.diamond, size: 24, color: MB.brass) }
@@ -128,7 +128,7 @@ struct ProfileView: View {
     }
 
     private func trophiesRow(_ s: ProfileSummary) -> some View {
-        NavigationLink { TrophyShowcase() } label: {
+        Button { MBHaptics.play(.tick); store.push(.trophies) } label: {
             MBRow(title: "Trophies", chevron: true, leading: { MBIconView(.trophy, size: 24, color: MB.brass) }, trailing: {
                 Text("\(s.trophyCount) of \(s.trophyTotal)").mbText(.rowFigure, color: MB.ink).monospacedDigit()
             })

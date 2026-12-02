@@ -99,6 +99,7 @@ struct ChainHeadOffice: View {
 }
 
 struct ChainLocationCard: View {
+    @Environment(GameStore.self) var store
     var line: Chains.StoreLine
     var place: String
     var tradeID: String
@@ -201,7 +202,7 @@ struct ChainLocationCard: View {
 
     private var actionLink: some View {
         let title: String = StructureWords.actionTitle(action)
-        return NavigationLink(value: route) {
+        return Button { MBHaptics.play(.tick); store.push(route) } label: {
             Text(title).mbText(.buttonS, color: actionTint)
                 .lineLimit(2).multilineTextAlignment(.leading)
                 .padding(.horizontal, MB.Space.l).padding(.vertical, MB.Space.s)

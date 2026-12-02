@@ -60,7 +60,7 @@ struct PhoneAppContent: View {
         case .season:
             GoalsApp()
         case .settings:
-            SettingsView().mbScreen(title: app.title, subtitle: app.subtitle, accent: app.mbAccent)
+            SettingsView().mbScreen(title: app.title, accent: app.mbAccent)
         case .profile:
             ProfileView()
         case .admin:

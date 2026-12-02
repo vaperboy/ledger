@@ -18,7 +18,7 @@ struct MarketApp: View {
 
     var body: some View {
         content
-            .mbScreen(title: "Market", subtitle: PhoneApp.market.subtitle, accent: PhoneApp.market.mbAccent, pinned: {
+            .mbScreen(title: "Market", accent: PhoneApp.market.mbAccent, pinned: {
                 VStack(spacing: MB.Space.s) {
                     MarketTickerBand(summary: ticker, onTap: tickerTap).equatable()
                     MBSegmented(selection: $tab, items: MarketUI.Tab.allCases, title: { (t: MarketUI.Tab) -> String in t.rawValue },

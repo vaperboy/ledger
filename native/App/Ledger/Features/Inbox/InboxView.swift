@@ -111,7 +111,7 @@ struct InboxView: View {
         .onAppear { takeRequest() }
         .onChange(of: store.appRequest) { _, _ in takeRequest() }
         .onChange(of: query) { _, _ in limit = Self.page }
-        .onChange(of: store.depth(store.tab)) { _, _ in detailID = nil }
+        .onChange(of: store.depth(.phone)) { _, _ in detailID = nil }
         .mbSheet(isPresented: Binding(get: { detailID != nil }, set: { if !$0 { detailID = nil } }), title: "Message", detent: detailDetent) { detailSheet }
         .mbSheet(isPresented: $showOptions, title: "Inbox", detent: .fit) { optionsSheet(s) }
         .mbConfirm($pending)

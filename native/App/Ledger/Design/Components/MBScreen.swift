@@ -24,10 +24,19 @@ private struct MBHeaderHelpKey: EnvironmentKey {
     static let defaultValue: MBHeaderHelp? = nil
 }
 
+private struct MBTrailKey: EnvironmentKey {
+    static let defaultValue: [String] = []
+}
+
 extension EnvironmentValues {
     var mbHeaderHelp: MBHeaderHelp? {
         get { self[MBHeaderHelpKey.self] }
         set { self[MBHeaderHelpKey.self] = newValue }
+    }
+
+    var mbTrail: [String] {
+        get { self[MBTrailKey.self] }
+        set { self[MBTrailKey.self] = newValue }
     }
 }
 
@@ -74,7 +83,7 @@ private struct MBHeaderHelpButton: View {
 
 struct MBHeader: View {
     private enum Content {
-        case plain(title: String, subtitle: String, showsBack: Bool, titleVisible: Bool, trailing: AnyView)
+        case plain(title: String, subtitle: String, trail: [String], showsBack: Bool, titleVisible: Bool, trailing: AnyView)
         case home(MBHomeHeaderInfo, onProfile: () -> Void, onGold: () -> Void)
     }
 
@@ -88,10 +97,10 @@ struct MBHeader: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.mbHeaderHelp) private var help
 
-    init<Trailing: View>(title: String, subtitle: String = "", showsBack: Bool = true, scrolled: Bool = false,
+    init<Trailing: View>(title: String, subtitle: String = "", trail: [String] = [], showsBack: Bool = true, scrolled: Bool = false,
                          accent: MBAccent = .brass, titleVisible: Bool = true, travelID: String? = nil,
                          @ViewBuilder trailing: () -> Trailing) {
-        content = .plain(title: title, subtitle: subtitle, showsBack: showsBack, titleVisible: titleVisible, trailing: AnyView(trailing()))
+        content = .plain(title: title, subtitle: subtitle, trail: trail, showsBack: showsBack, titleVisible: titleVisible, trailing: AnyView(trailing()))
         self.scrolled = scrolled
         self.accent = accent
         self.travelID = travelID
@@ -149,7 +158,8 @@ struct MBHeader: View {
 
     @ViewBuilder private var row: some View {
         switch content {
-        case let .plain(title, subtitle, showsBack, titleVisible, trailing):
+        case let .plain(title, subtitle, trail, showsBack, titleVisible, trailing):
+            let caption: String = (trail + [subtitle]).filter { (part: String) -> Bool in !part.isEmpty }.joined(separator: " \u{203A} ")
             HStack(spacing: MB.Space.m) {
                 if showsBack {
                     MBRoundButton(icon: .back, label: "Back", size: 32) { dismiss() }
@@ -161,8 +171,8 @@ struct MBHeader: View {
                         .lineLimit(1)
                         .mbTravelTarget(id: travelID)
                         .accessibilityAddTraits(.isHeader)
-                    if !subtitle.isEmpty {
-                        Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    if !caption.isEmpty {
+                        Text(caption).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                     }
                 }
                 .opacity(titleVisible ? 1 : 0)
@@ -269,6 +279,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     let pinned: Pinned
     let trailing: Trailing
     @State private var scrolled = false
+    @Environment(\.mbTrail) private var parentTrail
 
     func body(content: Content) -> some View {
         ZStack {
@@ -292,7 +303,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
         .swipeBackEnabled()
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
-                MBHeader(title: title, subtitle: subtitle, showsBack: showsBack, scrolled: scrolled, accent: accent,
+                MBHeader(title: title, subtitle: subtitle, trail: showsBack ? parentTrail : [], showsBack: showsBack, scrolled: scrolled, accent: accent,
                          titleVisible: titleVisible, travelID: travelID) { trailing }
                 pinned
                     .frame(maxWidth: .infinity)
@@ -309,6 +320,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
             }
         }
         .mbBottomInset()
+        .environment(\.mbTrail, parentTrail + [title])
     }
 }
 

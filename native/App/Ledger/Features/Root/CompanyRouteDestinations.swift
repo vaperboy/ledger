@@ -61,12 +61,15 @@ struct CompanyRouteDestination: View {
             case .loanTalk(let prefill): BankLoanApplyFlow(prefill: prefill)
             case .box(let kind): BoxView(kind: kind)
             case .trophies: TrophyShowcase()
+            case .storeShelf: StoreShelfView()
+            case .franchises: FranchisesView()
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }
         .mbBackdrop(backdrop)
         .mbGrowDestination(route)
         .environment(\.mbTravelKey, route.key)
+        .environment(\.mbTrail, route.trail)
         .id(route)
     }
 }

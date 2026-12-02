@@ -37,7 +37,6 @@ struct BoxView: View {
     @State private var stageRequest: BoxStageRequest?
     @State private var shortOfGold = false
     @State private var shortNeed = 0
-    @State private var showPacks = false
     @State private var showInfo = false
     @State private var working = false
     @State private var summary: BoxCounterSummary?
@@ -84,9 +83,8 @@ struct BoxView: View {
         .boxStage($stageRequest)
         .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full) { LootBoxInfoSheet(kind: kind) }
         .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
-            ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; showPacks = true })
+            ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } })
         }
-        .navigationDestination(isPresented: $showPacks) { StoreApp() }
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in show(place) })
     }
 

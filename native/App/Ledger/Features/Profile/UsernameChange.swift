@@ -10,7 +10,6 @@ private struct UsernameChange: ViewModifier {
     @State private var pending: PendingAction?
     @State private var shortOfGold = false
     @State private var shortNeed = 0
-    @State private var showPacks = false
 
     private var hasUsername: Bool { ProfileRules.problem(with: local.name) == nil }
     private var cost: Int { hasUsername ? UsernameCost.change : 0 }
@@ -19,8 +18,7 @@ private struct UsernameChange: ViewModifier {
         content
             .mbConfirm($pending)
             .mbSheet(isPresented: $isPresented, title: "Username", detent: .fit) { card }
-            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) { ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; showPacks = true }) }
-            .navigationDestination(isPresented: $showPacks) { StoreApp() }
+            .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) { ShortOfGoldCard(needed: shortNeed, onPacks: { shortOfGold = false; StorePurchase.afterPopup { store.openStoreGold() } }) }
             .onChange(of: isPresented) { _, open in
                 if open { draft = hasUsername ? local.name : ""; checker.reset() }
             }

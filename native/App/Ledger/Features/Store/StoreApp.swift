@@ -8,11 +8,6 @@ final class StoreFocus {
     var target: String?
 }
 
-private struct BoxPush: Hashable, Identifiable {
-    var kind: BoxKind
-    var id: String { kind.rawValue }
-}
-
 struct StoreApp: View {
     @Environment(OnlineSession.self) private var online
     @Environment(PurchaseManager.self) private var purchases
@@ -33,9 +28,6 @@ struct StoreApp: View {
     @State private var shortOfGold = false
     @State private var shortNeed = 0
     @State private var stageRequest: BoxStageRequest?
-    @State private var boxPush: BoxPush?
-    @State private var showSlots = false
-    @State private var showPass = false
 
     private var summaryKey: Int {
         var h = Hasher()
@@ -60,6 +52,12 @@ struct StoreApp: View {
             }
             .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
             .task(id: summaryKey) { refresh() }
+            .task {
+                try? await Task.sleep(for: .milliseconds(350))
+                guard let target = focus.target else { return }
+                scroll(proxy, to: target)
+                focus.target = nil
+            }
             .onChange(of: session.state.cabinet.items.count) { _, _ in refresh() }
         }
         .mbScreen(title: "Store", accent: PhoneApp.store.mbAccent) {
@@ -86,13 +84,10 @@ struct StoreApp: View {
         }
         .mbSheet(isPresented: $showFreeGold, title: "Free gold", detent: .fit) { StoreFreeGoldSection() }
         .offerCodeRedemption(isPresented: $showAppleCode) { _ in Task { await purchases.codeRedeemed() } }
-        .navigationDestination(item: $boxPush) { (p: BoxPush) in BoxView(kind: p.kind) }
-        .navigationDestination(isPresented: $showSlots) { StoreShelfView() }
-        .navigationDestination(isPresented: $showPass) { SeasonView() }
     }
 
     @ViewBuilder private func sections(_ proxy: ScrollViewProxy) -> some View {
-        StoreOffersSection(offer: summary.offer, ask: ask, openPass: { showPass = true })
+        StoreOffersSection(offer: summary.offer, ask: ask, openPass: { store.push(.seasonPass) })
         if summary.firstPurchaseOpen {
             StoreCard(size: .wide, name: "Your first gold pack", fact: "Bonus gold on the first pack you buy", scene: .file("offer.firstpurchase"),
                       price: StorePricePill(text: "See packs"), action: { scroll(proxy, to: "store-gold") }) { EmptyView() }
@@ -111,7 +106,7 @@ struct StoreApp: View {
             }
             grid(summary.boxes) { (kind: BoxKind) in boxCard(kind) }
         }
-        EventBoxesSection(boxes: summary.eventBoxes, ends: summary.eventEnds, open: { (kind: BoxKind) in boxPush = BoxPush(kind: kind) })
+        EventBoxesSection(boxes: summary.eventBoxes, ends: summary.eventEnds, open: { (kind: BoxKind) in store.push(.box(kind)) })
         StoreBundlesSection(bundles: summary.bundles, ask: ask)
         ProPlansView(part: .packs).id("store-gold")
         StoreMoneySection(money: summary.money, canSellForCash: session.canSellForCash, ask: ask, claimFree: claimFree)
@@ -132,14 +127,14 @@ struct StoreApp: View {
     }
 
     private func boxCard(_ kind: BoxKind) -> some View {
-        StoreCard(name: kind.title, rarity: kind.storeRarity, price: StorePricePill(gold: kind.price), action: { boxPush = BoxPush(kind: kind) }) {
+        StoreCard(name: kind.title, rarity: kind.storeRarity, price: StorePricePill(gold: kind.price), action: { store.push(.box(kind)) }) {
             BoxPicture(kind: kind, size: 64)
         }
         .accessibilityIdentifier("store-box-" + kind.rawValue)
     }
 
     private func stockCard(_ kind: BoxKind) -> some View {
-        StoreCard(name: kind.title, tag: "Ready to open", rarity: kind.storeRarity, price: StorePricePill(text: "Open"), action: { boxPush = BoxPush(kind: kind) }) {
+        StoreCard(name: kind.title, tag: "Ready to open", rarity: kind.storeRarity, price: StorePricePill(text: "Open"), action: { store.push(.box(kind)) }) {
             BoxPicture(kind: kind, size: 64)
         }
         .overlay(alignment: .topTrailing) {
@@ -156,7 +151,7 @@ struct StoreApp: View {
                 }
                 .buttonStyle(MBRowButtonStyle())
                 .accessibilityIdentifier("store-redeem")
-                Button { MBHaptics.play(.tick); showSlots = true } label: {
+                Button { MBHaptics.play(.tick); store.push(.storeShelf) } label: {
                     MBRow(title: "Save slots", chevron: true) { MBIconView(.store, size: MB.Icon.m, color: MB.brass) }
                 }
                 .buttonStyle(MBRowButtonStyle())

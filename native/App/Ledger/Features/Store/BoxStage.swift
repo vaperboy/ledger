@@ -567,7 +567,6 @@ struct BoxStage: View {
     @State private var model: BoxStageModel
     @State private var opacity: Double = 0
     @State private var showShort = false
-    @State private var showPacks = false
     @Environment(GameStore.self) private var store
     @Environment(\.mbMotion) private var motion
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -627,7 +626,7 @@ struct BoxStage: View {
             leave { }
         }
         .mbSheet(isPresented: $showShort, title: "Not enough gold", detent: .fit) {
-            ShortOfGoldCard(needed: model.plan.cost, onPacks: { showShort = false; showPacks = true })
+            ShortOfGoldCard(needed: model.plan.cost, onPacks: { showShort = false; leave { store.openStoreGold() } })
         }
         .environment(\.rewardPlaceOpener, { (place: RewardPlace) in
             leave {

@@ -64,31 +64,6 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
         case .admin: return MBGlyph.adminKey
         }
     }
-
-    var subtitle: String {
-        switch self {
-        case .bank: return "Cash, accounts, savings and loans"
-        case .stats: return "You, your companies, your money and your records"
-        case .atlas: return "Cover for your companies"
-        case .market: return "Your markets, companies, investments and the exchange"
-        case .luxury: return "Cars, watches, art, yachts, jets and homes"
-        case .marketplace: return "Used items from private sellers"
-        case .airStay: return "Offices, shops and storage to rent"
-        case .techPro: return "Software, hardware, tools and vehicles"
-        case .store: return "Gold, boxes and cosmetics"
-        case .auctions: return "Bid on artifacts and cards, or sell your own"
-        case .competition: return "What customers say about your companies"
-        case .rankings: return "Leaderboards and the Hall of Fame"
-        case .world: return "One president, one treasury, every country"
-        case .inbox: return "Decisions, offers and warnings"
-        case .news: return "The world, other players, government and weather"
-        case .desk: return "One small question a day, and your notebook"
-        case .profile: return "You, your trophies and your friends"
-        case .season: return "Daily, weekly, season and long-term goals"
-        case .settings: return "How much you decide, saving, haptics"
-        case .admin: return "Prices, limits, gift codes, grants, events and the log"
-        }
-    }
 }
 
 enum PhoneSection: String, CaseIterable, Identifiable {

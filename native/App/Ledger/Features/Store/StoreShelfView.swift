@@ -2,7 +2,7 @@ import SwiftUI
 import Simulation
 
 struct StoreShelfView: View {
-    @Environment(\.dismiss) private var dismiss
+    @Environment(GameStore.self) private var store
     @ObservedObject private var season = SeasonModel.shared
     private let session = StoreSession.shared
     @State private var pending: PendingAction?
@@ -22,9 +22,7 @@ struct StoreShelfView: View {
             .frame(maxWidth: .infinity)
             .mbCard()
             SkinShelfSection(pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
-            NavigationLink {
-                MBScroll { SaveSlotsView() }.mbScreen(title: "Save slots", subtitle: "Your careers", accent: PhoneApp.store.mbAccent)
-            } label: {
+            Button { MBHaptics.play(.tick); store.push(.saves) } label: {
                 Text("Open your saved careers").frame(maxWidth: .infinity)
             }
             .buttonStyle(MBQuietButtonStyle())
@@ -35,8 +33,7 @@ struct StoreShelfView: View {
         .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
             ShortOfGoldCard(needed: shortNeed, onPacks: {
                 shortOfGold = false
-                dismiss()
-                StorePurchase.afterPopup { StoreFocus.shared.target = "store-gold" }
+                StorePurchase.afterPopup { store.openStoreGold() }
             })
         }
         .animation(MBMotion.fade, value: owned)

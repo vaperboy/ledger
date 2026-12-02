@@ -127,7 +127,7 @@ struct DeskApp: View {
             }
             .padding(.horizontal, MB.Space.l)
         }
-        .mbScreen(title: "Desk", subtitle: PhoneApp.desk.subtitle, accent: PhoneApp.desk.mbAccent, showsBack: true)
+        .mbScreen(title: "Desk", accent: PhoneApp.desk.mbAccent, showsBack: true)
         .task {
             if let e = store.engine, e.deskOpen, e.deskToday(realDay: GameStore.calendarDay()) == nil {
                 store.act { $0.deskOpenToday(realDay: GameStore.calendarDay()) }

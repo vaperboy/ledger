@@ -135,12 +135,11 @@ struct GoalsContent: View {
 }
 
 struct GoalsPassStrip: View {
+    @Environment(GameStore.self) private var store
     let pass: PassStripSummary
 
     var body: some View {
-        NavigationLink {
-            SeasonView()
-        } label: {
+        Button { MBHaptics.play(.tick); store.push(.seasonPass) } label: {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text("Season Pass").mbText(.cardTitle)
