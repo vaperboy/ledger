@@ -60,7 +60,7 @@ struct ExchangePriceBoard: View {
         let percent: Int = Int((snap.priceIndex * 100).rounded())
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(spacing: MB.Space.l) {
-                MBRingGauge(value: min(1, snap.priceIndex / 2), label: "Electricity price", tone: snap.priceIndex > 1.15 ? .caution : .brass, size: .s64, centreText: "\(percent)%")
+                MBRingGauge(value: min(1, snap.priceIndex / 2), label: "Electricity price", tone: snap.priceIndex > 1.15 ? .caution : .brass, size: .s64, centre: "\(percent)%")
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text("of normal").mbText(.caption, color: MB.inkSoft)
                     Text("Demand \(snap.demandWord.lowercased()), supply \(snap.supplyWord.lowercased())").mbText(.caption, color: MB.inkSoft)

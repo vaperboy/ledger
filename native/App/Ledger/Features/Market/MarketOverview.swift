@@ -4,125 +4,275 @@ import Countries
 import Businesses
 import Simulation
 
-/// The one Market home: your share, your companies in their markets, movers, opportunities and threats.
-struct MarketOverviewPage: View {
-    @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
-    var open: (MarketRoute) -> Void
+enum MarketSignalTone: Hashable { case threat, opportunity, neutral }
 
-    var body: some View {
-        if let e = store.engine {
-            let lines: [MarketUI.CompanyLine] = store.memo("mk.lines") { MarketData.companyLines($0) } ?? []
-            ScrollScreen(spacing: Theme.Space.m, top: Theme.Space.s) {
-                hero(lines)
-                PlayerCompetitorsSection(markets: store.memo("mk.rivalMarkets") { CompetitorMarket.mine($0) } ?? [])
-                companies(lines)
-                movers(e)
-                signals("Opportunities", store.memo("mk.opps") { MarketData.opportunities($0) } ?? [])
-                signals("Threats", store.memo("mk.threats") { MarketData.threats($0) } ?? [])
-                MarketLabel(title: "Analyst")
-                LedgerRow(leading: .glyph(Glyph.person), leadingTint: P.inkSoft, title: "Data analyst",
-                          value: e.hasDataAnalyst ? "Hired" : "Hire", identifier: "market-data-analyst", action: { open(.dataAnalyst) })
-            }
-        }
-    }
+struct MarketOverviewSummary: ScreenSummary {
+    var share: Double?
+    var lines: [MarketUI.CompanyLine]
+    var bestRank: String
+    var movers: [MarketUI.Mover]
+    var opportunities: [MarketUI.Signal]
+    var threats: [MarketUI.Signal]
+    var markets: [CompetitorMarket]
+    var analyst: AnalystSummary?
+    var companyTypes: [Int: String]
 
-    private func hero(_ lines: [MarketUI.CompanyLine]) -> some View {
-        let share: Double? = store.memo("mk.share") { MarketData.combinedShare($0) } ?? nil
+    static func make(_ e: GameEngine) -> MarketOverviewSummary {
+        let lines: [MarketUI.CompanyLine] = MarketData.companyLines(e)
         let best: MarketUI.CompanyLine? = lines.filter { (l: MarketUI.CompanyLine) -> Bool in l.rank != nil }
             .min { (a: MarketUI.CompanyLine, b: MarketUI.CompanyLine) -> Bool in (a.rank ?? 99) < (b.rank ?? 99) }
-        let value: String
-        if let share {
-            value = share < 0.001 ? "Under 0.1%" : String(format: share < 0.1 ? "%.1f%%" : "%.0f%%", share * 100)
-        } else {
-            value = lines.isEmpty ? "No market yet" : lines.count.countText("market")
-        }
         let ranked: String = best.map { (l: MarketUI.CompanyLine) -> String in "#\(l.rank ?? 0) of \(l.players) in \(l.trade.lowercased()), \(l.city)" } ?? ""
-        let context: String = share == nil && !lines.isEmpty ? "Share unknown" : ranked
-        return MarketHero(label: share == nil ? "Your markets" : "Your share of your markets", value: value, context: context, identifier: "market-overview-hero")
+        var types: [Int: String] = [:]
+        for l in lines { types[l.id] = e.state.company(l.id)?.type ?? "" }
+        return MarketOverviewSummary(share: MarketData.combinedShare(e), lines: lines, bestRank: ranked, movers: MarketData.movers(e),
+                                     opportunities: MarketData.opportunities(e), threats: MarketData.threats(e), markets: CompetitorMarket.mine(e),
+                                     analyst: AnalystSummary.make(e), companyTypes: types)
     }
+}
 
-    @ViewBuilder private func companies(_ lines: [MarketUI.CompanyLine]) -> some View {
-        if lines.isEmpty {
-            EmptyState(glyph: Glyph.market, title: "No market yet")
-        } else {
-            MarketLabel(title: "Your companies")
-            VStack(spacing: 0) {
-                ForEach(Array(lines.enumerated()), id: \.element.id) { (pair: (offset: Int, element: MarketUI.CompanyLine)) in
-                    if pair.offset > 0 { Hairline() }
-                    companyRow(pair.element)
-                }
+struct MarketOverviewPage: View {
+    @Environment(GameStore.self) var store
+    var open: (MarketRoute) -> Void
+    @State private var introSeen = UserDefaults.standard.bool(forKey: MarketApp.introSeenKey)
+
+    var body: some View {
+        if let s = store.summary("market.overview", { MarketOverviewSummary.make($0) }), let e = store.engine {
+            MBScroll {
+                if !introSeen { intro }
+                hero(s)
+                PlayerCompetitorsSection(markets: s.markets)
+                if !s.lines.isEmpty { companies(s) }
+                movers(s.movers, e.homeCurrency)
+                signals("Opportunities", s.opportunities)
+                signals("Threats", s.threats)
+                analyst(s.analyst)
             }
         }
     }
 
-    private func companyRow(_ l: MarketUI.CompanyLine) -> some View {
+    private var intro: some View {
+        HStack(spacing: MB.Space.m) {
+            MBIconView(.chartUp, size: 18, color: MB.brass)
+                .frame(width: 36, height: 36)
+                .mbWell(radius: 18)
+            Text("Prices move at each day's close. A data analyst measures your share.").mbText(.caption, color: MB.inkSoft)
+            Spacer(minLength: MB.Space.s)
+            Button("Got it") {
+                UserDefaults.standard.set(true, forKey: MarketApp.introSeenKey)
+                withAnimation(MBMotion.exit) { introSeen = true }
+            }
+            .buttonStyle(MBQuietButtonStyle())
+        }
+        .padding(.horizontal, MB.Space.m)
+        .frame(maxWidth: .infinity, minHeight: 64)
+        .mbCard()
+        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+    }
+
+    @ViewBuilder private func hero(_ s: MarketOverviewSummary) -> some View {
+        if s.lines.isEmpty {
+            MBEmptyState(drawing: .glyph(.chartUp), title: "No market yet. Open a company to enter one.")
+        } else {
+            HStack(spacing: MB.Space.m) {
+                MBRingGauge(value: s.share ?? 0, label: "Your share of your markets", tone: .brass, size: .s96, centre: centre(s.share))
+                    .animation(MBMotion.resolved(.gauge), value: s.share)
+                VStack(alignment: .leading, spacing: MB.Space.s) {
+                    Text(s.share == nil ? "Your markets" : "Your share of your markets").mbText(.cardTitle, color: MB.ink)
+                    if !s.bestRank.isEmpty { Text(s.bestRank).mbText(.caption, color: MB.inkSoft) }
+                    if s.share == nil {
+                        Text("Share unknown. Hire a data analyst to measure it.").mbText(.caption, color: MB.inkSoft)
+                        Button("Hire") { open(.dataAnalyst) }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(MB.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .accessibilityIdentifier("market-overview-hero")
+        }
+    }
+
+    private func centre(_ share: Double?) -> String {
+        guard let share else { return "?" }
+        return share < 0.001 ? "Under 0.1%" : String(format: share < 0.1 ? "%.1f%%" : "%.0f%%", share * 100)
+    }
+
+    private func companies(_ s: MarketOverviewSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("Your companies").mbText(.cardTitle, color: MB.ink)
+            VStack(spacing: 0) {
+                ForEach(Array(s.lines.enumerated()), id: \.element.id) { (pair: (offset: Int, element: MarketUI.CompanyLine)) in
+                    if pair.offset > 0 { separator }
+                    Button { open(.company(pair.element.id)) } label: { companyRow(pair.element, type: s.companyTypes[pair.element.id] ?? "") }
+                        .buttonStyle(MBPressStyle())
+                        .accessibilityIdentifier("market-company-\(pair.element.id)")
+                }
+            }
+            .padding(.horizontal, MB.Space.m)
+            .mbCard()
+        }
+    }
+
+    private var separator: some View {
+        Rectangle().fill(MB.hair).frame(height: 1).padding(.leading, MBRowMetrics.separatorInset)
+    }
+
+    private func companyRow(_ l: MarketUI.CompanyLine, type: String) -> some View {
         let rank: String = l.rank.map { (r: Int) -> String in "#\(r) of \(l.players)" } ?? "\(l.players) in the market"
         var notes: [String] = []
         if let g = l.priceGap { notes.append(abs(g) < 0.03 ? "price as market" : "price " + MarketFormat.percent(g, decimals: 0)) }
         if let r = l.ratingGap { notes.append(String(format: "\u{2605} %+.1f", r)) }
-        let arrow: String = l.trend.map { (t: Double) -> String in t > 0.05 ? "\u{2191} " : (t < -0.05 ? "\u{2193} " : "") } ?? ""
-        let tint: Color? = l.trend.map { (t: Double) -> Color in P.change(t) }
-        return LedgerRow(leading: .thumb(ThumbSpec(kind: .trade, key: store.engine?.state.company(l.id)?.type ?? "", glyph: Glyph.home)),
-                         title: l.name, subtitle: "\(l.trade) \u{00B7} \(l.city) \u{00B7} \(rank)", value: arrow + l.shareText, valueTint: tint,
-                         valueNote: notes.joined(separator: " \u{00B7} "), lineLimit: 1, identifier: "market-company-\(l.id)",
-                         action: { open(.company(l.id)) })
+        let subtitle: String = ["\(l.trade) \u{00B7} \(l.city) \u{00B7} \(rank)", notes.joined(separator: " \u{00B7} ")].filter { !$0.isEmpty }.joined(separator: "\n")
+        return MBRow(title: l.name, subtitle: subtitle, chevron: true, leading: {
+            MBArt(.file("trade." + type))
+                .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+        }, trailing: {
+            VStack(alignment: .trailing, spacing: 4) {
+                if let share = l.share {
+                    MBRollingFigure(value: share, format: { (v: Double) -> String in String(format: "%.1f%%", v * 100) }, start: .zero)
+                } else {
+                    Text("Not measured").mbText(.caption, color: MB.inkSoft)
+                }
+                if let t = l.trend { MBPill(text: MarketFormat.points(t), direction: t > 0.05 ? .up : (t < -0.05 ? .down : .flat)) }
+            }
+        })
     }
 
-    @ViewBuilder private func movers(_ e: GameEngine) -> some View {
-        let list: [MarketUI.Mover] = store.memo("mk.movers") { MarketData.movers($0) } ?? []
+    @ViewBuilder private func movers(_ list: [MarketUI.Mover], _ cur: Currency) -> some View {
         if !list.isEmpty {
-            MarketLabel(title: "Movers", note: "this week")
-            VStack(spacing: 0) {
-                ForEach(Array(list.enumerated()), id: \.element.id) { (pair: (offset: Int, element: MarketUI.Mover)) in
-                    if pair.offset > 0 { Hairline() }
-                    moverRow(pair.element, e.homeCurrency)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Movers this week").mbText(.cardTitle, color: MB.ink)
+                VStack(spacing: 0) {
+                    ForEach(Array(list.enumerated()), id: \.element.id) { (pair: (offset: Int, element: MarketUI.Mover)) in
+                        if pair.offset > 0 { separator }
+                        moverRow(pair.element, cur)
+                    }
                 }
+                .padding(.horizontal, MB.Space.m)
+                .mbCard()
             }
         }
     }
 
     private func moverRow(_ m: MarketUI.Mover, _ cur: Currency) -> some View {
         let change: String = m.points ? MarketFormat.points(m.change) : MarketFormat.percent(m.change)
-        let note: String = m.amount.map { (a: Double) -> String in MarketFormat.money(a, cur) } ?? ""
-        return HStack(spacing: Theme.Space.m) {
-            Image(systemName: m.change >= 0 ? "arrow.up.right" : "arrow.down.right")
-                .font(.system(size: Theme.Icon.small, weight: .medium))
-                .foregroundStyle(P.change(m.change))
-                .frame(width: Theme.Icon.large)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(m.title.tidyText).textStyle(.headline).lineLimit(1)
-                Text(m.detail.tidyText).textStyle(.caption).lineLimit(1)
+        let up: Bool = m.change >= 0
+        return MBRow(title: m.title.tidyText, subtitle: m.detail.tidyText, leading: {
+            MBIconView(up ? .arrowUpRight : .chartDown, size: 18, color: up ? MB.gain : MB.loss)
+        }, trailing: {
+            VStack(alignment: .trailing, spacing: 4) {
+                MBPill(text: change, direction: up ? .up : .down)
+                if let a = m.amount { MBMoney(amount: a, currency: cur, role: .rowFigure, kind: .change) }
             }
-            Spacer(minLength: Theme.Space.s)
-            VStack(alignment: .trailing, spacing: Theme.Space.xxs) {
-                Text(change).textStyle(.headline, tint: P.change(m.change), numeric: true)
-                if !note.isEmpty { Text(note).textStyle(.caption, tint: P.inkFaint, numeric: true) }
-            }
-        }
-        .padding(.vertical, Theme.Space.m)
-        .accessibilityElement(children: .combine)
+        })
     }
 
     @ViewBuilder private func signals(_ title: String, _ list: [MarketUI.Signal]) -> some View {
         if !list.isEmpty {
-            MarketLabel(title: title)
-            VStack(spacing: Theme.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text(title).mbText(.cardTitle, color: MB.ink)
                 ForEach(list) { (s: MarketUI.Signal) in
-                    MarketSignalTile(signal: s) { follow(s.target) }
+                    MarketSignalCard(signal: s) { follow(s.target) }
                 }
             }
         }
     }
 
+    private func analyst(_ a: AnalystSummary?) -> some View {
+        Button { open(.dataAnalyst) } label: {
+            MBRow(title: "Data analyst", chevron: true, leading: {
+                if let a, let face = a.faceKey {
+                    MBPortrait(face: .face(face), name: a.name, mood: nil, size: .s, label: a.name, ring: .none)
+                } else {
+                    MBIconView(.person, size: 20, color: MB.inkSoft)
+                }
+            }, trailing: {
+                Text(a == nil ? "Hire" : "Hired").mbText(.caption, color: MB.inkSoft)
+            })
+            .padding(.horizontal, MB.Space.m)
+            .mbCard()
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier("market-data-analyst")
+    }
+
     private func follow(_ t: MarketUI.Signal.Target) {
         switch t {
-        case .rival(let c, _): open(.company(c))
+        case .rival(let c, _): store.openCompany(c, section: .market)
         case .company(let id): open(.company(id))
         case .asset(let id): open(.buy(assetID: id, owner: nil))
         case .country(let code): open(.country(code))
         case .nothing: break
+        }
+    }
+}
+
+struct MarketSignalCard: View {
+    var signal: MarketUI.Signal
+    var action: () -> Void
+    @Environment(\.mbMotion) private var motion
+    @State private var breathe = false
+    @State private var tagShown = false
+
+    private var tint: Color {
+        switch signal.tone {
+        case .threat: return MB.loss
+        case .opportunity: return MB.brass
+        case .neutral: return MB.inkSoft
+        }
+    }
+
+    private var opens: Bool { signal.target != MarketUI.Signal.Target.nothing }
+
+    private var forSale: Bool {
+        if case .rival = signal.target, signal.tone == .opportunity { return true }
+        return false
+    }
+
+    private var edgeOpacity: Double { motion.decorates ? (breathe ? 0.7 : 0.3) : 0.5 }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                MBIconView(MBIcon(legacyGlyph: signal.glyph) ?? .chartUp, size: 18, color: tint)
+                    .frame(width: 36, height: 36)
+                    .mbWell(radius: 18)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(signal.title.tidyText).mbText(.name, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+                    Text(signal.detail.tidyText).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                if opens { MBIconView(.chevron, size: 14, color: MB.inkFaint) }
+            }
+            .padding(MB.Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .overlay {
+                if signal.tone == .threat {
+                    RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
+                        .stroke(MB.loss, lineWidth: 1.5)
+                        .opacity(edgeOpacity)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if forSale && tagShown {
+                    MBTag(text: "For sale").padding(MB.Space.s).transition(.opacity.combined(with: .scale(scale: 0.9)))
+                }
+            }
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(MBPressStyle())
+        .disabled(!opens)
+        .accessibilityIdentifier("market-signal-\(signal.id)")
+        .onAppear {
+            withAnimation(MBMotion.enter) { tagShown = true }
+            if signal.tone == .threat && motion.decorates {
+                withAnimation(.easeInOut(duration: 4.2).repeatForever(autoreverses: true)) { breathe = true }
+            }
         }
     }
 }

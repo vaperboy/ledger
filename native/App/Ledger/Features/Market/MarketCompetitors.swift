@@ -22,7 +22,6 @@ struct CompetitorMarket: Hashable, Identifiable {
 struct PlayerCompetitorsSection: View {
     var markets: [CompetitorMarket]
     @Environment(OnlineSession.self) private var online
-    @Environment(\.outsidePalette) private var P
     @State private var lists: [String: [PlayerCompetitor]] = [:]
     @State private var loaded = false
     @State private var fromCache = false
@@ -32,13 +31,19 @@ struct PlayerCompetitorsSection: View {
 
     var body: some View {
         if !markets.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                MarketLabel(title: "Competing players", note: fromCache ? "Last seen online" : "")
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack {
+                    Text("Competing players").mbText(.cardTitle, color: MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    if fromCache { Text("Last seen online").mbText(.caption, color: MB.inkFaint) }
+                }
                 if !loaded {
-                    OnlineWaiting { Task { await load() } }
+                    MBSkeletonCard(kind: .strip)
+                    MBSkeletonCard(kind: .strip)
                 } else if lists.values.allSatisfy({ (l: [PlayerCompetitor]) -> Bool in l.isEmpty }) {
-                    EmptyState(glyph: Glyph.market, title: emptyTitle, actionTitle: fromCache || !online.isSignedIn ? "Try again" : nil,
-                               action: fromCache || !online.isSignedIn ? { Task { await load() } } : nil, centered: false)
+                    let retry: Bool = fromCache || !online.isSignedIn
+                    MBEmptyState(drawing: .nothingYet, title: emptyTitle, actionTitle: retry ? "Try again" : nil,
+                                 action: retry ? { Task { await load() } } : nil)
                 } else {
                     ForEach(markets) { (m: CompetitorMarket) in market(m) }
                 }
@@ -57,19 +62,25 @@ struct PlayerCompetitorsSection: View {
         let list: [PlayerCompetitor] = lists[m.id] ?? []
         if !list.isEmpty {
             let open: Bool = expanded.contains(m.id)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(m.trade + " \u{00B7} " + m.city).textStyle(.caption, tint: P.inkFaint).padding(.bottom, Theme.Space.xs)
-                ForEach(Array((open ? list : Array(list.prefix(Self.shown))).enumerated()), id: \.element.id) { (pair: (offset: Int, element: PlayerCompetitor)) in
-                    if pair.offset > 0 { Hairline() }
-                    row(pair.element)
+            let visible: [PlayerCompetitor] = open ? list : Array(list.prefix(Self.shown))
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
+                Text(m.trade + " \u{00B7} " + m.city).mbText(.caption, color: MB.inkFaint)
+                VStack(spacing: 0) {
+                    ForEach(Array(visible.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PlayerCompetitor)) in
+                        if pair.offset > 0 {
+                            Rectangle().fill(MB.hair).frame(height: 1).padding(.leading, MBRowMetrics.separatorInset)
+                        }
+                        row(pair.element)
+                            .transition(.opacity.combined(with: .offset(y: 6)).animation(MBMotion.enter.delay(Double(max(pair.offset - Self.shown, 0)) * MBMotion.stagger)))
+                    }
                 }
+                .padding(.horizontal, MB.Space.m)
+                .mbCard()
                 if list.count > Self.shown {
                     Button(open ? "Show fewer" : "Show all \(list.count)") {
-                        MBHaptics.play(.tick)
-                        Motion.animate(Motion.quickAnimation) { if open { expanded.remove(m.id) } else { expanded.insert(m.id) } }
+                        withAnimation(MBMotion.enter) { if open { expanded.remove(m.id) } else { expanded.insert(m.id) } }
                     }
-                    .buttonStyle(TertiaryButtonStyle(size: .compact))
-                    .padding(.top, Theme.Space.xs)
+                    .buttonStyle(MBQuietButtonStyle())
                 }
             }
         }
@@ -78,7 +89,7 @@ struct PlayerCompetitorsSection: View {
     @ViewBuilder private func row(_ c: PlayerCompetitor) -> some View {
         if let o = c.owner {
             NavigationLink { PlayerProfileView(playerID: o.id, knownName: o.displayName) } label: { rowBody(c) }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("competitor-\(c.id)")
         } else {
             rowBody(c)
@@ -88,12 +99,15 @@ struct PlayerCompetitorsSection: View {
     private func rowBody(_ c: PlayerCompetitor) -> some View {
         let who: String = c.owner?.displayName ?? "Owner keeps to themselves"
         let place: String = c.sameCity ? "" : " \u{00B7} " + c.city
-        let leading: LedgerRow.Leading = c.owner.map { (o: PlayerCompetitor.Owner) -> LedgerRow.Leading in .look(name: o.displayName, colour: o.avatarColour, look: o.avatarLook) }
-            ?? .initials(String(c.name.prefix(1)).uppercased())
-        return LedgerRow(leading: leading, title: c.name,
-                         subtitle: who + place + " \u{00B7} " + c.health.title,
-                         value: Self.priceWord(c.priceLevel), valueNote: Self.sizeWord(c.staff),
-                         chevron: c.owner != nil, lineLimit: 1)
+        let size: String = Self.sizeWord(c.staff)
+        return MBRow(title: c.name, subtitle: who + place + " \u{00B7} " + c.health.title, chevron: c.owner != nil, leading: {
+            PlayerAvatar(colour: c.owner?.avatarColour ?? 0, size: 36, seed: c.owner?.displayName ?? c.name, look: c.owner?.avatarLook)
+        }, trailing: {
+            VStack(alignment: .trailing, spacing: 4) {
+                MBPill(text: Self.priceWord(c.priceLevel), direction: .flat)
+                if !size.isEmpty { Text(size).mbText(.caption, color: MB.inkSoft) }
+            }
+        })
     }
 
     static func priceWord(_ level: Int) -> String { level < 0 ? "Cheaper" : (level > 0 ? "Dearer" : "Market price") }
@@ -105,14 +119,25 @@ struct PlayerCompetitorsSection: View {
     }
 
     private func load() async {
+        let service = online.service
+        let found: [(String, [PlayerCompetitor]?)] = await withTaskGroup(of: (String, [PlayerCompetitor]?).self) { group in
+            for m in markets {
+                group.addTask {
+                    let list: [PlayerCompetitor]? = try? await service.marketCompetitors(trade: m.trade, city: m.city, countryCode: m.countryCode)
+                    return (m.id, list)
+                }
+            }
+            var out: [(String, [PlayerCompetitor]?)] = []
+            for await r in group { out.append(r) }
+            return out
+        }
         var next: [String: [PlayerCompetitor]] = [:]
         var cached = false
         for m in markets {
-            do {
-                let list: [PlayerCompetitor] = try await online.service.marketCompetitors(trade: m.trade, city: m.city, countryCode: m.countryCode)
-                CompetitorCache.save(list, trade: m.trade, city: m.city, countryCode: m.countryCode)
-                next[m.id] = list
-            } catch {
+            if let live = found.first(where: { (r: (String, [PlayerCompetitor]?)) -> Bool in r.0 == m.id })?.1 {
+                CompetitorCache.save(live, trade: m.trade, city: m.city, countryCode: m.countryCode)
+                next[m.id] = live
+            } else {
                 cached = true
                 next[m.id] = CompetitorCache.load(trade: m.trade, city: m.city, countryCode: m.countryCode) ?? []
             }

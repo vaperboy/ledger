@@ -116,37 +116,3 @@ struct MarketBarRow: View {
         .modifier(OptionalIdentifier(identifier: identifier))
     }
 }
-
-struct MarketSignalTile: View {
-    var signal: MarketUI.Signal
-    var action: () -> Void
-    @Environment(\.outsidePalette) private var P
-
-    var body: some View {
-        let tint: Color = signal.tone == "bad" ? P.loss : (signal.tone == "gold" ? P.accent : P.inkSoft)
-        let opens: Bool = signal.target != MarketUI.Signal.Target.nothing
-        Button {
-            MBHaptics.play(.tick)
-            action()
-        } label: {
-            HStack(alignment: .top, spacing: Theme.Space.m) {
-                LedgerGlyph(glyph: signal.glyph, size: Theme.Icon.medium, tint: tint)
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(signal.title.tidyText).textStyle(.headline).fixedSize(horizontal: false, vertical: true)
-                    Text(signal.detail.tidyText).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 0)
-                if opens { LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.inkFaint) }
-            }
-            .padding(Theme.Space.m)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous).fill(P.surfaceRaised))
-            .elevation(.raised)
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .combine)
-        }
-        .buttonStyle(PressableStyle())
-        .disabled(!opens)
-        .accessibilityIdentifier("market-signal-\(signal.id)")
-    }
-}
