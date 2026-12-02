@@ -57,7 +57,6 @@ struct GoalsContent: View {
                 Spacer()
             }
         }
-        .overlay { MBRewardFlightLayer() }
         .task(id: store.revision &+ season.pass.xp) { rebuild() }
         .onAppear { season.refreshSeason(); store.syncMissions(); takeTab() }
         .onChange(of: store.appRequest) { _, _ in takeTab() }

@@ -58,6 +58,7 @@ struct MBTabBar: View {
             VStack(spacing: 3) {
                 MBIconView(isLocked ? .lock : tab.mbIcon, size: 22, color: tint)
                     .symbolEffect(.bounce, value: motion.reduceMotion ? 0 : count)
+                    .symbolEffect(.bounce, value: motion.reduceMotion || tab != .custom ? 0 : MBRewardFlight.shared.storeLandings)
                     .frame(width: 22, height: 22)
                     .overlay(alignment: .top) {
                         if count > 0 {
@@ -76,6 +77,9 @@ struct MBTabBar: View {
             .contentShape(Capsule())
         }
         .buttonStyle(MBTabPressStyle())
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
+            if tab == .custom { MBRewardFlight.shared.storeTabFrame = frame }
+        }
         .coachAnchor(tab == .custom ? CoachStop.customTab : CoachStop.tabItem(tab.rawValue))
         .accessibilityLabel(tab.title)
         .accessibilityValue(count > 0 ? "\(count) new" : "")

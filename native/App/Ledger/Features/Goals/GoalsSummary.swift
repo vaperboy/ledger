@@ -135,9 +135,10 @@ enum ClaimCascade {
         MBHaptics.play(.rewardRise)
         MBSound.play(.reward)
         for (i, c) in claims.enumerated() {
+            guard let from = frames[c.id] else { continue }
             let delay: Double = i < animated ? Double(i) * step : 0
-            if c.gold > 0 { MBRewardFlight.shared.lift(.gold(c.gold), from: frames[c.id], delay: delay) }
-            if let item = c.item { MBRewardFlight.shared.send(item, from: frames[c.id], to: .storeTab, delay: delay) }
+            if c.gold > 0 { MBRewardFlight.shared.lift(.gold(c.gold), from: from, delay: delay) }
+            if let item = c.item { MBRewardFlight.shared.send(item, from: from, to: .storeTab, delay: delay) }
         }
     }
 }

@@ -1,26 +1,99 @@
 import SwiftUI
 
-/// The player's gold balance in the header; it rolls when gold arrives.
 struct MBGoldPill: View {
     let id: String
-    @State private var session = StoreSession.shared
+    var showsPlus: Bool = true
+
+    @Environment(GameStore.self) private var store
+    @Environment(\.ledgerReduceMotion) private var reduceMotion
+    private let session = StoreSession.shared
+    @State private var shown: Int
+    @State private var bump = false
+    @State private var delta: Delta?
+
+    private struct Delta: Equatable {
+        let id = UUID()
+        let amount: Int
+    }
+
+    init(id: String, showsPlus: Bool = true) {
+        self.id = id
+        self.showsPlus = showsPlus
+        _shown = State(initialValue: StoreSession.shared.gold)
+    }
 
     var body: some View {
-        HStack(spacing: 6) {
-            Circle().strokeBorder(MB.brass, lineWidth: 1.5).frame(width: 12, height: 12)
-            Text("\(session.gold)")
-                .mbText(.smallFigure, color: MB.brass)
-                .monospacedDigit()
-                .contentTransition(.numericText(value: Double(session.gold)))
-                .animation(MBMotion.roll, value: session.gold)
+        Button(action: open) {
+            HStack(spacing: MB.Space.s) {
+                MBCoin(size: 24)
+                figure
+                if showsPlus {
+                    MBRoundButton(icon: .plus, label: "Get gold", size: 30, lit: true, action: open)
+                        .allowsHitTesting(false)
+                }
+            }
+            .padding(.leading, MB.Space.s)
+            .padding(.trailing, 5)
+            .frame(height: 40)
+            .background(Capsule().fill(Color.clear).mbGlass(Capsule()))
+            .overlay(Capsule().strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair).allowsHitTesting(false))
+            .scaleEffect(bump ? 1.08 : 1)
+            .contentShape(Capsule())
         }
-        .padding(.horizontal, 10)
-        .frame(minHeight: 28)
-        .background(Capsule().fill(MB.well))
-        .overlay(Capsule().strokeBorder(MB.hair, lineWidth: MB.Stroke.hair))
+        .buttonStyle(MBPressStyle())
+        .onAppear { shown = session.gold }
+        .onChange(of: session.gold) { old, new in roll(from: old, to: new) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Gold")
-        .accessibilityValue("\(session.gold)")
-        .accessibilityIdentifier("gold-pill-" + id)
+        .accessibilityLabel(session.isAdmin ? "Unlimited gold" : StoreText.gold(session.gold))
+        .accessibilityHint("Opens the Store")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("gold-pill-\(id)")
+    }
+
+    @ViewBuilder private var figure: some View {
+        Group {
+            if session.isAdmin {
+                Text("Unlimited").mbText(.button, color: MB.brassPale)
+            } else {
+                Text(shown, format: .number)
+                    .mbText(.button, color: MB.brassPale)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(shown)))
+            }
+        }
+        .lineLimit(1)
+        .overlay(alignment: .topTrailing) {
+            if let delta {
+                MBDeltaLabel(amount: Double(delta.amount), text: deltaText(delta.amount))
+                    .id(delta.id)
+                    .fixedSize()
+                    .offset(x: 6, y: -14)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func deltaText(_ n: Int) -> String {
+        (n > 0 ? "+" : "\u{2212}") + abs(n).formatted()
+    }
+
+    private func open() {
+        guard store.tab != .custom else { return }
+        store.selectTab(.custom)
+    }
+
+    private func roll(from old: Int, to new: Int) {
+        guard old != new else { return }
+        withAnimation(reduceMotion ? MBMotion.fade : MBMotion.roll) { shown = new }
+        let item = Delta(amount: new - old)
+        delta = item
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(1.0 * TestHooks.shared.slow))
+            if delta == item { delta = nil }
+        }
+        guard new > old, !reduceMotion else { return }
+        withAnimation(MBMotion.reward) { bump = true } completion: {
+            withAnimation(MBMotion.reward) { bump = false }
+        }
     }
 }
