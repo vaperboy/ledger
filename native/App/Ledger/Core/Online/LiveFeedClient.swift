@@ -1,5 +1,6 @@
 import Foundation
 import GameCore
+import OnlineLogic
 
 struct RunOnceResult: Decodable, Equatable, Sendable {
     var replayed: Bool?
@@ -80,13 +81,13 @@ protocol OnlineWriteService: Sendable {
 
 extension SupabaseOnlineService {
     func runOnce(key: String, op: String, args: [String: JSONScalar], device: String) async throws -> RunOnceResult {
-        let body: [String: Any] = args.mapValues { (s: JSONScalar) -> Any in s.any }
-        let data: Data = try await rpcData("run_once", ["p_request": key, "p_op": op, "p_args": body, "p_device": device])
+        let body: [String: Any] = args.mapValues { (s: JSONScalar) -> Any in s.wire }
+        let data: Data = try await rpcData("run_once", ["p_request": key, "p_op": op, "p_args": body, "p_device": device], key: key)
         return try decode(RunOnceResult.self, data)
     }
 
     func requestStatus(key: String) async throws -> RequestStatus {
-        try decode(RequestStatus.self, try await rpcData("request_status", ["p_request": key]))
+        try decode(RequestStatus.self, try await rpcData("request_status", ["p_request": key], read: true))
     }
 
     func claimDevice(_ device: String, takeover: Bool) async throws -> DeviceClaim {
@@ -139,8 +140,7 @@ extension SupabaseOnlineService {
 
     private func feedSkew(_ serverNow: Double?, sentAt: Double) async {
         guard let serverNow else { return }
-        let received: Double = Date().timeIntervalSince1970
-        await OnlineLink.shared.sample(serverNow: serverNow, sentAt: sentAt, receivedAt: received)
+        await OnlineLink.shared.sample(serverNow: serverNow, sentAt: Date(timeIntervalSince1970: sentAt), receivedAt: Date())
     }
 }
 
@@ -160,5 +160,15 @@ extension MockOnlineService {
     func saveGame(slot: Int, payload: String, expect: Int?, force: Bool, device: String) async throws -> SaveReceipt {
         try await saveAccountGame(payload)
         return SaveReceipt(rev: (expect ?? 0) + 1)
+    }
+}
+
+extension JSONScalar {
+    var wire: Any {
+        switch self {
+        case .string(let s): return s
+        case .number(let n): return n
+        case .bool(let b): return b
+        }
     }
 }

@@ -86,7 +86,8 @@ struct PlayerProfileByCode: View {
 }
 
 enum OnlineWiring {
-    @MainActor static func install() {
+    @MainActor static func install(events: MBEventCenter) {
+        OnlineLink.shared.attach(events)
         SupplyMarketPlayersSource.provider = OnlinePlayersAdapter()
         // With a server, suppliers are the players on it; the device market stays behind it for playing offline.
         if let server = OnlineBackend.shared as? SupabaseOnlineService, !(SupplyMarketStore.shared.service is SupabaseSupplyMarketService) {

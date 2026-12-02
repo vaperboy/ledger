@@ -1,4 +1,5 @@
 import Foundation
+import OnlineLogic
 
 struct SupabaseSession: Codable, Equatable, Sendable {
     var accessToken: String
@@ -45,18 +46,18 @@ struct SupabaseTokenResponse: Decodable {
 enum SupabaseWire {
 
     static func request(base: URL, path: String, method: String = "GET", query: [URLQueryItem] = [], body: Data? = nil,
-                        apiKey: String, accessToken: String? = nil, prefer: String? = nil) -> URLRequest {
+                        apiKey: String, accessToken: String? = nil, prefer: String? = nil, extra: [String: String] = [:]) -> URLRequest {
         var comps = URLComponents(url: base, resolvingAgainstBaseURL: false) ?? URLComponents()
         comps.path = (comps.path.hasSuffix("/") ? String(comps.path.dropLast()) : comps.path) + path
         comps.queryItems = query.isEmpty ? nil : query
         var req = URLRequest(url: comps.url ?? base)
         req.httpMethod = method
-        req.timeoutInterval = 20
         req.setValue(apiKey, forHTTPHeaderField: "apikey")
         if let accessToken { req.setValue("Bearer " + accessToken, forHTTPHeaderField: "Authorization") }
         req.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body { req.httpBody = body; req.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         if let prefer { req.setValue(prefer, forHTTPHeaderField: "Prefer") }
+        for (name, value) in extra { req.setValue(value, forHTTPHeaderField: name) }
         return req
     }
 
@@ -240,7 +241,10 @@ enum SupabaseWire {
         if status == 400 || status == 422, code == "invalid_credentials" || code == "bad_id_token" || code == "validation_failed" { return .notSignedIn }
         if status == 400, (json["error"] as? String) == "invalid_grant" { return .notSignedIn }
         if status == 404 { return .notFound }
-        return .offline
+        if status >= 500 { return .busy }
+        if status == 0 && body.isEmpty { return .offline }
+        if !key.isEmpty { return .rejected(ConflictVoice.voice(serverKey: key, amount: amount, context: .none).text) }
+        return .busy
     }
 
     static func linkFailure(code: String, text: String, provider: SignInProvider) -> OnlineError? {

@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import GameCore
+import OnlineLogic
 
 struct WriteSpec {
     var op: String
@@ -131,7 +132,7 @@ final class OnlineActions {
         queueStore.discardOthers(keeping: id)
         accountID = id
         queue = queueStore.load(accountID: id)
-        link.queueCount = queue.items.count
+        link.noteQueue(count: queue.items.count)
         if !queue.items.isEmpty { startDrainTimer() }
     }
 
@@ -146,7 +147,7 @@ final class OnlineActions {
         watchers = [:]
         drainTask?.cancel()
         drainTask = nil
-        link.queueCount = 0
+        link.noteQueue(count: 0)
         leaseHeldElsewhere = false
     }
 
@@ -155,7 +156,7 @@ final class OnlineActions {
         draining = true
         defer { draining = false }
         for gone in queue.prune(now: clock()) {
-            retire(gone, text: "\(gone.label) was not sent. It waited too long offline.", tone: .warn)
+            retire(gone, text: ConflictVoice.queuedExpired(label: gone.label), tone: .warn)
         }
         var tried: Set<String> = []
         while let intent = queue.next(now: clock()), tried.insert(intent.id).inserted {
@@ -167,7 +168,7 @@ final class OnlineActions {
             } catch OnlineError.rejected(let why) {
                 let voice: Voice = ConflictVoice.voice(serverKey: why, amount: "", context: .queued)
                 queue.settle(intent.id, .rejected(serverKey: why), now: clock(), random: 0)
-                retire(intent, text: "\(intent.label) was not sent: \(Self.reason(voice.text)).", tone: voice.tone)
+                retire(intent, text: ConflictVoice.queuedFailure(label: intent.label, reason: voice.text), tone: voice.tone)
             } catch {
                 queue.settle(intent.id, .retryLater(after: 0), now: clock(), random: Double.random(in: 0.5...1))
             }
@@ -189,7 +190,7 @@ final class OnlineActions {
                 return .signedOut
             } catch let e as OnlineError {
                 switch e {
-                case .offline: break
+                case .offline, .timedOut, .busy: break
                 default: return .refused(e.errorDescription ?? "")
                 }
             } catch {}
@@ -211,20 +212,20 @@ final class OnlineActions {
         post(voice.text, tone: voice.tone)
     }
 
-    private func retire(_ intent: WriteIntent, text: String, tone: VoiceTone) {
+    private func retire(_ intent: WriteIntent, text: String, tone: Tone) {
         undos.removeValue(forKey: intent.id)?()
         _ = ledger.rollBack(intent.id, reason: text)
         post(text, tone: tone)
     }
 
-    private func post(_ text: String, tone: VoiceTone) {
+    private func post(_ text: String, tone: Tone) {
         toast?(MBEvent.toast(text, tone: Self.eventTone(tone)))
         refuseFeedback()
     }
 
     private func persist() {
         if let id = accountID { queueStore.save(queue, accountID: id) }
-        link.queueCount = queue.items.count
+        link.noteQueue(count: queue.items.count)
     }
 
     private func watch(_ key: String, scope: String) {
@@ -260,14 +261,7 @@ final class OnlineActions {
         }
     }
 
-    private static func reason(_ text: String) -> String {
-        var t: String = text
-        if t.hasSuffix(".") { t.removeLast() }
-        guard let first = t.first else { return t }
-        return first.lowercased() + t.dropFirst()
-    }
-
-    private static func eventTone(_ t: VoiceTone) -> MBEvent.Tone {
+    private static func eventTone(_ t: Tone) -> MBEvent.Tone {
         switch t {
         case .good: return .good
         case .warn: return .warn

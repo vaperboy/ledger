@@ -1,4 +1,5 @@
 import Foundation
+import OnlineLogic
 import Observation
 import Simulation
 

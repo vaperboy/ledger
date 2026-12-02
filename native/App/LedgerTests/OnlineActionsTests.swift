@@ -1,5 +1,6 @@
 import XCTest
 import GameCore
+import OnlineLogic
 @testable import Ledger
 
 private final class ScriptedWrites: OnlineWriteService, @unchecked Sendable {
@@ -57,7 +58,7 @@ final class OnlineActionsTests: XCTestCase {
 
     override func tearDown() async throws { try? FileManager.default.removeItem(at: directory) }
 
-    private func make(_ service: ScriptedWrites, link: OnlineLink = OnlineLink()) -> OnlineActions {
+    private func make(_ service: ScriptedWrites, link: OnlineLink = OnlineLink(monitoring: false)) -> OnlineActions {
         let actions = OnlineActions(service: service, link: link, queueStore: WriteQueueStore(directory: directory), sleep: { _ in }, clock: { 1_000 }, autoDrain: false)
         actions.refuseFeedback = { [unowned self] in self.feedback += 1 }
         actions.device = { "phone" }
@@ -71,8 +72,8 @@ final class OnlineActionsTests: XCTestCase {
 
     func testOfflineMoneyWriteIsRefusedWithoutCallingTheServer() async {
         let service = ScriptedWrites([])
-        let link = OnlineLink()
-        link.quality = .offline
+        let link = OnlineLink(monitoring: false)
+        link.observe(.path(satisfied: false, constrained: false))
         let actions = make(service, link: link)
         let result = await actions.perform(spec())
         XCTAssertEqual(result, .rolledBack(ConflictVoice.transport(.offline)))

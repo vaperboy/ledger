@@ -1,4 +1,5 @@
 import Foundation
+import OnlineLogic
 
 struct WriteQueueStore: Sendable {
     var directory: URL
@@ -20,9 +21,8 @@ struct WriteQueueStore: Sendable {
     func fileURL(accountID: String) -> URL { directory.appendingPathComponent(Self.prefix + accountID + ".json") }
 
     func save(_ queue: WriteQueue, accountID: String) {
-        let kept: WriteQueue = queue.queueableOnly
-        guard !kept.items.isEmpty else { remove(accountID: accountID); return }
-        guard let data = try? JSONEncoder().encode(Stored(accountID: accountID, queue: kept)) else { return }
+        guard queue.items.contains(where: \.queueable) else { remove(accountID: accountID); return }
+        guard let data = try? JSONEncoder().encode(Stored(accountID: accountID, queue: queue)) else { return }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? data.write(to: fileURL(accountID: accountID), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }

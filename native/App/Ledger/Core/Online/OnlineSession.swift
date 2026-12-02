@@ -16,7 +16,7 @@ enum OnlineBackend {
     static func make() -> any OnlineService {
         guard OnlineConfig.useServer, !standInOnly, let url = OnlineConfig.projectURL else { return standIn }
         let tokens = SupabaseIdentityProvider(baseURL: url, apiKey: OnlineConfig.publishableKey)
-        return SupabaseOnlineService(baseURL: url, apiKey: OnlineConfig.publishableKey, tokens: tokens)
+        return SupabaseOnlineService(baseURL: url, apiKey: OnlineConfig.publishableKey, tokens: tokens, transport: ResilientTransport())
     }
 
     static let standIn: MockOnlineService = MockOnlineService()
@@ -79,7 +79,7 @@ final class OnlineSession {
     enum State: Equatable { case guest, signedIn(SignInProvider?) }
 
     private(set) var state: State = .guest
-    private(set) var offline = false
+    var offline: Bool { OnlineLink.shared.quality == .offline }
     private(set) var isLinking = false
     private(set) var pausedByPlayer = false
     private(set) var profile: PlayerProfile?
@@ -122,6 +122,7 @@ final class OnlineSession {
     func start() async {
         // Test runs: the stand-in service signs in so friends and online screens can be shown.
         if ProcessInfo.processInfo.arguments.contains("-ui-signed-in"), let mock = service as? MockOnlineService { _ = try? await mock.signIn(with: .apple) }
+        OnlineLink.shared.probeAllowed = service.createsAccountsItself
         guard service.createsAccountsItself else { await connect(); return }
         scheduleReconnect(after: 0)
     }
@@ -130,11 +131,9 @@ final class OnlineSession {
         guard !isSignedIn, !pausedByPlayer, Terms.accepted || !service.createsAccountsItself else { return }
         do {
             let account = try await service.startSession(createIfMissing: true)
-            offline = false
+            OnlineLink.shared.observe(.reply(seconds: 0))
             adopt(account)
             await finishSignIn()
-        } catch OnlineError.offline {
-            offline = true
         } catch {}
     }
 
@@ -177,10 +176,7 @@ final class OnlineSession {
     func refreshStatus() async {
         guard isSignedIn else { return }
         let s: AccountStatus
-        do { s = try await service.accountStatus() } catch {
-            if error as? OnlineError == .offline { offline = true }
-            return
-        }
+        do { s = try await service.accountStatus() } catch { return }
         status = s
         if s.fakePlayersRemoved == true { FakePlayers.removed = true }
         setAdmin(s.isAdmin)
@@ -214,7 +210,6 @@ final class OnlineSession {
         do {
             let account = try await service.link(request)
             adopt(account)
-            offline = false
             await finishSignIn()
             await uploadGame(from: engine, force: true)
             return true
@@ -256,7 +251,6 @@ final class OnlineSession {
         }
         clearAccount()
         adopt(account)
-        offline = false
         await finishSignIn()
         await PushAlerts.sync(service: service, signedIn: true)
         await StoreSession.shared.load()
@@ -485,9 +479,7 @@ final class OnlineSession {
         if !deviceRegistered { deviceRegistered = (try? await service.registerDevice(DeviceIdentity.current)) != nil }
         do {
             pulse = try await service.heartbeat()
-            offline = false
         } catch OnlineError.offline {
-            offline = true
             return
         } catch OnlineError.notSignedIn {
             clearAccount()
