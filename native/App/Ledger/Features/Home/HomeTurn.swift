@@ -50,10 +50,10 @@ final class HomeTurnPlayer {
             nightOpacity = 0
             dialProgress = 0
         case .dusk:
-            withAnimation(reduceMotion ? MBMotion.fade : .easeOut(duration: 0.25)) { nightOpacity = reduceMotion ? 0.3 : 1 }
+            withAnimation(MBMotion.reveal) { nightOpacity = reduceMotion ? 0.3 : 1 }
             startDial(reduceMotion: reduceMotion)
         case .dawn:
-            withAnimation(reduceMotion ? MBMotion.fade : .easeInOut(duration: 0.35)) { nightOpacity = 0 }
+            withAnimation(MBMotion.dim) { nightOpacity = 0 }
         case .night, .posting:
             break
         }

@@ -124,7 +124,7 @@ struct BallotRow: View {
             }
         }
         .onChange(of: marked) { _, now in
-            withAnimation(now ? .easeOut(duration: 0.25).speed(MBMotion.speed) : MBMotion.fade) { drawn = now ? 1 : 0 }
+            withAnimation(now ? MBMotion.reveal : MBMotion.fade) { drawn = now ? 1 : 0 }
         }
         .onAppear { drawn = marked ? 1 : 0 }
     }

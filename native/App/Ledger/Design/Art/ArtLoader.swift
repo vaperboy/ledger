@@ -68,7 +68,6 @@ enum ArtPhase {
 
 final class ArtLoader: @unchecked Sendable {
     static let shared = ArtLoader()
-    static let fade: Animation = .easeOut(duration: 0.18)
 
     private let cache = NSCache<NSString, UIImage>()
     private let queue: OperationQueue
@@ -212,7 +211,7 @@ struct ArtLoaded<Content: View>: View {
                 guard let source else { return }
                 if ArtLoader.shared.cached(source, pixels: pixels) != nil && loaded == nil && !failed { return }
                 let img = await ArtLoader.shared.image(source, pixels: pixels, scale: scale)
-                withAnimation(ArtLoader.fade) {
+                withAnimation(MBMotion.fade) {
                     loaded = img
                     failed = img == nil
                 }

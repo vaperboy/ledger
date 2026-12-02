@@ -179,7 +179,7 @@ private struct MBArrivalStep: ViewModifier {
             .task {
                 guard active else { return }
                 await MBMotion.sleep(reduceMotion ? 0 : 0.06 * Double(min(index, 7)))
-                withAnimation(reduceMotion ? .easeOut(duration: 0.15).speed(MBMotion.speed) : MBMotion.enter) { shown = true }
+                withAnimation(MBMotion.enter) { shown = true }
             }
     }
 }
@@ -266,19 +266,14 @@ private struct MBGridEffectModifier: ViewModifier {
     }
     private var hidden: Bool { powered && itemID == "networth" }
 
-    private var greyAnimation: Animation {
-        .easeInOut(duration: reduceMotion ? 0.15 : 0.3).speed(MBMotion.speed)
-    }
-
     private var powerAnimation: Animation {
-        if reduceMotion { return .easeInOut(duration: 0.3).speed(MBMotion.speed) }
-        return .easeInOut(duration: 0.25).delay(Double(min(rank, 7)) * 0.09).speed(MBMotion.speed)
+        MBMotion.dim.delay(reduceMotion ? 0 : Double(min(rank, 7)) * 0.09)
     }
 
     func body(content: Content) -> some View {
         content
             .saturation(greyed ? 0 : 1)
-            .animation(greyAnimation, value: greyed)
+            .animation(MBMotion.dim, value: greyed)
             .saturation(powered ? 0 : 1)
             .brightness(powered ? -0.5 : 0)
             .animation(powerAnimation, value: powered)

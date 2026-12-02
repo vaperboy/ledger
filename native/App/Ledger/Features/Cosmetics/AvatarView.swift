@@ -43,7 +43,7 @@ struct HalfBodyAvatar: View {
             let image: UIImage? = await ArtLoader.shared.render(key: key) {
                 AvatarComposer.body(plan, pixelWidth: pixels).map { UIImage(cgImage: $0, scale: displayScale, orientation: .up) }
             }
-            if let image { withAnimation(ArtLoader.fade) { composed = (key, image) } }
+            if let image { withAnimation(MBMotion.fade) { composed = (key, image) } }
         }
     }
     #else
@@ -165,7 +165,7 @@ struct AvatarHead: View {
                 AvatarComposer.head(plan, pointSize: pointSize, scale: displayScale, backdrop: resolved)
                     .map { UIImage(cgImage: $0, scale: displayScale, orientation: .up) }
             }
-            if let image { withAnimation(ArtLoader.fade) { composed = (key, image) } }
+            if let image { withAnimation(MBMotion.fade) { composed = (key, image) } }
         }
     }
     #else

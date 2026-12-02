@@ -139,7 +139,7 @@ private struct SupplierThread: View {
         .frame(height: 44)
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
-        .onAppear { withAnimation(motion.reduceMotion ? MBMotion.fade : .easeOut(duration: 0.25)) { drawn = 1 } }
+        .onAppear { withAnimation(MBMotion.draw) { drawn = 1 } }
     }
 }
 
