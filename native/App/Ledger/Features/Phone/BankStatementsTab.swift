@@ -162,7 +162,10 @@ struct BankStatementsTab: View {
     @ViewBuilder private func ledger(_ s: BankStatementSummary) -> some View {
         VStack(spacing: MB.Space.s) {
             if s.lines.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "No movements kept for this period.", action: nil)
+                MBEmptyState(drawing: .emptyStatements, title: "No movements kept for this period.", action: nil)
+                    .frame(maxWidth: .infinity)
+                    .mbCard()
+                    .accessibilityIdentifier("empty-statements")
             } else {
                 LazyVStack(spacing: 0) {
                     ForEach(Array(s.lines.enumerated()), id: \.element.id) { n, line in

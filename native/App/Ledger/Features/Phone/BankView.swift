@@ -4,6 +4,15 @@ import Countries
 import Finance
 import Simulation
 
+extension MBEmptyDrawing {
+    static let emptyStatements = MBEmptyDrawing.glyph(.ledgerMark)
+    static let emptyLoans = MBEmptyDrawing.glyph(.bank)
+    static let emptyActivity = MBEmptyDrawing.glyph(.list)
+    static let emptyDesk = MBEmptyDrawing.glyph(.question)
+    static let emptyNews = MBEmptyDrawing.glyph(.newspaper)
+    static let emptyReviews = MBEmptyDrawing.glyph(.star)
+}
+
 struct LoanCardSummary: Equatable, Sendable, Identifiable {
     let id: Int
     let name: String
@@ -66,9 +75,10 @@ struct BankLoansTab: View {
                         .accessibilityIdentifier("bank-apply-loan")
                     owedCard(s)
                     if s.loans.isEmpty {
-                        MBEmptyState(drawing: .nothingYet, title: "You owe nothing.", action: nil)
+                        MBEmptyState(drawing: .emptyLoans, title: "You owe nothing. Loans you take show here with what is left to pay.", action: nil)
                             .frame(maxWidth: .infinity)
                             .mbCard()
+                            .accessibilityIdentifier("empty-loans")
                     }
                     ForEach(s.loans) { (c: LoanCardSummary) in
                         loanCard(c, flat: s.loans.count > 8)

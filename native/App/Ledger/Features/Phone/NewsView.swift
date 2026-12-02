@@ -204,7 +204,10 @@ struct NewsView: View {
                 if !s.earlier.isEmpty { earlierCard(s.earlier) }
                 footer(s)
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "No news yet. Headlines appear as the weeks go by.", action: nil)
+                MBEmptyState(drawing: .emptyNews, title: "No news yet. Headlines appear as the weeks go by.", action: nil)
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-news")
                 footer(s)
             }
         }
@@ -378,7 +381,10 @@ struct NewsPaperPage: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mbCard()
                 if s.pages.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "No front page yet. The first issue is printed at the end of a week with something to report.", action: nil)
+                    MBEmptyState(drawing: .emptyNews, title: "No front page yet. The first issue is printed at the end of a week with something to report.", action: nil)
+                        .frame(maxWidth: .infinity, minHeight: 360)
+                        .padding(.top, MB.Space.xxl)
+                        .accessibilityIdentifier("empty-news")
                 } else {
                     LazyVStack(spacing: MB.Space.gutter) {
                         ForEach(s.pages) { (p: PaperPageSummary) in

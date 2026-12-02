@@ -118,7 +118,10 @@ struct DeskApp: View {
             VStack(spacing: MB.Space.l) {
                 if let s {
                     if !s.isOpen {
-                        MBEmptyState(drawing: .nothingYet, title: "The Desk opens after a few weeks of trading. One small question a day, never a rush.", action: nil)
+                        MBEmptyState(drawing: .emptyDesk, title: "The Desk opens after a few weeks of trading. One small question a day, never a rush.", action: nil)
+                            .frame(maxWidth: .infinity, minHeight: 360)
+                            .padding(.top, MB.Space.xxl)
+                            .accessibilityIdentifier("empty-desk")
                     } else {
                         todayCard(s)
                         playingOut(s)
@@ -164,7 +167,10 @@ struct DeskApp: View {
             .mbCard()
             .accessibilityIdentifier("desk-today")
         } else {
-            MBEmptyState(drawing: .nothingYet, title: "Nothing on the desk today. Come back tomorrow.", action: nil)
+            MBEmptyState(drawing: .emptyDesk, title: "Nothing on the desk today. Come back tomorrow.", action: nil)
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
+                .accessibilityIdentifier("empty-desk")
         }
     }
 
