@@ -171,3 +171,14 @@ schemes:
       targets:
         - LedgerTests
         - LedgerUITests
+  LedgerShots:
+    build:
+      targets:
+        Ledger: all
+    run:
+      config: Debug
+      storeKitConfiguration: Ledger.storekit
+    test:
+      config: Debug
+      targets:
+        - LedgerUITests

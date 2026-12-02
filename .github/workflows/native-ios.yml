@@ -335,11 +335,12 @@ jobs:
           echo "== $DEV"
           OUT="$GITHUB_WORKSPACE/screens"
           mkdir -p "$OUT"
-          xcodebuild test -project Ledger.xcodeproj -scheme Ledger \
+          xcodebuild test -project Ledger.xcodeproj -scheme LedgerShots \
             -only-testing:LedgerUITests/ScreenShotsTests \
             -destination "platform=iOS Simulator,id=$(echo "$LINE" | cut -f2)" \
             -resultBundlePath "$RUNNER_TEMP/screens.xcresult" \
-            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/screens.log" 2>&1 || { echo "tests failed on $DEV"; grep -E "error:" "$RUNNER_TEMP/screens.log" | sort -u | head -20; }
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/screens.log" 2>&1 || { echo "tests failed on $DEV"; grep -E "error:|Test Case .* failed" "$RUNNER_TEMP/screens.log" | sort -u | head -40; }
+          test -d "$RUNNER_TEMP/screens.xcresult" || { echo "no result bundle: the screenshot tests did not build or run"; tail -n 40 "$RUNNER_TEMP/screens.log"; exit 1; }
           if ! xcrun xcresulttool export attachments --path "$RUNNER_TEMP/screens.xcresult" --output-path "$OUT"; then
             echo "export attachments failed; trying legacy get"
             xcrun xcresulttool get --legacy --path "$RUNNER_TEMP/screens.xcresult" --format json > "$OUT/result.json" || true
@@ -362,6 +363,7 @@ jobs:
           echo "screens: $(ls "$OUT" | grep -ciE '\.(png|jpe?g|heic)$' || true), skipped: $(ls "$OUT" | grep -c '^SKIPPED-' || true)"
           cat "$OUT"/SKIPPED-*.txt 2>/dev/null | head -n 200 || true
           for f in "$OUT"/NOTE-*.txt; do [ -f "$f" ] && echo "screens: note $(basename "$f" .txt): $(head -c 3000 "$f")"; done || true
+          ls "$OUT" | grep -qiE '\.(png|jpe?g|heic)$' || { echo "no screenshots were exported"; exit 1; }
       - name: Upload the screenshots
         if: always()
         uses: actions/upload-artifact@v4
