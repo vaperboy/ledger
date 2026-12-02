@@ -105,7 +105,7 @@ struct StoreApp: View {
         .offerCodeRedemption(isPresented: $showAppleCode) { _ in Task { await purchases.codeRedeemed() } }
         .navigationDestination(item: $boxPush) { (p: BoxPush) in BoxView(kind: p.kind) }
         .navigationDestination(isPresented: $showSlots) { StoreShelfView() }
-        .navigationDestination(isPresented: $showPass) { SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards") }
+        .navigationDestination(isPresented: $showPass) { SeasonView() }
     }
 
     @ViewBuilder private func sections(_ proxy: ScrollViewProxy) -> some View {

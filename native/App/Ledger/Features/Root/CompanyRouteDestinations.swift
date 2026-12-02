@@ -46,7 +46,7 @@ struct CompanyRouteDestination: View {
             case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)
             case .cabinet: CabinetView()
             case .customise: CustomiseView()
-            case .seasonPass: SeasonView().appScreen(title: "Season Pass", subtitle: "Tiers and rewards")
+            case .seasonPass: SeasonView()
             case .gallery: GalleryScreen()
             case .decisionChat(let id): DecisionChatHost(id: id)
             case .abroad(let id): AbroadOptionsView(companyID: id)

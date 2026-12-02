@@ -139,7 +139,7 @@ struct GoalsPassStrip: View {
 
     var body: some View {
         NavigationLink {
-            SeasonView().mbScreen(title: "Season Pass", subtitle: "Tiers and rewards")
+            SeasonView()
         } label: {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
