@@ -30,10 +30,10 @@ struct PlayerProfileView: View {
     var body: some View {
         MBScroll {
             if profile == nil, let p = fallback {
-                MBFounderCard(summary: MBFounderCard.Summary(profile: p), stage: .live)
+                card(p)
                 loadStatus
             } else if let p = profile {
-                MBFounderCard(summary: MBFounderCard.Summary(profile: p), stage: .live)
+                card(p)
                 if p.relation == .blocked {
                     Text("You blocked this player. They cannot send you requests.").mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).frame(maxWidth: .infinity)
                 } else {
@@ -102,6 +102,12 @@ struct PlayerProfileView: View {
         } else {
             run(done: done, feel: feel, call)
         }
+    }
+
+    private func card(_ p: PlayerProfile) -> some View {
+        let data: PlayerCardData = PlayerCardData(profile: p)
+        return MBFounderCard(summary: MBFounderCard.Summary(profile: p), stage: .live, backdrop: FounderBackdrop(worn: data.worn),
+                             badges: data.exclusiveBadges, badgeTexts: data.badgeTexts, supporter: data.supporter, hallOfFame: data.hallOfFame)
     }
 
     @ViewBuilder private func detailGroups(_ p: PlayerProfile) -> some View {

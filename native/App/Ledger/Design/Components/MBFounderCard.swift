@@ -1,6 +1,27 @@
 import SwiftUI
 import Countries
 import Finance
+import GameCore
+import Simulation
+
+enum FounderBackdrop: Equatable {
+    case picture(SeasonReward)
+    case card(CardDef)
+
+    static func == (a: FounderBackdrop, b: FounderBackdrop) -> Bool {
+        switch (a, b) {
+        case (.picture(let x), .picture(let y)): return x.id == y.id
+        case (.card(let x), .card(let y)): return x.id == y.id
+        default: return false
+        }
+    }
+
+    init?(worn: [String: String]) {
+        if let r = LookKit.item(worn["backdrop"] ?? "") { self = .picture(r); return }
+        if let d = worn["profileCard"].flatMap({ (id: String) -> CardDef? in CardCatalog.def(forItem: id) }) { self = .card(d); return }
+        return nil
+    }
+}
 
 struct MBFounderCard: View {
     struct Summary: Equatable {
@@ -20,8 +41,17 @@ struct MBFounderCard: View {
 
     var summary: Summary
     var stage: Stage
+    var backdrop: FounderBackdrop? = nil
+    var badges: [String] = []
+    var badgeTexts: [String] = []
+    var supporter = false
+    var hallOfFame = false
+    var strip: [Unlockable] = []
+    var levelProgress: Double = 1
+    var onName: (() -> Void)? = nil
 
     @Environment(\.mbMotion) private var motion
+    @State private var ring = 0.0
     @State private var nameProgress = 1.0
     @State private var drawn = 0.0
     @State private var sealOn = false
@@ -51,12 +81,18 @@ struct MBFounderCard: View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
                 Color.clear.mbGlassCard()
+                if let backdrop { backdropLayer(backdrop) }
                 Guilloche().drawingGroup()
                 HStack(alignment: .top, spacing: MB.Space.l) {
                     portrait
                     VStack(alignment: .leading, spacing: MB.Space.s) {
                         field(summary.name.isEmpty ? nil : summary.name, width: geo.size.width * 0.42, height: 22) {
-                            Text(summary.name).mbText(.screenTitle).lineLimit(1).mbLetterSet(nameProgress)
+                            nameRow
+                        }
+                        if !badgeTexts.isEmpty {
+                            HStack(spacing: MB.Space.xs) {
+                                ForEach(badgeTexts.prefix(2), id: \.self) { (t: String) in MBPill(text: t, direction: .flat) }
+                            }
                         }
                         field(summary.country.isEmpty ? nil : summary.country, width: geo.size.width * 0.34, height: 14) {
                             Text("\(summary.flag) \(summary.country)").mbText(.caption, color: MB.inkSoft).lineLimit(1)
@@ -93,11 +129,48 @@ struct MBFounderCard: View {
         }
         .aspectRatio(1.586, contentMode: .fit)
         .clipShape(shape)
-        .accessibilityElement(children: .ignore)
+        .accessibilityElement(children: onName == nil ? .ignore : .contain)
         .accessibilityLabel(spoken)
         .task(id: summary.currencyCode) { currency = Self.currency(for: summary.currencyCode) }
         .onChange(of: summary.name) { old, new in setName(old: old, new: new) }
         .onChange(of: stage, initial: true) { old, new in stageChanged(old: old, new: new) }
+        .onChange(of: levelProgress, initial: true) { _, new in
+            withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.resolved(.gauge)) { ring = new }
+        }
+    }
+
+    @ViewBuilder private func backdropLayer(_ b: FounderBackdrop) -> some View {
+        ZStack {
+            switch b {
+            case .picture(let r): BackdropFill(reward: r, scrim: 0.12)
+            case .card(let d): CardFace(def: d, radius: 0, live: stage == .live)
+            }
+            MB.ground.opacity(0.55)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var nameRow: some View {
+        HStack(spacing: MB.Space.xs) {
+            nameLabel
+            if hallOfFame { HallOfFameMark() }
+            ForEach(badges, id: \.self) { (id: String) in
+                if let b = ProfileBadge(rawValue: id) { ProfileBadgeMark(badge: b) }
+            }
+            if supporter { SupporterMark() }
+        }
+    }
+
+    @ViewBuilder private var nameLabel: some View {
+        let text = Text(summary.name).mbText(.screenTitle).lineLimit(1).mbLetterSet(nameProgress)
+        if let onName {
+            Button { MBHaptics.play(.tick); onName() } label: { text.frame(minHeight: 44).contentShape(Rectangle()) }
+                .buttonStyle(MBPressStyle())
+                .accessibilityLabel(summary.name + ", rename")
+                .accessibilityIdentifier("rename-" + summary.name)
+        } else {
+            text
+        }
     }
 
     private var portrait: some View {
@@ -119,7 +192,10 @@ struct MBFounderCard: View {
     private var levelRing: some View {
         ZStack {
             Circle().strokeBorder(MB.brassHi.opacity(0.16), lineWidth: MB.Stroke.rim)
-            Circle().strokeBorder(MB.brassHi, lineWidth: MB.Stroke.rim)
+            Circle().inset(by: MB.Stroke.rim / 2)
+                .trim(from: 0, to: ring)
+                .stroke(MB.brassHi, style: StrokeStyle(lineWidth: MB.Stroke.rim, lineCap: .round))
+                .rotationEffect(.degrees(-90))
         }
     }
 
@@ -141,12 +217,32 @@ struct MBFounderCard: View {
             if let worth = summary.netWorth, let currency { MBMoney(amount: worth, currency: currency, role: .cardFigure) }
             if let level = summary.level { Text("Level \(level)").mbText(.caption, color: MB.brass) }
             Spacer(minLength: 0)
-            ForEach(Array(summary.trophies.prefix(6).enumerated()), id: \.offset) { _, art in
-                MBArt(.file(art))
-                    .frame(width: 28, height: 28)
-                    .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+            if strip.isEmpty {
+                ForEach(Array(summary.trophies.prefix(6).enumerated()), id: \.offset) { _, art in
+                    MBArt(.file(art))
+                        .frame(width: 28, height: 28)
+                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+                }
+            } else {
+                goldStrip
             }
         }
+    }
+
+    private var goldStrip: some View {
+        HStack(spacing: MB.Space.xs) {
+            ForEach(0..<6, id: \.self) { (i: Int) in
+                if i < strip.count {
+                    RewardThumb(item: strip[i], size: 28, opensPreview: false)
+                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
+                } else {
+                    RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous).stroke(MB.hairFaint, lineWidth: 1).frame(width: 28, height: 28)
+                }
+            }
+        }
+        .padding(MB.Space.xs)
+        .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: 1))
+        .accessibilityHidden(true)
     }
 
     private func setName(old: String, new: String) {

@@ -448,7 +448,12 @@ struct CompanyCardView: View {
         VStack(spacing: 0) {
             Color.clear.frame(height: editing ? 56 : 0)
                 .overlay(alignment: .topTrailing) {
-                    if let onBanner, backdrop == nil, def == nil { AddChip(title: "Banner", action: onBanner).padding(Theme.Space.s) }
+                    if let onBanner, backdrop == nil, def == nil {
+                        Button { MBHaptics.play(.tick); onBanner() } label: { Text("Add banner") }
+                            .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                            .accessibilityIdentifier("card-add-banner")
+                            .padding(MB.Space.s)
+                    }
                 }
             HStack(spacing: Theme.Space.m) {
                 tap(onLogo, label: "Logo") { logo }

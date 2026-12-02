@@ -3,8 +3,6 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Badges that cannot be bought: given to the creator (admin accounts) and to beta testers (accounts that redeemed a beta key).
-/// Art files badge.creator.png and badge.beta.png in the art folder; a drawn symbol shows until they exist.
 enum ProfileBadge: String, CaseIterable {
     case creator = "badge.creator"
     case beta = "badge.beta"
@@ -12,8 +10,8 @@ enum ProfileBadge: String, CaseIterable {
     var title: String { self == .creator ? "Creator" : "Beta tester" }
     var symbol: String { self == .creator ? "hammer.fill" : "flask.fill" }
     var tint: Color { self == .creator ? Theme.gold : Color(hex: 0x6FC3B8) }
+    var explanation: String { self == .creator ? "Given to the people who build Ledger." : "Given to players who tested Ledger before release." }
 
-    /// Ids for the badges an account holds, in the order they are shown.
     static func ids(isAdmin: Bool, isBeta: Bool) -> [String] {
         var out: [String] = []
         if isAdmin { out.append(ProfileBadge.creator.rawValue) }
@@ -21,21 +19,17 @@ enum ProfileBadge: String, CaseIterable {
         return out
     }
 
-    /// The exclusive badges in a list of shared profile badge ids and texts.
     static func exclusive(in list: [String]) -> [String] {
         ProfileBadge.allCases.map { (b: ProfileBadge) -> String in b.rawValue }.filter { (id: String) -> Bool in list.contains(id) }
     }
 }
 
-struct ProfileBadgeMark: View {
+struct ProfileBadgePicture: View {
     var badge: ProfileBadge
-    var size: CGFloat = 22
+    var size: CGFloat
 
     var body: some View {
-        picture
-            .frame(width: size, height: size)
-            .accessibilityLabel(badge.title)
-            .accessibilityIdentifier(badge.rawValue)
+        picture.frame(width: size, height: size)
     }
 
     @ViewBuilder private var picture: some View {
@@ -57,13 +51,26 @@ struct ProfileBadgeMark: View {
     }
 }
 
-/// The badges shown beside a name.
-struct ProfileBadgeRow: View {
-    var ids: [String]
+struct ProfileBadgeMark: View {
+    var badge: ProfileBadge
+    @State private var open = false
 
     var body: some View {
-        ForEach(ids, id: \.self) { (id: String) in
-            if let b = ProfileBadge(rawValue: id) { ProfileBadgeMark(badge: b) }
+        Button { MBHaptics.play(.tick); open = true } label: {
+            ProfileBadgePicture(badge: badge, size: 22)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(MBPressStyle())
+        .accessibilityLabel(badge.title)
+        .accessibilityIdentifier(badge.rawValue)
+        .mbSheet(isPresented: $open, title: "", detent: .fit) {
+            VStack(spacing: MB.Space.m) {
+                ProfileBadgePicture(badge: badge, size: 64)
+                Text(badge.title).mbText(.cardTitle, color: MB.ink)
+                Text(badge.explanation).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
         }
     }
 }
