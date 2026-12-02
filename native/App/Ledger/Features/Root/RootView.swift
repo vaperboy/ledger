@@ -150,7 +150,7 @@ struct TabContent: View {
     var tab: AppTab
     var body: some View {
         if store.tabLockReason(tab) != nil {
-            Color.clear.ledgerBackground()
+            LockedTabScreen(tab: tab)
         } else {
             unlocked
         }

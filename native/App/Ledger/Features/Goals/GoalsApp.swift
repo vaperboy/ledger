@@ -536,7 +536,7 @@ struct LongTermPage: View {
                     VStack(alignment: .leading, spacing: MB.Space.xs) {
                         Text("Level \(info.level)").mbText(.cardTitle).monospacedDigit()
                         Text(info.xpForNext == 0 ? "Max level" : "\(info.xpIntoLevel) / \(info.xpForNext) XP").mbText(.caption, color: MB.inkSoft).monospacedDigit()
-                        if let e = store.engine { HomeNextUnlock(engine: e) }
+                        HomeNextUnlock(summary: summary.nextUnlock)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     MBIconView(.chevron, size: 14, color: MB.inkFaint)
