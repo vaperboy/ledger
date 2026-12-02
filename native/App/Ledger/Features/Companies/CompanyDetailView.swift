@@ -101,6 +101,7 @@ struct CompanyDetailView: View {
                     MBTradeHero(summary: summary.hero)
                         .id("hero")
                         .coachTopStrip(.companyPage, height: 150)
+                    if let world = summary.world { WorldStrip(scene: world, style: .full) }
                     Section {
                         Group { content(current, co, e, summary) }
                             .id(current)

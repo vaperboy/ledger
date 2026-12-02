@@ -2,9 +2,11 @@ import Foundation
 import GameCore
 import Simulation
 import Events
+import Businesses
 
 struct CompanyPageSummary: ScreenSummary {
     var hero: MBTradeHeroSummary
+    var world: WorldScene? = nil
     var tabs: [CompanyTab]
     var hasProjects: Bool
     var isSetup: Bool
@@ -71,6 +73,7 @@ struct CompanyPageSummary: ScreenSummary {
         if !runner.isEmpty { parts.append(runner) }
         return CompanyPageSummary(
             hero: hero,
+            world: e.worldScene(companyID: companyID),
             tabs: CompanyDetailView.tabs(co, e),
             hasProjects: CompanyDetailView.hasProjects(co, e),
             isSetup: co.status == .setup,

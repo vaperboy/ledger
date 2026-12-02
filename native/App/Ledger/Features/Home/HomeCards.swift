@@ -81,6 +81,9 @@ struct CompanyCard: View, Equatable {
                 MBPictureBand(art: summary.picture, kind: summary.kindLine.uppercased(),
                               status: (text: summary.statusText, state: summary.status), height: 66)
                     .mbBreathe(enabled: summary.isOpen)
+                    .overlay(alignment: .bottom) {
+                        if let world = summary.world { WorldStrip(scene: world, style: .compact) }
+                    }
                 VStack(alignment: .leading, spacing: MB.Space.xs) {
                     Text(summary.name).mbText(.name, color: MB.ink).lineLimit(1)
                     HStack(alignment: .center, spacing: MB.Space.s) {

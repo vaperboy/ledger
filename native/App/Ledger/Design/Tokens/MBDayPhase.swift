@@ -23,6 +23,16 @@ enum MBDayPhase: CaseIterable {
         }
     }
 
+    var clockHour: Int {
+        switch self {
+        case .dawn: return 6
+        case .morning: return 9
+        case .day: return 13
+        case .evening: return 18
+        case .night: return 22
+        }
+    }
+
     var overlay: Color? { self == .night ? MB.scrimNight : nil }
 
     func fade(from old: MBDayPhase) -> Animation {
