@@ -290,7 +290,7 @@ jobs:
       group: screen-shots-${{ github.ref }}
       cancel-in-progress: true
     runs-on: xcode-27
-    timeout-minutes: 110
+    timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
       - name: Use the newest released Xcode 27
@@ -339,7 +339,16 @@ jobs:
             -only-testing:LedgerUITests/ScreenShotsTests \
             -destination "platform=iOS Simulator,id=$(echo "$LINE" | cut -f2)" \
             -resultBundlePath "$RUNNER_TEMP/screens.xcresult" \
-            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/screens.log" 2>&1 || { echo "tests failed on $DEV"; grep -E "error:|Test Case .* failed" "$RUNNER_TEMP/screens.log" | sort -u | head -40; }
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/screens.log" 2>&1 &
+          XB=$!
+          START=$(date +%s)
+          while kill -0 "$XB" 2>/dev/null; do
+            sleep 60
+            MIN=$(( ($(date +%s) - START) / 60 ))
+            echo "screens: $(grep -cE "^Test Case .* (passed|failed)" "$RUNNER_TEMP/screens.log" || true) tests done after $MIN min"
+            if [ "$MIN" -ge 140 ]; then echo "screens: out of time, stopping the tests so the finished screens are kept"; kill -INT "$XB" || true; break; fi
+          done
+          wait "$XB" || { echo "tests failed on $DEV"; grep -E "error:|Test Case .* failed" "$RUNNER_TEMP/screens.log" | sort -u | head -40; }
           test -d "$RUNNER_TEMP/screens.xcresult" || { echo "no result bundle: the screenshot tests did not build or run"; tail -n 40 "$RUNNER_TEMP/screens.log"; exit 1; }
           if ! xcrun xcresulttool export attachments --path "$RUNNER_TEMP/screens.xcresult" --output-path "$OUT"; then
             echo "export attachments failed; trying legacy get"

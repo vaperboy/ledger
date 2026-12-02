@@ -33,6 +33,18 @@ def best(devices, pattern):
     return max(found, key=lambda d: rank(d["name"])) if found else None
 
 
+def create(types, kind, runtime):
+    found = [t for t in types if re.match(PATTERNS[kind], t["name"])]
+    for t in sorted(found, key=lambda t: rank(t["name"]), reverse=True):
+        try:
+            udid = simctl("create", t["name"], t["identifier"], runtime).strip()
+        except subprocess.CalledProcessError:
+            continue
+        print("created %s on %s" % (t["name"], runtime), file=sys.stderr)
+        return {"name": t["name"], "udid": udid}
+    return None
+
+
 def main():
     kind = sys.argv[1] if len(sys.argv) > 1 else ""
     if kind not in PATTERNS:
@@ -47,16 +59,13 @@ def main():
         sys.exit("no iPhone simulator in " + runtime)
 
     pick = best(devices, PATTERNS[kind])
-    if pick is None and kind == "small":
+    if pick is None:
         types = json.loads(simctl("list", "devicetypes", "-j"))["devicetypes"]
-        made = next((t for t in types if re.match(PATTERNS["small"], t["name"])), None)
-        if made:
-            udid = simctl("create", "Ledger Small", made["identifier"], runtime).strip()
-            print("Ledger Small\t" + udid)
-            return
-        print("no small iPhone on this runner, using large", file=sys.stderr)
-        kind = "large"
-        pick = best(devices, PATTERNS[kind])
+        pick = create(types, kind, runtime)
+        if pick is None and kind == "small":
+            print("no small iPhone on this runner, using large", file=sys.stderr)
+            kind = "large"
+            pick = best(devices, PATTERNS[kind]) or create(types, kind, runtime)
     if pick is None:
         pick = best(devices, r"^iPhone (\d+)( Pro| Pro Max| Plus|e)?$") or devices[0]
         print("%s not available among %s, using %s" % (kind, ", ".join(d["name"] for d in devices), pick["name"]), file=sys.stderr)

@@ -135,6 +135,7 @@ final class OneShotView: UIView {
     override class var layerClass: AnyClass { AVPlayerLayer.self }
     private var player: AVPlayer?
     private var rewinding: Task<Void, Never>?
+    private var readiness: NSKeyValueObservation?
 
     private var playerLayer: AVPlayerLayer? { layer as? AVPlayerLayer }
 
@@ -151,6 +152,16 @@ final class OneShotView: UIView {
         playerLayer?.player = p
         playerLayer?.videoGravity = .resizeAspect
         playerLayer?.compositingFilter = "screenBlendMode"
+        readiness = p.observe(\.status, options: [.initial, .new]) { [weak self] (observed: AVPlayer, _) in
+            guard observed.status == .readyToPlay else { return }
+            DispatchQueue.main.async { self?.prerollWhenIdle(observed) }
+        }
+    }
+
+    private func prerollWhenIdle(_ p: AVPlayer) {
+        readiness?.invalidate()
+        readiness = nil
+        guard p === player, p.status == .readyToPlay, p.rate == 0 else { return }
         p.preroll(atRate: 1) { _ in }
     }
 
@@ -174,6 +185,8 @@ final class OneShotView: UIView {
     }
 
     func stop() {
+        readiness?.invalidate()
+        readiness = nil
         rewinding?.cancel()
         rewinding = nil
         player?.pause()
