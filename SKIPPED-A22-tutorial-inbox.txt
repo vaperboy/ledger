@@ -1,0 +1,1 @@
+SKIPPED A22-tutorial-inbox: could not open the Inbox from the Phone grid (no Phone tab)

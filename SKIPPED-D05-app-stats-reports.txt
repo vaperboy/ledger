@@ -1,0 +1,1 @@
+SKIPPED D05-app-stats-reports: Home did not show within 420 s of launch

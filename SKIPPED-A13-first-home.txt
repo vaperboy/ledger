@@ -1,0 +1,1 @@
+SKIPPED A13-first-home: no setup-start button

@@ -1,0 +1,1 @@
+SKIPPED A03-start: the start screen did not show

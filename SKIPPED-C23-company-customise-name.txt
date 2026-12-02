@@ -1,0 +1,1 @@
+SKIPPED C23-company-customise-name: Home did not show within 420 s of launch

@@ -1,0 +1,1 @@
+SKIPPED A30-fresh-tab-group: no Group tab

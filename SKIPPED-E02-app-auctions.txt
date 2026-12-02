@@ -1,0 +1,1 @@
+SKIPPED E02-app-auctions: Home did not show within 420 s of launch

@@ -1,0 +1,1 @@
+SKIPPED B18-tab-phone: Home did not show within 420 s of launch

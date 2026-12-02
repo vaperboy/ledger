@@ -1,0 +1,1 @@
+SKIPPED D10-app-insurance: Home did not show within 420 s of launch

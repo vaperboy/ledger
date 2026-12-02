@@ -1,0 +1,1 @@
+SKIPPED G26-loot-box-not-enough-gold: Home did not show within 420 s of launch

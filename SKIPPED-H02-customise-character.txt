@@ -1,0 +1,1 @@
+SKIPPED H02-customise-character: Home did not show within 420 s of launch

@@ -1,0 +1,1 @@
+SKIPPED A21-tutorial-phone: no Phone tab

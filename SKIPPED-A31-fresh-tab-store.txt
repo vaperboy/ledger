@@ -1,0 +1,1 @@
+SKIPPED A31-fresh-tab-store: no Store tab

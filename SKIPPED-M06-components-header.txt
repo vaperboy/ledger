@@ -1,0 +1,1 @@
+SKIPPED M06-components-header: Home did not show within 420 s of launch

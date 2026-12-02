@@ -1,0 +1,1 @@
+SKIPPED E03-app-airstay: Home did not show within 420 s of launch

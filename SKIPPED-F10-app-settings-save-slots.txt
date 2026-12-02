@@ -1,0 +1,1 @@
+SKIPPED F10-app-settings-save-slots: Home did not show within 420 s of launch

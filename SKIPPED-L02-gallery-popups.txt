@@ -1,0 +1,1 @@
+SKIPPED L02-gallery-popups: Home did not show within 420 s of launch

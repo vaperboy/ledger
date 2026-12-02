@@ -1,0 +1,1 @@
+SKIPPED F03-app-news: Home did not show within 420 s of launch

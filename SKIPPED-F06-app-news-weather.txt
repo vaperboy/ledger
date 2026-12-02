@@ -1,0 +1,1 @@
+SKIPPED F06-app-news-weather: Home did not show within 420 s of launch

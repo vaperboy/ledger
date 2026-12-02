@@ -1,0 +1,1 @@
+SKIPPED M02-phone-locked: Home did not show within 420 s of launch

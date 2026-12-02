@@ -1,0 +1,1 @@
+SKIPPED G25-loot-box-opened: Home did not show within 420 s of launch

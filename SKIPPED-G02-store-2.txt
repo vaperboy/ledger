@@ -1,0 +1,1 @@
+SKIPPED G02-store-2: Home did not show within 420 s of launch

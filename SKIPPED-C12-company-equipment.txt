@@ -1,0 +1,1 @@
+SKIPPED C12-company-equipment: Home did not show within 420 s of launch

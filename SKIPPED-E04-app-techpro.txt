@@ -1,0 +1,1 @@
+SKIPPED E04-app-techpro: Home did not show within 420 s of launch

@@ -1,0 +1,1 @@
+SKIPPED G12-store-buy-confirm: Home did not show within 420 s of launch

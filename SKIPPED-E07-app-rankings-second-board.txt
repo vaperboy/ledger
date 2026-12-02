@@ -1,0 +1,1 @@
+SKIPPED E07-app-rankings-second-board: Home did not show within 420 s of launch

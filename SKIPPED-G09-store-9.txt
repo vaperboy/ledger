@@ -1,0 +1,1 @@
+SKIPPED G09-store-9: Home did not show within 420 s of launch

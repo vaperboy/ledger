@@ -1,0 +1,1 @@
+SKIPPED J02-franchise: Home did not show within 420 s of launch

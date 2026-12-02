@@ -1,0 +1,1 @@
+SKIPPED G27-profile-collection: Home did not show within 420 s of launch

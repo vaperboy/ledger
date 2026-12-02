@@ -1,0 +1,1 @@
+SKIPPED A05-setup-0-face-hair: no avatar-part-hair segment

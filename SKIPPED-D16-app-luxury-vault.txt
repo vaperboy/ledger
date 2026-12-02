@@ -1,0 +1,1 @@
+SKIPPED D16-app-luxury-vault: Home did not show within 420 s of launch

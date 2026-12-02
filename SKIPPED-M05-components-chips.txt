@@ -1,0 +1,1 @@
+SKIPPED M05-components-chips: Home did not show within 420 s of launch

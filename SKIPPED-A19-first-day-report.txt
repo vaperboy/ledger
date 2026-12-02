@@ -1,0 +1,1 @@
+SKIPPED A19-first-day-report: no next-day button
