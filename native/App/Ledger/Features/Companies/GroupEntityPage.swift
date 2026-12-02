@@ -72,6 +72,12 @@ struct GroupEntityPage: View {
                 MBHeroFigure(label: "Chain value", amount: entity.value, currency: sum.currency,
                              delta: entity.hasChange ? entity.changeAmount : nil, deltaCaption: "in 30 days")
                 ChainNetworkCard(chainID: chainID)
+                Button { MBHaptics.play(.tick); store.push(.chain(chainID)) } label: {
+                    MBRow(title: "Open the chain", subtitle: "Locations, rules and suppliers", chevron: true,
+                          leading: { MBIconView(.store, size: 20, color: MB.brass) })
+                }
+                .buttonStyle(MBRowButtonStyle())
+                .accessibilityIdentifier("group-open-chain")
             }
             .padding(MB.Space.l)
             .frame(maxWidth: .infinity, alignment: .leading)
