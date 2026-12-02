@@ -114,10 +114,8 @@ struct WorldApp: View {
             } else {
                 switch r {
                 case .donate: DonateScreen(e: e, r: w, back: back)
-                case .election:
-                    if world.isLive(online) { OnlineElectionScreen(back: back) } else { ElectionScreen(e: e, r: w, back: back) }
-                case .president:
-                    if world.isLive(online) { OnlinePresidentScreen(back: back) } else { PresidentScreen(e: e, r: w, back: back) }
+                case .election: ElectionScreen(back: back)
+                case .president: PresidentScreen(back: back)
                 case .record: RecordScreen(e: e, r: w, back: back)
                 case .shadow: ShadowScreen(e: e, back: back)
                 }

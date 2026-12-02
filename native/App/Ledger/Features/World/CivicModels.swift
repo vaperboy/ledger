@@ -405,3 +405,13 @@ enum CivicActions {
         return true
     }
 }
+
+extension Binding where Value == Double {
+    var percentPoints: Binding<Double> {
+        Binding(get: { wrappedValue * 100 }, set: { wrappedValue = ($0 * 100).rounded() / 10_000 })
+    }
+}
+
+extension ClosedRange where Bound == Double {
+    var percentPoints: ClosedRange<Double> { lowerBound * 100...upperBound * 100 }
+}
