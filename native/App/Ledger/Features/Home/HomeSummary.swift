@@ -58,6 +58,7 @@ struct CompanyCardSummary: Equatable, Sendable, Identifiable {
     var attention: Int
     var isOpen: Bool
     var reason: String
+    var world: WorldScene? = nil
 }
 
 struct GoalCardSummary: Equatable, Sendable {
@@ -332,6 +333,6 @@ struct HomeSummary: Equatable, Sendable {
             status: status.1, statusText: status.0, weekProfit: weekProfit,
             weekProfitSpoken: MBMoneyFormat.parts(weekProfit, currency: currency, signed: true, short: false).spoken + " this week",
             currencyCode: currency.country.currencyCode, spark: Array(history.suffix(14)), attention: attention,
-            isOpen: co.status == .open, reason: reason)
+            isOpen: co.status == .open, reason: reason, world: e.worldScene(companyID: co.id))
     }
 }
