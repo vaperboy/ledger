@@ -38,11 +38,9 @@ struct InsightsSummary: Equatable, Sendable {
 }
 
 struct StatsSummary: Equatable, Sendable, ScreenSummary {
-    struct Week: Equatable, Sendable {
-        var sales: Double
-        var costs: Double
+    struct Week: Equatable, Sendable, Identifiable {
+        var id: Int
         var profit: Double
-        var title: String
     }
 
     struct Total: Equatable, Sendable, Identifiable {
@@ -52,19 +50,20 @@ struct StatsSummary: Equatable, Sendable, ScreenSummary {
     }
 
     struct Records: Equatable, Sendable {
+        var bestDay: Double
         var bestWeek: Double
+        var biggestSale: Double
         var bestStreak: Int
         var companiesSold: Int
-        var isEmpty: Bool { bestWeek <= 0 && bestStreak <= 1 && companiesSold <= 0 }
+        var isEmpty: Bool { bestDay <= 0 && bestWeek <= 0 && biggestSale <= 0 && bestStreak <= 1 && companiesSold <= 0 }
     }
 
-    var netWorth: NetWorthSummary
     var level: Int
     var rank: String
     var levelProgress: Double
     var days: Int
     var companies: [CompanyCardSummary]
-    var week: Week?
+    var weeks: [Week]
     var totals: [Total]
     var records: Records
     var reviewOpen: Bool
@@ -75,22 +74,23 @@ struct StatsSummary: Equatable, Sendable, ScreenSummary {
         let s: GameState = e.state
         let info: PlayerLevel.Info = e.playerLevel
         let m: MilestoneProgress = e.milestoneProgress
-        var week: Week?
-        if let r = e.reports(.week).last {
-            let p: ReportPnL = r.group.pnl
-            week = Week(sales: p.revenue, costs: p.costs, profit: p.netProfit, title: r.title)
-        }
+        let weeks: [Week] = e.reports(.week).suffix(12).map { (r: PeriodReport) -> Week in Week(id: r.id, profit: r.group.pnl.netProfit) }
+        let worth: [Double] = e.dayHistory.netWorth
+        var bestDay: Double = 0
+        for i in worth.indices.dropFirst() { bestDay = max(bestDay, worth[i] - worth[i - 1]) }
+        let biggestSale: Double = s.statement.filter { (l: StatementLine) -> Bool in l.label.hasPrefix("Sold ") || l.label.contains("sale of") }
+            .map { (l: StatementLine) -> Double in l.amount }.max() ?? 0
         var totals: [Total] = []
         if s.stats.taxPaid > 0 { totals.append(Total(label: "Tax paid in all", amount: s.stats.taxPaid)) }
         if s.stats.wagesPaid > 0 { totals.append(Total(label: "Wages paid in all", amount: s.stats.wagesPaid)) }
         if s.stats.dividendsReceived > 0 { totals.append(Total(label: "Dividends you received", amount: s.stats.dividendsReceived)) }
         let live: [Company] = s.companies.filter { (c: Company) -> Bool in c.status.isLive }
         return StatsSummary(
-            netWorth: HomeSummary.makeNetWorth(e, liveCount: live.count), level: info.level, rank: e.careerStatus.rank.title, levelProgress: info.progress,
+            level: info.level, rank: e.careerStatus.rank.title, levelProgress: info.progress,
             days: s.week * 7 + s.day,
             companies: live.map { (c: Company) -> CompanyCardSummary in HomeSummary.makeCompany(c, e, cards: []) },
-            week: week, totals: totals,
-            records: Records(bestWeek: m.bestWeek, bestStreak: m.bestStreak, companiesSold: s.stats.companiesSold),
+            weeks: weeks, totals: totals,
+            records: Records(bestDay: bestDay, bestWeek: m.bestWeek, biggestSale: biggestSale, bestStreak: m.bestStreak, companiesSold: s.stats.companiesSold),
             reviewOpen: Gates.reviewOpen(s), insights: InsightsSummary.make(e))
     }
 }

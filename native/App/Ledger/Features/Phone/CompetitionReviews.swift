@@ -90,7 +90,12 @@ struct CompetitionReviews: View {
                 Text(note).mbText(.caption, color: MB.inkFaint).frame(maxWidth: .infinity, alignment: .leading)
             }
             ratingCard(s).id(s.chosenID)
-            if s.count > 0 {
+            if s.lines.isEmpty {
+                MBEmptyState(drawing: .emptyReviews, title: "No reviews yet. Customers write once they have bought.", action: nil)
+                    .frame(maxWidth: .infinity)
+                    .mbCard()
+                    .accessibilityIdentifier("empty-reviews")
+            } else {
                 histogramCard(s)
                 Text("What customers say").mbText(.caption, color: MB.inkSoft).frame(maxWidth: .infinity, alignment: .leading)
                 LazyVStack(spacing: MB.Space.gutter) {
@@ -100,11 +105,6 @@ struct CompetitionReviews: View {
                 }
                 .id(s.chosenID)
                 .transition(.opacity)
-            } else {
-                MBEmptyState(drawing: .emptyReviews, title: "No reviews yet. Customers write once they have bought.", action: nil)
-                    .frame(maxWidth: .infinity)
-                    .mbCard()
-                    .accessibilityIdentifier("empty-reviews")
             }
         }
     }
@@ -124,10 +124,12 @@ struct CompetitionReviews: View {
     }
 
     private func ratingCard(_ s: ReviewsSummary) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.snug) {
+        let accent: MBAccent = PhoneApp.competition.mbAccent
+        return VStack(alignment: .leading, spacing: MB.Space.snug) {
+            Text("Customer voice").mbText(.overline, color: accent.color)
             if s.enough {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Text(NumberStyle.home.number(s.rating, decimals: 1)).mbText(.heroFigure).contentTransition(.numericText(value: s.rating))
+                    Text(NumberStyle.home.number(s.rating, decimals: 1)).mbText(.displayFigure).contentTransition(.numericText(value: s.rating))
                     Text("out of 5").mbText(.caption, color: MB.inkFaint)
                 }
                 MBStarRow(rating: s.rating, size: 24, animated: true)
@@ -138,8 +140,9 @@ struct CompetitionReviews: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(MB.Space.gutter)
+        .padding(MB.Space.l)
         .mbCard()
+        .mbCardTint(accent.color)
         .accessibilityElement(children: .combine)
     }
 
@@ -153,15 +156,19 @@ struct CompetitionReviews: View {
     }
 
     private func reviewCard(_ line: ReviewCardLine) -> some View {
-        VStack(alignment: .leading, spacing: MB.Space.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                MBStarRow(rating: Double(line.stars), size: 16, animated: false)
-                Spacer()
-                if line.isNew { MBNewDot() }
-                Text(line.whenText).mbText(.caption, color: MB.inkFaint)
+        let accent: MBAccent = PhoneApp.competition.mbAccent
+        return HStack(alignment: .top, spacing: MB.Space.m) {
+            Capsule().fill(accent.color).frame(width: 3)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text(line.text).mbText(.cardTitle).fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                    MBStarRow(rating: Double(line.stars), size: 14, animated: false)
+                    Text(line.whoText).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if line.isNew { MBNewDot() }
+                    Text(line.whenText).mbText(.caption, color: MB.inkFaint)
+                }
             }
-            Text(line.text).mbText(.body).fixedSize(horizontal: false, vertical: true)
-            Text(line.whoText).mbText(.caption, color: MB.inkFaint)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MB.Space.gutter)

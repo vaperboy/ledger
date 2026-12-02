@@ -335,36 +335,32 @@ struct MarketplaceApp: View {
 
     @ViewBuilder private var chipRow: some View {
         if mode == .nearby {
-            ScrollView(.horizontal) {
-                HStack(spacing: MB.Space.s) {
-                    ForEach(Filter.allCases, id: \.self) { (f: Filter) in
-                        MBChip(title: f.rawValue, isSelected: filter == f) {
-                            MBHaptics.play(.select)
-                            filter = f
-                        }
-                        .accessibilityIdentifier("mk-filter-\(f.rawValue)")
-                    }
-                }
-                .padding(.horizontal, MB.Space.page)
+            chips(Filter.allCases.map { (f: Filter) -> String in f.rawValue }, selected: filter.rawValue, prefix: "mk-filter-") { (t: String) in
+                filter = Filter(rawValue: t) ?? .all
             }
-            .scrollIndicators(.hidden)
-            .padding(.top, MB.Space.s)
         } else if mode == .players {
-            ScrollView(.horizontal) {
-                HStack(spacing: MB.Space.s) {
-                    ForEach(Self.playerKinds, id: \.self) { (k: String) in
-                        MBChip(title: k, isSelected: playerKind == k) {
-                            MBHaptics.play(.select)
-                            playerKind = k
-                        }
-                        .accessibilityIdentifier("mk-kind-\(k)")
-                    }
-                }
-                .padding(.horizontal, MB.Space.page)
-            }
-            .scrollIndicators(.hidden)
-            .padding(.top, MB.Space.s)
+            chips(Self.playerKinds, selected: playerKind, prefix: "mk-kind-") { (t: String) in playerKind = t }
         }
+    }
+
+    private func chips(_ titles: [String], selected: String, prefix: String, pick: @escaping (String) -> Void) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: MB.Space.s) {
+                ForEach(titles, id: \.self) { (t: String) in
+                    MBChip(title: t, isSelected: selected == t) {
+                        MBHaptics.play(.select)
+                        pick(t)
+                    }
+                    .accessibilityIdentifier(prefix + t)
+                }
+            }
+            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, MB.Space.xs)
+        }
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, MB.Space.xs)
     }
 
     @ViewBuilder private func modePage(_ m: Mode) -> some View {
@@ -470,7 +466,7 @@ struct MarketplaceApp: View {
                 }
                 .accessibilityIdentifier("mk-grid")
             } else {
-                MBEmptyState.nothingYet(title: "Nothing to buy for. Start a company first.")
+                MBEmptyState.nothingYet(title: "Nothing to buy for. Start a company first.", actionTitle: "Start a company", action: { store.push(.newCompany) })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {

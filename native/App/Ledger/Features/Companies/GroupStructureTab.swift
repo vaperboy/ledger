@@ -8,6 +8,7 @@ struct StructureSummary: ScreenSummary {
         var node: StructureNode
         var crest: MBArtKey
         var valueText: String
+        var weekChange: Double?
         var entityID: String?
         var own: Bool
         var id: String { node.id }
@@ -22,6 +23,9 @@ struct StructureSummary: ScreenSummary {
     var passive: Double
     var line: String
     var count: Int
+    var totalText: String
+    var totalChange: Double?
+    var changeTexts: [String: String]
 
     @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> StructureSummary {
         let nodes: [StructureNode] = e.structureTree()
@@ -37,6 +41,18 @@ struct StructureSummary: ScreenSummary {
                 parents.insert(p)
             }
         }
+        let hist: DayHistory = e.dayHistory
+        func weekChange(_ ids: [Int]) -> Double? {
+            var amount: Double = 0
+            var any = false
+            for i in ids {
+                guard let c = DayHistory.change(hist.perCompany[i] ?? [], days: 7) else { continue }
+                any = true
+                amount += c.amount
+            }
+            return any ? amount : nil
+        }
+        var changeTexts: [String: String] = [:]
         for n in nodes {
             let own: Bool = n.kind == .chain || n.kind == .company
             var target: GroupEntity? = nil
@@ -47,7 +63,10 @@ struct StructureSummary: ScreenSummary {
             }
             let companyID: Int? = target?.companyID ?? n.companyID
             let crest: MBArtKey = companyID.map { (id: Int) -> MBArtKey in EmpireArt.company(id, in: e) } ?? EmpireArt.trade("")
-            items[n.id] = Item(node: n, crest: crest, valueText: e.homeCurrency.short(n.value), entityID: own ? target?.id : nil, own: own)
+            var week: Double? = nil
+            if n.kind == .chain { week = weekChange(target?.members ?? []) } else if let c = n.companyID { week = weekChange([c]) }
+            if let week { changeTexts[n.id] = (week >= 0 ? "+" : "-") + e.homeCurrency.short(abs(week)) + " this week" }
+            items[n.id] = Item(node: n, crest: crest, valueText: e.homeCurrency.short(n.value), weekChange: week, entityID: own ? target?.id : nil, own: own)
         }
         var auto = Set<String>()
         for n in nodes where n.health == .struggling || n.waitingDecisions > 0 {
@@ -71,7 +90,8 @@ struct StructureSummary: ScreenSummary {
         let line: String = "\(managers) \(managers == 1 ? "manager" : "managers") \u{00B7} you run \(byYou) yourself \u{00B7} \(waiting) \(waiting == 1 ? "decision" : "decisions") waiting"
         return StructureSummary(items: items, children: kids, hasKids: parents, autoExpanded: auto,
                                 control: total > 0 ? c / total : 0, influence: total > 0 ? i / total : 0, passive: total > 0 ? q / total : 0,
-                                line: line, count: nodes.count)
+                                line: line, count: nodes.count, totalText: e.homeCurrency.short(e.netWorth.companies),
+                                totalChange: DayHistory.change(hist.companies, days: 7)?.amount, changeTexts: changeTexts)
     }
 }
 
@@ -99,7 +119,7 @@ struct GroupStructureTab: View {
             Group {
                 if sum.count > 1 {
                     VStack(alignment: .leading, spacing: MB.Space.s) {
-                        hero(sum)
+                        header(sum)
                         VStack(spacing: MB.Space.xs) {
                             ForEach(rows) { (r: Row) in
                                 row(r, sum, list)
@@ -107,6 +127,7 @@ struct GroupStructureTab: View {
                                     .transition(r.depth > 0 ? .opacity.animation(MBMotion.enter) : .identity)
                             }
                         }
+                        hero(sum)
                     }
                 } else {
                     MBEmptyState(drawing: .emptyGroup, title: "One company so far. Found or buy another and it joins your group here.",
@@ -167,6 +188,9 @@ struct GroupStructureTab: View {
                       trailing: {
                           VStack(alignment: .trailing, spacing: MB.Space.xs) {
                               Text(item.valueText).mbText(.rowFigure, color: MB.inkBright)
+                              if let w = item.weekChange, let t = sum.changeTexts[n.id] {
+                                  Text(t).mbText(.caption, color: w >= 0 ? MB.gain : MB.loss)
+                              }
                               MBStatusPill(text: p.0, state: p.1)
                           }
                       })
@@ -215,6 +239,21 @@ struct GroupStructureTab: View {
 
     private func go(_ g: GroupEntity?, _ section: GroupSection, _ n: StructureNode) {
         if let g { onPick(g, section) } else if let c = n.companyID { store.openCompany(c) }
+    }
+
+    private func header(_ sum: StructureSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text("Group value").mbText(.caption, color: MB.inkSoft)
+            Text(sum.totalText).mbText(.cardFigure, color: MB.inkBright)
+            if let w = sum.totalChange {
+                Text((w >= 0 ? "+" : "-") + engine.homeCurrency.short(abs(w)) + " this week")
+                    .mbText(.caption, color: w >= 0 ? MB.gain : MB.loss)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, MB.Space.xs)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("group-value")
     }
 
     private func hero(_ sum: StructureSummary) -> some View {

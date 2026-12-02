@@ -54,6 +54,7 @@ struct LuxuryShowroom: View {
                             style: .tabs, label: "Category")
                     .padding(.horizontal, MB.Space.page)
                 HStack {
+                    Text(s.pages.count == 1 ? "1 piece" : "\(s.pages.count) pieces").mbText(.overline, color: PhoneApp.luxury.mbAccent.color)
                     Spacer(minLength: 0)
                     Button(highFirst ? "Highest price first" : "Lowest price first") { MBHaptics.play(.select); highFirst.toggle() }
                         .buttonStyle(MBQuietButtonStyle())
@@ -139,7 +140,10 @@ struct LuxuryPage: View {
 
     private var plate: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
-            Text(page.category).mbText(.caption, color: MB.brassInkSoft)
+            HStack(spacing: MB.Space.xs) {
+                MBIconView(.diamond, size: 12, color: MB.brassInkSoft)
+                Text(page.category).mbText(.overline, color: MB.brassInkSoft)
+            }
             Text(page.name).mbText(.screenTitle, color: MB.brassInk).fixedSize(horizontal: false, vertical: true)
             MBMoney(amount: page.price, currency: currency, role: .cardFigure, kind: .cost).foregroundStyle(MB.brassInk)
             Text(currency.short(page.upkeep) + " a month to keep").mbText(.caption, color: MB.brassInkSoft)

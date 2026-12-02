@@ -16,7 +16,7 @@ struct HomeScreen: View {
     @State private var pacer = MBGridPacer()
     private let board = DecisionBoard.shared
     @State private var seasonReady: Int = 0
-    @State private var flashes: [Int: CompanyCard.Flash] = [:]
+    @State private var flashes: [Int: HomeCompanyRow.Flash] = [:]
     @State private var showAll = false
 
     var body: some View {
@@ -100,7 +100,7 @@ struct HomeScreen: View {
             let change: Double = company.weekProfit - old.companies[k].weekProfit
             withAnimation(MBMotion.roll.delay(delay)) { summary.companies[k] = company }
             if abs(change) > 0.5 {
-                let flash: CompanyCard.Flash = change > 0 ? .gain : .loss
+                let flash: HomeCompanyRow.Flash = change > 0 ? .gain : .loss
                 Task { @MainActor in
                     try? await Task.sleep(for: .seconds(delay))
                     flashes[company.id] = flash
@@ -131,10 +131,10 @@ struct HomeScreen: View {
             NetWorthBankCard(summary: summary.netWorth)
         } else if id == "networth.chart" {
             NetWorthChartCard(summary: summary.netWorth, range: $range)
-        } else if id == "week" {
-            WeekCard(summary: summary.week, currencyCode: summary.netWorth.currencyCode)
-        } else if id == "rewards", let rewards = summary.rewards {
-            HomeRewardsCard(count: rewards.count, onlySeason: seasonReady > 0 && seasonReady == rewards.count)
+        } else if id == "tiles" {
+            HomeTilesRow(week: summary.week, currencyCode: summary.netWorth.currencyCode, rewardCount: summary.rewards?.count ?? 0,
+                         onlySeason: seasonReady > 0 && seasonReady == summary.rewards?.count, goal: summary.goal,
+                         waiting: summary.decisions.count + summary.moreDecisions)
         } else if id == "decisions.more" {
             StripCard(title: "\(summary.moreDecisions) more \(summary.moreDecisions == 1 ? "decision" : "decisions")", icon: .flag) {
                 store.openApp(.inbox)
@@ -148,8 +148,6 @@ struct HomeScreen: View {
                 .accessibilityIdentifier("show-all-companies")
         } else if id == "firstWeek", let firstWeek = summary.firstWeek {
             FirstWeekGoalCard(goal: firstWeek).equatable()
-        } else if id == "goal", let goal = summary.goal {
-            HomeGoalCard(next: goal)
         } else if id == "start" {
             StartCompanyCard()
         } else if id.hasPrefix("decision."), let d = summary.decisions.first(where: { "decision.\($0.id)" == id }) {
@@ -157,7 +155,7 @@ struct HomeScreen: View {
         } else if id.hasPrefix("event."), let ev = summary.events.first(where: { "event.\($0.id)" == id }) {
             MBEventCard(event: ev, onOpen: { if let link = ev.link { store.push(link) } }, onDismiss: { store.events.dismissCard(ev.id) })
         } else if id.hasPrefix("company."), let c = summary.companies.first(where: { "company.\($0.id)" == id }) {
-            CompanyCard(summary: c, wide: item.kind == .wide, first: summary.companies.first?.id == c.id, flash: flashes[c.id])
+            HomeCompanyRow(summary: c, first: summary.companies.first?.id == c.id, flash: flashes[c.id])
         } else {
             Color.clear
         }
