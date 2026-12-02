@@ -6,7 +6,7 @@ import Simulation
 extension DecisionLink {
     var route: NavRoute? {
         if app == PhoneApp.bank.rawValue { return .app(.bank) }
-        if !app.isEmpty, let a = PhoneApp(rawValue: app) { return .app(a) }
+        if !app.isEmpty, let target = PhoneLink(key: app) { return target.route }
         return CompanySection(key: section).map { NavRoute.companyAt(companyID, $0) } ?? .company(companyID)
     }
 }

@@ -43,7 +43,7 @@ struct PaywallView: View {
             Text("Comfort and looks, never game progress.").mbText(.caption, color: MB.inkSoft)
             Button("Open the Store") {
                 ent.paywall = nil
-                StorePurchase.afterPopup { store.openApp(.store) }
+                StorePurchase.afterPopup { store.openStore() }
             }
             .buttonStyle(MBPrimaryButtonStyle(size: .large))
             .frame(maxWidth: .infinity)

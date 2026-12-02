@@ -227,7 +227,7 @@ private struct WeatherWarningCard: View {
             VStack(alignment: .leading, spacing: MB.Space.xs) {
                 HStack(spacing: MB.Space.s) {
                     MBStatusPill(text: "Warning", state: .tight)
-                    if store.isNew(.news, "w" + line.title) { MBNewDot() }
+                    if store.isNew(.inbox, "w" + line.title) { MBNewDot() }
                 }
                 Text(line.title).mbText(.name).multilineTextAlignment(.leading)
                 Text("Can hit: " + line.names).mbText(.caption, color: MB.inkSoft)

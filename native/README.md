@@ -57,7 +57,7 @@ Launch arguments for tests and the hidden gallery. Launch hooks act only togethe
 | `-gallery` | Same as `-ui-open gallery`. |
 | `-popupGallery` | Same as `-ui-open gallery:popups`. |
 
-Routes (`-ui-open` and `ledger://test/open?route=`), split on `:`: `home`, `store`, `group`, `startups`, `phone`; `app:<PhoneApp>` (for example `app:bank`); `world:<donate|election|president|record|shadow>`; `company:<trade>[:<CompanySection>]` (for example `company:cafe:customers`); `hire:<trade>`; `entity:<index>[:<overview|boardroom|money>]`; `newCompany`, `market`, `suppliers`, `cabinet`, `customise`, `seasonPass`; `paywall`; `gallery[:<section>]`; `gameOver`.
+Routes (`-ui-open` and `ledger://test/open?route=`), split on `:`: `home`, `store`, `group`, `startups`, `phone`; `app:<PhoneApp>` (for example `app:bank`; `app:news`, `app:competition` and `app:auctions` open the Inbox, Rankings and Marketplace apps on the News, Reviews and Auctions tabs); `world:<donate|election|president|record|shadow>`; `company:<trade>[:<CompanySection>]` (for example `company:cafe:customers`); `hire:<trade>`; `entity:<index>[:<overview|boardroom|money>]`; `newCompany`, `market`, `suppliers`, `cabinet`, `customise`, `seasonPass`; `paywall`; `gallery[:<section>]`; `gameOver`.
 
 Events (`-ui-event` and `/event?name=`): `day`, `week`, `celebration.trophy`, `celebration.milestone`, `celebration.goal`, `toast.good`, `toast.warn`, `unlock`, `reward`, `alert`, `gameOver`.
 

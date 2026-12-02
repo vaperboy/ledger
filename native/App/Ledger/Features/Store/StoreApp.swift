@@ -81,7 +81,7 @@ struct StoreApp: View {
                 StoreOpening.played = true
             }
         }
-        .mbScreen(title: "Store", accent: PhoneApp.store.mbAccent) {
+        .mbScreen(title: "Store", accent: MBAccent.store) {
             HStack(spacing: MB.Space.s) {
                 AdGoldBubble()
                 MBGoldPill(id: "store", showsPlus: false)

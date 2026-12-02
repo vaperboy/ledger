@@ -14,6 +14,7 @@ enum NavRoute: Hashable {
     case companySettings(Int)
     case hire(Int)
     case app(PhoneApp)
+    case appTab(PhoneTab)
     case entity(String, GroupSection)
     case suppliers
     case supplier(Int, String)
@@ -51,6 +52,7 @@ enum NavRoute: Hashable {
         case .hire(let id): return "hire.\(id)"
         case .market: return "market"
         case .app(let app): return "app.\(app.rawValue)"
+        case .appTab(let tab): return "app.\(tab.app.rawValue)"
         case .entity(let id, _): return "entity.\(id)"
         case .suppliers: return "suppliers"
         case .supplier(let id, let subject): return "supplier.\(id).\(subject)"
@@ -108,8 +110,7 @@ typealias CompanyRoute = NavRoute
 
 extension GameStore {
     @discardableResult func openLadderLink(_ link: String) -> Bool {
-        if link == "inbox" { openApp(.inbox); return true }
-        if ["news", "market", "techPro", "competition"].contains(link), let app = PhoneApp(rawValue: link) { openApp(app); return true }
+        if ["inbox", "news", "market", "techPro", "competition"].contains(link), let target = PhoneLink(key: link) { open(target); return true }
         if link == "achievements" { openProfile(); return true }
         if link == "newCompany" { push(.newCompany); return true }
         guard let id = ladderCompany(for: link) else {

@@ -131,9 +131,9 @@ enum TestHookRunner {
             TestHooks.shared.startupsPart = arg ?? "yours"
         case "phone": store.selectTab(.phone)
         case "app":
-            guard let arg, let app = PhoneApp(rawValue: arg) else { return false }
+            guard let arg, let link = PhoneLink(key: arg) else { return false }
             store.selectTab(.phone)
-            store.openApp(app)
+            store.open(link)
         case "world":
             let section: WorldSection
             switch arg {

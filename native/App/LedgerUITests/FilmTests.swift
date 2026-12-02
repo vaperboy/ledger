@@ -743,7 +743,7 @@ final class FilmTests: XCTestCase {
 
     func testF99_MissionClaim() {
         launch(["-ui-event", "mission.ready", "-ui-slow", "1"])
-        url("open?route=app:season")
+        url("open?route=app:goals")
         hold(1.5)
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "claim-mission-")).firstMatch.tap()
         hold(2)

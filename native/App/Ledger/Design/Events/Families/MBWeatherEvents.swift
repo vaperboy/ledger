@@ -39,7 +39,7 @@ enum MBWeatherEvents {
             e.title = ctx.engine.displayText(w.title)
             e.text = "Can hit: " + names.joined(separator: ", ")
             e.lead = .glyph(.storm)
-            e.link = .app(.news)
+            e.link = .appTab(.news)
             return e
         default:
             return nil
@@ -91,7 +91,7 @@ enum MBWeatherEvents {
             e.painting = "moment.storm"
             e.feel = .rumble
             e.sound = .thunder
-            e.link = .app(.news)
+            e.link = .appTab(.news)
             return e
         }
     ]

@@ -346,13 +346,13 @@ extension FeatureToursTests {
             tapID("mk-message", wait: 3) && tapID("mk-discuss", wait: 3)
         }
         step("news: the business paper link opens and Back returns") {
-            guard openPhoneApp("News"), tapID("news-paper-link", wait: 4) else { return .skip("no paper link") }
+            guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-paper-link", wait: 4) else { return .skip("no paper link") }
             let h: R = health("news paper")
             guard tapBack() else { return .fail("no Back on the paper") }
             return h
         }
         step("weather: city switcher opens and closes") {
-            guard openPhoneApp("News"), tapID("news-section-weather", wait: 3), tapID("weather-city-switcher", wait: 4) else { return .skip("no city switcher") }
+            guard openPhoneApp("Inbox"), tapID("phone-tab-News", wait: 3), tapID("news-section-weather", wait: 3), tapID("weather-city-switcher", wait: 4) else { return .skip("no city switcher") }
             if popupUp(2) { closePopup(); return waitPopupGone(3) ? .pass("popup") : .fail("did not close") }
             return .pass("in place: \(signature().text)")
         }

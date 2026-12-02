@@ -26,6 +26,8 @@ struct MBAccent: Equatable {
     static let shadow = MBAccent(0xE2A53A, 0x1F1400, 0x5A4210)
     static let docket = MBAccent(0xB4C0D0, 0x0F1620, 0x5A6A82)
     static let passport = MBAccent(0xEDA98A, 0x1D120E, 0xA86A4E)
+    static let store = MBAccent(0xF0D49A, 0x1A1308, 0xF0D49A)
+    static let news = MBAccent(0xEDE6D6, 0x1C1A17, 0x9A927E)
 }
 
 private struct MBAccentKey: EnvironmentKey { static let defaultValue: MBAccent = .brass }
@@ -46,16 +48,12 @@ extension PhoneApp {
         case .market: return MBAccent(0x7AC8E0, 0x052029, 0x3E8BA0)
         case .luxury: return MBAccent(0xE8B9A0, 0x2A140A, 0xB8806A)
         case .marketplace: return MBAccent(0x3DBDB4, 0x03211F, 0x1E7E78)
-        case .auctions: return MBAccent(0xE0935A, 0x2A1304, 0xA85F2E)
         case .airStay: return MBAccent(0xF0647A, 0x2B060D, 0xB83A4E)
         case .techPro: return MBAccent(0xC6F04D, 0x1A2400, 0x7FA020)
-        case .store: return MBAccent(0xF0D49A, 0x1A1308, 0xF0D49A)
-        case .competition: return MBAccent(0xC98A6B, 0x2A1308, 0x8F5A3E)
         case .rankings: return MBAccent(0xF2CF63, 0x2A1F00, 0xB8962E)
         case .world: return MBAccent(0x86A9DA, 0x07182C, 0x3E5F96)
         case .inbox: return MBAccent(0xE0A878, 0x2A1606, 0xA8743E)
-        case .news: return MBAccent(0xEDE6D6, 0x1C1A17, 0x9A927E)
-        case .desk, .profile, .season: return .brass
+        case .desk, .profile, .goals: return .brass
         case .settings: return MBAccent(0xA8A39A, 0x15130F, 0x6E6A62)
         case .admin: return MBAccent(0xF2B84B, 0x1A1204, 0xA87A1E)
         }

@@ -25,7 +25,7 @@ extension GameStore {
         case .techpro: return { self.openApp(.techPro) }
         case .insurance: return { self.openApp(.atlas) }
         case .luxury: return { self.openApp(.luxury) }
-        case .auctions: return { self.openApp(.auctions) }
+        case .auctions: return { self.openApp(.marketplace, tab: .auctions) }
         case .desk: return { self.openApp(.desk) }
         case .exchange: return { self.openApp(.market) }
         case .government, .politics: return { self.openApp(.world) }

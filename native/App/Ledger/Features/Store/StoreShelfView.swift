@@ -23,14 +23,14 @@ struct StoreShelfView: View {
             .mbCard()
             SkinShelfSection(pending: $pending, onShort: { (price: Int) in shortNeed = price; shortOfGold = true })
             NavigationLink {
-                MBScroll { SaveSlotsView() }.mbScreen(title: "Save slots", subtitle: "Your careers", accent: PhoneApp.store.mbAccent)
+                MBScroll { SaveSlotsView() }.mbScreen(title: "Save slots", subtitle: "Your careers", accent: MBAccent.store)
             } label: {
                 Text("Open your saved careers").frame(maxWidth: .infinity)
             }
             .buttonStyle(MBQuietButtonStyle())
             .accessibilityIdentifier("shelf-look")
         }
-        .mbScreen(title: "Save slots", accent: PhoneApp.store.mbAccent) { MBGoldPill(id: "shelf", showsPlus: false) }
+        .mbScreen(title: "Save slots", accent: MBAccent.store) { MBGoldPill(id: "shelf", showsPlus: false) }
         .mbConfirm($pending)
         .mbSheet(isPresented: $shortOfGold, title: "Not enough gold", detent: .fit) {
             ShortOfGoldCard(needed: shortNeed, onPacks: {

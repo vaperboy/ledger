@@ -76,7 +76,7 @@ struct AuctionsApp: View {
 
     private var currency: Currency? { store.engine?.homeCurrency }
     private var rate: Double { currency?.rate ?? 1 }
-    private var accent: MBAccent { PhoneApp.auctions.mbAccent }
+    private var accent: MBAccent { PhoneApp.marketplace.mbAccent }
 
     var body: some View {
         Group {
@@ -88,11 +88,11 @@ struct AuctionsApp: View {
             }
         }
         .environment(\.mbAccent, accent)
-        .mbScreen(title: "Auctions", subtitle: "Artifacts and cards, bought and sold for cash", accent: accent) {
+        .mbScreen(title: "Marketplace", subtitle: "Artifacts and cards, bought and sold for cash", accent: accent, pinned: { PhoneTabBar() }, trailing: {
             if let currency {
                 MBCashPill(label: "Cash", amount: Double(session.spendableCash) * rate, currencyCode: currency.country.currencyCode, spokenOwner: "you")
             }
-        }
+        })
         .mbSheet(item: $listing, title: { _ in "Put it up for auction" }, detent: .fit) { (item: ArtifactItem) in
             ListingCard(item: item) { (listed: Bool) in
                 if listed { tab = .mine }
@@ -563,7 +563,7 @@ struct AuctionLadder: View, Equatable {
             if flashID == r.id {
                 shape.strokeBorder(MB.loss, lineWidth: 1.5)
             } else if r.isTop {
-                shape.strokeBorder(PhoneApp.auctions.mbAccent.color, lineWidth: 1.5)
+                shape.strokeBorder(PhoneApp.marketplace.mbAccent.color, lineWidth: 1.5)
             } else if r.isMe {
                 shape.strokeBorder(MB.brassEdge, lineWidth: 1)
             }

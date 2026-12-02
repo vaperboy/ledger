@@ -9,7 +9,7 @@ struct GoalsApp: View {
         Group {
             if store.engine != nil { GoalsContent() } else { Color.clear }
         }
-        .mbScreen(title: "Goals", accent: PhoneApp.season.mbAccent) { MBGoldPill(id: "goals") }
+        .mbScreen(title: "Goals", accent: PhoneApp.goals.mbAccent) { MBGoldPill(id: "goals") }
         .accessibilityIdentifier("goals-app")
     }
 }

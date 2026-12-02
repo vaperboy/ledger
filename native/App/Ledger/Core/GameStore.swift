@@ -95,8 +95,8 @@ final class GameStore {
     private(set) var reportSheet: ReportDigest?
     func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
         let request: AppRequest? = tab.map { (t: GoalsTab) -> AppRequest in AppRequest.goals(tab: t, focus: focus) }
-        if path(for: self.tab).last == .app(.season) { appRequest = request; return }
-        openApp(.season, request: request)
+        if path(for: self.tab).last == .app(.goals) { appRequest = request; return }
+        openApp(.goals, request: request)
     }
 
     func openSeasonPass() { push(.seasonPass) }
@@ -843,11 +843,17 @@ final class GameStore {
         if appRequest != nil { appRequest = nil }
     }
 
-    func openApp(_ app: PhoneApp, request: AppRequest? = nil) {
+    func openApp(_ app: PhoneApp, tab: PhoneTab? = nil, request: AppRequest? = nil) {
         appRequest = request
-        if app == .store { selectTab(.custom); noteVisit(app.rawValue); return }
-        push(.app(app))
+        push(tab.map { (t: PhoneTab) -> NavRoute in NavRoute.appTab(t) } ?? NavRoute.app(app))
         Task { @MainActor [weak self] in try? await Task.sleep(for: .milliseconds(450)); self?.noteVisit(app.rawValue) }
+    }
+
+    func open(_ link: PhoneLink) { openApp(link.app, tab: link.tab) }
+
+    func openStore() {
+        selectTab(.custom)
+        noteVisit("store")
     }
 
     func openVentures() {

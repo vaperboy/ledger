@@ -5,15 +5,13 @@ extension PhoneApp {
         switch self {
         case .bank: return "Your bank holds your money and your loans. Check balances, pay bills, move money between accounts and borrow when a company needs to grow."
         case .market: return "The Market shows your customers and the wider economy, and the Exchange trades every stock, raw material and public company. Look here before you set prices or spend on a new idea."
-        case .inbox: return "The Inbox holds every decision, offer and warning waiting for you. Answer here: the day cannot move on while a question is open."
-        case .news: return "News tells you what is happening in the world, among other players and in government, with the weather alongside. Headlines can lift or hurt your sales, so read them before big choices."
-        case .competition: return "Reviews shows what customers say about your companies."
+        case .inbox: return "The Inbox holds every decision, offer and warning waiting for you. Answer here: the day cannot move on while a question is open. The News tab covers the world, other players, government and weather."
+        case .rankings: return "Rankings shows the leaderboards and the Hall of Fame. The Reviews tab shows what customers say about your companies."
         case .atlas: return "Atlas sells insurance for your companies. Cover costs a little each month and pays out when something goes wrong."
         case .techPro: return "TechPro sells software, equipment and vehicles. Buy what makes a company faster or cheaper to run."
         case .airStay: return "AirStay lists offices, shops and storage to rent. Pick the place a company works from and see the rent before you commit."
         case .luxury: return "Luxury is where wealth is spent: cars, watches, art, yachts, jets and homes. Nothing here helps a company, but it shows how far you have come."
-        case .marketplace: return "The Marketplace sells used items from private sellers. Make an offer and haggle: the price is rarely the last word."
-        case .auctions: return "Auctions is where artifacts and cards are bought and sold for cash. Bid on other players' pieces, or put your own up and see what they fetch."
+        case .marketplace: return "The Marketplace sells used items from private sellers. Make an offer and haggle: the price is rarely the last word. The Auctions tab is where artifacts and cards are bought and sold for cash."
         default: return nil
         }
     }

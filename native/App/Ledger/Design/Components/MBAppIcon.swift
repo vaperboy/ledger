@@ -9,18 +9,14 @@ extension PhoneApp {
         case .market: return .chartUp
         case .luxury: return .diamond
         case .marketplace: return .cart
-        case .auctions: return .gavel
         case .airStay: return .bed
         case .techPro: return .laptop
-        case .store: return .store
-        case .competition: return .flag
         case .rankings: return .crown
         case .world: return .globe
         case .inbox: return .inbox
-        case .news: return .newspaper
         case .desk: return .calendar
         case .profile: return .person
-        case .season: return .star
+        case .goals: return .star
         case .settings: return .settings
         case .admin: return .lockedScreen
         }

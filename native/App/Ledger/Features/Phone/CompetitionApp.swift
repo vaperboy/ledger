@@ -11,7 +11,8 @@ struct CompetitionApp: View {
         Group {
             if store.engine != nil { CompetitionReviews() } else { Color.clear }
         }
-        .mbScreen(title: "Reviews", subtitle: PhoneApp.competition.subtitle, accent: PhoneApp.competition.mbAccent, showsBack: true)
+        .mbScreen(title: "Rankings", subtitle: "What customers say about your companies", accent: PhoneApp.rankings.mbAccent, showsBack: true,
+                  pinned: { PhoneTabBar() }, trailing: { EmptyView() })
         .accessibilityIdentifier("competition-app")
     }
 

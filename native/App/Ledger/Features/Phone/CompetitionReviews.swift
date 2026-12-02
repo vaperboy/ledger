@@ -79,7 +79,7 @@ struct CompetitionReviews: View {
         let id = companyID
         let s = store
         summary = s.summary("reviews.\(id)") { (e: GameEngine) -> ReviewsSummary in
-            ReviewsSummary.make(e, companyID: id) { (key: String) -> Bool in s.isNew(.competition, key) }
+            ReviewsSummary.make(e, companyID: id) { (key: String) -> Bool in s.isNew(.rankings, key) }
         }
     }
 
@@ -124,7 +124,7 @@ struct CompetitionReviews: View {
     }
 
     private func ratingCard(_ s: ReviewsSummary) -> some View {
-        let accent: MBAccent = PhoneApp.competition.mbAccent
+        let accent: MBAccent = PhoneApp.rankings.mbAccent
         return VStack(alignment: .leading, spacing: MB.Space.snug) {
             Text("Customer voice").mbText(.overline, color: accent.color)
             if s.enough {
@@ -156,7 +156,7 @@ struct CompetitionReviews: View {
     }
 
     private func reviewCard(_ line: ReviewCardLine) -> some View {
-        let accent: MBAccent = PhoneApp.competition.mbAccent
+        let accent: MBAccent = PhoneApp.rankings.mbAccent
         return HStack(alignment: .top, spacing: MB.Space.m) {
             Capsule().fill(accent.color).frame(width: 3)
             VStack(alignment: .leading, spacing: MB.Space.s) {

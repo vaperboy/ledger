@@ -66,7 +66,7 @@ struct BoxView: View {
         .padding(.horizontal, MB.Space.page)
         .padding(.bottom, MB.Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .mbScreen(title: kind.title, subtitle: subtitle, accent: PhoneApp.store.mbAccent) {
+        .mbScreen(title: kind.title, subtitle: subtitle, accent: MBAccent.store) {
             HStack(spacing: MB.Space.s) {
                 MBRoundButton(icon: .info, label: "Odds and rules") { showInfo = true }
                 MBGoldPill(id: "boxScreen", showsPlus: false)

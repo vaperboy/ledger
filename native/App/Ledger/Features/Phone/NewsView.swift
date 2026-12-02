@@ -171,7 +171,7 @@ struct NewsView: View {
                 .transition(.opacity)
             }
             .animation(MBMotion.enter, value: section)
-            .mbScreen(title: s.paperName, subtitle: s.dateLine, accent: PhoneApp.news.mbAccent, showsBack: true)
+            .mbScreen(title: s.paperName, subtitle: s.dateLine, accent: MBAccent.news, showsBack: true, pinned: { PhoneTabBar() }, trailing: { EmptyView() })
             .accessibilityIdentifier("news-app")
             .navigationDestination(isPresented: $showPaper) { NewsPaperPage() }
             .onAppear { take() }
@@ -187,7 +187,7 @@ struct NewsView: View {
         VStack(spacing: MB.Space.s) {
             MBHairline()
             HStack(spacing: MB.Space.s) {
-                Text("The local business paper").mbText(.overline, color: PhoneApp.news.mbAccent.color)
+                Text("The local business paper").mbText(.overline, color: MBAccent.news.color)
                 Spacer(minLength: MB.Space.s)
                 MBIconView(s.weatherIcon, size: MB.Icon.s, color: MB.inkSoft)
                 Text(s.weatherLine).mbText(.caption).lineLimit(1)
@@ -228,14 +228,14 @@ struct NewsView: View {
                     MBStatusPill(text: "Warning", state: .bad).opacity(warnShown ? 1 : 0)
                 }
             }
-            Capsule().fill(PhoneApp.news.mbAccent.color).frame(width: 36, height: 3)
+            Capsule().fill(MBAccent.news.color).frame(width: 36, height: 3)
             Text(lead.headline).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if !lead.standfirst.isEmpty {
                 Text(lead.standfirst).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             }
             ForEach(Array(lead.brief.enumerated()), id: \.element) { (_: Int, line: String) in
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    Circle().fill(PhoneApp.news.mbAccent.color).frame(width: 6, height: 6)
+                    Circle().fill(MBAccent.news.color).frame(width: 6, height: 6)
                     Text(line).mbText(.caption).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -293,7 +293,7 @@ struct NewsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .mbCard(lift: .flat)
         .overlay(alignment: .topTrailing) {
-            if store.isNew(.news, "n" + n.id) { MBNewDot().padding(MB.Space.s) }
+            if store.isNew(.inbox, "n" + n.id) { MBNewDot().padding(MB.Space.s) }
         }
         .accessibilityElement(children: .combine)
     }
@@ -303,7 +303,7 @@ struct NewsView: View {
             Text("Earlier").mbText(.cardTitle)
             LazyVStack(spacing: 0) {
                 ForEach(items) { (n: NewsStorySummary) in
-                    MBRow(title: n.text, subtitle: n.dateText, isNew: store.isNew(.news, "n" + n.id))
+                    MBRow(title: n.text, subtitle: n.dateText, isNew: store.isNew(.inbox, "n" + n.id))
                 }
             }
         }
@@ -317,7 +317,7 @@ struct NewsView: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Button { showPaper = true } label: {
                 MBRow(title: "How the paper sees you", chevron: true) {
-                    Text(s.imageWord).mbText(.name, color: PhoneApp.news.mbAccent.color)
+                    Text(s.imageWord).mbText(.name, color: MBAccent.news.color)
                 }
             }
             .buttonStyle(MBPressStyle())
@@ -408,7 +408,7 @@ struct NewsPaperPage: View {
                     }
                 }
             }
-            .mbScreen(title: s.paperName, subtitle: "The local business paper", accent: PhoneApp.news.mbAccent, showsBack: true)
+            .mbScreen(title: s.paperName, subtitle: "The local business paper", accent: MBAccent.news, showsBack: true)
         }
     }
 }

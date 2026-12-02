@@ -69,7 +69,7 @@ final class ContrastTests: XCTestCase {
     }
 
     func testAccents() {
-        let world: [(String, MBAccent)] = [("civic", .civic), ("pledge", .pledge), ("ballot", .ballot), ("oval", .oval), ("shadow", .shadow), ("docket", .docket), ("passport", .passport)]
+        let world: [(String, MBAccent)] = [("civic", .civic), ("pledge", .pledge), ("ballot", .ballot), ("oval", .oval), ("shadow", .shadow), ("docket", .docket), ("passport", .passport), ("store", .store), ("news", .news)]
         let apps: [(String, MBAccent)] = PhoneApp.allCases.map { ($0.rawValue, $0.mbAccent) }
         for (name, accent) in apps + world {
             expect(accent.ink, accent.color, name + " ink on color")

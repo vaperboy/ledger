@@ -34,6 +34,7 @@ struct CompanyRouteDestination: View {
             case .hire(let id): HireWorkersView(companyID: id)
             case .market: MarketApp()
             case .app(let app): PhoneAppScreen(app: app)
+            case .appTab(let tab): PhoneAppScreen(app: tab.app, tab: tab)
             case .entity(let id, let section): GroupEntityScreen(entityID: id, section: section)
             case .suppliers: GroupSupplierDirectory()
             case .supplier(let id, let subject):
