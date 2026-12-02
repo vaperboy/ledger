@@ -119,14 +119,13 @@ protocol SupplyMarketService: AnyObject {
             let real: Int = realSuppliers()
             if Suppliers.realSuppliers(e.state) != real { _ = store.act { $0.setRealSuppliers(count: real) } }
         }
-        if FakePlayers.removed && !e.fakePlayersRemoved { _ = store.act { $0.removeFakePlayers() } }
     }
 
     func realSuppliers() -> Int {
         let lines: [String] = Array(Set(SupplyMarketCatalogue.supplies.values.flatMap { (l: [String]) -> [String] in l })).sorted()
         var owners: Set<String> = []
         for line in lines {
-            for l in service.listings(lineID: line) where !FakePlayers.isFake(ownerID: l.ownerID) { owners.insert(l.ownerID) }
+            for l in service.listings(lineID: line) { owners.insert(l.ownerID) }
         }
         return owners.count
     }

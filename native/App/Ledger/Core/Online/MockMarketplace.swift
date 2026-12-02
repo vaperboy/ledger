@@ -44,7 +44,6 @@ actor MockMarketBook {
 
     private func visible() -> [PlayerListing] {
         seed()
-        if FakePlayers.removed { return listings.filter { (l: PlayerListing) -> Bool in l.mine } }
         return listings
     }
 

@@ -35,23 +35,6 @@ extension FriendPlayService {
 }
 
 extension MockOnlineService {
-    func raceEntries(week: Int, day: Int, friends: [PlayerProfile]) async throws -> [RaceEntry] {
-        let progress: Double = Double(day % 7 + 1) / 7
-        return friends.filter { (p: PlayerProfile) -> Bool in p.privacy != .onlyMe }.map { (p: PlayerProfile) -> RaceEntry in
-            var s = SampleRoster.Stream("race:\(p.id):\(week)")
-            let end: Double = Double(s.next(1200) - 300) / 10_000
-            return RaceEntry(id: p.id, name: p.displayName, growth: (end * progress * 10_000).rounded() / 10_000)
-        }
-    }
-
-    func groupContributions(week: Int, day: Int, friends: [PlayerProfile]) async throws -> [Double] {
-        let progress: Double = Double(day % 7 + 1) / 7
-        return friends.map { (p: PlayerProfile) -> Double in
-            var s = SampleRoster.Stream("goal:\(p.id):\(week)")
-            return (Double(200 + s.next(200)) * progress).rounded()
-        }
-    }
-
     func sendGift(to playerID: String, item: ArtifactItem, fromName: String) async throws {
         guard await currentAccount() != nil else { throw OnlineError.notSignedIn }
         let overview: FriendsOverview = try await friends()

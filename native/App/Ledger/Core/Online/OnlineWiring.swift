@@ -9,11 +9,11 @@ enum OnlineDirectoryCache {
     static func refresh(from service: any OnlineService) async {
         if let mock = service as? MockOnlineService {
             live = false
-            players = await mock.visibleDirectory()
+            players = []
             await StartupMarketStore.shared.attach(mock)
         } else {
             live = true
-            players = ((try? await service.searchPlayers(query: "")) ?? []).filter { !FakePlayers.isFake(ownerID: $0.id) }
+            players = ((try? await service.searchPlayers(query: "")) ?? [])
         }
     }
 

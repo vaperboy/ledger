@@ -28,17 +28,11 @@ actor GoldVault {
     private var book = AuctionBook(me: GoldVault.meID)
     private var lastTick: Double = 0
     private var deliveries = DeliveryLedger()
-    private let players: [String]
-    private let names: [String: String]
+    private let names: [String: String] = [GoldVault.meID: "You"]
 
     init(suiteName: String? = nil, key: String = "ledger.store.mock.v1") {
         defaults = suiteName.flatMap { UserDefaults(suiteName: $0) } ?? .standard
         self.key = key
-        let roster: [PlayerProfile] = SampleRoster.players().prefix(24).map { $0 }
-        players = roster.map(\.id)
-        var map: [String: String] = [GoldVault.meID: "You"]
-        for p in roster { map[p.id] = p.displayName }
-        names = map
         if let data = defaults.data(forKey: key), let s = try? JSONDecoder().decode(Saved.self, from: data) {
             wallet = s.wallet; boxes = BoxKind.currentStock(s.boxes); pity = s.pity; firstPurchaseDone = s.firstPurchaseDone
             cabinet = s.cabinet; opened = s.opened
@@ -220,7 +214,7 @@ actor GoldVault {
 
     func refresh(cash: Int, priceLevel: Double) -> AuctionsSnapshot {
         let t: Double = now()
-        let done = AuctionMarket.advance(&book, cash: cash, cabinet: &cabinet, from: lastTick == 0 ? t - 1 : lastTick, to: t, players: players, priceLevel: priceLevel)
+        let done = AuctionMarket.advance(&book, cash: cash, cabinet: &cabinet, from: lastTick == 0 ? t - 1 : lastTick, to: t, players: [], priceLevel: priceLevel)
         lastTick = t
         book.auctions.removeAll { $0.status != .live && $0.endsAt < t - 86_400 }
         save()

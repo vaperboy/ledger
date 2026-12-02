@@ -111,11 +111,15 @@ final class OnlineWorldTests: XCTestCase {
         let pulse = try await s.heartbeat()
         XCTAssertGreaterThan(pulse.players, 0)
         let activity = try await s.friendActivity()
-        XCTAssertEqual(Set(activity.presence.map { $0.playerID }).count, activity.presence.count)
+        XCTAssertTrue(activity.presence.isEmpty)
+        let friends = try await s.friends()
+        XCTAssertTrue(friends.friends.isEmpty)
     }
 
-    func testStandInCodesHaveTheServersShape() {
-        let code = SampleRoster.code(for: "p01")
+    func testStandInCodesHaveTheServersShape() async throws {
+        let s = service()
+        _ = try await s.signIn(with: .apple)
+        let code = try await s.createProfile(adultConfirmed: true).code
         XCTAssertEqual(code.count, 8)
         XCTAssertNotNil(InviteLink.normalised(code))
     }

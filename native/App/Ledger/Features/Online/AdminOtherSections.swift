@@ -67,10 +67,8 @@ struct AdminToolsSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?
     @Environment(GameStore.self) private var store
-    @Environment(OnlineSession.self) private var online
     @State private var gold = "1000"
     @State private var level = 10
-    @State private var removing = false
 
     @Environment(\.mbAccent) private var accent
 
@@ -130,22 +128,6 @@ struct AdminToolsSection: View {
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                AdminHeading(title: "Fake players", note: "Computer-made players fill supplier lists, rankings and the world until real players join.")
-                Button(FakePlayers.removed ? "Fake players removed" : "Remove all fake players") {
-                    MBHaptics.play(.tick)
-                    pending = PendingAction.online(
-                        title: "Remove all fake players?",
-                        effect: "every computer-made player disappears from supplier lists, rankings and the world for everyone, and their supply deals end. Real players stay. This cannot be undone.",
-                        button: "Remove fake players", risk: "Supplier lists may look emptier until more real players join.", destructive: true, tone: .danger, icon: "person.2.slash") {
-                        removeFakePlayers()
-                    }
-                }
-                .buttonStyle(MBNegativeButtonStyle(size: .regular))
-                .environment(\.mbButtonLoading, removing)
-                .disabled(removing || FakePlayers.removed)
-                .accessibilityIdentifier("admin-remove-fakes")
-            }
         }
     }
 
@@ -163,21 +145,6 @@ struct AdminToolsSection: View {
         }
     }
 
-    private func removeFakePlayers() {
-        removing = true
-        Task {
-            do {
-                try await online.service.adminRemoveFakePlayers(reason: "Remove fake players")
-                FakePlayers.removed = true
-                _ = store.act { $0.removeFakePlayers() }
-                model.saved = "Fake players are gone from supplier lists, rankings and the world."
-                model.failure = nil
-            } catch {
-                model.failure = (error as? LocalizedError)?.errorDescription ?? "That did not work. Try again."
-            }
-            removing = false
-        }
-    }
 }
 
 struct AdminLogSection: View {

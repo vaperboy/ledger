@@ -89,6 +89,8 @@ struct RankingsBoards: View {
             hero
             if loaded, realCount == 0, online.offline {
                 MBEmptyState.error(title: "You are offline, so other players could not be loaded.", retry: { Task { await load(e) } })
+            } else if loaded, realCount == 0 {
+                MBEmptyState.nothingYet(title: "No other players are on the board yet.")
             }
             if loaded, let b = board {
                 lists(b)
@@ -349,9 +351,7 @@ struct RankingsBoards: View {
             UserDefaults.standard.set(e.state.week, forKey: Self.publishedKey)
         }
         let real: [LeaderboardSubmission] = await Self.service.submissions().filter { (s: LeaderboardSubmission) -> Bool in s.playerID != me.playerID }
-        let scale: Double = max(100_000, e.richListStanding.hundredth)
-        let rivals: [LeaderboardSubmission] = OnlineDirectoryCache.live ? [] : BoardRivals.fill(template: me, real: real, scale: scale, week: e.state.week, seed: e.state.seed, taken: [me.name])
-        others = real + rivals
+        others = real
         realCount = real.count
         profiles = Dictionary(OnlineDirectoryCache.players.map { (p: PlayerProfile) -> (String, PlayerProfile) in (p.id, p) }, uniquingKeysWith: { a, _ in a })
         loaded = true
