@@ -31,7 +31,6 @@ final class MockSupplyMarketService: SupplyMarketService {
         ("Birmingham", "Midlands", "UK"), ("Oslo", "Oslo", "NO"), ("Aberdeen", "Scotland", "UK"), ("Exeter", "South West", "UK"), ("Newcastle", "North", "UK"),
         ("Chicago", "Midwest", "US"), ("London", "South East", "UK"), ("Zurich", "Zurich", "CH"), ("Glasgow", "Scotland", "UK"), ("Sydney", "New South Wales", "AU"), ("Munich", "Bavaria", "DE"),
     ]
-    // Trade names come from the trade catalogue, so a listing reads like any player company.
     private static let tradeNames: [String: String] = {
         guard let c = try? TradeCatalog.bundled() else { return [:] }
         return c.trades.mapValues { (t: Trade) -> String in t.name }
@@ -42,7 +41,6 @@ final class MockSupplyMarketService: SupplyMarketService {
     private func seed() {
         let provided: [SupplyMarketPlayer] = SupplyMarketPlayersSource.provider?.players() ?? []
         let players: [SupplyMarketPlayer] = provided.isEmpty ? madeUpPlayers() : provided
-        // Every pair of supplying trade and line from the supply map gets players in turn.
         let pairs: [(trade: String, line: String)] = SupplyMap.supplyPairs
         guard !pairs.isEmpty else { return }
         for (i, p) in players.enumerated() {

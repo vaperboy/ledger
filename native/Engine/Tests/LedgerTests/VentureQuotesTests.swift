@@ -92,7 +92,6 @@ final class VentureQuotesTests: XCTestCase {
     }
 }
 
-// Stakes in startups backed before founders' pitches were retired: they stay held, grow or fail, and can be sold.
 enum LegacyStakes {
     static func add(_ s: inout GameState, name: String, amount: Double, postMoney: Double) {
         let pct = amount / postMoney * 100

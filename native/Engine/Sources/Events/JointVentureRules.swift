@@ -56,12 +56,10 @@ public enum JVRules {
         return Tally(yes: y, no: n, abstain: a, total: y + n + a)
     }
 
-    // One rule for every vote: more than half of all shares must vote yes. Silence and abstentions do not count for it.
     public static func decide(_ t: Tally) -> Outcome { t.total > 0 && t.yes * 2 > t.total ? .passed : .failed }
 
     public static func isOpen(week: Int, deadline: Int) -> Bool { week <= deadline }
 
-    // The regular board meeting is Monday 00:00 UTC; an item needs a day's notice, so a late one waits a week more.
     public static func nextMeeting(after now: Double) -> Double {
         let monday: Double = 4 * 86400
         return (((now + agendaNoticeSeconds - monday) / meetingEverySeconds).rounded(.down) + 1) * meetingEverySeconds + monday
@@ -99,7 +97,6 @@ public enum JVRules {
         if pct < smallestStakePercent { return "A partner holds at least \(Int(smallestStakePercent))%." }
         if pct > largestInvitePercent { return "A partner cannot be given more than \(Int(largestInvitePercent))%: you keep control of the company." }
         if ownerAfterPct < 1 { return "That would leave you with nothing." }
-        // The chair is the largest holder and the server keeps the same rule: a new partner may never hold more than the owner.
         if ownerAfterPct < pct { return "You must stay the largest owner, so a new partner cannot hold more than you keep." }
         return nil
     }
@@ -164,13 +161,11 @@ public enum JVRules {
         if roll < 0.2 { yes.toggle() }
         return yes ? .yes : .no
     }
-    // When a sample partner votes: after a human delay inside their waking hours, and now and then not at all.
     public static func mockVoteTime(opened: Double, closes: Double, memberID: String, countryCode: String, seed: String) -> Double? {
         if HashedRandom.first("jvskip:" + seed) < 0.07 { return nil }
         let at: Double = PlayerRhythm.replyTime(id: memberID, countryCode: countryCode, sentAt: Date(timeIntervalSince1970: opened)).timeIntervalSince1970
         return at < closes ? at : nil
     }
-    // A sample partner sells more readily the further the price is above what the shares are worth.
     public static func mockSells(price: Double, fair: Double, seed: String) -> Bool {
         let ratio: Double = fair > 0 ? price / fair : 1
         return HashedRandom.first("jvsell:" + seed) < min(0.92, max(0.05, 1.4 * ratio - 0.75))

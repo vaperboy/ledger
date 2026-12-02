@@ -74,23 +74,9 @@ enum RunwayText {
 struct HealthChip: View {
     var label: String
     var body: some View {
-        Chip(text: label, tint: HealthChip.tint(label))
+        MBStatusDot(text: label, tint: HealthChip.tint(label))
     }
     static func tint(_ label: String) -> Color {
         switch label { case "Thriving", "Healthy": return MB.gain; case "Tight": return MB.caution; case "Struggling": return MB.loss; default: return MB.inkSoft }
-    }
-}
-
-struct StatusChip: View {
-    var company: Company
-    var body: some View {
-        switch company.status {
-        case .setup: Chip(text: "Setting up", tint: MB.caution)
-        case .open: Chip(text: company.cash < 0 ? "Out of cash" : "Open", tint: company.cash < 0 ? MB.loss : MB.gain)
-        case .closed: Chip(text: "Closed", tint: MB.inkSoft)
-        case .sold: Chip(text: "Sold", tint: MB.inkSoft)
-        case .bust: Chip(text: "Bankrupt", tint: MB.loss)
-        default: Chip(text: company.status.rawValue.capitalized)
-        }
     }
 }

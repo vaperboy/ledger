@@ -44,7 +44,6 @@ final class FounderEditionTradeTests: XCTestCase {
         XCTAssertEqual(r?.founderEdition, false)
     }
 
-    // Pass outfits are worn by the account that earned them; every other reward can be traded.
     func testEveryOtherSeasonOneRewardIsSellable() {
         let others: [SeasonReward] = seasonOne.rewards.filter { $0.id != firstIcon }
         XCTAssertGreaterThan(others.count, 30, "a full season of rewards besides the first outfit")

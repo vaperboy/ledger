@@ -5,7 +5,6 @@ import Businesses
 public enum TutorialStep: String, CaseIterable, Sendable {
     case openCompany, setPrice, nextDay, openInbox, readInbox, claimGoal
 
-    /// Steps that only open a screen: doing a later step shows the player got there, so they count as done.
     var opensAScreen: Bool { self == .openCompany || self == .openInbox }
 
     var following: TutorialStep? {
@@ -14,14 +13,12 @@ public enum TutorialStep: String, CaseIterable, Sendable {
         return all[i + 1]
     }
 
-    /// Reads a saved step. Saves made while the guide still had a supplier step resume on the price step.
     init?(saved raw: String) {
         if raw == "pickSupplier" { self = .setPrice; return }
         self.init(rawValue: raw)
     }
 }
 
-/// Screens the guide waits for the player to open.
 public enum TutorialPlace: Sendable {
     case company, inbox
 }
@@ -40,8 +37,6 @@ public enum Tutorial {
         s.rest[key] = .object(["step": .string(TutorialStep.openCompany.rawValue)])
     }
 
-    /// The one completion of a step: every action that does it calls this, whatever screen or button it came from.
-    /// Doing a step also completes the screen-opening steps before it, so a player who found the way alone is never held back.
     public static func advance(_ s: inout GameState, from done: TutorialStep) {
         guard let now = step(s) else { return }
         let all: [TutorialStep] = TutorialStep.allCases
@@ -63,7 +58,6 @@ public enum Tutorial {
         return i + 1
     }
 
-    /// Ends the guide when its company is gone, and passes a reading step with nothing to read.
     public static func sync(_ s: inout GameState) {
         guard step(s) != nil else { return }
         if !s.companies.contains(where: { (c: Company) -> Bool in c.status.isLive }) { finish(&s); return }
@@ -91,7 +85,6 @@ public extension GameEngine {
         settleTutorial(now: now)
     }
 
-    /// The player reached a screen the guide waits for, by any way of getting there.
     mutating func tutorialSaw(_ place: TutorialPlace, now: Date = Date()) {
         switch place {
         case .company: tutorialAdvance(from: .openCompany, now: now)
@@ -99,7 +92,6 @@ public extension GameEngine {
         }
     }
 
-    /// Steps with nothing to do pass on their own: a company with nothing to price, an inbox with nothing new, a reward that is not ready.
     mutating func settleTutorial(now: Date = Date()) {
         if tutorialStep == .setPrice, !tutorialHasSomethingToPrice {
             update { s, _, _ in Tutorial.advance(&s, from: .setPrice) }
@@ -109,14 +101,12 @@ public extension GameEngine {
         update { s, _, _ in Tutorial.finish(&s) }
     }
 
-    /// Whether the guide's company has a product to pick or a price the owner sets.
     private var tutorialHasSomethingToPrice: Bool {
         guard let co = state.companies.first(where: { (c: Company) -> Bool in c.status.isLive }) else { return false }
         if needsFirstItemChoice(companyID: co.id) { return true }
         return salesItems(companyID: co.id).contains { (i: SalesItem) -> Bool in i.priceSetter.isOwner }
     }
 
-    /// Reading a message is the inbox step's completion, from the list, a swipe or the message itself.
     mutating func markMessageRead(_ id: Int, now: Date = Date()) {
         var read = false
         update { s, _, _ in

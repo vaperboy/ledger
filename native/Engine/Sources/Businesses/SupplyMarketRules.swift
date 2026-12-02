@@ -2,7 +2,6 @@ import Foundation
 import GameCore
 import Finance
 
-// What each trade can sell to other players, read from the one supply map.
 public enum SupplyMarketCatalogue {
     public static var supplies: [String: [String]] {
         var out: [String: [String]] = [:]
@@ -139,7 +138,6 @@ public struct SupplyListing: Identifiable, Equatable, Sendable {
     public var committedUnits: Int
     public var stopsDay: Int?
     public var logoID: String = ""
-    // The banner the owner picked for the company; empty when none.
     public var backdropID: String = ""
 
     public init(id: String, ownerID: String, ownerName: String, profileCode: String, companyName: String, companyID: Int? = nil, tradeID: String, tradeName: String,

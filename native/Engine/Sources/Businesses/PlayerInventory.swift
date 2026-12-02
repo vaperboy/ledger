@@ -47,7 +47,6 @@ public enum InventoryResult: Equatable, Sendable {
 }
 
 public enum PlayerInventory {
-    // Its own key: "inv" holds crypto, funds and deposits, and each side used to overwrite the other there.
     public static let key = "pinv"
     static let sharedOldKey = "inv"
     static let emptyInvestments: JSONValue = .object(["crypto": .object([:]), "funds": .object([:]), "deposits": .array([])])
@@ -91,7 +90,6 @@ public enum PlayerInventory {
     public static func items(_ s: GameState) -> [InventoryItem] { stored(s).map(decode) }
     public static func item(_ s: GameState, id: String) -> InventoryItem? { items(s).first { $0.id == id } }
 
-    // Older saves kept the inventory under the investments' own key; an array there is that inventory.
     static func stored(_ s: GameState) -> [JSONValue] {
         if let list = s.rest[key] { return list.array }
         if let old = s.rest[sharedOldKey], case .array(let list) = old { return list }
@@ -234,8 +232,6 @@ public enum PlayerInventory {
         return nil
     }
 
-    // MARK: repair
-
     static func kindFactor(_ k: String) -> Double {
         switch k {
         case "car": return 0.8
@@ -299,8 +295,6 @@ public enum PlayerInventory {
         }
         save(&s, out)
     }
-
-    // MARK: sources
 
     static func vehicleKind(_ model: String, tables: TradeTables) -> String? {
         switch tables.raw["VEH_CLASS"][model].string {
@@ -415,8 +409,6 @@ public enum PlayerInventory {
         remove(&s, id: id)
         return .ok
     }
-
-    // MARK: dealership
 
     public static func canStock(_ s: GameState, id: String, companyID: Int) -> String? {
         guard let i = item(s, id: id) else { return "That item is gone." }

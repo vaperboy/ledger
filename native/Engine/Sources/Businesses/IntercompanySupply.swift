@@ -15,7 +15,6 @@ public enum IntercompanySupply {
         public var delivered = false
     }
 
-    // Lines an own company can take over, with each buying trade's share of sales, from the one supply map.
     public static let kinds: [Kind] = {
         SupplyMap.allLines.compactMap { (l: SupplyMap.LineSpec) -> Kind? in
             var buyers: [String: Double] = [:]

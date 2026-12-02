@@ -48,7 +48,6 @@ enum StorePurchase {
         }
     }
 
-    /// A pack's money in the open game's currency.
     static func moneyText(_ pack: MoneyPack) -> String {
         session.money(Int((MoneyPacks.gameMoney(pack) * session.priceLevel).rounded()))
     }
@@ -80,7 +79,6 @@ enum StorePurchase {
         }
     }
 
-    /// The biggest gold pack carries "Best value"; the middle one "Most popular".
     static var bestPack: GoldPack? { GoldStore.packs.max { $0.gold < $1.gold } }
 
     static var popularPack: GoldPack? {
@@ -110,6 +108,5 @@ extension BoxKind {
         }
     }
 
-    /// The running event's name for an event box.
     private var eventName: String { EventBoxes.box(self)?.setTitle ?? "This event" }
 }

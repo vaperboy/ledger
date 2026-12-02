@@ -3,21 +3,15 @@ import GameCore
 import Businesses
 import Simulation
 
-/// Anything a player can be given. Every list, popup and preview draws and describes a reward through this one type,
-/// so an outfit, a backdrop or a pile of gold looks the same wherever it is shown.
 enum Unlockable {
-    /// A pass reward or a cosmetic, with the rarity it is sold or dropped at.
     case reward(SeasonReward, BoxRarity?)
-    /// A numbered piece or card the player owns.
     case piece(ArtifactItem)
     case pieceDef(ArtifactDef)
     case card(CardDef)
     case box(BoxKind)
     case gold(Int)
-    /// Game money, already written out ("+1 200 kr").
     case cash(String)
     case xp(Int)
-    /// A reward known only by its words.
     case other(String)
 }
 
@@ -40,7 +34,6 @@ extension Unlockable {
         }
     }
 
-    /// A goal's reward as its words name it: the outfit when the words name one, else the words themselves.
     static func goalReward(_ words: String) -> Unlockable {
         let lead: String = "Outfit: "
         if words.hasPrefix(lead) {
@@ -59,7 +52,6 @@ extension Unlockable {
         }
     }
 
-    /// The card this is, when it is a profile or company card.
     var asCard: CardDef? { cardDef }
 
     var title: String {
@@ -86,18 +78,16 @@ extension Unlockable {
         }
     }
 
-    /// The colour of the frame: the rarity, or the colour of the currency.
     var tint: Color {
         if let r = rarity { return MBRarity(r).color }
         switch self {
-        case .gold, .box: return Theme.gold
-        case .cash: return Theme.gain
+        case .gold, .box: return MB.brass
+        case .cash: return MB.gain
         case .xp: return Color(hex: 0x7F9BC4)
-        default: return Theme.inkSoft
+        default: return MB.inkSoft
         }
     }
 
-    /// What it is and what it does, in one short line.
     var kindLine: String {
         if let d = cardDef {
             return d.kind == .profile ? "Profile card \u{00B7} the look of your player card" : "Company card \u{00B7} the look of one company"
@@ -139,7 +129,6 @@ extension Unlockable {
         }
     }
 
-    /// A longer note for the preview, when the item has one.
     var note: String {
         switch self {
         case .reward(let r, _): return r.detail
@@ -150,11 +139,9 @@ extension Unlockable {
     }
 }
 
-/// Puts an outfit, a hair style, a face or a skin tone on a look.
 enum Wearing {
     private static func key(_ id: String, _ prefix: String) -> String { id.hasPrefix(prefix) ? String(id.dropFirst(prefix.count)) : id }
 
-    /// The look with the item on, or nil when the item is not worn on the character.
     static func look(_ base: AvatarLook, wearing r: SeasonReward) -> AvatarLook? {
         var next: AvatarLook = base
         switch r.kind {
@@ -180,8 +167,6 @@ enum Wearing {
     }
 }
 
-/// The picture of a reward and nothing else: the item's own art, the player's character wearing it, a card face, a box,
-/// or a pile sized to the amount. A plain symbol is drawn only when the item has no art at all.
 struct RewardPicture: View {
     var item: Unlockable
     var size: CGFloat
@@ -198,7 +183,6 @@ struct RewardPicture: View {
         switch item {
         case .reward(let r, let rarity):
             if r.kind == .box {
-                // Pass boxes are opened as free boxes, so they show the free box's chest.
                 BoxArt(kind: .free, size: size / 1.1)
             } else if let dressed = Wearing.look(look, wearing: r) {
                 worn(dressed, whole: r.kind == .outfit)
@@ -219,7 +203,6 @@ struct RewardPicture: View {
         case .card(let d):
             CardThumb(def: d, width: size)
         case .box(let k):
-            // The same chest picture as the Store tile and the opening.
             BoxArt(kind: k, size: size / 1.1)
         case .gold(let n):
             pictured(RewardPicture.fileSource("reward.gold.\(RewardPicture.goldTier(n))")) { MBCoin(size: size * 0.62) }
@@ -236,7 +219,6 @@ struct RewardPicture: View {
         pictured(RewardPicture.catalogueSource(.artifact, def.id)) { ItemArt(artifact: def, size: size * 0.8) }
     }
 
-    /// The player's own character with the item on: the whole half body for an outfit, the head for the rest.
     @ViewBuilder private func worn(_ look: AvatarLook, whole: Bool) -> some View {
         if whole {
             HalfBodyAvatar(look: look, width: size * 0.9).frame(width: size, height: size, alignment: .bottom).clipped()
@@ -266,22 +248,17 @@ struct RewardPicture: View {
 
     static func fileSource(_ name: String) -> ArtSource? { ArtAsset.source(name) }
 
-    /// The pile picture nearest to an amount of gold.
     static func goldTier(_ n: Int) -> Int {
         let tiers: [Int] = [12, 18, 24, 40, 55]
         return tiers.min { (a: Int, b: Int) -> Bool in abs(a - n) < abs(b - n) } ?? 12
     }
 }
 
-/// The one thumbnail of a reward: its picture in a frame of its rarity colour. Tapping it opens the preview, unless it sits
-/// inside another button.
 struct RewardThumb: View {
     var item: Unlockable
     var size: CGFloat = 44
     var opensPreview: Bool = true
-    /// Greyed for a reward that is claimed or out of reach.
     var dimmed: Bool = false
-    /// Why the reward cannot be used yet (an unclaimed pass tier); the preview then shows this line instead of "Use now".
     var lock: String? = nil
     @Environment(GameStore.self) var store
     @Environment(\.popupClose) private var popupClose
@@ -318,7 +295,6 @@ struct RewardThumb: View {
     }
 }
 
-/// A thumbnail with its amount or name under it, for rows that list what something pays.
 struct RewardChip: View {
     var item: Unlockable
     var text: String
@@ -334,8 +310,6 @@ struct RewardChip: View {
     }
 }
 
-/// A reward shown big. Things worn on the character are shown on the player's own character, backdrops and profile cards
-/// behind it, a company card on a company; everything else is the picture itself.
 struct RewardStage: View {
     var item: Unlockable
     var size: CGSize
@@ -354,7 +328,6 @@ struct RewardStage: View {
         return nil
     }
 
-    /// A company backdrop is previewed on a company, never behind the player.
     private var companyBackdrop: SeasonReward? {
         if case .reward(let r, _) = item, r.kind == .backdrop, r.fitsCompany { return r }
         return nil
@@ -379,7 +352,6 @@ struct RewardStage: View {
         .accessibilityHidden(true)
     }
 
-    /// The character in front of the backdrop: the new one when the reward is a backdrop or card, else the one worn now.
     private func onPlayer(look: AvatarLook, card: CardDef?) -> some View {
         let shape = RoundedRectangle(cornerRadius: framed ? MB.Radius.card : 0, style: .continuous)
         let frameColor: Color = item.rarity.map { (r: BoxRarity) -> Color in MBRarity(r).color } ?? MB.hairStrong
@@ -398,42 +370,34 @@ struct RewardStage: View {
     }
 }
 
-/// A screen a reward can be found on afterwards.
 enum RewardPlace {
     case cabinet, wardrobe, wallet, bank, pass
 }
 
 private struct RewardPlaceOpenerKey: EnvironmentKey { static let defaultValue: ((RewardPlace) -> Void)? = nil }
 extension EnvironmentValues {
-    /// Set by a screen that opens a reward's place itself (it closes its own popup first); otherwise the store navigates.
     var rewardPlaceOpener: ((RewardPlace) -> Void)? {
         get { self[RewardPlaceOpenerKey.self] }
         set { self[RewardPlaceOpenerKey.self] = newValue }
     }
 }
 
-/// One or more rewards shown in the shared popup: a preview of one, or what a claim just gave.
 struct RewardReveal: Identifiable {
     let id = UUID()
     var title: String
     var items: [Unlockable]
-    /// False when the popup opened over another popup, where a link to another screen would land behind it.
     var links: Bool = true
-    /// Set on a preview of a reward the player has not unlocked: it is shown without a way to use it.
     var lock: String? = nil
 }
 
 extension GameStore {
     func showReward(_ item: Unlockable, links: Bool = true, lock: String? = nil) {
         let r = RewardReveal(title: "", items: [item], links: links, lock: lock)
-        // A preview replaces another preview, but never a claim that is still open.
         if let open = rewardReveal, !open.title.isEmpty { rewardQueue.append(r) } else { rewardReveal = r }
     }
 
-    /// What a claim gave, each with its picture and a way to use it at once.
     func showRewards(_ title: String, _ items: [Unlockable]) {
         guard !items.isEmpty else { return }
-        // Claims that land together are shown in one popup; a different title waits its turn.
         if !title.isEmpty {
             if var open = rewardReveal, open.title == title {
                 open.items += items
@@ -449,7 +413,6 @@ extension GameStore {
         if rewardReveal == nil { rewardReveal = r } else { rewardQueue.append(r) }
     }
 
-    /// Called when the reward popup closes: shows the next queued reward after the close animation, or lets the calm-moment prompts run.
     func rewardClosed() {
         rewardReveal = nil
         guard !rewardQueue.isEmpty else { requestRatingIfDue(); return }
@@ -470,15 +433,12 @@ extension GameStore {
     }
 }
 
-/// What can be done with a reward right now.
 enum RewardUse {
     case wear(SeasonReward)
     case character(SeasonReward, AvatarLook)
     case profileCard(ArtifactItem)
     case companyCard(ArtifactItem)
-    /// Nothing to put on: where it went, and the screen that shows it.
     case kept(String, RewardPlace?)
-    /// Not the player's yet.
     case later(String)
 
     @MainActor static func of(_ item: Unlockable) -> RewardUse {
@@ -515,14 +475,10 @@ enum RewardUse {
     }
 }
 
-/// "Use now" for a reward that can be worn or applied, and where it went with a "Show me" link for one that cannot.
-/// It applies the item at once and confirms with a short note over the button.
 struct RewardUseBar: View {
     var item: Unlockable
-    /// False hides the "Show me" link, for places that say where the reward went themselves.
     var showsPlace: Bool = true
     var links: Bool = true
-    /// A reason the reward cannot be used yet; shown in place of every button.
     var lock: String? = nil
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
@@ -614,7 +570,6 @@ struct RewardUseBar: View {
         }
     }
 
-    /// With one company it is applied at once; with several the player picks.
     private func onCompany(_ use: RewardUse) {
         let list: [Company] = companies
         if list.count == 1, let only = list.first { apply(use, to: only) } else { choosing = true }
@@ -671,14 +626,12 @@ struct RewardUseBar: View {
         }
     }
 
-    /// The look other players see follows, and a toast confirms what changed.
     private func finish(_ text: String) {
         LookSync.push(online)
         store.tell("", text, tone: "good")
         use = RewardUse.of(item)
     }
 
-    /// The popup closes first, so the screen is not opened underneath it.
     private func show(_ place: RewardPlace) {
         MBHaptics.play(.tick)
         if let opener { opener(place); return }
@@ -688,7 +641,6 @@ struct RewardUseBar: View {
     }
 }
 
-/// Name, what it is and what it does, for a reward shown big.
 struct RewardFacts: View {
     var item: Unlockable
     var extra: String = ""
@@ -713,7 +665,6 @@ struct RewardFacts: View {
     }
 }
 
-/// The shared reward popup: a plain preview of one reward, or a claim that lands with a lift and its sound.
 struct RewardRevealCard: View {
     var reveal: RewardReveal
     @State private var index: Int = 0

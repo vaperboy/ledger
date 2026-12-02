@@ -3,7 +3,6 @@ import Observation
 import SwiftUI
 import UIKit
 
-/// Holds the Reduce Motion and Low Power state every motion curve reads.
 @MainActor @Observable
 final class MBMotionContext {
     static let shared = MBMotionContext()
@@ -33,7 +32,6 @@ extension EnvironmentValues {
     }
 }
 
-/// Named motion curves; read them through the static members, which apply Reduce Motion and the slow factor.
 @MainActor
 enum MBMotion {
     enum Curve: CaseIterable {

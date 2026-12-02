@@ -1,7 +1,6 @@
 import SwiftUI
 import Simulation
 
-/// The running event: its name with the time left, and its Basic, Premium and Elite boxes with exclusive epic and legendary items.
 struct EventBoxesSection: View {
     var boxes: [EventBox]
     var ends: Date?

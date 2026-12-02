@@ -16,7 +16,6 @@ public enum CompanySale {
         public var maxPrice: Double = 0
         public var patience: Int = 3
         public var talk: [TalkLine] = []
-        /// Set for an offer from a real player: the server's id for it, which the sale goes through instead of the game's own books.
         public var serverID: String = ""
     }
     public struct TalkLine: Equatable {
@@ -101,7 +100,6 @@ public enum CompanySale {
     @discardableResult
     public static func accept(_ s: inout GameState, companyID: Int, offerID: Int, data: GameData, context fc: FinanceContext) -> Double? {
         guard let l = listing(s, companyID: companyID), let o = l.offers.first(where: { $0.id == offerID }), let i = s.companyIndex(companyID) else { return nil }
-        // A player's offer is accepted on the server, which sends the money; the game books the sale when that arrives.
         if !o.serverID.isEmpty { return nil }
         if Shareholders.isBlocked(s, companyID: companyID) { return nil }
         let board = SaleListings.isBoardListing(s, companyID: companyID)
@@ -159,8 +157,6 @@ public enum CompanySale {
         return proceeds
     }
 
-    /// A buyer pays for the shares and takes over the company's loans only as far as the business is worth before them.
-    /// The rest is repaid out of the sale, so borrowed money never leaves with the seller.
     public static func loansNotTakenOver(_ s: GameState, _ co: Company, data: GameData) -> Double {
         let owed = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
         guard owed > 0 else { return 0 }

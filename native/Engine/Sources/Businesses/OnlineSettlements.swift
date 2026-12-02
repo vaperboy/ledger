@@ -33,7 +33,6 @@ public enum OnlineSettlements {
         (s.rest["online"] ?? .null)["booked"].array.contains { (v: JSONValue) -> Bool in v.string == id }
     }
 
-    // Lets a later module book kinds it owns; it gets the amount in game money and returns true when it took the item.
     public typealias Handler = (inout GameState, OnlineSettlement, Double) -> Bool
 
     @discardableResult

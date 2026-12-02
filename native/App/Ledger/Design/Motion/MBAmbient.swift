@@ -243,21 +243,9 @@ extension View {
         modifier(MBSheen(cornerRadius: cornerRadius, period: period))
     }
 
-    func mbTwinkle() -> some View {
-        modifier(MBLoop(duration: 3, enabled: true) { content, v in
-            AnyView(content.opacity(1 - 0.4 * v))
-        })
-    }
-
     func mbSealShimmer() -> some View {
         modifier(MBLoop(duration: 1.8, enabled: true) { content, v in
             AnyView(content.brightness(0.12 * v))
         })
-    }
-
-    func mbScrollPausesAmbient() -> some View {
-        onScrollPhaseChange { _, new in
-            MBAmbient.shared.scrollPhaseChanged(idle: new == .idle)
-        }
     }
 }

@@ -24,7 +24,6 @@ struct PurchaseNotice: Identifiable, Equatable {
     var title: String
     var lines: [String]
     var retry: PurchaseItem? = nil
-    /// A paid purchase: the card may ask an anonymous account to link Sign in with Apple, since the gold is kept on the account.
     var paid = false
 }
 
@@ -44,7 +43,6 @@ final class PurchaseManager {
     @ObservationIgnored private var updates: Task<Void, Never>?
     @ObservationIgnored private var storeAnswered = false
     @ObservationIgnored private var perkGold = 0
-    /// Plan transactions already sent to the server this run, so a refresh does not send them again.
     @ObservationIgnored private var reportedPlans: Set<String> = []
     private static let graceWindow: TimeInterval = 16 * 24 * 3600
 
@@ -116,7 +114,6 @@ final class PurchaseManager {
             notice = PurchaseNotice(kind: .failure, title: "Not available", lines: [catalogError ?? "This is not available right now. Try again later."])
             return
         }
-        // Gold and the pass are delivered to the account on the server, so they are only sold while it answers.
         if PurchaseCatalog.isConsumable(item), StoreSession.shared.isServerBacked, !StoreSession.shared.canSpend {
             notice = PurchaseNotice(kind: .info, title: "Connect first", lines: ["Gold and the Battle Pass are kept on your account. Connect to the internet, then try again."])
             Task { await StoreSession.shared.load() }
@@ -133,7 +130,6 @@ final class PurchaseManager {
         }
         inFlight = item
         defer { inFlight = nil }
-        // Ties the purchase to the signed-in account, so the server delivers it to no other.
         var options: Set<Product.PurchaseOption> = []
         if let token = await StoreSession.shared.accountToken() { options.insert(.appAccountToken(token)) }
         do {
@@ -201,7 +197,6 @@ final class PurchaseManager {
         for p in owned {
             PlanPerks.cosmetics(for: p).forEach { SeasonModel.shared.grantOwned($0) }
             if StoreSession.shared.isServerBacked {
-                // The server pays Pro and Founder gold once per account and keeps Plus for the premium pass.
                 guard let receipt = receipts[p], reportedPlans.insert(receipt.originalID).inserted else { continue }
                 guard let r = await StoreSession.shared.deliver(.plan(p), receipt: receipt) else { reportedPlans.remove(receipt.originalID); continue }
                 if r.delivered { gold += r.gold }
@@ -258,7 +253,6 @@ final class PurchaseManager {
         let signed = PurchaseReceipt(transactionID: transactionID, originalID: String(transaction.originalID), jws: result.jwsRepresentation)
         switch item {
         case .plan:
-            // A refunded Pro or Founder takes its gold back on the server; the entitlement itself goes with StoreKit.
             if transaction.revocationDate != nil, StoreSession.shared.isServerBacked { await StoreSession.shared.revoke(signed) }
             await transaction.finish()
             await refreshEntitlements()
@@ -274,7 +268,6 @@ final class PurchaseManager {
             }
             guard let delivery = await StoreSession.shared.deliver(item, receipt: signed) else {
                 if StoreSession.shared.problem == StoreWireText.wrongAccount {
-                    // The server will never accept this receipt for this account: say so once instead of retrying silently.
                     tellWrongAccountOnce(transactionID)
                     return
                 }
@@ -290,7 +283,6 @@ final class PurchaseManager {
         }
     }
 
-    /// Shows the wrong-account message the first time a transaction is refused for it (the mark is kept on the device).
     private func tellWrongAccountOnce(_ transactionID: String) {
         let key = "ledger.wrongAccountShown"
         let shown: [String] = UserDefaults.standard.stringArray(forKey: key) ?? []

@@ -114,7 +114,6 @@ public extension GameEngine {
         return out
     }
 
-    // The player company that supplies a line when no own company does.
     func supplierLineName(_ co: Company, _ bd: Trade, line: String) -> String {
         if let l = SupplyCatalogue.lines(co, bd).first(where: { $0.id == line }), let o = SupplyCatalogue.current(state, co, bd, line: l, data: data) { return o.name }
         return Suppliers.lineSuppliers(state, company: co, line: line, data: data).first?.name ?? ""
@@ -189,7 +188,6 @@ public extension GameEngine {
                                       quality: nil, reliability: outsideRel ?? "Dependable",
                                       terms: k.delivered ? "Usual price per delivered order (\(supplierPct(k.buyers[co.type] ?? 0)) of the order value), paid as you deliver" : "Usual price, paid as you buy",
                                       delivery: k.delivered ? "Orders that are not delivered bring no customers" : (k.local ? "Same city" : "Same country"), risks: outsideRisk, blocked: nil))
-        // The own company that supplies now is always listed, also while it is not trading, so the current arrangement and its risks show.
         var own: [Company] = IntercompanySupply.suppliers(state, for: co, kind: k)
         if let l = link, !own.contains(where: { (c: Company) -> Bool in c.id == l.supplierID }), let sp = state.company(l.supplierID) { own.append(sp) }
         for sp in own {
@@ -211,7 +209,6 @@ public extension GameEngine {
             }
         }
         if let a = acctLink, let c = AccountSupply.candidates(state, buyer: co.id, kind: k.id, data: data).first(where: { $0.accountID == a.accountID }) {
-            // Kept only while an earlier deal runs; new ones are not offered.
             options.append(SupplierOption(id: "c:\(c.accountID)", kind: .businessCustomer, name: c.accountName, subtitle: "Business customer of \(c.ownerCompanyName)",
                                           change: .businessCustomer(c.accountID), isCurrent: true, priceFactor: c.priceFactor, yearlyVsMarket: c.yearlySaving, yearlyVsCurrent: nil,
                                           discount: nil, relationship: c.relationship, relationshipWord: Rivals.relationshipWord(c.relationship), nextLevel: nil, vendorID: nil,

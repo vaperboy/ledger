@@ -44,7 +44,6 @@ public enum Suppliers {
                       reliability: min(0.995, max(0.8, 0.85 + (rating - 2.6) / 2.2 * 0.14)))
     }
 
-    // A supplier company seen through the relationship, deal and terms rules every supplier shares.
     static func make(_ p: SupplyPlayers.Supplier, scope: String, _ s: GameState) -> Vendor {
         let r = relationship(s, p.id)
         let rating = jsRound(clamp(2.6 + (p.reliability - 0.85) / 0.14 * 2.2, 2.6, 4.9) * 10) / 10
@@ -56,27 +55,20 @@ public enum Suppliers {
     public static func fakesOff(_ s: GameState) -> Bool { (s.rest["fake"] ?? .null)["off"].bool }
     public static func realSuppliers(_ s: GameState) -> Int { max(0, (s.rest["fake"] ?? .null)["real"].int) }
 
-    // Every line keeps at least four sellers: real players take the places first and fill-in players cover the rest.
     public static let minimumSuppliers = 4
-    // The pool always holds enough fill-ins for the largest seller target, so a line can show six.
     public static let maximumSuppliers = 6
     public static func fakeSlots(needed: Int, real: Int, off: Bool) -> Int { max(minimumSuppliers, max(needed, maximumSuppliers) - max(0, real)) }
 
-    // How many sellers a line shows on a day: four to six, steady through the day and different between lines and days.
     public static func sellerTarget(line: String, day: Int) -> Int {
         var r = HashedRandom("sellers:\(line):\(day)")
         return minimumSuppliers + min(2, Int(r.next() * 3))
     }
 
-    // Which fill-in sellers show: they bring the line up to its target together with the real players, and step aside as real players list.
-    // A fill-in you already buy from stays so it is never hidden. `fillIns` is in line order, the default seller first.
     public static func shownFillIns(_ fillIns: [(id: String, isCurrent: Bool)], target: Int, real: Int) -> [String] {
         let room = max(0, target - max(0, real))
         return fillIns.enumerated().filter { $0.offset < room || $0.element.isCurrent }.map { $0.element.id }
     }
 
-    // Your own company can charge several ways but is one seller: the way in use, else the cheapest open way, with the other open ways as modes.
-    // Items without a company stay as they are, after the companies.
     public static func onePerCompany<T>(_ items: [T], company: (T) -> Int?, isCurrent: (T) -> Bool, isOpen: (T) -> Bool, cost: (T) -> Double) -> [(pick: T, modes: [T])] {
         var order: [Int] = []
         var byCompany: [Int: [T]] = [:]
@@ -96,7 +88,6 @@ public enum Suppliers {
         return out + loose.map { (pick: $0, modes: []) }
     }
 
-    // The line a scope buys on: goods is the stock line, fix the building or machine upkeep line.
     public static func scopeLine(_ co: Company, _ bd: Trade, scope: String) -> String? {
         switch scope {
         case "goods": return SupplyMap.stockLine(bd.id)?.line
@@ -128,7 +119,6 @@ public enum Suppliers {
         s.rest["fake"] = f
     }
 
-    // Computer-run players leave the boards; supply lines keep their suppliers so no line is left without one.
     @discardableResult
     public static func removeFakes(_ s: inout GameState) -> Int {
         var f = s.rest["fake"] ?? .object([:])
@@ -234,7 +224,6 @@ public enum Suppliers {
             && SupplyMap.stockLine(bd.id) != nil
     }
 
-    // The chosen supplier, else the board agreement, else the line's standard supplier (one that has not just let the company down).
     public static func goodsVendor(_ s: GameState, company co: Company, data: GameData) -> Vendor? {
         guard let bd = data.catalog[co.type], hasGoods(bd, co) else { return nil }
         let all = candidates(s, company: co, scope: "goods", data: data)

@@ -1,6 +1,5 @@
 import Foundation
 
-/// One company on the player exchange as the server sends it. Prices are in the company's own currency; the server decides price, hours and matching.
 struct LiveListing: Decodable, Equatable, Identifiable, Sendable {
     var id: String
     var name: String
@@ -75,13 +74,11 @@ struct LiveOrderResult: Decodable, Equatable, Sendable {
     var opensAt: Date?
 }
 
-/// The player exchange. Offline there is no server market, so nothing is listed that the player does not own.
 protocol ExchangeLiveService: Sendable {
     var isLive: Bool { get }
     func board() async throws -> [LiveListing]
     func book(_ listingID: String) async throws -> LiveBook
     func me() async throws -> LiveMe
-    /// A nil price is a market order. `cash` is what the player holds in the company's currency; the server checks a buy against it.
     func place(listingID: String, buy: Bool, shares: Int, price: Double?, currency: String, cash: Double) async throws -> LiveOrderResult
     func cancel(orderID: String) async throws
     func list(companyKey: String, name: String, value: Double, currency: String) async throws
@@ -131,7 +128,6 @@ extension OnlineBackend {
     static var exchangeLive: any ExchangeLiveService { (shared as? SupabaseOnlineService) ?? OfflineExchangeService() }
 }
 
-/// Words for the refusals of the exchange and the election calls.
 enum ExchangeWireText {
     static func message(_ key: String) -> String? {
         switch key {

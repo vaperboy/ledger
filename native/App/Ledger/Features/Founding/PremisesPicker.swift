@@ -13,13 +13,13 @@ struct PremisesPicker: View {
     @Binding var buying: Bool
 
     var body: some View {
-        CardSection("Premises") {
+        MBCardSection("Premises") {
             switch plan.premisesKind {
             case .none:
-                Text("This trade needs no fixed premises, so there is no rent to pay.").popupText(.subtitle)
+                Text("This trade needs no fixed premises, so there is no rent to pay.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             case .home:
                 Text("It starts at home: no rent, no deposit. Once the team reaches four people morale and quality slip every week until you move into a workshop or office. You can do that later under Operations.")
-                    .popupText(.subtitle)
+                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
             case .place:
                 placeChoices
             }
@@ -29,7 +29,7 @@ struct PremisesPicker: View {
     @ViewBuilder private var placeChoices: some View {
         let chosen = rentIndex ?? plan.standardIndex
         ForEach(plan.options) { o in
-            ChoiceCard(title: o.name, subtitle: "\(Int(o.squareMetres)) m² · \(cur.tidyShort(o.monthlyRent)) a month · \(o.landlord)",
+            MBChoiceRow(title: o.name, subtitle: "\(Int(o.squareMetres)) m² · \(cur.tidyShort(o.monthlyRent)) a month · \(o.landlord)",
                        trailing: cur.tidyShort(buying && o.index == chosen ? o.buyUpfront : o.rentUpfront) + " up front", selected: o.index == chosen, thumb: premisesThumb(o)) {
                 rentIndex = o.index
                 if !o.canBuy { buying = false }
@@ -37,15 +37,15 @@ struct PremisesPicker: View {
         }
         if let o = plan.options.first(where: { $0.index == chosen }) {
             let modes: [Bool] = o.canBuy ? [false, true] : [false]
-            SegmentedPill(items: modes, title: { $0 ? "Buy" : "Rent" }, selection: Binding(get: { buying }, set: { buying = $0; if rentIndex == nil { rentIndex = chosen } }))
-            Text(modeNote(o)).popupText(.caption)
-            if rentIndex == nil { Text("Nothing picked: the standard middle place is rented.").popupText(.caption) }
+            MBSegmented(selection: Binding(get: { buying }, set: { buying = $0; if rentIndex == nil { rentIndex = chosen } }), items: modes, title: { $0 ? "Buy" : "Rent" }, label: "Rent or buy")
+            Text(modeNote(o)).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+            if rentIndex == nil { Text("Nothing picked: the standard middle place is rented.").mbText(.caption, color: MB.inkSoft) }
         }
     }
 
-    private func premisesThumb(_ o: NewCompanyPlan.PremisesOption) -> ThumbSpec {
+    private func premisesThumb(_ o: NewCompanyPlan.PremisesOption) -> MBThumbSpec {
         let kind: String = store.engine?.data.catalog[plan.tradeID]?.premisesKind ?? "office"
-        return ThumbSpec(kind: .premisesPhoto, key: ArtLibrary.premisesKey(kind: kind, squareMetres: o.squareMetres, variant: o.index), glyph: Glyph.home, shape: .wide)
+        return MBThumbSpec(kind: .premisesPhoto, key: ArtLibrary.premisesKey(kind: kind, squareMetres: o.squareMetres, variant: o.index), glyph: MBGlyph.home, shape: .wide)
     }
 
     private func modeNote(_ o: NewCompanyPlan.PremisesOption) -> String {

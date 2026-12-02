@@ -9,15 +9,12 @@ extension Color {
     }
 }
 
-/// The game's one set of colour tokens (Midnight Brass). Every colour in the app comes from here.
 enum MB {
-    // MARK: Ground and card fills
     static let ground = Color(hex: 0x0B0A09)
     static let groundDeep = Color(hex: 0x090807)
     static let groundGlow = Color(hex: 0xD6B889)
     static let cardTop = Color(hex: 0x171411)
     static let cardBottom = Color(hex: 0x171411)
-    /// Retired: cards have no inner glow; draws nothing.
     static let cardGlow = Color(hex: 0xD6B889, opacity: 0)
     static let cardTopLight = Color(hex: 0xFFFFFF, opacity: 0.14)
     static let well = Color(hex: 0xFFFFFF, opacity: 0.04)
@@ -40,7 +37,6 @@ enum MB {
     static let scrimNight = Color(hex: 0x05060A, opacity: 0.45)
     static let portraitWell = Color(hex: 0x241E17)
 
-    // MARK: Hairlines and edges
     static let hair = Color(hex: 0xF6EAD4, opacity: 0.10)
     static let hairFaint = Color(hex: 0xF6EAD4, opacity: 0.09)
     static let hairStrong = Color(hex: 0xF6EAD4, opacity: 0.14)
@@ -53,7 +49,6 @@ enum MB {
     static let brassEdgeMid = Color(hex: 0xF0D49A, opacity: 0.10)
     static let brassEdgeLow = Color(hex: 0xF0D49A, opacity: 0.28)
 
-    /// Glass card hairline, lit from the top left.
     static let cardEdge = LinearGradient(
         stops: [
             .init(color: edgeHi, location: 0),
@@ -62,7 +57,6 @@ enum MB {
             .init(color: edgeLow, location: 1),
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing)
-    /// Brass hairline of a dark pill.
     static let brassEdge = LinearGradient(
         stops: [
             .init(color: brassEdgeHi, location: 0),
@@ -71,14 +65,12 @@ enum MB {
         ],
         startPoint: .topLeading, endPoint: .bottomTrailing)
 
-    // MARK: Ivory inks
     static let ink = Color(hex: 0xF3F0E9)
     static let inkBright = Color(hex: 0xF8F5EE)
     static let inkSoft = Color(hex: 0xF3F0E9, opacity: 0.62)
     static let inkFaint = Color(hex: 0xF3F0E9, opacity: 0.50)
     static let inkOnPicture = Color(hex: 0xF8F0E0, opacity: 0.86)
 
-    // MARK: The brass family
     static let brass = Color(hex: 0xD6B889)
     static let brassHi = Color(hex: 0xF0D49A)
     static let brassLo = Color(hex: 0x9B7B49)
@@ -87,7 +79,6 @@ enum MB {
     static let brassLine = Color(hex: 0xE9CE98)
     static let brassInk = Color(hex: 0x1A1308)
     static let brassInkSoft = Color(hex: 0x1A1308, opacity: 0.80)
-    /// Retired gradient stops kept as names; all equal `brass`, so a gradient built from them is flat.
     static let lit1 = Color(hex: 0xD6B889)
     static let lit2 = Color(hex: 0xD6B889)
     static let lit3 = Color(hex: 0xD6B889)
@@ -114,15 +105,10 @@ enum MB {
     static let selectedEdge = Color(hex: 0xD6B889, opacity: 0.55)
     static let sheen = Color(hex: 0xFFFFFF, opacity: 0.30)
 
-    /// Flat gold: the main action fill, the chart line, the travelled part of a rail.
     static let litBrass = Color(hex: 0xD6B889)
-    /// Tint of the gold feature card.
     static let featureGold = Color(hex: 0xD6B889, opacity: 0.16)
-    /// The level badge.
     static let thumb = Color(hex: 0xD6B889)
 
-    // MARK: Glow colours
-    /// Retired glows draw nothing.
     static let glowChip = Color.clear
     static let glowSelected = Color.clear
     static let glowFeature = Color.clear
@@ -133,7 +119,6 @@ enum MB {
     static let glowEdge = Color(hex: 0xF0D49A, opacity: 0.34)
     static let glowHot = Color(hex: 0xF0D49A, opacity: 0.55)
 
-    // MARK: Meaning colours
     static let gain = Color(hex: 0x5AD79B)
     static let gainInk = Color(hex: 0x06281A)
     static let loss = Color(hex: 0xF28D7C)
@@ -145,14 +130,12 @@ enum MB {
     static let series4 = Color(hex: 0xC97B5A)
     static let series5 = Color(hex: 0x9B86C4)
 
-    // MARK: Alarm palette
     static let alarm = Color(hex: 0xE5463A)
     static let alarmHi = Color(hex: 0xFF7A68)
     static let alarmLo = Color(hex: 0x7A1810)
     static let alarmGround = Color(hex: 0x120605)
     static let alarmInk = Color(hex: 0xFFE9E4)
     static let alarmGlow = Color(hex: 0xE5463A, opacity: 0.40)
-    /// Red on top, gold at the foot.
     static let alarmEdge = LinearGradient(
         stops: [
             .init(color: Color(hex: 0xFF7A68), location: 0),
@@ -163,8 +146,6 @@ enum MB {
         ],
         startPoint: .top, endPoint: .bottom)
 
-    // MARK: Helpers
-    /// Colour of a tone word used by summaries: "good", "bad", "warn"; anything else is quiet.
     static func tone(_ name: String) -> Color {
         switch name {
         case "good": return gain
@@ -174,12 +155,10 @@ enum MB {
         }
     }
 
-    /// Gain, loss or quiet by the sign of a change.
     static func change(_ v: Double) -> Color {
         v > 0.0000001 ? gain : v < -0.0000001 ? loss : inkSoft
     }
 
-    /// Notebook cover tint by name; cosmetic, not a meaning colour.
     static func cover(_ name: String) -> Color {
         switch name {
         case "sage": return Color(hex: 0x86B4A0)

@@ -11,7 +11,6 @@ final class TutorialTests: XCTestCase {
 
     private func companyID(_ e: GameEngine) throws -> Int { try XCTUnwrap(e.state.companies.first?.id) }
 
-    /// A fresh game on the price step with its first product chosen.
     private func atSetPrice(_ trade: String = "cafe", seed: Int = 11) throws -> (GameEngine, Int, SalesItem) {
         var e = try fresh(trade, seed: seed)
         let id = try companyID(e)
@@ -24,7 +23,6 @@ final class TutorialTests: XCTestCase {
         return (e, id, item)
     }
 
-    /// A fresh game moved straight to a step, with one unread message waiting.
     private func at(_ target: TutorialStep) throws -> GameEngine {
         var e = try fresh()
         e.update { s, _, _ in
@@ -51,8 +49,6 @@ final class TutorialTests: XCTestCase {
         XCTAssertEqual(Tutorial.stepCount, 6)
     }
 
-    // MARK: Open the company
-
     func testOpeningTheCompanyByAnyRouteMovesOnOnce() throws {
         var e = try fresh()
         e.tutorialSaw(.company)
@@ -74,8 +70,6 @@ final class TutorialTests: XCTestCase {
         e.tutorialSaw(.inbox)
         XCTAssertEqual(e.tutorialStep, .openCompany)
     }
-
-    // MARK: Set the price
 
     func testKeepingTheShownPriceCounts() throws {
         let (e0, id, item) = try atSetPrice()
@@ -150,8 +144,6 @@ final class TutorialTests: XCTestCase {
         XCTAssertEqual(e.tutorialPosition, 2)
     }
 
-    // MARK: Next day
-
     func testNextDayMovesOnFromItsStep() throws {
         var e = try at(.nextDay)
         e.nextDay()
@@ -164,8 +156,6 @@ final class TutorialTests: XCTestCase {
         e.nextDay()
         XCTAssertEqual(e.tutorialStep, .setPrice)
     }
-
-    // MARK: Inbox
 
     func testOpeningTheInboxByAnyRouteMovesOn() throws {
         var e = try at(.openInbox)
@@ -204,8 +194,6 @@ final class TutorialTests: XCTestCase {
         XCTAssertEqual(e.tutorialStep, .nextDay)
     }
 
-    // MARK: Claim
-
     func testReadingTheInboxEndsTheGuideWhenNoRewardIsReady() throws {
         var e = try at(.readInbox)
         e.update { s, _, _ in
@@ -238,8 +226,6 @@ final class TutorialTests: XCTestCase {
         e.nextDay()
         if e.claimableGoals().isEmpty { XCTAssertTrue(e.tutorialComplete) } else { XCTAssertEqual(e.tutorialStep, .claimGoal) }
     }
-
-    // MARK: The whole walk
 
     func testTheWholeWalkEndsTheGuide() throws {
         let (e0, id, item) = try atSetPrice()

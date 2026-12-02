@@ -1,14 +1,11 @@
 import Foundation
 import GameCore
 
-/// How a company with several owners is run: the largest shareholder (the chair) runs operations,
-/// every owner is paid by share, and major decisions go by shares with the chair breaking a tie.
 public enum CoOwnership {
     public struct Stake: Equatable, Sendable {
         public var id: String
         public var name: String
         public var shares: Double
-        /// Week the holder came in; the earlier holder wins a tie for the chair.
         public var since: Int
         public var isYou: Bool
 
@@ -17,12 +14,10 @@ public enum CoOwnership {
         }
     }
 
-    /// Decisions that go to the owners by shares: closing, selling, a new manager, a payout, a new location or big borrowing.
     public static let majorKinds: [String] = ["close", "sell", "ceo", "dividend", "open", "invest"]
 
     static let tolerance = 1e-9
 
-    /// The largest holder; equal holdings go to the earlier holder, then to the one listed first.
     public static func chair(_ stakes: [Stake]) -> Stake? {
         var best: Stake?
         for x in stakes where x.shares > 0 {
@@ -32,7 +27,6 @@ public enum CoOwnership {
         return best
     }
 
-    /// Everyone who holds shares in the company, you first.
     public static func stakes(_ co: Company, youName: String) -> [Stake] {
         var c = co
         _ = CapTable.normalise(&c)
@@ -44,16 +38,13 @@ public enum CoOwnership {
         return out
     }
 
-    /// True when more than one holder owns the company.
     public static func isShared(_ stakes: [Stake]) -> Bool { stakes.filter { $0.shares > 0 }.count > 1 }
 
-    /// The holder's share of the total, 0 to 100.
     public static func percent(_ x: Stake, in stakes: [Stake]) -> Double {
         let total = stakes.reduce(0) { $0 + max(0, $1.shares) }
         return total > 0 ? x.shares / total * 100 : 0
     }
 
-    /// A majority by shares carries; an exact split is decided by the chair's own vote.
     public static func passes(_ stakes: [Stake], yes: Set<String>) -> Bool {
         let total = stakes.reduce(0) { $0 + max(0, $1.shares) }
         let yesShares = stakes.filter { yes.contains($0.id) }.reduce(0) { $0 + max(0, $1.shares) }
@@ -64,10 +55,8 @@ public enum CoOwnership {
         return yesShares * 2 > total
     }
 
-    /// Only the chair sets prices, hiring and settings; with a single owner that is always you.
     public static func youRunOperations(_ stakes: [Stake]) -> Bool { chair(stakes)?.isYou ?? true }
 
-    /// One short line for the boardroom.
     public static func rule(_ stakes: [Stake]) -> String {
         guard isShared(stakes), let c = chair(stakes) else { return "You own it alone and decide everything." }
         let lead = c.isYou ? "You run it" : "\(c.name) runs it"
@@ -75,10 +64,7 @@ public enum CoOwnership {
     }
 }
 
-// MARK: - The boardroom as a room with seats
-
 extension CoOwnership {
-    /// A holder with this share or more takes a director seat.
     public static let seatFromPercent = 20.0
 
     public struct Member: Identifiable, Equatable, Sendable {
@@ -107,7 +93,6 @@ extension CoOwnership {
         public var youRun: Bool
     }
 
-    /// Owners first (chair on top), then the people who sit or advise, the free seats and the holders who could earn one.
     public static func room(_ s: GameState, key: String) -> Room {
         let cos = ManagerModel.boardCompanies(s, key: key)
         let primary: Company? = cos.first

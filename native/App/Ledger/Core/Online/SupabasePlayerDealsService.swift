@@ -3,10 +3,6 @@ import GameCore
 import Businesses
 import Events
 
-// Franchise offers between players through the server: brands other players list, applications sent and received, and the franchisor's answers.
-// Terms and answers are all the server holds; fees and royalties are booked in each player's own game. While no signed-in player has been read
-// (and when playing offline) the device market answers instead. Whole companies sold between players go through the server too: the seller's snapshot and asking price, the offers, and the
-// answer; the money and the company itself travel as settlements that each game books.
 final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable {
     var onChange: (() -> Void)?
 
@@ -19,7 +15,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
     private struct PendingAnswer: Codable, Equatable { var key: String; var code: String; var accept: Bool }
 
     private var isLive = false
-    // False until the first read has finished, so the device's sample offers never show to a player who is about to see real ones.
     private var attempted = false
     private var save = ""
     private var others: [PlayerDeals.FranchiseListing] = []
@@ -75,10 +70,7 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         }
     }
 
-    // The company's name on the server: one saved game's company never answers to another's.
     private func serverKey(_ listingID: String) -> String { lock.withLock { save + "." + listingID } }
-
-    // MARK: Reading
 
     func franchiseOffers(today: Int) -> [PlayerDeals.FranchiseListing] {
         let list: [PlayerDeals.FranchiseListing]? = lock.withLock { isLive ? others : (attempted ? nil : []) }
@@ -114,8 +106,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         }
     }
 
-    // MARK: Writing
-
     func publish(franchise l: PlayerDeals.FranchiseListing) {
         guard live else { device.publish(franchise: l); return }
         let key: String = serverKey(l.id)
@@ -137,7 +127,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
                 _ = try await online.rpcData("publish_franchise_listing", args)
                 lock.withLock { _ = held.insert(key) }
             } catch {
-                // Tried again on the next round.
                 lock.withLock { sent[key] = nil }
             }
         }
@@ -157,14 +146,12 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
                 _ = try await online.rpcData("withdraw_franchise_listing", ["p_company_key": key])
                 lock.withLock { _ = held.remove(key) }
             } catch {
-                // Still on the server; the next round sees it there and takes it down again.
             }
         }
     }
 
     func publish(company l: PlayerDeals.CompanyListing) { if !live { device.publish(company: l) } }
 
-    // The server holds the company in the seller's currency, so its figures go out divided by the rate; the asking price is kept near the value the seller reports.
     func publish(company l: PlayerDeals.CompanyListing, currency: String, rate: Double, today: Int) {
         guard live else { device.publish(company: l); return }
         let cur: PlayerDeals.CompanyListing = PlayerDeals.scaled(l, by: 1 / max(0.0001, rate))
@@ -190,7 +177,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
                 _ = try await online.rpcData("publish_company_listing", args)
                 lock.withLock { _ = heldCompanies.insert(key) }
             } catch {
-                // Tried again on the next round.
                 lock.withLock { sentCompanies[key] = nil }
             }
         }
@@ -210,7 +196,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
                 _ = try await online.rpcData("withdraw_company_listing", ["p_company_key": key])
                 lock.withLock { _ = heldCompanies.remove(key) }
             } catch {
-                // Still on the server; the next round sees it there and takes it down again.
             }
         }
     }
@@ -230,7 +215,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         return (try? await online.decode(Verdict.self, data))?.status ?? ""
     }
 
-    // The cash is sent only while an offer is waiting, and again only when it has moved by a tenth or a few minutes have passed.
     func reportCash(_ cash: Double, rate: Double) {
         let amount: Double = (max(0, cash) / max(0.0001, rate) * 100).rounded() / 100
         let go: Bool = lock.withLock { () -> Bool in
@@ -279,8 +263,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         }
         Task { [self] in await flush() }
     }
-
-    // MARK: Server
 
     private struct ListingRow: Decodable {
         var id: String
@@ -428,7 +410,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         }
     }
 
-    // Companies other players sell, offers on this player's own companies, and what became of their offers and sales. A failure here leaves the franchise market as read.
     private func readCompanies() async {
         guard let data: Data = try? await online.rpcData("company_market"), let m: CompanyMarketRow = try? await online.decode(CompanyMarketRow.self, data) else { return }
         lock.withLock {
@@ -457,7 +438,6 @@ final class SupabasePlayerDealsService: PlayerDealsService, @unchecked Sendable 
         }
     }
 
-    // Sends answers and confirmations that are waiting; what the server cannot take now stays for the next round.
     private func flush() async {
         let go: Bool = lock.withLock { () -> Bool in
             guard !flushing, isLive else { return false }

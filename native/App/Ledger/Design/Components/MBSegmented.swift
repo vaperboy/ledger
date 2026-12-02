@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Chooses one of a few short labels: the range switch on a chart, or the sub-tab strip of a screen.
 struct MBSegmented<T: Hashable>: View {
     enum Style { case range, tabs }
 
@@ -93,7 +92,6 @@ struct MBSegmented<T: Hashable>: View {
         .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
     }
 
-    /// The one selected thumb; it is the same view under every item, so it glides between them.
     @ViewBuilder private var thumb: some View {
         let shape = RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous)
         let base = shape.fill(MB.selectedTop).overlay(shape.strokeBorder(selectedRing, lineWidth: MB.Stroke.hair))

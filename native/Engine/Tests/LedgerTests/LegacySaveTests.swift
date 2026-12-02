@@ -35,7 +35,6 @@ final class LegacySaveTests: XCTestCase {
         let id = ChainsTests.start(&e, "cafe")
         let own = e.state.cash
         var o = try JSONDecoder().decode([String: JSONValue].self, from: JSONEncoder().encode(e.state))
-        // Saves from before the one account kept a list of candidates under "pool" and a savings pocket under "sav".
         o["pool"] = .object(["acc": .array([])])
         o["sav"] = .object(["bal": .number(3_000)])
         editCompany(&o, at: 0) { $0["cash"] = .number(7_000) }

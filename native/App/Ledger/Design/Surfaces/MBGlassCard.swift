@@ -3,7 +3,6 @@ import UIKit
 
 enum MBGlassEdge: String { case gold, alarm }
 
-/// Renders each card size's blurred edge glow once and keeps it, so no blur is drawn per frame.
 @MainActor
 final class MBGlassCache {
     static let shared = MBGlassCache()
@@ -68,7 +67,6 @@ private struct MBGlassCardModifier: ViewModifier {
 }
 
 extension View {
-    /// The black glass card of a moment, alarm, morning card or receipt; its edge carries the screen's one glow.
     func mbGlassCard(edge: MBGlassEdge = .gold, glow: Bool = true) -> some View {
         modifier(MBGlassCardModifier(edge: edge, glow: glow))
     }

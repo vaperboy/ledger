@@ -7,28 +7,6 @@ enum OnlineScreenPhase<Value: Equatable>: Equatable {
     case failed(String, stale: Value?, updated: Date?)
 }
 
-struct OnlineSkeletonList: View {
-    var kind: MBGridItem.Kind = .strip
-    var count = 3
-    @State private var armed = false
-
-    var body: some View {
-        Group {
-            if armed {
-                VStack(spacing: MB.Space.m) {
-                    ForEach(0..<min(max(count, 2), 3), id: \.self) { _ in MBSkeletonCard(kind: kind) }
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Loading")
-            }
-        }
-        .task {
-            try? await Task.sleep(nanoseconds: 150_000_000)
-            if !Task.isCancelled { armed = true }
-        }
-    }
-}
-
 struct OnlineScreenBody<Value: Equatable, Content: View>: View {
     let phase: OnlineScreenPhase<Value>
     var skeleton: MBGridItem.Kind = .strip

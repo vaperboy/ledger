@@ -1,12 +1,10 @@
 import AVFoundation
 import Foundation
 
-/// Players built off the main actor and handed over once.
 private struct PlayerBatch: @unchecked Sendable {
     let players: [String: [AVAudioPlayer]]
 }
 
-/// The game's sound player: silent with the ring switch off, mixes with the player's music.
 @MainActor
 enum MBSound {
     private static let enabledKey = "soundsEnabled"
@@ -26,7 +24,6 @@ enum MBSound {
         set { UserDefaults.standard.set(newValue, forKey: enabledKey) }
     }
 
-    /// Same switch as `isEnabled`.
     static var enabled: Bool {
         get { isEnabled }
         set { isEnabled = newValue }
@@ -51,12 +48,10 @@ enum MBSound {
         start(cue)
     }
 
-    /// Plays a cue even with sounds off, for the gallery.
     static func preview(_ cue: MBSoundCue) {
         start(cue)
     }
 
-    /// Fades a running cue out; used for the hold and box-build loops.
     static func stop(_ cue: MBSoundCue) {
         guard let players = pool[cue.fileName] else { return }
         for player in players where player.isPlaying {
@@ -65,7 +60,6 @@ enum MBSound {
         }
     }
 
-    /// Builds the players for the most used cues off the main actor.
     static func preload() {
         guard !preloaded else { return }
         preloaded = true
@@ -140,7 +134,6 @@ enum MBSound {
         pool.values.reduce(0) { $0 + $1.filter(\.isPlaying).count }
     }
 
-    /// The playing player with the lowest level that is below `level`, if any.
     private static func quietestPlaying(below level: Double) -> AVAudioPlayer? {
         var best: (player: AVAudioPlayer, level: Double)?
         for (name, players) in pool {

@@ -43,13 +43,11 @@ final class StartupLifecycleTests: XCTestCase {
         while (e.foundedStartups.first?.product?.phase ?? "") != "ready" && guardWeeks < 60 { days(&e, 7); guardWeeks += 1 }
         XCTAssertEqual(e.foundedStartups.first?.product?.phase, "ready", "built in \(guardWeeks) weeks")
         let before = try XCTUnwrap(e.foundedStartups.first)
-        // Wages are paid monthly, so the wait spans a payday and counts wages still owed.
         func position() -> Double { (e.state.cashFlow["co\(sid)"] ?? 0) - (e.state.company(sid)?.payables["wages"] ?? 0) }
         let flow0 = position()
         days(&e, 35)
         XCTAssertEqual(e.foundedStartups.first?.product?.customers ?? -1, before.product?.customers ?? -2, accuracy: 0.001, "nothing is sold before the launch")
         XCTAssertEqual(e.foundedStartups.first?.product?.revenueWeekly ?? -1, 0, accuracy: 0.001)
-        // One account: the startup's own money flow shows its costs; the account itself also moves with the player's other money.
         XCTAssertLessThan(position(), flow0, "wages keep running")
         let ref = before.price
         let cheap = try XCTUnwrap(e.startupLaunchPreview(startupID: sid, price: ref * 0.5))

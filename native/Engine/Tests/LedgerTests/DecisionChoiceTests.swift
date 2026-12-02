@@ -33,8 +33,6 @@ final class DecisionChoiceTests: XCTestCase {
         s.inbox.first { (m: Message) -> Bool in m.status == "open" && m.str("ev") == id }
     }
 
-    // MARK: The tapped answer is the one applied
-
     func testATestEventAppliesExactlyTheTappedAnswer() throws {
         let (base, id) = try engineWithCompany()
         let json: JSONValue = .object([
@@ -109,8 +107,6 @@ final class DecisionChoiceTests: XCTestCase {
         XCTAssertLessThan(demand[2], demand[1], "half the volume is less than the full volume")
     }
 
-    // MARK: What an answer reports
-
     func testAnswerDecisionSaysWhatHappenedAndPicksTheTappedIndex() throws {
         let (base, id) = try engineWithCompany()
         let json: JSONValue = .object([
@@ -152,8 +148,6 @@ final class DecisionChoiceTests: XCTestCase {
         XCTAssertEqual(try link("g_supply", 1)?.section, "operations")
         XCTAssertNil(try link("g_fire", 0), "no single screen helps with a fire")
     }
-
-    // MARK: Order and wording
 
     func testNoSitsLeftYesRightAndTheRestGoBelow() throws {
         let pair = DecisionOrder.layout(["Accept", "Decline"])
@@ -291,8 +285,6 @@ final class DecisionChoiceTests: XCTestCase {
         }
     }
 
-    // MARK: The best answer varies with the situation
-
     func situations() -> [EventEngine.Context] {
         let low: [String: Double] = ["co.rep": 30, "co.q": 35, "co.mood": 35, "co.eqc": 0.45, "co.books": 0.2, "co.cashWk": 1, "co.util": 0.97, "co.mgrQ": 0.3, "co.payGap": 0.1, "co.staffN": 3, "k": 1]
         let high: [String: Double] = ["co.rep": 80, "co.q": 80, "co.mood": 85, "co.eqc": 1, "co.books": 0.9, "co.cashWk": 14, "co.util": 0.55, "co.mgrQ": 0.8, "co.payGap": 0, "co.staffN": 8, "k": 1]
@@ -337,8 +329,6 @@ final class DecisionChoiceTests: XCTestCase {
         XCTAssertLessThan(lowP, highP, "a well-liked company does better in an interview")
         XCTAssertTrue(lowP > 0.05 && highP < 0.95)
     }
-
-    // MARK: Stake stories
 
     func testStakeStoriesAreCappedAndSpacedOut() throws {
         var (e, _) = try engineWithCompany()

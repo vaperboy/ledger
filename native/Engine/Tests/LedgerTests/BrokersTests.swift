@@ -98,7 +98,6 @@ final class BrokersTests: XCTestCase {
         e.update { s, data, _ in
             let i = s.companyIndex(id)!, ai = s.companyIndex(airline)!
             XCTAssertEqual(Brokers.ownSupplier(s, buyer: s.companies[i], trade: "airline"), airline)
-            // Both companies draw on the one account, so each side is read from its own cash flow.
             func flow(_ id: Int) -> Double { s.cashFlow["co\(id)"] ?? 0 }
             let agency0 = flow(id), air0 = flow(airline), account = s.cash
             var b = Brokers.Book()

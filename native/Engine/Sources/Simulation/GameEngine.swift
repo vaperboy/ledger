@@ -286,7 +286,6 @@ public struct GameEngine: Sendable {
         let meDelta = state.cash - mark.meBefore
         var staged = rows.map { (amount: $0.amount, label: $0.label, companyID: $0.companyID) }
         let left = meDelta - staged.reduce(0) { $0 + $1.amount }
-        // Money that moved without its own line: mostly a sole trader's takings landing in the owner's account.
         if abs(left) >= 1 { staged.append((left, left > 0 ? "Takings and other money in" : "Other money out", 0)) }
         var rm = HashedRandom("\(state.seed):me:\(state.week):\(state.day)")
         var rowList = pend["rows"].array
@@ -315,7 +314,6 @@ public struct GameEngine: Sendable {
         let fresh = state.inbox.filter { !mark.inboxBefore.contains($0.id) }
         state.inbox.removeAll { !mark.inboxBefore.contains($0.id) }
         for m in fresh {
-            // Decisions and alerts arrive the day they happen; other news is spread over the week.
             let lag: Double = (r.next() * 7).rounded(.down)
             let immediate: Bool = m.route == .decision || m.route == .alert
             msgs.append(.object(["m": .object(m.raw), "d": .number(Double(now) + (immediate ? 0 : lag))]))

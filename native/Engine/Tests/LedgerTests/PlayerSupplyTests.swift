@@ -30,7 +30,6 @@ final class PlayerSupplyTests: XCTestCase {
     }
 
     func testFarCheapSupplierLosesToANearerOne() {
-        // Standard goods: perishable food would fly and arrive the same week.
         let near = listing("near", trade: "workshop", line: "wares", price: 1, country: "DE")
         let far = listing("far", trade: "workshop", line: "wares", price: 0, country: "AU")
         let rows = SupplyLanded.compare([far, near], buyerCountry: "UK", marketUnitPrice: 100, units: 20, priceLevel: 1)
@@ -221,7 +220,6 @@ final class PlayerSupplyTests: XCTestCase {
     func testDeliveryTroubleIsInTheDaysReport() throws {
         var (e, id) = try engine()
         e.update { s, _, _ in Shipments.tell(&s, companyID: id, title: "Delivery held at the border", body: "Held for a week.") }
-        // Delivery news goes to the day's report, not the inbox.
         let m = try XCTUnwrap(e.state.feedLines.first { $0.text == "Delivery held at the border" })
         XCTAssertEqual(m.companyID, id)
         XCTAssertEqual(m.tone, "bad")

@@ -4,7 +4,6 @@ import Simulation
 
 enum OnlineDirectoryCache {
     nonisolated(unsafe) static var players: [PlayerProfile] = []
-    /// True when the directory comes from the real server, so empty means no players rather than sample fallback.
     nonisolated(unsafe) static var live = false
 
     static func refresh(from service: any OnlineService) async {
@@ -13,7 +12,6 @@ enum OnlineDirectoryCache {
             players = await mock.visibleDirectory()
             await StartupMarketStore.shared.attach(mock)
         } else {
-            // A real server: only real players are shown.
             live = true
             players = ((try? await service.searchPlayers(query: "")) ?? []).filter { !FakePlayers.isFake(ownerID: $0.id) }
         }
@@ -51,43 +49,13 @@ struct OnlinePlayersAdapter: SupplyMarketPlayers {
     }
 }
 
-struct PlayerProfileByCode: View {
-    var code: String
-    @Environment(OnlineSession.self) private var online
-    @State private var id: String?
-    @State private var failed = false
-
-    var body: some View {
-        Group {
-            if let id {
-                PlayerProfileView(playerID: id)
-            } else {
-                Color.clear
-                    .mbScreen(title: "Player", loading: !failed) {
-                        if failed {
-                            MBEmptyState.error(title: "Could not find this player. Check your connection and try again.", retry: { MBHaptics.play(.tick); Task { await find() } })
-                        }
-                    }
-            }
-        }
-        .task { await find() }
-    }
-
-    private func find() async {
-        failed = false
-        do { id = try await online.service.profile(code: code).id } catch { failed = true }
-    }
-}
-
 enum OnlineWiring {
     @MainActor static func install(events: MBEventCenter) {
         OnlineLink.shared.attach(events)
         SupplyMarketPlayersSource.provider = OnlinePlayersAdapter()
-        // With a server, suppliers are the players on it; the device market stays behind it for playing offline.
         if let server = OnlineBackend.shared as? SupabaseOnlineService, !(SupplyMarketStore.shared.service is SupabaseSupplyMarketService) {
             SupplyMarketStore.shared.service = SupabaseSupplyMarketService(online: server)
         }
-        // Startups funded by players live on the server too; the device market answers while no player is signed in.
         if let server = OnlineBackend.shared as? SupabaseOnlineService, !(StartupMarketStore.shared.service is SupabaseStartupMarketService) {
             StartupMarketStore.shared.service = SupabaseStartupMarketService(online: server)
         }

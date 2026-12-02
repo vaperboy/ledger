@@ -6,7 +6,6 @@ import Finance
 import Simulation
 
 extension GameStore {
-    /// Online the country's tax rates are the server's; the local government mirrors them so every screen and tax in the game agrees.
     func adoptServerRates(_ c: ServerCountry) {
         guard let e = engine, let g = GovernmentBridge.world(e.state).government,
               g.policy.transferTax != c.transferTax || g.policy.gainsTax != c.gainsTax else { return }

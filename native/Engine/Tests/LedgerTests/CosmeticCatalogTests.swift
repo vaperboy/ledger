@@ -14,8 +14,6 @@ final class CosmeticCatalogTests: XCTestCase {
         CosmeticCatalog.entries(today: today).filter { $0.kind == kind }.count
     }
 
-    // MARK: catalogue size and shape
-
     func testTheCatalogueIsBigEnough() {
         let today: Int = start2
         XCTAssertGreaterThanOrEqual(count(.outfit, today: today), 40)
@@ -90,8 +88,6 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertTrue(CosmeticCatalog.earned(level: 1, bestRank: 0, goalRewards: ["outfit.goal.regulars"]).contains("outfit.goal.regulars"))
     }
 
-    // MARK: boxes
-
     func testBoxOddsStayValidAndEveryRarityHasCosmeticsToDrop() {
         for kind in BoxKind.allCases {
             XCTAssertEqual(BoxOdds.rows(kind).reduce(0) { $0 + $1.weight }, BoxOdds.totalWeight, "\(kind)")
@@ -113,7 +109,6 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertFalse(kinds.contains(.namePlate))
     }
 
-    /// Faces come four to a skin tone, numbered 100 + 4 x tone + place, and every one is free from the start.
     func testFourFreeFacesForEachSkinTone() {
         let tones: [String] = ["fair", "light", "olive", "tan", "brown", "deep"]
         let skins: [String] = GoldCosmetics.everything.filter { $0.item.kind == .skin }.map(\.id)
@@ -165,8 +160,6 @@ final class CosmeticCatalogTests: XCTestCase {
         }
     }
 
-    // MARK: pass tiers
-
     func testSeasonOnePassTiersHoldOutfitsNotBadgesOrThemes() throws {
         let s1: SeasonDef = try XCTUnwrap(SeasonCatalog.def(1))
         let outfits: [String: (Int, Bool)] = Dictionary(uniqueKeysWithValues: s1.rewards.filter { $0.kind == .outfit }.map { ($0.id, ($0.tier, $0.premium)) })
@@ -204,8 +197,6 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertEqual(r.kind, .outfit)
         XCTAssertTrue(p.owned.contains("outfit.s1.pennant"))
     }
-
-    // MARK: hidden future seasons
 
     func testASeasonThatHasNotStartedShowsNowhere() {
         let before: Int = start2 - 1
@@ -252,8 +243,6 @@ final class CosmeticCatalogTests: XCTestCase {
         XCTAssertNotNil(ArtifactCatalog.collection("spring"))
         XCTAssertNotNil(CardCatalog.def("card.p.blossom"))
     }
-
-    // MARK: retired frames and the gold refund
 
     func testRetiredItemsStillDecodeAndResolve() throws {
         XCTAssertFalse(RetiredCosmetics.refunds.isEmpty)
@@ -310,8 +299,6 @@ final class CosmeticCatalogTests: XCTestCase {
         for r in RetiredCosmetics.refunds { XCTAssertGreaterThan(r.gold, 0, r.id) }
         XCTAssertFalse(RetiredCosmetics.refunds.contains { $0.id.hasPrefix("outfit.") }, "current items are never refunded")
     }
-
-    // MARK: vehicles
 
     func testEveryVehicleModelNameBelongsToExactlyOnePicture() {
         let keys: [String] = VehicleCatalog.allArtKeys
@@ -383,8 +370,6 @@ final class CosmeticCatalogTests: XCTestCase {
         let manifest: JSONValue = try JSONDecoder().decode(JSONValue.self, from: Data(contentsOf: url))
         for k in VehicleCatalog.allArtKeys where !VehicleCatalog.isPlaceholder(k) { XCTAssertFalse(manifest["cells"][k].isNull, "\(k) is not a cell of the items sheet") }
     }
-
-    // MARK: backdrop groups
 
     private var everyBackdrop: [SeasonReward] {
         var seen = Set<String>()

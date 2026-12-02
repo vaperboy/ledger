@@ -135,7 +135,6 @@ public enum EventPack {
         return total
     }
 
-    /// A middling company, for reading odds that depend on the situation when no company is at hand.
     public static let typicalSituation: [String: Double] = ["co.eqc": 0.8, "co.q": 55, "co.mgrQ": 0.5, "co.payGap": 0, "co.books": 0.5, "co.rep": 50,
                                                             "co.mood": 60, "co.cashWk": 6, "co.util": 0.75, "co.staffN": 4]
 

@@ -445,7 +445,6 @@ public enum FranchiseBrands {
             guard let b = brand(id, w) else { continue }
             let st = a["st"].string
             if st == "pending" && s.week >= a["due"].int {
-                // A real franchisor answers these; their answer arrives through PlayerDeals.answerApplication.
                 if s.rest["pfb"]?[id]["srv"].bool == true { continue }
                 let p = power(b, nil, s, w, country: a["country"].string.isEmpty ? s.homeCountryCode : a["country"].string)
                 if p < b.flex - 28 && s.random.chance(0.55) {

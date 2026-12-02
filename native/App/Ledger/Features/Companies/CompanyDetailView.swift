@@ -285,7 +285,6 @@ struct CompanyDetailView: View {
         }
     }
 
-    /// While the guide waits for a product and its price, the company opens on Sales where both are.
     private func openSalesForGuide(_ tabs: [CompanyTab]) {
         guard part == nil, tabs.contains(.sales), store.tutorialStep == .openCompany || store.tutorialStep == .setPrice else { return }
         segment = .sales

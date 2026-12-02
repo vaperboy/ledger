@@ -7,24 +7,15 @@ import CoreImage
 #endif
 
 extension ArtLibrary {
-    /// File stem of an item's art, as the art folder names it: outfits use their avatar slot, everything else category.id.
-    static func artStem(_ category: ArtCategory, _ id: String) -> String {
-        if category == .outfit, let art = SeasonRewards.item(id)?.art, !art.isEmpty { return art }
-        return category.rawValue + "." + id
-    }
 
     #if canImport(UIKit)
-    /// The opening clip of a box (box.<kind>.open.mp4); a box without one borrows the cabinet's, a card pack the basic pack's.
     static func openingClip(_ kind: BoxKind) -> OpeningClip? {
         let shared: String = kind.isCardPack ? "cardBasic" : "cabinet"
-        // An event box opens with its own set's clip (box.event.<set>.open.mp4).
         let own: String? = EventBoxes.box(kind).map { (b: EventBox) -> String in String(b.art.dropFirst(4)) }
         for name in [own, kind.rawValue, shared].compactMap({ (n: String?) -> String? in n }) {
             guard let url = ArtIndex.clip("box." + name + ".open.mp4") else { continue }
-            // The two paper packs tear open late in their clip; every other clip opens within its first second.
             let late: Bool = name == "cardBasic" || name == "cardPremium"
             let gold: Bool = name == "cabinet" || name == "free" || name == "cardElite" || name == "elite"
-            // The Elite chest glows for two seconds before its lid lifts.
             if name == "elite" { return OpeningClip(url: url, lead: 2.2, peak: 3.1, goldGlow: gold) }
             return OpeningClip(url: url, lead: late ? 1.6 : 0.6, peak: late ? 3.6 : 2.6, goldGlow: gold)
         }
@@ -34,28 +25,22 @@ extension ArtLibrary {
 }
 
 #if canImport(UIKit)
-/// A box's opening clip and its beats in clip seconds: the lid starts to move at `lead` and the burst is at its fullest at `peak`.
 struct OpeningClip {
     var url: URL
     var lead: Double
     var peak: Double
-    /// The clip's own light is gold, so a legendary opening can end on it untouched.
     var goldGlow: Bool
 }
 
-/// How a clip's own light is recoloured while it plays: smoke grey at first, turning to the tint between `from` and `to` (clip seconds).
 struct ClipLook: Sendable {
     var red: Double
     var green: Double
     var blue: Double
     var from: Double
     var to: Double
-    /// Let the clip's own colour come back instead of the tint (a gold clip opening a legendary).
     var keepsOwnLight: Bool
 }
 
-/// Recolours one clip frame: everything bright and saturated (the light, smoke and sparks the clip was drawn with) takes the
-/// look's colour, the studio backdrop is crushed to black and the corners fade out, so only the box and its light are left.
 enum ClipGrade {
     static let smokeRed: Double = 0.80
     static let smokeGreen: Double = 0.84
@@ -70,7 +55,6 @@ enum ClipGrade {
         let green: Double = smokeGreen + (look.green - smokeGreen) * k
         let blue: Double = smokeBlue + (look.blue - smokeBlue) * k
 
-        // The thresholds below are in display values, so the frame leaves the linear working space first.
         let image: CIImage = source.applyingFilter("CILinearToSRGBToneCurve")
         let top: CIImage = image.applyingFilter("CIMaximumComponent")
         let low: CIImage = image.applyingFilter("CIMinimumComponent")
@@ -98,7 +82,6 @@ enum ClipGrade {
         return out.applyingFilter("CISRGBToneCurveToLinear").cropped(to: extent)
     }
 
-    /// Colour at low light, running to near white at full light.
     private static func ramp(_ c: Double) -> CIVector {
         CIVector(x: 0, y: CGFloat(c * 1.1), z: 0, w: CGFloat((1 - c) * 0.45))
     }

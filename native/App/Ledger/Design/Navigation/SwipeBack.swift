@@ -15,7 +15,6 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
         return false
     }
 
-    /// A sideways pager under the finger that is past its first page takes the swipe to go back a page; on its first page the edge swipe goes back.
     private static func pagerPastFirst(under g: UIGestureRecognizer) -> Bool {
         guard let root = g.view else { return false }
         var v: UIView? = root.hitTest(g.location(in: root), with: nil)
@@ -26,14 +25,12 @@ final class SwipeBackDelegate: NSObject, UIGestureRecognizerDelegate {
         return false
     }
 
-    /// Scroll views and sideways pagers wait for the edge swipe, so a drag from the left edge always goes back first.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer) -> Bool {
         otherGestureRecognizer is UIPanGestureRecognizer && otherGestureRecognizer.view is UIScrollView
     }
 }
 
 extension UINavigationController {
-    /// Every stack takes the same back swipe, also on screens that hide the bar or draw their own back button.
     override open func viewDidLoad() {
         super.viewDidLoad()
         interactivePopGestureRecognizer?.delegate = SwipeBackDelegate.shared

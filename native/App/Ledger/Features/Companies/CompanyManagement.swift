@@ -244,7 +244,7 @@ struct ManagerCandidateChecks: View {
             WrapRow {
                 ForEach(Array(ManagerModel.skillKeys.enumerated()), id: \.offset) { _, k in
                     if answer(k.key) == nil && questionsLeft > 0 {
-                        Button("Ask: \(k.label)") { ask(k.key, k.label) }.buttonStyle(TertiaryButtonStyle(size: .compact))
+                        Button("Ask: \(k.label)") { ask(k.key, k.label) }.buttonStyle(MBQuietButtonStyle(textOnly: true))
                     }
                 }
                 if seenLines.isEmpty {
@@ -252,14 +252,14 @@ struct ManagerCandidateChecks: View {
                         let r: [WorkLog.Observation]? = store.act { $0.startTrialWeek(personID: person.id, companyID: companyID) } ?? nil
                         if let r { trialSeen = r.map { $0.text }; store.show("The trial week is done: see how their work went.", tone: "n") }
                         else { MBHaptics.play(.refuse); store.show("Could not arrange a trial week: it was done already, or the company lacks the cash for a week's wage.", tone: "warn") }
-                    }.buttonStyle(TertiaryButtonStyle(size: .compact))
+                    }.buttonStyle(MBQuietButtonStyle(textOnly: true))
                 }
                 if !checked {
                     Button("References \u{00B7} \(currency.tidyShort(fee))") {
                         let ok = store.act { $0.checkManagerReferences(personID: person.id, companyID: companyID) } ?? false
                         if !ok { MBHaptics.play(.refuse) }
                         store.show(ok ? "References are in: you can see whether the CV holds. Paid \(currency.tidyShort(fee))." : "Not enough cash for the reference check (\(currency.tidyShort(fee))).", tone: ok ? "n" : "warn")
-                    }.buttonStyle(TertiaryButtonStyle(size: .compact))
+                    }.buttonStyle(MBQuietButtonStyle(textOnly: true))
                 } else {
                     Text("References checked").mbText(.caption, color: MB.gain)
                 }
@@ -276,7 +276,7 @@ struct AssistantSheet: View {
     @State private var pending: PendingAction?
 
     var body: some View {
-        PeopleSheet(title: "Assistant manager") {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
             if let e = store.engine, let co = e.state.company(companyID) {
                 let cur = e.currency(for: co)
                 let a = co.value("asst")
@@ -288,6 +288,7 @@ struct AssistantSheet: View {
                     .accessibilityIdentifier("empty-companyGone")
             }
         }
+        .mbSheetTitle("Assistant manager")
         .mbConfirm($pending)
     }
 
@@ -318,16 +319,17 @@ struct AssistantSheet: View {
             store.show(ok ? (on ? "\(n.name) no longer looks after \(d.title.lowercased())." : "\(n.name) now looks after \(d.title.lowercased()).") : "Two jobs at most. Untick one first.", tone: ok ? "n" : "warn")
             MBHaptics.play(.select)
         } label: {
-            Card(padding: 12, radius: MB.Radius.card, fill: on ? MB.selectedTop : MB.cardBottom, stroke: on ? MB.brass : MB.hair) {
-                HStack(spacing: MB.Space.m) {
-                    MBIconView(on ? .check : .minus, size: MB.Icon.m, color: on ? MB.brass : MB.inkFaint).frame(width: 36, height: 36).mbWell(radius: MB.Radius.control)
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(d.title.tidyMoney).mbText(.rowFigure, color: MB.ink)
-                        Text(d.text.tidyMoney).mbText(.caption, color: MB.inkSoft)
-                    }
-                    Spacer(minLength: 0)
+            HStack(spacing: MB.Space.m) {
+                MBIconView(on ? .check : .minus, size: MB.Icon.m, color: on ? MB.brass : MB.inkFaint).frame(width: 36, height: 36).mbWell(radius: MB.Radius.control)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(d.title.tidyMoney).mbText(.rowFigure, color: MB.ink)
+                    Text(d.text.tidyMoney).mbText(.caption, color: MB.inkSoft)
                 }
+                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+            .mbCardTint(on ? MB.brass : nil)
             .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
@@ -336,31 +338,33 @@ struct AssistantSheet: View {
 
     private func letGo(_ co: Company, _ a: JSONValue, _ n: Person, _ cur: Currency) -> some View {
         let first: String = n.name.split(separator: " ").first.map(String.init) ?? "them"
-        return Card(padding: 14, radius: MB.Radius.card, stroke: MB.loss.opacity(0.4)) {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                HStack(spacing: MB.Space.m) {
-                    MBIconView(.arrowRight, size: MB.Icon.m, color: MB.loss).frame(width: 34, height: 34).mbWell(radius: MB.Radius.control)
-                    Text("Let \(first) go").mbText(.cardFigure, color: MB.ink)
-                }
-                Text("About one month of pay (\(cur.tidyShort(a["wage"].double))) as notice. Their jobs go back to \(co.managerID == nil ? "you" : "the manager").")
-                    .mbText(.caption, color: MB.inkSoft)
-                QuietButton(title: "Let \(first) go…", tint: MB.loss) {
-                    pending = PendingAction(title: "Let \(n.name) go?", message: "About one month of pay (\(cur.tidyShort(a["wage"].double))) as notice. Their jobs go back to \(co.managerID == nil ? "you" : "the manager").",
-                                            button: "Let go", destructive: true, tone: .danger, icon: "person.fill.xmark") {
-                        store.act { $0.dismissAssistant(companyID: co.id) }
-                        let gone = store.engine?.state.company(co.id)?.value("asst")["npc"].int ?? 0 == 0
-                        store.show(gone ? "\(n.name) has left." : "They are still here.", tone: gone ? "n" : "warn"); MBHaptics.play(.refuse)
-                    }
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(spacing: MB.Space.m) {
+                MBIconView(.arrowRight, size: MB.Icon.m, color: MB.loss).frame(width: 34, height: 34).mbWell(radius: MB.Radius.control)
+                Text("Let \(first) go").mbText(.cardFigure, color: MB.ink)
+            }
+            Text("About one month of pay (\(cur.tidyShort(a["wage"].double))) as notice. Their jobs go back to \(co.managerID == nil ? "you" : "the manager").")
+                .mbText(.caption, color: MB.inkSoft)
+            Button("Let \(first) go…") {
+                pending = PendingAction(title: "Let \(n.name) go?", message: "About one month of pay (\(cur.tidyShort(a["wage"].double))) as notice. Their jobs go back to \(co.managerID == nil ? "you" : "the manager").",
+                                        button: "Let go", destructive: true, tone: .danger, icon: "person.fill.xmark") {
+                    store.act { $0.dismissAssistant(companyID: co.id) }
+                    let gone = store.engine?.state.company(co.id)?.value("asst")["npc"].int ?? 0 == 0
+                    store.show(gone ? "\(n.name) has left." : "They are still here.", tone: gone ? "n" : "warn"); MBHaptics.play(.refuse)
                 }
             }
+            .buttonStyle(MBNegativeButtonStyle())
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+        .mbCardTint(MB.loss)
     }
 
     @ViewBuilder private func hire(_ e: GameEngine, _ co: Company, _ cur: Currency) -> some View {
         let fee = cur.scaledPrice(2500)
         VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text("Hire an assistant manager").mbText(.body, color: MB.ink)
-            RoleScopeBadge(role: co.name, scope: "store")
+            MBTag(text: co.name + " · store")
         }
         Text("Works alongside the team and takes up to two jobs off \(co.managerID == nil ? "your" : "the manager's") plate: complaints and equipment. Paid more than a worker, less than a manager. They advise; you decide.")
             .mbText(.caption, color: MB.inkSoft)
@@ -369,7 +373,7 @@ struct AssistantSheet: View {
                 if let list = store.act({ $0.searchAssistants(companyID: co.id) }) ?? nil { candidates = list.map { $0.id }; MBHaptics.play(.tick); store.show("\(list.count) applicants. Job ad paid: \(cur.tidyShort(fee)).", tone: "n") }
                 else { MBHaptics.play(.refuse); store.show("Not enough cash for the job ad (\(cur.tidyShort(fee))).", tone: "warn") }
             }
-        }.buttonStyle(TertiaryButtonStyle(size: .compact))
+        }.buttonStyle(MBQuietButtonStyle(textOnly: true))
         let people = candidates.compactMap { e.state.people[$0] }.filter { $0.employerID == 0 }
         let auth: AppointmentAuthority = e.appointmentAuthority(companyID: co.id, role: "assistant manager")
         if let above = auth.needsConfirmationFrom {
@@ -393,7 +397,7 @@ struct AssistantSheet: View {
         let who: String = above == .ceo ? "the CEO" : "you"
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .center, spacing: MB.Space.m) {
-                ThumbnailView(kind: .person, key: "assistant-manager", size: 36, initials: p.name, face: p.faceKey)
+                MBThumbnail(kind: .person, key: "assistant-manager", size: 36, initials: p.name, face: p.faceKey)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(p.name).mbText(.rowFigure, color: MB.ink)
                     Text(CandidateClaims.line(e, p)).mbText(.caption, color: MB.inkSoft)
@@ -405,7 +409,17 @@ struct AssistantSheet: View {
                 let ok: Bool = store.act { $0.proposeAssistantManager(companyID: cid, personID: pid, monthlyWage: wage) } ?? false
                 if ok { MBHaptics.play(.tick); candidates = []; store.show("Proposal sent to \(who)", tone: "good") }
                 else { MBHaptics.play(.refuse); store.show("A proposal for this post is already open, or the person is not free.", tone: "warn") }
-            }.buttonStyle(TertiaryButtonStyle(size: .compact))
+            }.buttonStyle(MBQuietButtonStyle(textOnly: true))
         }
     }
+}
+
+struct ManagementRow {
+    var name: String?
+    var role: String
+    var scope: String
+    var line: String
+    var lineTint: Color = MB.inkFaint
+    var wage: String?
+    var face: String? = nil
 }

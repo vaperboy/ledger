@@ -3,6 +3,31 @@ import UIKit
 
 enum MBSheetDetent { case fit, half, full }
 
+enum MBSheetDrag {
+    static func dismisses(translation: CGFloat, predictedEnd: CGFloat) -> Bool {
+        translation > 110 || predictedEnd > 260
+    }
+
+    static func offset(translation: CGFloat) -> CGFloat {
+        translation <= 0 ? 0 : translation * 0.9
+    }
+}
+
+struct MBSheetLockKey: PreferenceKey {
+    static var defaultValue: Bool = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+struct MBSheetTitleKey: PreferenceKey {
+    static var defaultValue: String = ""
+    static func reduce(value: inout String, nextValue: () -> String) { if value.isEmpty { value = nextValue() } }
+}
+
+struct MBSheetFooterKey: PreferenceKey {
+    static var defaultValue: AnyView? = nil
+    static func reduce(value: inout AnyView?, nextValue: () -> AnyView?) { if let n = nextValue() { value = n } }
+}
+
 struct MBSheet<Content: View>: View {
     let title: String
     var detent: MBSheetDetent = .fit
@@ -44,8 +69,8 @@ struct MBSheet<Content: View>: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { (_: Notification) in keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { (_: Notification) in keyboardUp = false }
-        .onPreferenceChange(CenterSheetTitleKey.self) { contentTitle = $0 }
-        .onPreferenceChange(CenterSheetLockKey.self) { locked = $0 }
+        .onPreferenceChange(MBSheetTitleKey.self) { contentTitle = $0 }
+        .onPreferenceChange(MBSheetLockKey.self) { locked = $0 }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
         .accessibilityAction(.escape) { if !locked { onClose() } }
@@ -80,11 +105,7 @@ struct MBSheet<Content: View>: View {
         .frame(maxWidth: .infinity)
         .frame(height: fixed)
         .environment(\.popupClose, onClose)
-        .environment(\.insidePopup, true)
-        .environment(\.popupBodyRoom, bodyMax)
-        .environment(\.popupTone, PopupTone.neutral)
-        .environment(\.popupCategory, effective == .full ? PopupCategory.detail : PopupCategory.medium)
-        .overlayPreferenceValue(CenterSheetFooterKey.self, alignment: .bottom) { (f: AnyView?) in footerLayer(f) }
+        .overlayPreferenceValue(MBSheetFooterKey.self, alignment: .bottom) { (f: AnyView?) in footerLayer(f) }
         .background {
             topShape.fill(LinearGradient(colors: [MB.cardTop, MB.cardBottom], startPoint: .top, endPoint: .bottom))
                 .overlay { topShape.strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair) }
@@ -101,6 +122,7 @@ struct MBSheet<Content: View>: View {
             HStack {
                 Spacer(minLength: 0)
                 MBRoundButton(icon: .close, label: "Close") { onClose() }
+                    .accessibilityIdentifier("popup-close")
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.top, 12)
@@ -158,7 +180,7 @@ struct MBSheet<Content: View>: View {
         DragGesture(minimumDistance: 10)
             .onChanged { (v: DragGesture.Value) in
                 guard !locked else { return }
-                drag = PopupSizing.dragOffset(translation: v.translation.height)
+                drag = MBSheetDrag.offset(translation: v.translation.height)
                 if v.translation.height > 110 {
                     if !crossed { crossed = true; MBHaptics.play(.detent) }
                 } else {
@@ -168,7 +190,7 @@ struct MBSheet<Content: View>: View {
             .onEnded { (v: DragGesture.Value) in
                 crossed = false
                 guard !locked else { return }
-                if PopupSizing.shouldDismiss(translation: v.translation.height, predictedEnd: v.predictedEndTranslation.height) {
+                if MBSheetDrag.dismisses(translation: v.translation.height, predictedEnd: v.predictedEndTranslation.height) {
                     MBHaptics.play(.close)
                     onClose()
                 } else {
@@ -198,7 +220,7 @@ private struct MBSheetBool<Card: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         let flag: Binding<Bool> = $isPresented
-        return content.modifier(HostedPopupModifier(key: "sheet", priority: .panel, active: isPresented, draw: .sheet(title: title, detent: detent, bleed: bleed),
+        return content.modifier(MBPopupModifier(key: "sheet", priority: .panel, active: isPresented, draw: .sheet(title: title, detent: detent, bleed: bleed),
                                                     onClose: { flag.wrappedValue = false }, onDismiss: onDismiss, card: card))
     }
 }
@@ -215,7 +237,7 @@ private struct MBSheetItem<Item: Identifiable, Card: View>: ViewModifier {
         let current: Item? = item
         let slot: Binding<Item?> = $item
         let build: (Item) -> Card = card
-        return content.modifier(HostedPopupModifier(key: current.map { (i: Item) -> String in "item-\(i.id)" } ?? "item", priority: .panel, active: current != nil,
+        return content.modifier(MBPopupModifier(key: current.map { (i: Item) -> String in "item-\(i.id)" } ?? "item", priority: .panel, active: current != nil,
                                                     draw: .sheet(title: current.map(title) ?? "", detent: detent, bleed: bleed),
                                                     onClose: { slot.wrappedValue = nil }, onDismiss: onDismiss,
                                                     card: { () -> AnyView in
@@ -237,15 +259,15 @@ extension View {
     }
 
     func mbSheetTitle(_ title: String) -> some View {
-        preference(key: CenterSheetTitleKey.self, value: title)
+        preference(key: MBSheetTitleKey.self, value: title)
     }
 
     func mbSheetFooter<F: View>(@ViewBuilder _ f: () -> F) -> some View {
         let built: F = f()
-        return preference(key: CenterSheetFooterKey.self, value: AnyView(MBSheetFooterBar { built }))
+        return preference(key: MBSheetFooterKey.self, value: AnyView(MBSheetFooterBar { built }))
     }
 
     func mbSheetLocked(_ locked: Bool = true) -> some View {
-        preference(key: CenterSheetLockKey.self, value: locked)
+        preference(key: MBSheetLockKey.self, value: locked)
     }
 }

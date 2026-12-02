@@ -234,7 +234,6 @@ struct StoreOfferCard<Inside: View, Actions: View>: View {
     }
 }
 
-/// A box as its picture (box.<kind>, or the event set's picture); the drawn box only while a picture is missing.
 struct BoxPicture: View {
     var kind: BoxKind
     var size: CGFloat
@@ -243,11 +242,9 @@ struct BoxPicture: View {
         BoxArt(kind: kind, size: size / 1.1)
     }
 
-    /// The picture file of a box: the chest its opening shows.
     static func name(_ kind: BoxKind) -> String { EventBoxes.box(kind)?.art ?? "box." + kind.rawValue }
 }
 
-/// One thing inside an offer: the shared reward thumbnail with its amount, or a symbol for what has no reward picture.
 struct StoreInside: Identifiable {
     var item: Unlockable? = nil
     var symbol: String = "shippingbox.fill"
@@ -296,52 +293,6 @@ struct StoreItemPicture: View {
     }
 }
 
-/// The longer text of an offer, shown from its info button.
-struct StoreDetail: Identifiable {
-    let id = UUID()
-    var title: String
-    var lines: [String]
-}
-
-struct StoreDetailCard: View {
-    var detail: StoreDetail
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            ForEach(Array(detail.lines.enumerated()), id: \.offset) { (_: Int, line: String) in
-                Text(line).textStyle(.body, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .centerSheetTitle(detail.title)
-    }
-}
-
-/// A 2:1 picture (an offer or a collection) across the top of its card; nothing until the picture exists.
-struct OfferPicture: View {
-    var name: String
-
-    var body: some View {
-        ArtLoaded(source: StoreArt.source(name), size: CGSize(width: 430, height: 215)) { phase in
-            switch phase {
-            case .image(let picture):
-                Color.clear
-                    .aspectRatio(2, contentMode: .fit)
-                    .overlay { picture.resizable().scaledToFill() }
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card - 4, style: .continuous))
-                    .accessibilityHidden(true)
-            case .loading:
-                Color.clear
-                    .aspectRatio(2, contentMode: .fit)
-                    .overlay { ArtPlaceholder(shape: .rounded(0.22)) }
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card - 4, style: .continuous))
-            case .missing: EmptyView()
-            }
-        }
-    }
-}
-
-/// The open Supporter badge on player cards.
 enum SupporterBadge {
     static let name = "Supporter"
 }

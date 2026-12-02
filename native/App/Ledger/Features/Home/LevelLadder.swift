@@ -10,17 +10,17 @@ struct LevelLadderView: View {
         let info: PlayerLevel.Info = engine.playerLevel
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
+                VStack(alignment: .leading, spacing: MB.Space.m) {
                     header(info)
                     next(info)
                     nextOutfit(info)
-                    LazyVStack(spacing: Theme.Space.s) {
+                    LazyVStack(spacing: MB.Space.s) {
                         ForEach(1...PlayerLevel.maxLevel, id: \.self) { (level: Int) in row(level, info).id(level) }
                     }
-                    InfoLine("Top level is \(PlayerLevel.maxLevel). XP comes from the ladder, daily goal and weekly play.", title: "Levels and XP",
+                    MBInfoLine("Top level is \(PlayerLevel.maxLevel). XP comes from the ladder, daily goal and weekly play.", title: "Levels and XP",
                              full: "XP comes from \(PlayerLevel.ladderXP) for each ladder step, \(PlayerLevel.dailyXP) for the daily goal and \(PlayerLevel.weekXP) for every week you play. Level outfits belong to your account and cannot be traded.", tint: nil)
                 }
-                .padding(.bottom, Theme.Space.l)
+                .padding(.bottom, MB.Space.l)
             }
             .scrollIndicators(.hidden)
             .onAppear {
@@ -31,20 +31,20 @@ struct LevelLadderView: View {
     }
 
     private func header(_ info: PlayerLevel.Info) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Level \(info.level)").textStyle(.title, numeric: true)
-                Spacer(minLength: Theme.Space.s)
-                Text("\(info.xp.formatted()) XP").textStyle(.body, tint: Theme.inkSoft, numeric: true)
+                Text("Level \(info.level)").mbText(.screenTitle)
+                Spacer(minLength: MB.Space.s)
+                Text("\(info.xp.formatted()) XP").mbText(.rowFigure, color: MB.inkSoft)
             }
-            ProgressLine(fraction: info.progress, tint: Theme.gold, height: 4)
+            MBProgressBar(fraction: info.progress, tint: MB.brass, height: 4)
             if info.level >= PlayerLevel.maxLevel {
-                Text("You reached the highest level.").textStyle(.caption)
+                Text("You reached the highest level.").mbText(.caption)
             } else {
-                Text("\(info.xpIntoLevel.formatted()) of \(info.xpForNext.formatted()) XP to level \(info.level + 1)").textStyle(.caption, numeric: true)
+                Text("\(info.xpIntoLevel.formatted()) of \(info.xpForNext.formatted()) XP to level \(info.level + 1)").mbText(.smallFigure, color: MB.inkSoft)
             }
         }
-        .padding(.horizontal, Theme.Space.xs)
+        .padding(.horizontal, MB.Space.xs)
     }
 
     @ViewBuilder private func next(_ info: PlayerLevel.Info) -> some View {
@@ -53,15 +53,15 @@ struct LevelLadderView: View {
         } else if let f = LevelGates.nextLocked(engine.state) {
             let p: LevelGates.Progress = LevelGates.progress(f, engine.state)
             let names: String = LevelGates.opensWith(f).map { (x: LevelFeature) -> String in LevelGates.title(x) }.joined(separator: ", ")
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                Text("Next unlock").textStyle(.label, tint: Theme.gold)
-                Text("Level \(LevelGates.level(f)): \(names)").textStyle(.headline).fixedSize(horizontal: false, vertical: true)
-                ProgressLine(fraction: p.fraction, tint: Theme.gold, height: 4)
-                Text("\(p.xpToGo.formatted()) XP to go").textStyle(.caption, numeric: true)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                Text("Next unlock").mbText(.caption, color: MB.brass)
+                Text("Level \(LevelGates.level(f)): \(names)").mbText(.name).fixedSize(horizontal: false, vertical: true)
+                MBProgressBar(fraction: p.fraction, tint: MB.brass, height: 4)
+                Text("\(p.xpToGo.formatted()) XP to go").mbText(.smallFigure, color: MB.inkSoft)
             }
-            .padding(Theme.Space.m)
+            .padding(MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassSurface(raised: true)
+            .mbGlass(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous), tint: MB.chromeTop)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("level-next-unlock")
         } else {
@@ -71,26 +71,26 @@ struct LevelLadderView: View {
 
     @ViewBuilder private func nextOutfit(_ info: PlayerLevel.Info) -> some View {
         if let r = LevelRewards.all.first(where: { (x: LevelRewards.Reward) -> Bool in x.level > info.level && x.outfit != nil }), let id = r.outfit, let outfit = GoldCosmetics.cosmetic(id) {
-            HStack(spacing: Theme.Space.m) {
+            HStack(spacing: MB.Space.m) {
                 RewardThumb(item: Unlockable(outfit), size: 48)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Next outfit").textStyle(.label, tint: Theme.gold)
-                    Text("Level \(r.level): " + outfit.item.title).textStyle(.body, weight: .medium)
+                    Text("Next outfit").mbText(.caption, color: MB.brass)
+                    Text("Level \(r.level): " + outfit.item.title).mbText(.bodyStrong)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(Theme.Space.m)
+            .padding(MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassSurface()
+            .mbGlass(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous))
             .accessibilityElement(children: .contain)
         }
     }
 
     private func note(_ text: String) -> some View {
-        Text(text).textStyle(.body, tint: Theme.inkSoft)
-            .padding(Theme.Space.m)
+        Text(text).mbText(.body, color: MB.inkSoft)
+            .padding(MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassSurface()
+            .mbGlass(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous))
     }
 
     private func row(_ level: Int, _ info: PlayerLevel.Info) -> some View {
@@ -100,16 +100,16 @@ struct LevelLadderView: View {
         let reward: LevelRewards.Reward? = LevelRewards.reward(at: level)
         let outfit: GoldCosmetic? = reward?.outfit.flatMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) }
         let notable: Bool = !unlocks.isEmpty || outfit != nil
-        return HStack(alignment: .top, spacing: Theme.Space.m) {
-            Text("\(level)").textStyle(.headline, tint: reached ? Theme.ink : Theme.inkSoft, numeric: true)
+        return HStack(alignment: .top, spacing: MB.Space.m) {
+            Text("\(level)").mbText(.rowFigure, color: reached ? MB.ink : MB.inkSoft)
                 .frame(width: 34, alignment: .leading)
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            VStack(alignment: .leading, spacing: MB.Space.xs) {
                 ForEach(unlocks) { (u: LevelGates.Entry) in
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                        LedgerGlyph(glyph: reached ? Glyph.check : Glyph.lock, size: 12, tint: reached ? Theme.gain : Theme.inkFaint)
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+                        MBGlyphView(glyph: reached ? MBGlyph.check : MBGlyph.lock, size: 12, tint: reached ? MB.gain : MB.inkFaint)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(u.title).textStyle(.body, tint: reached ? Theme.ink : Theme.inkSoft, weight: .medium)
-                            Text(u.gives.prefix(1).uppercased() + u.gives.dropFirst()).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+                            Text(u.title).mbText(.bodyStrong, color: reached ? MB.ink : MB.inkSoft)
+                            Text(u.gives.prefix(1).uppercased() + u.gives.dropFirst()).mbText(.caption).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
@@ -117,16 +117,16 @@ struct LevelLadderView: View {
                 if let reward {
                     RewardChip(item: .gold(reward.gold), text: "+\(reward.gold) gold", size: 26, dimmed: reached)
                 } else if level == 1 {
-                    Text("Where every game starts.").textStyle(.caption)
+                    Text("Where every game starts.").mbText(.caption)
                 }
             }
             Spacer(minLength: 0)
             if current { MBStatusPill(text: "You are here", state: .live) }
         }
-        .padding(notable || current ? Theme.Space.m : Theme.Space.s)
+        .padding(notable || current ? MB.Space.m : MB.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassSurface(raised: current)
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous).strokeBorder(current ? Theme.gold : Color.clear, lineWidth: 1.5))
+        .mbGlass(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous), tint: current ? MB.chromeTop : nil)
+        .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(current ? MB.brass : Color.clear, lineWidth: 1.5))
         .opacity(reached && !current ? 0.75 : 1)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("level-rung-\(level)")

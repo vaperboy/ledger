@@ -29,7 +29,7 @@ set -o pipefail && xcodebuild -scheme Ledger -destination 'platform=iOS Simulato
 - `RELEASE_NOTES.md` at the repository root is written only when a build is about to go to players.
 - `.github/workflows/native-testflight.yml` uploads to TestFlight when run by hand or on a push to `testflight-build`, and needs the App Store Connect secrets set in the repository.
 - Manual runs of `native-ios.yml` take `which`: `build`, `launch`, `proof`, `popup`, `screens`. Feature tours run from `native-tours.yml`.
-- The design guard (`native/tools/ci/design-guard.py`) runs first on every push and dispatch; it fails on a one-off font, colour, radius, spacing or a retired API.
+- The design guard (`native/tools/ci/design-guard.py`) runs first on every push and dispatch; it fails on a one-off font, colour, radius, spacing or a retired API. The build job then runs `native/tools/ci/legacy-names.py`, which fails if a retired design kit name comes back.
 
 ## Test hooks
 
@@ -74,7 +74,7 @@ Folders (paths below start at `native/`):
 - `App/Ledger/Resources/Content/<kind>/`: avatars (profile icons), trade_icons.
 - `Engine/Sources/<Businesses|Countries|Events>/Resources/`: trades, countries, events, decisions, supplies, luxury and the other game-world files.
 
-Pictures: drop a PNG named `<kind>.<id>.png` into `App/Ledger/Resources/Content/art/`. The app uses it when it exists and draws the symbol or colours when it does not. Kinds: `avatar`, `artifact`, `theme`, `backdrop`, `namePlate`, `tradePlate`, `flair`, `badge`, `box`, `trade`. Logos use the `asset` name in their entry (`logo.mark.png`), equipment uses `equipment.<id>.png`. The older way (an image set named `art.<kind>.<id>` in `Assets.xcassets/Art`) still works and wins if both exist.
+Pictures: drop a PNG named `<kind>.<id>.png` into `App/Ledger/Resources/Content/art/`. The app uses it when it exists and draws the symbol or colours when it does not. Kinds: `avatar`, `artifact`, `theme`, `backdrop`, `namePlate`, `tradePlate`, `flair`, `badge`, `box`, `trade`. Logos use the `asset` name in their entry (`logo.mark.png`), equipment uses `equipment.<id>.png`.
 
 | To add | Edit file | Fields to fill | Picture |
 |---|---|---|---|

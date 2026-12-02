@@ -55,7 +55,6 @@ final class OnlineSettlementsTests: XCTestCase {
         let g = try game()
         var e = g.engine
         let id = g.company
-        // The company draws on the one account, so who was paid is read from the cash flows.
         let co0: Double = e.state.cashFlow["co\(id)"] ?? 0
         let me0: Double = e.state.cashFlow["me"] ?? 0
         let cash0: Double = e.state.cash

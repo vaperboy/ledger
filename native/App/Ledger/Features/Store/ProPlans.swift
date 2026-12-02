@@ -41,12 +41,12 @@ struct ProPlansView: View {
     private var legal: some View {
         HStack {
             Button { Task { await purchases.restore() } } label: { Text("Restore purchases") }
-                .buttonStyle(PlainTextButtonStyle(tint: Theme.ivoryMuted))
+                .buttonStyle(MBQuietButtonStyle(role: .cancel, textOnly: true))
                 .disabled(purchases.isBusy)
                 .accessibilityIdentifier("plans-restore")
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, Theme.Space.m)
+        .padding(.horizontal, MB.Space.m)
     }
 
 
@@ -137,7 +137,7 @@ struct ProPlansView: View {
             if ent.isPlus {
                 plusManage
             } else if ent.snapshot.owned.contains(.proYearly) {
-                Text("Included with your Pro subscription.").textStyle(.caption)
+                Text("Included with your Pro subscription.").mbText(.caption)
             } else {
                 optionRow("Yearly", plusYearlyNote) {
                     StoreAppStoreButton(item: .plan(.plusYearly), title: plusYearlyButton, identifier: "plan-" + LedgerProduct.plusYearly.rawValue, style: .regular)
@@ -149,7 +149,7 @@ struct ProPlansView: View {
             }
         case .pro:
             if ent.ownsPro {
-                Text("You own Ledger Pro.").textStyle(.caption)
+                Text("You own Ledger Pro.").mbText(.caption)
             } else {
                 optionRow("One-time purchase", "Pay once, yours for good") {
                     StoreAppStoreButton(item: .plan(.pro), title: purchases.price(.plan(.pro)).map { (x: String) -> String in "Buy \u{00B7} " + x } ?? "Buy", identifier: "plan-" + LedgerProduct.pro.rawValue, style: .regular)
@@ -163,22 +163,22 @@ struct ProPlansView: View {
             }
         case .founder:
             if ent.isFounder {
-                Text("You own the Founder's Edition.").textStyle(.caption)
+                Text("You own the Founder's Edition.").mbText(.caption)
             } else if founderOnSale {
                 optionRow("Founder's Edition", "Pay once, Season 1 only") {
                     StoreAppStoreButton(item: .plan(.founder), title: purchases.price(.plan(.founder)).map { (x: String) -> String in "Buy \u{00B7} " + x } ?? "Buy", identifier: "plan-" + LedgerProduct.founder.rawValue, style: .regular)
                 }
             } else {
-                Text("No longer on sale.").textStyle(.caption)
+                Text("No longer on sale.").mbText(.caption)
             }
         }
     }
 
     private var subscriptionTerms: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text("Renews automatically at the price shown unless cancelled at least 24 hours before the period ends. Your Apple ID is charged within 24 hours before renewal. Manage or cancel in your App Store account settings.")
                 .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: Theme.Space.l) {
+            HStack(spacing: MB.Space.l) {
                 Button("Terms") { openURL(LedgerLinks.terms) }.buttonStyle(MBQuietButtonStyle(textOnly: true))
                 Button("Privacy") { openURL(LedgerLinks.privacy) }.buttonStyle(MBQuietButtonStyle(textOnly: true))
             }
@@ -187,12 +187,12 @@ struct ProPlansView: View {
     }
 
     private func optionRow<Action: View>(_ title: String, _ note: String, @ViewBuilder button: () -> Action) -> some View {
-        HStack(alignment: .center, spacing: Theme.Space.m) {
+        HStack(alignment: .center, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).textStyle(.headline)
-                if !note.isEmpty { Text(note).textStyle(.caption, tint: Theme.accent).fixedSize(horizontal: false, vertical: true) }
+                Text(title).mbText(.name)
+                if !note.isEmpty { Text(note).mbText(.caption, color: MB.brass).fixedSize(horizontal: false, vertical: true) }
             }
-            Spacer(minLength: Theme.Space.s)
+            Spacer(minLength: MB.Space.s)
             button()
         }
     }
@@ -200,9 +200,9 @@ struct ProPlansView: View {
     @ViewBuilder private var plusManage: some View {
         Button { MBHaptics.play(.tick); Task { await ent.manageSubscription() } } label: {
             Text(ent.plusRenews.map { "Renews \($0.formatted(date: .abbreviated, time: .omitted)). Manage or cancel" } ?? "Manage or cancel")
-                .textStyle(.caption, tint: Theme.accent, weight: .semibold).frame(minHeight: 44, alignment: .leading)
+                .mbText(.caption, color: MB.brass).frame(minHeight: 44, alignment: .leading)
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("plans-manage")
     }
 

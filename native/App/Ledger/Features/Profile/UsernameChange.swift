@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Changing the username: the first one is free, later ones cost gold. One flow for every screen that shows the pencil.
 private struct UsernameChange: ViewModifier {
     @Binding var isPresented: Bool
     @Environment(GameStore.self) var store
@@ -72,6 +71,5 @@ private struct UsernameChange: ViewModifier {
 }
 
 extension View {
-    /// Opens the username change sheet when `isPresented` turns on.
     func usernameChange(isPresented: Binding<Bool>) -> some View { modifier(UsernameChange(isPresented: isPresented)) }
 }

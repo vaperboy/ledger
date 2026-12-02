@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The hidden screen that plays every moment, haptic and sound on demand, at normal speed or in slow motion.
 struct GalleryScreen: View {
     @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
@@ -33,12 +32,12 @@ struct GalleryScreen: View {
     var body: some View {
         let sections: [GallerySection] = GalleryCatalog.sections
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
                 controls
-                SegmentedPill(items: sections.map { $0.id }, title: { (id: String) -> String in sections.first(where: { $0.id == id })?.title ?? id },
-                              selection: $section, identifier: { (id: String) -> String in "gallery-section-\(id)" })
+                MBSegmented(selection: $section, items: sections.map { $0.id }, title: { (id: String) -> String in sections.first(where: { $0.id == id })?.title ?? id },
+                            label: "Gallery section", identifier: { (id: String) -> String in "gallery-section-\(id)" })
                 if store.engine == nil {
-                    EmptyState(glyph: Glyph.info, title: "Start or load a game to use the gallery")
+                    MBEmptyState.nothingYet(title: "Start or load a game to use the gallery")
                 } else if let chosen = sections.first(where: { $0.id == section }) {
                     if let page = chosen.page {
                         MBGalleryPage(page)
@@ -57,25 +56,25 @@ struct GalleryScreen: View {
                     }
                 }
             }
-            .padding(.horizontal, Theme.Space.page)
-            .padding(.vertical, Theme.Space.l)
+            .padding(.horizontal, MB.Space.page)
+            .padding(.vertical, MB.Space.l)
         }
-        .appScreen(title: "Gallery", subtitle: "Every moment, haptic and sound", tab: .phone)
+        .mbScreen(title: "Gallery", subtitle: "Every moment, haptic and sound")
         .accessibilityIdentifier("gallery-screen")
         .background(GalleryPopups())
     }
 
     private var controls: some View {
-        Card {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                Text("Slow motion").textStyle(.label)
-                SegmentedPill(items: speeds, title: { (n: Int) -> String in "\(n)x" }, selection: slowBinding,
-                              identifier: { (n: Int) -> String in "gallery-slow-\(n)" })
-                Text("Reduce Motion").textStyle(.label)
-                SegmentedPill(items: ReduceChoice.allCases, title: { (c: ReduceChoice) -> String in c.rawValue }, selection: reduceBinding,
-                              identifier: { (c: ReduceChoice) -> String in "gallery-reduce-\(c.rawValue.lowercased())" })
-            }
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("Slow motion").mbText(.caption)
+            MBSegmented(selection: slowBinding, items: speeds, title: { (n: Int) -> String in "\(n)x" }, label: "Slow motion",
+                        identifier: { (n: Int) -> String in "gallery-slow-\(n)" })
+            Text("Reduce Motion").mbText(.caption)
+            MBSegmented(selection: reduceBinding, items: ReduceChoice.allCases, title: { (c: ReduceChoice) -> String in c.rawValue }, label: "Reduce Motion",
+                        identifier: { (c: ReduceChoice) -> String in "gallery-reduce-\(c.rawValue.lowercased())" })
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
     }
 
     private var slowBinding: Binding<Int> {
@@ -98,11 +97,11 @@ struct GalleryScreen: View {
         return Button { entry.run(store, ent) } label: {
             VStack(spacing: 2) {
                 Text(entry.title)
-                Text(locked ? "Plays in the showcase game only." : entry.note).textStyle(.caption)
+                Text(locked ? "Plays in the showcase game only." : entry.note).mbText(.caption)
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(SecondaryButtonStyle(fullWidth: true))
+        .buttonStyle(MBSecondaryButtonStyle(size: .large))
         .disabled(locked)
         .accessibilityIdentifier(entry.id)
     }

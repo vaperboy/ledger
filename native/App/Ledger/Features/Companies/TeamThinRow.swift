@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct ThinPersonRow: View {
-    @Environment(\.outsidePalette) private var P
     var name: String?
     var title: String
     var note: String = ""
@@ -23,7 +22,7 @@ struct ThinPersonRow: View {
             } else if name == nil {
                 TeamInitials(name: nil, size: Self.portrait)
             } else {
-                ThumbnailView(kind: .person, key: roleKey ?? title, size: Self.portrait, initials: name, face: face)
+                MBThumbnail(kind: .person, key: roleKey ?? title, size: Self.portrait, initials: name, face: face)
             }
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text((name ?? title).tidyText).mbText(.name, color: name == nil ? MB.inkSoft : MB.ink).lineLimit(1)
@@ -45,15 +44,15 @@ struct ThinPersonRow: View {
     private var subline: Text {
         var parts: [Text] = []
         if name == nil {
-            parts.append(Text(note.tidyText).foregroundColor(noteTint.inPalette(P)))
+            parts.append(Text(note.tidyText).foregroundColor(noteTint))
         } else {
             parts.append(Text(title.tidyText).foregroundColor(MB.inkSoft))
             if let mood, !mood.isEmpty { parts.append(Text(mood).foregroundColor(Self.moodTint(mood))) }
-            if !note.isEmpty { parts.append(Text(note.tidyText).foregroundColor(noteTint.inPalette(P))) }
+            if !note.isEmpty { parts.append(Text(note.tidyText).foregroundColor(noteTint)) }
         }
         var out: Text = parts.first ?? Text("")
         for p in parts.dropFirst() { out = out + Text(" \u{00B7} ").foregroundColor(MB.inkFaint) + p }
-        return out.font(Font.step(.caption))
+        return out.font(MBFont.font(.caption, .large))
     }
 
     static func moodTint(_ word: String) -> Color {
@@ -67,30 +66,5 @@ struct ThinPersonRow: View {
 }
 
 struct PersonRowRule: View {
-    var body: some View { Hairline().padding(.leading, ThinPersonRow.portrait + MB.Space.m) }
-}
-
-struct TeamBlock<Content: View, Trailing: View>: View {
-    @Environment(\.outsidePalette) private var P
-    var title: String
-    @ViewBuilder var trailing: () -> Trailing
-    @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                Text(title).mbText(.caption, color: MB.inkFaint)
-                Spacer(minLength: MB.Space.s)
-                trailing()
-            }
-            content()
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-extension TeamBlock where Trailing == EmptyView {
-    init(_ title: String, @ViewBuilder content: @escaping () -> Content) {
-        self.init(title: title, trailing: { EmptyView() }, content: content)
-    }
+    var body: some View { MBHairline().padding(.leading, ThinPersonRow.portrait + MB.Space.m) }
 }

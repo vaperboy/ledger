@@ -2,15 +2,12 @@ import Foundation
 import GameCore
 import Countries
 
-// Brings saves from before the one supply map onto it: old line ids move to the new lines, and made-up
-// vendors (V-cc-n) and market choices become the matching player supplier company of that line.
 public enum SupplyMigration {
     static let flag = "supmap"
     public static let version = 1
 
     public static func needed(_ s: GameState) -> Bool { (s.rest[flag] ?? .null).int < version }
 
-    // The line an old line id lives on for a trade now; nil when the line was folded into stock or overhead.
     public static func newLine(_ old: String, trade: String) -> String? {
         switch old {
         case "goods", "mat": return SupplyMap.stockLine(trade)?.line
@@ -20,7 +17,6 @@ public enum SupplyMigration {
         }
     }
 
-    // The player supplier that stands where an old vendor stood: same price tier, same line. nil means the line's standard supplier.
     public static func supplierFor(vendor id: String, seed: Int, countryCode cc: String, line: String, buyer: String, countries: CountryBook, nouns: JSONValue) -> String? {
         let p = id.split(separator: "-").map(String.init)
         guard p.count == 3, p[0] == "V", let n = Int(p[2]) else { return nil }
@@ -50,7 +46,6 @@ public enum SupplyMigration {
                 if let to { relationCopies.append((id, to)) }
                 return to
             }
-            // Line choices: old ids move to their new line, made-up vendors become player suppliers, the market choice is the standard supplier.
             let sc = co.value("sc").object
             if !sc.isEmpty {
                 var next: [String: JSONValue] = [:]
@@ -109,12 +104,10 @@ public enum SupplyMigration {
             }
             if !co.value("scw").isNull { s.companies[i].set("scw", .null) }
         }
-        // Relationships carry over to the company that took the vendor's place.
         if var vr = s.rest["vr"], !vr.isNull {
             for c in relationCopies where vr[c.to].isNull && !vr[c.from].isNull { vr[c.to] = vr[c.from] }
             s.rest["vr"] = vr
         }
-        // Board agreements and chain rules named a vendor that served many trades; each line now has its own suppliers.
         if var a = s.rest["agree"] {
             for scope in ["goods", "fix"] where a[scope].string.hasPrefix("V-") { a[scope] = .null }
             s.rest["agree"] = a
@@ -128,7 +121,6 @@ public enum SupplyMigration {
                 return c
             })
         }
-        // Player contracts and own listings move to the new line ids; folded lines end.
         if var rec = s.rest["psup"] {
             rec["c"] = .array(rec["c"].array.compactMap { (c: JSONValue) -> JSONValue? in
                 guard let co = s.company(c["b"].int), let line = newLine(c["ln"].string, trade: co.type) else { return nil }

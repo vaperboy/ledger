@@ -2,7 +2,6 @@ import Foundation
 import GameCore
 
 public enum SupplyLanded {
-    // Freight class of a line from the supply map; nil for services, which travel no freight.
     public static func cargo(lineID: String, supplierTrade: String) -> TransportCost.Cargo? {
         SupplyMap.line(lineID)?.cargo.flatMap { TransportCost.Cargo(rawValue: $0) }
     }

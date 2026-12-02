@@ -16,7 +16,6 @@ final class MasteryTests: XCTestCase {
         var (b, idb) = try game()
         let ch = try XCTUnwrap(a.marketing.channels["google"])
         let budget = ch.budgets(in: a.homeCurrency)[1]
-        // Both shops get money to spare, so the campaign is never paused to keep the cash reserve of a new start.
         a.update { s, _, _ in Ledger.move(&s, .me, 500_000, why: "Test funds") }
         b.update { s, _, _ in Ledger.move(&s, .me, 500_000, why: "Test funds") }
         _ = b.setCampaign(companyID: idb, channel: "google", weeklyBudget: budget)

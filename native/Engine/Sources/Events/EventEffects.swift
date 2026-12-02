@@ -5,7 +5,6 @@ import Finance
 import Businesses
 
 extension EventEngine {
-    /// How the last gamble in an answer went: true when the good outcome came up.
     public static let gambleKey = "evGmb"
 
     static func addModifier(_ s: inout GameState, _ i: Int, key: String, multiplier m: Double, weeks: Double) {
@@ -23,7 +22,6 @@ extension EventEngine {
         if !fx["gamble"].isNull {
             let g = fx["gamble"]
             let worked: Bool = s.random.chance(g["p"].double)
-            // Remembered so the answer can say how the gamble went.
             s.rest[gambleKey] = .bool(worked)
             apply(&s, companyIndex: i, worked ? g["ok"] : g["bad"], ctx: ctx, event: e, data: data, context: fc)
         }

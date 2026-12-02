@@ -9,7 +9,6 @@ final class LadderTests: XCTestCase {
     func testNineGoalsInOrderWithExactTitlesAndPastTense() throws {
         let e = try GameEngine.newGame(countryCode: "NO", playerName: "T", seed: 1)
         let g = try XCTUnwrap(PlayerGoals.ladder(e.state))
-        // M6 (pay yourself) left the ladder with the one account: the ids of the others stay as they were.
         XCTAssertEqual(g.map { $0.id }, (1...10).filter { $0 != 6 }.map { "M\($0)" })
         XCTAssertEqual(g.map { $0.title }, ["Get through your first week", "Set your prices", "Hire your first worker", "Answer a decision", "Word gets around",
                                             "Make a profit in a month", "Hire a manager", "Trade for a quarter", "Survive a bad week"])

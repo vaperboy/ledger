@@ -34,6 +34,7 @@ struct MarketOverviewPage: View {
     @Environment(GameStore.self) var store
     var open: (MarketRoute) -> Void
     @State private var introSeen = UserDefaults.standard.bool(forKey: MarketApp.introSeenKey)
+    @State private var ticket: MarketOrderKind?
 
     var body: some View {
         if let s = store.summary("market.overview", { MarketOverviewSummary.make($0) }), let e = store.engine {
@@ -47,6 +48,7 @@ struct MarketOverviewPage: View {
                 signals("Threats", s.threats)
                 analyst(s.analyst)
             }
+            .mbSheet(item: $ticket, detent: .full) { (k: MarketOrderKind) in MarketOrderTicket(kind: k).environment(store) }
         }
     }
 
@@ -202,7 +204,7 @@ struct MarketOverviewPage: View {
         switch t {
         case .rival(let c, _): store.openCompany(c, section: .market)
         case .company(let id): open(.company(id))
-        case .asset(let id): open(.buy(assetID: id, owner: nil))
+        case .asset(let id): ticket = .buyAsset(assetID: id)
         case .country(let code): open(.country(code))
         case .nothing: break
         }
@@ -236,7 +238,7 @@ struct MarketSignalCard: View {
     var body: some View {
         Button(action: action) {
             HStack(alignment: .top, spacing: MB.Space.m) {
-                MBIconView(MBIcon(legacyGlyph: signal.glyph) ?? .chartUp, size: 18, color: tint)
+                MBIconView(MBIcon(path: signal.glyph) ?? .chartUp, size: 18, color: tint)
                     .frame(width: 36, height: 36)
                     .mbWell(radius: 18)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {

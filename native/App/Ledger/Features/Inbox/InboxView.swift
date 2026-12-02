@@ -220,7 +220,7 @@ struct InboxView: View {
 
     @ViewBuilder private var detailSheet: some View {
         if let e = store.engine, let id = detailID, let m = e.state.inbox.first(where: { $0.id == id }), let d = m.doc {
-            DocumentView(doc: d, close: { detailID = nil })
+            InboxDocumentView(doc: d, close: { detailID = nil })
                 .onAppear { store.markRead(m.id) }
         } else if let id = detailID, let r = row(id) {
             MessageDetail(row: r, onPin: { togglePin(r.id) })

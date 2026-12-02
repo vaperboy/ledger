@@ -4,8 +4,6 @@ import Countries
 import Finance
 import Businesses
 
-/// Daily, weekly and monthly missions. Each player gets their own draw from long pools, seeded by player and server day,
-/// so two players differ and one player gets the same set all day. Progress is read straight from the game's own books and counters.
 public enum PlayMissions {
     public enum Period: String, CaseIterable, Sendable {
         case day, week, season
@@ -16,7 +14,6 @@ public enum PlayMissions {
         var storeKey: String { self == .day ? "d" : (self == .week ? "w" : "s") }
         var poolKey: String { self == .day ? "daily" : (self == .week ? "weekly" : "season") }
         public var label: String { self == .day ? "Today" : (self == .week ? "This week" : "This month") }
-        /// Missions that are done and not yet claimed stay claimable this many sets back.
         static let carryLimit = 12
     }
 
@@ -56,13 +53,9 @@ public enum PlayMissions {
     static func pool(_ p: Period) -> [Def] { pools[p] ?? [] }
     public static func poolSize(_ p: Period) -> Int { pool(p).count }
 
-    // MARK: Rewards, scaled by how long the mission should take
-
     public static func rewardXP(minutes: Int) -> Int { 10 + Int((Double(minutes) * 1.2).rounded()) }
     public static func rewardGold(minutes: Int) -> Int { max(1, minutes / 30) }
     public static func rewardCash(minutes: Int, _ cur: Currency) -> Double { jsRound(cur.scaledPrice(150 + Double(minutes) * 25)) }
-
-    // MARK: Readings
 
     static let downMetrics: Set<String> = ["loans", "recv", "cmp"]
 
@@ -86,7 +79,6 @@ public enum PlayMissions {
         return Double(max(0, s.week - from) * 7 + s.day)
     }
 
-    /// What one normal day brings in for these companies: their own average once they have traded a week, a plain guess before that.
     static func dailyTakings(_ s: GameState, _ data: GameData, _ scope: String) -> Double {
         var sum: Double = 0
         for c in scoped(s, data, scope) {
@@ -127,8 +119,6 @@ public enum PlayMissions {
         }
     }
 
-    // MARK: What a player can be given
-
     static func fits(_ d: Def, _ s: GameState, _ data: GameData, live: [Company]) -> Bool {
         if live.isEmpty { return false }
         if !d.trades.isEmpty, !live.contains(where: { (c: Company) -> Bool in d.trades.contains(c.type) }) { return false }
@@ -149,13 +139,10 @@ public enum PlayMissions {
         return true
     }
 
-    /// Every mission this player could be given today.
     static func available(_ p: Period, _ s: GameState, _ data: GameData) -> [Def] {
         let live: [Company] = openCompanies(s)
         return pool(p).filter { (d: Def) -> Bool in fits(d, s, data, live: live) }
     }
-
-    // MARK: Seeded draw
 
     struct Rng {
         var x: UInt64
@@ -182,7 +169,6 @@ public enum PlayMissions {
         return a
     }
 
-    /// The missions for one period: easy ones first, then the hard one, no two on the same kind of task while there is a choice.
     static func draw(_ p: Period, _ s: GameState, _ data: GameData, index: Int, key: String) -> [Def] {
         var rng = Rng("\(key)|\(p.rawValue)|\(index)")
         let avail: [Def] = available(p, s, data)
@@ -224,13 +210,10 @@ public enum PlayMissions {
                         "b": .number(reading(rk, s, data)), "ti": .string(title), "mn": .number(Double(d.minutes)), "c": .number(0)])
     }
 
-    // MARK: Store
-
     public static let storeKey = "msn"
 
     static func isDone(_ e: JSONValue) -> Bool { e["n"].double > 0 && e["x"].double >= e["n"].double }
 
-    /// Draws a new set when the day, week or month has turned, and moves progress forward from the game's readings.
     public static func sync(_ s: inout GameState, data: GameData, currency cur: Currency, today: Int, key: String? = nil, now: Date = Date()) {
         guard Tutorial.isComplete(s), !openCompanies(s).isEmpty else { return }
         var root: JSONValue = s.rest[storeKey] ?? .object([:])
@@ -261,7 +244,6 @@ public enum PlayMissions {
         if s.rest[storeKey] != root { s.rest[storeKey] = root }
     }
 
-    /// Daily missions that keep the day streak alive.
     public static let streakNeeds = 2
 
     static func countStreak(_ s: inout GameState, now: Date) {
@@ -281,8 +263,6 @@ public enum PlayMissions {
         PlayerGoals.grantStreakPerks(&s, &d, streak: streak)
         s.rest["dy59"] = d
     }
-
-    // MARK: Reads
 
     public struct Entry: Equatable, Sendable, Identifiable {
         public var period: Period
@@ -310,7 +290,6 @@ public enum PlayMissions {
                      xp: rewardXP(minutes: mins), cash: rewardCash(minutes: mins, cur), gold: rewardGold(minutes: mins))
     }
 
-    /// This period's missions (easy first, then hard), preceded by finished ones from earlier sets that were never claimed.
     public static func entries(_ s: GameState, _ p: Period, today: Int, currency cur: Currency) -> [Entry] {
         let set: JSONValue = (s.rest[storeKey] ?? .null)[p.storeKey]
         guard !set.isNull else { return [] }
@@ -323,14 +302,11 @@ public enum PlayMissions {
         Period.allCases.flatMap { (p: Period) -> [Entry] in entries(s, p, today: today, currency: cur).filter { (e: Entry) -> Bool in e.ready } }
     }
 
-    // MARK: Claim
-
     public enum Result: Equatable, Sendable {
         case claimed(title: String, xp: Int, cash: Double, gold: Int)
         case notReady
     }
 
-    /// Pays a finished mission once: level XP, cash into the one account, and the gold amount for the app to credit.
     @discardableResult
     public static func claim(_ s: inout GameState, period p: Period, id: String, currency cur: Currency) -> Result {
         var root: JSONValue = s.rest[storeKey] ?? .null
@@ -357,7 +333,6 @@ public enum PlayMissions {
 }
 
 public extension GameEngine {
-    /// Draws today's missions when they are due and updates progress. Safe to call as often as needed.
     mutating func syncMissions(key: String? = nil, now: Date = Date()) {
         let day: Int = SeasonCatalog.today()
         update { s, d, ctx in PlayMissions.sync(&s, data: d, currency: ctx.homeCurrency(s), today: day, key: key, now: now) }

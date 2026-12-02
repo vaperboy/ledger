@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The three button heights; the hit area is at least 44 in every size.
 enum MBButtonSize {
     case large, regular, small
 
@@ -33,7 +32,6 @@ private struct MBButtonLoadingKey: EnvironmentKey { static let defaultValue = fa
 private struct MBBlockedReasonKey: EnvironmentKey { static let defaultValue: String? = nil }
 
 extension EnvironmentValues {
-    /// True while a button's work is running: the label gives way to three pulsing dots.
     var mbButtonLoading: Bool {
         get { self[MBButtonLoadingKey.self] }
         set { self[MBButtonLoadingKey.self] = newValue }
@@ -46,13 +44,11 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Names why a button is disabled; a tap on it then refuses with a haptic and a sound.
     func mbBlockedReason(_ text: String?) -> some View {
         environment(\.mbBlockedReason, text)
     }
 }
 
-/// Three dots that pulse in turn; the loading look of every button.
 struct MBLoadingDots: View {
     var color: Color
 
@@ -73,7 +69,6 @@ struct MBLoadingDots: View {
     }
 }
 
-/// Which feedback a released button plays.
 @MainActor
 private enum MBButtonFeedback {
     case primary, secondary, negative, postpone, quiet
@@ -87,7 +82,6 @@ private enum MBButtonFeedback {
     }
 }
 
-/// Press scale, feedback on release, the blocked-reason refusal and the 44 pt hit area shared by every style.
 private struct MBButtonFeel: ViewModifier {
     let pressed: Bool
     let feedback: MBButtonFeedback
@@ -241,7 +235,6 @@ struct MBPostponeButtonStyle: ButtonStyle {
     }
 }
 
-/// A text-only action such as Cancel or Later.
 struct MBQuietButtonStyle: ButtonStyle {
     var role: ButtonRole? = nil
     var textOnly = false
@@ -276,7 +269,6 @@ private struct QuietLabel: View {
     }
 }
 
-/// The press response for a whole tappable card: a small shrink and a tick on release.
 struct MBPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -297,7 +289,6 @@ private struct MBPressOnly: ViewModifier {
     }
 }
 
-/// A round icon button, 32 or 40 across inside a 44 hit area; `lit` outlines it in gold.
 struct MBRoundButton: View {
     let icon: MBIcon
     let label: String

@@ -287,7 +287,7 @@ private struct StartupPanel: View {
                 Text(s.escrowHeld > 0 ? "\(cur.tidyShort(s.escrowHeld)) waits in escrow until \(CrowdStartupRules.milestoneNames[min(2, s.milestones)].lowercased())."
                                       : "\(cur.tidyShort(s.releasedTotal)) released so far.")
                     .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
-                NavigationLink { StartupPageView(startupID: s.id).environment(\.outsidePalette, OutsidePalette.game) } label: {
+                NavigationLink { StartupPageView(startupID: s.id) } label: {
                     Text("See it as investors do")
                 }
                 .buttonStyle(MBQuietButtonStyle())

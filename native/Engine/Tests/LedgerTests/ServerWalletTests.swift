@@ -78,7 +78,6 @@ final class MoneyPackLimitTests: XCTestCase {
     }
 }
 
-/// The server rolls boxes and prices goods from its own catalogue; it must hold the same odds and prices as the app.
 final class ServerCatalogTests: XCTestCase {
     private func catalog() throws -> String {
         var root = URL(fileURLWithPath: #filePath)
@@ -92,7 +91,6 @@ final class ServerCatalogTests: XCTestCase {
         throw XCTSkip("no store catalogue in the migrations")
     }
 
-    /// Rows of one generated insert, as unquoted strings.
     private func rows(_ table: String, in sql: String) -> [[String]] {
         var out: [[String]] = []
         var inside = false

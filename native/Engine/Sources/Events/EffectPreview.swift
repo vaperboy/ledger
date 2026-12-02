@@ -48,7 +48,6 @@ public enum EffectPreview {
 
     static func whole(_ v: Double, _ cur: Currency) -> Double { abs(v) }
 
-    /// What the effects feel like in plain words, with no engine numbers. With `money`, one line says what it cost or brought in.
     public static func story(_ fx: JSONValue, currency: Currency, money: Bool = false) -> [String] {
         guard case .object = fx else { return [] }
         var out: [String] = []

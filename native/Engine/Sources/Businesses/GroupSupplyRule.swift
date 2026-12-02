@@ -3,7 +3,6 @@ import GameCore
 import Countries
 import Finance
 
-// One supplier for an input across every company that buys it; a company can opt out and keep its own.
 extension SupplyDeals {
     public static func groupRule(_ s: GameState, input: String) -> SupplierSwitch? {
         decode((s.rest["supAll"] ?? .null)[input]["c"])
@@ -17,7 +16,6 @@ extension SupplyDeals {
         (s.rest["supAll"] ?? .null)[input]["own"].array.contains { $0.int == companyID }
     }
 
-    // Whether the company buys this input at all (goods, repairs, or one of the group's service lines).
     public static func buys(_ d: GameData, _ co: Company, input: String) -> Bool {
         guard let bd = d.catalog[co.type] else { return false }
         if input == "goods" { return Suppliers.hasGoods(bd, co) }
@@ -64,7 +62,6 @@ extension SupplyDeals {
         s.rest["supAll"] = o.isEmpty ? nil : all
     }
 
-    // Opts one company out of (or back into) the group-wide choice; opting back in switches it to the shared supplier when it can.
     public static func setKeepsOwn(_ s: inout GameState, _ d: GameData, companyID: Int, input: String, own: Bool) {
         guard let change = groupRule(s, input: input) else { return }
         var ids: [JSONValue] = (s.rest["supAll"] ?? .null)[input]["own"].array.filter { $0.int != companyID }

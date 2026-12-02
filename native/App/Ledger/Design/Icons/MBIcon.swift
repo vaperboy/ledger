@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// The one icon vocabulary: an SF Symbol, or a drawn glyph where no symbol has the meaning.
 enum MBIcon: String, CaseIterable {
     case edit
     case home
@@ -215,7 +214,6 @@ enum MBIcon: String, CaseIterable {
         Self.emptyDrawings.contains(self) ? CGSize(width: 120, height: 80) : CGSize(width: 24, height: 24)
     }
 
-    /// The SF Symbol name, or nil for a drawn case.
     var symbol: String? {
         switch self {
         case .edit: return "pencil"
@@ -297,7 +295,6 @@ enum MBIcon: String, CaseIterable {
         }
     }
 
-    /// The `MBGlyph` path of a drawn case, or nil for an SF Symbol case.
     var glyph: String? {
         switch self {
         case .ledgerMark: return MBGlyph.ledgerMark
@@ -393,38 +390,37 @@ enum MBIcon: String, CaseIterable {
         }
     }
 
-    /// Maps an old path-string glyph to its icon; nil for any other string.
-    init?(legacyGlyph path: String) {
+    init?(path: String) {
         switch path {
-        case Glyph.edit: self = .edit
-        case Glyph.home: self = .home
-        case Glyph.team: self = .team
-        case Glyph.group: self = .group
-        case Glyph.projects: self = .projects
-        case Glyph.phone: self = .phone
-        case Glyph.bank: self = .bank
-        case Glyph.inbox: self = .inbox
-        case Glyph.news: self = .newspaper
-        case Glyph.stats: self = .stats
-        case Glyph.goals: self = .flag
-        case Glyph.world: self = .globe
-        case Glyph.luxury: self = .diamond
-        case Glyph.ventures: self = .rocket
-        case Glyph.richList: self = .crown
-        case Glyph.reports: self = .document
-        case Glyph.achievements: self = .trophy
-        case Glyph.settings: self = .settings
-        case Glyph.hire: self = .plus
-        case Glyph.market: self = .chartUp
-        case Glyph.invest: self = .chartUp
-        case Glyph.person: self = .person
-        case Glyph.warning: self = .warning
-        case Glyph.back: self = .back
-        case Glyph.chevron: self = .chevron
-        case Glyph.gym: self = .gym
-        case Glyph.cafe: self = .cafe
-        case Glyph.lock: self = .lock
-        case Glyph.shopBag: self = .store
+        case MBGlyph.edit: self = .edit
+        case MBGlyph.home: self = .home
+        case MBGlyph.team: self = .team
+        case MBGlyph.group: self = .group
+        case MBGlyph.projects: self = .projects
+        case MBGlyph.phone: self = .phone
+        case MBGlyph.bank: self = .bank
+        case MBGlyph.inbox: self = .inbox
+        case MBGlyph.news: self = .newspaper
+        case MBGlyph.stats: self = .stats
+        case MBGlyph.goals: self = .flag
+        case MBGlyph.world: self = .globe
+        case MBGlyph.luxury: self = .diamond
+        case MBGlyph.ventures: self = .rocket
+        case MBGlyph.richList: self = .crown
+        case MBGlyph.reports: self = .document
+        case MBGlyph.achievements: self = .trophy
+        case MBGlyph.settings: self = .settings
+        case MBGlyph.hire: self = .plus
+        case MBGlyph.market: self = .chartUp
+        case MBGlyph.invest: self = .chartUp
+        case MBGlyph.person: self = .person
+        case MBGlyph.warning: self = .warning
+        case MBGlyph.back: self = .back
+        case MBGlyph.chevron: self = .chevron
+        case MBGlyph.gym: self = .gym
+        case MBGlyph.cafe: self = .cafe
+        case MBGlyph.lock: self = .lock
+        case MBGlyph.shopBag: self = .store
         default: return nil
         }
     }

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
+import Simulation
 
-/// A small deterministic generator (SplitMix64) so seeded pictures are the same on every launch.
 struct SeededRandom: RandomNumberGenerator {
     private var state: UInt64
 
@@ -17,7 +17,6 @@ struct SeededRandom: RandomNumberGenerator {
 }
 
 extension MBDayPhase {
-    /// Opacity of the top glow; an accent's light tint uses the same value.
     var topGlowOpacity: Double {
         switch self {
         case .morning: return 0.18
@@ -40,14 +39,13 @@ extension EnvironmentValues {
     }
 }
 
-/// The warm black ground of every screen: two soft glows, gold specks and an optional company picture.
 struct MBGround: View {
     var phase: MBDayPhase = .day
     var accent: MBAccent? = nil
     var backdropID: String = ""
     var background: MBSkinItem? = nil
 
-    @Environment(\.screenBackdropID) private var inheritedBackdrop
+    @Environment(\.mbBackdropID) private var inheritedBackdrop
     @Environment(\.mbScreenBackground) private var equippedBackground
 
     init(phase: MBDayPhase = .day, accent: MBAccent? = nil, backdropID: String = "", background: MBSkinItem? = nil) {
@@ -57,7 +55,6 @@ struct MBGround: View {
         self.background = background
     }
 
-    /// 40 specks drawn once into a picture; the ground only scales it.
     @MainActor static let specks: Image = {
         var rng = SeededRandom(seed: 7)
         let canvas = Canvas { context, size in
@@ -123,7 +120,6 @@ struct MBGround: View {
         .accessibilityHidden(true)
     }
 
-    /// An ellipse of colour fading to clear at 70% of its radius, centred on a point.
     private func glow(_ color: Color, width: CGFloat, height: CGFloat, x: CGFloat, y: CGFloat) -> some View {
         Circle()
             .fill(RadialGradient(stops: [.init(color: color, location: 0), .init(color: .clear, location: 0.7)],
@@ -131,5 +127,20 @@ struct MBGround: View {
             .frame(width: width, height: width)
             .scaleEffect(x: 1, y: height / width)
             .position(x: x, y: y)
+    }
+}
+
+private struct MBBackdropKey: EnvironmentKey { static let defaultValue: String = "" }
+
+extension EnvironmentValues {
+    var mbBackdropID: String {
+        get { self[MBBackdropKey.self] }
+        set { self[MBBackdropKey.self] = newValue }
+    }
+}
+
+extension View {
+    func mbBackdrop(_ reward: SeasonReward?) -> some View {
+        environment(\.mbBackdropID, reward?.id ?? "")
     }
 }

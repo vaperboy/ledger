@@ -8,19 +8,15 @@ final class ScreenShotsTests: FeatureTourCase {
     static let coachIDs: [String] = ["coach-skip"]
     static let closeFirst: [String] = ["report-continue", "daily-continue", "review-later", "purchase-notice-dismiss"]
 
-    // The showcase game with every first-visit coach tour marked as seen, so the screens are not dimmed.
-    // The key and value pairs come first so the bare flags after them cannot be read as a value.
     static var showcaseArguments: [String] {
         var out: [String] = []
         for key in seenFlags {
             out.append("-" + key)
             out.append("YES")
         }
-        // Level 25 opens every level feature, so late apps (Luxury, World, Desk, Startups) are reached too.
         return out + ["-showcase", "-showcase-rich", "-showcase-board", "-showcase-gold", "-showcase-level", "25", "-ui-calm"]
     }
 
-    // Sets that need more of the app than the common showcase game: a signed-in stand-in service, the empire parts, the game over screen, the gallery.
     static func extraArguments(for letter: String) -> [String] {
         switch letter {
         case "I": return ["-ui-signed-in", "-mock-admin"]
@@ -37,7 +33,6 @@ final class ScreenShotsTests: FeatureTourCase {
         }
     }
 
-    // Outside the showcase the app signs up on the game server once the terms are accepted, so the first-run walk is opt-in.
     static var firstRunAllowed: Bool { ProcessInfo.processInfo.environment["SCREENS_FIRST_RUN"] == "1" }
 
     var letter: String = "X"
@@ -62,7 +57,6 @@ final class ScreenShotsTests: FeatureTourCase {
         app.launch()
         let launched: Int = Int(Date().timeIntervalSince(began))
         if !fresh {
-            // The showcase game is simulated at launch, which is slow in a debug build.
             let home: Bool = reachHome(Self.launchWait)
             let took: Int = Int(Date().timeIntervalSince(began))
             let result: String = home ? "shown" : "not shown"
@@ -73,11 +67,9 @@ final class ScreenShotsTests: FeatureTourCase {
                 remark("stuck-" + test, launchDiag())
             }
         }
-        // The time cap counts the screens, not the launch.
         testDeadline = Date().addingTimeInterval(13 * 60)
     }
 
-    // The first launch of a run simulates the showcase game (about 300 s in a debug build); later launches read it back in seconds.
     static let launchWait: TimeInterval = 420
 
     func remark(_ label: String, _ text: String) {
@@ -87,7 +79,6 @@ final class ScreenShotsTests: FeatureTourCase {
         add(a)
     }
 
-    // What is on the screen when Home never came up: the app state and the first named elements.
     private func launchDiag() -> String {
         let hs: [Hit] = hits()
         let named: [Hit] = hs.filter { (h: Hit) -> Bool in h.type == .button || !h.id.isEmpty }
@@ -130,7 +121,6 @@ final class ScreenShotsTests: FeatureTourCase {
         return why
     }
 
-    // One numbered screen: reach returns nil when the screen is up, or the reason it could not be reached.
     @discardableResult
     func screen(_ name: String, settle: Double = 1.2, _ reach: () -> String?) -> Bool {
         shotNumber += 1
@@ -157,7 +147,6 @@ final class ScreenShotsTests: FeatureTourCase {
         act { clearPopups() }
     }
 
-    // A pushed page: it counts only when the screen changed, and Back is tapped afterwards only then.
     func page(_ name: String, _ reach: () -> String?) {
         let shown: Bool = screen(name) {
             let before: TourSig = signature()
@@ -181,7 +170,6 @@ final class ScreenShotsTests: FeatureTourCase {
         act { if shown { dragPage(420) } }
     }
 
-    // A long page, one numbered shot per drag, then back to its top.
     func scrolled(_ name: String, on: Bool, why: String, pages: Int, step: CGFloat = 540) {
         var moved = 0
         for i in 0..<pages {
@@ -218,7 +206,6 @@ final class ScreenShotsTests: FeatureTourCase {
         return true
     }
 
-    // Taps what the predicate finds, scrolling the page down a few times when it is below the fold.
     func seek(wait: TimeInterval = 2, drags: Int = 4, _ pred: (Hit) -> Bool) -> Bool {
         if tapWhere(wait: wait, pred) { return true }
         var moved = 0
@@ -233,8 +220,6 @@ final class ScreenShotsTests: FeatureTourCase {
 
     func seekID(_ id: String, drags: Int = 4) -> Bool { seek(drags: drags) { (h: Hit) -> Bool in h.id == id } }
 
-    // Scrolls until the element sits near the middle of the screen, then taps it: clear of the floating ad button
-    // at the bottom right and of the title bar.
     func tapMid(_ id: String, drags: Int = 14) -> Bool {
         var n = 0
         var last: CGFloat = -1
@@ -243,7 +228,6 @@ final class ScreenShotsTests: FeatureTourCase {
             guard let h = find(wait: n == 1 ? 2 : 0.4, { (x: Hit) -> Bool in x.id == id }) else { dragPage(-360); continue }
             let w: CGRect = win()
             let off: CGFloat = h.frame.midY - w.midY
-            // A page that does not scroll leaves the element where it is: tap it there if it is on screen.
             let stuck: Bool = abs(h.frame.midY - last) < 2
             if abs(off) < 160 || (stuck && h.frame.midY > w.minY + 60 && h.frame.midY < w.maxY - 90) { return touch(h) }
             last = h.frame.midY
@@ -252,7 +236,6 @@ final class ScreenShotsTests: FeatureTourCase {
         return false
     }
 
-    // The Store from its top: leaving the tab and coming back rebuilds the page.
     func storeTop() -> Bool { goTab("Home") && goTab("Store") }
     func seekPrefix(_ prefix: String) -> Bool { seek { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix(prefix) } }
     func seekEnabled(_ id: String) -> Bool { seek { (h: Hit) -> Bool in h.type == .button && h.enabled && h.id == id } }
@@ -262,7 +245,6 @@ final class ScreenShotsTests: FeatureTourCase {
         seek { (h: Hit) -> Bool in (h.type == .button || h.type == .cell) && h.label.localizedCaseInsensitiveContains(text) }
     }
 
-    // Taps a popup's own button where it stands: popup footers can sit lower than the tab bar.
     func pressButton(_ id: String, wait: TimeInterval = 2) -> Bool {
         let b: XCUIElement = button(id)
         guard b.waitForExistence(timeout: wait) else { return false }
@@ -274,7 +256,6 @@ final class ScreenShotsTests: FeatureTourCase {
         return found != nil
     }
 
-    // Taps a button in a horizontal strip, dragging the strip sideways when the button is off the edge.
     func tapInStrip(_ id: String, stripPrefix: String) -> Bool {
         let w: CGRect = win()
         for i in 0..<6 {
@@ -299,12 +280,9 @@ final class ScreenShotsTests: FeatureTourCase {
         return false
     }
 
-    // Opens the n-th company row of the Home list, whatever the company is called. The row is first scrolled to the
-    // middle of the screen, clear of the floating Next day bar.
     func openCompanyRow(_ n: Int) -> Bool {
         clearPopups()
         if !goTab("Home") { _ = tapBack(); _ = goTab("Home") }
-        // A day report can come up as Home opens.
         if !has("home-companies-box", wait: 3) { clearPopups(); _ = goTab("Home") }
         guard has("home-companies-box", wait: 6) else {
             remark("company-home-\(n)", "no company list: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
@@ -324,8 +302,6 @@ final class ScreenShotsTests: FeatureTourCase {
             break
         }
         pause(1)
-        // A coach step can come up over the company page a moment after it opens: in the tutorial walk it is part of the
-        // picture, elsewhere it is skipped.
         for _ in 0..<3 {
             if !keepCoach { skipCoach() }
             if has("company-tab-overview", wait: 3) || has("back-button") { return true }
@@ -461,7 +437,6 @@ final class ScreenShotsTests: FeatureTourCase {
             return ok(companyOpen, "the first company did not open from Home")
         }
         screen("tutorial-first-product") {
-            // A feature tour (with a Next button) over the company page is stepped through; the tutorial's own marks stay.
             if has("coach-skip", wait: 1.5) { _ = tapID("coach-skip", wait: 0.5); pause(0.5) }
             return inCompany("no first-product picker on Sales") {
                 tapInStrip("company-tab-sales", stripPrefix: "company-tab-") && has("first-item-confirm", wait: 5)
@@ -492,7 +467,6 @@ final class ScreenShotsTests: FeatureTourCase {
             guard goTab("Home") else { return "no Home tab" }
             return ok(homeVisible(6), "Home did not show after the first day")
         }
-        // The first visit to the Phone tab shows its coach tour over the grid: that overlay is the step shown here.
         screen("tutorial-phone", settle: 1.5) {
             clearPopups()
             guard goTab("Phone") else { return "no Phone tab" }
@@ -554,7 +528,6 @@ final class ScreenShotsTests: FeatureTourCase {
             _ = goTab("Home")
             toRoot()
             let home: Bool = tapMid("home-new-company", drags: 8) || tapID("home-new-company", wait: 1) || tapLabel("Start a company", wait: 1)
-            // The same page opens from the Group tab's add menu.
             let viaGroup: Bool = !home && goGroup("Overview") && tapID("group-add", wait: 2) && tapText("New company", wait: 3)
             if !home && !viaGroup {
                 remark("new-company", "on screen: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))

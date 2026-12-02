@@ -1,8 +1,6 @@
 import Foundation
 import GameCore
 
-/// The prices (and event rotation) the server sent last, by group: boxes, bundles, rarity, items, services, events. They win over the
-/// content table, so the app always shows what the server charges, including prices an administrator changed.
 public final class ServerPriceBook: @unchecked Sendable {
     public static let shared = ServerPriceBook()
     private let lock = NSLock()
@@ -24,21 +22,18 @@ public enum GoldPrices {
 
     public static var goldPerNok: Int { table["goldPerNok"].int }
 
-    /// Game money (reference NOK) that one gold is worth inside the game.
     public static var gameNokPerGold: Double { table["gameNokPerGold"].double }
 
     public static func artifactValue(_ rarity: BoxRarity) -> Double { table["gold"]["artifactValue"][rarity.rawValue].double }
 
     public static func box(_ id: String) -> Int { ServerPriceBook.shared.value("boxes", id) ?? table["gold"]["boxes"][id].int }
 
-    /// The price of a guaranteed item of a rarity (shelf and store).
     public static func cosmetic(rarity: BoxRarity) -> Int? {
         if let p = ServerPriceBook.shared.value("rarity", rarity.rawValue) { return p }
         let v: JSONValue = table["gold"]["cosmetics"][rarity.rawValue]
         return v.isNull ? nil : v.int
     }
 
-    /// A single item's own price (save slots, or an administrator's price for one item).
     public static func item(_ id: String) -> Int? {
         if let p = ServerPriceBook.shared.value("items", id) { return p }
         let v: JSONValue = table["gold"]["items"][id]

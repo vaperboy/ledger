@@ -20,11 +20,11 @@ struct SalesChannelPicker: View {
     var body: some View {
         let options: [SalesChannel] = SalesChannel.options(tradeID: tradeID)
         if options.count > 1 {
-            CardSection("How you sell") {
+            MBCardSection("How you sell") {
                 Text("Choose once, now. It cannot be changed after the company starts.")
-                    .textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true)
+                    .mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true)
                 ForEach(options, id: \.self) { (o: SalesChannel) in
-                    ChoiceCard(title: o.title, subtitle: SalesChannelWords.pitch(o), selected: channel == o) { channel = o }
+                    MBChoiceRow(title: o.title, subtitle: SalesChannelWords.pitch(o), selected: channel == o) { channel = o }
                         .accessibilityIdentifier("sell-channel-\(o.rawValue)")
                 }
             }

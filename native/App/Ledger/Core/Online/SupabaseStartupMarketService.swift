@@ -4,8 +4,6 @@ import Foundation
 import GameCore
 import OnlineLogic
 
-// Startups funded by players through the server. Every startup, investment and resale lives there and money moves only as
-// settlements the game books; the device market answers only while no player is signed in.
 final class SupabaseStartupMarketService: StartupMarketService, @unchecked Sendable {
     var onChange: (() -> Void)?
 
@@ -41,8 +39,6 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
         lock.withLock { () -> Set<String> in isLive ? (linkKey.isEmpty ? [CrowdStartups.me] : [CrowdStartups.me, linkKey]) : (signedIn ? [CrowdStartups.me] : device.myLinkKeys) }
     }
 
-    // MARK: Reading
-
     func startups() -> [CrowdStartup] {
         let list: [CrowdStartup]? = lock.withLock { isLive ? rows : nil }
         return list ?? (serverAuthoritative ? [] : device.startups())
@@ -74,12 +70,8 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
         }
     }
 
-    // MARK: Server
-
     private func signedOut(_ error: Error) -> Bool { (error as? OnlineError) == .notSignedIn }
 
-    /// Reads the market of the player's home currency, with what they founded and hold anywhere; changes to startups they
-    /// backed are kept as events for the next week's round.
     func refresh(currency: String, today: Int) async {
         guard await online.signedInUserID() != nil else {
             lock.withLock {
@@ -117,7 +109,6 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
         }
     }
 
-    /// Milestones reached and startups that failed among the ones the player backed, as the game tells them.
     static func changes(from old: [CrowdStartup], to new: [CrowdStartup]) -> [StartupMarketEvent] {
         var out: [StartupMarketEvent] = []
         for n in new where n.founderID != CrowdStartups.me {
@@ -201,7 +192,6 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
         onChange?()
     }
 
-    /// The founder's company as the game runs it: a reached milestone and the value figures go to the server once a week.
     func report(_ s: CrowdStartup, progress p: CrowdStartups.Progress) async {
         let key: String = "\(p.milestones):\(Int(p.assets.rounded())):\(Int(p.weeklyProfit.rounded()))"
         guard lock.withLock({ reported[s.id] }) != key else { return }
@@ -219,8 +209,6 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
         gone.status = .failed
         replace(gone)
     }
-
-    // MARK: Shapes
 
     static func startup(_ r: StartupRow, today: Int) -> CrowdStartup {
         let companyID: Int? = r.companyKey.flatMap { (k: String) -> Int? in k.hasPrefix("own.") ? Int(k.dropFirst(4)) : nil }
@@ -252,7 +240,6 @@ final class SupabaseStartupMarketService: StartupMarketService, @unchecked Senda
                             boughtDay: today + left - CrowdStartupRules.lockWeeks * 7)
     }
 
-    /// Real days on the server are game weeks on the device.
     private static func days(_ realDays: Double) -> Int { Int((max(0, realDays) * 7).rounded()) }
 }
 

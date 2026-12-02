@@ -2,7 +2,6 @@ import SwiftUI
 import UIKit
 import Employees
 
-/// The art a screen can ask for; the cases are final, how they load may change.
 enum MBArtKey: Hashable, Sendable {
     case file(String)
     case cell(sheet: String, cell: String)
@@ -11,7 +10,6 @@ enum MBArtKey: Hashable, Sendable {
     case painting(String)
 }
 
-/// The one view that shows game art; the loader behind it may change, its initialiser does not.
 struct MBArt: View {
     let key: MBArtKey
     let contentMode: ContentMode

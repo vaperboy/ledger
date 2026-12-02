@@ -135,8 +135,6 @@ struct BoxShake: View {
     }
 }
 
-/// Soft wisps of gas leaking from the lid seam: they rise, spread and fade. The back layer is wide and drifts up past the
-/// box; the front layer is small and hugs the seam.
 struct LootGas: View {
     var t: Double
     var amount: Double
@@ -218,7 +216,6 @@ struct LootFlash: View {
     }
 }
 
-/// Sparks thrown from the lid seam as the box bursts open.
 struct LootSparks: View {
     var t: Double
     var rise: Double

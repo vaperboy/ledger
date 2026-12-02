@@ -128,7 +128,7 @@ struct StartupsView: View {
                 VStack(spacing: 0) {
                     MBSegmented(selection: $part, items: Part.allCases, title: { (p: Part) -> String in p.rawValue }, style: .tabs, label: "Startups")
                         .padding(.horizontal, MB.Space.page)
-                    SegmentPager(items: Part.allCases, selection: $part) { (p: Part) in
+                    MBPager(items: Part.allCases, selection: $part) { (p: Part) in
                         MBScroll { content(p, e) }
                             .scrollDismissesKeyboard(.interactively)
                     }

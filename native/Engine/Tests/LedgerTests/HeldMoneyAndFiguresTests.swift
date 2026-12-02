@@ -46,13 +46,11 @@ final class HeldMoneyAndFiguresTests: XCTestCase {
     func testWindUpMidWeekSettlesHeldMoneyAndLeavesNoStrayCash() throws {
         var (e, id) = try game()
         midWeek(&e, day: 2)
-        // The week's held change belongs to the one account, so it is held for the player, never for the company.
         XCTAssertEqual(HeldMoney.remaining(e.state, companyID: id), 0, accuracy: 0.01)
         let heldForMe = HeldMoney.playerRemaining(e.state)
         let worth = e.state.cash + heldForMe
         let terms = try XCTUnwrap(e.windUpTerms(companyID: id))
         XCTAssertEqual(e.windUpEstimate(companyID: id), terms.toOwner)
-        // Debts the sale of its things does not cover are paid from the account before anything reaches the owner.
         let payout = terms.toOwner - terms.fromAccount
         XCTAssertEqual(e.windUpCompany(companyID: id), true)
         let co = try XCTUnwrap(e.state.company(id))

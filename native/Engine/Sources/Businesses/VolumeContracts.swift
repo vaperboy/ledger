@@ -250,7 +250,6 @@ public enum VolumeContracts {
             serviceAndRisk(&s, i, bd, data: data)
             endings(&s, i, data: data)
         }
-        // A company that chose private customers sells over the counter only; offers go to business sellers and older companies.
         if SalesChannel.takesContracts(s.companies[i]) { SalesChannel.offers(&s, i, bd, data: data) }
         else if s.companies[i].chosenChannel != .consumers { offers(&s, i, bd, data: data) }
     }

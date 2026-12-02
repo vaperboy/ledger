@@ -115,6 +115,8 @@ jobs:
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
+      - name: "Old design kit names are gone"
+        run: python3 native/tools/ci/legacy-names.py
       - name: Use the newest released Xcode 27
         run: |
           # App Store uploads need the iOS 27 SDK from April 2027; screenshots and builds use the same Xcode as the upload.
@@ -272,7 +274,7 @@ jobs:
           xcodebuild test -project Ledger.xcodeproj -scheme Ledger -destination "$DEST" -only-testing:LedgerUITests/PerfMetricsTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$GITHUB_WORKSPACE/perf.log"
       - name: Compare with the baseline
         if: always()
-        run: python3 native/tools/perf_compare.py perf.log native/design/polish/perf/baseline.json
+        run: python3 native/tools/perf_compare.py perf.log native/tools/perf-baseline.json
       - name: Upload the log
         if: always()
         uses: actions/upload-artifact@v4

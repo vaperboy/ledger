@@ -173,13 +173,13 @@ struct ChainStaffShortages: View {
                     Spacer(minLength: 0)
                 }
                 if let from = g.spareAt {
-                    CardLine()
+                    MBHairline()
                     HStack(spacing: MB.Space.s) {
                         Text(storeName(from)).mbText(.caption).lineLimit(1)
                         MBIconView(.chevron, size: 11, color: MB.inkFaint)
                         Text(storeName(g.storeID)).mbText(.caption).lineLimit(1)
                         Spacer(minLength: 8)
-                        QuietButton(title: "Move one") { move(from: from, to: g.storeID, role: g.role) }
+                        Button("Move one") { move(from: from, to: g.storeID, role: g.role) }.buttonStyle(MBSecondaryButtonStyle())
                     }
                     Text("Has one spare; the worker changes store.").mbText(.caption, color: MB.inkFaint)
                 } else {

@@ -20,7 +20,6 @@ final class AdMobProvider: NSObject, AdProvider, FullScreenContentDelegate {
         return v
     }
 
-    /// UMP consent first (required in the EEA), then one ATT prompt. True when ads may be personalised.
     func gatherConsent() async -> Bool {
         let params = RequestParameters()
         do {
@@ -33,7 +32,6 @@ final class AdMobProvider: NSObject, AdProvider, FullScreenContentDelegate {
         return consentOK && tracking
     }
 
-    /// The ATT prompt only shows while the app is active, and iOS asks once; later calls just return the stored answer.
     private func requestTracking() async -> Bool {
         var waited = 0
         while UIApplication.shared.applicationState != .active && waited < 20 {
@@ -73,7 +71,6 @@ final class AdMobProvider: NSObject, AdProvider, FullScreenContentDelegate {
         return true
     }
 
-    /// True only when the SDK's reward callback fired, not merely when the ad closed.
     func showRewarded() async -> Bool {
         guard isAvailable, finish == nil else { return false }
         if rewarded == nil { await load() }

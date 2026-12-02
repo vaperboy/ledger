@@ -56,9 +56,8 @@ struct GroupEntityPage: View {
                             badges: sum.waiting > 0 ? [GroupSection.board: sum.waiting] : [:])
                     .padding(.horizontal, MB.Space.page)
                     .padding(.top, MB.Space.s)
-                SegmentPager(items: GroupSection.allCases, selection: $section) { (s: GroupSection) in
+                MBPager(items: GroupSection.allCases, selection: $section) { (s: GroupSection) in
                     MBScroll { content(e, s, sum) }
-                        .environment(\.insideCard, true)
                 }
             }
         }

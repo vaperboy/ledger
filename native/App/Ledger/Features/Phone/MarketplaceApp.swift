@@ -307,7 +307,7 @@ struct MarketplaceApp: View {
         VStack(spacing: 0) {
             tabs
             chipRow
-            SegmentPager(items: Mode.allCases, selection: $mode) { (m: Mode) in modePage(m) }
+            MBPager(items: Mode.allCases, selection: $mode) { (m: Mode) in modePage(m) }
         }
     }
 

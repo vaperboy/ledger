@@ -32,7 +32,6 @@ final class SalesLimitTests: XCTestCase {
         var (e, id) = try freshCafe()
         XCTAssertEqual(e.state.company(id)?.status, .open)
         XCTAssertTrue(e.data.balance.firstYear.untended(e.state))
-        // A held-back shop serves its share of capacity, about a third.
         let held: Double = (100 * e.data.balance.firstYear.serveShare(e.state)).rounded(.down)
         setLastWeek(&e, id, units: held, demand: 150, capacity: 100)
         let f = try XCTUnwrap(e.operationsFigures(companyID: id))

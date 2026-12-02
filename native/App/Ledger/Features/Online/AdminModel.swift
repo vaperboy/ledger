@@ -2,8 +2,6 @@ import Foundation
 import Observation
 import Simulation
 
-/// What the Admin app shows and every change it sends. The server refuses each call for accounts that are not
-/// administrators and writes every change to the audit log; answers that carry the store state are adopted at once.
 @MainActor @Observable
 final class AdminModel {
     private(set) var console: AdminConsole?
@@ -34,7 +32,6 @@ final class AdminModel {
         }
     }
 
-    /// Runs one change, shows `done` when it worked and loads the console again.
     @discardableResult
     private func change(_ done: String, _ call: (SupabaseOnlineService) async throws -> Void) async -> Bool {
         guard let server else { failure = "The server does not list this account as an administrator."; return false }
@@ -53,9 +50,6 @@ final class AdminModel {
         }
     }
 
-    // MARK: Prices and limits
-
-    /// A new price for every player; nil goes back to the catalogue price.
     @discardableResult
     func setPrice(_ p: AdminPrice, to price: Int?, name: String) async -> Bool {
         busy = true
@@ -81,9 +75,6 @@ final class AdminModel {
         }
     }
 
-    // MARK: Gift codes and grants
-
-    /// Makes a gift code and returns its plain code, which is shown once and never stored.
     func createGift(_ draft: AdminGiftDraft) async -> String? {
         var code: String?
         await change("Gift code made. Copy it now: it is shown only this once.") { (s: SupabaseOnlineService) in
@@ -110,8 +101,6 @@ final class AdminModel {
         }
     }
 
-    // MARK: Events and own-account tools
-
     @discardableResult
     func forceEvent(_ set: String?, name: String) async -> Bool {
         await change(set == nil ? "Back to the rotation." : name + " is on your account now. Other players keep the rotation.") { (s: SupabaseOnlineService) in
@@ -127,8 +116,6 @@ final class AdminModel {
             StoreSession.shared.adoptAdminAnswer(data)
         }
     }
-
-    // MARK: Audit log
 
     func loadOlder() async {
         guard let server, let last = audit.last?.id else { return }

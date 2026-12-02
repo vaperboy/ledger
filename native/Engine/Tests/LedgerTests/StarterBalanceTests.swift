@@ -6,7 +6,6 @@ import Businesses
 @testable import Events
 @testable import Simulation
 
-/// Every first company starts on about the same footing: the same savings, a short grant, only the kit needed to open.
 final class StarterBalanceTests: XCTestCase {
     struct Row {
         var trade: String
@@ -18,7 +17,6 @@ final class StarterBalanceTests: XCTestCase {
 
     static let checkWeeks = [0, 5, 12, 26]
 
-    /// Plays one fresh start on defaults, leaving every open question unanswered, so each runs out on its own.
     static func play(_ code: String, _ trade: String) throws -> Row {
         var e = try GameEngine.newGame(countryCode: code, playerName: "T", seed: 7, story: .fresh, tradeID: trade, companyName: "Test Co")
         var r = Row(trade: trade)

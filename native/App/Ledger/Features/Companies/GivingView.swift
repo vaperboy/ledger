@@ -25,26 +25,25 @@ struct GivingView: View {
 }
                     summary(e)
                     if let place {
-                        CardSection(title: "Gifts", trailing: { cityPicker(places, current: place) }) {
+                        MBCardSection(title: "Gifts", trailing: { cityPicker(places, current: place) }) {
                             VStack(alignment: .leading, spacing: 0) {
-                                InfoLine("Standing in \(place.name): \(Words.level(place.standing, scale: .quality).lowercased()). It fades slowly.", title: "Standing",
+                                MBInfoLine("Standing in \(place.name): \(Words.level(place.standing, scale: .quality).lowercased()). It fades slowly.", title: "Standing",
                                          full: "More standing brings a little more demand to your companies in \(place.name). It fades slowly.")
                                     .padding(.bottom, MB.Space.s)
                                 ForEach(Array(e.giftOptions.enumerated()), id: \.element.id) { n, g in
-                                    if n > 0 { CardLine() }
+                                    if n > 0 { MBHairline() }
                                     giftRow(e, g, place)
                                 }
                             }
                         }
                     } else {
-                        CardSection("Gifts") {
+                        MBCardSection("Gifts") {
                             Text("You need a city to give to: open a company or choose a home city first.").mbText(.caption, color: MB.inkFaint)
                         }
                     }
                     foundationSection(e)
                     marksSection(e)
                 }
-                .environment(\.insideCard, true)
                 .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.page)
                 .frame(maxWidth: 900).frame(maxWidth: .infinity)
             }
@@ -58,11 +57,12 @@ struct GivingView: View {
     private func summary(_ e: GameEngine) -> some View {
         let cur = e.homeCurrency
         let f = e.foundation
-        return FigureCard(items: [
-            .init(label: "Your cash", value: cur.tidyShort(e.state.cash), sub: "gifts come from you, not a company"),
-            .init(label: "Gifts made", value: "\(e.givingMarks.count)", sub: "\(e.givingMarks.filter { $0.yearly }.count) renew each year"),
-            .init(label: "Foundation", value: f.map { cur.tidyShort($0.capital) } ?? "None", sub: f.map { "gave \(cur.tidyShort($0.given)) so far" } ?? "not started"),
+        return MBFigureGrid(items: [
+            MBFigureItem(label: "Your cash", value: cur.tidyShort(e.state.cash), note: "gifts come from you, not a company"),
+            MBFigureItem(label: "Gifts made", value: "\(e.givingMarks.count)", note: "\(e.givingMarks.filter { $0.yearly }.count) renew each year"),
+            MBFigureItem(label: "Foundation", value: f.map { cur.tidyShort($0.capital) } ?? "None", note: f.map { "gave \(cur.tidyShort($0.given)) so far" } ?? "not started"),
         ])
+        .mbCard()
     }
 
     private func cityPicker(_ places: [Giving.Place], current: Giving.Place) -> some View {
@@ -93,7 +93,7 @@ struct GivingView: View {
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
                 Text(g.name).mbText(.body, color: MB.ink)
-                if g.yearly { Chip(text: "Every year", tint: MB.brass) }
+                if g.yearly { MBStatusDot(text: "Every year", tint: MB.brass) }
                 Spacer(minLength: 8)
                 Text(cur.tidyShort(cost) + (g.yearly ? " / yr" : "")).mbText(.rowFigure, color: short && !done ? MB.loss : MB.ink)
             }
@@ -108,7 +108,7 @@ struct GivingView: View {
                         message: "Costs \(cur.tidyDisplay(cost)) from your own cash" + (g.yearly ? ", and again every year; if you cannot pay one year the sponsorship ends." : ", once.")
                             + " Your standing in \(place.name) rises \(Self.liftWord(g.standing)) and it adds to your legacy. It cannot be undone, and there is no financial return except the small demand lift in that city.",
                         button: g.yearly ? "Sponsor" : "Give", destructive: true) { give(g, place) }
-                }.buttonStyle(QuietButtonStyle(tint: MB.brass)).disabled(short)
+                }.buttonStyle(MBSecondaryButtonStyle()).disabled(short)
                 if short { Text("Short by \(cur.tidyShort(cost - e.state.cash)).").mbText(.caption, color: MB.inkFaint) }
             }
         }.padding(.vertical, MB.Space.m)
@@ -126,7 +126,7 @@ struct GivingView: View {
 
     @ViewBuilder private func foundationSection(_ e: GameEngine) -> some View {
         let cur = e.homeCurrency
-        CardSection("Foundation") {
+        MBCardSection("Foundation") {
             if let f = e.foundation {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     FlatRow(label: "Endowment", value: cur.tidyShort(f.capital), rule: false)
@@ -137,7 +137,7 @@ struct GivingView: View {
             } else {
                 let steps = [1.0, 5, 20, 50].map { e.homeCurrency.scaledPrice($0 * 1e6) }.map { ($0 / 1000).rounded() * 1000 }
                 VStack(alignment: .leading, spacing: MB.Space.s) {
-                    InfoLine("Give once; about 4% of it goes out every year, for good.", title: "Endowment",
+                    MBInfoLine("Give once; about 4% of it goes out every year, for good.", title: "Endowment",
                              full: "Put money in once and it gives about 4% of the endowment every year, for good. Your name goes on it, and your legacy and image grow. The money is gone from your cash for good.", tint: MB.inkSoft)
                     MBSegmented(selection: $endowment, items: Array(steps.indices), title: { cur.tidyShort(steps[$0]) }, label: "Endowment")
                     let amount = steps[min(endowment, steps.count - 1)]
@@ -154,7 +154,7 @@ struct GivingView: View {
                             default: store.show("It could not be started.", tone: "warn")
                             }
                         }
-                    }.buttonStyle(QuietButtonStyle(tint: MB.brass)).disabled(e.state.cash < amount)
+                    }.buttonStyle(MBSecondaryButtonStyle()).disabled(e.state.cash < amount)
                     if e.state.cash < amount { Text("Short by \(cur.tidyShort(amount - e.state.cash)).").mbText(.caption, color: MB.inkFaint) }
                 }
             }
@@ -163,13 +163,13 @@ struct GivingView: View {
 
     @ViewBuilder private func marksSection(_ e: GameEngine) -> some View {
         let marks = e.givingMarks
-        CardSection("Your marks") {
+        MBCardSection("Your marks") {
             if marks.isEmpty {
                 Text("Nothing yet. Each gift leaves a named mark here and in your legacy.").mbText(.caption, color: MB.inkFaint)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(marks.enumerated()), id: \.offset) { n, m in
-                        if n > 0 { CardLine() }
+                        if n > 0 { MBHairline() }
                         HStack(alignment: .firstTextBaseline) {
                             Text(m.name).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 8)

@@ -21,7 +21,6 @@ struct CompanyHero: View {
     var compareAgainst: String = ""
     var travelID: String? = nil
     @ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 42
-    @Environment(\.outsidePalette) private var P
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
@@ -30,12 +29,12 @@ struct CompanyHero: View {
                 figure
                 Spacer(minLength: 0)
                 if trend.count >= 2 {
-                    Sparkline(values: trend, tint: changeTint ?? MB.brass).frame(width: 88, height: 36).accessibilityHidden(true)
+                    MBSparkline(points: trend, tone: changeTint == MB.gain ? .gain : (changeTint == MB.loss ? .loss : .neutral)).frame(width: 88, height: 36).accessibilityHidden(true)
                 }
             }
             if compareBefore != nil, let live {
                 HStack(spacing: MB.Space.s) {
-                    ChangeNote(now: live, before: compareBefore, against: compareAgainst, format: liveFormat ?? { (v: Double) -> String in String(Int(saturating: v)) }, step: .body)
+                    CompanyChangeNote(now: live, before: compareBefore, against: compareAgainst, format: liveFormat ?? { (v: Double) -> String in String(Int(saturating: v)) })
                     if !context.isEmpty { Text(context.tidyText).mbText(.body, color: MB.inkSoft) }
                 }
             } else if !change.isEmpty || !context.isEmpty { contextLine }
@@ -47,7 +46,7 @@ struct CompanyHero: View {
     @ViewBuilder private var figure: some View {
         if let live, let liveFormat {
             HStack(spacing: MB.Space.s) {
-                if let gain, abs(gain) >= 0.5 { StockArrow(up: gain > 0, good: gain > 0, side: size * 0.4) }
+                if let gain, abs(gain) >= 0.5 { MBTriangle(up: gain > 0).fill(gain > 0 ? MB.gain : MB.loss).frame(width: size * 0.4, height: size * 0.34).accessibilityHidden(true) }
                 MBRollingFigure(value: live, format: liveFormat, delta: true)
                     .mbText(.heroFigure)
                     .mbTravelTarget(id: travelID)
@@ -69,7 +68,7 @@ struct CompanyHero: View {
     private var contextLine: some View {
         let sep: String = !change.isEmpty && !context.isEmpty ? "  \u{00B7}  " : ""
         return (Text(change.tidyText).foregroundColor(changeTint ?? MB.inkSoft) + Text((sep + context).tidyText).foregroundColor(MB.inkSoft))
-            .font(Font.step(.body, numeric: true))
+            .mbText(.rowFigure, color: MB.inkSoft)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -79,7 +78,6 @@ struct PageGroup<Content: View, Trailing: View>: View {
     var spacing: CGFloat = 0
     @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var content: () -> Content
-    @Environment(\.outsidePalette) private var P
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.xs) {
@@ -100,21 +98,6 @@ extension PageGroup where Trailing == EmptyView {
     init(_ title: String, @ViewBuilder content: @escaping () -> Content) {
         self.init(title: title, trailing: { EmptyView() }, content: content)
     }
-}
-
-struct RowRule: View {
-    var inset: CGFloat = 32
-    var body: some View { Hairline().padding(.leading, inset) }
-}
-
-struct CompanyIssue: Identifiable {
-    var id: String
-    var glyph: String
-    var tint: Color
-    var title: String
-    var sub: String
-    var action: String
-    var run: () -> Void
 }
 
 enum CompanyRunner {
@@ -430,6 +413,36 @@ struct CompanyOverview: View {
             guard CompanyDetailView.availableSections(company, engine).contains(.setup) else { return }
             MBHaptics.play(.select)
             store.openCompany(company.id, section: .setup)
+        }
+    }
+}
+
+private struct CompanyChangeNote: View {
+    var now: Double
+    var before: Double?
+    var against: String
+    var format: (Double) -> String
+
+    var body: some View {
+        if let before {
+            let d: Double = now - before
+            if abs(d) < 0.5 {
+                Text("level on " + against).mbText(.body, color: MB.inkFaint)
+            } else {
+                let crossed: Bool = (now < 0) != (before < 0) && abs(before) >= 0.5
+                let size: String = crossed ? format(abs(d)) : ReportMath.share(now, before).map { (s: Double) -> String in
+                    let p: Double = abs(s) * 100
+                    return p < 10 ? String(format: "%.1f%%", p) : String(format: "%.0f%%", p)
+                } ?? format(abs(d))
+                let words: String = (d > 0 ? "up " : "down ") + size + " on " + against
+                let tint: Color = d > 0 ? MB.gain : MB.loss
+                HStack(spacing: MB.Space.xxs) {
+                    MBTriangle(up: d > 0).fill(tint).frame(width: 8, height: 7)
+                    Text(words).mbText(.rowFigure, color: tint).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(words)
+            }
         }
     }
 }

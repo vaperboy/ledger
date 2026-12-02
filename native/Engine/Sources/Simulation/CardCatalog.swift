@@ -33,7 +33,6 @@ public enum CardCatalog {
 
     private static let file: JSONValue = ContentFile.load("cards", "cards")
 
-    /// Every card, including those of seasons that have not started. For lookups of ids only.
     public static let everything: [CardDef] = CardCatalog.file["cards"].array.map { (e: JSONValue) -> CardDef in
         CardDef(id: e["id"].string, kind: e["kind"].string == "company" ? .company : .profile, name: e["name"].string, rarity: ContentFile.rarity(e["rarity"].string),
                 colors: ContentFile.colors(e["colors"]), motion: CardDef.Motion(rawValue: e["motion"].string) ?? .none, logo: e["logo"].string,
@@ -44,7 +43,6 @@ public enum CardCatalog {
         LevelReward(level: e["level"].int, defID: e["card"].string)
     }
 
-    /// The cards a player can see today.
     public static var all: [CardDef] { visible() }
 
     public static func visible(today: Int = SeasonCatalog.today()) -> [CardDef] {

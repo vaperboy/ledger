@@ -1,14 +1,12 @@
 import SwiftUI
 import Observation
 
-/// The popup the gallery was last asked to open; `GalleryPopups` reads it once and clears it.
 @MainActor @Observable
 final class GalleryPopupRequest {
     static let shared = GalleryPopupRequest()
     var id: String?
 }
 
-/// Hosts the sample popups the gallery opens, so each popup size can be played on demand.
 struct GalleryPopups: View {
     @Environment(GameStore.self) var store
     @State private var pending: PendingAction?
@@ -50,27 +48,27 @@ struct GalleryPopups: View {
 
     private var fitBody: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Nordic Beans will only deliver if you pay up front from next week.").font(.system(size: 16)).foregroundStyle(Theme.inkSoft)
+            Text("Nordic Beans will only deliver if you pay up front from next week.").font(.system(size: 16)).foregroundStyle(MB.inkSoft)
             ForEach(Array(["Pay up front (keeps stock)", "Switch to Oslo Roasters (+6% cost)", "Negotiate 14-day terms"].enumerated()), id: \.offset) { (i: Int, o: String) in
-                Button(o) { fit = false }.buttonStyle(SecondaryButtonStyle(fullWidth: true)).accessibilityIdentifier("gallery-option-\(i)")
+                Button(o) { fit = false }.buttonStyle(MBSecondaryButtonStyle(size: .large)).accessibilityIdentifier("gallery-option-\(i)")
             }
         }
     }
 
     private var fullBody: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("4.2 M kr").font(.system(size: 40, weight: .semibold, design: .serif)).foregroundStyle(PopupTone.investment.color)
-            Text("Asking price, 5.1x last year's profit").font(.system(size: 15)).foregroundStyle(Theme.inkSoft)
+            Text("4.2 M kr").mbText(.displayFigure, color: MB.brass)
+            Text("Asking price, 5.1x last year's profit").font(.system(size: 15)).foregroundStyle(MB.inkSoft)
             ForEach(["Revenue 12 mo|9.8 M", "Profit 12 mo|820 k", "Staff|14", "Lease left|6 years", "Debt taken over|1.1 M", "Your cash after|2.3 M"], id: \.self) { (r: String) in
                 let parts: [String] = r.split(separator: "|").map(String.init)
-                HStack { Text(parts[0]).foregroundStyle(Theme.inkSoft); Spacer(); Text(parts[1]).foregroundStyle(Theme.ink).monospacedDigit() }
+                HStack { Text(parts[0]).foregroundStyle(MB.inkSoft); Spacer(); Text(parts[1]).foregroundStyle(MB.ink).monospacedDigit() }
                     .font(.system(size: 16))
-                Hairline()
+                MBHairline()
             }
-            Text("The seller's manager stays for a year. Two buyers are bidding.").font(.system(size: 15)).foregroundStyle(Theme.inkSoft)
+            Text("The seller's manager stays for a year. Two buyers are bidding.").font(.system(size: 15)).foregroundStyle(MB.inkSoft)
         }
         .mbSheetFooter {
-            Button("Make an offer") { full = false }.buttonStyle(PopupPrimaryCapsuleStyle(tone: .investment)).accessibilityIdentifier("gallery-offer")
+            Button("Make an offer") { full = false }.buttonStyle(MBPrimaryButtonStyle()).accessibilityIdentifier("gallery-offer")
         }
     }
 }
@@ -83,14 +81,13 @@ private struct GalleryQueueHost: View {
     var body: some View {
         Color.clear
             .allowsHitTesting(false)
-            .hostedPopup(key: "gallery-queue-report", priority: .report, active: reportOpen, onClose: { reportOpen = false }) {
+            .mbPopup(key: "gallery-queue-report", priority: .report, active: reportOpen, onClose: { reportOpen = false }) {
                 card(title: "Week report", button: "Continue", id: "gallery-queue-continue") { reportOpen = false }
             }
-            .hostedPopup(key: "gallery-queue-celebration", priority: .celebration, active: celebrationOpen, onClose: { celebrationOpen = false }) {
+            .mbPopup(key: "gallery-queue-celebration", priority: .celebration, active: celebrationOpen, onClose: { celebrationOpen = false }) {
                 card(title: "Trophy won", button: "Done", id: "gallery-queue-done") { celebrationOpen = false }
-                    .overlay { ConfettiBurst().frame(width: 340, height: 300).allowsHitTesting(false) }
             }
-            .popupHost()
+            .mbPopupHost()
             .onChange(of: active) { _, on in
                 guard on else { return }
                 reportOpen = true

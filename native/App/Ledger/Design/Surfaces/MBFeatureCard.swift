@@ -19,7 +19,6 @@ private struct MBFeatureCardModifier: ViewModifier {
             }
             .overlay(shape.strokeBorder(MB.selectedEdge, lineWidth: MB.Stroke.hair))
             .overlay {
-                // The sheen is motion only: at rest the band sits off the card and nothing shows.
                 LinearGradient(colors: [.clear, MB.sheen, .clear], startPoint: UnitPoint(x: 0.1, y: 0), endPoint: UnitPoint(x: 0.9, y: 1))
                     .frame(width: width * 0.5)
                     .offset(x: (sheenPhase - 0.5) * width)
@@ -33,7 +32,6 @@ private struct MBFeatureCardModifier: ViewModifier {
 }
 
 extension View {
-    /// The gold feature card: a gold-tinted surface with a hairline edge and an optional moving sheen band.
     func mbFeatureCard(sheenPhase: CGFloat = -0.4) -> some View {
         modifier(MBFeatureCardModifier(sheenPhase: sheenPhase))
     }

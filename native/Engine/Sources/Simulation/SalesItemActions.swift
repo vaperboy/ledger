@@ -41,7 +41,6 @@ public extension GameEngine {
         }, probe: { $0.companySnapshot(companyID) }) { s, d, _ in
             SalesItems.settlePick(&s, companyID: companyID, keeping: itemID, data: d)
         }
-        // Picking the first product happens on the company page, so the guide's open-company step is done too.
         if !result.isRefused { tutorialSaw(.company) }
         return result
     }
@@ -70,7 +69,6 @@ public extension GameEngine {
         }, probe: { $0.companySnapshot(companyID) }) { s, d, _ in
             SalesItems.setPrice(&s, companyID: companyID, itemID: itemID, price: price, data: d)
             if let i = s.companyIndex(companyID) { s.companies[i].set("chose", 1) }
-            // A price set by hand stays the owner's: the manager or advisor stops changing prices until handed back.
             if let co = s.company(companyID), !SalesItems.helper(s, co).isOwner { SalesItems.setPricesTakenBack(&s, companyID: companyID, true) }
         }
         if !result.isRefused { tutorialAdvance(from: .setPrice) }
@@ -132,14 +130,12 @@ public extension GameEngine {
         NewItemOptions.list(state, companyID: companyID, isService: isService, data: data)
     }
 
-    /// Who would set prices for the owner (manager or market advisor), or nil when nobody can.
     func priceHelper(companyID: Int) -> SalesItems.PriceSetter? {
         guard let co = state.company(companyID) else { return nil }
         let h = SalesItems.helper(state, co)
         return h.isOwner ? nil : h
     }
 
-    /// Lets the manager or market advisor set prices again after the owner took them back.
     @discardableResult
     mutating func handPricesBack(companyID: Int) -> SettingResult {
         applySetting(refuse: { s in

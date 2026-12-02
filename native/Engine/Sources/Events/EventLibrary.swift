@@ -21,7 +21,6 @@ public struct GameEvent: Sendable {
     public var options: [Option]
     public var lawyerHelps: Bool
     public var blocking: Bool
-    /// Trades this event never happens to, and whether it needs a real premises (not a home, a vehicle or a rented-out portfolio).
     public var excludedTrades: Set<String>
     public var needsPremises: Bool
 
@@ -43,7 +42,6 @@ public struct GameEvent: Sendable {
         needsPremises = e["prem"].bool
     }
 
-    /// Whether the event makes sense for this trade.
     func appliesTo(_ bd: Trade) -> Bool {
         if excludedTrades.contains(bd.id) { return false }
         if needsPremises, let k = bd.premisesKind, k != "none", k != "home" { return true }

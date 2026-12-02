@@ -95,7 +95,6 @@ public extension GameEngine {
     mutating func setCompanyBackdrop(companyID: Int, id: String) -> SettingResult {
         applySetting(refuse: { (s: GameState) -> String? in
             if s.company(companyID) == nil { return "That company no longer exists." }
-            // A profile backdrop belongs on the player card, never behind a company.
             if let r = SeasonRewards.item(id), r.kind == .backdrop, !r.fitsCompany { return "That backdrop is for your player card." }
             return nil
         }, probe: { $0.companySnapshot(companyID) }) { s, _, _ in

@@ -2,7 +2,6 @@ import SwiftUI
 import UIKit
 import Simulation
 
-/// Boxes to put in a gift or grant: pick a kind, then a count for each.
 struct AdminBoxPicker: View {
     @Binding var boxes: [String: Int]
     var single = false
@@ -36,7 +35,6 @@ struct AdminBoxPicker: View {
     }
 }
 
-/// Gift codes: make one (gold, items, boxes, uses, expiry), see its plain code once, and every code with its use count.
 struct AdminGiftsSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?
@@ -149,7 +147,6 @@ struct AdminGiftsSection: View {
         }
     }
 
-    /// The chosen calendar day as yyyy-MM-dd; the server ends the code when that day is over (UTC).
     static func day(_ d: Date) -> String {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone.current
@@ -188,7 +185,6 @@ struct AdminGiftsSection: View {
     }
 }
 
-/// Gold, an item or boxes for one player, found by player code or name, with a reason for the log.
 struct AdminGrantSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?

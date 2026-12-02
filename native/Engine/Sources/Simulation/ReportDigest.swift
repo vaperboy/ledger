@@ -90,8 +90,6 @@ public extension GameEngine {
             revenue += today["r"].double
             if best == nil || units > best!.units { best = (co.name, units) }
         }
-        // Decisions and alerts have their own popups and messages are in the inbox, so the day's summary
-        // only carries the report lines that have no message of their own, and a count of new messages.
         let feed: [FeedLine] = state.feedToday()
         let good: [String] = feed.filter { $0.tone == "good" }.map { $0.text }
         let bad: [String] = feed.filter { $0.tone == "bad" }.map { $0.text }

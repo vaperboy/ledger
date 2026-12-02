@@ -6,7 +6,6 @@ struct CompanyRouteDestination: View {
     @Environment(GameStore.self) var store
     var route: NavRoute
 
-    /// Every screen that belongs to one company or group entity carries that company's backdrop.
     private var backdrop: SeasonReward? {
         guard let e = store.engine else { return nil }
         switch route {
@@ -36,17 +35,14 @@ struct CompanyRouteDestination: View {
             case .market: MarketApp()
             case .app(let app): PhoneAppScreen(app: app)
             case .entity(let id, let section): GroupEntityScreen(entityID: id, section: section)
-            case .suppliers:
-                GroupSupplierDirectory()
-                    .ledgerBackground()
-                    .appScreen(title: "Suppliers", subtitle: "Every supplier your companies use")
+            case .suppliers: GroupSupplierDirectory()
             case .supplier(let id, let subject):
                 SupplierProfileScreen(companyID: id, subject: SupplierSubject(id: subject) ?? .line(subject))
             case .supplierOwner(let ref):
                 SupplierOwnerProfile(ref: ref)
             case .chain(let id): ChainView(chainID: id)
             case .franchising(let id): FranchisingScreen(companyID: id)
-            case .startup(let id): StartupPageView(startupID: id).environment(\.outsidePalette, OutsidePalette.game)
+            case .startup(let id): StartupPageView(startupID: id)
             case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)
             case .cabinet: CabinetView()
             case .customise: CustomiseView()
@@ -67,7 +63,7 @@ struct CompanyRouteDestination: View {
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }
-        .screenBackdrop(backdrop)
+        .mbBackdrop(backdrop)
         .mbGrowDestination(route)
         .environment(\.mbTravelKey, route.key)
         .id(route)

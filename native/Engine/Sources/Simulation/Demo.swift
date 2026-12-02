@@ -33,7 +33,6 @@ public extension GameEngine {
         return e
     }
 
-    /// Puts the showcase game at a player level, with the unlock notices up to it already seen, so later features can be shown.
     mutating func setShowcaseLevel(_ level: Int) {
         let target: Int = min(max(level, 1), LevelCurve.maxLevel)
         update { s, _, _ in
@@ -50,13 +49,11 @@ public extension GameEngine {
             guard let i = s.companyIndex(id) else { return }
             s.companies[i].set("holders", .array([.object(["name": "Ann Partner", "pct": 15, "in": 0, "k27": "quiet", "sat": 60, "w0": 0])]))
             s.companies[i].ownership = 85
-            // Three thin months on the scale of a small café, so the board has a loss to talk about without dwarfing the trade.
             let cash = max(1, s.companies[i].cash)
             s.companies[i].monthlyHistory = (0..<3).map { MonthRecord(monthIndex: $0, revenue: 3_400, profit: -180, cash: cash) }
         }
     }
 
-    /// Adds a chain, a franchise, a joint venture, a volume contract and a car dealer to the showcase game; returns the parts that could not be made.
     @discardableResult
     mutating func addShowcaseEmpire() -> [String] {
         guard GameEngine.debugToolsEnabled else { return ["debug tools off"] }

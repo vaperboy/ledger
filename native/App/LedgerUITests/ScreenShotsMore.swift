@@ -1,12 +1,10 @@
 import XCTest
 
-// Screens the first sets did not reach: World and online, the empire parts, the game over screen, the gallery and the paywall.
 extension ScreenShotsTests {
     private func openTestRoute(_ route: String) {
         app.open(URL(string: "ledger://test/open?route=" + route)!)
     }
 
-    // Back to the tab root with no popup up, so a route opens from Home.
     private func fromHome() {
         clearPopups()
         var n = 0

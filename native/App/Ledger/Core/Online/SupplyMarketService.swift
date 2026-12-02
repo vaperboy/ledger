@@ -98,7 +98,6 @@ protocol SupplyMarketService: AnyObject {
     func sync(_ store: GameStore) {
         guard let e = store.engine else { return }
         hydrate(e)
-        // Online, the player's companies are offered as suppliers by themselves, sized by the game.
         if let server = service as? SupabaseSupplyMarketService {
             server.keep(only: Set(e.playerSupplyContracts.map { (c: SupplyContract) -> String in c.id }))
             server.follow(offers: e.ownSupplyOffers, currencies: e.supplyCurrencies)
@@ -116,7 +115,6 @@ protocol SupplyMarketService: AnyObject {
         }
         let posts: [DemandPost] = service.demandPosts(today: today)
         if posts != e.playerDemandPosts { _ = store.act { $0.savePlayerDemand(posts) } }
-        // The server's suppliers all read as players, so they are not counted against the suppliers the game itself keeps on each line.
         if !(service is SupabaseSupplyMarketService) {
             let real: Int = realSuppliers()
             if Suppliers.realSuppliers(e.state) != real { _ = store.act { $0.setRealSuppliers(count: real) } }
@@ -137,7 +135,6 @@ protocol SupplyMarketService: AnyObject {
         for f in service.supplierStopped(ownerID: service.ownerID, reason: .accountDeleted) { fallBack(store, f) }
     }
 
-    // The order is what the line needs; a player who cannot cover it cannot be signed.
     func sign(_ store: GameStore, companyID: Int, lineID: String, listing: SupplyListing, weeklyMarketSpend: Double) -> SupplySignResult {
         guard let e = store.engine else { return .refused("There is no game open.") }
         hydrate(e)
@@ -156,7 +153,6 @@ protocol SupplyMarketService: AnyObject {
         return r
     }
 
-    // Ending a player's supply returns the line to the company's usual supplier.
     func end(_ store: GameStore, companyID: Int, lineID: String) -> String? {
         let r: SettingResult? = store.act { $0.cancelPlayerSupplier(companyID: companyID, lineID: lineID) }
         if case .refused(let why)? = r { return why }

@@ -106,7 +106,6 @@ final class ContentValidationTests: XCTestCase {
         let arts: [JSONValue] = j["artifacts"].array
         let colIDs: Set<String> = uniqueIDs(cols, file, &p)
         let artIDs: Set<String> = uniqueIDs(arts, file, &p)
-        // Every cosmetic in the file, also those of a season that has not started yet on today's date.
         let rewards: Set<String> = Set(GoldCosmetics.everything.filter { $0.source == .collection }.map { $0.id })
         for c in cols {
             need(c, ["id", "name", "blurb", "reward", "look"], file, "collection \"\(c["id"].string)\"", &p)

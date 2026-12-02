@@ -63,7 +63,6 @@ public extension GameEngine {
 
     var news: [NewsItem] {
         let all: [NewsItem] = (state.rest["news"]?.array ?? []).enumerated().map { NewsItem(id: $0.offset, week: $0.element["w"].int, text: localized($0.element["t"].string), tone: $0.element["tone"].string, companyID: $0.element["co"].int) }
-        // Older saves hold the same report several times a week; the list is newest first, so the latest one stays.
         return NewsText.latestPerSubject(all, week: { (n: NewsItem) -> Int in n.week }, text: { (n: NewsItem) -> String in n.text })
     }
 

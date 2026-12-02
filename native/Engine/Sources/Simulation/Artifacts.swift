@@ -95,13 +95,11 @@ public enum ArtifactCatalog {
         return out
     }()
 
-    /// Every artifact, including those of seasons that have not started. For lookups of ids only.
     public static let defs: [ArtifactDef] = ArtifactCatalog.file["artifacts"].array.map { (e: JSONValue) -> ArtifactDef in
         ArtifactDef(id: e["id"].string, name: e["name"].string, collection: e["collection"].string, rarity: ContentFile.rarity(e["rarity"].string),
                     note: e["note"].string, symbol: e["symbol"].string, theme: collectionThemes[e["collection"].string] ?? ItemThemes.classicID)
     }
 
-    /// Every collection, including those of seasons that have not started.
     public static let everyCollection: [ArtifactCollection] = ArtifactCatalog.file["collections"].array.map { (c: JSONValue) -> ArtifactCollection in
         let id: String = c["id"].string
         let l: JSONValue = c["look"]
@@ -111,7 +109,6 @@ public enum ArtifactCatalog {
                                   look: CollectionLook(top: ContentFile.color(l["top"]), bottom: ContentFile.color(l["bottom"]), ink: ContentFile.color(l["ink"]), motif: l["motif"].string))
     }
 
-    /// The collections a player can see today.
     public static var collections: [ArtifactCollection] { visibleCollections() }
 
     public static func visibleCollections(today: Int = SeasonCatalog.today()) -> [ArtifactCollection] {
@@ -122,7 +119,6 @@ public enum ArtifactCatalog {
     public static func def(_ id: String) -> ArtifactDef? { defs.first { $0.id == id } ?? CardCatalog.artifactDef(id) }
     public static func collection(_ id: String) -> ArtifactCollection? { everyCollection.first { $0.id == id } }
 
-    /// Artifacts a box can drop today.
     public static func defs(of rarity: BoxRarity, today: Int = SeasonCatalog.today()) -> [ArtifactDef] {
         let hidden: Set<String> = SeasonCatalog.hiddenThemes(today: today)
         return defs.filter { $0.rarity == rarity && !hidden.contains($0.theme) }

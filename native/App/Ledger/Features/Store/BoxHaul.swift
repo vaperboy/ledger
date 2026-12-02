@@ -156,7 +156,6 @@ struct HaulEntry: Identifiable {
         }
     }
 
-    /// The entry as the shared reward type, for its picture and its "Use now".
     var unlockable: Unlockable {
         switch kind {
         case .cosmetic:

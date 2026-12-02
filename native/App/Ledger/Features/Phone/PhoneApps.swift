@@ -10,7 +10,6 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
     case competition, rankings, world
     case inbox, news, desk
     case profile, season, settings
-    /// Shown only to administrator accounts.
     case admin
     var id: String { rawValue }
 
@@ -43,26 +42,26 @@ enum PhoneApp: String, CaseIterable, Hashable, Identifiable, Codable {
 
     var glyph: String {
         switch self {
-        case .bank: return Glyph.bank
-        case .stats: return Glyph.stats
-        case .atlas: return Glyph.atlas
-        case .market: return Glyph.market
-        case .luxury: return Glyph.luxury
-        case .marketplace: return Glyph.marketplace
-        case .airStay: return Glyph.airStay
-        case .techPro: return Glyph.techPro
-        case .store: return Glyph.shopBag
-        case .auctions: return Glyph.auctionGavel
-        case .competition: return Glyph.rivalsFlag
-        case .rankings: return Glyph.rankPodium
-        case .world: return Glyph.civicDome
-        case .inbox: return Glyph.inbox
-        case .news: return Glyph.news
-        case .desk: return Glyph.deskNotebook
-        case .profile: return Glyph.person
-        case .season: return Glyph.achievements
-        case .settings: return Glyph.settings
-        case .admin: return Glyph.adminKey
+        case .bank: return MBGlyph.bank
+        case .stats: return MBGlyph.stats
+        case .atlas: return MBGlyph.atlas
+        case .market: return MBGlyph.market
+        case .luxury: return MBGlyph.luxury
+        case .marketplace: return MBGlyph.marketplace
+        case .airStay: return MBGlyph.airStay
+        case .techPro: return MBGlyph.techPro
+        case .store: return MBGlyph.shopBag
+        case .auctions: return MBGlyph.auctionGavel
+        case .competition: return MBGlyph.rivalsFlag
+        case .rankings: return MBGlyph.rankPodium
+        case .world: return MBGlyph.civicDome
+        case .inbox: return MBGlyph.inbox
+        case .news: return MBGlyph.news
+        case .desk: return MBGlyph.deskNotebook
+        case .profile: return MBGlyph.person
+        case .season: return MBGlyph.achievements
+        case .settings: return MBGlyph.settings
+        case .admin: return MBGlyph.adminKey
         }
     }
 
@@ -113,14 +112,6 @@ enum PhoneSection: String, CaseIterable, Identifiable {
     }
 }
 
-extension Glyph {
-    static let shopBag = "M5 8 H19 L18 20 H6 Z M9 8 V6 A3 3 0 0 1 15 6 V8 M9 12 V13 M15 12 V13"
-    static let auctionGavel = "M10 4 L16 10 L13 13 L7 7 Z M11 12 L4 19 M13 20 H21"
-    static let rankPodium = "M3 20 H21 M4 20 V13 H9 V20 M9 20 V7 H15 V20 M15 20 V15 H20 V20"
-    static let rivalsFlag = "M7 4 V20 M7 5 H18 L15 8.5 L18 12 H7"
-    static let adminKey = "M12 3 L19 6 V11 C19 15.5 16 19 12 21 C8 19 5 15.5 5 11 V6 Z M12 9 V13 M12 16 V16.5"
-}
-
 extension GateVisibility {
     var lockText: String? {
         if case .locked(let text) = self { return text }
@@ -141,7 +132,6 @@ extension PhoneApp {
         }
     }
 
-    /// Apps that open with a level feature of their own rather than a gate.
     var levelFeature: LevelFeature? {
         switch self {
         case .auctions: return .auctions
@@ -161,8 +151,6 @@ extension PhoneApp {
     }
 }
 
-/// The one table that paces the launcher for apps with no level feature of their own. Bank, Goals, Inbox, Stats, Settings and Store are
-/// always open. An app opens at its level or once the player owns enough companies; saves without the ladder see everything.
 enum PhoneUnlocks {
     struct Rule {
         var level: Int
@@ -187,7 +175,6 @@ enum PhoneUnlocks {
 }
 
 extension PhoneApp {
-    /// What the launcher shows: far-off apps appear dimmed with their unlock line rather than vanishing, and an app with something waiting is always open.
     func launcherState(_ e: GameEngine, waiting: Bool) -> GateVisibility {
         let v: GateVisibility = visibility(e)
         if self == .admin { return v }

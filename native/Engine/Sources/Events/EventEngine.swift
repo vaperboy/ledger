@@ -25,7 +25,6 @@ public enum EventEngine {
         return Context(wk: wk, pay: pay, eqv: eqv, variables: v.merging(situation(co, wk: wk)) { (a: Double, _: Double) -> Double in a })
     }
 
-    /// The company's situation, so an answer's odds can depend on it: staff mood (0-100), weeks of sales held as cash, how full it runs, team size.
     static func situation(_ co: Company, wk: Double) -> [String: Double] {
         let mood: Double = co.value("mood").isNull ? 60 : co.num("mood")
         let cashWeeks: Double = clamp(co.cash / max(1, wk), -20, 52)
@@ -34,7 +33,6 @@ public enum EventEngine {
     }
 
     static let moneyKeys: Set<String> = ["cash", "fine", "loss", "bonus", "owner"]
-    /// Odds between 0 and 1: a formula for them is kept as it is, not rounded like an amount.
     static let oddsKeys: Set<String> = ["p", "stay"]
 
     static func resolve(_ fx: JSONValue, _ ctx: Context, currency: Currency? = nil, key: String? = nil) -> JSONValue {
@@ -206,7 +204,6 @@ public enum EventEngine {
         if decision == .manager {
             let pick = choose(co, options: options, ctx: ctx, quality: ManagerModel.quality(co, bd(data, co), people: s.people), random: &s.random)
             let who = s.people[co.managerID ?? 0]?.name ?? "The manager"
-            // The manager answered: one line for the day and the report, no message.
             s.feedLine("\(title) \(who) chose: \(options[pick]["l"].string).", tone: e.tone, companyID: co.id)
             apply(&s, companyIndex: i, options[pick]["fx"], ctx: ctx, event: e, data: data, context: fc)
             if e.tone == "bad" { Threat.survived(&s, companyID: co.id, text: "\"\(title)\" at \(co.name). \(who) handled it: \(options[pick]["l"].string).") }
@@ -367,8 +364,6 @@ public enum EventEngine {
         }
     }
 
-    /// The answer an unanswered decision gets: the option that does nothing if there is one; otherwise, of the options that spend
-    /// nothing, the one that plays out worst; if every option spends, the cheapest. Leaving a choice open never earns more than answering it.
     public static func passiveOption(of m: Message, _ s: GameState, data: GameData, context fc: FinanceContext) -> Int {
         guard let co = s.company(m.companyID) else { return 0 }
         return passiveOption(m.options, context(for: co, data: data, country: fc.country(of: co, s)))

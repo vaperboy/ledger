@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The picture along the top of a picture card: warm graded, melting into the card, with a kind line and an optional status.
 struct MBPictureBand: View {
     let art: MBArtKey?
     let kind: String

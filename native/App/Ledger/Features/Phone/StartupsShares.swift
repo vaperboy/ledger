@@ -19,7 +19,6 @@ struct SharesSummary: ScreenSummary {
     var holdings: [Holding]
 }
 
-/// Every share the player holds in someone else's startup: in players' startups, and stakes backed before founders' pitches were retired.
 struct StartupSharesSection: View {
     @Environment(GameStore.self) var store
     @Environment(\.mbMotion) private var motion

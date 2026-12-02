@@ -2,8 +2,6 @@ import Foundation
 import GameCore
 import Events
 
-// Joint ventures online: partners are real friends and every answer, vote and offer comes from them through the server (VentureBoardService).
-// Nothing is simulated, so the sample-partner steps of the protocol stay empty.
 final class ServerJointVentureService: JointVentureService, @unchecked Sendable {
     private let online: any OnlineService
 
@@ -33,7 +31,6 @@ extension SupabaseOnlineService: VentureBoardService {
         try decode(VentureCreated.self, try await rpcData("invite_venture_partner", ["p_venture": ventureID, "p_friend": friendID, "p_pct": pct, "p_price": price]))
     }
 
-    // Every invitation this company has sent, newest first, with how each one ended.
     func ventureInvitesSent(ventureID: String) async throws -> [VentureInviteRow] {
         let query: [URLQueryItem] = [URLQueryItem(name: "venture_id", value: "eq." + ventureID), URLQueryItem(name: "select", value: "id,invitee_id,pct,price,status"),
                                      URLQueryItem(name: "order", value: "sent_at.desc"), URLQueryItem(name: "limit", value: "60")]
@@ -74,7 +71,6 @@ extension SupabaseOnlineService: VentureBoardService {
 
     func ventureBuybacks() async throws -> VentureBuybacks { try decode(VentureBuybacks.self, try await rpcData("my_venture_buybacks")) }
 
-    // Shares that went back to the owner in this company, newest first, with the price paid.
     func ventureSharesSold(ventureID: String) async throws -> [VentureBuybackRow] {
         let query: [URLQueryItem] = [URLQueryItem(name: "venture_id", value: "eq." + ventureID), URLQueryItem(name: "status", value: "eq.accepted"),
                                      URLQueryItem(name: "select", value: "id,seller_id,price,status"), URLQueryItem(name: "order", value: "answered_at.desc"),

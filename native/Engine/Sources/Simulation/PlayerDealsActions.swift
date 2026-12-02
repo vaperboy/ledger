@@ -30,8 +30,6 @@ public extension GameEngine {
         return ok
     }
 
-    /// What a franchisor sees when this player applies. Money is in base units, as listings are, so any currency reads it the same way;
-    /// skill follows the standing of the player's open companies and experience the years played. Age is not tracked for players.
     func franchiseApplicantFigures() -> PlayerDeals.PlayerApplicant {
         let ref: Double = max(0.0001, homeCurrency.scaledPrice(100_000) / 100_000)
         let open = state.companies.filter { $0.status.isLive }
@@ -94,10 +92,8 @@ public extension GameEngine {
         return ok
     }
 
-    /// Cash the player can spend, which the server compares with the price of a company offer.
     var liquidCash: Double { Payments.liquid(state) }
 
-    /// Purchases the game could not book, by the server's offer id, waiting for the server to undo them.
     var failedCompanyPurchases: [String] { (state.rest["online"] ?? .null)["failedBuys"].array.map { (v: JSONValue) -> String in v.string }.filter { !$0.isEmpty } }
 
     mutating func clearFailedCompanyPurchase(_ offerID: String) {
@@ -108,10 +104,8 @@ public extension GameEngine {
         }
     }
 
-    /// What one unit of a currency is worth in game money, for prices the server holds in a currency.
     func settlementRate(_ currency: String) -> Double { OnlineSettlements.rate(currency, state, data) }
 
-    /// The server sold this company and its game has not let it go yet; the price comes separately as a settlement.
     @discardableResult
     mutating func releaseSoldCompany(companyID: Int) -> Bool {
         var ok = false

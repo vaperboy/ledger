@@ -22,7 +22,7 @@ struct PromiseMaker: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Button(open ? "Close" : label) { MBHaptics.play(.tick); open.toggle(); if let k = kinds.first, !kinds.contains(kind) { kind = k } }
-                .buttonStyle(SecondaryButtonStyle(size: .compact, tint: MB.brass)).accessibilityIdentifier("hire-add-promise")
+                .buttonStyle(MBSecondaryButtonStyle(size: .small)).accessibilityIdentifier("hire-add-promise")
             if open { maker }
         }
     }
@@ -44,7 +44,7 @@ struct PromiseMaker: View {
             }
             let draft = StaffPromises.Draft(kind, dueInWeeks: weeks, detail: detail)
             Button("Promise \(kind.title.lowercased())") { MBHaptics.play(.tick); add(draft); open = false; detail = "" }
-                .buttonStyle(SecondaryButtonStyle(fullWidth: true, tint: MB.brass))
+                .buttonStyle(MBSecondaryButtonStyle(size: .large))
                 .disabled(!draft.isPlausible)
                 .accessibilityIdentifier("promise-confirm")
             if !draft.isPlausible { Text("Choose what exactly is promised first.").mbText(.caption) }

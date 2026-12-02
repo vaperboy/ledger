@@ -29,8 +29,8 @@ struct SignPopup: View {
             MBHoldButton(title: button.hasPrefix("Hold") ? button : "Hold to " + button.prefix(1).lowercased() + String(button.dropFirst()),
                          doneTitle: "Sent", tone: .gold, duration: 0.8, identifier: "licence-sign") { send() }
         }
-        .centerSheetTitle(title)
-        .centerSheetLocked()
+        .mbSheetTitle(title)
+        .mbSheetLocked()
         .mbSheetLocked()
     }
 

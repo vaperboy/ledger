@@ -2,13 +2,9 @@ import Foundation
 import GameCore
 import Businesses
 
-/// Keeps a long career's save small: old answered messages and long-idle people nobody points at are dropped.
 public enum SaveTrim {
-    /// Answered or informational messages kept, newest first; every open message is always kept.
     public static let doneMessagesKept = 300
-    /// Weeks a person must sit without a job before they can be forgotten.
     public static let idleWeeks = 26
-    /// How often the people sweep runs, in weeks; it walks the whole save, so it does not run every week.
     static let peopleSweepEvery = 4
 
     public static func weekly(_ s: inout GameState) {
@@ -16,7 +12,6 @@ public enum SaveTrim {
         if s.week % peopleSweepEvery == 0 { prunePeople(&s) }
     }
 
-    /// Keeps every open message and the newest `doneMessagesKept` of the rest, in their original order.
     public static func trimInbox(_ s: inout GameState) {
         let done = s.inbox.filter { $0.status != "open" }
         guard done.count > doneMessagesKept else { return }
@@ -24,7 +19,6 @@ public enum SaveTrim {
         s.inbox.removeAll { $0.status != "open" && !keep.contains($0.id) }
     }
 
-    /// Forgets people who have had no job for `idleWeeks` and whose id appears nowhere else in the save.
     public static func prunePeople(_ s: inout GameState) {
         var idle: [Int] = []
         for id in s.people.keys.sorted() {

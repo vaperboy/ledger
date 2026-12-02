@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The accent of a phone app or World room: fill colour, ink on it, and the tint of the ground's top glow.
 struct MBAccent: Equatable {
     let color: Color
     let ink: Color
@@ -32,7 +31,6 @@ struct MBAccent: Equatable {
 private struct MBAccentKey: EnvironmentKey { static let defaultValue: MBAccent = .brass }
 
 extension EnvironmentValues {
-    /// The accent of the app or room a screen belongs to; brass elsewhere.
     var mbAccent: MBAccent {
         get { self[MBAccentKey.self] }
         set { self[MBAccentKey.self] = newValue }

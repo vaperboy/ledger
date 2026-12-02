@@ -57,7 +57,7 @@ struct CompanySupplierRecords: View {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     Text("Supplier records").mbText(.cardTitle, color: MB.ink).accessibilityAddTraits(.isHeader)
                     if s.total > Self.collapsed || !search.isEmpty {
-                        AcctSearchField(text: $search, prompt: "Search suppliers", identifier: "supplier-record-search")
+                        MBField(text: $search, placeholder: "Search suppliers").accessibilityIdentifier("supplier-record-search")
                     }
                     if shown.isEmpty {
                         Text("No supplier matches.").mbText(.caption, color: MB.inkFaint)
@@ -211,6 +211,6 @@ struct SupplierRow: View {
                 if current { MBStatusPill(text: "In use", state: .live) }
             }
         })
-        .modifier(OptionalIdentifier(identifier: identifier))
+        .mbIdentifier(identifier)
     }
 }

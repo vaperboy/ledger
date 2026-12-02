@@ -9,7 +9,6 @@ extension ArtLibrary {
     static func catalogueName(_ category: ArtCategory, _ id: String) -> String { "art." + category.rawValue + "." + id }
 
     #if canImport(UIKit)
-    /// Season gold and XP rewards without their own picture share one by size: a coin pile or a star.
     static func rewardTierStem(_ id: String) -> String? {
         guard let r = SeasonRewards.item(id), r.amount > 0 else { return nil }
         if r.kind == .xp { return "reward.xp." + (r.amount >= 250 ? "250" : "200") }
@@ -139,12 +138,10 @@ enum ArtAsset {
         #endif
     }
 
-    /// The picture of an equipment item. Ids shared by several trades can point at a better picture for one trade ("trade.id").
     static func equipment(_ id: String, trade: String = "") -> String {
         "equipment." + (equipmentAlias[trade + "." + id] ?? equipmentAlias[id] ?? id)
     }
 
-    /// Items whose own picture shows something else: the picture that fits, some drawn for one trade.
     private static let equipmentAlias: [String: String] = [
         "kit": "kitch", "tbar": "ilift", "ilift": "tbar",
         "carclean.wash": "carclean.wash", "fuelstation.wash": "fuelstation.wash", "trucking.wash": "trucking.wash",
@@ -177,8 +174,8 @@ struct SlotImage: View {
         let shape = RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
         ArtImage(source: source, size: CGSize(width: size, height: size), shape: .rounded(0.22)) {
             ZStack {
-                shape.fill(Theme.inkFaint.opacity(0.14))
-                LedgerGlyph(glyph: glyph, size: size * 0.5, tint: Theme.inkFaint)
+                shape.fill(MB.inkFaint.opacity(0.14))
+                MBGlyphView(glyph: glyph, size: size * 0.5, tint: MB.inkFaint)
             }
         }
         .frame(width: size, height: size)
@@ -189,7 +186,7 @@ struct SlotImage: View {
 struct LogoBadge: View {
     var logoID: String
     var size: CGFloat = 36
-    var glyph: String = Glyph.home
+    var glyph: String = MBGlyph.home
 
     var body: some View {
         SlotImage(asset: LogoCatalogue.logo(logoID)?.asset ?? "", glyph: glyph, size: size)

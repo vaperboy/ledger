@@ -8,7 +8,7 @@ struct SignInButtons: View {
     @State private var checked = false
 
     var body: some View {
-        VStack(spacing: Theme.Space.s) {
+        VStack(spacing: MB.Space.s) {
             if !checked {
                 SignInPlaceholder()
                 SignInPlaceholder()
@@ -62,7 +62,6 @@ struct SignInButtons: View {
                 return
             }
             let raw: String = nonce
-            // Apple's one-time code, kept until the server has exchanged it so the Apple authorisation can be revoked when the account is deleted.
             AppleAuthCode.hold(credential.authorizationCode.flatMap { (d: Data) -> String? in String(data: d, encoding: .utf8) })
             Task { await online.connect(.apple(idToken: token, nonce: raw), engine: store.engine) }
         case .failure(let error):
@@ -112,18 +111,18 @@ struct AccountChoiceHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content.mbSheet(item: choice, title: { (_: AccountChoice) -> String in title }, detent: .fit) { (choice: AccountChoice) in
-            VStack(spacing: Theme.Space.m) {
+            VStack(spacing: MB.Space.m) {
                 switch choice {
                 case .confirmSignIn: confirm
                 case .chooseGame(let offer): chooser(offer)
                 }
             }
-            .padding(Theme.Space.m)
+            .padding(MB.Space.m)
         }
     }
 
     private var confirm: some View {
-        VStack(spacing: Theme.Space.m) {
+        VStack(spacing: MB.Space.m) {
             Text("Sign in to it to use that profile and its saved game on this phone. " + leftBehind).mbText(.body)
             Button("Sign in to that account") { Task { await online.offerSwitch(.google) } }
                 .buttonStyle(MBPrimaryButtonStyle(size: .regular))
@@ -138,11 +137,11 @@ struct AccountChoiceHost: ViewModifier {
 
     @ViewBuilder private func chooser(_ offer: AccountSwitchOffer) -> some View {
         if let game = offer.savedGame {
-            HStack(alignment: .top, spacing: Theme.Space.s) {
+            HStack(alignment: .top, spacing: MB.Space.s) {
                 if hasLocalGame { phoneCard }
                 accountCard(game)
             }
-            VStack(spacing: Theme.Space.s) {
+            VStack(spacing: MB.Space.s) {
                 if hasLocalGame {
                     Button("Keep this phone's game") { Task { await online.finishSwitch(offer, loadGame: false, store: store) } }
                         .buttonStyle(MBSecondaryButtonStyle(size: .regular))
@@ -182,12 +181,12 @@ struct AccountChoiceHost: ViewModifier {
     }
 
     private func careerCard<C: View>(title: String, @ViewBuilder content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             Text(title).mbText(.overline, color: MB.inkSoft)
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Space.m)
+        .padding(MB.Space.m)
         .mbCard(lift: .flat)
     }
 

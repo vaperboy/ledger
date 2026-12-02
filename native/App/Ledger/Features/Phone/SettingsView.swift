@@ -8,7 +8,7 @@ struct SettingsView: View {
     @Environment(Entitlements.self) private var ent
     @Environment(OnlineSession.self) private var online
     @State private var haptics = MBHaptics.enabled
-    @State private var sounds = SoundCues.enabled
+    @State private var sounds = MBSound.isEnabled
     @State private var reminders: Bool = Reminders.enabled
     @State private var pushOn: Set<PushCategory> = Set(PushAlerts.enabledCategories)
     @State private var pending: PendingAction?
@@ -16,7 +16,7 @@ struct SettingsView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.xl) {
+            VStack(alignment: .leading, spacing: MB.Space.xl) {
                 AccountSettingsGroup()
                 lookGroup
                 feelGroup
@@ -27,13 +27,12 @@ struct SettingsView: View {
                 gameGroup
                 DeleteAccountGroup()
             }
-            .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.s).padding(.bottom, Theme.Space.l)
+            .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.s).padding(.bottom, MB.Space.l)
             .frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
         .scrollIndicators(.hidden)
-        .modifier(SettingsBackdrop(embedded: embedded))
         .onChange(of: haptics) { _, v in MBHaptics.enabled = v; if v { MBHaptics.play(.pressMain) }; store.saved("haptic feedback " + (v ? "on" : "off")) }
-        .onChange(of: sounds) { _, v in SoundCues.enabled = v; store.saved("sounds " + (v ? "on" : "off")) }
+        .onChange(of: sounds) { _, v in MBSound.isEnabled = v; store.saved("sounds " + (v ? "on" : "off")) }
         .onChange(of: reminders) { _, v in Reminders.enabled = v; store.saved("reminders " + (v ? "on" : "off")) }
         .mbConfirm($pending)
         .navigationDestination(isPresented: $showAdmin) { AdminAccessView() }
@@ -42,8 +41,8 @@ struct SettingsView: View {
     private var lookGroup: some View {
         group("Profile") {
             if store.engine != nil {
-                Button { store.openProfile() } label: { plainRow(Glyph.person, "Profile", detail: "Your name, look, friend code and who can see you", chevron: true) }
-                    .buttonStyle(PressableStyle())
+                Button { store.openProfile() } label: { plainRow(MBGlyph.person, "Profile", detail: "Your name, look, friend code and who can see you", chevron: true) }
+                    .buttonStyle(MBPressStyle())
                     .accessibilityIdentifier("settings-profile")
             }
         }
@@ -51,15 +50,15 @@ struct SettingsView: View {
 
     private var feelGroup: some View {
         group("Feel") {
-            toggleRow(Glyph.phone, "Haptic feedback", isOn: $haptics)
+            toggleRow(MBGlyph.phone, "Haptic feedback", isOn: $haptics)
             rule
-            toggleRow(Glyph.phone, "Sounds", detail: "Short cues, silent when the ringer is muted", isOn: $sounds)
+            toggleRow(MBGlyph.phone, "Sounds", detail: "Short cues, silent when the ringer is muted", isOn: $sounds)
         }
     }
 
     private var alertsGroup: some View {
         group("Alerts", footer: "Push alerts arrive only on builds signed for notifications.") {
-            toggleRow(Glyph.clock, "Reminders", isOn: $reminders)
+            toggleRow(MBGlyph.clock, "Reminders", isOn: $reminders)
             ForEach(PushCategory.allCases) { (c: PushCategory) in
                 rule
                 toggleRow(c.glyph, c.title, detail: c.detail, isOn: pushBinding(c))
@@ -79,8 +78,8 @@ struct SettingsView: View {
     private var helpGroup: some View {
         group("Help") {
             Button { askReplay() } label: {
-                plainRow(Glyph.info, "Replay the tutorial", detail: "\(Tutorial.stepCount) short steps on your own company", chevron: true)
-            }.buttonStyle(PressableStyle())
+                plainRow(MBGlyph.info, "Replay the tutorial", detail: "\(Tutorial.stepCount) short steps on your own company", chevron: true)
+            }.buttonStyle(MBPressStyle())
             .accessibilityIdentifier("settings-replay-tutorial")
         }
     }
@@ -96,29 +95,29 @@ struct SettingsView: View {
     private var savingGroup: some View {
         group("Saves", footer: "The game saves itself after every day.") {
             NavigationLink {
-                PhonePageScroll(spacing: 14) { SaveSlotsView() }.appScreen(title: "Save slots", subtitle: "Your careers")
+                MBScroll { SaveSlotsView() }.mbScreen(title: "Save slots", subtitle: "Your careers")
             } label: {
-                plainRow(Glyph.save, "Save slots", detail: "Each slot is its own career", chevron: true)
-            }.buttonStyle(PressableStyle())
+                plainRow(MBGlyph.save, "Save slots", detail: "Each slot is its own career", chevron: true)
+            }.buttonStyle(MBPressStyle())
         }
     }
 
     private var proGroup: some View {
         group("Ledger Pro") {
-            plainRow(Glyph.lock, "Plan", value: planName)
+            plainRow(MBGlyph.lock, "Plan", value: planName)
             if let end = ent.plusRenews {
                 rule
-                plainRow(Glyph.info, "Plus renews", value: end.formatted(date: .abbreviated, time: .omitted))
+                plainRow(MBGlyph.info, "Plus renews", value: end.formatted(date: .abbreviated, time: .omitted))
             }
             if ent.isPlus {
                 rule
-                Button { Task { await ent.manageSubscription() } } label: { plainRow(Glyph.settings, "Manage subscription", chevron: true) }
-                    .buttonStyle(PressableStyle())
+                Button { Task { await ent.manageSubscription() } } label: { plainRow(MBGlyph.settings, "Manage subscription", chevron: true) }
+                    .buttonStyle(MBPressStyle())
             }
             #if DEBUG
             rule
-            Button { cycleDebugPlan() } label: { plainRow(Glyph.info, "Debug plan", value: ent.debugMode.rawValue) }
-                .buttonStyle(PressableStyle())
+            Button { cycleDebugPlan() } label: { plainRow(MBGlyph.info, "Debug plan", value: ent.debugMode.rawValue) }
+                .buttonStyle(MBPressStyle())
             #endif
         }
     }
@@ -142,13 +141,12 @@ struct SettingsView: View {
         group("Game") {
             if store.engine != nil || online.isSignedIn {
                 Button { askLeave() } label: {
-                    plainRow(Glyph.exit, leaveTitle, detail: store.engine != nil ? "Saved first" : "", tint: Theme.loss, chevron: true)
-                }.buttonStyle(PressableStyle())
+                    plainRow(MBGlyph.exit, leaveTitle, detail: store.engine != nil ? "Saved first" : "", tint: MB.loss, chevron: true)
+                }.buttonStyle(MBPressStyle())
                 .accessibilityIdentifier("settings-sign-out")
                 rule
             }
-            plainRow(Glyph.info, "Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
-                // Five taps on the version open the hidden gallery in debug and TestFlight builds.
+            plainRow(MBGlyph.info, "Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0")
                 .onTapGesture(count: 5) { if TestHooks.galleryAllowed && !embedded { MBHaptics.play(.tick); store.push(.gallery) } }
                 #if DEBUG
                 .onLongPressGesture(minimumDuration: 1.5) { if !embedded { MBHaptics.play(.tick); showAdmin = true } }
@@ -176,57 +174,50 @@ struct SettingsView: View {
         }
     }
 
-    private var rule: some View { Hairline().padding(.leading, Theme.Icon.medium + Theme.Space.m) }
+    private var rule: some View { MBHairline().padding(.leading, MB.Icon.m + MB.Space.m) }
 
     private func group<Content: View>(_ title: String, footer: String = "", @ViewBuilder _ content: () -> Content) -> some View {
         let inner = content()
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text(title).capsLabel(Theme.inkFaint).padding(.horizontal, Theme.Space.m)
-            Card(padding: 0) {
-                VStack(alignment: .leading, spacing: 0) { inner }.padding(.horizontal, Theme.Space.m)
-            }
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(title).mbText(.overline, color: MB.inkFaint).padding(.horizontal, MB.Space.m)
+            VStack(alignment: .leading, spacing: 0) { inner }
+                .padding(.horizontal, MB.Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .mbCard()
             if !footer.isEmpty {
-                Text(footer).textStyle(.caption).padding(.horizontal, Theme.Space.m).fixedSize(horizontal: false, vertical: true)
+                Text(footer).mbText(.caption).padding(.horizontal, MB.Space.m).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
     private func titleBlock(_ title: String, _ detail: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).textStyle(.headline).fixedSize(horizontal: false, vertical: true)
-            if !detail.isEmpty { Text(detail).textStyle(.caption).fixedSize(horizontal: false, vertical: true) }
+            Text(title).mbText(.name).fixedSize(horizontal: false, vertical: true)
+            if !detail.isEmpty { Text(detail).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
         }
     }
 
     private func toggleRow(_ glyph: String, _ title: String, detail: String = "", isOn: Binding<Bool>) -> some View {
-        HStack(spacing: Theme.Space.m) {
-            LedgerGlyph(glyph: glyph, tint: Theme.accent)
+        HStack(spacing: MB.Space.m) {
+            MBGlyphView(glyph: glyph, tint: MB.brass)
             titleBlock(title, detail)
-            Spacer(minLength: Theme.Space.s)
-            LedgerSwitch(isOn: isOn)
+            Spacer(minLength: MB.Space.s)
+            MBSwitch(isOn: isOn, label: title)
         }
-        .padding(.vertical, Theme.Space.s).frame(minHeight: 52)
+        .padding(.vertical, MB.Space.s).frame(minHeight: 52)
         .accessibilityElement(children: .combine)
     }
 
-    private func plainRow(_ glyph: String, _ title: String, detail: String = "", value: String = "", tint: Color = Theme.gold, chevron: Bool = false) -> some View {
-        HStack(spacing: Theme.Space.m) {
-            LedgerGlyph(glyph: glyph, tint: tint)
+    private func plainRow(_ glyph: String, _ title: String, detail: String = "", value: String = "", tint: Color = MB.brass, chevron: Bool = false) -> some View {
+        HStack(spacing: MB.Space.m) {
+            MBGlyphView(glyph: glyph, tint: tint)
             titleBlock(title, detail)
-            Spacer(minLength: Theme.Space.s)
-            if !value.isEmpty { Text(value).textStyle(.body, tint: Theme.inkSoft, numeric: true) }
-            if chevron { LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: Theme.inkFaint) }
+            Spacer(minLength: MB.Space.s)
+            if !value.isEmpty { Text(value).mbText(.rowFigure, color: MB.inkSoft) }
+            if chevron { MBGlyphView(glyph: MBGlyph.chevron, size: MB.Icon.s, tint: MB.inkFaint) }
         }
-        .padding(.vertical, Theme.Space.s).frame(minHeight: 52)
+        .padding(.vertical, MB.Space.s).frame(minHeight: 52)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct SettingsBackdrop: ViewModifier {
-    var embedded: Bool
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if embedded { content } else { content.ledgerBackground() }
     }
 }

@@ -14,7 +14,6 @@ public struct GroupSupplierRule: Identifiable, Equatable, Sendable {
 }
 
 public extension GameEngine {
-    // Every input some live company buys, in first-seen order, with its title.
     func groupSupplierInputs() -> [(id: String, title: String)] {
         var out: [(id: String, title: String)] = []
         for co in state.liveCompanies {

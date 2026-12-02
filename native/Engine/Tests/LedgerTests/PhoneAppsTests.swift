@@ -170,7 +170,6 @@ final class PhoneAppsTests: XCTestCase {
         XCTAssertEqual(targets.first?.monthlyRent ?? 0, active.monthlyRent, accuracy: 0.01)
         XCTAssertTrue(e.placeTargets(from: second).isEmpty || e.placeTargets(from: second).allSatisfy { $0.companyID != second })
         let deposit = e.state.company(first)?.value("prem")["dep"].double ?? 0
-        // The two companies draw on the one account, so each side is read from its own cash flow.
         let secondCash: Double = e.state.cashFlow["co\(second)"] ?? 0
         let secondPrem = try XCTUnwrap(e.state.company(second)?.value("prem"))
         let secondBack: Double = (secondPrem["m2"].double > 0 && !secondPrem["owned"].bool) ? secondPrem["dep"].double : 0

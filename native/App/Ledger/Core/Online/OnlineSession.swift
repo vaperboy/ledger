@@ -77,7 +77,6 @@ enum LeaseIssue: String, Identifiable {
     }
 }
 
-// A decision the player has to make about which account and game to use on this phone.
 enum AccountChoice: Equatable {
     case confirmSignIn(SignInProvider)
     case chooseGame(AccountSwitchOffer)
@@ -130,7 +129,6 @@ final class OnlineSession {
     var linkRewardGold: Int { status?.linkRewardGold ?? 0 }
 
     func start() async {
-        // Test runs: the stand-in service signs in so friends and online screens can be shown.
         if ProcessInfo.processInfo.arguments.contains("-ui-signed-in"), let mock = service as? MockOnlineService { _ = try? await mock.signIn(with: .apple) }
         OnlineLink.shared.probeAllowed = service.createsAccountsItself
         guard service.createsAccountsItself else { await connect(); return }
@@ -204,13 +202,11 @@ final class OnlineSession {
         UserDefaults.standard.set(Array(all), forKey: Self.adminKey)
     }
 
-    // Only the sign-ins switched on for the server are offered; a failed check keeps the last list.
     func loadSignInOptions() async {
         let options: [SignInProvider] = await service.signInOptions()
         if !options.isEmpty || signInOptions.isEmpty { signInOptions = options }
     }
 
-    // Links the sign-in to this phone's account. When it already belongs to another account, the player is asked whether to switch to it.
     @discardableResult
     func connect(_ request: SignInRequest, engine: GameEngine? = nil) async -> Bool {
         problem = nil
@@ -234,7 +230,6 @@ final class OnlineSession {
         }
     }
 
-    // Signs in to the existing account without leaving this one yet, then asks which game to keep.
     func offerSwitch(_ request: SignInRequest) async {
         accountChoice = nil
         problem = nil
@@ -248,7 +243,6 @@ final class OnlineSession {
         }
     }
 
-    // Moves this phone to the other account. The phone's game is either kept and saved to the account, or swapped for the account's game.
     func finishSwitch(_ offer: AccountSwitchOffer, loadGame: Bool, store: GameStore) async {
         accountChoice = nil
         problem = nil
@@ -281,7 +275,6 @@ final class OnlineSession {
         Task { await service.cancelSwitch() }
     }
 
-    // Keeps the game of a linked account on the server, so it can be loaded on a new phone.
     func uploadGame(from engine: GameEngine?, force: Bool = false) async {
         guard isLinked, status?.adultConfirmed == true, let e = engine else { return }
         if !force, let last = lastGameUpload, Date().timeIntervalSince(last) < 180 { return }
@@ -468,7 +461,6 @@ final class OnlineSession {
 
     private static func companies(_ e: GameEngine) -> [OnlineCompany] {
         let week: Int = e.state.week
-        // Other players see how each company prices against its market and how big it is.
         var prices: [Int: Double] = [:]
         for m in e.marketPositions() { if let x = m.priceIndex { prices[m.companyID] = x } }
         return e.state.companies.filter { $0.status == .open }.prefix(12).map { (co: Company) -> OnlineCompany in
@@ -541,9 +533,7 @@ final class OnlineSession {
         await OnlineActions.shared.settleRequestHolds(store)
         await bookSettlements(store: store)
         if !store.isAdvancing { SupplyMarketStore.shared.sync(store) }
-        // Franchise applications and answers from other players are picked up here, not only when a franchise screen is open.
         if !store.isAdvancing, PlayerDealsStore.shared.service is SupabasePlayerDealsService { PlayerDealsStore.shared.sync(store) }
-        // The shared World (president, votes, tax rates) is read here so the game follows the server's rates without a World screen open.
         if !store.isAdvancing, ServerWorldStore.shared.isLive(self) { await ServerWorldStore.shared.refresh(store: store) }
         await syncSharedCompanies(store: store)
         if let e = store.engine, sharedWeek != e.state.week {
@@ -555,7 +545,6 @@ final class OnlineSession {
         await syncFriendPlay(store: store)
     }
 
-    // Shared companies: the owner's boards follow the server, and offers made to this player are picked up and announced once.
     private func syncSharedCompanies(store: GameStore) async {
         JointVentureCoordinator.shared.attach(service)
         await JointVentureCoordinator.shared.sync(store)
@@ -581,7 +570,6 @@ final class OnlineSession {
         }
         guard let done = store.act({ (e: inout GameEngine) -> [String] in e.bookOnlineSettlements(items) }) else { return }
         try? await service.acknowledgeSettlements(done)
-        // A company the game could not hand over was not charged: the server undoes the deal, and is asked again next time if it cannot be reached.
         for id in store.engine?.failedCompanyPurchases ?? [] {
             if (try? await PlayerDealsStore.shared.service.reverse(offerID: id)) != nil { store.act { $0.clearFailedCompanyPurchase(id) } }
         }

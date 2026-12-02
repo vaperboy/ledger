@@ -44,7 +44,6 @@ final class OwnershipRoutingTests: XCTestCase {
                 s.companies[di].set("lastW", .object(["rev": 100_000, "cogs": 80_000]))
             }
         }
-        // Both companies draw on the one account, so each side is read from its own cash flow.
         func flow(_ id: Int) -> Double { e.state.cashFlow["co\(id)"] ?? 0 }
         prep(plantCountry: "NO")
         var p0 = flow(plant)

@@ -15,9 +15,7 @@ struct RewardClaim: Equatable {
     }
 }
 
-// Missions on the phone: draw and progress through the engine, claims here so gold reaches the wallet.
 extension GameStore {
-    /// Draws missions that are due and moves their progress. Saves only when something changed.
     func syncMissions() {
         guard let e = engine else { return }
         var probe: GameEngine = e
@@ -31,12 +29,10 @@ extension GameStore {
 
     func missionEntries(_ p: PlayMissions.Period) -> [PlayMissions.Entry] { engine?.missionEntries(p) ?? [] }
 
-    /// Goal rewards that wait for a tap, without the retired single daily goal.
     var openGoalClaims: [GoalClaims.Claimable] { claimableGoals.filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily } }
 
     private func payMission(_ e: PlayMissions.Entry) -> (xp: Int, cash: Double, gold: Int)? {
         guard case .claimed(_, let xp, let cash, let gold)? = act({ (x: inout GameEngine) -> PlayMissions.Result in x.claimMission(e.period, id: e.missionID) }) else { return nil }
-        // The period key names the set the mission came from, so the server pays each mission once.
         let period: String = e.period.rawValue + ":" + String(TrustedClock.today() / e.period.days)
         if gold > 0 { StoreSession.shared.receiveMission(id: e.missionID, period: period, gold: gold) }
         return (xp, cash, gold)
@@ -57,7 +53,6 @@ extension GameStore {
         return RewardClaim(id: kind.rawValue + ":" + id, title: title, xp: 0, cash: cash, gold: 0, item: item)
     }
 
-    /// Claims everything that is ready: missions first, then goal rewards.
     func claimAllRewards() -> [RewardClaim] {
         var out: [RewardClaim] = []
         for e in missionsReady { if let c = claimMission(e) { out.append(c) } }

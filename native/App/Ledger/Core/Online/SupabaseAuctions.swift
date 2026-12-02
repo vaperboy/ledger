@@ -2,7 +2,6 @@ import Foundation
 import Businesses
 import Simulation
 
-/// The auction house as the server sends it. Prices are game money; the app shows them in the player's own currency.
 struct ServerAuctionHouse: Decodable, Sendable {
     struct Bid: Decodable, Sendable { var bidder: String; var amount: Int; var at: Double }
     struct Row: Decodable, Sendable {
@@ -11,7 +10,6 @@ struct ServerAuctionHouse: Decodable, Sendable {
         var serial: Int
         var seller: String
         var startPrice: Int
-        /// Only the seller is told the reserve; others learn whether there is one and whether it is met.
         var reserve: Int?
         var hasReserve: Bool
         var reserveMet: Bool
@@ -25,7 +23,6 @@ struct ServerAuctionHouse: Decodable, Sendable {
         var minimumBid: Int
         var bids: [Bid]
     }
-    /// A result not shown yet: the viewer sold, won, or was top bidder when the reserve was not met.
     struct Notice: Decodable, Sendable {
         var auctionID: String
         var role: String
@@ -45,7 +42,6 @@ struct ServerAuctionHouse: Decodable, Sendable {
     var settled: [Notice]
 }
 
-/// Messages for the auction refusals of the server.
 enum AuctionWireText {
     static func message(_ key: String) -> String {
         switch key {
@@ -59,19 +55,16 @@ enum AuctionWireText {
     }
 }
 
-/// Turns the server's game money into the player's money and back, and the server's answer into the app's auctions.
 enum AuctionWire {
     static func local(_ gameMoney: Int, _ level: Double) -> Int { Int((Double(gameMoney) * level).rounded()) }
 
     static func game(_ local: Int, _ level: Double) -> Int { level > 0 ? Int((Double(local) / level).rounded(.up)) : local }
 
-    /// Market value of a piece in game money, the same figure the server checks prices against.
     static func value(defID: String) -> Int {
         guard let r = ArtifactCatalog.def(defID)?.rarity else { return 0 }
         return Int(GoldValue.gameMoney(gold: GoldPrices.artifactValue(r)).rounded())
     }
 
-    /// Splits "defID#serial".
     static func piece(_ itemID: String) -> (defID: String, serial: Int)? {
         guard let cut = itemID.lastIndex(of: "#"), let serial = Int(itemID[itemID.index(after: cut)...]) else { return nil }
         return (String(itemID[..<cut]), serial)
@@ -89,7 +82,6 @@ enum AuctionWire {
             book.auctions[i].extensions = r.extensions
             book.auctions[i].status = Auction.Status(rawValue: r.status) ?? .live
             book.auctions[i].soldFor = r.soldFor.map { local($0, level) }
-            // Bidders see only whether the reserve is met, so a stand-in reserve gives the same answer on the phone.
             if let reserve = r.reserve { book.auctions[i].reserve = local(reserve, level) }
             else if r.hasReserve { book.auctions[i].reserve = r.reserveMet ? book.auctions[i].currentPrice : Int.max / 4 }
         }
@@ -130,7 +122,6 @@ extension SupabaseOnlineService {
     func auctionCancel(_ id: String, request: String) async throws -> Data { try await rpcData("cancel_auction", ["p_auction": id, "p_request": request]) }
 }
 
-/// The last answer and the price level it was read at; reads closer together than a few seconds reuse it.
 private actor AuctionWireMemory {
     var level: Double = 1
     var house: ServerAuctionHouse?
@@ -143,10 +134,8 @@ private actor AuctionWireMemory {
     func minimum(_ id: String) -> Int? { house?.auctions.first { $0.id == id }?.minimumBid }
 }
 
-/// Auctions between players on the server: it holds the pieces, takes the bids and ends the auctions.
 struct SupabaseAuctionService: AuctionService {
     let online: SupabaseOnlineService
-    /// Local money per unit of game money in the open game.
     let level: @MainActor @Sendable () -> Double
     private let memory = AuctionWireMemory()
 
@@ -183,7 +172,6 @@ struct SupabaseAuctionService: AuctionService {
     func placeBid(auctionID: String, amount: Int, cash: Int, key: String) async throws -> AuctionsSnapshot {
         let l: Double = await currentLevel()
         var bid: Int = AuctionWire.game(amount, l)
-        // A bid the phone accepted can round a little under the server's lowest bid; it is lifted to that, never further.
         if let least = await memory.minimum(auctionID), bid < least, Double(bid) >= Double(least) * 0.97 { bid = least }
         return try await read(try await online.auctionBid(auctionID, amount: bid, cash: Int(Double(cash) / l), request: key), level: l)
     }

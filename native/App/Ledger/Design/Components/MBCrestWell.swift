@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// A company or rival crest in a dark round well with a brass rim.
 struct MBCrestWell: View {
     enum Size: CGFloat {
         case s44 = 40, s78 = 64
     }
 
-    /// Trade pictures that are square photographs, not crests; they fill the well instead of sitting inside it.
     static let photoTrades: Set<String> = [
         "trade.acctfirm", "trade.airline", "trade.cafe", "trade.carclean", "trade.casino", "trade.dental",
         "trade.fund", "trade.gamestudio", "trade.kiosk", "trade.law", "trade.nightclub", "trade.oilgas",

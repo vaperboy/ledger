@@ -127,7 +127,6 @@ final class MockPlayerDealsService: PlayerDealsService {
                 events.append(.applicant(companyID: id, a))
             }
             for (id, l) in ownCompanies.sorted(by: { $0.key < $1.key }) where l.isOpen(today: w * 7) {
-                // Buyers price on what the company earns and owns less its loans, never on the asking price; a worthless company gets no offer.
                 let worth: Double = PlayerDeals.value(l)
                 guard worth >= 1000, roll("buy\(id):\(w)") < 0.5 else { continue }
                 let p = person(pick("by\(id):\(w)", 1000))

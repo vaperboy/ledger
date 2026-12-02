@@ -1,28 +1,22 @@
 import SwiftUI
 import Simulation
 
-/// The half-body avatar a player builds: a face, a hair style and colour, and an outfit. Every choice is an item of the cosmetics
-/// catalogue (`outfit.<key>`, `face.<n>`, `hair.<key>`); the look stores the short key. The face carries the skin tone: each tone has four faces.
 struct AvatarLook: Equatable, Hashable, Sendable {
     var face: Int = AvatarParts.firstFace
     var hair: String = "short"
     var hairColour: Int = 0
     var outfit: String = AvatarParts.defaultOutfit
 
-    /// Skin tone key (the id without "skin.") of the face. Setting it moves to the matching face of that tone.
     var skin: String {
         get { AvatarParts.tone(ofFace: face) }
         set { face = AvatarParts.face(tone: newValue, variant: AvatarParts.variant(ofFace: face)) ?? face }
     }
 
-    /// Short text form stored with the profile, for example "104,2,5,blazer". The first eight hair styles keep their old number so codes made
-    /// before the catalogue still decode; other styles are written by key.
     var code: String {
         let h: String = AvatarParts.legacyHair.firstIndex(of: hair).map { (i: Int) -> String in String(i) } ?? hair
         return "\(face),\(h),\(hairColour),\(outfit)"
     }
 
-    /// `skin` only matters for a face number of the earlier set, which moves to a face of that tone.
     init(face: Int = AvatarParts.firstFace, hair: String = "short", hairColour: Int = 0, outfit: String = AvatarParts.defaultOutfit, skin: String = "") {
         self.face = AvatarParts.resolvedFace(face, skin: skin)
         self.hair = AvatarParts.hair(hair) == nil ? "short" : hair
@@ -39,7 +33,6 @@ struct AvatarLook: Equatable, Hashable, Sendable {
         self.init(face: f, hair: hairKey, hairColour: c, outfit: String(parts[3]), skin: tone)
     }
 
-    /// A stable look for players who have not made one (rivals, older profiles), from the free faces, hair styles and outfits.
     static func generated(for name: String) -> AvatarLook {
         let h: Int = EmblemCatalog.hash("look" + name)
         let faces: [FaceDef] = AvatarParts.faces.filter { (f: FaceDef) -> Bool in AvatarParts.isFree(f.itemID) }
@@ -53,14 +46,12 @@ struct AvatarLook: Equatable, Hashable, Sendable {
         return look
     }
 
-    /// Changes the face; hair still on the natural colour of the old face follows the new face, a colour the player picked stays.
     mutating func setFace(_ n: Int) {
         let natural: Bool = hairColour == AvatarParts.naturalHairColour(face: face)
         face = n
         if natural { hairColour = AvatarParts.naturalHairColour(face: n) }
     }
 
-    /// The same for a skin tone change.
     mutating func setSkin(_ tone: String) {
         let natural: Bool = hairColour == AvatarParts.naturalHairColour(face: face)
         skin = tone
@@ -73,14 +64,11 @@ struct FaceDef: Identifiable, Equatable {
     var itemID: String
     var title: String
     var rarity: BoxRarity
-    /// Skin tone key the face belongs to.
     var tone: String
-    /// Place within the tone: 0 and 1 are men, 2 and 3 women.
     var variant: Int
 }
 
 struct HairStyleDef: Identifiable, Equatable {
-    /// The key, the item id without "hair.".
     var id: String
     var itemID: String
     var title: String
@@ -96,7 +84,6 @@ struct SkinDef: Identifiable, Equatable {
 }
 
 struct OutfitDef: Identifiable, Equatable {
-    /// The key, the item id without "outfit.".
     var id: String
     var itemID: String
     var title: String
@@ -105,16 +92,8 @@ struct OutfitDef: Identifiable, Equatable {
     var trim: UInt32
 }
 
-/// Every choice the avatar builder offers, read from the cosmetics catalogue (`cosmetics/gold_cosmetics.json` and the season files).
-/// Art slots (all optional, placeholders are drawn when missing):
-///   avatar.body.<outfit key>     shoulders and outfit, full canvas
-///   avatar.face.<n>              photo head with ears and neck, shaved to stubble so any hair sits on top, full canvas
-///   avatar.hair.<key>            front hair, white or grey so it can be tinted
-///   avatar.hair.<key>.back       hair behind the head and shoulders, tinted the same way
-/// Every layer is the same square-ish canvas (width 1, height 1.1) so they stack without offsets.
 enum AvatarParts {
     static let defaultOutfit = "shirt"
-    /// The first hair styles, in the order old look codes numbered them.
     static let legacyHair: [String] = ["short", "side", "buzz", "long", "bun", "curly", "tail", "bald"]
 
     private static let rows: [SeasonReward] = GoldCosmetics.everything.map { (c: GoldCosmetic) -> SeasonReward in c.item } + SeasonRewards.everything
@@ -130,7 +109,6 @@ enum AvatarParts {
 
     private static func order(_ a: BoxRarity, _ b: BoxRarity, _ x: String, _ y: String) -> Bool { a == b ? x < y : a < b }
 
-    /// Skin tones, light to dark. Face numbers follow them: `firstFace` + 4 x tone index + variant.
     static let faceTones: [String] = ["fair", "light", "olive", "tan", "brown", "deep"]
     static let firstFace = 100
     static let facesPerTone = 4
@@ -147,7 +125,6 @@ enum AvatarParts {
 
     static func variant(ofFace n: Int) -> Int { n >= firstFace ? (n - firstFace) % facesPerTone : 0 }
 
-    /// The face of a tone at a place (0 to 3), if the catalogue has it.
     static func face(tone: String, variant: Int) -> Int? {
         guard let i = faceTones.firstIndex(of: tone) else { return nil }
         let n: Int = firstFace + i * facesPerTone + clamp(variant, facesPerTone)
@@ -156,13 +133,10 @@ enum AvatarParts {
 
     static func toneFaces(_ tone: String) -> [FaceDef] { faces.filter { (f: FaceDef) -> Bool in f.tone == tone } }
 
-    /// Faces 0 to 15 of the earlier set: the tone each was drawn with, and the man or woman place its picture maps to.
     private static let earlierFaceTone: [String] = ["fair", "light", "tan", "brown"]
     private static let earlierFaceVariant: [Int] = [0, 2, 3, 0, 1, 2, 1, 3, 0, 1, 0, 1, 0, 3, 1, 2]
     private static let earlierTone: [String: String] = ["porcelain": "fair", "sand": "light"]
 
-    /// The face a stored number stands for. A number of the earlier set moves to a face of the same tone: the tone saved beside it, or else
-    /// the tone it was drawn with.
     static func resolvedFace(_ n: Int, skin: String) -> Int {
         if face(n) != nil { return n }
         let fallback: Int = faces.first?.id ?? firstFace
@@ -187,14 +161,11 @@ enum AvatarParts {
     }.sorted { (a: OutfitDef, b: OutfitDef) -> Bool in order(a.rarity, b.rarity, a.title, b.title) }
 
     static let hairColours: [UInt32] = [0x1E1B1A, 0x4A3426, 0x7A4B2A, 0xD9B96C, 0xB5532C, 0x9A9A9A, 0xE8E4DC, 0x3C8C84]
-    /// Indexes of `hairColours` that read as natural: black, dark brown, brown, blonde and red. Grey, white and teal are only ever picked.
     static let naturalHairColours: [Int] = [0, 1, 2, 3, 4]
 
-    /// Natural hair colours by skin tone, one per face of the tone, so a face that was never given a colour still has believable hair.
     private static let toneHair: [String: [Int]] = ["fair": [2, 1, 3, 4], "light": [0, 1, 0, 2], "olive": [0, 0, 1, 0],
                                                     "tan": [0, 1, 0, 1], "brown": [0, 0, 0, 1], "deep": [0, 0, 0, 0]]
 
-    /// The natural hair colour for a face; `seed` moves to another natural colour of the same tone (for generated players).
     static func naturalHairColour(face n: Int, seed: Int = 0) -> Int {
         let list: [Int] = toneHair[tone(ofFace: n)] ?? [0, 1]
         return list[(variant(ofFace: n) + max(0, seed)) % list.count]
@@ -205,10 +176,8 @@ enum AvatarParts {
     static func skin(_ key: String) -> SkinDef? { skins.first { $0.id == key } }
     static func outfit(_ key: String) -> OutfitDef? { outfits.first { $0.id == key } }
 
-    /// Items given to every player from the start.
     static func isFree(_ itemID: String) -> Bool { GoldCosmetics.cosmetic(itemID)?.source == .free }
 
-    /// Item ids a player can see today (nothing of a season that has not started).
     static func shown() -> Set<String> { Set(CosmeticCatalog.entries().map { (e: CatalogEntry) -> String in e.id }) }
 
     static func clamp(_ n: Int, _ count: Int) -> Int { max(0, min(count - 1, n)) }
@@ -216,7 +185,6 @@ enum AvatarParts {
     static func hairColour(_ i: Int) -> Color { Color(hex: hairColours[clamp(i, hairColours.count)]) }
 }
 
-/// Which avatar items the player has. Free items, level, rank and career-goal outfits count once earned; the rest once bought, won or claimed.
 @MainActor
 struct AvatarOwnership {
     private let owned: Set<String>
@@ -231,19 +199,14 @@ struct AvatarOwnership {
 
     func owns(_ itemID: String) -> Bool { owned.contains(itemID) }
 
-    /// Where an item comes from, for the note on a locked tile.
     func how(_ itemID: String) -> String { drops[itemID] ?? "Not available yet" }
 }
 
-/// What a player shows on their card besides the avatar: worn items by kind and chosen badges.
-/// Text form is stored with the profile so other players see it.
 struct ProfileLookCode {
     static let keys: [(kind: String, short: String)] = [("backdrop", "bd"), ("namePlate", "np"), ("richListFlair", "fl"), ("theme", "fr"), ("profileCard", "pc")]
 
-    /// The server rejects a look text longer than this, which dropped the whole look (backdrop included) for players wearing many items.
     static let maxLength = 240
 
-    /// Parts are added in priority order (backdrop first, badges last) and any part that would pass the server limit is left out.
     static func encode(avatar: AvatarLook, worn: [String: String], badges: [String]) -> String {
         var parts: [String] = [avatar.code]
         var length: Int = avatar.code.count
@@ -279,7 +242,6 @@ struct ProfileLookCode {
         return (avatar, worn, badges)
     }
 
-    /// Server text allows lower-case letters, digits and . _ - only.
     private static func isSafe(_ id: String) -> Bool {
         !id.isEmpty && id.count <= 40 && id.unicodeScalars.allSatisfy { (s: Unicode.Scalar) -> Bool in
             (s.value >= 97 && s.value <= 122) || (s.value >= 48 && s.value <= 57) || s == "." || s == "_" || s == "-"

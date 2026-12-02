@@ -1,7 +1,6 @@
 import Foundation
 import CryptoKit
 
-// A sign-in the player started: Apple hands over a signed token, Google runs in the browser.
 enum SignInRequest: Equatable, Sendable {
     case apple(idToken: String, nonce: String)
     case google
@@ -14,14 +13,12 @@ enum SignInRequest: Equatable, Sendable {
     }
 }
 
-// What the account's saved game is, read without opening it.
 struct AccountGameInfo: Codable, Equatable, Sendable {
     var updatedAt: Date
     var week: Int?
     var title: String?
 }
 
-// An existing account found for a sign-in. It is held until the player decides whether to switch to it.
 struct AccountSwitchOffer: Equatable, Sendable {
     var provider: SignInProvider
     var playerID: String
@@ -29,12 +26,10 @@ struct AccountSwitchOffer: Equatable, Sendable {
     var savedGame: AccountGameInfo?
 }
 
-// The plain list of what deleting the account settles with other players.
 struct DeletionPreview: Decodable, Equatable, Sendable {
     var items: [String]
 }
 
-// Sign-in, switching accounts, the game saved on the account, and deletion.
 protocol AccountService: Sendable {
     func signIn(with provider: SignInProvider) async throws -> OnlineAccount
     func link(_ request: SignInRequest) async throws -> OnlineAccount
@@ -47,7 +42,6 @@ protocol AccountService: Sendable {
     func deletionPreview() async throws -> DeletionPreview
 }
 
-// The local stand-in links straight away and has no other accounts to switch to.
 extension AccountService {
     func link(_ request: SignInRequest) async throws -> OnlineAccount { try await signIn(with: request.provider) }
     func signInOptions() async -> [SignInProvider] { SignInProvider.allCases }
@@ -59,7 +53,6 @@ extension AccountService {
     func deletionPreview() async throws -> DeletionPreview { DeletionPreview(items: []) }
 }
 
-// The nonce Apple signs into its token. Supabase checks the token against the raw value.
 enum AppleNonce {
     static func make() -> String { PKCE.base64URL(Data((0..<32).map { _ in UInt8.random(in: .min ... .max) })) }
 
@@ -68,7 +61,6 @@ enum AppleNonce {
     }
 }
 
-// The game saved on the account: a header line, a small info line, then the game compressed.
 enum AccountGameCodec {
     static let header = "ledger-save-1"
 
@@ -84,7 +76,6 @@ enum AccountGameCodec {
         return try? decoder().decode(AccountGameInfo.self, from: Data(lines[1].utf8))
     }
 
-    // The game as the text a backup restore reads.
     static func unpack(_ text: String) -> String? {
         let lines: [Substring] = text.split(separator: "\n", maxSplits: 2, omittingEmptySubsequences: false)
         guard lines.count == 3, lines[0] == header, let packed = Data(base64Encoded: String(lines[2])),
@@ -105,7 +96,6 @@ enum AccountGameCodec {
     }
 }
 
-/// Apple's one-time authorization code from the latest Sign in with Apple, held in memory until it is sent to the server.
 final class AppleAuthCode: @unchecked Sendable {
     private static let lock = NSLock()
     private static var code: String?

@@ -223,7 +223,6 @@ public struct Government: Codable, Equatable, Sendable {
         refuse(at: i, by: admin, week: week)
     }
 
-    /// Puts an open item into effect after the rules for its kind were checked again; nothing changes if a check fails.
     private mutating func apply(at i: Int, by actor: String, week: Int) throws {
         let p = pending[i]
         switch p.kind {
@@ -265,8 +264,6 @@ public struct Government: Codable, Equatable, Sendable {
         log(actor, "reject", p.summary, week: week)
     }
 
-    /// The rules decide what no one has to confirm: promises, the election result, rate changes and price support are checked once more and then take effect,
-    /// or are refused if the check fails. Oldest first, so promises are settled before the count.
     public mutating func settleByRules(week: Int) {
         for id in pending.filter({ $0.status == .open }).map({ $0.id }).sorted() {
             guard let i = pending.firstIndex(where: { $0.id == id && $0.status == .open }) else { continue }

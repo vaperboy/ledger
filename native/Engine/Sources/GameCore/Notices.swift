@@ -1,16 +1,10 @@
 import Foundation
 
-/// Where a message is delivered. Every message is classified once, when it is made.
 public enum MessageRoute: String, Sendable, CaseIterable {
-    /// A question with answers: a Home popup, one at a time; "Later" moves it to the inbox.
     case decision
-    /// Serious news with no answer: pops up once, then stays as a message.
     case alert
-    /// A plain message.
     case inbox
-    /// One line in the weekly report and the day's summary; no message.
     case report
-    /// Nothing: the same fact is already shown somewhere else.
     case drop
 }
 
@@ -24,10 +18,8 @@ extension Message {
         set { set("rt", newValue.rawValue) }
     }
 
-    /// The player chose "Later" on the Home popup: the decision now waits in the inbox.
     public var deferred: Bool { get { flag("later") } set { set("later", newValue) } }
 
-    /// An alert's popup has been shown.
     public var alertShown: Bool { get { flag("seen") } set { set("seen", newValue) } }
 }
 
@@ -57,10 +49,8 @@ public struct JournalEntry: Equatable, Sendable {
 }
 
 public enum MessageRoutes {
-    /// Senders whose bad news is always serious enough for a popup.
     static let alertSenders: Set<String> = ["Bank", "Creditors", "Your lenders", "Tax office", "Lawyer for the staff",
                                             "Competition authority", "Consumer authority", "Authorities", "Your broker"]
-    /// Routine reports that belong in the weekly report rather than the inbox.
     static let reportPrefixes: [String] = ["Monthly report from your", "Targets in ", "New booking: ", "Delivered: ",
                                            "Award: ", "Not awarded: ", "Supplier gone: ", "Late fees at ", "Late payment: ", "Last week's plan", "Rival call handled by "]
     static let reportSuffixes: [String] = [": what I did", " against the budgets"]
@@ -68,7 +58,6 @@ public enum MessageRoutes {
                                             "Your routine is settling in", "You are on the rich list",
                                             "Weekly briefing", "Monthly briefing"]
     static let reportSenders: Set<String> = ["Deliveries", "Market"]
-    /// Shown elsewhere already: payday is a bank line, trophies and milestones have their own celebration.
     static let dropSenders: Set<String> = ["Trophy wall"]
 
     public static func classify(kind: String, from: String, title: String, status: String, hasOptions: Bool, tone: String, sev: Int, ownerAddressed: Bool) -> MessageRoute {
@@ -87,8 +76,6 @@ public enum MessageRoutes {
 }
 
 public enum NewsText {
-    /// A line without its figures (percentages, money, decimals), so two reports of one thing that differ only in a figure count
-    /// as the same story; a plain number such as the 2 in "Shop 2" stays, so two companies never merge.
     public static func subject(_ text: String) -> String {
         text.split(separator: " ", omittingEmptySubsequences: false).map { (word: Substring) -> String in
             figure(word) ? String(word.filter { (c: Character) -> Bool in !c.isNumber }) : String(word)
@@ -103,7 +90,6 @@ public enum NewsText {
         return false
     }
 
-    /// The newest line of each subject per week; `week` and `text` read one entry.
     public static func latestPerSubject<T>(_ items: [T], week: (T) -> Int, text: (T) -> String) -> [T] {
         var seen: Set<String> = []
         return items.filter { (x: T) -> Bool in seen.insert(String(week(x)) + "|" + subject(text(x))).inserted }
@@ -149,7 +135,6 @@ extension GameState {
 
     public mutating func news(_ text: String, tone: String = "n", companyID: Int = 0) {
         var list = rest["news"]?.array ?? []
-        // One report per subject a week: a newer line about the same thing replaces the older one.
         let subject: String = NewsText.subject(text)
         let now: Int = week
         list.removeAll { (x: JSONValue) -> Bool in x["w"].int == now && NewsText.subject(x["t"].string) == subject }
@@ -163,7 +148,6 @@ extension GameState {
     static let feedKey = "feedD"
     static let feedKeep = 150
 
-    /// A line for today's summary and the Home feed, for news that does not need a message.
     public mutating func feedLine(_ text: String, tone: String = "n", companyID: Int = 0) {
         var list: [JSONValue] = rest[Self.feedKey]?.array ?? []
         list.append(.object(["w": .number(Double(week)), "d": .number(Double(day)), "t": .string(text), "tone": .string(tone), "co": .number(Double(companyID))]))
@@ -171,17 +155,14 @@ extension GameState {
         rest[Self.feedKey] = .array(list)
     }
 
-    /// Recent report lines, oldest first.
     public var feedLines: [FeedLine] {
         (rest[Self.feedKey]?.array ?? []).map { (x: JSONValue) -> FeedLine in
             FeedLine(week: x["w"].int, day: x["d"].int, text: x["t"].string, tone: x["tone"].string, companyID: x["co"].int)
         }
     }
 
-    /// Report lines from the current day.
     public func feedToday() -> [FeedLine] { feedLines.filter { (l: FeedLine) -> Bool in l.week == week && l.day == day } }
 
-    /// Makes a message and delivers it by its route: decisions and alerts pop up, routine news goes to the report, the rest to the inbox.
     @discardableResult
     public mutating func addMessage(kind: String = "info", from: String, title: String, body: String, companyID: Int = 0,
                                     tone: String = "n", status: String = "done", options: [JSONValue] = [], action: String? = nil,

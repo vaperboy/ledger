@@ -13,7 +13,6 @@ protocol AdProvider: AnyObject {
 
 @MainActor
 enum AdProviders {
-    /// The one place that picks the ad network: AdMob when the SDK is linked and its IDs are configured.
     static func make() -> AdProvider {
         #if canImport(GoogleMobileAds) && canImport(UserMessagingPlatform)
         if AdUnits.isConfigured { return AdMobProvider() }
@@ -22,7 +21,6 @@ enum AdProviders {
     }
 }
 
-/// Stands in until an ad network is connected. Debug builds show a plainly marked test ad; release builds show none.
 @MainActor
 final class PlaceholderAdProvider: AdProvider {
     var isAvailable: Bool {
@@ -45,7 +43,6 @@ final class PlaceholderAdProvider: AdProvider {
 }
 
 #if DEBUG
-/// A full-screen "TEST AD" card for debug builds: counts down, then closes and counts as watched.
 private struct TestAdScreen: View {
     var done: () -> Void
     @State private var left = 3

@@ -172,7 +172,6 @@ public enum PlayerGoals {
         case "staff": return L.contains { !$0.staff.isEmpty }
         case "open": return L.contains { $0.status == .open }
         case "week": return !((s.rest["reports"]?[ReportKind.week.storeKey] ?? .null).array.isEmpty)
-        // Only the owner's own price setting counts: a decision, rival or manager that moves the price level does not.
         case "sell": return L.contains { $0.value("chose").int != 0 || SalesItems.hasOwnPrices($0) }
         case "ad": return L.contains { $0.value("mkt").object.values.contains { $0["b"].double > 0 } }
         case "inbox": return s.inbox.contains { !$0.options.isEmpty && $0.value("pick").int >= 0 && !$0.value("pick").isNull && !$0.flag("auto") && $0.value("mgrName").isNull }

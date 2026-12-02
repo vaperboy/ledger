@@ -3,7 +3,6 @@ import SwiftUI
 import GameCore
 import Simulation
 
-/// Every moment a test or the gallery can fire. Each stage that adds a moment adds its case here.
 enum TestEvent: String, CaseIterable {
     case day = "day"
     case week = "week"
@@ -29,7 +28,6 @@ enum TestEvent: String, CaseIterable {
     case linkOffline = "link.offline"
     case linkReconnecting = "link.reconnecting"
 
-    /// True for events that play the real game forward or change saved state.
     var changesGame: Bool {
         switch self {
         case .day, .week, .alert, .reward, .decision, .month, .year, .morning, .tutorialDone: return true
@@ -38,7 +36,6 @@ enum TestEvent: String, CaseIterable {
     }
 }
 
-/// Runs the launch arguments and test URLs: opens a named screen, fires a game moment, calms the game.
 @MainActor
 enum TestHookRunner {
     static func fire(_ event: TestEvent, store: GameStore) -> Bool {
@@ -103,7 +100,6 @@ enum TestHookRunner {
 
     static weak var online: OnlineSession?
 
-    /// Starts the founding moment for the first company of the showcase game without changing the game.
     private static func beginSampleFounding(store: GameStore, first: Bool) -> Bool {
         guard let e = store.engine, let co = e.state.companies.first(where: { $0.status.isLive }) else { return false }
         let cost: Double = 48_000
@@ -121,7 +117,6 @@ enum TestHookRunner {
                            savedGame: AccountGameInfo(updatedAt: Date(), week: 12, title: "Harbour Cafe"))
     }
 
-    /// Opens the screen a route names. Grammar: words split on ":" (`app:bank`, `company:cafe:customers`, `gallery:popups`).
     static func open(_ route: String, store: GameStore, ent: Entitlements) -> Bool {
         let parts: [String] = route.split(separator: ":", omittingEmptySubsequences: false).map { String($0) }
         guard let head = parts.first else { return false }
@@ -230,7 +225,6 @@ enum TestHookRunner {
         store.engine?.state.companies.first(where: { $0.type == trade && $0.status.isLive })?.id
     }
 
-    /// Applies the launch arguments once the game is on screen. Does nothing outside the showcase.
     static func runLaunchHooks(store: GameStore, ent: Entitlements) async {
         let hooks: TestHooks = TestHooks.shared
         guard hooks.urlsAllowed else { return }
@@ -238,7 +232,6 @@ enum TestHookRunner {
         if hooks.calm {
             store.calmDown()
             await MBMotion.sleep(3 / hooks.slow)
-            // The second pass catches what Companies queues when it appears.
             store.calmDown()
         }
         if let route = hooks.openRoute { _ = open(route, store: store, ent: ent) }
@@ -246,13 +239,11 @@ enum TestHookRunner {
             try? await Task.sleep(nanoseconds: UInt64(hooks.eventDelay * 1_000_000_000))
             _ = EventGallery.fire(name, store: store)
         } else if let name = hooks.launchEvent, let event = TestEvent(rawValue: name) {
-            // Real seconds: tests wait for the event by wall clock.
             try? await Task.sleep(nanoseconds: UInt64(hooks.eventDelay * 1_000_000_000))
             _ = fire(event, store: store)
         }
     }
 
-    /// Handles `ledger://test/...` URLs. Returns true for every such URL so none reaches the sign-in link handler.
     static func handle(_ url: URL, store: GameStore, ent: Entitlements) -> Bool {
         let hooks: TestHooks = TestHooks.shared
         guard hooks.urlsAllowed, url.scheme == "ledger", url.host == "test" else { return false }

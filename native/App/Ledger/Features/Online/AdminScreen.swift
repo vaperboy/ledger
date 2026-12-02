@@ -61,7 +61,7 @@ struct AdminScreen: View {
     private var locked: some View {
         panel {
             HStack(spacing: MB.Space.m) {
-                LedgerGlyph(glyph: Glyph.lock, size: MB.Icon.l, tint: MB.inkFaint)
+                MBGlyphView(glyph: MBGlyph.lock, size: MB.Icon.l, tint: MB.inkFaint)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Administrators only").mbText(.cardTitle, color: MB.ink)
                     Text("The server does not list this account as an administrator.").mbText(.caption, color: MB.inkSoft)
@@ -124,7 +124,7 @@ struct AdminScreen: View {
                 if !rows.isEmpty {
                     VStack(alignment: .leading, spacing: MB.Space.s) {
                         HStack(spacing: MB.Space.s) {
-                            LedgerGlyph(glyph: g.glyph, size: MB.Icon.s, tint: accent.color)
+                            MBGlyphView(glyph: g.glyph, size: MB.Icon.s, tint: accent.color)
                             Text(g.title).mbText(.overline, color: accent.color)
                         }
                         Text(g.blurb).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
@@ -158,7 +158,7 @@ struct AdminScreen: View {
                     }
                     Spacer(minLength: MB.Space.s)
                     Text(r.valueText).mbText(.rowFigure).foregroundStyle(MB.ink)
-                    LedgerGlyph(glyph: Glyph.chevron, size: MB.Icon.s, tint: MB.inkFaint).rotationEffect(.degrees(open ? 90 : 0))
+                    MBGlyphView(glyph: MBGlyph.chevron, size: MB.Icon.s, tint: MB.inkFaint).rotationEffect(.degrees(open ? 90 : 0))
                 }
                 .padding(.vertical, MB.Space.s).frame(minHeight: MB.Space.row)
                 .contentShape(Rectangle())
@@ -224,12 +224,12 @@ struct AdminScreen: View {
     private var queueTab: some View {
         let items: [PendingConfirmation] = snap?.confirmations ?? []
         return VStack(alignment: .leading, spacing: MB.Space.m) {
-            InfoLine("Proposed changes wait here until you confirm them.", title: "Pending changes",
+            MBInfoLine("Proposed changes wait here until you confirm them.", title: "Pending changes",
                      full: "Changes a president proposed and election results wait here. Nothing takes effect until you confirm it, and you cannot decide a change you proposed yourself.", tint: MB.inkSoft)
             if items.isEmpty {
                 panel {
                     HStack(spacing: MB.Space.m) {
-                        LedgerGlyph(glyph: Glyph.check, size: MB.Icon.l, tint: MB.gain)
+                        MBGlyphView(glyph: MBGlyph.check, size: MB.Icon.l, tint: MB.gain)
                         Text("Nothing is waiting.").mbText(.cardTitle, color: MB.ink)
                     }
                 }

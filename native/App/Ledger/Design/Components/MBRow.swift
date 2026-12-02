@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The single list row inside a card or sheet: leading slot, title and subtitle, trailing figure, and a chevron only when it pushes a screen.
 struct MBRow<Leading: View, Trailing: View>: View {
     let title: String
     var subtitle: String? = nil
@@ -58,7 +57,6 @@ extension MBRow where Leading == EmptyView {
 }
 
 extension MBRow where Trailing == EmptyView {
-    /// Disfavoured so an unlabeled trailing closure binds to the trailing slot.
     @_disfavoredOverload
     init(title: String, subtitle: String? = nil, chevron: Bool = false, isNew: Bool = false, @ViewBuilder leading: () -> Leading) {
         self.init(title: title, subtitle: subtitle, chevron: chevron, isNew: isNew, leading: leading, trailing: { EmptyView() })
@@ -72,12 +70,10 @@ extension MBRow where Leading == EmptyView, Trailing == EmptyView {
 }
 
 enum MBRowMetrics {
-    /// Width of the leading slot, used to inset the separators to the title.
     static let slot: CGFloat = 40
     static let separatorInset: CGFloat = slot + MB.Space.m
 }
 
-/// Pressed look for a row that is a button or link: a well behind it and a 1% shrink.
 struct MBRowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -87,7 +83,6 @@ struct MBRowButtonStyle: ButtonStyle {
     }
 }
 
-/// A vertical stack of rows with a hairline between neighbours, inset to the title's leading edge.
 struct MBRowStack<Content: View>: View {
     var inset: CGFloat = MBRowMetrics.separatorInset
     @ViewBuilder var content: Content
@@ -103,5 +98,11 @@ struct MBRowStack<Content: View>: View {
                 }
             }
         }
+    }
+}
+
+extension View {
+    @ViewBuilder func mbIdentifier(_ identifier: String) -> some View {
+        if identifier.isEmpty { self } else { accessibilityIdentifier(identifier) }
     }
 }

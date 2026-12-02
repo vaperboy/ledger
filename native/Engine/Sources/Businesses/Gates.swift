@@ -3,14 +3,12 @@ import GameCore
 import Countries
 import Finance
 
-/// Named systems the app checks. Each one is either core (open from the start) or opens with a level feature.
 public enum Gate: String, CaseIterable, Sendable {
     case hiring, marketing, bank, newCompany, management, accounting, insurance, suppliers, property
     case group, rivals, ventures, luxury, atlas
     case weather, airstay, techpro, marketplace, reviews
     case ownerHours
 
-    /// The level feature that opens this system; nil means it is part of the core game.
     public var feature: LevelFeature? {
         switch self {
         case .hiring, .bank, .accounting, .suppliers, .property, .weather, .airstay, .ownerHours: return nil
@@ -47,7 +45,6 @@ public struct UnlockRoadmapItem: Equatable, Sendable, Identifiable {
 public enum Gates {
     public static let richMultiple = 50.0
     public static let earlyHoursCap = 45.0
-    /// Locked systems this many levels away or closer show their lock; further ones stay hidden.
     public static let nearLevels = 2
     static let openKey = "gateG"
 
@@ -102,7 +99,6 @@ public enum Gates {
         ladderOn(s) && s.week < 13 ? earlyHoursCap : OwnerHours.weeklyCap
     }
 
-    /// Locked features in the order they open, with XP progress toward each.
     public static func roadmap(_ s: GameState, data: GameData, context: FinanceContext) -> [UnlockRoadmapItem] {
         let xp: Int = LevelCurve.xp(s)
         return FeatureUnlocks.table.filter { (r: FeatureUnlocks.Row) -> Bool in !FeatureUnlocks.isUnlocked(r.feature, s) }.map { (r: FeatureUnlocks.Row) -> UnlockRoadmapItem in

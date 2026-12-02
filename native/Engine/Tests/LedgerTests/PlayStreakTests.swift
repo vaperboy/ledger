@@ -63,7 +63,6 @@ final class PlayStreakTests: XCTestCase {
         XCTAssertTrue(SessionHooks.cliffhanger(e.state))
     }
 
-    // Without the goal ladder every feature is open, the Desk too, so the idle note is the Desk's.
     func testOffersToBuyAreNeverRemindedAndIdleGameGetsTheDeskNote() throws {
         var e = try ChainsTests.engine()
         _ = ChainsTests.start(&e, "cafe")

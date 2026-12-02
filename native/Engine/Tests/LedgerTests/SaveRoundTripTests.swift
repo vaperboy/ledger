@@ -21,7 +21,6 @@ final class SaveRoundTripTests: XCTestCase {
             let written = try JSONEncoder().encode(state)
             var again = try JSONDecoder().decode(JSONValue.self, from: written)
             if original["day"].isNull, again["day"].int == 0 { again["day"] = .null; var o = again.object; o.removeValue(forKey: "day"); again = .object(o) }
-            // One account: the company's cash and any old savings join the player's cash; the savings pocket and the old candidate pool are not written back.
             var out = again.object
             let before = original.object
             let account: Double = out["cash"]?.double ?? 0

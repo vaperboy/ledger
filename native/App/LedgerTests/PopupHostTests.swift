@@ -4,28 +4,28 @@ import SwiftUI
 
 final class PopupHostTests: XCTestCase {
 
-    private func put(_ host: PopupHost, _ key: String, _ priority: PopupPriority = .panel) {
+    private func put(_ host: MBPopupHost, _ key: String, _ priority: MBPopupPriority = .panel) {
         host.upsert(key: key, priority: priority, draw: .raw, content: { AnyView(EmptyView()) }, onClose: {})
     }
 
-    private func keys(_ entries: [PopupEntry]) -> Set<String> {
-        Set(entries.map { (e: PopupEntry) -> String in e.key })
+    private func keys(_ entries: [MBPopupEntry]) -> Set<String> {
+        Set(entries.map { (e: MBPopupEntry) -> String in e.key })
     }
 
-    private func visible(_ entries: [PopupEntry]) -> String? {
-        let items: [PopupQueue.Item] = entries.map { (e: PopupEntry) -> PopupQueue.Item in e.item }
-        return PopupQueue.visible(items)
+    private func visible(_ entries: [MBPopupEntry]) -> String? {
+        let items: [MBPopupQueue.Item] = entries.map { (e: MBPopupEntry) -> MBPopupQueue.Item in e.item }
+        return MBPopupQueue.visible(items)
     }
 
     func testEntriesGetIncreasingArrivalNumbers() {
-        let host = PopupHost()
+        let host = MBPopupHost()
         put(host, "a")
         put(host, "b")
         XCTAssertLessThan(host.entries["a"]?.seq ?? Int.max, host.entries["b"]?.seq ?? 0)
     }
 
     func testRegisteringTheSameKeyAgainKeepsItsPlaceInTheQueue() {
-        let host = PopupHost()
+        let host = MBPopupHost()
         put(host, "n1", .notice)
         put(host, "n2", .notice)
         let first: Int = host.entries["n1"]?.seq ?? -1
@@ -35,7 +35,7 @@ final class PopupHostTests: XCTestCase {
     }
 
     func testRemovedAndRaisedAgainGoesToTheBackOfTheQueue() {
-        let host = PopupHost()
+        let host = MBPopupHost()
         put(host, "n1", .notice)
         put(host, "n2", .notice)
         host.remove("n1")
@@ -44,7 +44,7 @@ final class PopupHostTests: XCTestCase {
     }
 
     func testAPopupRaisedWhileAnotherIsOpenWaitsByPriority() {
-        let host = PopupHost()
+        let host = MBPopupHost()
         put(host, "panel", .panel)
         put(host, "notice", .notice)
         XCTAssertEqual(visible(host.drawnEntries()), "notice")
@@ -53,7 +53,7 @@ final class PopupHostTests: XCTestCase {
     }
 
     func testAConfirmRaisedFromAPanelShowsAboveItAndThePanelComesBack() {
-        let host = PopupHost()
+        let host = MBPopupHost()
         put(host, "panel", .panel)
         put(host, "confirm", .confirm)
         XCTAssertEqual(visible(host.drawnEntries()), "confirm")
@@ -62,7 +62,7 @@ final class PopupHostTests: XCTestCase {
     }
 
     func testTwoPanelsAreAStackAndTheOlderOneStaysRegistered() {
-        let host = PopupHost()
+        let host = MBPopupHost()
         put(host, "profile", .panel)
         put(host, "discussion", .panel)
         XCTAssertEqual(visible(host.drawnEntries()), "discussion")
@@ -70,8 +70,8 @@ final class PopupHostTests: XCTestCase {
     }
 
     func testANestedHostClaimsTheHostAboveAndDrawsItsPopupsOnce() {
-        let root = PopupHost()
-        let sheet = PopupHost()
+        let root = MBPopupHost()
+        let sheet = MBPopupHost()
         put(root, "notice", .notice)
         put(sheet, "form", .panel)
         XCTAssertEqual(keys(root.drawnEntries()), ["notice"])
@@ -83,8 +83,8 @@ final class PopupHostTests: XCTestCase {
     }
 
     func testClosingTheSheetGivesTheRootItsPopupsBack() {
-        let root = PopupHost()
-        let sheet = PopupHost()
+        let root = MBPopupHost()
+        let sheet = MBPopupHost()
         put(root, "notice", .notice)
         sheet.attach(to: root)
         sheet.detach()
@@ -94,8 +94,8 @@ final class PopupHostTests: XCTestCase {
     }
 
     func testAttachingTwiceClaimsOnceAndDetachingTwiceReleasesOnce() {
-        let root = PopupHost()
-        let sheet = PopupHost()
+        let root = MBPopupHost()
+        let sheet = MBPopupHost()
         sheet.attach(to: root)
         sheet.attach(to: root)
         XCTAssertEqual(root.claims, 1)
@@ -105,9 +105,9 @@ final class PopupHostTests: XCTestCase {
     }
 
     func testTwoSheetsKeepTheClaimUntilBothAreClosed() {
-        let root = PopupHost()
-        let a = PopupHost()
-        let b = PopupHost()
+        let root = MBPopupHost()
+        let a = MBPopupHost()
+        let b = MBPopupHost()
         a.attach(to: root)
         b.attach(to: root)
         XCTAssertEqual(root.claims, 2)
@@ -119,9 +119,9 @@ final class PopupHostTests: XCTestCase {
     }
 
     func testASheetInsideASheetStillDrawsTheRootPopupsOnce() {
-        let root = PopupHost()
-        let outer = PopupHost()
-        let inner = PopupHost()
+        let root = MBPopupHost()
+        let outer = MBPopupHost()
+        let inner = MBPopupHost()
         put(root, "notice", .notice)
         put(outer, "outerForm")
         outer.attach(to: root)
@@ -132,8 +132,8 @@ final class PopupHostTests: XCTestCase {
     }
 
     func testASheetThatVanishesWithoutOnDisappearGivesTheClaimBack() {
-        let root = PopupHost()
-        var sheet: PopupHost? = PopupHost()
+        let root = MBPopupHost()
+        var sheet: MBPopupHost? = MBPopupHost()
         sheet?.attach(to: root)
         XCTAssertEqual(root.claims, 1)
         sheet = nil
@@ -145,21 +145,23 @@ final class PopupHostTests: XCTestCase {
     }
 
     func testAHostCannotClaimItself() {
-        let host = PopupHost()
+        let host = MBPopupHost()
         host.attach(to: host)
         XCTAssertEqual(host.claims, 0)
     }
 
     func testCloseInATallPopupPopsOnePageFirstAndClosesAtTheRoot() {
-        XCTAssertEqual(PopupStep.forClose(pagesPushed: 2), .popPage)
-        XCTAssertEqual(PopupStep.forClose(pagesPushed: 1), .popPage)
-        XCTAssertEqual(PopupStep.forClose(pagesPushed: 0), .closePopup)
+        XCTAssertEqual(MBPopupStep.forClose(pagesPushed: 2), .popPage)
+        XCTAssertEqual(MBPopupStep.forClose(pagesPushed: 1), .popPage)
+        XCTAssertEqual(MBPopupStep.forClose(pagesPushed: 0), .closePopup)
     }
 
-    func testOnlyAnAgreementIsAnEffectLine() {
-        XCTAssertEqual(HireFeedback.hired("ok").popupRole, .effect)
-        XCTAssertEqual(HireFeedback.declined("no").popupRole, .risk)
-        XCTAssertEqual(HireFeedback.unavailable("gone").popupRole, .risk)
-        XCTAssertEqual(HireFeedback.countered(1, "maybe").popupRole, .risk)
+    func testASheetClosesOnALongOrFastDragDown() {
+        XCTAssertFalse(MBSheetDrag.dismisses(translation: 40, predictedEnd: 90))
+        XCTAssertTrue(MBSheetDrag.dismisses(translation: 120, predictedEnd: 130))
+        XCTAssertTrue(MBSheetDrag.dismisses(translation: 60, predictedEnd: 400))
+        XCTAssertFalse(MBSheetDrag.dismisses(translation: -200, predictedEnd: -300))
+        XCTAssertEqual(MBSheetDrag.offset(translation: -50), 0)
+        XCTAssertEqual(MBSheetDrag.offset(translation: 100), 90, accuracy: 0.001)
     }
 }

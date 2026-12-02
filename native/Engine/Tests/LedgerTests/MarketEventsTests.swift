@@ -82,7 +82,6 @@ final class MarketEventsTests: XCTestCase {
     func testMajorContractThreshold() throws {
         var (e, id) = try engineWithCafe()
         e.update { s, _, _ in
-            // Offers that came during the six weeks of play are cleared, so only the two below are counted.
             s.rest.removeValue(forKey: "mev")
             let i = s.companyIndex(id)!
             s.companies[i].set("rv26", .array([.number(1000), .number(1000)]))

@@ -4,7 +4,6 @@ import Finance
 import Businesses
 
 public extension Failure {
-    /// With `trades`, a warning is only given while what is owed is more than the companies are worth (otherwise nothing can be forced).
     static func warn(_ s: inout GameState, context: FinanceContext, trades: (any TradeCatalogProviding)? = nil) {
         if let trades, Valuation.canCoverDebts(s, trades: trades) { return }
         for i in s.companies.indices {

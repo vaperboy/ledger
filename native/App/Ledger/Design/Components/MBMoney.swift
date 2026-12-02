@@ -1,10 +1,8 @@
 import SwiftUI
 import Countries
 
-/// What a figure means, which sets its colour and sign.
 enum MBMoneyKind { case amount, change, cost }
 
-/// Money with a small raised currency sign, read as one phrase.
 struct MBMoney: View {
     typealias Kind = MBMoneyKind
 
@@ -26,7 +24,6 @@ struct MBMoney: View {
         }
     }
 
-    /// Big roles draw the sign, digits and unit as separate runs; smaller ones are one run.
     private var splitsRuns: Bool {
         switch role {
         case .displayFigure, .heroFigure, .bigFigure, .cardFigure: return true
@@ -85,7 +82,6 @@ struct MBMoney: View {
         .minimumScaleFactor(0.6)
     }
 
-    /// Digits in the role, with each 1 pulled in on both sides on the two biggest roles.
     @ViewBuilder
     private func digitsText(_ digits: String) -> some View {
         if onBigRole && digits.contains("1") {
@@ -111,7 +107,6 @@ struct MBMoney: View {
     }
 }
 
-/// A label, one big figure with an optional unit, and an optional change pill with its caption.
 struct MBHeroFigure: View {
     let label: String
     let amount: Double
@@ -173,7 +168,6 @@ struct MBHeroFigure: View {
     }
 }
 
-/// The one picture of gold: a flat gold disc with a darker rim, an inner ring and the ledger mark.
 struct MBCoin: View {
     let size: CGFloat
 

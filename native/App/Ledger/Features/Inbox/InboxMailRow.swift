@@ -6,7 +6,6 @@ import Events
 import Employees
 
 extension Message {
-    var inboxInitial: String { String(from.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased() }
 
     func inboxFace(_ engine: GameEngine?) -> String? {
         guard let engine else { return nil }

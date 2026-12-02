@@ -9,7 +9,6 @@ public enum SupplyChange: Equatable, Sendable {
     case input(String, SupplierSwitch)
 }
 
-// One company that can supply a line: a player company (another player's, or your own).
 public struct SupplyOfferRow: Identifiable, Equatable, Sendable {
     public var id: String
     public var name: String
@@ -36,11 +35,9 @@ public struct SupplyOfferRow: Identifiable, Equatable, Sendable {
     public var free: Int?
     public var fit: SupplyFit = .fine
     public var isOwn: Bool = false
-    // The own company behind an own-company row, and the banner and logo its owner picked.
     public var companyID: Int? = nil
     public var backdropID: String = ""
 
-    // The place of a fill-in seller in its line's order (0 is the line's default); nil for your own companies and contracts.
     public var fillSlot: Int? = nil
 }
 
@@ -76,7 +73,6 @@ public struct SupplyGroup: Identifiable, Equatable, Sendable {
 }
 
 public extension GameEngine {
-    // Only the lines this company needs, in the four groups of the supply map.
     func supplyLines(companyID: Int) -> [SupplyGroup] {
         guard let co = state.company(companyID), co.status.isLive, let bd = data.catalog[co.type], !SalesItems.firstChoicePending(co) else { return [] }
         let inputs = supplierInputs(companyID: companyID)
@@ -100,7 +96,6 @@ public extension GameEngine {
         }
     }
 
-    // The seller a line falls back to when none is chosen: a fill-in player company, named like any other seller. A nil line means the stock line.
     func defaultSellerName(companyID: Int, line: String?) -> String? {
         guard let co = state.company(companyID), let bd = data.catalog[co.type], let id = line ?? SupplyMap.stockLine(bd.id)?.line else { return nil }
         return Suppliers.lineSuppliers(state, company: co, line: id, data: data).first?.name
@@ -123,7 +118,6 @@ public extension GameEngine {
             switch change { case .input(let id, _): key = id; case .catalogue(let line, _): key = line }
             for l in SupplyCatalogue.lines(co, bd) where l.id == key || l.input == key {
                 if PlayerSupply.contract(state, buyer: companyID, line: l.id) != nil, !isPlayerOffer(change) { update { s, _, _ in PlayerSupply.end(&s, buyer: companyID, line: l.id) } }
-                // A stock or upkeep supplier replaces an own company on the same line.
                 if case .input(let id, let c) = change, id == "goods" || id == "repair", c != .outside, IntercompanySupply.link(state, buyer: companyID, kind: l.id) != nil {
                     _ = switchSupplier(companyID: companyID, input: l.id, to: .outside)
                 }
@@ -170,7 +164,6 @@ public extension GameEngine {
     private func supplyPriceLevel(_ factor: Double) -> String { factor < 0.97 ? "Cheaper" : factor > 1.03 ? "Dearer" : "Usual price" }
     private func supplyCostIndex(_ co: Company) -> Double { World(state: state, data: data).country(co).costIndex }
 
-    // A player company row with the facts every supplier shows, and whether it can meet the need.
     private func supplierFacts(_ row: inout SupplyOfferRow, _ v: SupplyPlayers.Supplier?, need: Int) {
         guard let v else { return }
         row.owner = v.owner
@@ -187,7 +180,6 @@ public extension GameEngine {
         row.fit = row.isCurrent ? SupplyFit.of(free: free + Double(need), need: Double(need)) : SupplyFit.of(free: free, need: Double(need))
     }
 
-    // Own companies that can take over this line, as rows.
     private func ownRows(_ co: Company, _ k: SupplierInput, line: String, lead: String, marketWeekly: Double?, shownNow: Double?) -> [SupplyOfferRow] {
         k.options.filter { $0.kind == .ownCompany || ($0.kind == .businessCustomer && $0.isCurrent) }.map { (o: SupplierOption) -> SupplyOfferRow in
             var w: Double?
@@ -274,7 +266,6 @@ public extension GameEngine {
                          governed: input?.governedBy ?? ownInput?.governedBy, offers: offers, need: need, input: line.input)
     }
 
-    // A line only an own company can change (its cost is part of the trade's own cost model): the usual player supplier and own companies.
     private func supplyRowForInput(_ co: Company, _ bd: Trade, _ i: SupplierInput) -> SupplyRow {
         let spec = SupplyMap.line(i.id)
         let need = SupplyCatalogue.needUnits(co, bd, line: i.id, costIndex: supplyCostIndex(co))
@@ -290,7 +281,6 @@ public extension GameEngine {
         }
         offers += ownRows(co, i, line: i.id, lead: lead, marketWeekly: weekly, shownNow: weekly)
         let now = offers.first { $0.isCurrent } ?? offers.first
-        // Same as every other row: the short line name as the title, the trade's own wording as the detail.
         return SupplyRow(id: i.id, group: spec?.group ?? "Services", title: i.title, kind: SupplyMap.need(bd.id, line: i.id)?.label ?? i.title, scale: i.what, current: now?.name ?? "",
                          quality: now?.quality ?? "Solid", reliability: now?.reliability ?? "Steady", weekly: weekly, weeklyBefore: nil,
                          note: nil, governed: i.governedBy, offers: offers, need: need, input: i.id)

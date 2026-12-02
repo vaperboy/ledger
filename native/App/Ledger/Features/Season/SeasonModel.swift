@@ -46,7 +46,6 @@ final class SeasonModel: ObservableObject {
         if p != pass { pass = p; persist() }
     }
 
-    /// Gold owed for retired frames and badges, paid once per item. Returns the gold to credit.
     func refundRetired() -> Int {
         var p: SeasonPass = pass
         let gold: Int = p.refundRetired(alsoOwned: AvatarModel.shared.owned)
@@ -79,7 +78,6 @@ final class SeasonModel: ObservableObject {
         return got
     }
 
-    /// Claims sent to the server and not answered yet; they stay claimed here until it answers.
     private var waiting: Set<String> = []
 
     private static func claimKey(_ track: SeasonPass.Track, _ tier: Int) -> String { track.rawValue + String(tier) }
@@ -89,7 +87,6 @@ final class SeasonModel: ObservableObject {
         StoreSession.shared.receiveSeason(r, track: track, tier: tier)
     }
 
-    /// The server answered a claim. A refused claim is open again, so nothing is lost.
     func serverClaimDone(_ track: SeasonPass.Track, tier: Int, kept: Bool) {
         let key: String = Self.claimKey(track, tier)
         waiting.remove(key)
@@ -99,8 +96,6 @@ final class SeasonModel: ObservableObject {
         if p != pass { pass = p; persist() }
     }
 
-    /// Mirrors what the server keeps: claimed tiers, premium, bought tiers and owned cosmetics.
-    /// Until the phone's old pass has moved to the server, its own claims are kept as well.
     func syncServer(_ info: ServerStoreInfo, replace: Bool) {
         var p: SeasonPass = pass
         if info.season == p.seasonNumber {

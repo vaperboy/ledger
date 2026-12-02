@@ -14,11 +14,9 @@ extension MB {
         static let xxl: CGFloat = 40
         static let touch: CGFloat = 44
         static let row: CGFloat = 52
-        /// Bottom inset a screen leaves for the tab bar, on top of the safe area.
         static let tabBarClearance: CGFloat = 80
     }
 
-    /// Corner radii, all drawn `.continuous`; a pill is a `Capsule()`, not a token.
     enum Radius {
         static let card: CGFloat = 18
         static let stage: CGFloat = 26
@@ -43,11 +41,5 @@ extension MB {
         static let s: CGFloat = 14
         static let m: CGFloat = 18
         static let l: CGFloat = 22
-    }
-
-    static var windowInsets: UIEdgeInsets {
-        let scenes: [UIWindowScene] = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene: UIWindowScene? = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
-        return scene?.windows.first(where: { $0.isKeyWindow })?.safeAreaInsets ?? .zero
     }
 }

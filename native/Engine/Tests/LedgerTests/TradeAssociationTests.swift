@@ -45,7 +45,6 @@ final class TradeAssociationTests: XCTestCase {
 
     func testPreviewsSayWhatWillHappen() {
         let lines = TradeAssociations.joinPreview(club, members: 12, standing: good)
-        // The copy says "dues" since groups were renamed from clubs.
         XCTAssertTrue(lines.contains { $0.contains("dues") })
         XCTAssertTrue(lines.contains { $0.contains("warning, then a fine") })
         let bad = TradeAssociations.joinPreview(club, members: 12, standing: AssociationStanding(reputation: 20, weeksNegative: 0, wageShortfall: 0, taxDue: false))

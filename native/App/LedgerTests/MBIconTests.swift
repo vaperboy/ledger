@@ -28,10 +28,10 @@ final class MBIconTests: XCTestCase {
         }
     }
 
-    func testLegacyGlyphMapping() {
-        XCTAssertEqual(MBIcon(legacyGlyph: Glyph.edit), .edit)
-        XCTAssertEqual(MBIcon(legacyGlyph: Glyph.lock), .lock)
-        XCTAssertEqual(MBIcon(legacyGlyph: Glyph.shopBag), .store)
-        XCTAssertNil(MBIcon(legacyGlyph: "M0 0"))
+    func testPathMapping() {
+        XCTAssertEqual(MBIcon(path: MBGlyph.edit), .edit)
+        XCTAssertEqual(MBIcon(path: MBGlyph.lock), .lock)
+        XCTAssertEqual(MBIcon(path: MBGlyph.shopBag), .store)
+        XCTAssertNil(MBIcon(path: "M0 0"))
     }
 }

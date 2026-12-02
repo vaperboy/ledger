@@ -1,7 +1,6 @@
 import SwiftUI
 import Simulation
 
-/// The four rarities and their colours; the one place rarity colour lives.
 enum MBRarity: Int, Comparable, CaseIterable {
     case common, rare, epic, legendary
 
@@ -25,7 +24,6 @@ enum MBRarity: Int, Comparable, CaseIterable {
         }
     }
 
-    /// Used everywhere outside the Store.
     var color: Color {
         switch self {
         case .common: return Color(hex: 0xB9B4A8)
@@ -35,7 +33,6 @@ enum MBRarity: Int, Comparable, CaseIterable {
         }
     }
 
-    /// Higher-chroma variant for the Store and the box opening only.
     var vivid: Color {
         switch self {
         case .common: return Color(hex: 0xD3DAE2)
@@ -45,7 +42,6 @@ enum MBRarity: Int, Comparable, CaseIterable {
         }
     }
 
-    /// Text on a fill of `color` or `vivid`.
     var ink: Color {
         switch self {
         case .common: return Color(hex: 0x15130F)
@@ -73,7 +69,6 @@ enum MBRarity: Int, Comparable, CaseIterable {
         }
     }
 
-    /// Edge stroke width; the step carries rarity without relying on hue.
     var edgeWidth: CGFloat {
         switch self {
         case .common: return 1
@@ -82,7 +77,6 @@ enum MBRarity: Int, Comparable, CaseIterable {
         }
     }
 
-    /// Spoken name for accessibility labels.
     var title: String {
         switch self {
         case .common: return "Common"

@@ -14,12 +14,10 @@ final class PlayerInventoryTests: XCTestCase {
         guard case .success(let id) = e.startCompany(tradeID: trade, cityID: e.state.player.cityID) else { throw XCTSkip("no company") }
         _ = e.quickSetup(companyID: id)
         _ = e.openCompany(companyID: id)
-        // Licences can still be on their way; these tests need a trading company, not the opening wait.
         e.update { s, _, _ in if let i = s.companyIndex(id) { s.companies[i].status = .open } }
         return (e, id)
     }
 
-    // Companies share the one account, so what a company itself paid or received is read from its own cash flow.
     private func flow(_ e: GameEngine, _ id: Int) -> Double { e.state.cashFlow["co\(id)"] ?? 0 }
 
     private func balanced(_ e: GameEngine, _ what: String) { XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(what): \(Ledger.gaps(e.state))") }

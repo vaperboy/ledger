@@ -30,24 +30,3 @@ struct RenameCard<Status: View>: View {
         .onAppear { focused = true }
     }
 }
-
-struct NameTapLabel<Content: View>: View {
-    var label: String
-    var tint: Color = Theme.inkSoft
-    var action: () -> Void
-    @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        Button { MBHaptics.play(.tick); action() } label: {
-            HStack(spacing: Theme.Space.xs) {
-                content()
-                LedgerGlyph(glyph: Glyph.edit, size: 13, tint: tint)
-            }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityLabel(label + ", rename")
-        .accessibilityIdentifier("rename-" + label)
-    }
-}

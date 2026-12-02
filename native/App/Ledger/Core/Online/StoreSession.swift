@@ -9,21 +9,18 @@ struct AuctionPurse {
     var format: (Int) -> String
 }
 
-/// One item on today's cosmetics shelf, at its shelf price.
 struct ShelfPick: Identifiable, Equatable {
     var item: GoldCosmetic
     var price: Int
     var id: String { item.id }
 }
 
-/// Mission gold the server has not confirmed yet; sent again until it answers.
 private struct OwedMissionGold: Codable, Equatable {
     var id: String
     var period: String
     var gold: Int
 }
 
-/// The item an X-ray scan found for a paid box: shown before paying, bought at the box price.
 struct XRayScan: Equatable, Sendable {
     var kind: BoxKind
     var result: BoxResult
@@ -37,31 +34,22 @@ final class StoreSession {
     private(set) var state = StoreState()
     private(set) var auctions: AuctionsSnapshot?
     private(set) var loaded = false
-    /// What the server keeps for the account; nil without the online server or before its first answer.
     private(set) var server: ServerStoreInfo?
-    /// True while the server wallet cannot be reached: the last known wallet is shown and nothing can be spent.
     private(set) var readOnly = false
     var problem: String?
     private(set) var notes: [String] = []
     private(set) var pendingOpening: BoxOpening?
-    /// Scanned items waiting to be bought, by box kind; kept on the server per account.
     private(set) var scans: [String: XRayScan] = [:]
     @ObservationIgnored private var opening = false
 
     @ObservationIgnored var moneyPrizeHandler: ((Int, String) -> Void)?
-    /// Pays a money pack (pack id, claim id) into the open game's account; returns the game money paid.
     @ObservationIgnored var moneyPackHandler: ((String, String) -> Double?)?
     @ObservationIgnored var purse: (() -> AuctionPurse?)?
-    /// A box cash prize in the player's own money, while a game is open.
     @ObservationIgnored var cashText: ((Int) -> String)?
     @ObservationIgnored var cashHandler: ((Int, String, String) -> Void)?
-    /// Told the total of the bids the player leads each time the auctions are read, so the game keeps exactly that cash out of reach.
     @ObservationIgnored var holdHandler: ((Int) -> Void)?
-    /// Told whether the account is an administrator each time the server answers, so the game can open every level gate.
     @ObservationIgnored var adminHandler: ((Bool) -> Void)?
-    /// Told the cosmetic id when a mission claim also found a clothing item.
     @ObservationIgnored var lootHandler: ((String) -> Void)?
-    /// Told what an administrator sent the player, once per grant.
     @ObservationIgnored var grantHandler: ((ServerGiftReward) -> Void)?
     @ObservationIgnored private let store: any StoreService
     @ObservationIgnored private let market: any AuctionService
@@ -87,16 +75,12 @@ final class StoreSession {
     }
 
     var isServerBacked: Bool { remote != nil }
-    /// Gold can be spent and rewards claimed: always with the local vault, only while the server answers otherwise.
     var canSpend: Bool { remote == nil || (!readOnly && server != nil) }
 
     var gold: Int { state.wallet.balance }
     var available: Int { state.wallet.available }
-    /// The player's auction money before holds: the spendable balance plus what the leading bids hold.
     var cash: Int { purse?()?.cash ?? 0 }
-    /// Money held in the bids the player leads.
     var heldCash: Int { AuctionRules.held(by: GoldVault.meID, in: auctions?.auctions ?? []) }
-    /// What can still be spent: the balance without the held bids.
     var spendableCash: Int { max(0, cash - heldCash) }
     var priceLevel: Double { purse?()?.priceLevel ?? 1 }
     func money(_ n: Int) -> String { purse?()?.format(n) ?? n.formatted() }
@@ -106,7 +90,6 @@ final class StoreSession {
             state = await store.state()
             let refund: Int = SeasonModel.shared.refundRetired()
             if refund > 0 { state = await store.grantFromSeason(boxes: 0, gold: refund) }
-            // A showcase game started with -showcase-gold has gold to spend, so boxes can be opened in it.
             if ProcessInfo.processInfo.arguments.contains("-showcase-gold"), state.wallet.balance < 1_000 {
                 state = await store.grantFromSeason(boxes: 0, gold: 2_000)
             }
@@ -127,8 +110,6 @@ final class StoreSession {
 
     private var offlineText: String { StoreError.offline.errorDescription ?? "You are offline." }
 
-    // MARK: Server wallet
-
     private func refreshServer() async {
         guard let remote else { return }
         do {
@@ -140,7 +121,6 @@ final class StoreSession {
         }
     }
 
-    /// Hands each grant an administrator sent to the popup; the server marks it seen, so it shows once.
     private func announceGrants(_ remote: ServerStore) async {
         guard let data = try? await remote.online.storeTakeGrants(), let notices = try? remote.body([ServerGrantNotice].self, data) else { return }
         for n in notices {
@@ -149,7 +129,6 @@ final class StoreSession {
         }
     }
 
-    /// Takes the server's answer as the truth and mirrors it into the pass and look models.
     private func adopt(_ snap: ServerStoreSnapshot) {
         if let known = server?.account, known != snap.info.account { scans = [:] }
         state = snap.state
@@ -163,7 +142,6 @@ final class StoreSession {
         adminHandler?(snap.info.isAdmin ?? false)
     }
 
-    /// The server's prices and event rotation win over the content tables everywhere the app shows a price.
     private func applyPrices(_ info: ServerStoreInfo) {
         var groups: [String: [String: Int]] = info.prices ?? [:]
         if let ev = info.events { groups["events"] = ["rotation": ev.rotation, "nextDay": ev.nextDay] }
@@ -174,7 +152,6 @@ final class StoreSession {
     }
 
     @ObservationIgnored private var appliedPrices: [String: [String: Int]] = [:]
-    /// Bumped whenever the prices or the event rotation change, so price rows redraw.
     private(set) var priceVersion = 0
 
     private func run<T>(_ call: () async throws -> T) async -> T? {
@@ -202,7 +179,6 @@ final class StoreSession {
         }
     }
 
-    /// Once per account and launch: move the phone's old wallet over, pay retired-item refunds and owed game money.
     private func settleAccount() async {
         guard let remote, let info = server else { return }
         if settledAccount != info.account {
@@ -237,7 +213,6 @@ final class StoreSession {
         if let snap = try? remote.snapshot(data) { adopt(snap) }
     }
 
-    /// Money the server sold or rolled but the game has not booked yet; each claim id pays once per save.
     private func payOwedMoney() async {
         guard let remote, canSellForCash, let owed = server?.unpaidMoney, !owed.isEmpty else { return }
         var paid: [String] = []
@@ -261,13 +236,10 @@ final class StoreSession {
         server?.unpaidMoney.removeAll { (m: ServerStoreInfo.UnpaidMoney) -> Bool in ids.contains(m.id) }
     }
 
-    /// The signed-in account as a UUID, given to StoreKit so a purchase can only be delivered to it.
     func accountToken() async -> UUID? {
         guard let remote, let id = await remote.account() else { return nil }
         return UUID(uuidString: id)
     }
-
-    // MARK: Purchases
 
     func deliver(_ item: PurchaseItem, receipt: PurchaseReceipt) async -> PurchaseDeliveryResult? {
         problem = nil
@@ -285,7 +257,6 @@ final class StoreSession {
         return PurchaseDeliveryResult(state: state, delivered: granted, gold: granted ? (out.gold ?? 0) : 0, passTiers: granted ? (out.passTiers ?? 0) : 0)
     }
 
-    /// Apple refunded or revoked a purchase: the server takes back what is unspent and records the rest as owed.
     @discardableResult
     func revoke(_ receipt: PurchaseReceipt) async -> Bool {
         guard let remote else {
@@ -296,8 +267,6 @@ final class StoreSession {
         if let snap = try? remote.snapshot(data) { adopt(snap) }
         return true
     }
-
-    // MARK: Spending
 
     private static let serviceIDs: [String] = ["usernameChange", "companyNameSkip"]
 
@@ -368,7 +337,6 @@ final class StoreSession {
         return true
     }
 
-    /// The free money pack: no gold is taken. The caller has already shown the ad (when one is due).
     @discardableResult
     func claimFreeMoney() async -> Bool {
         problem = nil
@@ -411,7 +379,6 @@ final class StoreSession {
         return await finishServerOpening(kind, rolled: rolled, data: data, remote: remote)
     }
 
-    /// Takes a server opening into the wallet, the look models and the game's money, and holds it for the result popup.
     private func finishServerOpening(_ kind: BoxKind, rolled: ServerBoxOpening, data: Data, remote: ServerStore) async -> BoxOpening {
         if let snap = try? remote.snapshot(data) { adopt(snap) }
         var paid: [String] = []
@@ -430,13 +397,8 @@ final class StoreSession {
         return out
     }
 
-    // MARK: X-ray boxes
-
-    /// Where paid boxes are closed the player scans a box for free, sees the item it holds and may buy exactly that item.
-    /// The scan is rolled and kept on the server, so it needs the online account.
     private var xrayOffline: String { "X-ray needs a connection to the server." }
 
-    /// Reads the scans the server keeps for the account, so a new phone shows the same items.
     func loadScans() async {
         guard let remote else { return }
         guard let data = await run({ try await remote.online.storeXRayPending() }),
@@ -448,7 +410,6 @@ final class StoreSession {
         scans = next
     }
 
-    /// Scans a box. The server keeps the first roll, so scanning again shows the same item until it is bought.
     @discardableResult
     func scan(_ kind: BoxKind) async -> XRayScan? {
         problem = nil
@@ -461,7 +422,6 @@ final class StoreSession {
         return scan
     }
 
-    /// Pays the box price and takes exactly the scanned item.
     func buyScan(_ kind: BoxKind) async -> BoxOpening? {
         guard !opening, pendingOpening == nil else { return nil }
         opening = true
@@ -482,7 +442,6 @@ final class StoreSession {
 
     var canSellForCash: Bool { purse?() != nil }
 
-    /// False only while the server holding the auctions cannot be reached.
     var auctionsOpen: Bool { remote == nil || !readOnly }
 
     func quickPrice(_ item: ArtifactItem) -> Int {
@@ -517,15 +476,11 @@ final class StoreSession {
 
     func acknowledgeOpening() { pendingOpening = nil }
 
-    // MARK: Rewards
-
-    /// Gold and boxes earned on the phone; with the server these come from its own claim calls instead.
     func receiveDaily(boxes: Int, gold: Int) {
         guard remote == nil else { return }
         Task { state = await store.grantFromSeason(boxes: boxes, gold: gold) }
     }
 
-    /// The daily login streak, counted on server days. Nil when the server cannot be reached.
     func claimLoginDay() async -> ServerLoginDay? {
         guard let remote else { return nil }
         if server == nil || readOnly { await load() }
@@ -535,7 +490,6 @@ final class StoreSession {
         return out
     }
 
-    /// Friend race gold for a finished week. Returns the gold paid and whether the week is settled.
     func claimRaceGold(week: Int) async -> (gold: Int, settled: Bool) {
         guard let remote else { return (0, false) }
         guard canSpend else { problem = offlineText; return (0, false) }
@@ -558,7 +512,6 @@ final class StoreSession {
         guard remote != nil else {
             do { state = try await store.giveAway(itemID: item.id); return true } catch { problem = problemText(error); return false }
         }
-        // The server moves the piece when the gift is sent; here it only leaves the shown cabinet.
         guard canSpend else { problem = offlineText; return false }
         guard state.cabinet.contains(item.id), TradeRules.isSellable(item) else { problem = "That piece cannot be sent."; return false }
         var s: StoreState = state
@@ -574,14 +527,12 @@ final class StoreSession {
             grantCollections(out.completed)
             return
         }
-        // Shown now; the server adds it to the account when the gift is accepted.
         var s: StoreState = state
         let done: [ArtifactCollection] = s.cabinet.addAcquired(item)
         state = s
         grantCollections(done)
     }
 
-    /// A Season Pass tier the pass has marked claimed; with the server the reward is paid there.
     func receiveSeason(_ r: SeasonReward, track: SeasonPass.Track = .free, tier: Int = 0) {
         if let remote {
             guard tier > 0 else { return }
@@ -659,16 +610,11 @@ final class StoreSession {
         for c in done { SeasonModel.shared.grantOwned(c.rewardID) }
     }
 
-    // MARK: Store extras
-
-    /// An administrator account: gold never runs out, every cosmetic, the full pass, Pro and Plus, every level gate open.
     var isAdmin: Bool { server?.isAdmin ?? false }
-    /// Bought something with real money or watched enough ads: a badge, more gold per ad and a shorter wait. Nothing else.
     var isSupporter: Bool { server?.supporter ?? false }
     var adTerms: ServerStoreInfo.AdTerms? { server?.ads }
     var betaRedeemed: Bool { server?.betaRedeemed ?? false }
 
-    /// Today's cosmetics shelf: the server's pick, or the phone's own pick without the server.
     var shelf: [ShelfPick] {
         guard remote != nil else {
             return StoreRotation.pick(day: SeasonCatalog.today()).compactMap { (c: GoldCosmetic) -> ShelfPick? in
@@ -680,15 +626,11 @@ final class StoreSession {
         }
     }
 
-    // MARK: Event boxes and prices
-
-    /// The event's three boxes on sale now: Basic, Premium, Elite (the server's rotation once it has answered).
     var eventBoxes: [EventBox] {
         _ = priceVersion
         return EventBoxes.current()
     }
 
-    /// When the event boxes change, as the start of that server day.
     var eventsEnd: Date {
         _ = priceVersion
         let left: Int = max(0, EventBoxes.nextChangeDay() - EventBoxes.utcDay())
@@ -697,8 +639,6 @@ final class StoreSession {
         return cal.date(byAdding: .day, value: left, to: cal.startOfDay(for: TrustedClock.now())) ?? TrustedClock.now()
     }
 
-    /// Administrator only: sets a store price for every player (nil goes back to the catalogue price). Other players see it on
-    /// their next store refresh.
     @discardableResult
     func setPrice(kind: String, id: String, price: Int?) async -> Bool {
         guard let remote, isAdmin else { return false }
@@ -707,21 +647,17 @@ final class StoreSession {
         return true
     }
 
-    /// The server the Admin app talks to: only for an administrator account on the online server.
     var adminServer: SupabaseOnlineService? { isAdmin ? remote?.online : nil }
 
-    /// Takes the store state an Admin app answer carries, so prices, limits and events show at once.
     func adoptAdminAnswer(_ data: Data) {
         guard let remote, let snap = try? remote.snapshot(data) else { return }
         adopt(snap)
     }
 
-    /// Fetches the store state again, after an Admin app change that does not carry it.
     func refreshAfterAdmin() async { await refreshServer() }
 
     enum CodeResult: Equatable { case admin, beta(Int), gift(ServerGiftReward), alreadyAdmin, betaUsed, giftUsed, expired, owned, invalid, locked, offline }
 
-    /// Spends a typed code: an administrator code, a beta key or a gift code. Only the server can check it.
     func redeemCode(_ code: String) async -> CodeResult {
         problem = nil
         guard let remote else { return .offline }
@@ -747,7 +683,6 @@ final class StoreSession {
 
     private static let adClaimKey = "ledger.store.adClaim"
 
-    /// Gold for an ad that has been watched. The claim id is kept until the server answers, so a retry never pays twice.
     func claimAdGold() async -> AdGold {
         let claim: String = UserDefaults.standard.string(forKey: Self.adClaimKey) ?? UUID().uuidString
         UserDefaults.standard.set(claim, forKey: Self.adClaimKey)
@@ -778,7 +713,6 @@ final class StoreSession {
         }
     }
 
-    /// Gold from a claimed mission. With the server it is paid there, once per mission and period, within daily and weekly caps.
     func receiveMission(id: String, period: String, gold: Int) {
         guard gold > 0 else { return }
         guard remote != nil else { receiveDaily(boxes: 0, gold: gold); return }
@@ -800,15 +734,12 @@ final class StoreSession {
                     lootHandler?(found)
                 }
             } catch OnlineError.rejected(_) {
-                // A refused claim is never paid; it is dropped.
             } catch {
                 return
             }
             owedMissions = owedMissions.filter { (o: OwedMissionGold) -> Bool in o != m }
         }
     }
-
-    // MARK: Auctions
 
     func refreshAuctions() async {
         guard let p = purse?() else { return }
@@ -818,7 +749,6 @@ final class StoreSession {
     private func apply(_ snap: AuctionsSnapshot) {
         auctions = snap
         if remote == nil { state = snap.state } else if let server = snap.server { adopt(server) }
-        // Outbid, won and cancelled auctions leave the leading bids here, which frees their hold before a win is paid.
         holdHandler?(heldCash)
         for s in snap.settled {
             grantCollections(s.completed)
@@ -913,7 +843,6 @@ final class StoreSession {
     func name(of playerID: String) -> String { auctions?.names[playerID] ?? "A player" }
 }
 
-/// Reads the phone's wallet, pass and look from before the server kept them, for the one-time move.
 @MainActor enum LocalStoreImport {
     static func export(_ local: StoreState) -> LocalStoreExport {
         let pass: SeasonPass = SeasonModel.shared.pass

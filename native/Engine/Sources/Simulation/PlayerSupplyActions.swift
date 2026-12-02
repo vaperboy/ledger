@@ -11,7 +11,6 @@ public struct StockOrderBasis: Equatable, Sendable {
     public var target: Double?
 }
 
-// One line a company of the player can supply to other players, sized by the game.
 public struct OwnSupplyOffer: Equatable, Sendable {
     public static let maxUnits = 500
 
@@ -33,7 +32,6 @@ public struct OwnSupplyOffer: Equatable, Sendable {
 }
 
 public extension GameEngine {
-    // Every open company offers the lines its trade produces: half of what it can make a week, shared over its lines.
     var ownSupplyOffers: [OwnSupplyOffer] {
         let world = World(state: state, data: data)
         var out: [OwnSupplyOffer] = []
@@ -52,7 +50,6 @@ public extension GameEngine {
         return out
     }
 
-    // The currencies the player's companies buy in, the home country's first.
     var supplyCurrencies: [String] {
         let world = World(state: state, data: data)
         var out: [String] = [data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode).currencyCode]
@@ -95,13 +92,11 @@ public extension GameEngine {
         return ok
     }
 
-    // What a line needs a week, in the units suppliers count capacity in. The player never sets it.
     func playerSupplyNeed(companyID: Int, lineID: String) -> Int {
         guard let co = state.company(companyID), let bd = data.catalog[co.type] else { return 1 }
         return SupplyCatalogue.needUnits(co, bd, line: lineID, costIndex: World(state: state, data: data).country(co).costIndex)
     }
 
-    // Whether a player's listing can meet this company's need on its line.
     func playerSupplyFit(companyID: Int, listing l: SupplyListing, today: Int) -> SupplyFit {
         let need = playerSupplyNeed(companyID: companyID, lineID: l.lineID)
         let mine = PlayerSupply.contract(state, buyer: companyID, line: l.lineID).map { $0.base.listingID == l.id ? $0.base.unitsPerWeek : 0 } ?? 0
@@ -185,7 +180,6 @@ public extension GameEngine {
         update { s, _, _ in PlayerSupply.saveListings(&s, listings: capped, orders: orders) }
     }
 
-    // The units a one-off stock order brings the shelves back to what the company wants to hold.
     func stockOrderUnits(companyID: Int) -> Int {
         guard let b = stockOrderBasis(companyID: companyID) else { return 0 }
         let target: Double = b.target ?? b.held * 1.5

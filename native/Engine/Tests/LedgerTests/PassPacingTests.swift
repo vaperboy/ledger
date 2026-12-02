@@ -68,7 +68,6 @@ final class PassPacingTests: XCTestCase {
 
     func testFreeTrackRewardsAreRarerThanPremium() {
         for season in 1...SeasonCatalog.all.count {
-            // Read on the season's own start day: a season that has not started yet shows nothing.
             let day: Int = SeasonCatalog.startDay(of: season) ?? SeasonCatalog.today()
             let free: [Int] = (1...SeasonPass.tierCount).filter { SeasonRewards.reward(.free, tier: $0, season: season, today: day) != nil }
             let premium: [Int] = (1...SeasonPass.tierCount).filter { SeasonRewards.reward(.premium, tier: $0, season: season, today: day) != nil }

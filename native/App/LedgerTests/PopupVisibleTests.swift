@@ -4,22 +4,22 @@ import SwiftUI
 
 final class PopupVisibleTests: XCTestCase {
 
-    private func put(_ host: PopupHost, _ key: String, _ priority: PopupPriority) {
+    private func put(_ host: MBPopupHost, _ key: String, _ priority: MBPopupPriority) {
         host.upsert(key: key, priority: priority, draw: .raw, content: { AnyView(EmptyView()) }, onClose: {})
     }
 
     func testReportShowsBeforeCelebration() {
-        let host = PopupHost()
+        let host = MBPopupHost()
         put(host, "report-week", .report)
         put(host, "celebration-trophy", .celebration)
-        let items: [PopupQueue.Item] = host.drawnEntries().map { (e: PopupEntry) -> PopupQueue.Item in e.item }
-        XCTAssertEqual(PopupQueue.visible(items), "report-week")
+        let items: [MBPopupQueue.Item] = host.drawnEntries().map { (e: MBPopupEntry) -> MBPopupQueue.Item in e.item }
+        XCTAssertEqual(MBPopupQueue.visible(items), "report-week")
     }
 
     func testOnlyTheVisibleEntryIsDrawn() {
-        let host = PopupHost()
+        let host = MBPopupHost()
         put(host, "report-week", .report)
         put(host, "celebration-trophy", .celebration)
-        XCTAssertEqual(PopupHostLayer.drawnKeys(host), ["report-week"])
+        XCTAssertEqual(MBPopupLayer.drawnKeys(host), ["report-week"])
     }
 }

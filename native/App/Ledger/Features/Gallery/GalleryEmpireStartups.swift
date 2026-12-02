@@ -102,7 +102,7 @@ private struct TicketSample: View {
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("gallery-ticket-refuse")
         }
-        .overlayPreferenceValue(CenterSheetFooterKey.self, alignment: .bottom) { (footer: AnyView?) in
+        .overlayPreferenceValue(MBSheetFooterKey.self, alignment: .bottom) { (footer: AnyView?) in
             if let footer { footer }
         }
     }

@@ -86,7 +86,7 @@ struct StartView: View {
                     .accessibilityHidden(true)
 
                 VStack(spacing: MB.Space.m) {
-                    LedgerIcon(svg: MBGlyph.ledgerMark)
+                    MBSVGShape(svg: MBGlyph.ledgerMark)
                         .trim(from: 0, to: markDrawn)
                         .stroke(MB.brassHi, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                         .frame(width: 96, height: 96)

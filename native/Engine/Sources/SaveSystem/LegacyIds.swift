@@ -3,7 +3,6 @@ import GameCore
 import Businesses
 
 public enum LegacyIds {
-    // Papers that no longer exist are dropped from old saves.
     static let retiredDocuments: Set<String> = ["mva", "mva_na", "vat", "vat_not_applicable"]
 
     static let documents: [String: String] = [

@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// Carries whether a scroll view's content has moved under the header, so the header can draw its hairline.
 struct MBScrolledKey: PreferenceKey {
     static let defaultValue = false
     static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
-/// What the Home header shows: the player, the level ring, the date and the gold balance.
 struct MBHomeHeaderInfo: Equatable {
     var name: String
     var level: Int
@@ -74,7 +72,6 @@ private struct MBHeaderHelpButton: View {
     }
 }
 
-/// The one header: a back button, a title block and a trailing slot, or the Home variant with the player's avatar and gold.
 struct MBHeader: View {
     private enum Content {
         case plain(title: String, subtitle: String, showsBack: Bool, titleVisible: Bool, trailing: AnyView)
@@ -126,7 +123,6 @@ struct MBHeader: View {
             }
     }
 
-    /// The ground colour with a short fade below it, so content scrolls out under the header instead of meeting an edge.
     private var backdrop: some View {
         ZStack(alignment: .top) {
             MB.ground.ignoresSafeArea(edges: .top)
@@ -151,6 +147,7 @@ struct MBHeader: View {
             HStack(spacing: MB.Space.m) {
                 if showsBack {
                     MBRoundButton(icon: .back, label: "Back", size: 32) { dismiss() }
+                        .accessibilityIdentifier("back-button")
                 }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title)
@@ -223,7 +220,6 @@ struct MBHeader: View {
     }
 }
 
-/// The scrolling body of a screen: a lazy column on the page margins that reports when it has scrolled.
 struct MBScroll<Content: View>: View {
     private let content: Content
     @State private var scrolled = false
@@ -302,7 +298,6 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
 }
 
 extension View {
-    /// The one way to make a screen: ground, header, swipe-back, tab-bar clearance, and the loading and error states.
     func mbScreen<Trailing: View, Pinned: View>(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
                                                 travelID: String? = nil, isTabRoot: Bool = false, titleVisible: Bool = true,
                                                 loading: Bool = false, error: (() -> Void)? = nil, @ViewBuilder pinned: () -> Pinned,

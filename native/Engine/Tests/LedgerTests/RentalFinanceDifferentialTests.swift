@@ -14,21 +14,17 @@ final class RentalFinanceDifferentialTests: XCTestCase {
 
     func index(_ s: GameState, _ g: JSONValue, _ key: String) -> Int { s.companyIndex(g["ids"][key].int)! }
 
-    // The original kept cash in each company; here every company draws on the one account.
-    // This is the fixed distance between the two, so a cash figure of the original can be compared after the same steps.
     func cashShift(_ s0: GameState, companyID id: Int) throws -> Double {
         let cos = try Golden.load("rf_save")["cos"].array
         let original = try XCTUnwrap(cos.first { $0["id"].int == id }, "company \(id) is in the save")["cash"].double
         return original - s0.cash
     }
 
-    /// The cash the original kept in this company.
     func originalCash(_ id: Int) throws -> Double {
         let cos = try Golden.load("rf_save")["cos"].array
         return try XCTUnwrap(cos.first { $0["id"].int == id }, "company \(id) is in the save")["cash"].double
     }
 
-    /// The VAT account the original kept: the game no longer has one, so its assets and debts are compared without it.
     func savedVat(_ id: Int) throws -> Double {
         let cos = try Golden.load("rf_save")["cos"].array
         return try XCTUnwrap(cos.first { $0["id"].int == id }, "company \(id) is in the save")["vatAcc"].double
@@ -54,7 +50,6 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         for (key, rows) in g["weekly"].object.sorted(by: { $0.key < $1.key }) {
             var s = s0
             let i = index(s, g, key)
-            // Equity, capital and solvency count the company's cash; the one account holds what the original kept in this company.
             Ledger.set(&s, to: try originalCash(g["ids"][key].int))
             guard let bd = data.catalog[s.companies[i].type] else { XCTFail("no trade"); continue }
             for (n, row) in rows.array.enumerated() {
@@ -85,7 +80,6 @@ final class RentalFinanceDifferentialTests: XCTestCase {
         var bad: [String] = []
         for (key, v) in g["values"].object.sorted(by: { $0.key < $1.key }) {
             let co = s.companies[index(s, g, key)]
-            // Cash sits in the one account, so a company's assets and value are the original's without the cash it kept.
             let kept = try originalCash(g["ids"][key].int)
             let vat = try savedVat(g["ids"][key].int)
             let assets = v["assets"].double - kept - max(0, -vat), debts = v["debts"].double - max(0, vat)

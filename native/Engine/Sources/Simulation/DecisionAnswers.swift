@@ -5,17 +5,13 @@ import Finance
 import Businesses
 import Events
 
-/// The one screen an answered decision is about, for a single "Open ..." link after answering.
 public struct DecisionLink: Equatable, Sendable {
     public var title: String
     public var companyID: Int
-    /// A company section key ("staff", "salesMarket", "operations"); empty when the link opens an app.
     public var section: String
-    /// A phone app key ("bank") when the link opens an app instead of a company.
     public var app: String
 }
 
-/// What answering a decision actually did: the lines say what happened, not what might have.
 public struct DecisionAnswer: Equatable, Sendable {
     public var applied: Bool
     public var lines: [String]
@@ -36,7 +32,6 @@ public enum DecisionLinks {
     static let loanEvents: Set<String> = ["f_rate_up", "f_loan_offer", "f_equipment_finance"]
     static let loanDecisions: Set<String> = ["g_loan", "e_refi"]
 
-    /// The screen this decision is about, or nil when no single screen helps.
     public static func link(_ m: Message, option: Int, state s: GameState) -> DecisionLink? {
         guard m.companyID != 0, s.company(m.companyID) != nil else { return nil }
         let ev: String = m.str("ev")
@@ -54,7 +49,6 @@ public enum DecisionLinks {
 }
 
 public extension GameEngine {
-    /// Answers a decision and says what came of it in a few plain lines; only a big choice with a real cost adds one cost line.
     mutating func answerDecision(messageID: Int, option: Int) -> DecisionAnswer {
         guard let m = state.inbox.first(where: { (x: Message) -> Bool in x.id == messageID }), m.status == "open", m.options.indices.contains(option) else {
             return DecisionAnswer(applied: false, lines: [], link: nil)
@@ -81,11 +75,9 @@ public extension GameEngine {
         lines += state.inbox.filter { (x: Message) -> Bool in !ids.contains(x.id) }.map { (x: Message) -> String in x.title }
         var seen: Set<String> = []
         lines = lines.filter { (l: String) -> Bool in !l.isEmpty && DecisionStory.isPlain(l) && seen.insert(l).inserted }
-        // A story with a sequel: say when the result comes, so a quiet answer does not look like nothing happened.
         let sequel: Bool = (state.rest["e27"]?["q"].array ?? []).count > queued
         lines = Array(lines.prefix(DecisionStory.maxLines - (sequel ? 1 : 0)))
         if sequel { lines.append("More follows in the coming weeks.") }
-        // One account: the money moved once, so it is told once, and only for a big choice.
         let spent: Double = cashBefore - state.cash
         if spent >= 1, DecisionStory.isBig(m, option: option, spent: spent, weeklyRevenue: weekly) {
             lines.append(DecisionStory.costLine(spent, homeCurrency))
@@ -95,7 +87,6 @@ public extension GameEngine {
         return DecisionAnswer(applied: true, lines: lines, link: link, good: good, cashChange: state.cash - cashBefore)
     }
 
-    /// The option's effects as they turned out, in plain words: the gamble's branch that came up, then the rest.
     static func effectLines(_ fx: JSONValue, worked: Bool?, currency cur: Currency) -> [String] {
         guard case .object(var base) = fx else { return [] }
         var out: [String] = []
@@ -109,7 +100,6 @@ public extension GameEngine {
         return out
     }
 
-    /// Feed lines added since `before`; the list keeps only its newest lines, so match the overlap.
     static func feedAdded(_ before: [FeedLine], _ after: [FeedLine]) -> [FeedLine] {
         if before.isEmpty { return after }
         for n in 0...after.count {
@@ -120,18 +110,15 @@ public extension GameEngine {
     }
 }
 
-/// How an answer's result is told: a short story, never engine numbers, and a cost line only for the big choices.
 public enum DecisionStory {
     public static let maxLines = 3
     static let bigWords: Set<String> = ["fire", "dismiss", "sack", "settle", "court", "lawyer", "lawsuit", "sue", "sues", "fine", "fines",
                                         "sign", "contract", "sell"]
 
-    /// False for a line that shows an engine number such as "+2 reputation", "−150 kr" or "demand 5%".
     public static func isPlain(_ line: String) -> Bool {
         line.range(of: #"[+−]\s?\d|(^|\s)-\d|\d\s?%"#, options: .regularExpression) == nil
     }
 
-    /// Firing someone, a lawsuit, a fine, a signed contract, or a cost of more than two weeks of the company's sales.
     public static func isBig(_ m: Message, option: Int, spent: Double, weeklyRevenue: Double) -> Bool {
         guard m.options.indices.contains(option) else { return false }
         if DecisionConfirm.confirmation(for: m, option: option).irreversible { return true }

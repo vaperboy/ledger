@@ -1,7 +1,6 @@
 import Foundation
 import GameCore
 
-/// One row of the cosmetics catalogue: what it is, how rare, and where a player gets it.
 public struct CatalogEntry: Equatable, Sendable, Identifiable {
     public var kind: SeasonReward.Kind
     public var id: String
@@ -37,7 +36,6 @@ public enum CosmeticCatalog {
         "Season \(r.season) pass, tier \(r.tier), " + (r.premium ? "premium" : "free")
     }
 
-    /// Every cosmetic a player can see today: the gold catalogue plus the cosmetic rewards of live seasons.
     public static func entries(today: Int = SeasonCatalog.today()) -> [CatalogEntry] {
         var out: [CatalogEntry] = GoldCosmetics.visible(today: today).map { (c: GoldCosmetic) -> CatalogEntry in
             CatalogEntry(kind: c.item.kind, id: c.id, title: c.item.title, rarity: c.rarity, art: c.art, detail: c.item.detail, drop: drop(c))
@@ -48,7 +46,6 @@ public enum CosmeticCatalog {
         return out
     }
 
-    /// Cosmetic ids the player owns without having bought or won them: free items, level and rank outfits and finished career goals.
     public static func earned(level: Int, bestRank: Int, goalRewards: [String]) -> Set<String> {
         var out: Set<String> = []
         for c in GoldCosmetics.everything {

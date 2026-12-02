@@ -8,7 +8,7 @@ struct DeviceLeaseSheet: View {
     @State private var pending: PendingAction?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
             switch issue {
             case .otherDevice: lease
             case .saveConflict: chooser
@@ -18,8 +18,8 @@ struct DeviceLeaseSheet: View {
     }
 
     private var lease: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            Text(ConflictVoice.voice(serverKey: "other_device", amount: "", context: .none).text).textStyle(.body, tint: Theme.ink)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            Text(ConflictVoice.voice(serverKey: "other_device", amount: "", context: .none).text).mbText(.body, color: MB.ink)
             Button("Use this phone") { Task { await online.claimDevice(takeover: true) } }
                 .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("lease-use-this-phone")
@@ -30,8 +30,8 @@ struct DeviceLeaseSheet: View {
     }
 
     private var chooser: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            Text(ConflictVoice.voice(serverKey: "save_conflict", amount: "", context: .none).text).textStyle(.body, tint: Theme.ink)
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            Text(ConflictVoice.voice(serverKey: "save_conflict", amount: "", context: .none).text).mbText(.body, color: MB.ink)
             Button("Load the newer game") {
                 pending = PendingAction(title: "Load the newer game?", message: "The game on this phone is replaced by the one saved on your account.", button: "Load it", destructive: true, alwaysAsk: true) {
                     Task { await online.loadNewerGame(into: store) }

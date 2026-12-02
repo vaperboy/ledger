@@ -9,7 +9,7 @@ enum ProfileBadge: String, CaseIterable {
 
     var title: String { self == .creator ? "Creator" : "Beta tester" }
     var symbol: String { self == .creator ? "hammer.fill" : "flask.fill" }
-    var tint: Color { self == .creator ? Theme.gold : Color(hex: 0x6FC3B8) }
+    var tint: Color { self == .creator ? MB.brass : Color(hex: 0x6FC3B8) }
     var explanation: String { self == .creator ? "Given to the people who build Ledger." : "Given to players who tested Ledger before release." }
 
     static func ids(isAdmin: Bool, isBeta: Bool) -> [String] {

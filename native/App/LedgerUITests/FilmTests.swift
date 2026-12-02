@@ -1,7 +1,5 @@
 import XCTest
 
-// Records one short clip per animation. The test ends exactly `window` seconds after the trigger,
-// so the filmstrip script finds each clip by taking the last window + 1 seconds of its video.
 final class FilmTests: XCTestCase {
     var app: XCUIApplication!
 
@@ -9,7 +7,6 @@ final class FilmTests: XCTestCase {
         continueAfterFailure = false
     }
 
-    // Launches the calm showcase game and waits for Home, which is slow in a debug build.
     func launch(_ extra: [String]) {
         app = XCUIApplication()
         app.launchArguments = ScreenShotsTests.showcaseArguments + ["-ui-calm"] + extra
@@ -32,7 +29,6 @@ final class FilmTests: XCTestCase {
         Thread.sleep(forTimeInterval: seconds)
     }
 
-    // Builds the showcase cache; not filmed.
     func testF00_Warm() {
         launch([])
     }

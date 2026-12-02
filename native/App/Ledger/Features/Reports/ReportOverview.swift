@@ -20,23 +20,23 @@ struct ReportLineKey: Hashable, Identifiable {
         }
     }
 
-    static let revenue = ReportLineKey(id: "revenue", title: "Revenue", glyph: Glyph.ovCoin, isCost: false, strong: true)
-    static let costs = ReportLineKey(id: "costs", title: "Total costs", glyph: Glyph.stats, isCost: true, strong: true)
-    static let beforeTax = ReportLineKey(id: "pbt", title: "Profit before tax", glyph: Glyph.market, isCost: false)
-    static let tax = ReportLineKey(id: "tax", title: "Corporate tax", glyph: Glyph.bank, isCost: true)
-    static let net = ReportLineKey(id: "net", title: "Profit after tax", glyph: Glyph.invest, isCost: false, strong: true)
+    static let revenue = ReportLineKey(id: "revenue", title: "Revenue", glyph: MBGlyph.ovCoin, isCost: false, strong: true)
+    static let costs = ReportLineKey(id: "costs", title: "Total costs", glyph: MBGlyph.stats, isCost: true, strong: true)
+    static let beforeTax = ReportLineKey(id: "pbt", title: "Profit before tax", glyph: MBGlyph.market, isCost: false)
+    static let tax = ReportLineKey(id: "tax", title: "Corporate tax", glyph: MBGlyph.bank, isCost: true)
+    static let net = ReportLineKey(id: "net", title: "Profit after tax", glyph: MBGlyph.invest, isCost: false, strong: true)
 
     static func cost(_ line: ReportPnL.Line) -> ReportLineKey {
         let glyph: String
         switch line.id {
-        case "wages": glyph = Glyph.person
-        case "rent": glyph = Glyph.home
-        case "mkt": glyph = Glyph.news
-        case "ins": glyph = Glyph.ovShield
-        case "dep": glyph = Glyph.ovCalendar
-        case "int": glyph = Glyph.bank
-        case "fine": glyph = Glyph.warning
-        default: glyph = Glyph.reports
+        case "wages": glyph = MBGlyph.person
+        case "rent": glyph = MBGlyph.home
+        case "mkt": glyph = MBGlyph.news
+        case "ins": glyph = MBGlyph.ovShield
+        case "dep": glyph = MBGlyph.ovCalendar
+        case "int": glyph = MBGlyph.bank
+        case "fine": glyph = MBGlyph.warning
+        default: glyph = MBGlyph.reports
         }
         return ReportLineKey(id: line.id, title: line.label, glyph: glyph, isCost: true)
     }

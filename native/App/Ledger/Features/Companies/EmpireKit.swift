@@ -2,7 +2,6 @@ import SwiftUI
 import Simulation
 
 enum EmpireArt {
-    // One place that turns a company, trade or logo into the picture inside a crest well.
     static func trade(_ tradeID: String) -> MBArtKey { .file("trade." + tradeID) }
 
     static func logo(_ logoID: String) -> MBArtKey? {
@@ -102,7 +101,6 @@ struct OwnershipBar: View, Equatable {
 }
 
 enum EmpireSeenStore {
-    // Remembers which week of a recurring result the player has already watched, so a moment plays once.
     static func lastSeen(_ key: String) -> Int {
         UserDefaults.standard.integer(forKey: "empire.seen." + key)
     }

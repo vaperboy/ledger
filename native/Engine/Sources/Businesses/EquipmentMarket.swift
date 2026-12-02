@@ -42,7 +42,6 @@ public enum EquipmentMarket {
         public var rating: Double
         public var reviews: Int
         public var reliability: Double
-        /// The picture this model name belongs to (see VehicleCatalog); a key starting with vehicle. has no picture yet.
         public var art: String = ""
         public var name: String { brand + " " + model }
     }
@@ -443,12 +442,10 @@ public enum EquipmentMarket {
         return loan.id
     }
 
-    /// Whether the bank finances 80% of `price`; the equipment itself secures half its price.
     public static func financeApproved(_ s: GameState, companyID: Int, price: Double, data: GameData) -> Bool {
         LoanChecks.approves(s, companyID: companyID, amount: price * 0.8, security: price * 0.5, data: data)
     }
 
-    /// Remembers which loan financed this equipment, so selling it repays the loan.
     static func linkLoan(_ s: inout GameState, companyIndex i: Int, equipmentID: String, loanID: Int) {
         guard loanID != 0 else { return }
         var eq = s.companies[i].value("eq")
@@ -459,7 +456,6 @@ public enum EquipmentMarket {
         s.companies[i].set("eq", eq)
     }
 
-    /// Repays `share` of every loan that financed this equipment from the company account, so a sale never keeps borrowed money.
     @discardableResult
     static func repayLinkedLoans(_ s: inout GameState, companyID: Int, loanIDs: [Int], share: Double) -> Double {
         var paid = 0.0

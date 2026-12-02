@@ -49,12 +49,12 @@ enum MarketUI {
         }
         var glyph: String {
             switch self {
-            case .crypto: return Glyph.luxury
-            case .fund: return Glyph.invest
-            case .deposit: return Glyph.bank
-            case .startup: return Glyph.ventures
-            case .privateEquity, .groupStake, .partnership: return Glyph.group
-            case .managed: return Glyph.person
+            case .crypto: return MBGlyph.luxury
+            case .fund: return MBGlyph.invest
+            case .deposit: return MBGlyph.bank
+            case .startup: return MBGlyph.ventures
+            case .privateEquity, .groupStake, .partnership: return MBGlyph.group
+            case .managed: return MBGlyph.person
             }
         }
         var countsUnits: Bool { self == .fund || self == .crypto }
@@ -360,13 +360,13 @@ enum MarketData {
             let glyph: String
             switch o.kind {
             case .rivalForSale, .rivalInTrouble:
-                glyph = Glyph.market
+                glyph = MBGlyph.market
                 if let c = o.companyID, let r = o.rivalID { target = .rival(c, r) } else { target = .nothing }
             case .openCity:
-                glyph = Glyph.world
+                glyph = MBGlyph.world
                 target = o.countryCode.map { (c: String) -> MarketUI.Signal.Target in .country(c) } ?? .nothing
             case .fundDip:
-                glyph = Glyph.invest
+                glyph = MBGlyph.invest
                 target = o.assetID.map { (a: String) -> MarketUI.Signal.Target in .asset(a) } ?? .nothing
             }
             return MarketUI.Signal(id: o.id, title: o.title.tidyText, detail: o.detail.tidyText, tone: o.kind == .rivalForSale ? .opportunity : .neutral,
@@ -377,7 +377,7 @@ enum MarketData {
     static func threats(_ e: GameEngine) -> [MarketUI.Signal] {
         e.marketThreats(limit: 3).map { (t: MarketThreat) -> MarketUI.Signal in
             let target: MarketUI.Signal.Target = t.rivalID.map { (r: Int) -> MarketUI.Signal.Target in .rival(t.companyID, r) } ?? .company(t.companyID)
-            return MarketUI.Signal(id: t.id, title: t.title.tidyText, detail: t.detail.tidyText, tone: .threat, glyph: Glyph.warning, target: target)
+            return MarketUI.Signal(id: t.id, title: t.title.tidyText, detail: t.detail.tidyText, tone: .threat, glyph: MBGlyph.warning, target: target)
         }
     }
 
@@ -403,5 +403,21 @@ enum MarketData {
         e.state.companies.filter { (co: Company) -> Bool in
             co.status == .open && e.abroadOptions(companyID: co.id).contains { (o: Abroad.Option) -> Bool in o.countryCode == country }
         }
+    }
+}
+
+enum MarketFormat {
+    static func percent(_ share: Double, decimals: Int = 1) -> String {
+        let v: Double = share * 100
+        let body: String = String(format: "%.\(decimals)f%%", abs(v))
+        return (v >= 0 ? "+" : "\u{2212}") + body
+    }
+
+    static func money(_ v: Double, _ cur: Currency) -> String {
+        (v >= 0 ? "+" : "\u{2212}") + cur.tidyShort(abs(v))
+    }
+
+    static func points(_ v: Double) -> String {
+        (v >= 0 ? "+" : "\u{2212}") + String(format: "%.1f pts", abs(v))
     }
 }

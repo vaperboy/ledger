@@ -137,14 +137,12 @@ final class AvatarModel: ObservableObject {
 
 }
 
-/// A player's head portrait: their own look for you, the shared look for others, a stable generated look for the rest.
 struct PlayerAvatar: View {
     var colour: Int
     var isYou: Bool = false
     var size: CGFloat = 44
     var seed: String = ""
     var look: String? = nil
-    /// False draws the bare head, for the backdrop tile that already frames it.
     var framed: Bool = true
     @ObservedObject private var local = ProfileLocal.shared
     @ObservedObject private var season = SeasonModel.shared
@@ -169,7 +167,6 @@ struct PlayerAvatar: View {
         return AvatarLook.generated(for: seed)
     }
 
-    /// The chosen personal backdrop: your own worn one, or the one in another player's shared look.
     private var backdrop: SeasonReward? {
         guard framed, size >= 30 else { return nil }
         if isYou { return season.pass.equipped[SeasonReward.Kind.backdrop.rawValue].flatMap { (id: String) -> SeasonReward? in LookKit.item(id) } }

@@ -72,7 +72,6 @@ public enum Startups {
     public static func freeHours(_ s: GameState) -> Double { min(20, max(0, 80 - CapacityModel.ownerHoursCommitted(s))) }
     static func builderCost(_ sector: String, _ cur: Currency) -> Double { cur.scaledPrice(sector == "clean" || sector == "health" ? 75000 : 65000) }
 
-    /// The usual price in a sector for a payment model: price changes are steps from this, so they never compound.
     static func listPrice(_ sector: String, model: String, _ cur: Currency) -> Double {
         guard let d = StartupProducts.sector(sector) else { return 0 }
         let reference = cur.scaledPrice(d.arpu)
@@ -386,15 +385,12 @@ public enum Startups {
         public var stageName: String { stakeStages[min(max(0, stage), 3)] }
     }
 
-    /// Chance a startup reaches its next stage. Most fail: an average one exits about one time in seven, the best about one in three.
     static func survivalChance(quality q: Double, help: Double, stage: Int, demand: Double, bear: Bool) -> Double {
         clamp(0.35 + q * 0.4 + help * 0.04 + (demand - 1) * 0.3 - Double(stage) * 0.04 + (bear ? -0.08 : 0), 0.1, 0.8)
     }
 
-    /// How much the valuation grows when a stage is reached.
     static func stageMultiple(_ roll: Double) -> Double { 1.3 + roll * 0.7 }
 
-    /// The sale price at exit as a multiple of the last valuation: usually a modest trade sale, sometimes a fire sale, rarely a big win.
     static func exitMultiple(quality q: Double, kind: Double, roll: Double) -> Double {
         if kind < 0.02 { return 5 + roll * 7 }
         if kind < 0.02 + q * 0.5 { return 1 + roll * 1.5 }

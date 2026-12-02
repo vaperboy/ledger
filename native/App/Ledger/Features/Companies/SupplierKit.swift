@@ -243,16 +243,6 @@ struct SupplierCompanyCard: View {
     static func age(_ weeks: Int) -> String { weeks < 104 ? "\(weeks) weeks" : "\(weeks / 52) years" }
 }
 
-struct SupplierTile: View {
-    var company: SupplierCompany
-    var size: CGFloat = 44
-
-    var body: some View {
-        SupplierLogo(logoID: company.logoID, name: company.name)
-            .accessibilityHidden(true)
-    }
-}
-
 struct SupplierLogo: View {
     var logoID: String = ""
     var name: String

@@ -13,14 +13,12 @@ final class AdCoordinator {
     private static let lastInterstitialKey = "ledger.ads.lastInterstitialShown"
     private static let interstitialInterval: TimeInterval = 7 * 24 * 3600
 
-    /// At most one interstitial per real week, whatever the game-week policy allows.
     private var weeklyInterstitialDue: Bool {
         guard let last = UserDefaults.standard.object(forKey: Self.lastInterstitialKey) as? Date else { return true }
         return Date().timeIntervalSince(last) >= Self.interstitialInterval
     }
 
     private(set) var isShowing = false
-    /// Bumped when a free money pack is used, so screens that show the count left refresh.
     private(set) var freeMoneyUsed = 0
 
     init(entitlements: Entitlements, provider: AdProvider? = nil) {
@@ -119,7 +117,6 @@ final class AdCoordinator {
         return true
     }
 
-    /// Rewarded ad for gold from the floating button. Shown to every player who taps it; the server pays and caps it.
     @discardableResult
     func watchForGold() async -> Bool {
         guard available, !isShowing else { return false }
@@ -128,7 +125,6 @@ final class AdCoordinator {
 
     var freeMoneyLeft: Int { AdPolicy.freeMoneyLeft(now: TrustedClock.now(), ledger) }
 
-    /// The free pack tile is shown only when an ad network can serve it (ad-free players claim without one).
     var showsFreePack: Bool { available || entitlements.effective.isAdFree(now: Date()) }
 
     var canOfferFreeMoney: Bool {
@@ -136,7 +132,6 @@ final class AdCoordinator {
         return !isShowing && (adFree || available) && AdPolicy.canOfferFreeMoney(entitlements: entitlements.effective, now: TrustedClock.now(), ledger)
     }
 
-    /// Shows the rewarded ad (not to ad-free players) and counts one free pack against today's cap. True when the pack may be paid.
     @discardableResult
     func watchForFreeMoney() async -> Bool {
         guard canOfferFreeMoney else { return false }

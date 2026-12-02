@@ -1,12 +1,10 @@
 import SwiftUI
 
-/// A ring that fills from 12 o'clock; the one gauge for progress, stock, wear and time left.
 struct MBRingGauge: View {
     enum Tone { case brass, gain, caution, loss }
     enum Style { case fill, segments(Int), thinning }
     enum Size: CGFloat { case s28 = 28, s44 = 44, s64 = 64, s96 = 96 }
 
-    /// 0 to 1. For `.thinning` it is the share of time left.
     let value: Double
     let label: String
     let tone: Tone
@@ -74,7 +72,6 @@ struct MBRingGauge: View {
     }
 }
 
-/// One of n arcs around the ring, separated by 6 degree gaps, starting at 12 o'clock.
 private struct MBGaugeArc: InsettableShape {
     let index: Int
     let count: Int

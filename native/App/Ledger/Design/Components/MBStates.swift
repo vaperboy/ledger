@@ -222,7 +222,6 @@ struct MBSkeletonCard: View {
     }
 }
 
-/// A feature the player has not unlocked: the real card faded under a frost, with what it needs and how close they are.
 struct MBLockedCard<Preview: View>: View {
     let title: String
     let requirement: String

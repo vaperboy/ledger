@@ -55,17 +55,13 @@ public struct AssociationClub: Codable, Identifiable, Equatable, Sendable {
     public var monthlyFee: Double
     public var discountCap: Double
     public var standards: [AssociationStandard]
-    /// Set only on groups a player created; nil for the game's founding groups.
     public var ownerID: String?
     public var ownerName: String?
-    /// True when the leader must accept each applicant; nil or false lets anyone who qualifies join at once.
     public var needsApproval: Bool?
     public var minLevel: Int?
-    /// What members commit to, in the leader's words.
     public var commitment: String?
 }
 
-/// What a player-created group may ask of its members; every value is clamped so a group cannot be set up to drain members.
 public enum GroupRules {
     public static let maxDues = 60.0, minName = 3, maxName = 40, maxLevel = 50, maxCommitment = 200
     public static let playerCap = 0.05
@@ -84,7 +80,6 @@ public enum GroupRules {
                                needsApproval: needsApproval, minLevel: min(max(minLevel, 0), maxLevel), commitment: note.isEmpty ? nil : note)
     }
 
-    /// Plain lines for what a group asks before someone can join.
     public static func entryLines(_ c: AssociationClub) -> [String] {
         var out: [String] = []
         if let t = c.tradeName { out.append("A company in the \(t) trade.") }
@@ -93,7 +88,6 @@ public enum GroupRules {
         return out.isEmpty ? ["Open to every trade and country."] : out
     }
 
-    /// The entry requirements this player and company do not meet; empty means they may apply.
     public static func unmet(_ c: AssociationClub, level: Int, tradeName: String, region: String) -> [String] {
         var out: [String] = []
         if let t = c.tradeName, AssociationCatalogue.slug(t) != AssociationCatalogue.slug(tradeName) { out.append("This group is for the \(t) trade.") }
@@ -121,7 +115,6 @@ public enum AssociationCatalogue {
         return Dictionary(book.countries.map { ($0.code, $0.name) }, uniquingKeysWith: { a, _ in a })
     }()
 
-    /// The country's English name for a club title, from the country data.
     static func countryName(_ code: String) -> String { countryNames[code] ?? code }
 
     public static func tradeClub(tradeName: String, region: String) -> AssociationClub {

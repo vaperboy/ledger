@@ -3,13 +3,11 @@ import GameCore
 import Countries
 import Finance
 
-/// Every feature outside the core game. Each opens at its own player level, one per level.
 public enum LevelFeature: String, CaseIterable, Sendable {
     case marketing, marketplace, management, newCompany, techpro, insurance, auctions, weeklyPlan, research, rivals, desk
     case exchange, chain, ventures, franchise, jointVentures, government, abroad, politics, luxury
 }
 
-/// The XP curve shared by the level bar and the unlock table.
 public enum LevelCurve {
     public static let maxLevel = 100
 
@@ -25,8 +23,6 @@ public enum LevelCurve {
     public static func level(_ s: GameState) -> Int { level(forXP: xp(s)) }
 }
 
-/// The one unlock table. Level 1 is the core game (products, prices, staff, premises, bank, suppliers, inbox, goals);
-/// every other feature opens at its listed level and stays shut until then.
 public enum FeatureUnlocks {
     public struct Row: Equatable, Sendable {
         public var feature: LevelFeature
@@ -66,20 +62,17 @@ public enum FeatureUnlocks {
 
     public static func lockLine(_ f: LevelFeature) -> String { "Unlocks at level \(unlockLevel(f))" }
 
-    /// Saves without the ladder are never gated; features a save already opened under older rules stay open.
     public static func isUnlocked(_ f: LevelFeature, _ s: GameState) -> Bool {
         guard s.rest["ldr"] != nil, s.rest[allOpenKey] == nil else { return true }
         return LevelCurve.level(s) >= unlockLevel(f) || openedBefore(f, s)
     }
 
-    /// Set on the save of an administrator account: every level gate is open.
     public static let allOpenKey = "lvlAll"
 
     public static func allOpen(_ s: GameState) -> Bool { s.rest[allOpenKey] != nil }
 
     public static func setAllOpen(_ s: inout GameState, _ on: Bool) { s.rest[allOpenKey] = on ? .bool(true) : nil }
 
-    /// The next feature the player will open, lowest level first.
     public static func nextUnlock(_ s: GameState) -> Row? {
         table.filter { (r: Row) -> Bool in !isUnlocked(r.feature, s) }.min { (a: Row, b: Row) -> Bool in a.level < b.level }
     }
@@ -88,7 +81,6 @@ public enum FeatureUnlocks {
 
     public static var highestLevel: Int { table.map { (r: Row) -> Int in r.level }.max() ?? 1 }
 
-    /// A refusal line for engine actions behind a locked feature, nil when it is open.
     public static func refusal(_ f: LevelFeature, _ s: GameState) -> String? {
         isUnlocked(f, s) ? nil : row(f).title + " " + lockLine(f).lowercased()
     }
@@ -103,20 +95,14 @@ public enum FeatureUnlocks {
     }
 }
 
-/// Which trades a player can open. The first company is always a starter trade; the biggest trades wait behind a level feature in the table above.
 public enum TradeUnlocks {
-    /// The cheap, simple trades a new player can open on day one. The gym is left out: its hall fit-out and machines cost
-    /// many times the starting savings, so it opens later, as a second company.
     public static let starterIDs: [String] = ["cafe", "barber", "foodtruck", "cleaning", "handy", "webdev", "photo", "kiosk", "bakery", "boutique", "carclean"]
-    /// Small trades whose opening costs far more than a first start: they open with the second-company level.
     public static let secondCompanyIDs: Set<String> = ["gym"]
-    /// Reference-currency opening cost from which a trade counts as big, and as one of the largest.
     public static let bigOpeningCost = 300_000.0
     public static let largestOpeningCost = 1_500_000.0
 
     public static func isStarter(_ tradeID: String) -> Bool { starterIDs.contains(tradeID) }
 
-    /// The level feature that opens this trade; nil when it needs none.
     public static func feature(for t: Trade) -> LevelFeature? {
         if isStarter(t.id) { return nil }
         if secondCompanyIDs.contains(t.id) { return .newCompany }
@@ -125,7 +111,6 @@ public enum TradeUnlocks {
         return nil
     }
 
-    /// A refusal line when the trade is still locked, nil when it can be opened.
     public static func refusal(_ t: Trade, _ s: GameState) -> String? {
         guard let f = feature(for: t), !FeatureUnlocks.isUnlocked(f, s) else { return nil }
         return t.name + " " + FeatureUnlocks.lockLine(f).lowercased()
@@ -157,7 +142,6 @@ public enum Unlocks {
         var feature: LevelFeature
     }
 
-    /// Per-company pages. Each opens with its level feature; the board also needs someone who could take a seat.
     static let defs: [Def] = [
         Def(id: "board", title: "Board", hidden: true, silent: false, target: "board", feature: .management),
         Def(id: "research", title: "Market research", hidden: false, silent: true, target: "research", feature: .research),
@@ -195,7 +179,6 @@ public enum Unlocks {
         }
     }
 
-    /// A page is open once its level is reached or once it was opened before; the board waits for a seat to fill.
     public static func isOpen(_ s: GameState, _ id: String) -> Bool {
         if playerHas(s, id) { return true }
         guard let d = defs.first(where: { (x: Def) -> Bool in x.id == id }), d.id != "board" else { return false }

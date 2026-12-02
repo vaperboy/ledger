@@ -38,7 +38,7 @@ struct SkinShelfSection: View {
 
     var body: some View {
         let owned: Set<String> = SeasonModel.shared.pass.owned
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
+        VStack(alignment: .leading, spacing: MB.Space.xl) {
             row("Card skins", sold.filter { $0.kind == .bankCard }, owned: owned)
             row("Backgrounds", sold.filter { $0.kind == .screenBackground }, owned: owned)
         }

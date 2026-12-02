@@ -4,7 +4,6 @@ import OnlineLogic
 import Simulation
 import SwiftUI
 
-// The player's side of companies run by other players: offers to join, shares held, votes to cast, and offers for those shares.
 @MainActor
 final class PartnerSharesModel: ObservableObject {
     static let shared = PartnerSharesModel()
@@ -55,7 +54,6 @@ final class PartnerSharesModel: ObservableObject {
         if failed != loadFailed { loadFailed = failed }
     }
 
-    // Offers that arrived since the player last heard of them, each reported once.
     func unseenOffers() -> [VentureOffer] {
         var seen: Set<String> = Set(UserDefaults.standard.stringArray(forKey: Self.seenKey) ?? [])
         let fresh: [VentureOffer] = offers.filter { (o: VentureOffer) -> Bool in !seen.contains(o.id) }
@@ -67,7 +65,6 @@ final class PartnerSharesModel: ObservableObject {
 
     private func text(_ error: Error) -> String { OnlineWords.friendly(error) }
 
-    // Books what the server settled, then reads the lists again.
     private func finish(_ store: GameStore, _ online: OnlineSession) async {
         await online.syncWorld(store: store)
         await refresh(online)
@@ -165,7 +162,6 @@ enum PartnerShareText {
         }
     }
 
-    // What an agenda item does, in the words a partner needs before voting.
     static func effect(_ it: VentureMeetingItem, venture v: VentureInfo?, share pct: Double) -> String {
         let code: String = v?.currency ?? ""
         let amount: Double = it.params["amount"].double
@@ -196,8 +192,6 @@ enum PartnerSheet: Identifiable, Equatable {
     }
 }
 
-// Shares in other players' companies: what is held and offered sits with the player's investments, and the votes and
-// buyback answers sit with the companies in the group.
 struct PartnerSharesSection: View {
     enum Part { case holdings, decisions }
 

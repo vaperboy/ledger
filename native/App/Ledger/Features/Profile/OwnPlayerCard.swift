@@ -7,7 +7,6 @@ import Simulation
 import Countries
 
 extension PlayerCardData {
-    /// Your own card. `trial` holds items being tried on (kind to item id, empty id for none) and `trialLook` an avatar look being tried.
     @MainActor static func mine(_ e: GameEngine, store: GameStore, trial: [String: String] = [:], trialLook: AvatarLook? = nil, badges: [String] = []) -> PlayerCardData {
         let local: ProfileLocal = ProfileLocal.shared
         let cabinet: Cabinet = StoreSession.shared.state.cabinet
@@ -32,7 +31,6 @@ extension PlayerCardData {
 }
 
 extension PlayerCardData {
-    /// What the founder card shows for the current career.
     @MainActor static func founderSummary(_ e: GameEngine, store: GameStore) -> MBFounderCard.Summary {
         let local: ProfileLocal = ProfileLocal.shared
         let country: Country = e.homeCountry
@@ -50,7 +48,6 @@ extension PlayerCardData {
     }
 }
 
-/// Keeps the online profile in step with the look worn on the card.
 @MainActor
 enum LookSync {
     static var signature: String { ProfileLocal.shared.shareCode(worn: SeasonModel.shared.pass.equipped) }

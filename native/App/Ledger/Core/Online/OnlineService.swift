@@ -44,7 +44,6 @@ struct OnlineCompany: Codable, Hashable, Identifiable, Sendable {
     var city: String
     var countryCode: String
     var health: OnlineCompanyHealth
-    /// How the company prices against its market: -1 cheaper, 0 about the market, 1 dearer.
     var priceLevel: Int? = nil
     var staff: Int? = nil
 }
@@ -168,7 +167,6 @@ struct AccountStatus: Codable, Equatable, Sendable {
     var linkRewardGold: Int
     var linkRewardClaimed: Bool
     var fakePlayersRemoved: Bool? = nil
-    /// True for an account that redeemed a beta key; absent until the server sends it.
     var isBetaTester: Bool? = nil
 }
 
@@ -292,7 +290,6 @@ protocol OnlineService: AdminService, OnlineWorldService, OnlineWriteService, Fr
 extension OnlineService {
     var createsAccountsItself: Bool { false }
 
-    /// Only the live server knows other players' companies; elsewhere the app shows what it last saw.
     func marketCompetitors(trade: String, city: String, countryCode: String) async throws -> [PlayerCompetitor] { throw OnlineError.offline }
 
     func startSession(createIfMissing: Bool) async throws -> OnlineAccount {

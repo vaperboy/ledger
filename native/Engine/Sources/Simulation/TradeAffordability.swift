@@ -17,7 +17,6 @@ public struct TradeAffordability: Identifiable, Equatable, Sendable {
     public var shortfall: Double { max(0, (minimum ?? cost ?? 0) - available) }
     public var isFunded: Bool { blocked == nil && cost != nil && shortfall == 0 }
 
-    /// Only trades the engine can run are listed, so the picker never offers one that would be refused.
     public static func rows(state s: GameState, data: GameData, cityID: String, countryCode: String? = nil) -> [TradeAffordability] {
         let country = data.countries.resolve(countryCode ?? s.homeCountryCode, orHome: s.homeCountryCode)
         let city = country.city(cityID) ?? country.cities[0]

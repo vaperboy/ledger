@@ -45,7 +45,6 @@ public extension GameEngine {
 
 enum LifeStories {
     static func applyFresh(_ s: inout GameState, data: GameData, context: FinanceContext, tradeID: String, name: String, chooseFirstItem: Bool = false) -> Bool {
-        // The grant only ever funds a starter trade; bigger trades are opened later with the player's own money.
         guard TradeUnlocks.isStarter(tradeID), let bd = data.catalog[tradeID], SpecialFamilies.isStartable(bd), let country = data.countries[s.homeCountryCode],
               let city = country.city(s.player.cityID) ?? country.cities.first else { return false }
         let size = CompanySetup.recommendedSize(bd, city: city)
@@ -53,20 +52,16 @@ enum LifeStories {
         let weeks: Double = Double(fy.startRunwayWeeks)
         let currency = context.currency(country.code, s)
         let floor: Double = country.shareCapitalMinimum + country.registrationFee
-        // Every starter brings the same own savings.
         let savings: Double = max(floor, currency.tidy(currency.scaledPrice(fy.startSavings)))
         Ledger.move(&s, .me, savings, why: "Starting money")
-        // Setup runs as if fully funded, so every trade buys its minimum kit and team; the money is settled right after.
         let bridge: Double = 1e9
         Ledger.moveRaw(&s, .me, bridge)
         guard let id = build(&s, data: data, context: context, tradeID: tradeID, cityID: city.id, size: size, name: name),
               let i = s.companyIndex(id) else { return false }
         Ledger.moveRaw(&s, .me, -bridge)
-        // Savings pay for the opening first; the bank lends what the kit and fit-out cost beyond them, so part of the savings stays as working money.
         let keep: Double = savings * fy.startKeepShare
         let loan: Double = StartGrant.roundUp(max(0, keep - s.cash))
         let monthly: Double = OpeningLoan.open(&s, companyID: id, amount: loan)
-        // The grant is a short runway of running costs, capped at a share of the savings, so no trade starts much richer than another.
         let weekly: Double = context.weeklyCost(s.companies[i], s) + monthly * 12 / 52
         let grant: Double = StartGrant.roundUp(min(savings * fy.startGrantCapShare, max(0, weekly * weeks)))
         StartGrant.pay(&s, companyID: id, amount: grant)
@@ -127,13 +122,11 @@ enum LifeStories {
     }
 }
 
-/// The bank loan that pays for a first company's kit and fit-out beyond the owner's savings, repaid monthly over five years.
 public enum OpeningLoan {
     public static let label = "Opening loan"
     static let months = 60
     static let margin = 0.035
 
-    /// Books the loan on the company and pays the money into its account; returns the monthly instalment.
     @discardableResult
     static func open(_ s: inout GameState, companyID: Int, amount: Double) -> Double {
         guard amount > 0, let i = s.companyIndex(companyID) else { return 0 }
@@ -151,7 +144,6 @@ public enum OpeningLoan {
     public static func amount(_ s: GameState) -> Double { s.rest["start"]?["loan"].double ?? 0 }
 }
 
-/// Government start-up support: a short runway of running costs, never more than the owner's savings. It is no achievement, so goals leave it out.
 public enum StartGrant {
     public static let label = "Government start-up grant"
 

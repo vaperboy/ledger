@@ -50,7 +50,6 @@ final class BalanceProbeTests: XCTestCase {
             }
         }
         let progress = ProcessInfo.processInfo.environment["LEDGER_PROGRESS"] != nil
-        // The company draws on the one account, so the money really tied up in it is the most it ever had out of the account.
         var drawn = 0.0
         for day in 0..<(years * 52 * 7) {
             if progress && day % 28 == 0 {

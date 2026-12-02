@@ -21,7 +21,6 @@ public extension GameEngine {
         }
     }
 
-    /// The trades a new player can open on day one: starters that can be opened in this country, cheapest first.
     static func startableTrades(countryCode: String) -> [StarterTrade] {
         guard let preview = try? GameEngine.newGame(countryCode: countryCode, playerName: "Preview", seed: 1) else { return [] }
         let rows: [TradePickerRow] = preview.tradePickerRows()
@@ -53,8 +52,6 @@ public extension GameEngine {
         return e.state.rest["start"]?["cash"].double
     }
 
-    /// What a new player starts a trade with: the money left in the account once the company is open, the bank loan that paid
-    /// for the rest, and what opening really cost (fit-out, kit and fees).
     static func startingTerms(countryCode: String, tradeID: String) -> (cash: Double, loan: Double, cost: Double)? {
         guard let e = try? GameEngine.newGame(countryCode: countryCode, playerName: "Preview", seed: 1, story: .fresh, tradeID: tradeID),
               let start = e.state.rest["start"]?["cash"].double else { return nil }

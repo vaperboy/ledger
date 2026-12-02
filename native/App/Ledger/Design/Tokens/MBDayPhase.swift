@@ -1,10 +1,8 @@
 import SwiftUI
 
-/// The part of the day the Home ground is tinted for; the phase drives only the two ground glows and one overlay.
 enum MBDayPhase: CaseIterable {
     case morning, day, evening, night, dawn
 
-    /// Glow at the top centre of the ground.
     var topGlow: Color {
         switch self {
         case .morning: return Color(hex: 0xF2C9A0, opacity: 0.18)
@@ -15,7 +13,6 @@ enum MBDayPhase: CaseIterable {
         }
     }
 
-    /// Glow low on the ground; none at night.
     var bottomGlow: Color? {
         switch self {
         case .morning: return Color(hex: 0xD6B889, opacity: 0.10)
@@ -26,10 +23,8 @@ enum MBDayPhase: CaseIterable {
         }
     }
 
-    /// Dim over the Home grid.
     var overlay: Color? { self == .night ? MB.scrimNight : nil }
 
-    /// Cross-fade used when the phase changes from `old` to this one.
     func fade(from old: MBDayPhase) -> Animation {
         if self == .night { return .easeInOut(duration: 0.25) }
         if old == .night && self == .dawn { return .easeInOut(duration: 0.35) }

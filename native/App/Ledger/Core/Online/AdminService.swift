@@ -23,11 +23,11 @@ enum RuleGroup: String, Codable, CaseIterable, Sendable {
     }
     var glyph: String {
         switch self {
-        case .printing: return Glyph.invest
-        case .taxes: return Glyph.reports
-        case .bands: return Glyph.market
-        case .electricity: return Glyph.world
-        case .funding: return Glyph.bank
+        case .printing: return MBGlyph.invest
+        case .taxes: return MBGlyph.reports
+        case .bands: return MBGlyph.market
+        case .electricity: return MBGlyph.world
+        case .funding: return MBGlyph.bank
         }
     }
 }

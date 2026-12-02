@@ -31,7 +31,6 @@ public enum CrowdStartups {
         let gate = CrowdStartupRules.foundGate(accountWeeks: accountWeeks, level: level)
         if !gate.allowed { return .refused(gate.reasons.joined(separator: " ")) }
         guard let q = foundQuote(s, sector: sector, who: who, seedMultiple: seedMultiple, planFactor: planFactor, context: fc), q.plan.valid else { return .refused("That plan is not allowed: you put in at least a third of it yourself.") }
-        // On a server the entry cost leaves as a settlement once the startup is listed there, so only the rest is paid here.
         let due: Double = payEntry ? q.total : q.total - q.entryCost
         if Payments.liquid(s) < due { return .refused("You need \(Int(q.total.rounded())) in cash: the entry cost, your own money and the registration.") }
         switch Startups.found(&s, name: name, sector: sector, product: product, model: model, who: who, seedMultiple: seedMultiple, data: data, context: fc) {
@@ -82,7 +81,6 @@ public enum CrowdStartups {
         return released
     }
 
-    /// Investors' money released on a server reaches the founder's startup company, and their shares go on its cap table.
     public static func bookRelease(_ s: inout GameState, companyID cid: Int, amount: Double, percent: Double, stage: Int, name: String) -> Bool {
         guard amount > 0, let i = s.companyIndex(cid), s.companies[i].status.isLive else { return false }
         let label: String = "Investors' money released: \(CrowdStartupRules.stageNames[min(max(0, stage), 2)].lowercased())"

@@ -29,7 +29,6 @@ final class StreakModel: ObservableObject {
         return reward
     }
 
-    /// The server counts the streak on its own days and pays the gold and box; the phone only shows it.
     private func openOnServer() async -> LoginReward? {
         guard let out = await StoreSession.shared.claimLoginDay() else { return nil }
         save(LoginStreak(count: out.count, best: out.best, lastDay: GameStore.calendarDay()))

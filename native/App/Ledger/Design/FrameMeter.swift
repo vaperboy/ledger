@@ -2,7 +2,6 @@ import SwiftUI
 import QuartzCore
 import Observation
 
-/// Frame rate and dropped frames, measured with a display link, for checking smoothness on a real phone.
 @MainActor @Observable final class FrameClock {
     static let shared = FrameClock()
     private(set) var fps: Double = 0
@@ -95,16 +94,16 @@ struct FrameMeterOverlay: View {
                 for (i, ms) in clock.recent.enumerated() {
                     let h = min(size.height, size.height * ms / (clock.expectedMs * 4))
                     let rect = CGRect(x: CGFloat(i) * barW, y: size.height - h, width: max(1, barW - 0.5), height: h)
-                    ctx.fill(Path(rect), with: .color(ms > limit ? Theme.loss : Theme.ink))
+                    ctx.fill(Path(rect), with: .color(ms > limit ? MB.loss : MB.ink))
                 }
             }
             .frame(height: 12)
         }
-        .foregroundStyle(Theme.ink)
+        .foregroundStyle(MB.ink)
         .padding(.horizontal, 8)
         .frame(width: 136, height: 46, alignment: .leading)
-        .background(Theme.page.opacity(0.86), in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Theme.borderStrong, lineWidth: 1))
+        .background(MB.ground.opacity(0.86), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(MB.hairStrong, lineWidth: 1))
         .padding(.top, 8)
         .padding(.trailing, 8)
         .allowsHitTesting(false)

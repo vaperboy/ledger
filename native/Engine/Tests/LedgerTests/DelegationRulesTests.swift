@@ -18,7 +18,6 @@ final class DelegationRulesTests: XCTestCase {
         let id = try company(&e)
         e.update { s, _, ctx in
             guard let i = s.companyIndex(id) else { return }
-            // A company has no cash of its own to run out of; the forced sale it is warned about is the called loan.
             s.companies[i].set("loanCall", s.week + 2)
             Failure.warn(&s, context: ctx)
             Failure.warn(&s, context: ctx)

@@ -66,7 +66,7 @@ struct CompanyFinanceBook: View {
                         MBSwitch(isOn: Binding(get: { p.isOffered }, set: { _ in confirmToggle(p, cur) }), label: "Offered")
                     }
                 }
-                InfoLine("Each product needs approval, and each seller must be verified.", title: "How insurance works",
+                MBInfoLine("Each product needs approval, and each seller must be verified.", title: "How insurance works",
                      full: "Each product needs the regulator's approval, and each salesperson must be verified before selling it. Big storms can hit many policies at once. Premiums minus claims is your profit. Your other companies can buy insurance here.")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -114,7 +114,7 @@ struct CompanyFinanceBook: View {
                     }
                     Spacer(minLength: 0)
                 }
-                InfoLine("The bank earns the gap between loan rates and saver rates.", title: "How the bank earns",
+                MBInfoLine("The bank earns the gap between loan rates and saver rates.", title: "How the bank earns",
                          full: "Bad loans reduce capital. Rumours can start a run on deposits: a solvent bank short of cash borrows from the central bank and repays as deposits return. Choose the loan book and funding under Manage. Your other companies borrow cheaper here.")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -131,7 +131,7 @@ struct CompanyFinanceBook: View {
                 FigureTile(label: "High-water mark", text: String(format: "%.3f", b.highWaterMark), sub: b.unitValue > b.highWaterMark * 1.04 ? "fee due at year end" : "fee above +4%"),
                 FigureTile(label: "Performance fee", text: Currency.percent(b.performanceFee, decimals: 0), sub: "of gains above the mark"),
             ])
-            InfoLine("A weekly fee, plus a year-end fee when the fund beats its high-water mark.", title: "Fund income",
+            MBInfoLine("A weekly fee, plus a year-end fee when the fund beats its high-water mark.", title: "Fund income",
                      full: "You earn a fee on the assets every week and a performance fee at year end when the fund has beaten its high-water mark by 4%. Money flows in when returns are good and out when they are poor. The strategy and fee class under Manage decide your risk and how many investors you attract.")
         }
     }

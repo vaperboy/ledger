@@ -1,11 +1,9 @@
 import SwiftUI
 import Simulation
 
-/// The small floating "watch an ad for gold" button, on Home and the Store tab only.
-/// Hidden while a popup or sheet is open, while an ad runs, for administrators and where no ad can be shown.
 struct AdGoldBubble: View {
-    @Environment(\.popupHost) private var host
-    @StateObject private var spare = PopupHost()
+    @Environment(\.mbPopupHost) private var host
+    @StateObject private var spare = MBPopupHost()
 
     var body: some View {
         AdGoldBubbleBody(host: host ?? spare)
@@ -13,7 +11,7 @@ struct AdGoldBubble: View {
 }
 
 private struct AdGoldBubbleBody: View {
-    @ObservedObject var host: PopupHost
+    @ObservedObject var host: MBPopupHost
     @Environment(GameStore.self) private var store
     @Environment(AdCoordinator.self) private var ads
     private let session = StoreSession.shared
@@ -32,7 +30,6 @@ private struct AdGoldBubbleBody: View {
         .animation(MBMotion.fade, value: hidden)
     }
 
-    /// When the next ad can pay: the server's time, or a wait the server just named.
     private func nextAt(_ now: Date) -> Date? {
         let server: Date? = session.adTerms?.nextAt.map { (t: Double) -> Date in Date(timeIntervalSince1970: t) }
         let skew: TimeInterval = TrustedClock.now().timeIntervalSince(now)

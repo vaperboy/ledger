@@ -19,21 +19,27 @@ struct PublicCompanyCard: View {
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("On the stock exchange \u{00B7} \(company.name)").mbText(.caption, color: MB.inkFaint)
             if let row {
-                FigureRow(items: [
-                    KeyFigures.Item(label: "Share price", value: cur.tidyDisplay(row.close), tint: MB.change(row.change), sub: change(row.change)),
-                    KeyFigures.Item(label: "You own", value: "\(Int(saturating: company.ownership.rounded()))%", sub: company.ownership > PublicRules.controlAbove ? "you keep control" : "control is shared"),
-                    KeyFigures.Item(label: "Public owns", value: "\(Int(saturating: outside.rounded()))%", sub: "anyone can buy"),
-                ], columns: 3, size: .figure, combineCells: true)
+                MBFigureGrid(items: [
+                    MBFigureItem(label: "Share price", value: cur.tidyDisplay(row.close), note: change(row.change), tint: MB.change(row.change)),
+                    MBFigureItem(label: "You own", value: "\(Int(saturating: company.ownership.rounded()))%", note: company.ownership > PublicRules.controlAbove ? "you keep control" : "control is shared"),
+                    MBFigureItem(label: "Public owns", value: "\(Int(saturating: outside.rounded()))%", note: "anyone can buy"),
+                ])
                 Text(row.note).mbText(.caption, color: MB.inkSoft)
             }
             Text("Every quarter the company publishes its results. A good quarter lifts the price, a bad one pushes it down.").mbText(.caption, color: MB.inkFaint)
                 .fixedSize(horizontal: false, vertical: true)
-            SharpTable {
-                SettingsTableRow(title: "Dividend", value: Shareholders.policyNames[chosen] ?? chosen, opens: .sheet) { policyOpen = true }
+            Button { policyOpen = true } label: {
+                MBRow(title: "Dividend", chevron: true) {
+                    Text(Shareholders.policyNames[chosen] ?? chosen).mbText(.rowFigure, color: MB.ink)
+                }
+                .padding(.horizontal, MB.Space.m)
+                .mbCard()
             }
-            InfoLine("Dividends are decided once a quarter, after the results.", title: "Dividends",
+            .buttonStyle(MBPressStyle())
+            .accessibilityHint("Opens a small sheet to change it")
+            MBInfoLine("Dividends are decided once a quarter, after the results.", title: "Dividends",
                      full: "The board decides on the dividend once a quarter, right after the results, and pays every shareholder by the share they own. You cannot take money out at other times.")
-            InfoLine("While public, big moves need a vote of all shareholders.", title: "Public company limits",
+            MBInfoLine("While public, big moves need a vote of all shareholders.", title: "Public company limits",
                      full: "While the shares are public, closing the company, selling its equipment or property, and taking a very large loan need a vote of all shareholders, so they are not possible.")
         }
         .mbSheet(isPresented: $policyOpen, detent: .fit) { DividendPolicySheet(companyID: company.id).environment(store) }

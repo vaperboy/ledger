@@ -4,13 +4,11 @@ import GameCore
 import OnlineLogic
 import Simulation
 
-// Keeps shared companies moving. Partners who are real players are handled by the game server; sample partners exist only when playing offline.
 @MainActor
 final class JointVentureCoordinator {
     static let shared = JointVentureCoordinator()
 
     private(set) var service: any JointVentureService
-    // Answers for sample partners already seated in a saved game, so an offline company does not stall after the player goes online.
     private var sample: any JointVentureService
     private(set) var board: (any VentureBoardService)?
     private var online: any OnlineService
@@ -25,7 +23,6 @@ final class JointVentureCoordinator {
         board = OnlineBackend.shared as? any VentureBoardService
     }
 
-    // With a game server, partners are real players only; the sample partners belong to offline play.
     private static func make(_ online: any OnlineService) -> any JointVentureService {
         online is any VentureBoardService ? ServerJointVentureService(online: online) : MockJointVentureService(online: online)
     }
@@ -40,10 +37,8 @@ final class JointVentureCoordinator {
         board = online as? any VentureBoardService
     }
 
-    /// Only real friends can be invited; with none, the sheet shows how to add one.
     func invitable() async -> [PlayerProfile] { await service.invitable() }
 
-    /// Online, every invited friend is a real player and the server sends the invitation; sample invitations exist only offline.
     func isReal(_ playerID: String) -> Bool { board != nil }
 
     func offer(engine e: GameEngine, companyID: Int, inviteID: Int, friendName: String, friendID: String, pct: Double, price: Double) -> JVOffer? {
@@ -71,7 +66,6 @@ final class JointVentureCoordinator {
         settle(store)
     }
 
-    // Takes back an offer for a partner's shares. An offer to a real player is taken back on the server first.
     func withdraw(_ store: GameStore, companyID: Int, offer: JointVenture.Buyback) async -> String? {
         if !offer.mock, let remote = offer.remoteID, let board {
             do {
@@ -85,8 +79,6 @@ final class JointVentureCoordinator {
         return done ? nil : "That offer is no longer open."
     }
 
-    // MARK: Real players, through the server
-
     static func key(_ companyID: Int) -> String { "own.\(companyID)" }
 
     private static func needsServer(_ e: GameEngine, _ companyID: Int) -> Bool {
@@ -94,7 +86,6 @@ final class JointVentureCoordinator {
         return JointVenture.isRemote(st) || st.invites.contains { (i: JointVenture.Invite) -> Bool in !i.mock && i.status == "sent" }
     }
 
-    // Nil when the server could not be reached, so the step is tried again later.
     private func refusal(_ error: Error) -> String? {
         guard let e = error as? OnlineError else { return nil }
         switch e {
@@ -130,7 +121,6 @@ final class JointVentureCoordinator {
         }
     }
 
-    // The company's record on the server, made the first time a real player is invited.
     private func record(_ store: GameStore, _ api: any VentureBoardService, companyID id: Int, known: VentureInfo?) async -> VentureInfo? {
         guard let e = store.engine, let co = e.state.company(id), let st = e.jointVenture(companyID: id) else { return nil }
         if let known {
@@ -159,14 +149,12 @@ final class JointVentureCoordinator {
         }
     }
 
-    // The most a stake of this size can cost: the larger of this game's value and the server's, at the widest price band the server allows.
     private static func stakeCeiling(_ e: GameEngine, _ id: Int, _ venture: VentureInfo, pct: Double) -> Double {
         let value: Double = max(e.jvCompanyValue(companyID: id), e.jvGameAmount(venture.value, companyID: id))
         let p: Double = min(max(pct, 0), 49.5)
         return value * p / (100 - p) * 2.5 * 1.05
     }
 
-    // A server figure outside the limits is not booked; the player hears about it once per session.
     private func outOfBounds(_ store: GameStore, key: String, title: String, text: String) {
         guard !warned.contains(key) else { return }
         warned.insert(key)
@@ -180,7 +168,6 @@ final class JointVentureCoordinator {
         try? await api.reportVentureValue(ventureID: venture.id, value: value)
     }
 
-    // Brings the board here in line with who holds shares on the server: new partners are booked in, sold stakes are paid for.
     private func partners(_ store: GameStore, _ api: any VentureBoardService, _ id: Int, _ venture: VentureInfo, _ sent: [VentureInviteRow]?) async {
         guard let e = store.engine, let st = e.jointVenture(companyID: id) else { return }
         let onServer: [VenturePartner] = venture.partners.filter { (p: VenturePartner) -> Bool in p.memberID != venture.chairID }
@@ -221,7 +208,6 @@ final class JointVentureCoordinator {
         }
     }
 
-    // Sends invitations that have not gone out yet and picks up the answers to the ones that have.
     private func invites(_ store: GameStore, _ api: any VentureBoardService, _ id: Int, _ venture: VentureInfo, _ sent: [VentureInviteRow]) async {
         guard let st = store.engine?.jointVenture(companyID: id) else { return }
         for inv in st.invites where inv.status == "sent" && !inv.mock {
@@ -258,7 +244,6 @@ final class JointVentureCoordinator {
         return String(clean.prefix(40))
     }
 
-    // An agenda item as the server stores it. `ref` is this company's own number for it.
     private func wire(_ it: JointVenture.Item, _ e: GameEngine, companyID id: Int) -> JSONValue {
         var p: [String: JSONValue] = ["ref": .string("\(it.id)")]
         switch it.kind {
@@ -304,7 +289,6 @@ final class JointVentureCoordinator {
         }
     }
 
-    // One agenda item: put it to the server if it is not there, send the owner's vote, and take the count or the result back.
     private func followItem(_ store: GameStore, _ api: any VentureBoardService, _ id: Int, _ venture: VentureInfo, meetingID: Int, urgent: Bool, item it: JointVenture.Item,
                             profitable: Bool, cashTight: Bool, cache known: [String: VentureMeetingInfo]) async -> [String: VentureMeetingInfo] {
         var cache: [String: VentureMeetingInfo] = known
@@ -375,7 +359,6 @@ final class JointVentureCoordinator {
         return cache
     }
 
-    // Offers for a real partner's shares: send the new ones, and close the ones the partner turned down or let run out.
     private func offers(_ store: GameStore, _ api: any VentureBoardService, _ id: Int, _ venture: VentureInfo) async {
         guard let start = store.engine else { return }
         let open: [JointVenture.Buyback] = start.jvBuyBackOffers(companyID: id).filter { (o: JointVenture.Buyback) -> Bool in !o.mock }
@@ -405,7 +388,6 @@ final class JointVentureCoordinator {
         }
     }
 
-    // The quarterly dividend under the owners' policy is paid in this game; the server passes the partners' part on to them.
     private func policyDividend(_ store: GameStore, _ api: any VentureBoardService, _ id: Int, _ venture: VentureInfo) async {
         guard let e = store.engine, let st = e.jointVenture(companyID: id), JointVenture.isRemote(st) else { return }
         let last = e.lastDividendDecision(companyID: id)
@@ -420,9 +402,6 @@ final class JointVentureCoordinator {
         store.act { (g: inout GameEngine) -> Void in g.jvMarkDividendSent(companyID: id, week: week) }
     }
 
-    // MARK: Sample partners, on this device
-
-    // Counts what the clock has closed, when anything is open.
     private func settle(_ store: GameStore) {
         guard let e = store.engine else { return }
         let open: Bool = e.jointVentures.contains { (co: Company) -> Bool in
@@ -434,7 +413,6 @@ final class JointVentureCoordinator {
         store.act { (g: inout GameEngine) -> Void in g.jvSettle(now: Date()) }
     }
 
-    // An invitation made offline to a sample partner cannot be answered once the game is online, so it is closed instead of left hanging.
     private func dropSampleInvites(_ store: GameStore, companyID id: Int) {
         guard let st = store.engine?.jointVenture(companyID: id) else { return }
         for inv in st.invites where inv.status == "sent" && inv.mock {

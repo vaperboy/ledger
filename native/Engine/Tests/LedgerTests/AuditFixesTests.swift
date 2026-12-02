@@ -129,7 +129,6 @@ final class AuditFixesTests: XCTestCase {
 
     func testGapCheckShowsMoneyHeldForAGoneCompany() throws {
         var (e, id) = try cafe()
-        // Saves from before the one account can still hold a week's change for a company.
         e.update { s, _, _ in
             var pend = s.rest["pend"] ?? .null
             if pend.isNull { pend = .object(["v": .number(2), "rows": .array([]), "co": .array([]), "msgs": .array([]), "news": .array([])]) }

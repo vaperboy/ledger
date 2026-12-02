@@ -2,8 +2,6 @@ import Foundation
 import GameCore
 import Countries
 
-// Player companies that supply a line where no real player does. They carry the same facts as a real
-// player's company (owner, code, city, logo, size, record) so the game shows them the same way.
 public enum SupplyPlayers {
     public struct Supplier: Equatable, Identifiable, Sendable {
         public var id: String
@@ -27,7 +25,6 @@ public enum SupplyPlayers {
     }
 
     public static let perLine = 4
-    // The standard supplier of every line: market price, solid quality, dependable.
     public static let standardReliability = 0.985
 
     static let words: [String: [String]] = [
@@ -45,7 +42,6 @@ public enum SupplyPlayers {
         "furniture": ["Furniture", "Interiors", "Woodworks", "Design"], "oilgas": ["Energy", "Petroleum", "Oil", "Fuels"],
         "webdev": ["Digital", "Web", "Tech", "Studio"], "power": ["Power", "Energy", "Renewables", "Electric"],
     ]
-    // Where the trade cannot be started, the line is supplied by importers.
     static let importWords: [String: [String]] = [
         "salmon": ["Seafood Import", "Fish Imports", "Seafood Trading", "Sea Imports"], "oilgas": ["Fuel Import", "Energy Imports", "Petroleum Trading", "Fuel Supply"],
         "casino": ["Gaming Supply", "Gaming Imports", "Leisure Trading", "Casino Supply"],
@@ -80,7 +76,6 @@ public enum SupplyPlayers {
         case 1: name = pick(starts, last) + " " + word
         default: name = city + " " + word
         }
-        // Slot 0 is the standard supplier; the others spread around it: cheaper and patchier, or dearer and dependable.
         let tiers = [1, 0, 2, 1, 0, 2]
         let tier = tiers[n % tiers.count]
         let noise = r.next()
@@ -96,7 +91,6 @@ public enum SupplyPlayers {
                         weeksTrading: 20 + Int(r.next() * 400), logoID: logos[min(logos.count - 1, Int(r.next() * Double(logos.count)))], slot: n)
     }
 
-    // The player companies that supply this line to a buyer in this country: slot 0 first.
     public static func list(seed: Int, countryCode cc: String, line: String, trades: [String], count: Int = perLine, countries: CountryBook) -> [Supplier] {
         guard !trades.isEmpty else { return [] }
         return (0..<max(1, count)).map { n in make(seed: seed, countryCode: cc, line: line, trade: trades[n % trades.count], slot: n, countries: countries) }
@@ -109,10 +103,8 @@ public enum SupplyPlayers {
 
     public static func sizeWord(_ s: Supplier) -> String { s.capacityFactor < 2 ? "Small" : s.capacityFactor < 4 ? "Mid-sized" : "Large" }
 
-    // Room left for this buyer, in the buyer's own units of need.
     public static func free(_ s: Supplier, need: Double) -> Double { max(0, need * s.capacityFactor * (1 - s.load)) }
 
-    // Rated the way a real player's record is rated.
     public static func record(_ s: Supplier) -> DeliveryRecord {
         let weeks = s.weeksTrading
         let orders = weeks * 3
@@ -124,7 +116,6 @@ public enum SupplyPlayers {
     }
 }
 
-// Whether a supplier can meet a buyer's need. Nothing to show when it can, with room to spare.
 public enum SupplyFit: String, Equatable, Sendable {
     case fine, mayFallShort, cannot
 
@@ -146,9 +137,7 @@ public enum SupplyFit: String, Equatable, Sendable {
     }
 }
 
-// How much a line needs, in units a supplier counts its capacity in.
 public enum SupplyNeed {
-    // One unit is a reference amount of spend, scaled by the country's cost index.
     public static func unitValue(costIndex: Double) -> Double { 1000 * max(0.2, costIndex) }
 
     public static func units(weekly: Double, costIndex: Double) -> Int {

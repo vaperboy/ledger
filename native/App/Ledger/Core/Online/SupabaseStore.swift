@@ -1,15 +1,12 @@
 import Foundation
 import Simulation
 
-/// Server answers the store reacts to, shared with the error mapping.
 enum StoreWireText {
     static let alreadyClaimed = "This has already been claimed."
     static let noReward = "There is no reward for that."
-    /// The server refused a receipt that belongs to a different account; the purchase screen tells the player once.
     static let wrongAccount = "This purchase belongs to another account. Sign in with that account to receive it."
 }
 
-/// What the server keeps for the account besides the wallet, boxes and cabinet the Store shows.
 struct ServerStoreInfo: Codable, Equatable, Sendable {
     struct Streak: Codable, Equatable, Sendable { var count: Int; var best: Int; var openedToday: Bool }
     struct MoneyWeek: Codable, Equatable, Sendable { var used: Int; var cap: Int }
@@ -29,18 +26,15 @@ struct ServerStoreInfo: Codable, Equatable, Sendable {
     var unpaidMoney: [UnpaidMoney]
     var imported: Bool
     var importsGold: Bool
-    /// Fields from the store extras; optional so answers and cached copies from before them still decode.
     var isAdmin: Bool?
     var supporter: Bool?
     var ads: AdTerms?
     var shelf: Shelf?
     var betaRedeemed: Bool?
-    /// Prices in force (catalogue or an administrator's), by group: boxes, bundles, rarity, items, services.
     var prices: [String: [String: Int]]?
     var events: Events?
     var limits: [OfferLimit]?
 
-    /// A limited offer (a box bundle or money pack): how many sell per day or week, how many are left, when it resets.
     struct OfferLimit: Codable, Equatable, Sendable {
         var kind: String
         var id: String
@@ -48,23 +42,19 @@ struct ServerStoreInfo: Codable, Equatable, Sendable {
         var left: Int
         var period: String
         var featured: Bool
-        /// Seconds since 1970.
         var resetsAt: Double
     }
 
-    /// The event on sale: the rotation number and the first server day of the next one.
     struct Events: Codable, Equatable, Sendable {
         var rotation: Int
         var nextDay: Int
     }
 
-    /// Rewarded-ad gold right now, with the plain and supporter terms the Store explains.
     struct AdTerms: Codable, Equatable, Sendable {
         var perDay: Int
         var used: Int
         var gold: Int
         var cooldown: Int
-        /// When the next ad can pay, in seconds since 1970; nil when it can pay now.
         var nextAt: Double?
         var baseGold: Int
         var supporterGold: Int
@@ -75,7 +65,6 @@ struct ServerStoreInfo: Codable, Equatable, Sendable {
         var left: Int { max(0, perDay - used) }
     }
 
-    /// The cosmetics shelf of a server day.
     struct Shelf: Codable, Equatable, Sendable {
         struct Item: Codable, Equatable, Sendable { var id: String; var price: Int }
         var day: Int
@@ -88,7 +77,6 @@ struct ServerStoreSnapshot: Codable, Equatable, Sendable {
     var info: ServerStoreInfo
 }
 
-/// A piece or prize the server rolled or granted.
 struct ServerPiece: Codable, Equatable, Sendable { var defID: String; var serial: Int }
 
 struct ServerBoxRoll: Decodable, Sendable {
@@ -122,11 +110,9 @@ struct ServerBoxOpening: Decodable, Sendable {
     var kind: String
     var results: [ServerBoxRoll]
     var completed: [String]
-    /// True when an X-ray purchase found the scanned cosmetic already owned: nothing was charged and the box can be scanned again.
     var stale: Bool?
 }
 
-/// The item an X-ray scan found for one box kind, with the box price it is sold at. An artifact has no serial until it is bought.
 struct ServerXRay: Decodable, Sendable {
     var rarity: String
     var guaranteed: Bool
@@ -148,13 +134,9 @@ struct ServerQuickSale: Decodable, Sendable {
     struct Sold: Decodable, Sendable { var defID: String; var serial: Int; var rarity: String? }
     var sold: [Sold]
 }
-/// The answer to a typed code: an administrator code or a beta key.
 struct ServerRedeem: Decodable, Sendable { var ok: Bool; var kind: String?; var reason: String; var gold: Int?; var reward: ServerGiftReward? }
-/// What a gift code paid: gold, the cosmetic ids that were new to the account, and boxes by kind.
 struct ServerGiftReward: Decodable, Sendable, Equatable { var gold: Int; var items: [String]; var boxes: [String: Int] }
-/// One thing an administrator sent: gold, a cosmetic that was new to the account, and boxes of one kind.
 struct ServerGrantNotice: Decodable, Sendable { var gold: Int; var item: String?; var box: String?; var boxes: Int }
-/// The answer to an ad or mission gold claim.
 struct ServerGoldClaim: Decodable, Sendable { var ok: Bool; var gold: Int?; var reason: String?; var wait: Int?; var cosmetic: String? }
 struct ServerImport: Decodable, Sendable { var imported: Bool; var reason: String?; var gold: Int?; var items: Int? }
 struct ServerPurchase: Decodable, Sendable {
@@ -165,7 +147,6 @@ struct ServerPurchase: Decodable, Sendable {
     var passTiers: Int?
 }
 
-/// The phone's wallet from before the server kept it, sent once so nothing is lost and nothing is paid twice.
 struct LocalStoreExport: Encodable, Sendable {
     var gold: Int
     var boxes: [String: Int]
@@ -223,14 +204,12 @@ extension SupabaseOnlineService {
         try await rpcData("claim_mission_gold", ["mission_id": id, "period_key": period, "gold": gold])
     }
     func storePurchase(jws: String) async throws -> Data { try await functionData("store-purchase", ["jws": jws]) }
-    /// Administrator only: a new store price for everyone, or nil to go back to the catalogue price.
     func storeSetPrice(kind: String, id: String, price: Int?) async throws -> Data {
         let value: Any = price.map { (p: Int) -> Any in p } ?? NSNull()
         return try await rpcData("admin_set_price", ["p_kind": kind, "p_id": id, "p_price": value])
     }
 }
 
-/// Talks to the server wallet. Every answer carries the account's fresh state.
 struct ServerStore: Sendable {
     let online: SupabaseOnlineService
 
@@ -257,7 +236,6 @@ struct ServerStore: Sendable {
     func state() async throws -> ServerStoreSnapshot { try snapshot(try await online.storeState(), nested: false) }
 }
 
-/// The last server answer, shown read-only while the server cannot be reached.
 enum ServerStoreCache {
     private static let key = "ledger.store.server.v1"
     private static let timeKey = "ledger.store.serverTime"

@@ -1,13 +1,10 @@
 import Foundation
 import SwiftUI
 
-/// The shared rates readable from non-UI code (the startup market) without hopping to the main actor.
 enum ServerWorldRates {
     nonisolated(unsafe) static var gainsTax: Double?
 }
 
-/// Holds the country's election, president and policy as the server has them. Online the World screens read only this;
-/// offline nothing here is used and the local rules version runs.
 @MainActor
 final class ServerWorldStore: ObservableObject {
     static let shared = ServerWorldStore()
@@ -18,7 +15,6 @@ final class ServerWorldStore: ObservableObject {
     @Published private(set) var state: ServerElection?
     @Published private(set) var country: ServerCountry?
     @Published private(set) var busy = false
-    /// Set when a refresh failed but older data is still shown.
     @Published private(set) var staleNote: String?
 
     private var lastRefresh: Date?
@@ -26,7 +22,6 @@ final class ServerWorldStore: ObservableObject {
 
     var service: SupabaseOnlineService? { OnlineBackend.shared as? SupabaseOnlineService }
 
-    /// True only with a real server and a signed-in adult player; otherwise the World runs on the local rules.
     func isLive(_ online: OnlineSession) -> Bool {
         service != nil && online.isSignedIn && online.status?.adultConfirmed == true
     }
@@ -50,7 +45,6 @@ final class ServerWorldStore: ObservableObject {
         return "That did not work. Try again."
     }
 
-    /// Reads the world again; calls within a short gap are skipped unless forced, so heartbeats stay cheap.
     func refresh(store: GameStore?, force: Bool = false) async {
         guard let server = service else { return }
         if !force, let last = lastRefresh, Date().timeIntervalSince(last) < Self.minGap, state != nil { return }
@@ -70,7 +64,6 @@ final class ServerWorldStore: ObservableObject {
         }
     }
 
-    /// Runs one player action on the server, then reads the world again. Returns the problem's words, or nil when it worked.
     func run(store: GameStore?, _ work: (SupabaseOnlineService) async throws -> Void) async -> String? {
         guard let server = service else { return "Sign in to use the shared world." }
         guard !busy else { return "One moment, the last step is still going through." }

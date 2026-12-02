@@ -36,7 +36,6 @@ enum StartupMarketEvent: Equatable {
     case viral(startupID: String, name: String, mine: Bool)
 }
 
-/// What every startup market can read: the one on the device and the one on the server.
 protocol StartupMarketService: AnyObject {
     var onChange: (() -> Void)? { get set }
     var myLinkKeys: Set<String> { get }
@@ -50,7 +49,6 @@ protocol StartupMarketService: AnyObject {
     func advance(today: Int, scale: Double, own: [String: CrowdStartups.Progress]) -> [StartupMarketEvent]
 }
 
-/// The result of an action on the startup market, in words for the player.
 enum StartupMarketResult: Equatable {
     case done(String)
     case refused(String)
@@ -74,7 +72,6 @@ final class StartupMarketStore: ObservableObject {
 
     private func touch() { DispatchQueue.main.async { [weak self] in self?.revision += 1 } }
 
-    /// The server market while it answers for a signed-in player; nil when the device market stands in.
     var server: SupabaseStartupMarketService? { (service as? SupabaseStartupMarketService).flatMap { (s: SupabaseStartupMarketService) -> SupabaseStartupMarketService? in s.live ? s : nil } }
     private var device: MockStartupMarketService? { (service as? MockStartupMarketService) ?? (service as? SupabaseStartupMarketService)?.device }
 
@@ -91,23 +88,17 @@ final class StartupMarketStore: ObservableObject {
         }
     }
 
-    /// The account's age in game weeks: on a server the real age of the account, where one real day is one game week.
     func accountWeeks(_ e: GameEngine) -> Int { server?.accountWeeks ?? e.state.week }
     static func today(_ e: GameEngine) -> Int { e.state.week * 7 + e.state.day }
 
-    /// Online the country's president sets this rate on the server; offline the country's own rule applies.
     func gainsRate(_ e: GameEngine) -> Double { ServerWorldRates.gainsTax ?? e.context.homeCountry(e.state).capitalGainsTax }
 
     static func isMine(_ s: CrowdStartup) -> Bool { s.founderID == CrowdStartups.me }
 
-    /// The crowd listing of one of the player's own companies, if it is open to investors.
     func listing(companyID: Int) -> CrowdStartup? {
         service.startups().first { (s: CrowdStartup) -> Bool in s.companyID == companyID && Self.isMine(s) && (s.status == .raising || s.status == .live) }
     }
 
-    // MARK: Weeks
-
-    /// Runs each closed game week and whenever a startup screen opens: milestones, refunds and releases happen without the player looking.
     func sync(_ store: GameStore) {
         guard let e = store.engine else { return }
         if let s = service as? SupabaseStartupMarketService {
@@ -182,20 +173,16 @@ final class StartupMarketStore: ObservableObject {
         }
     }
 
-    // MARK: Actions
-
     private func run(_ body: () async -> StartupMarketResult) async -> StartupMarketResult {
         busy = true
         defer { busy = false }
         return await body()
     }
 
-    /// Books on the device what the server settled: the money of a server action reaches the game this way, once.
     private func settle(_ store: GameStore, _ online: OnlineSession?) async {
         await online?.syncWorld(store: store)
     }
 
-    /// Opens a startup: the company is founded on the device, then listed for other players to back.
     func found(_ store: GameStore, online: OnlineSession?, sector: String, product: String, model: String, who: String, seed: Double, planFactor: Double, pitch: String) async -> StartupMarketResult {
         guard let e = store.engine else { return .refused("The game is not ready.") }
         let weeks: Int = accountWeeks(e), today: Int = Self.today(e)
@@ -221,7 +208,6 @@ final class StartupMarketStore: ObservableObject {
         }
     }
 
-    /// Lists a founded startup for other players to back. On the server the entry cost leaves as a settlement.
     func list(_ store: GameStore, online: OnlineSession?, _ st: CrowdStartup) async -> StartupMarketResult {
         guard let s = server, let e = store.engine else { device?.list(st); return .done("\(st.name) is open to investors.") }
         return await run {
@@ -235,7 +221,6 @@ final class StartupMarketStore: ObservableObject {
         }
     }
 
-    /// Opens a founded startup that is not listed yet, paying the entry cost.
     func open(_ store: GameStore, online: OnlineSession?, companyID: Int, planFactor: Double, pitch: String) async -> StartupMarketResult {
         guard let e = store.engine, let f = Startups.founded(e.state, id: companyID), f.live else { return .refused("That startup is no longer running.") }
         let plan = CrowdStartupRules.Plan(cost: max(1, f.invested) * planFactor, founderPutIn: max(1, f.invested))
@@ -333,7 +318,6 @@ final class StartupMarketStore: ObservableObject {
         }
     }
 
-    /// Sells shares near their value. On the device a buyer takes them at once; on the server they are offered and paid for when a buyer takes them.
     func sell(_ store: GameStore, online: OnlineSession?, startupID: String, percent: Double, price: Double) async -> StartupMarketResult {
         guard let e = store.engine, let st = service.startup(startupID),
               var mine = service.myHoldings().first(where: { (h: CrowdHolding) -> Bool in h.startupID == startupID }) else { return .refused("You hold no shares here.") }
@@ -378,14 +362,11 @@ final class StartupMarketStore: ObservableObject {
         }
     }
 
-    /// Shares other players offer in one startup; on the server they are read when its page opens.
     func loadOffers(startupID: String) async {
         await server?.loadOffers(startupID: startupID)
     }
 
-    /// The part of the player's own holding already on offer, on the server.
     func offered(startupID: String) -> Double { server?.offered(startupID: startupID) ?? 0 }
 
-    /// A buyer for the player's shares on the device market.
     func deviceBuyer(startupID: String) -> StartupBuyer? { server == nil ? device?.buyer(startupID: startupID) : nil }
 }

@@ -135,7 +135,6 @@ struct EquipmentSummary {
 struct CompanyEquipmentScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
     var companyID: Int
     @State private var detail: EquipmentTarget? = nil
     @State private var summary: EquipmentSummary? = nil
@@ -169,7 +168,7 @@ struct CompanyEquipmentScreen: View {
         }
         .onChange(of: store.revision, initial: true) { _, _ in refresh() }
         .navigationDestination(item: $detail) { (t: EquipmentTarget) in
-            EquipmentDetailScreen(companyID: companyID, target: t).environment(\.outsidePalette, P)
+            EquipmentDetailScreen(companyID: companyID, target: t)
         }
         .mbScreen(title: "Equipment", subtitle: summary?.companyName ?? "")
     }

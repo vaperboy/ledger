@@ -339,7 +339,6 @@ final class DeterminismSavesDatesTests: XCTestCase {
             XCTAssertEqual(ev.map { $0.month }, payIndexes, tag("company \(id): one payroll a month, in order"))
             XCTAssertEqual(ev.map(at), expectedPay, tag("company \(id): payroll on the right dates"))
         }
-        // Pay day shows as a bank line, not a message.
         XCTAssertTrue(r.paydayMessageDays.isEmpty, tag("no Payday message reaches the inbox"))
         XCTAssertGreaterThanOrEqual(Set(expectedPay).intersection(r.payrollPaidDays).count, expectedPay.count - 1, tag("wages are paid on every pay day but one before any wages have accrued"))
         if W == 156 { XCTAssertEqual(payIndexes.count, 36, tag("36 payrolls in three years")) }

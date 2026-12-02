@@ -1,7 +1,6 @@
 import Accessibility
 import SwiftUI
 
-/// The hero line chart: a flat brass line over a soft area, one glowing end dot, and axis words.
 struct MBGlowChart: View {
     enum Range: String, CaseIterable { case week = "7D", month = "30D", year = "1Y" }
 
@@ -27,7 +26,6 @@ struct MBGlowChart: View {
     fileprivate static let plotTop: CGFloat = 10
     fileprivate static let baselineInset: CGFloat = 24
 
-    /// Plot rectangle and the y-range of one drawing; shared by the canvas and the end dot.
     fileprivate struct Frame {
         let plot: CGRect
         let lo: Double
@@ -156,8 +154,6 @@ struct MBGlowChart: View {
         .opacity(reduceMotion ? drawn : 1)
     }
 
-    // MARK: Drawing
-
     private func draw(_ context: GraphicsContext, _ sz: CGSize) {
         var ctx = context
         let f = Frame(size: sz, points: points, reference: reference, includeZero: negativeFill)
@@ -166,7 +162,6 @@ struct MBGlowChart: View {
             context.resolve(Text(s).font(micro).foregroundStyle(color))
         }
 
-        // Grid: four dashed lines, the last is the baseline.
         let dash = StrokeStyle(lineWidth: 1, dash: [2, 4])
         for i in 0..<4 {
             let y = f.plot.minY + f.plot.height * CGFloat(i) / 3
@@ -196,7 +191,6 @@ struct MBGlowChart: View {
         let line = linePath(f, sz)
         let last = pts[n - 1]
 
-        // Today column and its dashed stem.
         let col = CGRect(x: last.x - 11, y: f.plot.minY, width: 22, height: f.plot.height)
         ctx.fill(Path(roundedRect: col, cornerRadius: 11), with: .color(MB.brass.opacity(0.08)))
         var stem = Path()
@@ -204,7 +198,6 @@ struct MBGlowChart: View {
         stem.addLine(to: CGPoint(x: last.x, y: f.plot.maxY))
         ctx.stroke(stem, with: .color(MB.brass.opacity(0.5)), style: StrokeStyle(lineWidth: 1, dash: [1.5, 3]))
 
-        // Reference line.
         if let reference, reference.isFinite {
             let y = f.y(reference)
             var r = Path()
@@ -216,7 +209,6 @@ struct MBGlowChart: View {
             }
         }
 
-        // Area: a vertical fade, masked left to right.
         var area = line
         area.addLine(to: CGPoint(x: last.x, y: f.plot.maxY))
         area.addLine(to: CGPoint(x: pts[0].x, y: f.plot.maxY))
@@ -232,7 +224,6 @@ struct MBGlowChart: View {
                 endPoint: CGPoint(x: f.plot.minX + f.plot.width * 0.6, y: 0)))
         }
 
-        // The part of the area under zero.
         if negativeFill {
             let zy = f.y(0)
             var neg = line
@@ -248,7 +239,6 @@ struct MBGlowChart: View {
         ctx.stroke(line, with: .color(MB.litBrass),
                    style: StrokeStyle(lineWidth: MB.Stroke.chart, lineCap: .round, lineJoin: .round))
 
-        // Rings on the weekly points.
         if range != .year {
             let step = range == .week ? 1 : 7
             for i in stride(from: n - 1 - step, through: 0, by: -step) {
@@ -259,7 +249,6 @@ struct MBGlowChart: View {
             }
         }
 
-        // X axis words; the last one is the Today pill.
         let count = labels.count
         for (i, s) in labels.enumerated() {
             let x = f.plot.minX + f.plot.width * CGFloat(i) / CGFloat(max(count - 1, 1))
@@ -274,9 +263,6 @@ struct MBGlowChart: View {
         }
     }
 
-    // MARK: Curve
-
-    /// Smooth curve through the points that never overshoots them (Fritsch-Carlson tangents).
     static func monotonePath(_ pts: [CGPoint]) -> Path {
         var path = Path()
         guard let first = pts.first else { return path }
@@ -332,7 +318,6 @@ struct MBGlowChart: View {
     }
 }
 
-/// The glowing end dot; kept apart from the canvas so its glow never redraws the chart.
 private struct MBChartEndDot: View {
     var body: some View {
         ZStack {
@@ -345,7 +330,6 @@ private struct MBChartEndDot: View {
     }
 }
 
-/// Reads the chart as one series named "Net worth".
 private struct GlowChartAX: AXChartDescriptorRepresentable {
     let points: [Double]
 

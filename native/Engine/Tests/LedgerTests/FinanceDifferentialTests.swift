@@ -17,7 +17,6 @@ final class FinanceDifferentialTests: XCTestCase {
         for w in [3, 15] {
             let (s, ctx, cat) = try setup("save_cafe_week\(w)")
             let g = try Golden.load("nw_cafe_week\(w)")
-            // The original kept cash in the company; loading folds it into the one account, so it moves from the company's figures to the player's.
             let coCash = try Golden.load("save_cafe_week\(w)")["cos"][0]["cash"].double
             XCTAssertGreaterThan(coCash, 0)
             let nw = Valuation.netWorth(s, trades: cat)

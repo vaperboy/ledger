@@ -3,21 +3,6 @@ import GameCore
 import Businesses
 import Simulation
 
-struct StarRatingView: View {
-    var rating: Double
-    var size: CGFloat = 15
-    var showsNumber = true
-
-    var body: some View {
-        HStack {
-            MBStarRow(rating: rating, size: size >= 18 ? 24 : 16, animated: false)
-            if showsNumber {
-                Text(String(format: "%.1f / 5", rating)).mbText(.caption).monospacedDigit()
-            }
-        }
-    }
-}
-
 struct ReviewCardLine: Equatable, Sendable, Identifiable {
     var id: String
     var stars: Int

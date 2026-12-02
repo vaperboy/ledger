@@ -1,0 +1,392 @@
+import SwiftUI
+import UIKit
+import Combine
+
+enum MBPopupPriority: Int, Comparable, CaseIterable {
+    case confirm = 0
+    case decision = 1
+    case alert = 2
+    case notice = 3
+    case report = 4
+    case celebration = 5
+    case panel = 6
+
+    static func < (a: MBPopupPriority, b: MBPopupPriority) -> Bool { a.rawValue < b.rawValue }
+
+    var isStack: Bool { self == .confirm || self == .panel }
+
+    var isDialog: Bool { self == .confirm || self == .decision || self == .alert || self == .notice }
+}
+
+struct MBPopupQueue: Equatable {
+    struct Item: Equatable {
+        var key: String
+        var priority: MBPopupPriority
+        var seq: Int
+    }
+
+    private(set) var items: [Item] = []
+
+    mutating func upsert(key: String, priority: MBPopupPriority, seq: Int) {
+        if let i = items.firstIndex(where: { (x: Item) -> Bool in x.key == key }) {
+            items[i].priority = priority
+        } else {
+            items.append(Item(key: key, priority: priority, seq: seq))
+        }
+    }
+
+    mutating func remove(key: String) {
+        items.removeAll { (x: Item) -> Bool in x.key == key }
+    }
+
+    var ordered: [Item] { MBPopupQueue.order(items) }
+    var visibleKey: String? { MBPopupQueue.visible(items) }
+
+    static func order(_ items: [Item]) -> [Item] {
+        items.sorted { (a: Item, b: Item) -> Bool in
+            if a.priority != b.priority { return a.priority < b.priority }
+            return a.priority.isStack ? a.seq > b.seq : a.seq < b.seq
+        }
+    }
+
+    static func visible(_ items: [Item]) -> String? { order(items).first?.key }
+}
+
+
+enum MBPopupDraw {
+    case sheet(title: String, detent: MBSheetDetent, bleed: Bool)
+    case raw
+}
+
+struct MBPopupEntry {
+    var key: String
+    var seq: Int
+    var priority: MBPopupPriority
+    var draw: MBPopupDraw
+    var content: () -> AnyView
+    var onClose: () -> Void
+    var item: MBPopupQueue.Item { MBPopupQueue.Item(key: key, priority: priority, seq: seq) }
+}
+
+final class MBPopupHost: ObservableObject {
+    private static var counter = 0
+
+    @Published private(set) var entries: [String: MBPopupEntry] = [:]
+    @Published private(set) var claims = 0
+    private(set) weak var parentHost: MBPopupHost?
+    private var holdsClaim = false
+    private var parentLink: AnyCancellable?
+
+    func claim() { claims += 1 }
+    func release() { claims = max(0, claims - 1) }
+
+    func attach(to above: MBPopupHost?) {
+        guard !holdsClaim, let above, above !== self else { return }
+        parentHost = above
+        holdsClaim = true
+        above.claim()
+        parentLink = above.objectWillChange.sink { [weak self] (_: Void) in self?.objectWillChange.send() }
+    }
+
+    func detach() {
+        parentLink = nil
+        if holdsClaim { holdsClaim = false; parentHost?.release() }
+        parentHost = nil
+    }
+
+    deinit {
+        if holdsClaim, let above = parentHost {
+            DispatchQueue.main.async { above.release() }
+        }
+    }
+
+    func gathered() -> [MBPopupEntry] {
+        Array(entries.values) + (parentHost?.gathered() ?? [])
+    }
+
+    func drawnEntries() -> [MBPopupEntry] {
+        claims > 0 ? [] : gathered()
+    }
+
+    private static func nextSeq() -> Int { counter += 1; return counter }
+
+    func upsert(key: String, priority: MBPopupPriority, draw: MBPopupDraw, content: @escaping () -> AnyView, onClose: @escaping () -> Void) {
+        let seq: Int = entries[key]?.seq ?? MBPopupHost.nextSeq()
+        entries[key] = MBPopupEntry(key: key, seq: seq, priority: priority, draw: draw, content: content, onClose: onClose)
+    }
+
+    var hasVisible: Bool { !drawnEntries().isEmpty }
+
+    func remove(_ key: String) {
+        if entries[key] != nil { entries[key] = nil }
+    }
+}
+
+private struct MBPopupHostKey: EnvironmentKey { static let defaultValue: MBPopupHost? = nil }
+extension EnvironmentValues {
+    var mbPopupHost: MBPopupHost? {
+        get { self[MBPopupHostKey.self] }
+        set { self[MBPopupHostKey.self] = newValue }
+    }
+}
+
+private struct OutcomeStoreKey: EnvironmentKey { static let defaultValue: GameStore? = nil }
+extension EnvironmentValues {
+    var outcomeStore: GameStore? {
+        get { self[OutcomeStoreKey.self] }
+        set { self[OutcomeStoreKey.self] = newValue }
+    }
+}
+
+private struct PopupCloseKey: EnvironmentKey { static let defaultValue: (() -> Void)? = nil }
+extension EnvironmentValues {
+    var popupClose: (() -> Void)? {
+        get { self[PopupCloseKey.self] }
+        set { self[PopupCloseKey.self] = newValue }
+    }
+}
+
+@Observable final class MBPopupBox {
+    @ObservationIgnored var make: () -> AnyView = { AnyView(EmptyView()) }
+    @ObservationIgnored var close: () -> Void = {}
+    var revision: Int = 0
+    @ObservationIgnored private var refreshQueued = false
+
+    func queueRefresh() {
+        guard !refreshQueued else { return }
+        refreshQueued = true
+        DispatchQueue.main.async { self.refreshQueued = false; self.revision &+= 1 }
+    }
+}
+
+struct MBPopupBoxView: View {
+    let box: MBPopupBox
+    var body: some View { let _ = box.revision; box.make() }
+}
+
+struct MBPopupSignature: Equatable {
+    var key: String
+    var active: Bool
+    var priority: MBPopupPriority
+    var draw: String
+}
+
+extension MBPopupDraw {
+    var signature: String {
+        switch self {
+        case .raw: return "raw"
+        case .sheet(let t, let d, let bleed): return "sheet|\(t)|\(d)|\(bleed)"
+        }
+    }
+}
+
+struct MBPopupLayer: View {
+    @ObservedObject var host: MBPopupHost
+
+    static func topKey(of entries: [MBPopupEntry]) -> String? {
+        let sorted: [MBPopupEntry] = entries.sorted { (a: MBPopupEntry, b: MBPopupEntry) -> Bool in a.seq < b.seq }
+        return MBPopupQueue.visible(sorted.map { (e: MBPopupEntry) -> MBPopupQueue.Item in e.item })
+    }
+
+    static func drawnKeys(_ host: MBPopupHost) -> [String] {
+        topKey(of: host.drawnEntries()).map { (k: String) -> [String] in [k] } ?? []
+    }
+
+    var body: some View {
+        let all: [MBPopupEntry] = host.drawnEntries()
+        let top: String? = Self.topKey(of: all)
+        let topEntry: MBPopupEntry? = all.first { (e: MBPopupEntry) -> Bool in e.key == top }
+        return ZStack {
+            if top != nil {
+                MB.scrim.ignoresSafeArea().allowsHitTesting(false).transition(.opacity.animation(.easeOut(duration: 0.2)))
+            }
+            if let e = topEntry {
+                entryView(e).id(e.key).transition(transition(for: e)).zIndex(1)
+            }
+        }
+        .animation(nil, value: top)
+        .onChange(of: top) { (_: String?, new: String?) in
+            if let e = all.first(where: { (x: MBPopupEntry) -> Bool in x.key == new }) { Self.feel(for: e) }
+        }
+    }
+
+    private func transition(for e: MBPopupEntry) -> AnyTransition {
+        if case .sheet = e.draw { return .mbSheet }
+        return e.priority == .celebration ? .mbReward : .mbCard
+    }
+
+    private static func registration(_ key: String) -> String {
+        guard let bar = key.firstIndex(of: "|") else { return key }
+        return String(key[key.index(after: bar)...])
+    }
+
+    private static func feel(for e: MBPopupEntry) {
+        if case .sheet = e.draw { opens(); return }
+        let k: String = registration(e.key)
+        if k == "error" { MBHaptics.play(.refuse) }
+        else if k.hasPrefix("alert-") { MBHaptics.play(.alarm) }
+        else if k.hasPrefix("home-alert-") { MBHaptics.play(.cardLand) }
+        else if k.hasPrefix("decision-") || k.hasPrefix("home-decision-") || k.hasPrefix("review-") { MBHaptics.play(.cardLand) }
+        else if k.hasPrefix("outcome-") { MBHaptics.play(.outcomeGood) }
+        else if k.hasPrefix("celebration-") || k.hasPrefix("unlock-") { MBHaptics.play(.rewardRise) }
+        else if k.hasPrefix("confirm-") { opens() }
+    }
+
+    private static func opens() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(380))
+            MBHaptics.play(.open)
+        }
+    }
+
+    @ViewBuilder private func entryView(_ e: MBPopupEntry) -> some View {
+        switch e.draw {
+        case .sheet(let title, let detent, let bleed):
+            MBSheet(title: title, detent: detent, bleed: bleed, onClose: e.onClose) { e.content() }
+        case .raw:
+            e.content().environment(\.popupClose, e.onClose)
+        }
+    }
+}
+
+final class MBPopupRegistrationRef {
+    weak var host: MBPopupHost?
+    var key: String?
+}
+
+struct MBPopupRegistration: UIViewRepresentable {
+    let ref: MBPopupRegistrationRef
+
+    final class Coordinator {
+        let ref: MBPopupRegistrationRef
+        init(ref: MBPopupRegistrationRef) { self.ref = ref }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(ref: ref) }
+
+    func makeUIView(context: Context) -> UIView {
+        let v = UIView(frame: .zero)
+        v.isUserInteractionEnabled = false
+        v.isHidden = true
+        return v
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {}
+
+    static func dismantleUIView(_ uiView: UIView, coordinator: Coordinator) {
+        if let k = coordinator.ref.key { coordinator.ref.host?.remove(k) }
+        coordinator.ref.key = nil
+    }
+}
+
+private struct MBPopupHostModifier: ViewModifier {
+    @Environment(\.mbPopupHost) private var parent
+    @StateObject private var host = MBPopupHost()
+
+    func body(content: Content) -> some View {
+        content
+            .overlay { MBPopupLayer(host: host) }
+            .environment(\.mbPopupHost, host)
+            .onAppear { host.attach(to: parent) }
+            .onDisappear { host.detach() }
+    }
+}
+
+struct MBPopupCarried: ViewModifier {
+    var openHire: ((HireRequest) -> Void)?
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.openHire, openHire)
+    }
+}
+
+struct MBPopupModifier<Card: View>: ViewModifier {
+    @Environment(\.mbPopupHost) private var host
+    @Environment(\.openHire) private var openHire
+    @State private var box = MBPopupBox()
+    @State private var registered: String?
+    @State private var uid = UUID().uuidString
+    @State private var ref = MBPopupRegistrationRef()
+    var key: String
+    var priority: MBPopupPriority
+    var active: Bool
+    var draw: MBPopupDraw
+    var onClose: () -> Void
+    var onDismiss: (() -> Void)?
+    var card: () -> Card
+
+    init(key: String, priority: MBPopupPriority, active: Bool, draw: MBPopupDraw, onClose: @escaping () -> Void, onDismiss: (() -> Void)?, card: @escaping () -> Card) {
+        self.key = key
+        self.priority = priority
+        self.active = active
+        self.draw = draw
+        self.onClose = onClose
+        self.onDismiss = onDismiss
+        self.card = card
+    }
+
+    func body(content view: Content) -> some View {
+        let make: () -> Card = card
+        let carried: MBPopupCarried = MBPopupCarried(openHire: openHire)
+        let drawn: MBPopupDraw = draw
+        box.make = { AnyView(make().modifier(carried)) }
+        box.close = onClose
+        if registered != nil { box.queueRefresh() }
+        return view
+            .background(MBPopupRegistration(ref: ref))
+            .onChange(of: MBPopupSignature(key: key, active: active, priority: priority, draw: drawn.signature), initial: true) { old, new in
+                guard let host else { return }
+                ref.host = host
+                let full: String = uid + "|" + new.key
+                if let r = registered, r != full || !new.active { host.remove(r); registered = nil; ref.key = nil }
+                if new.active {
+                    let begin = Perf.begin(.popupShow)
+                    host.upsert(key: full, priority: new.priority, draw: drawn, content: { [box] in AnyView(MBPopupBoxView(box: box)) }, onClose: { [box] in box.close() })
+                    registered = full
+                    ref.key = full
+                    DispatchQueue.main.async { Perf.end(.popupShow, begin) }
+                } else if old.active { onDismiss?() }
+            }
+    }
+}
+
+extension View {
+    func mbPopupHost() -> some View { modifier(MBPopupHostModifier()) }
+
+    func mbPopup<Content: View>(key: String, priority: MBPopupPriority, active: Bool, onClose: @escaping () -> Void, @ViewBuilder content: @escaping () -> Content) -> some View {
+        modifier(MBPopupModifier(key: key, priority: priority, active: active, draw: .raw, onClose: onClose, onDismiss: nil, card: content))
+    }
+}
+
+
+enum MBPopupStep: Equatable {
+    case popPage
+    case closePopup
+
+    static func forClose(pagesPushed: Int) -> MBPopupStep { pagesPushed > 0 ? .popPage : .closePopup }
+}
+
+struct MBPopupStack<Page: Hashable, Root: View, Destination: View>: View {
+    @Environment(\.popupClose) private var closePopup
+    @State private var path: [Page] = []
+    @ViewBuilder var root: () -> Root
+    @ViewBuilder var destination: (Page) -> Destination
+
+    var body: some View {
+        let pushed: Binding<[Page]> = $path
+        let close: (() -> Void)? = closePopup
+        let stepBack: () -> Void = {
+            switch MBPopupStep.forClose(pagesPushed: pushed.wrappedValue.count) {
+            case .popPage: pushed.wrappedValue.removeLast()
+            case .closePopup: close?()
+            }
+        }
+        return NavigationStack(path: pushed) {
+            root()
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: Page.self) { (page: Page) in destination(page) }
+        }
+        .environment(\.popupClose, stepBack)
+    }
+}

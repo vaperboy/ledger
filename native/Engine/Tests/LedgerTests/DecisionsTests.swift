@@ -76,7 +76,6 @@ final class DecisionsTests: XCTestCase {
 
     func testSellingACompany() throws {
         var (e, id) = try engineWithCompany(weeks: 10)
-        // Buyers come at a weekly chance that is low for a loss-making shop, so the shop is given a profitable year behind it.
         e.update { s, _, _ in
             if let i = s.companyIndex(id) {
                 s.companies[i].reputation = 70

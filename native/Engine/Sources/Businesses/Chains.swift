@@ -112,7 +112,6 @@ public enum Chains {
     public static func knobStandardPlan(_ s: GameState, chainID: Int, knob: String, value: Int, data: GameData) -> KnobStandardPlan? {
         guard let ch = chain(s, id: chainID), data.catalog[ch["type"].string]?.knobs.contains(where: { $0.id == knob }) == true else { return nil }
         var lines: [KnobStandardLine] = []
-        // All stores pay from the same account, so each change is checked against what the earlier ones leave.
         var left = s.cash
         for c in stores(s, ch) {
             guard let q = KnobChange.quote(s, data, companyID: c.id, knob: knob, value: value, byChain: true) else { continue }

@@ -346,7 +346,6 @@ struct CountryPage: View {
 }
 
 struct WorldPeopleSummary: ScreenSummary {
-    // "Close" or better in WorldAround.relationshipWord can be asked for a favour.
     static let favourThreshold = 64.0
 
     struct Person: Equatable, Sendable, Identifiable {

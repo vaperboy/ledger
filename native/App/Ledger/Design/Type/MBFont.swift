@@ -1,14 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// Plus Jakarta Sans as one variable font; every size follows Dynamic Type and every figure is tabular.
 enum MBFont {
     static let postScriptName = "PlusJakartaSans-Regular"
-    private static let wghtAxis = 2003265652            // 'wght'
+    private static let wghtAxis = 2003265652
 
     @MainActor private static var cache: [String: UIFont] = [:]
 
-    /// Scaled size comes from UIFontMetrics so custom sizes follow Dynamic Type.
     static func scaledSize(_ role: MBTextRole, _ type: DynamicTypeSize) -> CGFloat {
         let capped = min(type, role.maxDynamicType)
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(capped))
@@ -39,7 +37,6 @@ enum MBFont {
         Font(uiFont(role, type))
     }
 
-    /// A raw-size font that still scales with Dynamic Type (capped at accessibility3). Light only from 24 pt up.
     @MainActor static func custom(size: CGFloat, weight: CGFloat, figure: Bool,
                                   relativeTo style: UIFont.TextStyle, type: DynamicTypeSize) -> Font {
         let key = "\(size)|\(weight)|\(figure)|\(style.rawValue)|\(type)"

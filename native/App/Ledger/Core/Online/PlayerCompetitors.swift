@@ -1,13 +1,11 @@
 import Foundation
 
-/// Another player's company in the same trade and country, as the market lists it.
 struct PlayerCompetitor: Codable, Hashable, Identifiable, Sendable {
     struct Owner: Codable, Hashable, Sendable {
         var id: String
         var code: String
         var displayName: String
         var avatarColour: Int
-        /// The owner's shared look text (avatar, backdrop); older cached lists and servers leave it out.
         var avatarLook: String? = nil
     }
 
@@ -29,7 +27,6 @@ extension SupabaseOnlineService {
     }
 }
 
-/// The last list seen for each market, so the Market app still shows competitors offline.
 enum CompetitorCache {
     private static func key(_ trade: String, _ city: String, _ country: String) -> String {
         "ledger.competitors." + [trade, city, country].map { $0.lowercased() }.joined(separator: "|")

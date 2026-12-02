@@ -11,9 +11,7 @@ public struct NetWorth: Equatable, Sendable {
     public var debt: Double
     public var pendingTax: Double
     public var exchange: Double = 0
-    /// Your own money of the staged week that has not landed in the account yet (negative = payments still to leave).
     public var arriving: Double = 0
-    /// Cash set aside for the player's leading auction bids: still the player's, just not spendable.
     public var heldInBids: Double = 0
 
     public var totalAssets: Double { personal + arriving + heldInBids + crypto + funds + companies + luxury + exchange }
@@ -22,11 +20,8 @@ public struct NetWorth: Equatable, Sendable {
 }
 
 public extension GameState {
-    /// The one pooled account: every "Your account" or cash figure, for the player and for every company, reads this.
     var accountBalance: Double { cash }
-    /// Money of the staged week still on its way into (or out of) the account; shown beside the balance, never inside it.
     var accountArriving: Double { HeldMoney.playerRemaining(self) }
-    /// Cash held back for leading auction bids; the balance above is the free cash without it.
     var accountHeldInBids: Double { rest["aucHold"]?.double ?? 0 }
 }
 
@@ -45,8 +40,6 @@ public enum Valuation {
         return max(0, jsRound(net + goodwill))
     }
 
-    /// What the company is worth before its loans, never below 0. Net worth adds this and counts every loan in full as debt,
-    /// because borrowed money sits in the one pooled account; a value floored after loans would let debt raise net worth.
     public static func valueBeforeLoans(_ co: Company, state s: GameState, trades: any TradeCatalogProviding) -> Double {
         if !co.status.isLive { return 0 }
         guard let bd = trades.facts(for: co.type) else { return 0 }
@@ -59,17 +52,14 @@ public enum Valuation {
         return max(0, jsRound(net + goodwill(co, state: s, trades: trades)))
     }
 
-    /// What the player's companies could be sold for before their loans, counted at the player's share.
     public static func totalCompanyWorth(_ s: GameState, trades: any TradeCatalogProviding) -> Double {
         s.companies.filter { $0.status.isLive }.reduce(0) { $0 + (valueBeforeLoans($1, state: s, trades: trades) + CompanyFigures.billsOwed($1)) * $1.ownership / 100 }
     }
 
-    /// Everything owed: an overdrawn account, every loan and the bills companies have not paid.
     public static func totalOwed(_ s: GameState) -> Double {
         max(0, -s.accountBalance) + s.loans.reduce(0) { $0 + $1.balance } + s.companies.filter { $0.status.isLive }.reduce(0) { $0 + CompanyFigures.billsOwed($1) }
     }
 
-    /// Bankruptcy needs debts larger than the companies are worth: while the companies cover what is owed, nobody forces a sale or closes them.
     public static func canCoverDebts(_ s: GameState, trades: any TradeCatalogProviding) -> Bool {
         totalCompanyWorth(s, trades: trades) > totalOwed(s)
     }
@@ -86,7 +76,6 @@ public enum Valuation {
 
     public static let youngCompanyWeeks = 8
 
-    /// The government start-up grant paid at a fresh start, 0 for other starts.
     public static func startGrant(_ s: GameState) -> Double { s.rest["start"]?["grant"].double ?? 0 }
 
     public static func netWorth(_ s: GameState, trades: any TradeCatalogProviding, forGoals: Bool = false) -> NetWorth {
@@ -111,7 +100,6 @@ public enum Valuation {
         }
         let lux = (s.rest["lux"]?.array ?? []).filter { $0["co"].isNull || $0["co"].double == 0 }.reduce(0) { $0 + $1["val"].double }
         let debt = s.loans.reduce(0) { $0 + $1.balance }
-        // The start-up grant is given, not earned: trophies, milestones and rankings count without it.
         let given: Double = forGoals ? startGrant(s) : 0
         return NetWorth(personal: s.accountBalance - given, crypto: crypto, funds: funds, companies: companies,
                         luxury: lux, debt: debt, pendingTax: s.tax.pending, exchange: PublicExchange.holdingsValue(s), arriving: s.accountArriving, heldInBids: s.accountHeldInBids)

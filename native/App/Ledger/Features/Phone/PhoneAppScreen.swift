@@ -9,7 +9,6 @@ struct PhoneAppScreen: View {
 
     var body: some View {
         PhoneAppContent(app: app)
-            .markerBudget()
             .environment(\.mbHeaderHelp, app.helpText.map { (t: String) -> MBHeaderHelp in MBHeaderHelp(title: app.title, text: t, key: FirstRunFlags.appHelp(app.rawValue)) })
             .overlay(alignment: .top) {
                 Color.clear.frame(height: 88).allowsHitTesting(false).coachAnchor(.appHeader, enabled: store.showsApp(app))
@@ -59,7 +58,7 @@ struct PhoneAppContent: View {
         case .season:
             GoalsApp()
         case .settings:
-            SettingsView().appScreen(title: app.title, subtitle: app.subtitle)
+            SettingsView().mbScreen(title: app.title, subtitle: app.subtitle, accent: app.mbAccent)
         case .profile:
             ProfileView()
         case .admin:

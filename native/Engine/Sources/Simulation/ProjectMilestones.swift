@@ -138,7 +138,6 @@ public extension GameEngine {
                                overdueWeeks: planned.map { max(0, now - $0) } ?? 0)
     }
 
-    // Budget never reads below spend: materials prices lift the real weekly cost above the plan.
     private func developmentTimeline(_ co: Company, _ p: ProjectBoard.DevelopmentRow, spent: Double, overrun: Double, buildWeeks: Int, now: Int) -> ProjectTimeline {
         let zoning = p.stage == "zoning", building = p.stage == "build"
         let zoningEnd = now + p.weeksLeft

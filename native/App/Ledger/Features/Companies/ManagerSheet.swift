@@ -71,7 +71,7 @@ struct ManagerSheet: View {
             }
         }
         .animation(MBMotion.fade, value: page)
-        .centerSheetTitle("Manager")
+        .mbSheetTitle("Manager")
     }
 
     private var summary: ManagerSheetSummary? {

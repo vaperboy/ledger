@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The floating tab bar: a glass capsule with one brass pill that glides to the chosen tab.
 struct MBTabBar: View {
     static let height: CGFloat = 62 + 8
 

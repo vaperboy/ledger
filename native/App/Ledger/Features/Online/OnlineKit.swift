@@ -91,7 +91,7 @@ struct OnlineLine: View {
 
     var body: some View {
         HStack(spacing: MB.Space.m) {
-            LedgerGlyph(glyph: glyph, tint: tint)
+            MBGlyphView(glyph: glyph, tint: tint)
             VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(title).mbText(.name).fixedSize(horizontal: false, vertical: true)
                 if !note.isEmpty { Text(note).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
@@ -180,7 +180,7 @@ struct InviteAcceptCard: View {
             if let code = online.pendingInvite {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     if !online.isSignedIn {
-                        OnlineLine(glyph: Glyph.person, title: "Go online to accept", note: "Invite code " + code)
+                        OnlineLine(glyph: MBGlyph.person, title: "Go online to accept", note: "Invite code " + code)
                     } else if let p = found {
                         PlayerRow(player: p) { EmptyView() }
                         Button("Add " + p.displayName) { Task { await add(p) } }

@@ -74,7 +74,6 @@ final class PricingTests: XCTestCase {
     }
 
     func testCosmeticAndServicePricesAreSane() throws {
-        // A guaranteed item costs clearly more than a box that may drop it: an epic over three premium boxes, a legendary more again.
         var last: Int = 0
         for r in BoxRarity.allCases {
             let price: Int = try XCTUnwrap(GoldPrices.cosmetic(rarity: r))

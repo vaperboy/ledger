@@ -55,7 +55,6 @@ actor GoldVault {
         StoreState(wallet: wallet, boxes: boxes, pity: pity, firstPurchaseDone: firstPurchaseDone, cabinet: cabinet, boxesOpened: opened)
     }
 
-    /// Empties the wallet, boxes and cabinet once they have moved to the server, so they cannot move twice.
     func wipeAfterImport() {
         wallet = GoldWallet()
         boxes = [:]

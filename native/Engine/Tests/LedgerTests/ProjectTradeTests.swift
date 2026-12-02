@@ -145,7 +145,6 @@ final class ProjectTradeTests: XCTestCase {
                 }
             }
             let paysItsWay = (e.state.company(id)?.monthlyHistory.suffix(6).map { $0.profit }.reduce(0, +) ?? 0) > 0
-            // A starved company ends in bankruptcy or in the bank's forced sale, unless it pays its own way or the companies are still worth more than is owed.
             let covered = Valuation.canCoverDebts(e.state, trades: e.data.catalog)
             XCTAssertTrue(e.state.company(id)?.status == .bust || e.state.company(id)?.status == .sold || paysItsWay || covered, "\(t): status \(e.state.company(id)?.status.rawValue ?? "-"), started \(started), cash \(Int(e.state.company(id)?.cash ?? 0)), last profits \(e.state.company(id)?.monthlyHistory.suffix(6).map { Int($0.profit) } ?? [])")
             XCTAssertTrue(Ledger.gaps(e.state).isEmpty, "\(t): \(Ledger.gaps(e.state))")

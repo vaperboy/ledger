@@ -35,7 +35,6 @@ final class ChainBranchesTests: XCTestCase {
         XCTAssertEqual(plan.receiverID, a)
         XCTAssertTrue(plan.transfers.contains { $0.role == gone.role && $0.toStoreID == a })
         let bStaff = e.state.company(b)!.staff.map { $0.id }
-        // The stores share the one account: the closure runs through the stores' books, never as a payment to the owner.
         let inv0 = e.state.company(a)!.inventory, me0 = e.state.cashFlow["me"] ?? 0, cash0 = e.state.cash
         let stores0 = (e.state.cashFlow["co\(a)"] ?? 0) + (e.state.cashFlow["co\(b)"] ?? 0)
         guard case .success = e.closeBranch(storeID: b) else { return XCTFail("not closed") }

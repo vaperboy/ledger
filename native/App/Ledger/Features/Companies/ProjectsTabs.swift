@@ -286,8 +286,6 @@ struct ProjectsFinishedTab: View {
     }
 }
 
-/// Projects across the group: running jobs, builds and events, the tenders to bid on, and what is finished.
-/// Each company keeps its own Projects screen too.
 struct GroupProjectsTab: View {
     enum Part: String, CaseIterable, Hashable { case active = "Active", bids = "Bids", done = "Done" }
 
@@ -295,7 +293,6 @@ struct GroupProjectsTab: View {
     var engine: GameEngine
     @State private var part: Part = .active
 
-    /// Whether any of the player's companies works on projects and tenders.
     static func applies(_ e: GameEngine) -> Bool {
         e.state.companies.contains { (c: Company) -> Bool in c.status.isLive && e.projectBoard(companyID: c.id) != nil }
     }

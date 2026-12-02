@@ -10,7 +10,7 @@ struct RootView: View {
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.mbMotion) private var motion
-    @StateObject private var popups = PopupHost()
+    @StateObject private var popups = MBPopupHost()
     @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
@@ -34,13 +34,12 @@ struct RootView: View {
         .onChange(of: store.isLoadingSave) { _, loading in
             if loading { LaunchState.shared.phase = .drawing; LaunchState.shared.arrivalPending = true }
         }
-        .background(Theme.page.ignoresSafeArea())
+        .background(MB.ground.ignoresSafeArea())
         .scrollDisabled(store.popupOpen)
         .allowsHitTesting(!store.popupOpen)
         .scrollBounceBehavior(.basedOnSize, axes: [.vertical, .horizontal])
         .rewardRevealPopup(store)
         .modifier(PostM7Paywall())
-        // Inside the popup host's scope: outside it these popups have nowhere to draw and silently never show.
         .modifier(PaywallHost())
         .modifier(PurchaseHost())
         .overlay(alignment: .top) { LinkRewardBanner() }
@@ -48,7 +47,7 @@ struct RootView: View {
         .modifier(RecapHost())
         .overlay { PopupLayer() }
         .overlay { MBTravelLayer() }
-        .overlay { PopupHostLayer(host: popups) }
+        .overlay { MBPopupLayer(host: popups) }
         .overlay { MBRewardFlightHost() }
         .overlay { MBMomentStage() }
         .overlay { MBAlarmStage() }
@@ -56,7 +55,7 @@ struct RootView: View {
         .overlay(alignment: .top) { MBToastHost() }
         .overlay { MBReceiptHost() }
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
-        .environment(\.popupHost, popups)
+        .environment(\.mbPopupHost, popups)
         .environment(\.mbScreenBackground, MBSkinCatalog.background(store.equippedScreenBackground))
         .environment(\.outcomeStore, store)
         .environment(store.events)
@@ -100,7 +99,6 @@ struct PhoneShell: View {
         MBTabHost { (tab: AppTab) in
             TabContent(tab: tab)
         }
-        .environment(\.tabBarClearance, MBTabBar.height + 16)
         .accessibilityAction(.escape) { store.returnToPreviousTab() }
         .overlay(alignment: .bottom) {
             MBTabBar(selection: store.tab, badges: [.phone: store.waitingCount, .company: store.events.homeBadge],
@@ -120,9 +118,9 @@ struct SidebarShell: View {
                 if let e = store.engine {
                     Section {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(e.state.player.name).textStyle(.headline, weight: .semibold).lineLimit(1)
+                            Text(e.state.player.name).mbText(.name).lineLimit(1)
                             Text("\(e.homeCountry.flag) \(GameCalendar.dateString(week: e.state.week, dayOffset: e.state.day)) · week \(e.state.week + 1)")
-                                .textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
+                                .mbText(.caption, color: MB.inkFaint).lineLimit(1)
                         }
                         .padding(.vertical, 2)
                         .accessibilityElement(children: .combine)
@@ -138,7 +136,7 @@ struct SidebarShell: View {
             }
             .navigationTitle("Ledger")
             .scrollContentBackground(.hidden)
-            .background(Theme.walnutRaised)
+            .background(MB.chromeTop)
         } detail: {
             TabContent(tab: store.tab).id(store.tab)
         }

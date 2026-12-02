@@ -33,7 +33,6 @@ final class RentalFinanceProbeTests: XCTestCase {
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
         }
         tweak?(&e, id)
-        // The company draws on the one account, so the money really tied up in it is the most it ever had out of the account.
         var drawn = 0.0
         for d in 0..<(years * 52 * 7) {
             e.nextDay()

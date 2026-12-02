@@ -2,7 +2,6 @@ import Foundation
 import GameCore
 import Businesses
 
-/// Level reads for the app, all drawn from the one table in `FeatureUnlocks`.
 public enum LevelGates {
     public static func level(_ f: LevelFeature) -> Int { FeatureUnlocks.unlockLevel(f) }
     public static func title(_ f: LevelFeature) -> String { FeatureUnlocks.row(f).title }
@@ -12,7 +11,6 @@ public enum LevelGates {
 
     public static func isOpen(_ f: LevelFeature, _ s: GameState) -> Bool { FeatureUnlocks.isUnlocked(f, s) }
 
-    /// Open, locked with its level line when it is close, or hidden while it is far off.
     public static func visibility(_ f: LevelFeature, _ s: GameState) -> GateVisibility {
         if isOpen(f, s) { return .open }
         return level(f) - PlayerLevel.info(s).level <= Gates.nearLevels ? .locked(lockLine(f)) : .hidden
@@ -73,7 +71,6 @@ public extension GameEngine {
     func levelOpen(_ f: LevelFeature) -> Bool { LevelGates.isOpen(f, state) }
 }
 
-/// One "unlocked" popup per feature, shown when the player reaches its level.
 public enum UnlockNotices {
     public struct Item: Equatable, Sendable, Identifiable {
         public var id: String

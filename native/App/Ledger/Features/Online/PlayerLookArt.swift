@@ -1,7 +1,6 @@
 import SwiftUI
 import Simulation
 
-/// A player's chosen profile backdrop, read from the look text their profile shares.
 enum PlayerLookArt {
     static func backdrop(_ look: String?) -> SeasonReward? {
         guard let worn = ProfileLookCode.decode(look)?.worn, let id = worn["backdrop"] else { return nil }
@@ -9,7 +8,6 @@ enum PlayerLookArt {
     }
 }
 
-/// A player's head portrait framed by their chosen backdrop (the avatar draws the frame itself); plain head when they wear none.
 struct PlayerBackdropTile: View {
     var name: String
     var colour: Int
@@ -21,7 +19,6 @@ struct PlayerBackdropTile: View {
     }
 }
 
-/// Supplier owners' shared profiles by profile code: their chosen backdrop and whether they are already a friend.
 @MainActor
 final class SupplierOwners: ObservableObject {
     static let shared = SupplierOwners()

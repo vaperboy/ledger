@@ -29,7 +29,6 @@ public enum SupplyCatalogue {
         ["usedcar", "cardealer", "salmon", "startup", "travel", "insbroker", "finbroker", "wholesale"].contains(bd.id) || !["venue", "retail", "prod", "logi", "svc"].contains(bd.family)
     }
 
-    // What the role of a line is for this company: stock (goods), equipment upkeep (repair), an own-company supply kind, or none.
     static func input(_ need: SupplyMap.Need, _ spec: SupplyMap.LineSpec, _ co: Company, _ bd: Trade) -> String? {
         if need.isStock && Suppliers.hasGoods(bd, co) { return "goods" }
         if !bd.equipment.isEmpty, need.line == Suppliers.upkeepLine(bd) { return "repair" }
@@ -96,7 +95,6 @@ public enum SupplyCatalogue {
                      capacityFactor: p.capacityFactor, load: p.load, staff: p.staff, weeksTrading: p.weeksTrading, isStandard: p.isStandard)
     }
 
-    // The player companies that supply this line: the standard one first, then the others, then a signed player contract.
     public static func offers(_ s: GameState, _ co: Company, _ bd: Trade, line: Line, data: GameData) -> [Offer] {
         guard !line.automatic else { return [] }
         var out = Suppliers.lineSuppliers(s, company: co, line: line.id, data: data).map { offer($0, line: line, s) }
@@ -115,7 +113,6 @@ public enum SupplyCatalogue {
         return all.first
     }
 
-    // Lines whose supplier is picked here (stock and upkeep follow their own supplier rules; own-company links override).
     static func folded(_ s: GameState, _ co: Company, _ line: Line) -> Bool {
         guard line.tiers, !line.automatic, line.input != "goods", line.input != "repair" else { return false }
         if let k = line.input, IntercompanySupply.link(s, buyer: co.id, kind: k) != nil || AccountSupply.link(s, buyer: co.id, kind: k) != nil { return false }
@@ -176,7 +173,6 @@ public enum SupplyCatalogue {
         }
     }
 
-    // How often a picked supplier falls short. The standard supplier of a line never misses, as the market did before.
     static func reliability(_ s: GameState, _ co: Company, _ bd: Trade, line: Line, data: GameData) -> Double? {
         if let c = PlayerSupply.contract(s, buyer: co.id, line: line.id) { return c.reliability }
         if line.input == "goods" {
@@ -220,7 +216,6 @@ public enum SupplyCatalogue {
         var picked: [String: Offer] = [:]
         for l in cl where folded(s, co, l) { if let o = current(s, co, bd, line: l, data: data) { picked[l.id] = o } }
         let weights: [String: Double] = Dictionary(uniqueKeysWithValues: cl.map { l in (l.id, l.share * (picked[l.id]?.priceFactor ?? 1)) })
-        // Summed in line order: a dictionary's order changes between runs and would change the rounding.
         let wsum = cl.reduce(0.0) { $0 + (weights[$1.id] ?? 0) }
         if wsum > 0 {
             for l in cl {
@@ -243,7 +238,6 @@ public enum SupplyCatalogue {
         return (v[0].double, v[1].double)
     }
 
-    // What a line needs a week, in supplier units, from last week's spend (or the share of sales when it has not run yet).
     public static func needUnits(_ co: Company, _ bd: Trade, line: String, costIndex: Double) -> Int {
         var weekly = weeklySpend(co, line: line)?.now ?? 0
         if weekly <= 0, let n = SupplyMap.need(bd.id, line: line), let share = n.salesShare { weekly = co.lastWeekRevenue * share }

@@ -11,7 +11,7 @@ private struct MBConfirmModifier: ViewModifier {
         let current: PendingAction? = asked
         return content
             .onChange(of: pending?.id) { _, _ in settle() }
-            .modifier(HostedPopupModifier(key: current.map { (p: PendingAction) -> String in "confirm-" + p.id.uuidString } ?? "confirm", priority: .confirm,
+            .modifier(MBPopupModifier(key: current.map { (p: PendingAction) -> String in "confirm-" + p.id.uuidString } ?? "confirm", priority: .confirm,
                                           active: current != nil, draw: .sheet(title: "", detent: .fit, bleed: false),
                                           onClose: { if let p = current { answer(p, go: false) } }, onDismiss: nil,
                                           card: { () -> AnyView in
@@ -65,7 +65,7 @@ struct MBConfirmCard: View {
         return action.button.contains(money) ? action.button : action.button + " · " + money
     }
 
-    private var tone: PopupTone {
+    private var tone: MBConfirmTone {
         if let t = action.tone { return t == .danger && !action.destructive ? .warning : t }
         if action.destructive { return .warning }
         return action.amount != nil ? .investment : .info
@@ -177,6 +177,10 @@ struct MBConfirmCard: View {
     }
 }
 
+enum MBConfirmTone {
+    case neutral, success, danger, warning, info, investment, prestige
+}
+
 struct PendingAction: Identifiable {
     let id = UUID()
     var title: String
@@ -188,7 +192,7 @@ struct PendingAction: Identifiable {
     var currency: Currency? = nil
     var goldPrice: Int? = nil
     var risk = ""
-    var tone: PopupTone? = nil
+    var tone: MBConfirmTone? = nil
     var icon: String? = nil
     var run: () -> Void
 }

@@ -17,7 +17,6 @@ extension ManagerModel {
         public var chance: Double = 1
         public var present: Bool = true
         public var arrives: Double = 0
-        /// Week the holder came in; decides the chair when two holdings are equal.
         public var since: Int = 0
 
         public init(id: String, name: String, percent: Double, yes: Bool, isYou: Bool = false, activity: Double = 0.6, chance: Double = 1, present: Bool = true, arrives: Double = 0, since: Int = 0) {

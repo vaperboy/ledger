@@ -100,7 +100,7 @@ struct JointVentureMeetingsView: View {
                     MBSegmented(selection: $part, items: Part.allCases, title: { $0.rawValue }, style: .tabs, label: "Meetings",
                                 badges: [.upcoming: s.waitingUpcoming, .urgent: s.waitingUrgent])
                         .padding(.horizontal, MB.Space.page).padding(.bottom, MB.Space.s)
-                    SegmentPager(items: Part.allCases, selection: $part) { (p: Part) in
+                    MBPager(items: Part.allCases, selection: $part) { (p: Part) in
                         MBScroll {
                             switch p {
                             case .upcoming: upcoming(s)

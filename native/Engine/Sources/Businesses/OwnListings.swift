@@ -68,7 +68,6 @@ public enum OwnListings {
         let q = min(one ? 1 : quantity, room)
         let total = (listing.price * Double(q)).rounded()
         guard b.cash >= total else { return "Not enough cash in \(b.name)." }
-        // One cost ratio, read before the sale is booked, so the seller's cost of sales and the buyer's capitalised value agree.
         let costRatio = IntercompanySupply.varRatio(sp, data: data)
         Payments.companyPays(&s, companyID: buyer, amount: total, category: nil, label: "\(listing.itemName) from \(sp.name)")
         Payments.companyReceives(&s, companyID: seller, amount: total, category: "rev", label: "Sale to \(b.name): \(listing.itemName)")

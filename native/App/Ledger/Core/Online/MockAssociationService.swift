@@ -1,8 +1,6 @@
 import Foundation
 import Businesses
 
-/// Player groups kept on this device: a few led by sample players, plus the ones this player creates. Applications to a sample
-/// group are answered a few seconds later, the same way for the same player and group.
 final class MockAssociationService: AssociationService {
     let meID: String = "me"
     private static let key = "ledger.playerGroups.v1"

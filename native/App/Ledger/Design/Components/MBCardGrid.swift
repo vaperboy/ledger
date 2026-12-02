@@ -154,7 +154,6 @@ final class MBGridPacer {
     }
 }
 
-/// True while the launch line hands over: the grid's cards arrive one after another instead of all at once.
 private struct MBArrivalKey: EnvironmentKey {
     static let defaultValue = false
 }

@@ -90,7 +90,6 @@ enum UpdateFeed {
         case .bank, .airStay, .techPro, .atlas:
             return (messages[app] ?? 0)
         case .season:
-            // Missions and goal rewards waiting for a tap; the same count as the Home "Rewards ready" strip.
             return e.missionsReady.count + e.claimableGoals(now: Date()).filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily }.count
         default:
             return 0
@@ -99,12 +98,6 @@ enum UpdateFeed {
 }
 
 extension GameStore {
-    /// Read from the cached badge table, which is rebuilt only when the game or the seen marks change.
-    func appBadge(_ app: PhoneApp) -> Int {
-        guard engine != nil else { return 0 }
-        if let n = phoneBadges[app] { return n }
-        return PhoneApp.launcher.contains(app) ? 0 : freshBadge(app, messages: engine.map { (e: GameEngine) -> [PhoneApp: Int] in UpdateFeed.freshMessageCounts(e, marks: seenMarks) } ?? [:])
-    }
 
     private func freshBadge(_ app: PhoneApp, messages: [PhoneApp: Int]) -> Int {
         guard let e = engine else { return 0 }

@@ -241,7 +241,6 @@ public enum ItemModels {
         public var free: Int
     }
 
-    // A supplier company's room for this company's items, from its size and how busy it is with other buyers.
     public static func room(_ s: GameState, companyID: Int, vendorID: String, excluding itemID: String?, data: GameData) -> Room {
         let need = Double(companyNeed(s, companyID: companyID, data: data))
         let p = SupplyPlayers.supplier(seed: s.seed, id: vendorID, countries: data.countries)
@@ -266,7 +265,6 @@ public enum ItemModels {
         return Double(r.monthlyUnits) / weeksPerMonth * buyPrice(s, r, vendorID: r.supplierID) * cancelFeeWeeks
     }
 
-    // The order is always what the item needs; a supplier that cannot cover it cannot be picked.
     public static func pickRefusal(_ s: GameState, companyID: Int, itemID: String, vendorID: String?, data: GameData) -> String? {
         guard let co = s.company(companyID) else { return "That company no longer exists." }
         let current = record(co, itemID: itemID)?.supplierID
@@ -300,7 +298,6 @@ public enum ItemModels {
                      companyID: companyID, tone: "good")
     }
 
-    // Orders follow the need: each week a picked supplier's order is resized to what the item now sells.
     static func resizeOrders(_ s: inout GameState, _ i: Int, data: GameData) {
         let id = s.companies[i].id
         for r in records(s.companies[i]) where r.supplierID != nil {

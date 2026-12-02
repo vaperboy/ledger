@@ -159,7 +159,6 @@ final class RetailItemsTests: XCTestCase {
             if let i = s.companyIndex(garage) { var lw = s.companies[i].value("lastW"); lw["cap"] = .number(60); s.companies[i].set("lastW", lw) }
         }
         gBefore = e.state.company(garage)!; dBefore = e.state.company(dealer)!
-        // The two companies draw on the one account, so each side is read from its own cash flow.
         let gFlow0: Double = e.state.cashFlow["co\(garage)"] ?? 0, dFlow0: Double = e.state.cashFlow["co\(dealer)"] ?? 0
         let q = try XCTUnwrap(e.carRepairQuote(garageID: garage, kind: "mechanical"))
         XCTAssertGreaterThan(q.price, 0)

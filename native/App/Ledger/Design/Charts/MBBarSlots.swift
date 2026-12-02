@@ -1,11 +1,9 @@
 import SwiftUI
 
-/// Two to twelve slots that fill from the bottom, one per day; nil is a day still to come.
 struct MBBarSlots: View {
     let values: [Double?]
     let labels: [String]
     let currentIndex: Int
-    /// Spoken reading of the whole row, for example "This week: Monday 1,200 pounds, 5 days to come".
     let spoken: String
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion
@@ -58,11 +56,9 @@ struct MBBarSlots: View {
     }
 }
 
-/// A row of capsules for a contract term; each filled one is a month (or year) done.
 struct MBTermCapsules: View {
     let total: Int
     let done: Int
-    /// "month" for a term of up to 12 months; "year" when a capsule stands for a year.
     var unit: String = "month"
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion

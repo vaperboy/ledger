@@ -152,7 +152,6 @@ actor SupabaseIdentityProvider: IdentityTokenProvider {
 
     func discard() async { store.clear() }
 
-    // Apple's token is attached to the current account, which keeps its id and stops being anonymous.
     func linkApple(idToken: String, nonce: String) async throws -> SupabaseSession {
         let current: SupabaseSession = try await validSession()
         let linked: SupabaseSession = try await idTokenGrant(idToken: idToken, nonce: nonce, linkingTo: current)
@@ -160,7 +159,6 @@ actor SupabaseIdentityProvider: IdentityTokenProvider {
         return linked
     }
 
-    // Signs in to the account that already owns this sign-in. The session is returned, not kept, until the player decides to switch.
     func signInExisting(_ request: SignInRequest) async throws -> SupabaseSession {
         switch request {
         case .apple(let idToken, let nonce):
@@ -185,14 +183,12 @@ actor SupabaseIdentityProvider: IdentityTokenProvider {
 
     func adopt(_ session: SupabaseSession) async { store.save(session) }
 
-    // Ends a session that was opened for a switch the player turned down.
     func release(_ session: SupabaseSession) async {
         let request: URLRequest = SupabaseWire.request(base: base, path: "/auth/v1/logout", method: "POST", query: [URLQueryItem(name: "scope", value: "local")],
                                                        apiKey: apiKey, accessToken: session.accessToken)
         _ = try? await perform(request)
     }
 
-    // The sign-in providers switched on for this project, or nil when the server cannot be asked.
     func enabledProviders() async -> [SignInProvider]? {
         let request: URLRequest = SupabaseWire.request(base: base, path: "/auth/v1/settings", apiKey: apiKey)
         guard let (data, status) = try? await perform(request), (200..<300).contains(status),

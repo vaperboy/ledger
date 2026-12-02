@@ -12,7 +12,6 @@ public struct MarketListing: Sendable, Identifiable, Equatable {
     public var city: String
     public var askingPrice: Double
     public var postedDay: Int
-    /// For a vehicle, the picture its model name belongs to (see VehicleCatalog); empty for everything else.
     public var art: String
 
     public init(id: String, family: String, title: String, blurb: String, sellerName: String, city: String, askingPrice: Double, postedDay: Int, art: String = "") {

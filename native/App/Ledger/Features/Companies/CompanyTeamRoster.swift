@@ -25,7 +25,7 @@ struct TeamInitials: View {
             ZStack {
                 Circle().fill(MB.brassWash)
                 Text(letters)
-                    .font(.serifTitle(size * 0.38)).foregroundStyle(MB.brass)
+                    .font(MBFont.custom(size: size * 0.38, weight: 600, figure: false, relativeTo: .title3, type: .large)).foregroundStyle(MB.brass)
                     .lineLimit(1).minimumScaleFactor(0.6).multilineTextAlignment(.center)
                     .padding(.horizontal, size * 0.08)
             }
@@ -35,21 +35,7 @@ struct TeamInitials: View {
     }
 }
 
-struct TeamBadge: View {
-    @Environment(\.outsidePalette) private var P
-    var text: String
-    var tint: Color = MB.inkSoft
-
-    var body: some View {
-        Text(text.tidyText)
-            .mbText(.caption, color: tint).lineLimit(1).minimumScaleFactor(0.8)
-            .padding(.horizontal, MB.Space.s).padding(.vertical, MB.Space.xxs)
-            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(MB.hair, lineWidth: 1))
-    }
-}
-
 struct PersonCard: View {
-    @Environment(\.outsidePalette) private var P
     var name: String?
     var role: String
     var scope: String
@@ -76,7 +62,7 @@ struct PersonCard: View {
         if name == nil {
             TeamInitials(name: nil)
         } else {
-            ThumbnailView(kind: .person, key: roleKey ?? role, size: 42, initials: name, face: face)
+            MBThumbnail(kind: .person, key: roleKey ?? role, size: 42, initials: name, face: face)
         }
     }
 
@@ -132,7 +118,6 @@ extension TeamGroup where Trailing == EmptyView {
 
 struct TeamAction: View {
     var title: String
-    var tint: Color = MB.brass
     var action: () -> Void
 
     var body: some View {
@@ -142,7 +127,7 @@ struct TeamAction: View {
         } label: {
             Text(title)
         }
-        .buttonStyle(SecondaryButtonStyle(size: .compact, tint: tint))
+        .buttonStyle(MBSecondaryButtonStyle(size: .small))
     }
 }
 
@@ -268,7 +253,7 @@ struct TeamSlotSheet: View {
                 MBEmptyState.nothingFound(title: "This post no longer exists.", action: nil)
             }
         }
-        .centerSheetTitle("Management post")
+        .mbSheetTitle("Management post")
     }
 
     private func head(_ s: TeamSlotSummary) -> some View {

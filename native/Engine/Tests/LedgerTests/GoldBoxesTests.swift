@@ -144,7 +144,6 @@ final class GoldBoxesTests: XCTestCase {
             XCTAssertLessThan(epicUp(f[1]), epicUp(f[2]), "\(f)")
             XCTAssertLessThan(share(f[1], .legendary), share(f[2], .legendary), "\(f)")
         }
-        // An event box costs more than the usual box of its tier and is never less generous at the top.
         for (usual, event) in zip(families[0], families[2]) {
             XCTAssertGreaterThan(event.price, usual.price, "\(event)")
             XCTAssertGreaterThanOrEqual(epicUp(event), epicUp(usual), "\(event)")
@@ -199,7 +198,6 @@ final class GoldBoxesTests: XCTestCase {
         XCTAssertEqual(all.count, 216)
         XCTAssertEqual(Set(EventBoxes.cosmetics.map(\.id)), all)
         XCTAssertTrue(EventBoxes.cosmetics.allSatisfy { $0.rarity >= .epic && $0.source == .event })
-        // A tier's rows only promise rarities it holds.
         XCTAssertFalse(BoxOdds.rows(.eventBasic).contains { $0.rarity == .legendary })
         for r in BoxRarity.allCases { XCTAssertTrue(GoldCosmetics.boxPool(r, owned: []).allSatisfy { !all.contains($0.id) }) }
         XCTAssertTrue(StoreRotation.eligible().allSatisfy { !all.contains($0.id) })
@@ -256,7 +254,6 @@ final class GoldBoxesTests: XCTestCase {
         var p = SeasonPass(today: 20_000)
         p.xp = SeasonPass.tierCount * SeasonPass.xpPerTier
         let got = p.claimAll(isPlus: true)
-        // A pass covers one season; the list of all rewards spans every season.
         let seasonBoxes = (p.seasonDef?.rewards ?? []).filter { $0.kind == .box }
         XCTAssertFalse(seasonBoxes.isEmpty)
         XCTAssertEqual(got.filter { $0.kind == .box }.reduce(0) { $0 + $1.amount }, seasonBoxes.reduce(0) { $0 + $1.amount })

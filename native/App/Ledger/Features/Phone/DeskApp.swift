@@ -3,12 +3,7 @@ import GameCore
 import Businesses
 import Simulation
 
-extension Glyph {
-    static let deskNotebook = "M6 4 H17 V20 H6 Z M9 4 V20 M12 8 H15 M12 11 H15"
-}
-
 extension GameStore {
-    var deskWaitingNow: Bool { engine?.deskWaiting(realDay: GameStore.calendarDay()) ?? false }
 }
 
 enum NotebookCover {

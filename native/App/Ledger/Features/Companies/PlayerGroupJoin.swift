@@ -4,7 +4,6 @@ import Countries
 import Businesses
 import Simulation
 
-/// Which company joins or leaves which group, shown with its consequences before anything is booked.
 struct AssociationChoice: Identifiable, Equatable {
     var club: AssociationClub
     var companyID: Int

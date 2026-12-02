@@ -129,26 +129,6 @@ struct FranchisesView: View {
     }
 }
 
-struct FranchiseBrandShelf: View {
-    @Environment(GameStore.self) var store
-    var brands: [FranchiseBrands.Brand]
-    @State private var signing: FranchiseApplyDraft?
-
-    var body: some View {
-        let ids: Set<String> = Set(brands.map { $0.id })
-        let lines: [FranchiseShelfSummary.Line] = (store.memo("summary.franchiseShelf", { (g: GameEngine) -> FranchiseShelfSummary in FranchiseShelfSummary.make(g) })?.lines ?? [])
-            .filter { ids.contains($0.id) }
-        LazyVStack(spacing: MB.Space.s) {
-            ForEach(lines) { (l: FranchiseShelfSummary.Line) in
-                FranchiseBrandRow(line: l) { (b: FranchiseBrands.Brand) in signing = FranchiseApplyDraft(id: b.id, name: b.name) }
-            }
-        }
-        .mbSheet(item: $signing) { (d: FranchiseApplyDraft) in
-            FranchiseApplySheet(draft: d) { signing = nil }
-        }
-    }
-}
-
 struct FranchiseStepsList: View {
     var steps: [FranchiseBrands.Step]
     @State private var filled = 0

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// How a series changed between two draws, so a new day extends the line instead of redrawing it.
 private enum MBSeriesStep {
     case grow
     case slide
@@ -16,7 +15,6 @@ private enum MBSeriesStep {
     }
 }
 
-/// The line or area of a series, interpolated between two series while `phase` runs from `base` to `base + 1`.
 private struct MBSeriesShape: Shape {
     var to: [Double]
     var from: [Double]
@@ -76,13 +74,11 @@ private struct MBSeriesShape: Shape {
     }
 }
 
-/// A small flat trend line with a soft area and a ring on the latest value.
 struct MBSparkline: View {
     enum Tone { case neutral, gain, loss }
 
     let points: [Double]
     var tone: Tone = .neutral
-    /// Spoken trend; nil hides the sparkline from VoiceOver.
     var spoken: String? = nil
 
     @Environment(\.ledgerReduceMotion) private var reduceMotion

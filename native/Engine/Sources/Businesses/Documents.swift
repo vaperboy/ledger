@@ -33,7 +33,7 @@ public enum Documents {
             for o in Knobs.activeOptions(co, knob) { for d in o.requiredDocs where !need.contains(d) { need.append(d) } }
         }
         if !co.value("foreignOf").isNull && !need.contains("foreign_entity") { need.append("foreign_entity") }
-        return need.filter { !$0.hasPrefix("vat") && !isSkipped($0, country: country) }   // no VAT registration in the game
+        return need.filter { !$0.hasPrefix("vat") && !isSkipped($0, country: country) }
     }
 
     public static func cost(_ id: String, company co: Company, _ bd: Trade, _ w: World) -> Double {
@@ -61,7 +61,6 @@ public enum Documents {
         return jsRound(Currency.nicePrice(c / fx) * fx)
     }
 
-    /// Papers are approved the moment they are sent, so there is never a wait.
     public static func waitWeeks(_ id: String, definition dd: Definition, company co: Company, _ w: World) -> Int { 0 }
 
     public enum ApplyResult: Equatable { case ok, alreadyHeld, notEnoughCash }
@@ -101,7 +100,6 @@ public enum Documents {
         for (id, d) in docs.object.sorted(by: { $0.key < $1.key }) {
             guard let dd = definition(id, country: w.country(co), tables: data.catalog.tables) else { continue }
             if d["st"].string == "applied" {
-                // Applications filed before approval became instant are approved on the next week.
                 docs[id]["st"] = "ok"; docs[id]["ok"] = .number(Double(s.week))
                 notes.append(("\(dd.name) approved for \(co.name).", "good"))
             } else if d["st"].string == "ok" && dd.renewalCost > 0 && Double(s.week) - d["ok"].double >= 52

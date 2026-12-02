@@ -21,7 +21,6 @@ final class ProfileLocal: ObservableObject {
         name = storedName
         showcase = UserDefaults.standard.stringArray(forKey: Self.showcaseKey) ?? []
         var saved: AvatarLook? = UserDefaults.standard.string(forKey: Self.avatarKey).flatMap { (c: String) -> AvatarLook? in AvatarLook(code: c) }
-        // Looks saved before hair colours followed the face could hold a generated grey, white or teal: they move once to the face's natural colour.
         if var look = saved, !UserDefaults.standard.bool(forKey: Self.hairFixKey) {
             if !AvatarParts.naturalHairColours.contains(look.hairColour) {
                 look.hairColour = AvatarParts.naturalHairColour(face: look.face)
@@ -40,7 +39,6 @@ final class ProfileLocal: ObservableObject {
         UserDefaults.standard.set(look.code, forKey: Self.avatarKey)
     }
 
-    /// The text stored with the online profile so other players see this look.
     func shareCode(worn: [String: String]) -> String {
         ProfileLookCode.encode(avatar: avatar, worn: worn, badges: [])
     }
@@ -54,14 +52,5 @@ final class ProfileLocal: ObservableObject {
         nameTaken = false
         name = value
         UserDefaults.standard.set(value, forKey: Self.nameKey)
-    }
-}
-
-struct ProfilePicture: View {
-    var name: String
-    var size: CGFloat
-
-    var body: some View {
-        PlayerAvatar(name: name, isYou: true, size: size)
     }
 }

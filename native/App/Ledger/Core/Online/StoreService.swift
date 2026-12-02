@@ -16,11 +16,9 @@ struct PurchaseDeliveryResult: Sendable {
     var state: StoreState
     var delivered: Bool
     var gold: Int
-    /// Pass tiers the purchase unlocked (Battle Pass Plus Levels, the Founder pass).
     var passTiers: Int = 0
 }
 
-/// One App Store transaction as StoreKit verified it; the server checks Apple's signature again from `jws`.
 struct PurchaseReceipt: Sendable {
     var transactionID: String
     var originalID: String
@@ -76,7 +74,6 @@ struct AuctionsSnapshot: Sendable {
     var now: Double
     var names: [String: String]
     var settled: [AuctionSettlement]
-    /// The account's store state as the server sent it with the answer, so the cabinet follows a listing or a win at once.
     var server: ServerStoreSnapshot? = nil
 }
 
@@ -89,8 +86,6 @@ protocol AuctionService: Sendable {
 }
 
 enum StoreBackend {
-    /// With the online server the wallet lives there and the phone's vault is only read once, to move it over.
-    /// Previews and tests keep the local vault.
     static func make() -> (store: any StoreService, auctions: any AuctionService, server: ServerStore?, vault: GoldVault) {
         let vault = GoldVault()
         if let online = OnlineBackend.shared as? SupabaseOnlineService {
@@ -102,7 +97,6 @@ enum StoreBackend {
 }
 
 enum StoreGate {
-    /// Paid boxes are closed when either the profile country or the device region is a restricted one.
     static func access(countryCode: String?) -> StoreAccess.Access {
         let device: StoreAccess.Access = StoreAccess.access(adultConfirmed: true, countryCode: Locale.current.region?.identifier)
         let profile: StoreAccess.Access = StoreAccess.access(adultConfirmed: true, countryCode: countryCode)

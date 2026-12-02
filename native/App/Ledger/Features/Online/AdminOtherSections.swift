@@ -1,7 +1,6 @@
 import SwiftUI
 import Simulation
 
-/// The event rotation: the set on sale now and next, and a set forced on this account to test it.
 struct AdminEventsSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?
@@ -64,7 +63,6 @@ struct AdminEventsSection: View {
 
 extension AdminEvents.EventSetRow: Identifiable {}
 
-/// Test tools on this account only, and the one-off clean-up of fake players.
 struct AdminToolsSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?
@@ -180,7 +178,6 @@ struct AdminToolsSection: View {
     }
 }
 
-/// Every administrator change, newest first; nothing in it can be edited or removed.
 struct AdminLogSection: View {
     let model: AdminModel
 

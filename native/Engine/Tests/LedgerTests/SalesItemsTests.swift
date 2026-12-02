@@ -134,7 +134,6 @@ final class SalesItemsTests: XCTestCase {
         let listing = try XCTUnwrap(e.ownCompanyListings(forBuyer: buyer).first)
         XCTAssertEqual(listing.sellerID, seller)
         XCTAssertEqual(listing.price, item.price, accuracy: 1e-6)
-        // The two companies draw on the one account, so each side is read from its own cash flow.
         let sellerCash: Double = e.state.cashFlow["co\(seller)"] ?? 0, buyerCash: Double = e.state.cashFlow["co\(buyer)"] ?? 0
         let sellerRev = e.state.company(seller)!.books.month["rev"] ?? 0
         let owned = e.state.company(buyer)!.value("eq")[listing.equipmentID]["n"].double
@@ -163,7 +162,6 @@ final class SalesItemsTests: XCTestCase {
         XCTAssertEqual(e.buyFromOwnCompany(buyer: buyer, seller: seller, itemID: item.id, quantity: 1), .applied)
         let booked = e.state.company(buyer)!.value("eq")[listing.equipmentID]["bv"].double - before
         XCTAssertEqual(booked, listing.price.rounded() * ratio, accuracy: 1, "the group's value does not include the seller's margin")
-        // Compared with the sale price.
         XCTAssertLessThan(booked, listing.price.rounded())
     }
 

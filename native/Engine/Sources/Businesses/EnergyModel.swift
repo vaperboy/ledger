@@ -255,7 +255,6 @@ public enum EnergyModel {
     static func developmentCash(_ s: inout GameState, _ i: Int, field f: inout JSONValue, _ c: Double, data: GameData) {
         let co = s.companies[i]
         if co.cash >= c { return }
-        // Borrow at most the next quarter of development, against the reserves, under the usual bank rules.
         let need = max(c - co.cash, c * min(13, max(1, f["wl"].double)))
         let limit = f["res"].double * 1000 * 100 - f["rbl"].double
         let amt = min((need / 1e5).rounded(.up), (limit / 1e5).rounded(.down)) * 1e5

@@ -78,7 +78,6 @@ public final class SaveStore: @unchecked Sendable {
             .sorted { $0.slot < $1.slot }
     }
 
-    /// Reads only the summary of a save file, without decoding the whole game state.
     static func summary(at file: URL) -> SaveSummary? {
         guard let data = try? Data(contentsOf: file), let head = try? JSONDecoder().decode(SaveHead.self, from: data),
               head.format == NativeSaveFormat.formatName, head.version == NativeSaveFormat.currentVersion else { return nil }
@@ -104,7 +103,6 @@ public final class SaveStore: @unchecked Sendable {
         return true
     }
 
-    /// Moves the current career into a named slot, so it exists once and continues from where it stopped.
     @discardableResult
     public func park(as raw: String) throws -> String? {
         guard hasSave(), let base = Self.cleanSlotName(raw), base != "current" else { return nil }
@@ -115,7 +113,6 @@ public final class SaveStore: @unchecked Sendable {
         return name
     }
 
-    /// Makes a parked career the current one again. The slot file is moved, not copied, so no older copy stays behind.
     @discardableResult
     public func unpark(_ slot: String) throws -> Bool {
         guard slot != "current", !hasSave(), hasSave(slot: slot) else { return false }

@@ -1,6 +1,5 @@
 import Foundation
 
-/// The game's sound cues; each one is a `.caf` file in the app bundle.
 enum MBSoundCue: Hashable {
     case tap, tapMain, select, holdRise, refuse, toast
     case coinIn(MBMoneySize), coinOut(MBMoneySize)
@@ -9,7 +8,6 @@ enum MBSoundCue: Hashable {
     case personLeave, dealLost, crack, gavel, thunder, alarm, powerDown
     case boxBuild, boxBurst
 
-    /// File name without the extension. Size XL plays the L file.
     var fileName: String {
         switch self {
         case .tap: "ui_tap"
@@ -45,7 +43,6 @@ enum MBSoundCue: Hashable {
         }
     }
 
-    /// Peak level in dBFS, used to decide which sound yields when too many play at once.
     var level: Double {
         switch self {
         case .tap: -20
@@ -85,7 +82,6 @@ enum MBSoundCue: Hashable {
         }
     }
 
-    /// What triggers the cue, shown beside it in the gallery.
     var firesWhen: String {
         switch self {
         case .tap: "Secondary and small controls release"
@@ -131,7 +127,6 @@ enum MBSoundCue: Hashable {
         }
     }
 
-    /// The 34 cues that have their own file, in table order.
     static var allFiles: [MBSoundCue] {
         [
             .tap, .tapMain, .select, .holdRise, .refuse, .toast,

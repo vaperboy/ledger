@@ -204,7 +204,6 @@ extension Country {
         inheritanceRate = inh["rate"].double
         inheritanceBusinessRelief = inh["biz"].double
         inheritanceBusinessFree = inh.isNull ? 0 : B(inh["bizFree"].double)
-        // No VAT or sales tax in the game, whatever the country data lists.
         vat = VAT(standard: 0, food: 0, low: 0, zero: 0)
         vatThreshold = 0
         vatFilingMonths = 0

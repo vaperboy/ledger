@@ -53,7 +53,6 @@ public enum SalesItems {
         pricesTakenBack(co) ? .owner : helper(s, co)
     }
 
-    /// Who would set prices if the owner let them: the market advisor, then the manager, else the owner.
     public static func helper(_ s: GameState, _ co: Company) -> PriceSetter {
         if RoleEffects.filled(co, NewItemOptions.advisorRole) { return .advisor }
         if let m = co.managerID { return .manager(name: s.people[m]?.name ?? "Manager") }
@@ -62,7 +61,6 @@ public enum SalesItems {
 
     static let ownPricesKey = "ownPx"
 
-    /// The owner changed a price by hand, so prices stay the owner's until handed back.
     public static func pricesTakenBack(_ co: Company) -> Bool { co.value(ownPricesKey).bool }
 
     public static func setPricesTakenBack(_ s: inout GameState, companyID: Int, _ on: Bool) {
@@ -225,7 +223,6 @@ public enum SalesItems {
                  "pm": .number(it.priceMultiplier), "dp": .number(it.discountPercent), "dw": .number(Double(it.discountWeeks)), "lg": .bool(it.listedForGroup)])
     }
 
-    // The list as saved. Hidden starters keep their share here, so edits never change how wide the range counts.
     static func stored(_ co: Company, _ bd: Trade) -> [Item] {
         let raw = co.value(key)
         return raw.isNull ? defaults(co, bd) : raw.array.map(decode)
@@ -233,7 +230,6 @@ public enum SalesItems {
 
     public static func items(_ co: Company, _ bd: Trade) -> [Item] { shaped(co, stored(co, bd)) }
 
-    // True once an item price or discount differs from the market default.
     public static func hasOwnPrices(_ co: Company) -> Bool {
         co.value(key).array.contains { (j: JSONValue) -> Bool in (!j["pm"].isNull && j["pm"].double != 1) || j["dp"].double > 0 }
     }

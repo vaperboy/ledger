@@ -1,14 +1,12 @@
 import Foundation
 import Countries
 
-/// An amount split into the runs the money view draws, plus the words VoiceOver reads.
 struct MBMoneyParts: Equatable {
     var sign: String
     var symbol: String
     var digits: String
     var suffix: String
     var spoken: String
-    /// True for currencies printed after the digits (kr, zł, three-letter codes).
     var symbolTrails: Bool
 
     var text: String {

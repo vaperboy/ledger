@@ -240,7 +240,6 @@ public enum FinanceModel {
         let eq = fm["equity"].isNull ? co.cash + book - dep : fm["equity"].double
         let facility = s.loans.filter { $0.companyID == co.id && $0.flag("cb") }
         let have = facility.reduce(0) { $0 + $1.balance }
-        // Money the owner parked in funds and deposits is still there to meet withdrawals, so it is no reason to borrow.
         let parked = co.cash < dep * 0.03 ? Valuation.netWorth(s, trades: data.catalog).investments : 0
         if co.cash + parked < dep * 0.03 && eq > 0 && !LoanChecks.lendingBlocked(s) {
             let want = dep * 0.08 - co.cash - parked, room = book * 0.5 - have

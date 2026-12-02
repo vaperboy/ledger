@@ -105,7 +105,6 @@ public extension GameEngine {
         return r
     }
 
-    // What follows keeps a company in step with a board that the game server runs for real players.
     func jvIsRemote(companyID: Int) -> Bool { jointVenture(companyID: companyID).map { JointVenture.isRemote($0) } ?? false }
     var jvHoldings: [JointVentureSettlements.Holding] { JointVentureSettlements.holdings(state) }
     func jvCompanyValue(companyID: Int) -> Double {
@@ -114,7 +113,6 @@ public extension GameEngine {
     func jvCurrencyCode(companyID: Int) -> String? {
         state.company(companyID).map { context.currency($0.countryCode, state).country.currencyCode }
     }
-    // Game money as the server counts it, in the company's own currency.
     func jvServerAmount(_ amount: Double, companyID: Int) -> Double {
         guard let code = jvCurrencyCode(companyID: companyID) else { return amount }
         return (PlayerInventory.toServer(amount, currency: code, state, data) * 100).rounded() / 100

@@ -2,27 +2,22 @@ import SwiftUI
 import Simulation
 
 extension BoxBundle {
-    /// Offer picture of a box bundle, for example offer.boxbundle.cabinetx5.
     var offerArt: String { "offer.boxbundle." + kind.rawValue + "x" + String(count) }
 }
 
 extension GoldPack {
-    /// Pack picture, for example goldpack.pouch for gold.pouch.
     var art: String { "goldpack." + (id.split(separator: ".").last.map(String.init) ?? id) }
 }
 
-/// Store pictures: banners, offer art, gold and money packs. Nil until the picture exists, so the drawn look stays.
 enum StoreArt {
     static func source(_ name: String) -> ArtSource? { ArtAsset.source(name) }
 }
 
 extension StoreSession {
-    /// The server's purchase limit on an offer; nil when it has none or the Store is offline.
     func offerLimit(_ kind: String, _ id: String) -> ServerStoreInfo.OfferLimit? {
         server?.limits?.first { $0.kind == kind && $0.id == id }
     }
 
-    /// The bundle on the Offers card: the one the server features, else the biggest saving.
     var featuredBundle: BoxBundle? {
         if let id = server?.limits?.first(where: { $0.kind == "bundle" && $0.featured })?.id,
            let b = GoldStore.boxBundles.first(where: { $0.id == id }) { return b }
@@ -33,7 +28,6 @@ extension StoreSession {
 extension ServerStoreInfo.OfferLimit {
     var soldOut: Bool { left <= 0 }
     var resets: Date { Date(timeIntervalSince1970: resetsAt) }
-    /// When a sold-out offer returns.
     var back: String { soldOut ? "Back in " + StoreTimer.text(resets.timeIntervalSince(TrustedClock.now())) : "" }
 }
 

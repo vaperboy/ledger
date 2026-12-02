@@ -4,8 +4,6 @@ import Countries
 import Finance
 import Businesses
 
-/// Bigger stories with real stakes: an answer now, and the consequence a week or two later.
-/// At most two in four weeks, at least two weeks apart, and only for companies past their first weeks.
 public enum StakeStories {
     static let key = "stk"
     public static let windowWeeks = 4
@@ -13,13 +11,10 @@ public enum StakeStories {
     public static let gapWeeks = 2
     static let weeklyChance = 0.35
     public static let minimumAgeWeeks = 12
-    /// Existing stories that carry real stakes join the new ones in the draw.
     public static let pool: Set<String> = ["st_inspect", "st_viral", "st_contract", "st_poach", "e_reputation", "s_bigcust"]
 
-    /// Weeks in which a stake story fired, most recent last.
     public static func firedWeeks(_ s: GameState) -> [Int] { (s.rest[key]?["w"].array ?? []).map { (v: JSONValue) -> Int in v.int } }
 
-    /// True when the cap and the gap leave room for another story this week.
     public static func room(_ s: GameState) -> Bool {
         let recent: [Int] = firedWeeks(s).filter { (w: Int) -> Bool in s.week - w < windowWeeks }
         return recent.count < perWindow && recent.allSatisfy { (w: Int) -> Bool in s.week - w >= gapWeeks }
@@ -32,7 +27,6 @@ public enum StakeStories {
         }
     }
 
-    /// The weekly draw. Uses a hashed roll, so the game's own random sequence is untouched on weeks without a story.
     static func weekly(_ s: inout GameState, data: GameData, context fc: FinanceContext) {
         guard room(s), EventEngine.decisionRoom(s) else { return }
         let cos: [Int] = eligible(s, data: data)
@@ -43,7 +37,6 @@ public enum StakeStories {
         _ = fire(&s, companyIndex: i, data: data, context: fc)
     }
 
-    /// Fires one story from the pool at a company and records it against the cap.
     @discardableResult
     static func fire(_ s: inout GameState, companyIndex i: Int, data: GameData, context fc: FinanceContext) -> Bool {
         let list: [StrategicDecisions.Def] = StrategicDecisions.definitions.filter { (d: StrategicDecisions.Def) -> Bool in pool.contains(d.id) }
@@ -133,7 +126,6 @@ extension StrategicDecisions {
         s.companies[i].staff = st
     }
 
-    /// The consequence of a stake story, a week or two after the answer. Returns false for ids it does not know.
     static func followUpStake(_ s: inout GameState, id: String, index k: Int, d: JSONValue, x: X) -> Bool {
         let co: Company = s.companies[k]
         let wk: Double = x.wk(s)

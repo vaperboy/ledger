@@ -113,9 +113,9 @@ struct MBTravelLayer: View {
 
     @ViewBuilder private func copy(_ leg: MBTravel.Leg) -> some View {
         if let font = leg.font {
-            Text(leg.text).font(font).foregroundStyle(Theme.ink).lineLimit(1)
+            Text(leg.text).font(font).foregroundStyle(MB.ink).lineLimit(1)
         } else {
-            Text(leg.text).textStyle(.title).lineLimit(1)
+            Text(leg.text).mbText(.screenTitle).lineLimit(1)
         }
     }
 }

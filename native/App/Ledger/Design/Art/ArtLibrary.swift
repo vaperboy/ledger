@@ -49,7 +49,6 @@ enum ArtLibrary {
         return variant > 0 ? base + "#" + String(variant) : base
     }
 
-    /// Pictures of watches, art, homes and estates. Cars, yachts and jets take theirs from the art field in luxury.json.
     static let luxuryCells: [String: (sheet: Sheet, cell: String)] = [
         "w2": (.luxury, "watches-1"), "w1": (.luxury, "watches-2"), "w5": (.luxury, "watches-3"), "w3": (.luxury, "jewellery-1"),
         "w4": (.luxury, "watches-4"), "w6": (.luxury, "watches-5"), "w7": (.luxury, "watches-6"), "w8": (.luxury, "watches-3"),
@@ -95,7 +94,6 @@ enum ArtLibrary {
     static func trophySource(_ key: String) -> ArtSource? { cellSource(.trophies, key) }
     #endif
 
-    /// The items-sheet cell for a vehicle picture key; empty when that model has no picture yet.
     static func vehicleCell(_ art: String) -> String { art.hasPrefix("vehicle.") ? "" : art }
 
     private static let vehicleFamilies: [String: [String]] = [

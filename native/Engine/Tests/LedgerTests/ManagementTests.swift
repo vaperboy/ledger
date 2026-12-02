@@ -35,7 +35,6 @@ final class ManagementTests: XCTestCase {
         let sev = e.dismissManager(companyID: id)
         XCTAssertGreaterThan(sev, 0)
         XCTAssertNil(e.state.company(id)?.managerID)
-        // Thirty weeks on, the first list is stale: asking wages and moods have moved, so search again.
         let next = try XCTUnwrap(e.searchManagers(companyID: id)?.first { $0.id != pick.id })
         r = e.hireManager(personID: next.id, companyID: id, monthlyWage: next.askingMonthlyWage * 1.2)
         XCTAssertEqual(r, .ok)

@@ -14,7 +14,6 @@ public struct SaveSummary: Codable, Equatable, Sendable {
     public var netWorth: Double
     public var companies: Int
     public var savedAt: Date
-    // Shown on saved-career cards; older saves decode without them.
     public var companyName: String? = nil
     public var day: Int? = nil
     public var trend: [Double]? = nil

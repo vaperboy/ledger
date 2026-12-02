@@ -54,7 +54,6 @@ private struct SupplierChoice: Identifiable {
     var action: SupplierAction
     var fit: SupplyFit = .fine
     var quality: String = ""
-    // How an own company charges (full price, cost plus, at cost); the choices of one company share a single row.
     var modeName: String = ""
     var modes: [SupplierChoice] = []
     var name: String { company.name }
@@ -156,7 +155,6 @@ private struct SupplierThread: View {
     }
 }
 
-// Pick who supplies a line or an item. The game orders what the company needs; the player only picks the company.
 struct SupplierPopup: View {
     @Environment(GameStore.self) var store
     @Environment(\.mbMotion) private var motion
@@ -251,7 +249,6 @@ struct SupplierPopup: View {
         let cur: Currency = e.currency(for: co)
         let currentID: String? = p.record?.supplierID
         let need: Int = e.itemMonthlyNeed(companyID: companyID, itemID: id)
-        // Fill-in sellers cover the item up to the line's seller count; they look like any other player's company.
         let target: Int = Self.sellerTarget(e, id)
         let shown: [ItemModels.SupplyLine] = p.offers.enumerated().filter { (n: Int, o: ItemModels.SupplyLine) -> Bool in n < target || o.vendorID == currentID }.map { (_, o: ItemModels.SupplyLine) -> ItemModels.SupplyLine in o }
         let choices: [SupplierChoice] = shown.map { (o: ItemModels.SupplyLine) -> SupplierChoice in
@@ -273,7 +270,6 @@ struct SupplierPopup: View {
         guard let row = e.supplyLines(companyID: companyID).flatMap({ $0.rows }).first(where: { $0.id == id }) else { return nil }
         let cur: Currency = e.currency(for: co)
         let contract: SupplyContract? = market.service.contract(buyerCompanyID: companyID, lineID: id)
-        // Your own companies (once each), other players, and fill-in players that bring the line to four to six sellers and step aside as real players join.
         let realCount: Int = row.governed == nil ? market.service.listings(lineID: id).filter { (l: SupplyListing) -> Bool in e.playerSupplyAllowed(companyID: companyID, listing: l) }.count : 0
         let fillIns: [SupplyOfferRow] = row.offers.filter { (o: SupplyOfferRow) -> Bool in o.fillSlot != nil }.sorted { (a: SupplyOfferRow, b: SupplyOfferRow) -> Bool in (a.fillSlot ?? 0) < (b.fillSlot ?? 0) }
         let kept: Set<String> = Set(Suppliers.shownFillIns(fillIns.map { (o: SupplyOfferRow) -> (id: String, isCurrent: Bool) in (id: o.id, isCurrent: o.isCurrent) }, target: Self.sellerTarget(e, id), real: realCount))
@@ -290,7 +286,6 @@ struct SupplierPopup: View {
         if row.governed == nil && !SupplyMarketCatalogue.tradesSupplying(line: id).isEmpty {
             choices.append(contentsOf: listingChoices(e, row, cur, contract))
         }
-        // A running player contract whose listing is gone still shows as the current supplier.
         if contract != nil, !choices.contains(where: { (c: SupplierChoice) -> Bool in c.current }),
            let o = row.offers.first(where: { (x: SupplyOfferRow) -> Bool in x.isCurrent && x.fillSlot == nil && !x.isOwn }) {
             choices.append(SupplierChoice(id: "o:" + o.id, company: SupplierCompany.from(o, engine: e), price: o.weekly.map { cur.tidyShort($0) + " a week" } ?? "Paid per job",
@@ -326,14 +321,12 @@ struct SupplierPopup: View {
         }
     }
 
-    // Four to six sellers per line, steady through a day and different between lines and days.
     private static func sellerTarget(_ e: GameEngine, _ key: String) -> Int {
         Suppliers.sellerTarget(line: key, day: SupplyMarketStore.today(e))
     }
 
     private static func fillBackdrop(_ name: String) -> String { SupplierCompany.fillBackdrop(name) }
 
-    // Your own company can charge three ways; it shows once, as the way in use or else the cheapest, with the others as choices on the confirm page.
     private static func oneRowPerCompany(_ list: [SupplierChoice]) -> [SupplierChoice] {
         Suppliers.onePerCompany(list, company: { (c: SupplierChoice) -> Int? in c.company.companyID }, isCurrent: { (c: SupplierChoice) -> Bool in c.current },
                                 isOpen: { (c: SupplierChoice) -> Bool in c.blocked == nil }, cost: { (c: SupplierChoice) -> Double in c.cost })
@@ -344,7 +337,6 @@ struct SupplierPopup: View {
             }
     }
 
-    // "Yours · Full price" reads as "Full price".
     private static func modeWord(_ detail: String) -> String {
         detail.components(separatedBy: " \u{00B7} ").dropFirst().joined(separator: " \u{00B7} ")
     }

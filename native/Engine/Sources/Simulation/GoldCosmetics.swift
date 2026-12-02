@@ -2,22 +2,16 @@ import Foundation
 import GameCore
 
 public struct GoldCosmetic: Equatable, Sendable, Identifiable {
-    /// box and store drop from boxes (store ones are also sold for gold); collection, plan, level, rank and goal are earned; free is owned from the start;
-    /// mission drops now and then with a mission reward; event comes only from its event box.
     public enum Source: String, Sendable { case box, store, collection, plan, free, level, rank, goal, mission, event, season }
     public var item: SeasonReward
     public var rarity: BoxRarity
     public var source: Source
-    /// The catalogue price; nil when the item is not sold for gold.
     public var listPrice: Int?
-    /// The level, rank number or goal id that unlocks it, for level, rank and goal items.
     public var value: String = ""
     public var id: String { item.id }
     public var art: String { item.art }
-    /// "Profile backdrop", "Company backdrop", or the kind's own name.
     public var kindLabel: String { item.kindLabel }
 
-    /// The gold price now: an item's own price, else the store price of its rarity for store items (both follow the server). Nil when not sold.
     public var price: Int? {
         guard let p = listPrice else { return nil }
         if let own = GoldPrices.item(id) { return own }
@@ -45,7 +39,6 @@ public enum GoldCosmetics {
         item.animated = e["animated"].bool
         item.animStyle = e["animStyle"].string
         item.anim = e["anim"].string
-        // Every legendary of an event box moves: its slot follows its picture name, so the event file need not repeat it per item.
         if source == .event && rarity == .legendary && !item.animated {
             item.animated = true
             if item.anim.isEmpty { item.anim = item.art + ".anim" }
@@ -56,13 +49,10 @@ public enum GoldCosmetics {
         return GoldCosmetic(item: item, rarity: rarity, source: source, listPrice: price, value: e["value"].string)
     }
 
-    /// Every current cosmetic, including those of seasons that have not started. For lookups of ids only.
     public static let everything: [GoldCosmetic] = GoldCosmetics.file["cosmetics"].array.map { (e: JSONValue) -> GoldCosmetic in parse(e) } + EventBoxes.cosmetics
 
-    /// Items that are no longer given out (frames). They stay known so saves that own them still load and can be refunded.
     public static let retired: [GoldCosmetic] = GoldCosmetics.file["retired"].array.map { (e: JSONValue) -> GoldCosmetic in parse(e) }
 
-    /// What a player can see today: nothing of a season that has not started.
     public static var all: [GoldCosmetic] { visible() }
 
     public static func visible(today: Int = SeasonCatalog.today()) -> [GoldCosmetic] {

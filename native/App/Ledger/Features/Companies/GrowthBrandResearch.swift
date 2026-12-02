@@ -4,129 +4,6 @@ import Countries
 import Businesses
 import Simulation
 
-struct WorkerGrowthSection: View {
-    @Environment(GameStore.self) var store
-    @Environment(\.ledgerReduceMotion) private var reduceMotion
-    var engine: GameEngine
-    var companyID: Int
-    var employeeID: Int
-    @State private var pending: PendingAction?
-    @State private var shown: Double = 0
-
-    var body: some View {
-        if let g = engine.growthPath(companyID: companyID, employeeID: employeeID), g.nextRole != nil {
-            card(g)
-        }
-    }
-
-    private func card(_ g: GrowthPath) -> some View {
-        let tint: Color = g.isReady ? MB.gain : MB.brass
-        return TeamBlock(title: "Growth", trailing: {
-            Text(g.currentRoleName + " \u{2192} " + g.nextRoleName).mbText(.caption, color: MB.ink).lineLimit(1)
-        }) {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                readinessBar(g, tint)
-                Text(missingLine(g)).mbText(.caption, color: g.isReady ? MB.gain : MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-                buttons(g)
-                successorRow(g)
-            }
-        }
-        .mbConfirm($pending)
-    }
-
-    private func readinessBar(_ g: GrowthPath, _ tint: Color) -> some View {
-        let target: Double = min(1, max(0, g.readiness))
-        return VStack(alignment: .leading, spacing: MB.Space.xxs) {
-            HStack {
-                Text("Readiness").mbText(.caption)
-                Spacer(minLength: 6)
-                Text(String(Int(saturating: (target * 100).rounded())) + "%").mbText(.smallFigure, color: MB.ink)
-            }
-            GeometryReader { (geo: GeometryProxy) -> AnyView in
-                AnyView(ZStack(alignment: .leading) {
-                    Capsule().fill(MB.hair)
-                    Capsule().fill(tint).frame(width: geo.size.width * min(1, max(0, shown)))
-                })
-            }
-            .frame(height: 4)
-        }
-        .onAppear { fill(target) }
-        .onChange(of: target) { _, new in fill(new) }
-    }
-
-    private func fill(_ v: Double) {
-        if reduceMotion { shown = v } else { withAnimation(MBMotion.enter) { shown = v } }
-    }
-
-    private func missingLine(_ g: GrowthPath) -> String {
-        if g.isReady { return "Ready for the step up." }
-        guard let first = g.missing.first else { return "Not ready yet." }
-        let more: String = g.missing.count > 1 ? " (+\(g.missing.count - 1) more)" : ""
-        return "Missing: " + first + more
-    }
-
-    private func buttons(_ g: GrowthPath) -> some View {
-        HStack(spacing: MB.Space.xs) {
-            if g.isReady {
-                Button("Promote to " + g.nextRoleName.lowercased()) { MBHaptics.play(.tick); promote(g) }.buttonStyle(TertiaryButtonStyle(size: .compact))
-            }
-            if let tid = g.suggestedTrainingID, let name = g.suggestedTraining {
-                Button("Train: " + name) { MBHaptics.play(.tick); askTraining(tid, name) }.buttonStyle(TertiaryButtonStyle(size: .compact, tint: MB.inkSoft))
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.leading, -MB.Space.s)
-    }
-
-    @ViewBuilder private func successorRow(_ g: GrowthPath) -> some View {
-        if let mgr = engine.state.company(companyID)?.managerID, mgr != employeeID {
-            HStack {
-                Text("Make successor").mbText(.caption, color: MB.ink)
-                Spacer(minLength: 6)
-                LedgerSwitch(isOn: Binding<Bool>(get: { g.isSuccessor }, set: { (on: Bool) in setSuccessor(mgr, on) })).hitHeight(28)
-            }
-        }
-    }
-
-    private func setSuccessor(_ manager: Int, _ on: Bool) {
-        let cid: Int = companyID
-        let eid: Int = employeeID
-        let ok: Bool = store.act { $0.setSuccessor(companyID: cid, employeeID: manager, successorID: on ? eid : nil) } ?? false
-        if ok { store.show(on ? "Named as the manager's successor." : "No longer the named successor.", tone: "n") }
-        else { MBHaptics.play(.refuse); store.show("That cannot be set now.", tone: "warn") }
-    }
-
-    private func promote(_ g: GrowthPath) {
-        let cid: Int = companyID
-        let eid: Int = employeeID
-        let r: PromoteResult? = store.act { $0.promote(companyID: cid, employeeID: eid) }
-        switch r {
-        case .promoted(let text)?: store.show(text.isEmpty ? "Promoted." : text, tone: "good")
-        case .notReady(let why)?: MBHaptics.play(.refuse); store.show(why.first ?? "Not ready yet.", tone: "warn")
-        case .blocked(let why)?: MBHaptics.play(.refuse); store.show(why.isEmpty ? "That promotion is not possible now." : why, tone: "warn")
-        case nil: break
-        }
-    }
-
-    private func askTraining(_ tid: String, _ name: String) {
-        guard let p = engine.staffProfile(companyID: companyID, staffID: employeeID), let c = p.courses.first(where: { (x: StaffProfile.Course) -> Bool in x.id == tid }),
-              let co = engine.state.company(companyID) else { return }
-        let cur: Currency = engine.currency(for: co)
-        let cid: Int = companyID
-        let eid: Int = employeeID
-        let cost: Double = c.cost
-        pending = PendingAction(title: "Send \(p.name) on \(name)?", message: "Costs \(cur.tidyDisplay(cost)) from your account. \(c.benefit) It may also change nothing.", button: "Send for \(cur.tidyShort(cost))", amount: cost, currency: cur, tone: .info, icon: "airplane") {
-            let r: StaffProfile.CourseResult? = store.act { $0.sendOnCourse(companyID: cid, staffID: eid, courseID: tid) }
-            switch r {
-            case .done(let msg)?: store.show("\(name): \(msg).", tone: "good")
-            case .cash?: MBHaptics.play(.refuse); store.show("Not enough cash for \(name).", tone: "warn")
-            case nil: break
-            default: MBHaptics.play(.refuse); store.show("That course is not available.", tone: "warn")
-            }
-        }
-    }
-}
-
 struct GroupBrandLine: View {
     var engine: GameEngine
 
@@ -138,7 +15,7 @@ struct GroupBrandLine: View {
             Text("Brand").mbText(.caption)
             Text(BrandWords.label(score: b.score)).mbText(.caption, color: MB.brass)
             BrandBar(score: b.score)
-            InfoSheetButton(title: "Brand", text: help)
+            MBInfoButton(title: "Brand", text: help)
             Spacer(minLength: 0)
         }
         .frame(minHeight: 28)
@@ -183,8 +60,8 @@ struct ResearchSheet: View {
     var body: some View {
         if let d = shownDoc {
             VStack(alignment: .leading, spacing: MB.Space.m) {
-                DocumentView(doc: d, close: { shownDoc = nil })
-                QuietButton(title: "Back to research", fullWidth: true) { shownDoc = nil }
+                InboxDocumentView(doc: d, close: { shownDoc = nil })
+                Button("Back to research") { shownDoc = nil }.buttonStyle(MBSecondaryButtonStyle(size: .large))
             }
         } else if let e = store.engine, let co = e.state.company(companyID) {
             content(e, co)
@@ -249,7 +126,14 @@ struct ResearchSheet: View {
                 AnyView(Text(f.tidyText).mbText(.caption, color: MB.inkSoft))
             }
             if let d = reportDocument(r) {
-                Button { shownDoc = d } label: { LinkLabel(text: "Open report") }
+                Button { shownDoc = d } label: {
+                    HStack(spacing: MB.Space.xs) {
+                        Text("Open report").mbText(.bodyStrong, color: MB.brass)
+                        MBIconView(.chevron, size: MB.Icon.s, color: MB.brass)
+                    }
+                    .frame(minHeight: MB.Space.touch)
+                    .contentShape(Rectangle())
+                }
                     .buttonStyle(MBPressStyle())
             }
         }
@@ -265,5 +149,40 @@ struct ResearchSheet: View {
             if case .refused(let why)? = r { MBHaptics.play(.refuse); store.show(why, tone: "warn") }
             else { store.show("\(title) ordered.", tone: "good") }
         }
+    }
+}
+
+enum BrandWords {
+    static func label(score: Double) -> String {
+        if score < 10 { return "Unknown" }
+        if score < 25 { return "Emerging" }
+        if score < 40 { return "Known locally" }
+        if score < 55 { return "Established" }
+        if score < 70 { return "Respected" }
+        if score < 85 { return "Trusted" }
+        return "Iconic"
+    }
+
+    static func level(value: Double, of most: Double) -> String {
+        let share: Double = most > 0 ? value / most : 0
+        if share < 0.25 { return "Weak" }
+        if share < 0.5 { return "Fair" }
+        if share < 0.75 { return "Strong" }
+        return "Excellent"
+    }
+}
+
+struct BrandBar: View {
+    var score: Double
+    var body: some View {
+        let frac: CGFloat = CGFloat(min(1, max(0, score / 100)))
+        return GeometryReader { (g: GeometryProxy) in
+            ZStack(alignment: .leading) {
+                Capsule().fill(MB.hair)
+                Capsule().fill(MB.brass).frame(width: max(3, g.size.width * frac))
+            }
+        }
+        .frame(width: 54, height: 3)
+        .accessibilityHidden(true)
     }
 }

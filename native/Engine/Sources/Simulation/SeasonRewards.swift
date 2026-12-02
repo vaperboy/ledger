@@ -48,26 +48,19 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
     public var founderEdition: Bool = false
     public var accountBound: Bool = false
     public var rarity: BoxRarity?
-    /// Art slot, for example avatar.body.suit or plate.brass. Empty for items without a picture slot.
     public var art: String = ""
-    /// How a name plate is drawn (ribbon, chalkboard, wood, ...). Empty when the file gives none.
     public var style: String = ""
-    /// Legendary items have a short looping clip (`anim` slot, shown large) besides the still.
     public var animated: Bool = false
-    /// neon (flashy colour) or cool (subtle shimmer); only describes the clip.
     public var animStyle: String = ""
     public var anim: String = ""
-    /// Where a backdrop goes: behind the player card or behind a company. Nil for every other kind.
     public var use: Use?
 
     public enum Use: String, Sendable { case profile, company }
 
-    /// A backdrop's use from the content file; a backdrop the file gives none goes to the player card.
     static func parseUse(_ kind: Kind, _ raw: String) -> Use? {
         kind == .backdrop ? (Use(rawValue: raw) ?? .profile) : nil
     }
 
-    /// The name of what it is, as every list, preview and box result shows it: "Profile backdrop" or "Company backdrop" for backdrops.
     public var kindLabel: String {
         switch use {
         case .profile: return "Profile backdrop"
@@ -76,17 +69,13 @@ public struct SeasonReward: Equatable, Sendable, Identifiable {
         }
     }
 
-    /// False for a company backdrop, which never goes on the player card.
     public var fitsPlayerCard: Bool { use != .company }
-    /// False for a profile backdrop, which never goes behind a company.
     public var fitsCompany: Bool { kind == .backdrop && use != .profile }
 }
 
 public enum SeasonRewards {
-    /// Every reward of every season file, including seasons that have not started. For lookups of ids only.
     public static let everything: [SeasonReward] = SeasonCatalog.all.flatMap { (s: SeasonDef) -> [SeasonReward] in s.rewards }
 
-    /// Rewards of seasons that are live today; a future season shows nowhere.
     public static var all: [SeasonReward] { visible() }
 
     public static func visible(today: Int = SeasonCatalog.today()) -> [SeasonReward] {

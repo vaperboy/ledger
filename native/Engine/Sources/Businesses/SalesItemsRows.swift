@@ -124,7 +124,6 @@ public extension SalesItems {
         }
     }
 
-    /// Takes an item off sale: it is hidden and the others share its demand, so a losing item can be dropped.
     static func remove(_ s: inout GameState, companyID: Int, itemID: String) {
         guard let i = s.companyIndex(companyID) else { return }
         var pick: [String: JSONValue] = s.companies[i].value(pickKey).object
@@ -142,8 +141,6 @@ public extension SalesItems {
         }
         let hidden: Set<String> = s.company(companyID).map(hiddenIDs) ?? []
         mutate(&s, companyID: companyID, data: data) { list in
-            // A new item takes an equal part of what is on sale: with n items on sale at a total share v,
-            // q = v / (n + v) gives it the same share as the others, and the whole list still adds up as before.
             let onSale = list.filter { !hidden.contains($0.id) }
             let v = onSale.reduce(0.0) { $0 + $1.unitShare }
             let qn = onSale.isEmpty || v <= 0 ? 1 : v / (Double(onSale.count) + v)

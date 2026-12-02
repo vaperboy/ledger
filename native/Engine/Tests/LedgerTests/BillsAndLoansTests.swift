@@ -21,7 +21,6 @@ final class BillsAndLoansTests: XCTestCase {
         Ledger.moveRaw(&s, .company(id), -(s.companies[i].cash + room))
     }
 
-    // Every company draws on the one account, so what a company itself paid or received is read from its own cash flow.
     private func flow(_ s: GameState, _ id: Int) -> Double { s.cashFlow["co\(id)"] ?? 0 }
 
     private func fund(_ s: inout GameState, _ id: Int, _ amount: Double) {
@@ -149,7 +148,6 @@ final class BillsAndLoansTests: XCTestCase {
             loanID = addLoan(&s, company: id)
             drain(&s, id, ctx)
         }
-        // A personal loan of the player is collected in the same run, so only the company's own payments are watched.
         let cash0 = e.state.cashFlow["co\(id)"] ?? 0
         var balance = 1_000_000.0
         for n in 1...3 {

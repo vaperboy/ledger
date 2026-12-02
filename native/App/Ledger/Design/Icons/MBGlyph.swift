@@ -91,6 +91,63 @@ enum MBGlyph {
     static let search = "M11 4 A7 7 0 1 0 11 18 A7 7 0 1 0 11 4 M16 16 L20 20"
     static let suppliers = "M3 7 H14 V17 H3 Z M14 10 H18 L21 13 V17 H14 M7 19 A1.5 1.5 0 1 0 7 22 M17 19 A1.5 1.5 0 1 0 17 22"
     static let techPro = "M5 8 H19 L18 21 H6 Z M9 8 V6.5 A3 3 0 0 1 15 6.5 V8 M9.5 13 H14.5"
+    static let edit = "M15 5 L19 9 L8 20 L4 20 L4 16 Z M13 7 L17 11"
+    static let home = "M4 11 L12 4 L20 11 V20 H4 Z M10 20 V14 H14 V20"
+    static let team = "M3 20 C3 15 15 15 15 20 M15 15 C19 14.5 21.5 16.5 21.5 20 M9 5 A3 3 0 1 0 9 11 A3 3 0 1 0 9 5"
+    static let group = "M12 3 L21 8 L12 13 L3 8 Z M3 12 L12 17 L21 12 M3 16 L12 21 L21 16"
+    static let projects = "M14 4 L20 10 L17 13 L11 7 Z M12 9 L4 18 L6 20 L15 12"
+    static let phone = "M9.5 2.5 H14.5 A2.5 2.5 0 0 1 17 5 V19 A2.5 2.5 0 0 1 14.5 21.5 H9.5 A2.5 2.5 0 0 1 7 19 V5 A2.5 2.5 0 0 1 9.5 2.5 M10.5 18.5 H13.5"
+    static let bank = "M3 10 L12 4 L21 10 M5 10 V18 M9 10 V18 M15 10 V18 M19 10 V18 M3 20 H21"
+    static let inbox = "M3 13 L6 5 H18 L21 13 V19 H3 Z M3 13 H9 L10.5 15 H13.5 L15 13 H21"
+    static let news = "M4 5 H17 V19 H6 C5 19 4 18 4 17 Z M17 8 H20 V17 C20 18 19 19 18 19 M7 9 H14 M7 12 H14 M7 15 H11"
+    static let stats = "M5 20 V12 M10 20 V6 M15 20 V10 M20 20 V4"
+    static let goals = "M12 3 V21 M12 4 H19 L16 8 L19 12 H12"
+    static let world = "M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M3 12 H21 M12 3 C8 8 8 16 12 21 M12 3 C16 8 16 16 12 21"
+    static let luxury = "M12 4 L19 10 L12 20 L5 10 Z M5 10 H19"
+    static let ventures = "M12 3 C16 6 17 11 14 16 L12 20 L10 16 C7 11 8 6 12 3 M9 17 L6 20 M15 17 L18 20"
+    static let richList = "M4 18 L6 8 L10 12 L12 6 L14 12 L18 8 L20 18 Z"
+    static let reports = "M6 3 H15 L19 7 V21 H6 Z M9 13 H16 M9 17 H16"
+    static let achievements = "M8 4 H16 V10 C16 13 14 14 12 14 C10 14 8 13 8 10 Z M12 14 V18 M9 20 H15"
+    static let settings = "M12 8 A4 4 0 1 0 12 16 A4 4 0 1 0 12 8 M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22"
+    static let hire = "M12 5 V19 M5 12 H19"
+    static let market = "M4 18 L9 12 L13 15 L20 6"
+    static let invest = "M4 18 L9 12 L13 15 L20 6 M15 6 H20 V11"
+    static let person = "M12 4.5 A3.5 3.5 0 1 0 12 11.5 A3.5 3.5 0 1 0 12 4.5 M5 20 C5 14 19 14 19 20"
+    static let warning = "M12 3 L22 20 H2 Z M12 10 V14 M12 16.5 V17"
+    static let back = "M15 5 L8 12 L15 19"
+    static let chevron = "M9 5 L16 12 L9 19"
+    static let gym = "M4 10 H20 M7 7 V13 M17 7 V13 M2 10 H4 M20 10 H22 M9 10 V17 M15 10 V17"
+    static let cafe = "M5 9 H17 V15 C17 18 15 19 12 19 H10 C7 19 5 18 5 15 Z M17 10 H19 C21 10 21 14 18 14"
+    static let ovKey = "M8 14 A4 4 0 1 0 8 6 A4 4 0 1 0 8 14 M11 10 H21 M17 10 V14"
+    static let chevronDown = "M5 9 L12 16 L19 9"
+    static let chevronUp = "M5 15 L12 8 L19 15"
+    static let arrowOut = "M7 17 L17 7 M9 7 H17 V15"
+    static let check = "M5 12 L10 17 L19 7"
+    static let close = "M6 6 L18 18 M18 6 L6 18"
+    static let minus = "M5 12 H19"
+    static let sun = "M12 8 A4 4 0 1 0 12 16 A4 4 0 1 0 12 8 M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22"
+    static let cloud = "M6 17 H17 C20 17 20 12 17 12 C17 8 11 7 9.5 11 C6 11 5 17 6 17 Z"
+    static let rain = "M6 15 H17 C20 15 20 10 17 10 C17 6 11 5 9.5 9 C6 9 5 15 6 15 Z M9 18 L8 21 M13 18 L12 21 M17 18 L16 21"
+    static let snow = "M12 3 V21 M4 7.5 L20 16.5 M4 16.5 L20 7.5"
+    static let storm = "M13 3 L6 14 H12 L11 21 L18 10 H12 Z"
+    static let share = "M12 15 V4 M8 8 L12 4 L16 8 M5 12 V20 H19 V12"
+    static let download = "M12 4 V15 M8 11 L12 15 L16 11 M5 20 H19"
+    static let info = "M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 M12 11 V16 M12 8 V8.5"
+    static let calendar = "M4 6 H20 V20 H4 Z M4 10 H20 M8 3 V7 M16 3 V7"
+    static let list = "M5 7 H19 M5 12 H19 M5 17 H19"
+    static let lock = "M6 11 H18 V20 H6 Z M8 11 V8 A4 4 0 0 1 16 8 V11"
+    static let sort = "M7 5 V19 M4 8 L7 5 L10 8 M17 19 V5 M14 16 L17 19 L20 16"
+    static let cost = "M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M9 12 H15 M9 9 H15 M9 15 H15"
+    static let capacity = "M4 18 A8 8 0 0 1 20 18 M12 18 L16 11"
+    static let building = "M5 21 V4 H15 V21 M15 9 H19 V21 M3 21 H21 M8 8 H12 M8 12 H12 M8 16 H12"
+    static let opsPrice = "M3 12 L12 3 H20 V11 L11 20 Z M16 8 V8.5"
+    static let opsRoute = "M3 7 H14 V17 H3 Z M14 10 H18 L21 13 V17 H14"
+    static let opsMega = "M4 10 V14 H8 L15 18 V6 L8 10 Z M18 9 C19.5 10.5 19.5 13.5 18 15"
+    static let opsPin = "M12 21 C7 15 5 12 5 9 A7 7 0 0 1 19 9 C19 12 17 15 12 21 M12 7 A2 2 0 1 0 12 11 A2 2 0 1 0 12 7"
+    static let opsShield = "M12 3 L19 6 V12 C19 16 16 19 12 21 C8 19 5 16 5 12 V6 Z"
+    static let shopBag = "M5 8 H19 L18 20 H6 Z M9 8 V6 A3 3 0 0 1 15 6 V8 M9 12 V13 M15 12 V13"
+    static let coinStack = "M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 M12 7.5 V16.5 M9.5 10 H13.5 M10.5 14 H14.5"
+    static let watchEye = "M2 12 C6 6 18 6 22 12 C18 18 6 18 2 12 M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9"
 }
 
 struct MBGlyphShape: Shape {
@@ -102,6 +159,36 @@ struct MBGlyphShape: Shape {
         let dx = rect.minX + (rect.width - box.width * s) / 2
         let dy = rect.minY + (rect.height - box.height * s) / 2
         return SVGPathData.cached(icon.glyph ?? "").applying(CGAffineTransform(a: s, b: 0, c: 0, d: s, tx: dx, ty: dy))
+    }
+}
+
+struct MBSVGShape: Shape {
+    var svg: String
+
+    func path(in rect: CGRect) -> Path {
+        let side: CGFloat = min(rect.width, rect.height)
+        let scale: CGFloat = side / 24
+        let dx: CGFloat = rect.minX + (rect.width - side) / 2
+        let dy: CGFloat = rect.minY + (rect.height - side) / 2
+        return SVGPathData.cached(svg).applying(CGAffineTransform(scaleX: scale, y: scale).concatenating(CGAffineTransform(translationX: dx, y: dy)))
+    }
+}
+
+struct MBGlyphView: View {
+    var glyph: String
+    var size: CGFloat = MB.Icon.m
+    var tint: Color? = nil
+
+    var body: some View {
+        let ink: Color = tint ?? MB.brass
+        if let icon = MBIcon(path: glyph) {
+            MBIconView(icon, size: size, color: ink)
+        } else {
+            MBSVGShape(svg: glyph)
+                .stroke(ink, style: StrokeStyle(lineWidth: size / 24 * MB.Stroke.icon, lineCap: .round, lineJoin: .round))
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
+        }
     }
 }
 

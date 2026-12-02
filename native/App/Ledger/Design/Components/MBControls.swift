@@ -2,13 +2,11 @@ import SwiftUI
 import QuartzCore
 import UIKit
 
-/// A named position on a slider track, such as a cost or the market price.
 struct MBSliderMark: Equatable {
     var value: Double
     var label: String
 }
 
-/// A gold slider: a flat track, a flat thumb, a haptic on every step and a detent on each mark.
 struct MBSlider: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -97,7 +95,6 @@ struct MBSlider: View {
                 pulsing = false
             }
         } else {
-            // One step haptic per 50 ms at most, so a fast drag does not stack them.
             let now = CACurrentMediaTime()
             if now - lastStepHaptic >= 0.05 {
                 lastStepHaptic = now
@@ -107,7 +104,6 @@ struct MBSlider: View {
     }
 }
 
-/// The on/off switch: a gold capsule with a knob that slides.
 struct MBSwitch: View {
     @Binding var isOn: Bool
     var label: String = ""
@@ -144,7 +140,6 @@ struct MBSwitch: View {
     }
 }
 
-/// A minus, a figure and a plus; holding a button repeats after 0.4 s every 80 ms.
 struct MBStepper: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -205,7 +200,6 @@ struct MBStepper: View {
         MBHaptics.play(.step)
     }
 
-    /// Steps once now, then keeps stepping until the finger lifts. The loop changes a value; it does not animate one.
     private func start(_ delta: Double) {
         change(delta)
         repeating = Task { @MainActor in
@@ -223,7 +217,6 @@ struct MBStepper: View {
     }
 }
 
-/// A text field on a well: a prefix and suffix, a focus ring in the screen's accent and a shaking invalid state.
 struct MBField: View {
     @Binding var text: String
     var placeholder: String = ""

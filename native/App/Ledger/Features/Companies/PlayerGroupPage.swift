@@ -28,7 +28,7 @@ struct PlayerGroupPage: View {
         VStack(spacing: 0) {
             MBSegmented(selection: $tab, items: tabs, title: { $0.rawValue }, style: .tabs, label: "Group", badges: [.applications: pending])
                 .padding(.horizontal, MB.Space.page).padding(.bottom, MB.Space.s)
-            SegmentPager(items: tabs, selection: $tab) { (t: Tab) in
+            MBPager(items: tabs, selection: $tab) { (t: Tab) in
                 MBScroll {
                     if let p = problem { Text(p).mbText(.caption, color: MB.loss).fixedSize(horizontal: false, vertical: true) }
                     if let e = store.engine { content(t, e, c, leader) }

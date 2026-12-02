@@ -116,12 +116,10 @@ final class KnobChangeTests: XCTestCase {
             for id in [first, second] { if let i = s.companyIndex(id) { var kn = s.companies[i].value("knob"); kn[k.id] = .number(Double(from)); s.companies[i].set("knob", kn) } }
             if let i = s.companyIndex(second) { Payments.companyPays(&s, companyID: second, amount: max(0, s.companies[i].cash - 10), category: nil) }
         }
-        // Every store pays from the one account: with it empty no store can change and nothing is charged.
         let empty = try XCTUnwrap(e.chainKnobPlan(chainID: chain, knob: k.id, value: to))
         XCTAssertEqual(empty.lines.count, 2)
         XCTAssertEqual(empty.totalCost, 0, accuracy: 1)
         XCTAssertEqual(empty.exceptions, 2)
-        // With money for exactly one changeover the plan charges one store and reports the other.
         let firstQuote = try XCTUnwrap(e.knobChangeQuote(companyID: first, knob: k.id, option: to))
         XCTAssertGreaterThan(firstQuote.totalCost, 10)
         e.update { s, _, _ in Ledger.move(&s, .me, firstQuote.totalCost, why: "Test funds") }

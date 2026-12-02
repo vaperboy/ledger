@@ -72,7 +72,6 @@ public enum MarketTips {
         var st = s.rest[key] ?? .object([:])
         guard st["d"].isNull || st["d"].int != today else { return }
         st["d"] = .number(Double(today))
-        // Each tip (one company and one kind of change) is told at most once a week, so the paper never repeats it with new figures.
         var told: [String] = st["tw"].int == s.week ? st["told"].array.map { $0.string } : []
         let ranked: [Tip] = candidates(s, data: data).sorted { $0.weight != $1.weight ? $0.weight > $1.weight : $0.id < $1.id }
         guard let tip = ranked.first(where: { (t: Tip) -> Bool in !told.contains(t.id) }) else { s.rest[key] = st; return }

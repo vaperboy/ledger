@@ -14,11 +14,8 @@ public struct FirstYear: Sendable, Equatable {
     public var frozenAfterWeeks = 4
     public var noOverdraftWeeks = 12
     public var startRunwayWeeks = 4
-    /// Own savings every new player brings, in the reference economy; a government grant adds a short runway of running costs.
     public var startSavings = 100_000.0
-    /// Share of the savings kept as working money when the bank lends for the opening kit.
     public var startKeepShare = 0.5
-    /// The grant never exceeds this share of the savings, so no trade starts much richer than another.
     public var startGrantCapShare = 0.3
     public var untendedDemand = 1.0
     public var untendedServe = 1.0

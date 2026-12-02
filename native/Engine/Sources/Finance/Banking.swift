@@ -114,13 +114,11 @@ public enum Banking {
         return LoanOffer(maximum: (maxLoan / 1000).rounded(.down) * 1000, margin: margin, creditBand: band)
     }
 
-    /// Banks lend to a company under two years old, or one whose share capital is below the loan, only against the owner's personal guarantee.
     public static let guaranteeAgeWeeks = 104
     public static func needsGuarantee(company co: Company, amount: Double, week: Int) -> Bool {
         week - co.foundedWeek < guaranteeAgeWeeks || co.shareCapital < amount
     }
 
-    /// After a bankruptcy banks lend nothing new for two years, except against pawned items.
     public static let bankruptcyLoanBanWeeks = 104
     public static func loanBanUntil(_ s: GameState) -> Int? {
         guard let w = s.rest["flags"]?["bustW"], !w.isNull else { return nil }

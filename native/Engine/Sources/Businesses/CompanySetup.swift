@@ -122,7 +122,6 @@ public enum CompanySetup {
         var t = t0
         if franchiseBuilding { t.rentPerM2Year *= 0.85; t.monthlyRent *= 0.85; t.deposit = 0 }
         if co.cash + refund < (buy ? t.downPayment : t.deposit) + t.fitOut { return .notEnoughCash }
-        // The mortgage is secured by the building, so only the ban, credit score and freeze rules can refuse it.
         if buy, !LoanChecks.approves(s, companyID: companyID, amount: t.purchasePrice - t.downPayment, security: t.purchasePrice - t.downPayment, data: data) { return .bad }
         if refund > 0 { Payments.companyReceives(&s, companyID: companyID, amount: refund, category: nil, label: "Lease deposit returned") }
         let m2 = lst.squareMetres

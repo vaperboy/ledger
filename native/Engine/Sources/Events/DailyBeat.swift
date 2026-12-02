@@ -4,12 +4,9 @@ import Countries
 import Finance
 import Businesses
 
-/// Makes sure the player gets a small decision every few days and something on every quiet day.
 public enum DailyBeat {
     static let key = "beat"
-    /// Set on the messages a filler event makes.
     public static let fillerKey = "filler"
-    /// An event used to fill a quiet day waits this many weeks before it can fill another.
     public static let repeatWeeks = 4
 
     struct Pick {
@@ -20,13 +17,10 @@ public enum DailyBeat {
         var id: String { pack?.id ?? event.id }
     }
 
-    /// With no question for this many days, a light decision is drawn even on a day that brought other news.
     public static let decisionGapDays = 2
 
-    /// An open question waiting for the owner's answer.
     static func isQuestion(_ m: Message) -> Bool { m.status == "open" && m.isOwnerAddressed && !m.options.isEmpty }
 
-    /// The day number (week * 7 + day) the player last got a question.
     static func lastQuestionDay(_ s: GameState) -> Int? {
         let v: JSONValue = s.rest[key]?["ld"] ?? .null
         return v.isNull ? nil : v.int
@@ -38,9 +32,6 @@ public enum DailyBeat {
         s.rest[key] = b
     }
 
-    /// Keeps the days lively: a light decision when no question has come for `decisionGapDays` days and none waits on Home
-    /// (one parked in the inbox with Later does not hold the next one back), and on any other quiet day one light event.
-    /// Returns the event's id, or nil when nothing was needed or nothing fits.
     @discardableResult
     public static func ensure(_ s: inout GameState, fresh: [Message], library: EventLibrary, data: GameData, context fc: FinanceContext) -> String? {
         guard s.rest["ldr"] != nil, !s.isGameOver else { return nil }
@@ -73,15 +64,12 @@ public enum DailyBeat {
             let ctx = EventEngine.context(for: co, data: data, country: World(state: s, data: data).country(co))
             EventEngine.fire(&s, companyIndex: pick.index, pick.event, ctx: ctx, data: data, context: fc)
         }
-        // Marked, so the events' own odds and pacing can still be read apart from the filler.
         for k in s.inbox.indices where !before.contains(s.inbox[k].id) { s.inbox[k].set(fillerKey, true) }
         if !pick.event.options.isEmpty { markQuestion(&s, day: today) }
         remember(&s, pick.id)
         return pick.id
     }
 
-    /// Light events only: a small question while no other answer is waiting, or good news that changes nothing. Never bad news.
-    /// Good news that brings money, customers or reputation keeps to its own odds: one on every quiet day would add up to a fortune.
     static func isLight(_ e: GameEvent, decisionsWaiting: Bool) -> Bool {
         guard e.tone != "bad", !e.text.isEmpty, !e.blocking, e.weight > 0 else { return false }
         if e.options.contains(where: { (o: GameEvent.Option) -> Bool in !o.effects["special"].isNull }) { return false }

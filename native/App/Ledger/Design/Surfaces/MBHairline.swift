@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A one-point horizontal divider in the hairline colour.
 struct MBHairline: View {
     var body: some View {
         Rectangle()

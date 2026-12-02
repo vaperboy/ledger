@@ -111,7 +111,6 @@ struct MarketApp: View {
 enum MarketRoute: Hashable, Identifiable {
     case company(Int)
     case position(String)
-    case buy(assetID: String?, owner: MarketUI.Owner?)
     case country(String)
     case fundManager
     case dataAnalyst
@@ -122,7 +121,6 @@ enum MarketRoute: Hashable, Identifiable {
         switch self {
         case .company(let id): return "company.\(id)"
         case .position(let id): return "position.\(id)"
-        case .buy(let a, let o): return "buy.\(a ?? "").\(o?.id ?? "")"
         case .country(let c): return "country.\(c)"
         case .fundManager: return "fundManager"
         case .dataAnalyst: return "dataAnalyst"
@@ -140,14 +138,13 @@ struct MarketDestination: View {
             switch route {
             case .company(let id): CompanyInMarketPage(companyID: id)
             case .position(let id): PositionPage(positionID: id)
-            case .buy(let a, let o): MarketTradeFlow(side: .buy, assetID: a, owner: o, positionID: nil)
             case .country(let c): CountryPage(countryCode: c)
             case .fundManager: FundManagerPage()
             case .prices: ExchangePriceBoard().mbScreen(title: "Prices", subtitle: "Market", accent: PhoneApp.market.mbAccent)
             case .stock(let id): MarketStockPage(instrumentID: id)
             case .dataAnalyst:
-                ScrollScreen(spacing: Theme.Space.l, top: Theme.Space.s) { DataAnalystCard() }
-                    .appScreen(title: "Data analyst", subtitle: "Market")
+                MBScroll { DataAnalystCard() }
+                    .mbScreen(title: "Data analyst", subtitle: "Market", accent: PhoneApp.market.mbAccent)
             }
         }
         .id(route)

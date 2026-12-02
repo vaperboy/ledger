@@ -21,7 +21,6 @@ extension ScreenShotsTests {
             appPart("app-market-" + part.lowercased(), "market-tab-" + part, strip: "market-tab-")
         }
         phoneApp("Luxury", "app-luxury")
-        // Luxury opens behind an application; the showcase player is rich enough to be let in at once.
         screen("app-luxury-showroom", settle: 1.5) {
             inApp("no luxury-apply button and no showroom") {
                 if buttonUp(prefix: "luxury-tab-", wait: 1) { return true }
@@ -71,7 +70,6 @@ extension ScreenShotsTests {
         page("app-profile-trophies") { inApp("no profile-trophies-all link") { seekID("profile-trophies-all") } }
     }
 
-    // One played day pays the gold for the levels the showcase game already has.
     private func playOneDay() {
         guard goTab("Home"), tapID("next-day", wait: 4) else { return }
         let first: [String] = ["report-continue", "daily-continue", "celebration-claim", "moment-continue", "alert-continue"]

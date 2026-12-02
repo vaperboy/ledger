@@ -5,18 +5,6 @@ import Finance
 import Businesses
 import Simulation
 
-struct HoldButton: View {
-    var title: String
-    var seconds: Double
-    var tint: Color
-    var identifier: String
-    var onDone: () -> Void
-
-    var body: some View {
-        MBHoldButton(title: title, doneTitle: "Done", tone: .danger, duration: seconds, identifier: identifier, action: onDone)
-    }
-}
-
 struct CloseAsk: Identifiable {
     let id = UUID()
     var companyID: Int

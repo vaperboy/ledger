@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Drifting gold specks, soft discs and glints for the stage behind or in front of a moment card.
 struct MBGoldDust: View {
     enum Layer { case far, front }
 

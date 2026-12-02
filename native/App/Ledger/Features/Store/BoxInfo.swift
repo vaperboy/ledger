@@ -1,16 +1,6 @@
 import SwiftUI
 import Simulation
 
-struct LootInfoButton: View {
-    var action: () -> Void
-
-    var body: some View {
-        MBRoundButton(icon: .info, label: "Odds and rules", size: 32) { MBHaptics.play(.tick); action() }
-            .frame(width: 44, height: 44)
-            .accessibilityIdentifier("box-info")
-    }
-}
-
 struct LootBoxInfoSheet: View {
     var kind: BoxKind
     var others: [BoxKind] = []
@@ -18,7 +8,7 @@ struct LootBoxInfoSheet: View {
     var body: some View {
         ScrollView {
             LootBoxInfoContent(kind: kind, others: others)
-                .padding(.horizontal, PopupLayout.inset).padding(.bottom, PopupLayout.inset)
+                .padding(.horizontal, MB.Space.page).padding(.bottom, MB.Space.page)
         }
     }
 }
@@ -42,7 +32,6 @@ struct LootBoxInfoContent: View {
         "Spend only what you are comfortable with.",
     ]
 
-    /// The items found only in this event box, rarest first.
     private var exclusives: [Unlockable] {
         let ids: [String] = EventBoxes.box(kind)?.items ?? []
         return ids.compactMap { (id: String) -> GoldCosmetic? in GoldCosmetics.cosmetic(id) ?? EventBoxes.cosmetics.first { $0.id == id } }

@@ -56,7 +56,7 @@ struct ChainView: View {
                     .padding(.horizontal, MB.Space.page)
                 MBSegmented(selection: $part, items: ChainPart.allCases, title: { $0.rawValue }, style: .tabs, label: "Chain part")
                     .padding(.horizontal, MB.Space.page)
-                SegmentPager(items: ChainPart.allCases, selection: $part) { (p: ChainPart) in
+                MBPager(items: ChainPart.allCases, selection: $part) { (p: ChainPart) in
                     ScrollViewReader { proxy in
                         ScrollView {
                             LazyVStack(alignment: .leading, spacing: MB.Space.l) {

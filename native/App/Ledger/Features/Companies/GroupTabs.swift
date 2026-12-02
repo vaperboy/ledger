@@ -110,23 +110,3 @@ enum GroupEntities {
         return list.first(where: { (g: GroupEntity) -> Bool in g.members.contains(companyID) })
     }
 }
-
-@MainActor
-enum GroupFmt {
-    static func change(_ amount: Double, _ share: Double?, has: Bool, _ store: GameStore) -> (text: String, tint: Color) {
-        guard has else { return ("No history yet", MB.inkSoft) }
-        guard abs(amount) >= 1 else { return ("No change", MB.inkSoft) }
-        let up: Bool = amount >= 0
-        let size: String
-        if let share {
-            size = String(format: "%.0f%%", abs(share) * 100)
-        } else {
-            size = store.short(abs(amount))
-        }
-        return ((up ? "+" : "\u{2212}") + size, up ? MB.gain : MB.loss)
-    }
-
-    static func change(_ g: GroupEntity, _ store: GameStore) -> (text: String, tint: Color) {
-        change(g.changeAmount, g.changeShare, has: g.hasChange, store)
-    }
-}

@@ -68,10 +68,8 @@ public enum AuctionRules {
     public static let bidExtension: Double = 15
     public static let maxExtensions = 12
     public static let minimumStartPrice = 1
-    /// No start price, reserve or buy-now price may be set above this multiple of the piece's market value.
     public static let maxValueMultiple = 3
 
-    /// The highest price a listing may ask for a piece worth `value`.
     public static func maxAsk(value: Int) -> Int { max(minimumStartPrice, value) * maxValueMultiple }
 
     public static func increment(at price: Int) -> Int {
@@ -217,7 +215,6 @@ public struct AuctionBook: Codable, Equatable, Sendable {
     public var feesBurned = 0
     public var nextNumber = 1
     public var linkKeys: [String: String]?
-    /// The price level seen at the last market update, so a listing can be checked against market value.
     public var priceLevel: Double?
 
     public init(me: String) { self.me = me }
@@ -335,12 +332,10 @@ public enum AuctionMarket {
 
     public static func suggestedStart(_ r: BoxRarity, priceLevel: Double) -> Int { tidy(Double(basePrice(r)) * priceLevel) }
 
-    /// Market value of one piece (artifact or card) at the given price level.
     public static func value(of item: ArtifactItem, priceLevel: Double) -> Int {
         suggestedStart(ArtifactCatalog.def(item.defID)?.rarity ?? .common, priceLevel: priceLevel)
     }
 
-    /// Market value in game money: the rarity's worth in gold at the one in-game gold rate.
     static func basePrice(_ r: BoxRarity) -> Int { Int(GoldValue.gameMoney(gold: GoldPrices.artifactValue(r)).rounded()) }
 
     static func tidy(_ v: Double) -> Int {
@@ -376,7 +371,6 @@ public enum AuctionMarket {
         return settled
     }
 
-    /// Computer bidders value a piece at 75-100% of its market value and never bid above that, whatever the seller asks.
     static func botCeiling(_ a: Auction, priceLevel: Double) -> Double {
         let worth = Double(value(of: a.item, priceLevel: priceLevel))
         return worth * (0.75 + roll(a.id + "|cap") * 0.25)

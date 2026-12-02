@@ -72,7 +72,7 @@ struct GroupHome: View {
                         badges: waiting > 0 ? [GroupHomeTab.overview: waiting] : [:])
                 .padding(.horizontal, MB.Space.page)
                 .padding(.top, MB.Space.s)
-            SegmentPager(items: tabs, selection: $tab) { (t: GroupHomeTab) in
+            MBPager(items: tabs, selection: $tab) { (t: GroupHomeTab) in
                 MBScroll { content(t, sum) }
             }
         }

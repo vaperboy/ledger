@@ -14,7 +14,6 @@ final class PlayMissionsTests: XCTestCase {
             if case .success(let i) = CompanySetup.create(&s, tradeID: "cafe", cityID: s.player.cityID, data: data, context: ctx) { id = i }
             Payments.injectCash(&s, companyID: id, amount: 6_000_000)
             _ = CompanySetup.quickSetup(&s, companyID: id, data: data)
-            // Missions are only drawn for a company that trades.
             if let i = s.companyIndex(id) { s.companies[i].status = .open }
             if ladder { PlayerGoals.startLadder(&s) } else { s.rest["ldr"] = nil }
         }
@@ -77,7 +76,6 @@ final class PlayMissionsTests: XCTestCase {
                     XCTAssertTrue(d.trades.allSatisfy { $0 == "cafe" }, d.id)
                     XCTAssertTrue(d.families.allSatisfy { $0 == "venue" }, d.id)
                     XCTAssertTrue(d.features.isEmpty, "\(d.id) needs \(d.features) that are locked")
-                    // A drawn mission still carries its amount placeholder; the entry shown to the player has it filled in.
                     XCTAssertFalse(PlayMissions.entry(d, e.state, e.data, e.homeCurrency)["ti"].string.contains("{"), d.id)
                 }
             }

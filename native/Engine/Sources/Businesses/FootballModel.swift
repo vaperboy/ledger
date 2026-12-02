@@ -366,7 +366,6 @@ public enum FootballModel {
         guard let club = findClub(s, id: clubID), club["owner"].string == "ai", let country = data.countries[club["country"].string] else { return .notAvailable }
         if Payments.liquid(s) < price { return .notEnoughCash }
         let debt = clubDebt(club, seed: s.seed)
-        // Lenders must agree to a new owner taking over the club's debt; they refuse during a bankruptcy ban or on a poor credit score.
         if debt > 0 && LoanChecks.lendingBlocked(s) { return .notAvailable }
         Payments.playerPays(&s, price, label: "Purchase of \(club["name"].string)")
         setClub(&s, country.code, id: clubID) { $0["owner"] = "you"; $0["listed"] = false }

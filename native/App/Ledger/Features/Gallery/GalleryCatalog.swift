@@ -32,13 +32,13 @@ private struct GalleryFounderHost: View {
     }
 
     var body: some View {
-        VStack(spacing: Theme.Space.l) {
+        VStack(spacing: MB.Space.l) {
             MBFounderCard(summary: MBFounderCard.Summary(name: "Alex Hughes", look: nil, flag: "GB", country: "United Kingdom", tradeLine: "Cafe owner",
                                                          founderSince: "Week 1", netWorth: 16_300_000, currencyCode: "GBP", level: 25, trophies: []),
                           stage: stage)
             MBSegmented(selection: $stage, items: stages, title: { (s: MBFounderCard.Stage) -> String in name(s) }, style: .tabs, label: "Stage")
         }
-        .padding(Theme.Space.page)
+        .padding(MB.Space.page)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(MB.ground.ignoresSafeArea())
     }
@@ -51,7 +51,6 @@ struct GallerySection: Identifiable {
     var page: GalleryPage? = nil
 }
 
-/// The motion sample the gallery last played; `token` changes on every play so the same sample restarts.
 @MainActor @Observable
 final class GalleryMotionRequest {
     static let shared = GalleryMotionRequest()
@@ -245,7 +244,6 @@ private struct GalleryStatesSample: View {
     }
 }
 
-/// The view a motion entry shows while it plays.
 struct GalleryMotionView: View {
     var id: String
 
@@ -388,7 +386,6 @@ enum GalleryCatalog {
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
-    /// Each stage that adds a moment, haptic or sound adds its entry here, so the gallery always plays everything.
     static var sections: [GallerySection] {
         [
             GallerySection(id: "popups", title: "Popups", entries: [
@@ -749,7 +746,7 @@ private struct GalleryOnlineFrame<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) { content() }
-            .padding(Theme.Space.page)
+            .padding(MB.Space.page)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(MB.ground.ignoresSafeArea())
     }
@@ -813,7 +810,7 @@ private struct GalleryLiveRowSample: View {
                 }
                 .padding(.vertical, MB.Space.s)
                 .mbLivePulse(i == 1 && live)
-                Hairline()
+                MBHairline()
             }
         }
         .task {

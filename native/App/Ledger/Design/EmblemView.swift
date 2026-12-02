@@ -231,7 +231,6 @@ struct EmblemView: View {
         }
         .frame(width: width, height: size)
         .accessibilityHidden(true)
-        // Only epic and legendary frames glow; a clear shadow still costs an offscreen pass.
         if glows {
             core.shadow(color: glow, radius: size * 0.11)
         } else {

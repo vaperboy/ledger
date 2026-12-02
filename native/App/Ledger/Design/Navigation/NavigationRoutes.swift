@@ -8,7 +8,6 @@ enum NavRoute: Hashable {
     case newCompany, market
     case companyAt(Int, CompanySection)
     case companyPart(Int, CompanySection, String)
-    /// One page under a company's Manage tab (suppliers, equipment, licences), a level of its own in the stack.
     case ops(Int, String)
     case companyCustomise(Int)
     case dealerAddons(Int)
@@ -23,15 +22,11 @@ enum NavRoute: Hashable {
     case franchising(Int)
     case startup(String)
     case galleryEmpire(String)
-    /// The player's artifacts and cards, and the screen where looks are put on.
     case cabinet, customise
-    /// The Battle Pass levels.
     case seasonPass
-    /// The hidden gallery of every moment, haptic and sound.
     case gallery
     case galleryStates
     case decisionChat(Int)
-    /// Choosing a country to open a company abroad.
     case abroad(Int)
     case hireTalk(HireRequest)
     case tenderTalk(TenderBid)

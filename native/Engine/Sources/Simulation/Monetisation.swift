@@ -196,7 +196,6 @@ public enum AdPolicy {
         return max(0, min(grantCash, max(0.02 * max(0, companyCash), floor)))
     }
 
-    /// Free money packs left today. The ad is only shown to players who still see ads, but everyone shares the daily cap.
     public static func freeMoneyLeft(now: Date, _ ledger: AdLedger) -> Int { max(0, MoneyPacks.freePerDay - ledger.rolled(now).freeMoneyToday) }
 
     public static func canOfferFreeMoney(entitlements e: EntitlementSnapshot, now: Date, _ ledger: AdLedger) -> Bool {

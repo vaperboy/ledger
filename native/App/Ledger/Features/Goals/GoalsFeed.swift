@@ -2,7 +2,6 @@ import SwiftUI
 import GameCore
 import Simulation
 
-// One goal as the Goals screen and the Home strip show it. Built only from values the engine already computes.
 struct GoalLine: Identifiable {
     var id: String
     var title: String
@@ -20,7 +19,6 @@ enum GoalsFeed {
         claims.first { (c: GoalClaims.Claimable) -> Bool in c.kind == kind && c.goalID == id }
     }
 
-    // Ladder goals M1 onward, then the chain and franchise goals once the ladder is finished.
     static func missions(_ e: GameEngine, claims: [GoalClaims.Claimable]) -> [GoalLine] {
         guard let ladder = PlayerGoals.ladder(e.state) else { return [] }
         let now: String? = PlayerGoals.currentLadderGoal(e.state)?.id
@@ -34,7 +32,6 @@ enum GoalsFeed {
         return out
     }
 
-    // Every career goal that is still open or waiting to be claimed, with how far along it is.
     static func career(_ e: GameEngine, claims: [GoalClaims.Claimable]) -> (open: [GoalLine], finished: [String]) {
         let all: [Career.Goal] = Career.goals(e.state, data: e.data, currency: e.homeCurrency)
         let open: [GoalLine] = all.filter { (g: Career.Goal) -> Bool in !g.done || g.unclaimed }.map { (g: Career.Goal) -> GoalLine in
@@ -44,12 +41,10 @@ enum GoalsFeed {
         return (open, all.filter { (g: Career.Goal) -> Bool in g.done && !g.unclaimed }.map { (g: Career.Goal) -> String in g.title })
     }
 
-    /// The row id a claimable goal has in the Long-term tab, so a tap can scroll to it.
     static func rowID(_ c: GoalClaims.Claimable) -> String {
         (c.kind == .career ? "career-" : "ladder-") + c.goalID
     }
 
-    /// Where the first waiting reward lives: missions by period (daily first), then goal rewards on the Long-term tab.
     static func claimTarget(missions: [PlayMissions.Entry], claims: [GoalClaims.Claimable]) -> (tab: GoalsTab, focus: String)? {
         let order: [(PlayMissions.Period, GoalsTab)] = [(.day, .daily), (.week, .weekly), (.season, .season)]
         for (p, t) in order {
@@ -58,13 +53,11 @@ enum GoalsFeed {
         return claims.first.map { (c: GoalClaims.Claimable) -> (tab: GoalsTab, focus: String) in (GoalsTab.long, rowID(c)) }
     }
 
-    // The single goal the Home strip points at: rewards first, then the ladder, today's goal, the closest career goal.
     struct Next: Equatable {
         var label: String
         var title: String
         var ready: Bool
         var count: Int = 0
-        /// The tab and row the strip opens, so the goal is found where it lives.
         var tab: GoalsTab? = nil
         var focus: String? = nil
         var fraction: Double = 0

@@ -1,8 +1,6 @@
 import SwiftUI
 import Simulation
 
-/// The one field for codes: gift codes, beta keys and administrator codes, checked by the server. App Store offer codes
-/// open Apple's own sheet from here too.
 struct RedeemCodeCard: View {
     var startCode: String = ""
     var onGift: (ServerGiftReward) -> Void = { (_: ServerGiftReward) in }
@@ -93,7 +91,6 @@ struct RedeemCodeCard: View {
 }
 
 extension ServerGiftReward {
-    /// What a gift code gave, as the shared rewards: gold, each box, then new cosmetics.
     var unlockables: [Unlockable] {
         var out: [Unlockable] = []
         if gold > 0 { out.append(.gold(gold)) }

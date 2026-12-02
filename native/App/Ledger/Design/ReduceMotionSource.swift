@@ -12,7 +12,6 @@ extension EnvironmentValues {
     }
 }
 
-/// The Reduce Motion value every view reads: the system setting, unless a test or the gallery forces it.
 struct ReduceMotionSource: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var system
 

@@ -2,7 +2,6 @@ import SwiftUI
 import Simulation
 
 extension StoreError {
-    var isShortOfGold: Bool { if case .notEnoughGold = self { return true }; return false }
 }
 
 enum StoreText {

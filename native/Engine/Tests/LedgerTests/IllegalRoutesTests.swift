@@ -309,8 +309,6 @@ final class IllegalRoutesTests: XCTestCase {
             XCTAssertFalse(w.justice.barred("me", .vote, week: 51))
             let pf = conv[0].fine
             XCTAssertEqual(pf, 10_000, "half of what was taken")
-            // The one account also carries the owner's other money: only the takings, the audit fine and the conviction fine leave it.
-            // Money clawed back for the company's creditors leaves the account too, but goes to them, not the treasury.
             let lost = cashMe - s.cash - s.companies[i].num("clawBk")
             XCTAssertEqual(w.government?.treasury.balance ?? 0, lost, accuracy: 1.5, "what was taken went to the treasury")
             XCTAssertNotNil(Banking.loanBanUntil(s), "a closure bans new bank loans like any bankruptcy")

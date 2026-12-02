@@ -44,17 +44,14 @@ private struct MBCardTintModifier: ViewModifier {
 }
 
 extension View {
-    /// A content card: a flat translucent surface with the card lift, padded `MB.Space.l`. Glass is for the floating layer only.
     func mbCard(radius: CGFloat = MB.Radius.card, lift: MBLift = .card) -> some View {
         modifier(MBCardModifier(radius: radius, lift: lift))
     }
 
-    /// An inset well for a figure or a field inside a card.
     func mbWell(radius: CGFloat = MB.Radius.well) -> some View {
         modifier(MBWellModifier(radius: radius))
     }
 
-    /// Tints a card for meaning (gain or loss) at 8%; apply outside `mbCard`, with the same radius.
     func mbCardTint(_ tone: Color?, radius: CGFloat = MB.Radius.card) -> some View {
         modifier(MBCardTintModifier(tone: tone, radius: radius))
     }

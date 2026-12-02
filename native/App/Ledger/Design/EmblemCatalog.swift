@@ -117,7 +117,6 @@ enum EmblemCatalog {
         return (tint, deep)
     }
 
-    /// Placeholder tile for an avatar part until its picture exists.
     static func costume(_ colors: [UInt32], symbol: String) -> EmblemSpec {
         let p = pair(colors)
         return EmblemSpec(symbol: symbol, top: mix(p.tint, 0x000000, 0.15), bottom: p.deep, ink: mix(p.tint, 0xFFFFFF, 0.55), motif: .dots, shape: .tile)

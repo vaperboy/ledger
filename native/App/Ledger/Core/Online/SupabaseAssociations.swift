@@ -1,7 +1,6 @@
 import Foundation
 import Businesses
 
-/// Messages for the refusals of the player-group functions on the server.
 enum AssociationWireText {
     static let alreadyMember = "This company is already in a group."
     static let notEligible = "Your company does not fit this group's trade or country."
@@ -21,7 +20,6 @@ enum AssociationWireText {
         }
     }
 
-    /// The same server key means something else elsewhere in the app, so group calls restate the two that clash.
     static func friendly(_ error: Error) -> Error {
         guard let e = error as? OnlineError else { return error }
         switch e {
@@ -36,7 +34,6 @@ enum AssociationWireText {
     }
 }
 
-/// One group as the server sends it: the group itself, how many companies belong, and how many of those are the caller's.
 private struct WireClub: Decodable {
     var club: AssociationClub
     var members: Int
@@ -80,8 +77,6 @@ private struct WireAnswer: Decodable {
     var id: String?
 }
 
-/// Player groups kept on the server: every group, member and application is a real player's. The async calls read lists into a
-/// cache and the screens read the cache, so nothing waits on the network while drawing.
 final class SupabaseAssociationService: AssociationService, @unchecked Sendable {
     private let online: SupabaseOnlineService
     private let decoder: JSONDecoder = SupabaseWire.makeDecoder()
@@ -104,8 +99,6 @@ final class SupabaseAssociationService: AssociationService, @unchecked Sendable 
 
     func detailStatus(of club: AssociationClub) -> AssociationStatus { lock.withLock { () -> AssociationStatus in detail[club.id] ?? .loading } }
 
-    // MARK: Reading the cache
-
     func groups() -> [AssociationClub] {
         lock.withLock { () -> [AssociationClub] in
             clubs.values.sorted { (a: AssociationClub, b: AssociationClub) -> Bool in a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending }
@@ -122,7 +115,6 @@ final class SupabaseAssociationService: AssociationService, @unchecked Sendable 
     func members(of club: AssociationClub) -> [AssociationMemberRow] {
         lock.withLock { () -> [AssociationMemberRow] in
             let held: Int = counts[club.id]?.mine ?? 0
-            // The page lists your own companies as "You", so your row stays only when you lead a group that none of your companies is in.
             return (rows[club.id] ?? []).filter { (r: AssociationMemberRow) -> Bool in r.id != me || (club.ownerID == me && held == 0) }
         }
     }
@@ -133,7 +125,6 @@ final class SupabaseAssociationService: AssociationService, @unchecked Sendable 
         lock.withLock { () -> GroupApplication? in own.first { (a: GroupApplication) -> Bool in a.clubID == club.id && a.companyKey == companyKey } }
     }
 
-    // Writes go through the async calls below; these only keep the protocol whole.
     func save(_ club: AssociationClub) {}
     func decide(_ application: GroupApplication, accept: Bool) {}
 
@@ -141,8 +132,6 @@ final class SupabaseAssociationService: AssociationService, @unchecked Sendable 
         GroupApplication(id: "", clubID: club.id, applicantID: meID, applicantName: applicant.name, level: applicant.level, countryCode: applicant.countryCode,
                          companyKey: applicant.companyKey, companyName: applicant.companyName, note: applicant.note, status: .pending, sentAt: Date().timeIntervalSince1970)
     }
-
-    // MARK: Reading the server
 
     func refresh(query: String) async {
         let known: Bool = lock.withLock { () -> Bool in !clubs.isEmpty }
@@ -202,8 +191,6 @@ final class SupabaseAssociationService: AssociationService, @unchecked Sendable 
         }
     }
 
-    // MARK: Changing things
-
     func createGroup(_ club: AssociationClub) async throws -> AssociationClub {
         try keep(try await call("create_player_group", rules(club)))
     }
@@ -235,13 +222,11 @@ final class SupabaseAssociationService: AssociationService, @unchecked Sendable 
     }
 
     func enterGroup(_ club: AssociationClub, companyKey: String, trade: String, city: String, region: String) async throws {
-        // A founding trade group is created on the server the first time a company of that trade and country asks for it.
         if club.ownerID == nil, club.id.hasPrefix("tr.") { _ = try await call("clubs_for_company", ["p_trade": trade, "p_region": region]) }
         let params: [String: Any] = ["p_club": club.id, "p_company_key": companyKey, "p_trade": trade, "p_city": String(city.prefix(60)), "p_region": region]
         do {
             _ = try keep(try await call("join_club", params))
         } catch let e as OnlineError where e == .rejected(AssociationWireText.alreadyMember) {
-            // The server may still hold a membership the game has ended, such as after a removal: the same group counts as joined, another is left first.
             let current: WireClub? = try? decode(WireClub?.self, try await call("my_club", ["p_company_key": companyKey]))
             if current?.club.id == club.id { return }
             _ = try await call("leave_club", ["p_company_key": companyKey])
@@ -254,8 +239,6 @@ final class SupabaseAssociationService: AssociationService, @unchecked Sendable 
         lock.withLock { own.removeAll { (a: GroupApplication) -> Bool in a.companyKey == companyKey && a.status == .accepted } }
     }
 
-    // MARK: Helpers
-
     private func rules(_ club: AssociationClub) -> [String: Any] {
         func optional(_ s: String?) -> Any { if let s { return s }; return NSNull() }
         return ["p_name": club.name, "p_trade": optional(club.tradeName), "p_region": optional(club.region), "p_dues": club.monthlyFee,
@@ -263,7 +246,6 @@ final class SupabaseAssociationService: AssociationService, @unchecked Sendable 
                 "p_needs_approval": club.needsApproval ?? false, "p_commitment": optional(club.commitment)]
     }
 
-    /// Stores the group the server answered with, so the screens show the saved rules at once.
     private func keep(_ data: Data) throws -> AssociationClub {
         let w: WireClub = try decode(WireClub.self, data)
         lock.withLock {

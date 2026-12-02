@@ -97,15 +97,6 @@ extension SupabaseOnlineService {
         return claim
     }
 
-    func liveSince(after: Int?, topics: [String]) async throws -> LiveBatch {
-        let sent: Double = Date().timeIntervalSince1970
-        var params: [String: Any] = ["p_topics": topics]
-        params["p_after"] = after.map { (n: Int) -> Any in n } ?? NSNull()
-        let batch: LiveBatch = try decode(LiveBatch.self, try await rpcData("live_since", params))
-        await feedSkew(batch.now, sentAt: sent)
-        return batch
-    }
-
     func friendsPresence() async throws -> JSONValue { try decode(JSONValue.self, try await rpcData("friends_presence")) }
 
     func sendChat(thread: String, text: String, key: String) async throws -> JSONValue {
@@ -128,10 +119,6 @@ extension SupabaseOnlineService {
         var params: [String: Any] = ["p_slot": slot, "p_payload": payload, "p_force": force, "p_device": device]
         params["p_expect"] = expect.map { (n: Int) -> Any in n } ?? NSNull()
         return try decode(SaveReceipt.self, try await rpcData("save_game", params))
-    }
-
-    func saveRev() async throws -> Int {
-        try decode(SaveReceipt.self, try await rpcData("save_rev")).rev
     }
 
     func reserveSettlements(device: String) async throws -> [OnlineSettlementRow] {

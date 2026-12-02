@@ -200,7 +200,6 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         for metric in ["advance", "decision", "event", "answered"] {
             total += noteMission(metric, max(0, (now.counters[metric] ?? 0) - (b.counters[metric] ?? 0)), today: today)
         }
-        // Claimed regular missions add their XP to the pass as a bonus on top of the pass missions.
         total += addPassXP(max(0, (now.counters["missionXP"] ?? 0) - (b.counters["missionXP"] ?? 0)))
         total += noteMission("weekReport", now.week - b.week, today: today)
         if !now.dailyDone.isEmpty && now.dailyDone != b.dailyDone { total += noteMission("dailyGoal", 1, today: today) }
@@ -352,7 +351,6 @@ public struct SeasonPass: Codable, Equatable, Sendable {
 
     @discardableResult
     public mutating func equip(_ id: String, replacing: Bool = false) -> EquipOutcome {
-        // A company backdrop never goes on the player card.
         guard owned.contains(id), let r = SeasonRewards.item(id), r.kind.isEquippable, r.fitsPlayerCard else { return .notOwned }
         if let other = wornElsewhere(id) {
             guard replacing else { return .wornElsewhere(save: other) }

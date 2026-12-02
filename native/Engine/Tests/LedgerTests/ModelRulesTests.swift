@@ -138,7 +138,6 @@ final class ModelRulesTests: XCTestCase {
         var held: [Int: Double] = [:]
         var released: [Int: Int] = [:]
         var paidOut: Set<Int> = []
-        // Retention already released during the first year is counted as released; only releases seen from here are checked for their due week.
         for r in e.state.company(id)?.receivables ?? [] where r.int("pj") > 0 && !r.flag("held") { released[r.int("pj")] = r.dueWeek }
         for _ in 0..<(26 * 7 * 3) {
             e.nextDay()

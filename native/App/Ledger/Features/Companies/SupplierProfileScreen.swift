@@ -173,7 +173,7 @@ struct SupplierListRow: View {
         }
         .buttonStyle(MBPressStyle())
         .accessibilityHint("Opens the supplier")
-        .modifier(OptionalIdentifier(identifier: identifier))
+        .mbIdentifier(identifier)
     }
 
     @ViewBuilder private var status: some View {

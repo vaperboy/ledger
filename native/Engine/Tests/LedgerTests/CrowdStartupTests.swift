@@ -182,7 +182,6 @@ final class CrowdStartupTests: XCTestCase {
         let cur = "GBP"
         var fx = 1.0
         e.update { s, _, c in fx = c.currency("UK", s).rate }
-        // Server amounts arrive in pounds; the books keep the game's own units.
         let fee = OnlineSettlement(id: "fee-1", amount: -quote.entryCost / fx, currency: cur, kind: "startup_entry_fee", label: "Startup entry cost: Servo",
                                    companyKey: "own.\(cid)")
         let rel = OnlineSettlement(id: "rel-1", amount: 50_000, currency: cur, kind: "startup_release", label: "Investors' money released: Servo",

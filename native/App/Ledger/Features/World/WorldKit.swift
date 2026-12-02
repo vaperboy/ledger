@@ -5,15 +5,6 @@ import Finance
 import Businesses
 import Simulation
 
-extension Glyph {
-    static let civicDome = "M4 20 H20 M6 20 V11 M10 20 V11 M14 20 V11 M18 20 V11 M3 11 H21 L12 4 Z"
-    static let ballotBox = "M4 12 H20 V20 H4 Z M8 12 L6 5 H18 L16 12 M10 8 H14"
-    static let gavel = "M5 20 H13 M9 20 V15 M6 9 L12 3 L16 7 L10 13 Z M14 9 L19 14"
-    static let coinStack = "M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 M12 7.5 V16.5 M9.5 10 H13.5 M10.5 14 H14.5"
-    static let watchEye = "M2 12 C6 6 18 6 22 12 C18 18 6 18 2 12 M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9"
-    static let podium = "M3 20 H21 M8 20 V12 H16 V20 M12 12 V6 M12 6 L16 8 L12 10"
-}
-
 struct WorldRead {
     var gov: Government
     var world: GovernmentWorld
@@ -30,7 +21,6 @@ struct WorldRead {
 }
 
 extension GameStore {
-    /// The government world is decoded from the save on each read, so screens share one copy per game change.
     var cachedWorldRead: WorldRead? {
         memo("worldRead") { (g: GameEngine) -> WorldRead? in g.worldRead() } ?? nil
     }
@@ -125,7 +115,6 @@ enum CivicWords {
         return v
     }
 }
-
 
 enum WorldRoom: String, Hashable, CaseIterable, Identifiable {
     case donate, election, president, record, shadow

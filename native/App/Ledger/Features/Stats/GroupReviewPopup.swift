@@ -26,7 +26,7 @@ extension GameStore {
 extension View {
     func groupReviewPopup(_ store: GameStore) -> some View {
         let offer: ReviewOffer? = store.groupReviewReady
-        return hostedPopup(key: "review-" + (offer?.label ?? ""), priority: .report, active: offer != nil, onClose: { store.deferGroupReview() }) {
+        return mbPopup(key: "review-" + (offer?.label ?? ""), priority: .report, active: offer != nil, onClose: { store.deferGroupReview() }) {
             if let o = store.groupReviewReady { GroupReviewSheet(offer: o).environment(store) }
         }
     }

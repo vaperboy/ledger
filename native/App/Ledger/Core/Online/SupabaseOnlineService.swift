@@ -66,7 +66,6 @@ actor SupabaseOnlineService: OnlineService {
         }
     }
 
-    // Apple must be offered wherever another sign-in is, so nothing is offered while Apple is switched off on the server.
     func signInOptions() async -> [SignInProvider] {
         guard let on = await tokens.enabledProviders(), on.contains(.apple) else { return [] }
         return [.apple, .google].filter { (p: SignInProvider) -> Bool in on.contains(p) }
@@ -122,7 +121,6 @@ actor SupabaseOnlineService: OnlineService {
         return rows.first?.payload
     }
 
-    // A request made with a session that is not the kept one, used before the player agrees to switch.
     private func raw(path: String, method: String, query: [URLQueryItem] = [], body: Data? = nil, as session: SupabaseSession) async throws -> Data {
         let (data, status) = try await exchange(path: path, method: method, query: query, body: body, token: session.accessToken, prefer: nil)
         guard (200..<300).contains(status) else { throw SupabaseWire.mapError(status: status, body: data) }
@@ -143,14 +141,12 @@ actor SupabaseOnlineService: OnlineService {
 
     func signOut() async {}
 
-    /// Hands Apple's one-time sign-in code to the server (best effort) so it can keep the token that revokes Apple's authorisation later.
     private func sendAppleCode() async {
         guard let code = AppleAuthCode.take() else { return }
         _ = try? await functionData("apple-revoke", ["action": "store", "code": code])
     }
 
     func deleteAccount() async throws {
-        // Apple requires the Sign in with Apple authorisation to be revoked when the account goes; if that is not set up, deletion still proceeds.
         _ = try? await functionData("apple-revoke", ["action": "revoke"])
         _ = try await rpcData("delete_my_account")
         await tokens.discard()
@@ -167,7 +163,6 @@ actor SupabaseOnlineService: OnlineService {
         if let privacy = update.privacy { fields["p_privacy"] = SupabaseWire.privacyWire(privacy) }
         if let icon = update.avatarIcon { fields["p_avatar_icon"] = icon }
         if !fields.isEmpty { _ = try await rpcData("update_my_profile", fields) }
-        // The look goes in its own call, so a server that does not know it yet still saves the rest.
         if let look = update.avatarLook { _ = try? await rpcData("update_my_profile", ["p_avatar_look": look]) }
         if update.level != nil || update.badges != nil || update.gameWeek != nil || update.companies != nil {
             struct Args: Encodable {
@@ -282,14 +277,12 @@ actor SupabaseOnlineService: OnlineService {
         return try await raw(path: "/rest/v1/rpc/" + name, method: "POST", body: try JSONSerialization.data(withJSONObject: params), extra: extra)
     }
 
-    // Calls one of the project's edge functions as the signed-in player.
     func functionData(_ name: String, _ params: [String: Any]) async throws -> Data {
         try await raw(path: "/functions/v1/" + name, method: "POST", body: try JSONSerialization.data(withJSONObject: params))
     }
 
     func signedInUserID() async -> String? { try? await liveSession().userID }
 
-    // Reads rows the signed-in player may see from one table.
     func tableData(_ table: String, query: [URLQueryItem]) async throws -> Data {
         try await raw(path: "/rest/v1/" + table, method: "GET", query: query)
     }

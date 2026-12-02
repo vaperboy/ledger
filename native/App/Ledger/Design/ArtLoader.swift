@@ -4,14 +4,12 @@ import Employees
 import UIKit
 import ImageIO
 
-/// Where a picture is read from. Whether it exists is known without decoding it.
 enum ArtSource: Hashable, Sendable {
     case file(URL)
     case catalogue(String)
     case face(FaceKey)
 }
 
-/// File names in the bundled art folder, listed once, so a lookup never touches the disk.
 enum ArtIndex {
     private static let imageExtensions: [String] = ["webp", "png", "jpg", "jpeg"]
 
@@ -45,7 +43,6 @@ enum ArtIndex {
     static func clip(_ fileName: String) -> URL? { listing.clips[fileName] }
 }
 
-/// Remembers which asset catalogue names exist, so existence checks do not repeat UIImage(named:).
 enum ArtCatalogue {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var known: [String: Bool] = [:]
@@ -69,7 +66,6 @@ enum ArtPhase {
     var image: Image? { if case .image(let i) = self { return i }; return nil }
 }
 
-/// Decodes pictures off the main thread at the size they are shown and keeps them within a memory budget.
 final class ArtLoader: @unchecked Sendable {
     static let shared = ArtLoader()
     static let fade: Animation = .easeOut(duration: 0.18)
@@ -193,7 +189,6 @@ final class ArtLoader: @unchecked Sendable {
     }
 }
 
-/// Shows a picture from `source` at `size` points: the picture if cached, a placeholder while it decodes, `.missing` when there is none.
 struct ArtLoaded<Content: View>: View {
     var source: ArtSource?
     var size: CGSize
@@ -225,7 +220,6 @@ struct ArtLoaded<Content: View>: View {
     }
 }
 
-/// A soft brass fill with a hairline edge, shown while a picture decodes.
 struct ArtPlaceholder: View {
     enum Shape: Equatable {
         case round
@@ -236,19 +230,18 @@ struct ArtPlaceholder: View {
 
     var body: some View {
         GeometryReader { geo in
-            let fill = LinearGradient(colors: [Theme.gold.opacity(0.14), Theme.gold.opacity(0.05)], startPoint: .top, endPoint: .bottom)
+            let fill = LinearGradient(colors: [MB.brass.opacity(0.14), MB.brass.opacity(0.05)], startPoint: .top, endPoint: .bottom)
             switch shape {
             case .round:
-                Circle().fill(fill).overlay(Circle().strokeBorder(Theme.gold.opacity(0.22), lineWidth: 1))
+                Circle().fill(fill).overlay(Circle().strokeBorder(MB.brass.opacity(0.22), lineWidth: 1))
             case .rounded(let factor):
                 let box = RoundedRectangle(cornerRadius: factor * geo.size.height, style: .continuous)
-                box.fill(fill).overlay(box.strokeBorder(Theme.gold.opacity(0.22), lineWidth: 1))
+                box.fill(fill).overlay(box.strokeBorder(MB.brass.opacity(0.22), lineWidth: 1))
             }
         }
     }
 }
 
-/// The common case: a picture that fills a frame, a brass placeholder while loading, and a fallback when there is none.
 struct ArtImage<Fallback: View>: View {
     var source: ArtSource?
     var size: CGSize

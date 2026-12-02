@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Slow light rays behind a moment card, drawn once and only rotated.
 struct MBRays: View {
     var turning: Bool = true
 
@@ -9,7 +8,6 @@ struct MBRays: View {
 
     init(turning: Bool = true) { self.turning = turning }
 
-    /// 40 seeded wedges in a 700 pt circle, faded by a radial mask, rendered once.
     @MainActor static let picture: Image = {
         var rng = SeededRandom(seed: 9)
         let wedges: [(start: Double, width: Double, opacity: Double)] = (0..<40).map { _ in

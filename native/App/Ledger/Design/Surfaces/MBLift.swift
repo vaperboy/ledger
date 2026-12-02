@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// How far a surface floats above the ground; each case is one fixed shadow.
 enum MBLift {
     case flat, card, chrome, action, stage
 
@@ -16,7 +15,6 @@ enum MBLift {
 }
 
 extension View {
-    /// Draws the lift's shadow; apply it to a surface's background shape, never to its content.
     func mbLift(_ lift: MBLift) -> some View {
         let s = lift.shadow
         return shadow(color: Color.black.opacity(s.opacity), radius: s.radius, x: 0, y: s.y)

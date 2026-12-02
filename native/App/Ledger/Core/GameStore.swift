@@ -32,19 +32,9 @@ enum AppRequest: Equatable {
     case ventures
     case newsPlayers
     case auctionListing(String)
-    /// Goals on one tab, optionally scrolled to and pulsing one row.
     case goals(tab: GoalsTab, focus: String?)
-    /// World on one of its government pages.
     case world(WorldSection)
     case reports(ReportKind)
-}
-
-struct OutcomeNote: Identifiable, Equatable {
-    let id = UUID()
-    var chosen: String
-    var result: String
-    /// The one screen an answered decision is about, shown as a link under the result.
-    var link: DecisionLink? = nil
 }
 
 struct OutcomeCapture {
@@ -76,7 +66,6 @@ final class GameStore {
     nonisolated static func saveID(_ s: GameState) -> String { "seed" + String(s.seed) }
     func memo<T>(_ key: String, _ compute: (GameEngine) -> T) -> T? {
         guard let e = engine else { return nil }
-        // Look the key up first: a missing key cast straight to an optional T reads as a stored nil and nothing is ever computed.
         if let held = memoBox[key], let v = held as? T { return v }
         let v: T = compute(e)
         memoBox[key] = v
@@ -87,11 +76,9 @@ final class GameStore {
     func netWorthSeriesNow(days: Int) -> [Double] { memo("nws\(days)") { $0.netWorthSeries(days: days) } ?? [] }
     var suggestionsNow: [Suggestion] { memo("sugg8") { $0.suggestions(limit: 8) } ?? [] }
     var teamOverviewNow: TeamOverview? { memo("team") { $0.teamOverview() } }
-    private(set) var outcomes: [OutcomeNote] = []
     @ObservationIgnored var outcomeCapture: OutcomeCapture?
     var errorText: String?
 
-    // Set by the day turn in GameStore+DayTurn.swift.
     var isAdvancing = false
     var isDayTurning = false
     var morning: MorningSummary?
@@ -106,17 +93,14 @@ final class GameStore {
     @ObservationIgnored var turnTask: Task<Void, Never>?
     @ObservationIgnored var premiumOpen: Bool = false
     private(set) var reportSheet: ReportDigest?
-    /// Opens Goals on a tab and row. When Goals is already the top screen only the request changes, so it never stacks twice.
     func openGoals(tab: GoalsTab? = nil, focus: String? = nil) {
         let request: AppRequest? = tab.map { (t: GoalsTab) -> AppRequest in AppRequest.goals(tab: t, focus: focus) }
         if path(for: self.tab).last == .app(.season) { appRequest = request; return }
         openApp(.season, request: request)
     }
 
-    /// Opens the Battle Pass levels, which scroll to the reward waiting to be claimed.
     func openSeasonPass() { push(.seasonPass) }
 
-    /// Opens Goals on the tab that holds a waiting reward, so a claim lands on the right list.
     func openClaimableGoals() {
         guard let t = GoalsFeed.claimTarget(missions: missionsReady, claims: openGoalClaims) else { openGoals(); return }
         openGoals(tab: t.tab, focus: t.focus)
@@ -146,12 +130,9 @@ final class GameStore {
     @ObservationIgnored var seenFlushScheduled = false
     @ObservationIgnored var visitBaselines: [String: UpdateMarks] = [:]
     var visitFresh: [String: Set<String>] = [:]
-    // Which control a route was opened from, so the grow starts from that control.
     var zoomSlots: [String: String] = [:]
     var workerPopup: WorkerPopupRef?
-    /// The reward shown in the shared preview and claim popup.
     var rewardReveal: RewardReveal?
-    /// Rewards that arrived while another was open; shown one after another.
     @ObservationIgnored var rewardQueue: [RewardReveal] = []
     private(set) var dailySheet: DailyDigest?
 
@@ -169,7 +150,6 @@ final class GameStore {
     private(set) var rootTokens: [AppTab: Int] = [:]
     private(set) var appRequest: AppRequest?
     private(set) var loadProblem: String?
-    /// True from launch until the saved game has been read, so the first frame never waits for the file.
     private(set) var isLoadingSave: Bool = false
 
     private enum SwitchResult { case engine(GameEngine), refused(String) }
@@ -187,7 +167,6 @@ final class GameStore {
         guard let i = a.firstIndex(of: "-showcase-trades"), i + 1 < a.count else { return [] }
         return a[i + 1].split(separator: ",").map { String($0) }
     }
-    /// `-showcase-level N` raises the showcase game to player level N, so features that open late can be shown.
     private static var showcaseLevel: Int? {
         let a: [String] = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: "-showcase-level"), i + 1 < a.count else { return nil }
@@ -205,7 +184,6 @@ final class GameStore {
         try? SaveStore(directory: FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Ledger/ShowcaseCache", isDirectory: true))
     }
 
-    /// The showcase game takes minutes to simulate in a debug build, so it is kept on disk per build and set of flags and read back on the next launch.
     private static func makeShowcase() -> GameEngine? {
         if !has("-showcase-fresh"), let cache = showcaseCache, cache.hasSave(slot: showcaseKey), let state = try? cache.load(slot: showcaseKey),
            let (data, events, marketing) = try? GameEngine.loadResources() {
@@ -256,13 +234,11 @@ final class GameStore {
         StoreSession.shared.adminHandler = { [weak self] (on: Bool) -> Void in self?.whenIdle { self?.applyAdminLevels(on) } }
         StoreSession.shared.grantHandler = { [weak self] (reward: ServerGiftReward) -> Void in self?.showRewards("Sent to you", reward.unlockables) }
         StoreSession.shared.lootHandler = { [weak self] (id: String) -> Void in
-            // The find is shown with its picture and can be put on at once.
             if let found = Unlockable(itemID: id) { self?.showRewards("Mission find", [found]) }
             else { self?.tell("Mission find", "You found a new look with your mission reward. Wear it in Customise.", tone: "good") }
         }
     }
 
-    /// Keeps the cash of the bids the player leads out of the spendable balance; a no-op when the amount is already held.
     func holdAuctionBids(_ units: Int) {
         guard let e = engine, e.auctionHeld != max(0, units) else { return }
         act({ $0.syncAuctionHold(units) })
@@ -280,8 +256,6 @@ final class GameStore {
     var hasGame: Bool { engine != nil }
     var isShowcaseGame: Bool { isShowcase }
 
-    // Test hooks: used by the launch arguments, test URLs and the hidden gallery.
-    /// Clears every queued reward, popup and notice so a test run opens on a clear Home. Nothing is saved.
     func calmDown() {
         if var e = engine {
             _ = e.takeCelebrations()
@@ -290,7 +264,7 @@ final class GameStore {
             engine = e
         }
         events.resetAll()
-        rewardReveal = nil; rewardQueue = []; reportSheet = nil; dailySheet = nil; outcomes = []; dayChip = nil
+        rewardReveal = nil; rewardQueue = []; reportSheet = nil; dailySheet = nil; dayChip = nil
     }
 
     func debugCelebrate(_ c: Celebration) { postCelebrations([c]) }
@@ -322,7 +296,6 @@ final class GameStore {
         }
     }
 
-    /// Reads the saved game off the main thread, after the first frame is on screen.
     func loadInitialSave() async {
         guard isLoadingSave, let saves else { isLoadingSave = false; return }
         let result: Result<GameEngine, Error> = await Task.detached(priority: .userInitiated) { () -> Result<GameEngine, Error> in
@@ -383,14 +356,12 @@ final class GameStore {
         engine = e
     }
 
-    /// Queues a save; the file is written in the background a moment later.
     func save(backup: Bool = false) {
         guard !isShowcase, let saves, let engine, let writer else { return }
         writer.schedule(engine.state, summary: saves.summary(of: engine.state, trades: engine.data.catalog), backup: backup)
         talks.save(to: saves.directory)
     }
 
-    /// Writes the save now. Used before leaving the app or touching save files.
     func saveNow() {
         save()
         writer?.flush()
@@ -407,7 +378,6 @@ final class GameStore {
 
     func slotList() -> [(slot: String, summary: SaveSummary?)] { saves?.slots() ?? [] }
 
-    /// Slots are separate careers: the current one is parked under its own name and the chosen one continues from its latest state.
     func switchCareer(to slot: String) async {
         guard !isShowcase, let saves, slot != "current", saves.hasSave(slot: slot) else { return }
         isLoadingSave = true
@@ -534,11 +504,9 @@ final class GameStore {
         resetNavigation(); events.resetAll(); gameOverShown = false; gameOverPreview = false; engine = nil
     }
 
-    // Set by the day turn in GameStore+DayTurn.swift.
     @ObservationIgnored var idleWork: [() -> Void] = []
     @ObservationIgnored private var dayTask: UIBackgroundTaskIdentifier = .invalid
 
-    /// Runs `work` now, or right after the day being computed has been applied, so no write lands on an engine about to be replaced.
     func whenIdle(_ work: @escaping () -> Void) {
         if isAdvancing { idleWork.append(work) } else { work() }
     }
@@ -592,9 +560,7 @@ final class GameStore {
         Task { @MainActor in
             await JointVentureCoordinator.shared.sync(self)
             AssociationStore.shared.syncMembers(self)
-            // Online suppliers report the week's deliveries as it closes, wherever the player is in the app.
             if weekClosed, SupplyMarketStore.shared.service is SupabaseSupplyMarketService { SupplyMarketStore.shared.sync(self) }
-            // Startup milestones, refunds and releases follow the weeks, not the screen.
             if weekClosed { StartupMarketStore.shared.sync(self) }
         }
         profitMark = r.mark
@@ -643,17 +609,12 @@ final class GameStore {
         requestRatingIfDue()
     }
 
-    /// True while the rating prompt is waiting for the day summary's popups and notices to clear.
     @ObservationIgnored private var ratingWaiting = false
 
-    /// True when no popup, celebration, unlock or reward is on screen or queued.
     private var calmMoment: Bool { !popupOpen && events.stage == nil && rewardReveal == nil && rewardQueue.isEmpty }
 
-    /// True while the notification permission ask waits for a calm moment.
     @ObservationIgnored private var notificationsWaiting = false
 
-    /// Asks the system for a rating once the day summary is closed and nothing else is on screen, never after a loss and at most once per app version.
-    /// The notification permission follows only when no rating is pending or just shown, so two system alerts never meet.
     func requestRatingIfDue() {
         if ratingWaiting, calmMoment, let e = engine {
             ratingWaiting = false
@@ -789,10 +750,6 @@ final class GameStore {
         guard !c.refused, !c.told else { return }
         outcome(chosen: action.button, result: c.lines.joined(separator: "\n"))
     }
-    func dismissOutcome() {
-        if !outcomes.isEmpty { outcomes.removeFirst() }
-        requestRatingIfDue()
-    }
 
     func go(popup action: Suggestion.Action) {
         if case .openMessage(let id) = action { MBHaptics.play(.tick); openMessage(id) } else { go(action) }
@@ -813,7 +770,6 @@ final class GameStore {
                 last = .app(.market)
             }
             next = Self.collapse(old, pushing: last)
-            // A link straight to a Manage page lands on the company with that page above it, so back goes one level at a time.
             if case .companyPart(let id, let section, let part) = last, section == .operations, let ops = OpsPart(rawValue: part) {
                 next = Self.collapse(Self.collapse(old, pushing: .companyAt(id, .operations)), pushing: .ops(id, ops.rawValue))
             }
@@ -984,7 +940,7 @@ final class GameStore {
     private func resetNavigation() {
         tab = .company
         stacks = [:]; rootTokens = [:]; appRequest = nil
-        reportSheet = nil; dailySheet = nil; workerPopup = nil; seedUpdateMarks(); outcomes = []; dayChip = nil; events.resetAll()
+        reportSheet = nil; dailySheet = nil; workerPopup = nil; seedUpdateMarks(); dayChip = nil; events.resetAll()
     }
 
     func go(_ action: Suggestion.Action) {

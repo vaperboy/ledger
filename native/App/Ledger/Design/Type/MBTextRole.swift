@@ -1,7 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// The game's nineteen text roles: size, weight, tracking, line height and how each scales with Dynamic Type.
 enum MBTextRole: CaseIterable {
     case displayFigure, heroFigure, bigFigure, cardFigure, rowFigure, smallFigure
     case momentTitle, screenTitle, cardTitle, name, body, bodyStrong
@@ -42,7 +41,6 @@ enum MBTextRole: CaseIterable {
         }
     }
 
-    /// Letter spacing in em.
     var tracking: CGFloat {
         switch self {
         case .displayFigure: return -0.04
@@ -114,7 +112,6 @@ enum MBTextRole: CaseIterable {
         }
     }
 
-    /// Figure roles get tabular digits so changing amounts never shift sideways.
     var isFigure: Bool {
         switch self {
         case .displayFigure, .heroFigure, .bigFigure, .cardFigure, .rowFigure, .smallFigure: return true

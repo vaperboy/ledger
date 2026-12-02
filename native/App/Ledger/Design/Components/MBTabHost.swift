@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Keeps every visited main tab alive and cross-zooms between them, so a tab returns exactly as it was left.
 struct MBTabHost<Content: View>: View {
     @Environment(GameStore.self) var store
     @Environment(\.mbMotion) private var motion
@@ -21,7 +20,6 @@ struct MBTabHost<Content: View>: View {
                 let active = tab == store.tab
                 content(tab)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .environment(\.markerPageActive, active)
                     .opacity(active ? 1 : 0)
                     .animation(MBMotion.tabContent, value: active)
                     .scaleEffect(scale(tab))
@@ -33,7 +31,7 @@ struct MBTabHost<Content: View>: View {
                     .zIndex(active ? 1 : 0)
             }
         }
-        .background(Theme.page.ignoresSafeArea())
+        .background(MB.ground.ignoresSafeArea())
         .onAppear {
             visited.insert(store.tab)
             TabSwitchTimer.end(store.tab)

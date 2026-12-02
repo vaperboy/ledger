@@ -1,7 +1,6 @@
 import Foundation
 import GameCore
 
-// The one map of supplies (supply_map.json): every line a trade buys and the trades that supply it.
 public enum SupplyMap {
     public struct LineSpec: Equatable, Sendable {
         public var id: String
@@ -20,7 +19,6 @@ public enum SupplyMap {
         public var cargo: String?
     }
 
-    // One line a buying trade needs. costShare feeds the cost split, salesShare what an own company can take over.
     public struct Need: Equatable, Sendable {
         public var line: String
         public var costShare: Double?
@@ -72,12 +70,10 @@ public enum SupplyMap {
     public static func line(_ id: String) -> LineSpec? { book.lines[id] }
     public static var allLines: [LineSpec] { book.order.compactMap { book.lines[$0] } }
 
-    // What a trade buys, in the map's line order.
     public static func needs(_ trade: String) -> [Need] { book.trades[trade] ?? [] }
     public static func need(_ trade: String, line: String) -> Need? { needs(trade).first { $0.line == line } }
     public static func stockLine(_ trade: String) -> Need? { needs(trade).first { $0.isStock } }
 
-    // The trades that supply a line to this buyer (the buyer may name its own, like bulk fuel for ships).
     public static func suppliers(line: String, buyer: String?) -> [String] {
         if let b = buyer, let f = need(b, line: line)?.from, !f.isEmpty { return f }
         return SupplyMap.line(line)?.suppliers ?? []
@@ -88,7 +84,6 @@ public enum SupplyMap {
         return suppliers(line: line, buyer: buyerTrade).contains(supplierTrade)
     }
 
-    // Every (supplier trade, line) pair, including buyer overrides: the rows of the server's supply_trade_lines.
     public static var supplyPairs: [(trade: String, line: String)] {
         var seen = Set<String>()
         var out: [(trade: String, line: String)] = []

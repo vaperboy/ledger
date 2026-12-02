@@ -7,7 +7,6 @@
 - Engine actions with no screen yet: location proposals and premises-move offers from managers, supplier stop and contract end for player suppliers, supplier delivery record and block, executive courses and office-role results, performance-analyst auto switch, own adviser firms, accountant choices, rebrand cost, draft-invoice send, bid preview, customer discount end, dealer policies, staff perk cover and story, market competitors and city profile, start estimate, government admin list.
 - Engine reads tested but not used by any screen: exchange order, listing and dividend previews, setup funding, sourcing contracts, team search.
 - Gold purchases and bundles in the Store are a mock.
-- Ads run on a placeholder provider; the AdMob packages and Info.plist keys are not added.
 
 ## UI/UX
 - Expand abroad, Insurance, Atlas and Weather have no fallback when the week data is missing (first week, new company).
@@ -19,20 +18,16 @@
 - English text only; no localisation files.
 
 ## Assets
-- Pictures: about 1,300 files in Resources/Content/art and Resources/art/cells; categories without a picture fall back to code-drawn emblems (EmblemView).
+- Pictures: categories without a picture still fall back to code-drawn emblems (EmblemView).
 - Photos exist only for AirStay (offices, shops, stores) and TechPro (van, pickup, car, premium); other outside apps have none.
-- App icon is a placeholder drawn by script; no store screenshots.
-- Sounds: 34 own .caf cues in Resources/Sounds (MBSound); each ships only after the owner approves it in the gallery.
-- The five art sheets (premises, luxury, cars, logos, trophies) were removed after slicing; the cells remain, the sheets are in git history.
+- App icon is a placeholder; no store screenshots.
+- Sounds: the .caf cues MBSound plays (named in `MBSoundCue.fileName`) are not in Resources/Sounds yet; each ships only after the owner approves it in the gallery.
 
 ## Server
-- `OnlineConfig.useServer` is true: every player gets an anonymous server account at first launch. The stand-in service stays for offline mode and for the markets, joint ventures and startup market that have no server client yet.
 - Sign-in buttons follow the server's provider settings: Apple shows once the Apple provider is on (client id `com.matasdovyda.ledger`), Google only when its provider is on as well. Manual linking and anonymous sign-ins must stay on, and `ledger://auth-callback` must be a redirect URL for Google. Sign in with Apple needs the capability on the App ID.
 - `0033_account_delete.sql` (deletion settles open deals first, full data export) must be applied.
-- Swift clients missing for supply market, startup market, joint ventures, player deals, exchange positions, trade associations, store and auctions (all mock). Clients exist for profiles and friends, friend race, goal, gifts and pass notices, admin, leaderboard, accountant offices, world rules and news.
 - Migrations 0001 to 0021 are applied to the live project; `0022_anonymous_players.sql` (anonymous players may create a profile and read their status), `0023_fake_players_supply_notices.sql` and `0024_friend_race.sql` (friend race, shared goal, gifts and pass notices; the friend screens stay empty and gifts fail until it is applied) must be applied by SQL until the `SUPABASE_DB_PASSWORD` repository secret is set (the workflow also reads `SUPABASE_ACCESS_TOKEN`).
-- The `invite` edge function needs deploying; `supabase/seed.sql` is dev data only.
-- SQL tests run only from the manual `supabase-migrate` workflow.
+- The `invite` edge function needs deploying.
 - TestFlight upload needs the App Store Connect secrets (`APPLE_TEAM_ID`, `IOS_BUNDLE_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64`).
 
 ## Assets to draw

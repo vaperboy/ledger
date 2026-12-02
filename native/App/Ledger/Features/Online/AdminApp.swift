@@ -1,8 +1,6 @@
 import SwiftUI
 import Simulation
 
-/// The Admin app on the phone, shown only to administrator accounts: store prices, purchase limits, gift codes, grants
-/// to a player, the event rotation, test tools on this account, world rules and the audit log, in one place.
 struct AdminApp: View {
     enum Section: String, CaseIterable, Identifiable {
         case prices = "Prices", limits = "Limits", gifts = "Gift codes", grant = "Grant", events = "Events", tools = "Test tools", world = "World", log = "Log"
@@ -22,7 +20,7 @@ struct AdminApp: View {
                 if !StoreSession.shared.isAdmin {
                     AdminCard {
                         HStack(spacing: MB.Space.m) {
-                            LedgerGlyph(glyph: Glyph.lock, size: MB.Icon.l, tint: MB.inkFaint)
+                            MBGlyphView(glyph: MBGlyph.lock, size: MB.Icon.l, tint: MB.inkFaint)
                             Text("The server does not list this account as an administrator.").mbText(.body, color: MB.inkSoft)
                         }
                     }
@@ -86,16 +84,13 @@ struct AdminApp: View {
     }
 }
 
-/// The small parts every Admin app section shares.
 enum AdminKit {
-    /// A whole number typed in a field, or nil.
     static func number(_ text: String) -> Int? { Int(text.filter { (c: Character) -> Bool in c.isNumber }.prefix(9)) }
 
     static func boxName(_ id: String) -> String { BoxKind(rawValue: id)?.title ?? id }
 
     static func itemName(_ id: String) -> String { GoldCosmetics.cosmetic(id)?.item.title ?? id }
 
-    /// What a gift or grant holds, in one line.
     static func contents(gold: Int, items: [String], boxes: [String: Int]) -> String {
         var parts: [String] = []
         if gold > 0 { parts.append(StoreText.gold(gold)) }
@@ -128,7 +123,6 @@ struct AdminBanner: View {
     }
 }
 
-/// A section title with a one-line explanation under it.
 struct AdminHeading: View {
     @Environment(\.mbAccent) private var accent
     var title: String
@@ -142,7 +136,6 @@ struct AdminHeading: View {
     }
 }
 
-/// A labelled text field on a well.
 struct AdminField: View {
     var title: String
     @Binding var text: String
@@ -159,7 +152,6 @@ struct AdminField: View {
     }
 }
 
-/// One row: a title, a quieter line under it and a value on the right.
 struct AdminRow: View {
     var title: String
     var detail: String = ""
@@ -181,7 +173,6 @@ struct AdminRow: View {
     }
 }
 
-/// Finds a cosmetic that can be given (sold or won in boxes, never a Battle Pass reward) by its name.
 struct AdminItemPicker: View {
     @Binding var chosen: String?
     @State private var query = ""
@@ -219,7 +210,6 @@ struct AdminItemPicker: View {
     }
 }
 
-/// The world rules and the confirmation queue keep their own screen.
 struct AdminWorldSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {

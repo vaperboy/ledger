@@ -43,7 +43,6 @@ public enum Trophies {
         func age(_ c: Company) -> Int { s.week - (c.openedWeek ?? c.foundedWeek) }
         var portfolio: Double { netWorth.crypto + netWorth.funds }
         func money(_ v: Double) -> Double { cur.scaledPrice(v) }
-        /// A round amount a trophy names ("First million"): never less than that many units of the player's own currency, so the title holds.
         func named(_ v: Double) -> Double { max(money(v), v * cur.rate) }
         func words(_ v: Double) -> String { v >= 1e9 ? "\(Int(v / 1e9)) billion" : "\(Int(v / 1e6)) million" }
     }
@@ -115,7 +114,6 @@ public enum Trophies {
         return L
     }()
 
-    /// Weeks at the start of a new game in which no trophy is recorded.
     public static let quietWeeks = 4
 
     static let netWorthChain: [[String]] = [["million", "nw5m", "tenm", "nw50m", "hm", "nw500m", "bn", "nw5b", "nw10b", "nw50b"]]
@@ -124,7 +122,6 @@ public enum Trophies {
 
     public static func entries(_ s: GameState) -> [Entry] {
         let rec = record(s)
-        // the net worth steps in money order, though they are declared as two lists
         let order: [String] = netWorthChain.first ?? []
         let base: Double = Double(all.firstIndex { (t: Trophy) -> Bool in t.id == order.first } ?? 0)
         func key(_ i: Int, _ t: Trophy) -> Double { order.firstIndex(of: t.id).map { (n: Int) -> Double in base + Double(n) / 100 } ?? Double(i) }
@@ -139,10 +136,8 @@ public enum Trophies {
 
     @discardableResult
     public static func check(_ s: inout GameState, data: GameData, context fc: FinanceContext) -> [String] {
-        // A new game earns nothing in its first weeks: the start itself is no achievement.
         if s.rest["start"] != nil, s.week < quietWeeks { return [] }
         var rec = record(s)
-        // An older save, or an inherited company, records what it already has without a celebration; a fresh start earns each one.
         let fresh: Bool = s.rest["start"]?["story"].string == "fresh"
         let first = s.rest["ach28i"] == nil && (s.week > 8 || (s.rest["start"] != nil && !fresh))
         if s.rest["ach28i"] == nil { s.rest["ach28i"] = .number(1) }

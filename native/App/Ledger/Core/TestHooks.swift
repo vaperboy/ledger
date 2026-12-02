@@ -2,7 +2,6 @@ import Foundation
 import Observation
 import UIKit
 
-/// Switches that let a test, or the hidden gallery, open a screen, fire an event, slow animation or force Reduce Motion.
 @MainActor @Observable
 final class TestHooks {
     static let shared = TestHooks()
@@ -22,7 +21,6 @@ final class TestHooks {
     let net: NetMode?
     let netFor: Double
 
-    /// The gallery is available in debug builds and in TestFlight builds, never in the App Store build.
     static var galleryAllowed: Bool {
         #if DEBUG
         return true
@@ -59,7 +57,6 @@ final class TestHooks {
         netFor = value("-ui-net-for").flatMap { Double($0) } ?? 0
     }
 
-    /// Slows every window layer so UIKit pushes and sheets follow the slow-motion factor.
     func applyWindowSpeed() {
         for scene in UIApplication.shared.connectedScenes {
             guard let ws = scene as? UIWindowScene else { continue }

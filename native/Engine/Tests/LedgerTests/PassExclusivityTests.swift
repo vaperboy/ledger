@@ -5,7 +5,6 @@ import GameCore
 final class PassExclusivityTests: XCTestCase {
     private var seasons: [SeasonDef] { SeasonCatalog.all }
 
-    /// Reward ids that are single cosmetics (not boxes, gold, XP, cards or artifacts).
     private func passCosmetics(_ d: SeasonDef) -> [SeasonReward] {
         d.rewards.filter { ![SeasonReward.Kind.box, .gold, .xp, .profileCard, .companyCard, .artifact].contains($0.kind) }
     }

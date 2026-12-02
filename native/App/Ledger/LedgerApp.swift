@@ -41,7 +41,6 @@ struct LedgerApp: App {
                 .onOpenURL { url in if TestHookRunner.handle(url, store: store, ent: entitlements) { return }; if online.receive(url: url) { store.openApp(.profile) } }
                 .preferredColorScheme(.dark)
                 .tint(MB.brass)
-                .toggleStyle(LedgerToggleStyle())
                 .onChange(of: scenePhase) { _, phase in
                     OnlineLive.shared.setScene(phase)
                     if phase == .background { store.scheduleReminders(); store.noteLeaving(); store.saveForBackground(); Task { await online.shareProgress(from: store.engine) } }

@@ -98,5 +98,4 @@ struct MorningCardHost: ViewModifier {
 }
 
 extension View {
-    func morningCardHost() -> some View { modifier(MorningCardHost()) }
 }

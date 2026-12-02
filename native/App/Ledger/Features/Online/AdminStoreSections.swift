@@ -1,7 +1,6 @@
 import SwiftUI
 import Simulation
 
-/// Every store price beside its catalogue price: change one for every player, or Reset it to the catalogue.
 struct AdminPricesSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?
@@ -115,7 +114,6 @@ struct AdminPricesSection: View {
     }
 }
 
-/// How often each box bundle and money pack sells per account, per day or week.
 struct AdminLimitsSection: View {
     let model: AdminModel
     @Binding var pending: PendingAction?

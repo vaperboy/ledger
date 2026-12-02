@@ -90,7 +90,6 @@ public extension GameEngine {
 
     private func weeklyCost(_ co: Company) -> Double { context.weeklyCost(co, state) }
 
-    // The capacity part with the least room; a week that served no one or had an outage keeps its own reason.
     private func weakestLink(_ co: Company, _ bd: Trade) -> String? {
         let lw = co.value("lastW")
         let then: String = lw["bot"].string
@@ -98,7 +97,6 @@ public extension GameEngine {
         return CapacityModel.compute(co, bd, World(state: state, data: data)).bottleneck?.label
     }
 
-    // What held last week's sales. Capacity is named only when demand passed it and it was used up.
     func salesLimit(_ co: Company) -> SalesLimit {
         let lw = co.value("lastW")
         let waiting = SalesLimit(kind: .unknown, name: nil, text: "Shows after the first trading week")
@@ -121,7 +119,6 @@ public extension GameEngine {
         }
     }
 
-    // Why fewer were served than both demand and capacity allowed.
     private func heldBack(_ co: Company, _ bd: Trade) -> (name: String, text: String) {
         let start = data.balance.firstYear, lw = co.value("lastW")
         if start.untended(state), lw["units"].double <= lw["cap"].double * start.serveShare(state) + 1 { return ("Prices not set", "Held back until you set a price") }
@@ -208,7 +205,6 @@ public struct SalesLimit: Equatable, Sendable {
     static let usedShare = 0.85
     static let servedShare = 0.7
 
-    // Small slack keeps weekly noise from flipping the reading on low volumes.
     public static func reading(units: Double, demand: Double, capacity: Double) -> Kind {
         if capacity <= 0 { return demand > 0 ? .stopped : .unknown }
         if demand > capacity { return units >= capacity * usedShare - 1 ? .capacity : .held }

@@ -14,7 +14,6 @@ public enum JointVenture {
         public var joined: Int
         public var lockUntil: Int
         public var linkKey: String
-        // For a real player the lock-up runs on the server's clock; this is when it ends there.
         public var lockAt: Double? = nil
         public var roleTitle: String { role == "chair" ? "Chair" : role == "cfo" ? "CFO" : "Partner" }
         public static let me = "me"
@@ -57,7 +56,6 @@ public enum JointVenture {
         public var policy: String? = nil
         public var setting: Setting? = nil
         public var targetID: Int? = nil
-        // Set once the item is on the game server: its id there, the meeting it sits in, and the share count so far.
         public var remoteID: String? = nil
         public var remoteMeeting: String? = nil
         public var remoteYes: Double? = nil
@@ -139,17 +137,14 @@ public enum JointVenture {
     public static func isVenture(_ co: Company) -> Bool { state(co) != nil }
     public static func partners(_ st: State) -> [Member] { st.members.filter { $0.id != Member.me } }
     public static func isShared(_ co: Company) -> Bool { state(co).map { !partners($0).isEmpty } ?? false }
-    // A board with real players on it is counted by the game server; the company only carries out what the server decided.
     public static func isRemote(_ st: State) -> Bool { partners(st).contains { !$0.mock } }
 
-    // The co-owned company whose owners vote before this company's dividend policy changes: itself, or a co-owned store of its chain.
     public static func boardCompany(_ s: GameState, companyID: Int) -> Company? {
         guard let co = s.company(companyID) else { return nil }
         if isShared(co) { return co }
         guard let ch = Chains.chain(s, of: co) else { return nil }
         return Chains.stores(s, ch).first { isShared($0) }
     }
-    // The co-owned store whose owners vote before a chain's rules change.
     public static func boardCompany(_ s: GameState, chainID: Int) -> Company? {
         guard let ch = Chains.chain(s, id: chainID) else { return nil }
         return Chains.stores(s, ch).first { isShared($0) }
@@ -364,7 +359,6 @@ public enum JointVenture {
         return true
     }
 
-    // Puts an item on the weekly meeting, opening that meeting if none is open. The proposer counts as voting for it.
     @discardableResult
     static func addToAgenda(_ s: inout GameState, _ i: Int, _ st: inout State, _ item: Item, by memberID: String?, now: Double) -> Int {
         var it = item
@@ -453,7 +447,6 @@ public enum JointVenture {
         }
     }
 
-    // Closes what is due by the clock: an emergency meeting once every item has over half of all shares for it, any meeting at its deadline.
     public static func settle(_ s: inout GameState, now: Double, data: GameData, context fc: FinanceContext) {
         for i in s.companies.indices where s.companies[i].status.isLive {
             guard var st = state(s.companies[i]) else { continue }
@@ -495,7 +488,6 @@ public enum JointVenture {
         finish(&s, i, &st, k)
     }
 
-    // Records one item's outcome and carries it out when it passed.
     static func decide(_ s: inout GameState, _ i: Int, _ st: inout State, _ k: Int, _ n: Int, outcome out: JVRules.Outcome, data: GameData, context fc: FinanceContext) {
         var it = st.meetings[k].items[n]
         it.outcome = out
@@ -508,7 +500,6 @@ public enum JointVenture {
         st.meetings[k].items[n] = it
     }
 
-    // Closes a meeting whose items are all decided and tells the owner what came of it.
     static func finish(_ s: inout GameState, _ i: Int, _ st: inout State, _ k: Int) {
         let co = s.companies[i]
         let lines: [String] = st.meetings[k].items.map { (it: Item) -> String in
@@ -557,7 +548,6 @@ public enum JointVenture {
 
     public static func buyBackOffers(_ st: State) -> [Buyback] { (st.buybacks ?? []).filter { $0.status == "sent" } }
 
-    // An offer for a partner's whole stake. Nothing moves until the partner accepts it.
     @discardableResult
     public static func offerBuyBack(_ s: inout GameState, companyID: Int, memberID: String, price: Double, now: Double, data: GameData, context fc: FinanceContext) -> String? {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), let m = st.members.first(where: { $0.id == memberID && $0.id != Member.me }),
@@ -585,7 +575,6 @@ public enum JointVenture {
         return true
     }
 
-    // The partner's answer. Shares and money move only on a yes, and only if the owner can still pay.
     @discardableResult
     public static func answerBuyBack(_ s: inout GameState, companyID: Int, offerID: Int, accept: Bool, settled: Bool = false, data: GameData, context fc: FinanceContext) -> String? {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), var offers = st.buybacks,
@@ -698,8 +687,6 @@ public enum JointVenture {
         }
     }
 
-    // A change to the dividend policy or to a group rule. A sole owner's change applies at once; with co-owners it goes to the weekly
-    // meeting, or to a 24-hour emergency meeting when urgent.
     public static func propose(_ s: inout GameState, companyID: Int, change: Change, urgent: Bool, now: Double, data: GameData, context fc: FinanceContext) -> ProposeResult {
         guard let target = s.company(companyID) else { return .refused("That company is gone.") }
         let owners: Company?

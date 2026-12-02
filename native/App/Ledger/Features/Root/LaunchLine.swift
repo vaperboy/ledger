@@ -1,7 +1,6 @@
 import SwiftUI
 import Observation
 
-/// The launch sequence's state: the gold mark covers loading once per process, then hands over to the screen beneath.
 @MainActor @Observable
 final class LaunchState {
     enum Phase { case drawing, holding, revealing, done }
@@ -29,7 +28,7 @@ struct LaunchLine: View {
     private let size: CGFloat = 96
 
     private func mark(_ color: Color) -> some View {
-        LedgerIcon(svg: MBGlyph.ledgerMark)
+        MBSVGShape(svg: MBGlyph.ledgerMark)
             .trim(from: 0, to: drawn)
             .stroke(color, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
             .frame(width: size, height: size)

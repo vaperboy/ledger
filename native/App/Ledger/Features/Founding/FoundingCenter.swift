@@ -49,10 +49,4 @@ import SwiftUI
 }
 
 extension View {
-    func foundingArrival(companyID: Int) -> some View {
-        onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
-            if FoundingCenter.shared.isActive { FoundingCenter.shared.targets[companyID] = frame }
-        }
-        .opacity(FoundingCenter.shared.arriving == companyID ? 0 : 1)
-    }
 }

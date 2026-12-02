@@ -8,7 +8,6 @@ typealias NetWorthCardRange = MBGlowChart.Range
 
 extension GameStore {
     func openProfile() { openApp(.profile) }
-    func openSeason() { openApp(.season) }
 }
 
 struct HomeHeaderSummary: Equatable, Sendable {

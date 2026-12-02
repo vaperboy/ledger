@@ -5,14 +5,11 @@ import UIKit
 #endif
 
 enum AvatarArt {
-    /// Height of the layer canvas relative to its width.
     static let aspect: CGFloat = 1.1
 
-    /// Rows of the canvas (of 563) over which a face melts into the body base below it.
     static let faceFade: (CGFloat, CGFloat) = (350.0 / 563.0, 390.0 / 563.0)
 }
 
-/// The half-body avatar: one cached picture per look, composed off the main thread; looks with missing art draw in layers.
 struct HalfBodyAvatar: View {
     var look: AvatarLook
     var width: CGFloat
@@ -76,8 +73,6 @@ private struct AvatarLayer: View {
     }
 }
 
-/// The half-body avatar drawn in layers: outfit back (fitted outfits), hair behind, body base (fitted outfits), face, outfit, front hair.
-/// Each layer uses its art asset when present and a vector placeholder otherwise.
 struct LayeredHalfBodyAvatar: View {
     var look: AvatarLook
     var width: CGFloat
@@ -135,30 +130,6 @@ struct LayeredHalfBodyAvatar: View {
     }
 }
 
-/// The half-body avatar as a portrait window: it stands behind a ledge line that spans the width it is given, and the last of the torso
-/// fades into the line, so the cut reads as the edge of a frame.
-struct AvatarPortrait: View {
-    var look: AvatarLook
-    var width: CGFloat
-    /// Height of the window above the ledge; the avatar is aligned to its bottom.
-    var height: CGFloat
-
-    var body: some View {
-        let solid: CGFloat = max(0, 1 - 12 / max(height, 1))
-        VStack(spacing: 0) {
-            HalfBodyAvatar(look: look, width: width)
-                .frame(width: width, height: height, alignment: .bottom)
-                .clipped()
-                .mask(LinearGradient(stops: [.init(color: Color.black, location: 0), .init(color: Color.black, location: solid),
-                                             .init(color: Color.black.opacity(0.3), location: 1)], startPoint: .top, endPoint: .bottom))
-            Rectangle().fill(Color.white.opacity(0.55)).frame(height: 1.5)
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-/// The one small round avatar, for every list, row, picker cell and button: the face centred, the eyes at about 42% of the height, and the
-/// crop reaching down past the chin to the collar, on a colour disc.
 struct AvatarHead: View {
     var look: AvatarLook
     var size: CGFloat
@@ -202,7 +173,6 @@ struct AvatarHead: View {
     #endif
 
     private var layered: some View {
-        // On the layer canvas the eyes sit at 0.40 of its width and the collar at about 0.65; this shows rows 0.14 to 0.76.
         let big: CGFloat = size * 1.6
         return LayeredHalfBodyAvatar(look: look, width: big)
             .offset(y: -size * 0.22)

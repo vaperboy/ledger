@@ -1,7 +1,6 @@
 import SwiftUI
 
 extension PhoneApp {
-    /// The line glyph drawn on the app's icon.
     var mbIcon: MBIcon {
         switch self {
         case .bank: return .bank
@@ -29,14 +28,12 @@ extension PhoneApp {
 }
 
 extension MBAccent {
-    /// The accent mixed 20% toward white, for glyphs drawn on a tinted glass tile.
     var glyph: Color {
         let c = color.resolve(in: EnvironmentValues())
         return Color(.sRGBLinear, red: Double(c.linearRed) * 0.8 + 0.2, green: Double(c.linearGreen) * 0.8 + 0.2, blue: Double(c.linearBlue) * 0.8 + 0.2, opacity: Double(c.opacity))
     }
 }
 
-/// A phone app's icon: a tinted glass rounded square with the app's line glyph, and an optional count, dot or lock.
 struct MBAppIcon: View {
     let app: PhoneApp
     var size: CGFloat = 60
@@ -78,7 +75,6 @@ struct MBAppIcon: View {
     }
 }
 
-/// Press response for an app icon that is a button: a 0.94 shrink.
 struct MBAppIconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

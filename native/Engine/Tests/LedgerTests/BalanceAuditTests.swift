@@ -124,7 +124,6 @@ final class BalanceAuditTests: XCTestCase {
         XCTAssertLessThan(GoalClaims.dailyCash * 365, 100_000, "a daily goal every day of a year stays small")
     }
 
-    // Every company draws on the one account, so the account is all the money there is.
     private func liquid(_ e: GameEngine) -> Double { e.state.cash + HeldMoney.playerRemaining(e.state) }
 
     func testAPlayerWhoOnlyPressesNextDayDoesNotProfitInTheSecondYear() throws {

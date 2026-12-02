@@ -7,7 +7,6 @@ extension CompanySale {
     public struct PlayerBuyer: Equatable, Sendable {
         public var name: String
         public var profileCode: String
-        /// The server's id for this offer when it comes from a real player; empty for an offer made on the device.
         public var offerID: String = ""
         public init(name: String, profileCode: String, offerID: String = "") { self.name = name; self.profileCode = profileCode; self.offerID = offerID }
     }
@@ -21,7 +20,6 @@ extension CompanySale {
         return PlayerDeals.showToPlayers(&s, companyID: companyID, days: days)
     }
 
-    /// A sale the server recorded: the company leaves the seller's books and the price comes in, taxed on the gain like any sale. False when the company is not there to sell.
     @discardableResult
     public static func completeServerSale(_ s: inout GameState, companyID: Int, price: Double, buyer: String, data: GameData, context fc: FinanceContext) -> Bool {
         guard let i = s.companyIndex(companyID), s.companies[i].status.isLive,
@@ -39,7 +37,6 @@ extension CompanySale {
         var offers = list[k]["offers"].array.filter { s.week < $0["exp"].int }
         guard offers.count < 6, !offers.contains(where: { $0["pcode"].string == buyer.profileCode }) else { return false }
         let name = buyer.name + " (player)"
-        // A server offer keeps its exact price, since that is what the buyer is charged.
         let rounded = buyer.offerID.isEmpty ? (price / 1000).rounded() * 1000 : price
         var offer: [String: JSONValue] = ["id": .number(Double(s.makeID())), "k": .string("player"), "name": .string(name), "price": .number(rounded), "note": .string(notes["player"] ?? ""),
                                           "exp": .number(Double(s.week + 2)), "ctr": .number(0), "pcode": .string(buyer.profileCode)]

@@ -239,8 +239,6 @@ enum LookKit {
     }
 }
 
-/// A banner or backdrop picture, aspect-fill and clipped to whatever space it is given: the picture is sized to the full width and height
-/// of that space, so there are never empty sides, whatever the picture's own proportions.
 struct BackdropFill: View {
     var reward: SeasonReward
     var scrim: Double = 0.4
@@ -270,8 +268,6 @@ struct BackdropFill: View {
     }
 }
 
-/// The same backdrop for a picture that is rendered to an image (share cards): no live size reader and no video layer, which ImageRenderer
-/// cannot draw and which left only the dark gradient behind the card.
 struct BackdropStill: View {
     var reward: SeasonReward
     var scrim: Double = 0.12
@@ -297,22 +293,11 @@ struct BackdropStill: View {
     }
 }
 
-/// The company banner behind a header bar. It fills the bar's full width and height, including the status-bar area when the caller ignores
-/// the top safe area; the picture is aspect-fill and clipped, so there are never empty sides. The scrim darkens toward the bottom so the
-/// title stays readable. Art spec: same as the card backdrop (4:3, 1600 x 1200 px, subject in the middle 70%), cropped to a wide strip.
-struct HeaderBackdropFill: View {
-    var reward: SeasonReward
-
-    var body: some View {
-        BackdropFill(reward: reward, scrim: 0.55)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
 extension LookKit {
+    static func entityBackdrop(_ e: GameEngine, _ entity: GroupEntity) -> SeasonReward? {
+        companyBackdrop(e, entity.companyID)
+    }
+
     static func item(_ id: String) -> SeasonReward? {
         id.isEmpty ? nil : SeasonRewards.item(id)
     }
@@ -322,7 +307,6 @@ extension LookKit {
     }
 }
 
-/// The moving layer of an animated card: redraws at 20fps only while on screen.
 struct CardMotion: View {
     var def: CardDef
     @State private var visible: Bool = true
@@ -380,8 +364,7 @@ struct CardMotion: View {
 
 struct CardFace: View {
     var def: CardDef
-    var radius: CGFloat = Theme.Radius.card
-    /// False in thumbnails, grids and lists, which show a still frame; only a large focused card animates.
+    var radius: CGFloat = MB.Radius.card
     var live: Bool = true
     @Environment(\.ledgerReduceMotion) private var reduceMotion
     @State private var lowPower: Bool = MBMotionContext.shared.lowPower
@@ -415,7 +398,7 @@ struct CardThumb: View {
 
     var body: some View {
         ZStack {
-            CardFace(def: def, radius: Theme.Radius.small, live: false)
+            CardFace(def: def, radius: MB.Radius.thumb, live: false)
             if !def.logo.isEmpty {
                 Image(systemName: def.logo).font(.system(size: width * 0.3, weight: .semibold)).foregroundStyle(Color.white.opacity(0.92))
             }
@@ -428,23 +411,19 @@ struct CardThumb: View {
     }
 }
 
-/// A company as other players see it: the banner fills the whole card, the logo and name sit on a darkened lower area.
-/// When the tap closures are set (company customise) the logo, the name and the banner each open their own tab, and an empty banner shows a "+".
 struct CompanyCardView: View {
     var name: String
     var def: CardDef?
     var logoID: String = ""
     var backdrop: SeasonReward? = nil
-    /// The trade whose picture stands in for a logo that was never chosen, as on the company's other rows.
     var tradeID: String = ""
-    /// Draw for an exported image: a static backdrop instead of the live one.
     var still: Bool = false
     var onLogo: (() -> Void)? = nil
     var onName: (() -> Void)? = nil
     var onBanner: (() -> Void)? = nil
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous)
         let editing: Bool = onBanner != nil
         VStack(spacing: 0) {
             Color.clear.frame(height: editing ? 56 : 0)
@@ -456,22 +435,22 @@ struct CompanyCardView: View {
                             .padding(MB.Space.s)
                     }
                 }
-            HStack(spacing: Theme.Space.m) {
+            HStack(spacing: MB.Space.m) {
                 tap(onLogo, label: "Logo") { logo }
                 tap(onName, label: "Company name") {
-                    Text(name).textStyle(.headline, tint: def == nil ? Theme.ink : Color.white).lineLimit(1)
+                    Text(name).mbText(.name, color: def == nil ? MB.ink : Color.white).lineLimit(1)
                         .shadow(color: Color.black.opacity(0.5), radius: 4, x: 0, y: 1)
                 }
                 Spacer(minLength: 0)
                 if let def { Text(def.rarity.title).mbText(.caption, color: MBRarity(def.rarity).color) }
             }
-            .padding(Theme.Space.m)
+            .padding(MB.Space.m)
             .frame(minHeight: 64)
         }
         .frame(maxWidth: .infinity)
         .background {
             ZStack {
-                if let def { CardFace(def: def, live: !still) } else { shape.fill(Theme.inset) }
+                if let def { CardFace(def: def, live: !still) } else { shape.fill(MB.well) }
                 if let backdrop { if still { BackdropStill(reward: backdrop, scrim: 0.12) } else { BackdropFill(reward: backdrop, scrim: 0.12) } }
                 if backdrop != nil || def != nil {
                     LinearGradient(stops: [.init(color: Color.black.opacity(0), location: 0.35), .init(color: Color.black.opacity(0.7), location: 1)], startPoint: .top, endPoint: .bottom)
@@ -486,7 +465,7 @@ struct CompanyCardView: View {
 
     @ViewBuilder private var logo: some View {
         if logoID.isEmpty && !tradeID.isEmpty {
-            ThumbnailView(kind: .trade, key: tradeID, size: 40, shape: .round, glyph: Glyph.group)
+            MBThumbnail(kind: .trade, key: tradeID, size: 40, shape: .round, glyph: MBGlyph.group)
         } else if logoID.isEmpty {
             Image(systemName: def?.logo ?? "briefcase.fill")
                 .font(.system(size: 18, weight: .semibold)).foregroundStyle(Color.white.opacity(0.92))
@@ -499,7 +478,7 @@ struct CompanyCardView: View {
     @ViewBuilder private func tap<C: View>(_ action: (() -> Void)?, label: String, @ViewBuilder content: () -> C) -> some View {
         if let action {
             Button { MBHaptics.play(.tick); action() } label: { content().frame(minHeight: 44).contentShape(Rectangle()) }
-                .buttonStyle(PressableStyle())
+                .buttonStyle(MBPressStyle())
                 .accessibilityLabel(label)
         } else {
             content()

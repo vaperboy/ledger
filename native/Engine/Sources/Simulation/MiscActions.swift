@@ -113,17 +113,11 @@ public extension GameEngine {
         return r
     }
 
-    /// Closing a company by choice: its things are sold, every debt is repaid in full, and only then does the owner get what is left.
     struct WindUpTerms: Equatable, Sendable {
-        /// What the company's things fetch when sold off.
         public var saleValue: Double
-        /// Loans with interest to date, unpaid bills and tax.
         public var debts: Double
-        /// What the account pays on top of the sale to clear the debts.
         public var fromAccount: Double
-        /// What reaches the owner after every debt is paid.
         public var toOwner: Double
-        /// Set when the sale and the account together cannot cover the debts.
         public var refusal: String?
     }
 
@@ -146,8 +140,6 @@ public extension GameEngine {
                            refusal: fromAccount > ownerCanPay(s, ctx) + 0.5 ? insolventWindUp : nil)
     }
 
-    /// Everything the owner could turn into money to pay a company's debts: the account, funds, deposits, crypto, shares and things owned.
-    /// Money parked outside the account never makes a company "unable to pay".
     static func ownerCanPay(_ s: GameState, _ ctx: FinanceContext) -> Double {
         let nw = Valuation.netWorth(s, trades: ctx.trades)
         return max(0, nw.personal) + nw.investments + nw.luxury
@@ -162,7 +154,6 @@ public extension GameEngine {
             let co = s.companies[i]
             let t = Self.windUpTerms(co, s, ctx)
             guard t.refusal == nil else { return }
-            // Creditors come first: the sale of its things pays them, and the account pays what the sale does not cover.
             let interest = s.loans.filter { $0.companyID == co.id }.reduce(0.0) { $0 + Banking.accruedInterest(of: $1, state: s, context: ctx) }
             if interest > 0 { Payments.book(&s, companyID: co.id, category: "int", amount: interest) }
             if t.fromAccount > 0 { Payments.companyPays(&s, companyID: co.id, amount: t.fromAccount, category: nil, label: "Debts repaid at closing") }
@@ -185,7 +176,6 @@ public extension GameEngine {
         return done
     }
 
-    /// Files a company that owes more than it has for bankruptcy; a company that can pay its debts is closed instead.
     @discardableResult mutating func fileForBankruptcy(companyID: Int) -> Bool {
         guard windUpTerms(companyID: companyID)?.refusal != nil else { return false }
         var done = false

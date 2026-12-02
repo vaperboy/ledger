@@ -7,7 +7,6 @@ final class SupabaseAuctionsTests: XCTestCase {
     private let me = "508885c9-fed5-46cb-840d-b50fd91255a6"
     private let other = "c875a7eb-6aa9-4cca-9ce3-81658ae0f1b8"
 
-    /// An answer as the server writes it: prices in game money, times as epoch seconds with fractions.
     private var json: String {
         """
         {"me": "\(me)", "now": 1794696729.079577,

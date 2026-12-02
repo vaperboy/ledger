@@ -1,24 +1,6 @@
 import SwiftUI
 import Simulation
 
-struct StoreCoinHeap: View {
-    var tier: Int
-
-    var body: some View {
-        let packs: [GoldPack] = GoldStore.packs
-        let pack: GoldPack? = packs.isEmpty ? nil : packs[max(0, min(packs.count - 1, tier - 1))]
-        ArtLoaded(source: pack.flatMap { StoreArt.source($0.art) }, size: CGSize(width: 44, height: 44)) { phase in
-            switch phase {
-            case .image(let picture): picture.resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true)
-            case .loading: ArtPlaceholder(shape: .rounded(0.22)).frame(width: 44, height: 44)
-            case .missing: MBCoin(size: 26).frame(width: 44, height: 44).accessibilityHidden(true)
-            }
-        }
-    }
-}
-
-/// A box as its real picture (box.<kind>, or the event set's chest), the same chest its opening shows; drawn only while
-/// the picture is missing.
 struct BoxArt: View {
     var kind: BoxKind
     var size: CGFloat = 84
@@ -34,7 +16,6 @@ struct BoxArt: View {
     }
 }
 
-/// The drawn stand-in for a box with no picture.
 private struct BoxDrawing: View {
     var kind: BoxKind
     var size: CGFloat = 84

@@ -10,7 +10,6 @@ public enum PlayerDeals {
 
     public static func daysText(_ days: Int) -> String { days == 1 ? "1 day" : "\(days) days" }
 
-    /// Applications stay open for every franchisor until the owner closes them with one switch.
     public static func applicationsOpen(_ co: Company) -> Bool {
         let f = co.value("fr")
         return f["on"].bool && !f["closed"].bool
@@ -20,7 +19,6 @@ public enum PlayerDeals {
         s.company(companyID).map { applicationsOpen($0) } ?? false
     }
 
-    /// Opens or closes new applications from other players; applicants already waiting stay.
     @discardableResult
     public static func setFranchiseApplications(_ s: inout GameState, companyID: Int, open: Bool) -> Bool {
         guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, s.companies[i].value("fr")["on"].bool else { return false }
@@ -30,7 +28,6 @@ public enum PlayerDeals {
         return true
     }
 
-    /// Royalty and set-up help are the two terms every applicant starts from.
     @discardableResult
     public static func setFranchiseTerms(_ s: inout GameState, companyID: Int, royalty: Double, support: Int) -> Bool {
         guard let i = s.companyIndex(companyID), s.companies[i].status.isLive, s.companies[i].value("fr")["on"].bool else { return false }
@@ -72,11 +69,8 @@ public enum PlayerDeals {
         return true
     }
 
-    /// What a real franchisor decided about an application to their brand.
     public enum FranchiseAnswer: String, Equatable, Sendable { case accepted, declined, expired }
 
-    /// Settles a pending application to a server brand: an accepted one becomes an invitation to talk terms, a declined one locks the brand for 26 weeks,
-    /// and one nobody answered is dropped so the player can apply again.
     @discardableResult
     public static func answerApplication(_ s: inout GameState, brandID: String, answer: FranchiseAnswer) -> Bool {
         guard FranchiseBrands.application(s, brandID)["st"].string == "pending", s.rest["pfb"]?[brandID]["srv"].bool == true else { return false }
@@ -121,9 +115,7 @@ public enum PlayerDeals {
         public var units: Int
         public var strength: Double
         public var standard: Double
-        /// False once the franchisor closes applications; the listing stays so the flag travels with it.
         public var applicationsOpen: Bool
-        /// True when the listing comes from the game server: the franchisor's real answer decides an application, not the brand's rules.
         public var fromServer: Bool
 
         public init(id: String, ownerID: String, ownerName: String, profileCode: String, linkKey: String, isFriend: Bool = false, brandName: String, tradeID: String,
@@ -174,14 +166,10 @@ public enum PlayerDeals {
         public var weeksTrading: Int
         public var askPrice: Double
         public var expiresDay: Int
-        /// The company's loans, which a buyer takes off the price.
         public var debt: Double = 0
-        /// What the company owns less its bills, before loans; a floor under the earnings value.
         public var netAssets: Double = 0
-        /// For a company listed through the server: the currency its money figures are in, and that it is not a device listing.
         public var currencyCode: String = ""
         public var fromServer: Bool = false
-        /// The value the seller reported to the server, which bounds the prices offers may take.
         public var reportedValue: Double = 0
 
         public init(id: String, ownerID: String, ownerName: String, profileCode: String, linkKey: String, isFriend: Bool = false, companyName: String, tradeID: String,
@@ -195,7 +183,6 @@ public enum PlayerDeals {
         public func isOpen(today: Int) -> Bool { today <= expiresDay }
     }
 
-    /// What a buyer pays for the shares: earnings value (only for a profitable company) or net assets, whichever is higher, less the loans.
     public static func value(_ l: CompanyListing) -> Double {
         let profit = max(0, l.yearlyProfit)
         let byTakings = min(max(0, l.yearlyRevenue) * 0.3, profit * 6)
@@ -203,7 +190,6 @@ public enum PlayerDeals {
         return jsRound(max(0, max(earnings, l.netAssets) - max(0, l.debt)))
     }
 
-    /// Fills in the loans and net assets a buyer looks at.
     public static func withBalanceSheet(_ l: CompanyListing, _ co: Company, state s: GameState) -> CompanyListing {
         var x = l
         x.debt = s.loans.filter { $0.companyID == co.id }.reduce(0) { $0 + $1.balance }
@@ -258,7 +244,6 @@ public enum PlayerDeals {
         return bookPurchase(&s, listing: l, paid: price, data: data, context: fc)
     }
 
-    /// Opens the bought company as a new one of the buyer's and takes the price out of their cash. The caller has already agreed the price and checked the cash.
     @discardableResult
     public static func bookPurchase(_ s: inout GameState, listing l: CompanyListing, paid price: Double, data: GameData, context fc: FinanceContext) -> BuyResult {
         guard let bd = data.catalog[l.tradeID] else { return .notAllowed("This business cannot be set up here.") }

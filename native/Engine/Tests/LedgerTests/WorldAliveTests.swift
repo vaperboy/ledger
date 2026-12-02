@@ -7,7 +7,6 @@ import Finance
 import Simulation
 
 final class WorldAliveTests: XCTestCase {
-    // A grocery's stock line is food, which wholesalers supply.
     private func listing(_ id: String, trade: String = "wholesale", line: String = "food", price: Int = 1, friend: Bool = false, companyID: Int? = nil) -> SupplyListing {
         SupplyListing(id: id, ownerID: "owner-\(id)", ownerName: "Name \(id)", profileCode: "P-\(id)", companyName: "Co \(id)", companyID: companyID, tradeID: trade, tradeName: trade.capitalized,
                       city: "Leeds", region: "North", lineID: line, lineName: "Stock", priceTier: price, qualityTier: 1, capacityPerWeek: 300, leadDays: 2, minOrder: 10, termsDays: 14,

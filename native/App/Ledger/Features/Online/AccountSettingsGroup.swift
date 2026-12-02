@@ -8,8 +8,8 @@ private struct AccountCard<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack(spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
                 MBIconView(icon, size: MB.Icon.s, color: tint)
                 Text(title).mbText(.cardTitle)
             }
@@ -17,7 +17,7 @@ private struct AccountCard<Content: View>: View {
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(Theme.Space.m)
+        .padding(MB.Space.m)
         .mbCard(lift: .flat)
     }
 }
@@ -68,7 +68,7 @@ struct AccountSettingsGroup: View {
     }
 
     private func statusRow(_ state: MBStatusPill.State, _ title: String, _ note: String, _ id: String) -> some View {
-        HStack(spacing: Theme.Space.s) {
+        HStack(spacing: MB.Space.s) {
             MBStatusPill(text: title, state: state)
             Text(note).mbText(.caption)
         }

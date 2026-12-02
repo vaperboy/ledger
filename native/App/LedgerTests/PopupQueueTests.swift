@@ -3,21 +3,21 @@ import XCTest
 
 final class PopupQueueTests: XCTestCase {
 
-    private func queue(_ rows: [(String, PopupPriority)]) -> PopupQueue {
-        var q = PopupQueue()
+    private func queue(_ rows: [(String, MBPopupPriority)]) -> MBPopupQueue {
+        var q = MBPopupQueue()
         var seq = 0
         for r in rows { seq += 1; q.upsert(key: r.0, priority: r.1, seq: seq) }
         return q
     }
 
     func testEmptyQueueShowsNothing() {
-        XCTAssertNil(PopupQueue().visibleKey)
+        XCTAssertNil(MBPopupQueue().visibleKey)
     }
 
     func testPriorityOrderIsConfirmDecisionAlertNoticeReportCelebrationPanel() {
         let q = queue([("panel", .panel), ("celebration", .celebration), ("report", .report), ("notice", .notice),
                        ("alert", .alert), ("decision", .decision), ("confirm", .confirm)])
-        XCTAssertEqual(q.ordered.map { (i: PopupQueue.Item) -> String in i.key },
+        XCTAssertEqual(q.ordered.map { (i: MBPopupQueue.Item) -> String in i.key },
                        ["confirm", "decision", "alert", "notice", "report", "celebration", "panel"])
         XCTAssertEqual(q.visibleKey, "confirm")
     }
@@ -67,8 +67,8 @@ final class PopupQueueTests: XCTestCase {
     }
 
     func testOrderAcrossTwoHostsUsesTheGlobalArrivalOrder() {
-        let own = [PopupQueue.Item(key: "own", priority: .notice, seq: 5)]
-        let parent = [PopupQueue.Item(key: "parent", priority: .notice, seq: 3)]
-        XCTAssertEqual(PopupQueue.visible(own + parent), "parent")
+        let own = [MBPopupQueue.Item(key: "own", priority: .notice, seq: 5)]
+        let parent = [MBPopupQueue.Item(key: "parent", priority: .notice, seq: 3)]
+        XCTAssertEqual(MBPopupQueue.visible(own + parent), "parent")
     }
 }

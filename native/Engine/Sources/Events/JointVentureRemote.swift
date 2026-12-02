@@ -4,8 +4,6 @@ import Countries
 import Finance
 import Businesses
 
-// A board with real players on it is run by the game server. These are the steps the company takes to follow it:
-// remember the server's ids, show the server's count, and carry out what the server decided.
 public extension JointVenture {
 
     static func setRemote(_ s: inout GameState, companyID: Int, ventureID: String) {
@@ -20,7 +18,6 @@ public extension JointVenture {
         save(&s, i, st)
     }
 
-    // Closes an invitation that the server refused, or that ran out there.
     @discardableResult
     static func dropInvite(_ s: inout GameState, companyID: Int, inviteID: Int, status: String, why: String?) -> Bool {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), let k = st.invites.firstIndex(where: { $0.id == inviteID && $0.status == "sent" }) else { return false }
@@ -34,7 +31,6 @@ public extension JointVenture {
         return true
     }
 
-    // A real player accepted on the server and has paid. The invitation is made here first if this company never held it.
     @discardableResult
     static func remoteJoin(_ s: inout GameState, companyID: Int, playerID: String, name: String, pct: Double, price: Double, lockAt: Double?,
                            data: GameData, context fc: FinanceContext) -> String? {
@@ -65,7 +61,6 @@ public extension JointVenture {
         save(&s, i, st)
     }
 
-    // Takes an item off the agenda because the server would not have it. An emptied meeting goes with it.
     @discardableResult
     static func dropItem(_ s: inout GameState, companyID: Int, meetingID: Int, itemID: Int, why: String) -> Bool {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), let k = st.meetings.firstIndex(where: { $0.id == meetingID && !$0.closed }),
@@ -82,7 +77,6 @@ public extension JointVenture {
         return true
     }
 
-    // The server's running count for an open item, in shares.
     @discardableResult
     static func remoteStanding(_ s: inout GameState, companyID: Int, meetingID: Int, itemID: Int, yes: Double, no: Double, total: Double) -> Bool {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), let k = st.meetings.firstIndex(where: { $0.id == meetingID && !$0.closed }),
@@ -96,7 +90,6 @@ public extension JointVenture {
         return true
     }
 
-    // The server counted an item. It is carried out here when it passed; the meeting closes once every item is counted.
     @discardableResult
     static func remoteResult(_ s: inout GameState, companyID: Int, meetingID: Int, itemID: Int, passed: Bool, votes: [String: JVRules.Choice],
                              data: GameData, context fc: FinanceContext) -> Bool {
@@ -106,7 +99,6 @@ public extension JointVenture {
         decide(&s, i, &st, k, n, outcome: passed ? .passed : .failed, data: data, context: fc)
         let it = st.meetings[k].items[n]
         if passed, it.kind == .dividend, !it.applied, s.companies[i].status.isLive {
-            // The partners have their money from the server already, so the company's side is booked even when it is short.
             let outside = jsRound(it.amount * (1 - s.companies[i].ownership / 100))
             if outside > 0 { _ = Payments.companyPays(&s, companyID: companyID, amount: outside, category: nil, label: "Dividend to other shareholders") }
             st.meetings[k].items[n].applied = true
@@ -124,7 +116,6 @@ public extension JointVenture {
         save(&s, i, st)
     }
 
-    // The server closed an offer without a sale: the partner said no, or it ran out.
     @discardableResult
     static func closeBuyBack(_ s: inout GameState, companyID: Int, offerID: Int, declined: Bool, data: GameData, context fc: FinanceContext) -> Bool {
         if declined { return answerBuyBack(&s, companyID: companyID, offerID: offerID, accept: false, data: data, context: fc) == nil }
@@ -136,7 +127,6 @@ public extension JointVenture {
         return true
     }
 
-    // A real partner's shares went back to the owner on the server, for this price. Books the purchase and takes them off the board.
     @discardableResult
     static func partnerLeft(_ s: inout GameState, companyID: Int, memberID: String, price: Double, data: GameData, context fc: FinanceContext) -> String? {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), let mk = st.members.firstIndex(where: { $0.id == memberID && $0.id != Member.me }) else {
@@ -166,7 +156,6 @@ public extension JointVenture {
         return answerBuyBack(&s, companyID: companyID, offerID: offerID, accept: true, settled: true, data: data, context: fc)
     }
 
-    // The quarter's policy dividend that the server has passed on to the real partners.
     static func markDividendSent(_ s: inout GameState, companyID: Int, week: Int) {
         guard let i = s.companyIndex(companyID), var st = state(s.companies[i]), st.remotePaidWeek != week else { return }
         st.remotePaidWeek = week
@@ -174,12 +163,10 @@ public extension JointVenture {
     }
 }
 
-// Money and news from the server about companies the player co-owns with other players.
 public enum JointVentureSettlements {
     static let key = "jvHeld"
     static let skippedKey = "jvSkipped"
     static let sender = "Partner shares"
-    // One capital call may take at most half of what was paid in for the stake (the server allows a fifth of the company's value).
     public static let capitalCallShare: Double = 0.5
 
     public struct Holding: Equatable, Identifiable, Sendable {
@@ -218,7 +205,6 @@ public enum JointVentureSettlements {
         s.addMessage(kind: "info", from: sender, title: title, body: body, companyID: 0, tone: tone)
     }
 
-    // Settlements that were outside the limits and not booked, newest last, kept for support.
     public static func skipped(_ s: GameState) -> [JSONValue] { s.rest[skippedKey]?.array ?? [] }
 
     static func skip(_ s: inout GameState, _ item: OnlineSettlement, money: Double, name: String) {
@@ -232,11 +218,9 @@ public enum JointVentureSettlements {
         label.hasPrefix(prefix) ? String(label.dropFirst(prefix.count)) : label
     }
 
-    // Books one server settlement. `amount` is in game money. Returns false for kinds that are not about co-owned companies.
     public static func book(_ s: inout GameState, _ item: OnlineSettlement, amount: Double) -> Bool {
         guard item.kind.hasPrefix("venture_") else { return false }
         let venture = item.meta["ventureID"].string
-        // Rounded the way the account moves it, so holdings and tax record what really moved.
         let money: Double = amount.isFinite ? jsRound(abs(amount)) : 0
         switch item.kind {
         case "venture_stake":
@@ -275,7 +259,6 @@ public enum JointVentureSettlements {
         case "venture_buyback_reply":
             if item.meta["companyKey"].isNull, !item.label.isEmpty { tell(&s, title: "Your offer was turned down", body: item.label) }
         case "venture_capital", "venture_company_payout", "venture_buyback":
-            // The owner's side of these is booked by the company when it follows the board, so nothing moves here.
             break
         default:
             return false

@@ -11,7 +11,6 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         e.update { s, _, _ in Ledger.move(&s, .me, 600_000_000, why: "Test funds") }
         guard case .success(let id) = e.startCompany(tradeID: "cafe", cityID: e.state.player.cityID) else { XCTFail("start"); throw XCTSkip("none") }
         _ = e.quickSetup(companyID: id); _ = e.openCompany(companyID: id)
-        // Registration papers take a few days; the company opens once they are through.
         var days = 0
         while e.state.company(id)?.status != .open && days < 70 { _ = e.nextDay(); _ = e.openCompany(companyID: id); days += 1 }
         XCTAssertEqual(e.state.company(id)?.status, .open, "the test company opens")
@@ -106,7 +105,6 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         e.update { s, data, ctx in
             let i = s.companyIndex(id)!
             s.companies[i].payables = [:]
-            // Nothing was handed to the owner, so nothing is clawed back.
             s.companies[i].retainedCash = 0
             let value = CompanyFigures.assets(s.companies[i])
             _ = addLoan(&s, company: id, balance: value * 10 + 1_000_000)
@@ -151,7 +149,6 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         XCTAssertEqual(e.state.company(id)?.num("clawBk") ?? -1, 0, accuracy: 0.01, "the guaranteed lender lost nothing, so nothing is clawed back")
     }
 
-    /// Cash minus personal debts, plus what the owner spent personally, plus the company's things at forced-sale value.
     private func ownerWealth(_ s: GameState, spent: Double, company id: Int) -> Double {
         let things = s.company(id).map { $0.status.isLive ? max(0, CompanyFigures.assets($0)) * 0.45 : 0 } ?? 0
         return s.cash + spent - s.loans.filter { $0.companyID == 0 }.reduce(0) { $0 + $1.balance } + things
@@ -218,7 +215,6 @@ final class OneAccountLimitedCompanyTests: XCTestCase {
         }
         co.monthlyHistory = [month(now - 14, 500, insolvent: true), month(now - 3, 800, insolvent: false), month(now - 1, 1_000, insolvent: true)]
         co.retainedCash = 1_600
-        // 500 is older than a year; 300 came while it could pay its debts; 200 and the 600 since the last month end count.
         XCTAssertEqual(ClawBack.takenOut(e.state, co), 800, accuracy: 0.01)
     }
 

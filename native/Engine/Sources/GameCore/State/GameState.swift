@@ -51,9 +51,7 @@ public struct GameState: Codable, Equatable, Sendable {
         week = take("week").int
         day = take("day").int
         homeCountryCode = take("country").string
-        // Older saves keep an unrelated object under "pool"; only the flag written by encode marks a one-account save.
         let pooled = take("pool") == .bool(true)
-        // Savings were a second pocket once; a balance still sitting in an old save is paid into the account.
         let oldSavings = max(0, take("sav")["bal"].double)
         var playerRaw: [String: JSONValue] = take("player").object
         playerRaw.removeValue(forKey: "age")

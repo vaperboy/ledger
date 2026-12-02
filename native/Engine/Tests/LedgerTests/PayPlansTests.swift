@@ -18,7 +18,6 @@ final class PayPlansTests: XCTestCase {
         return (e, id)
     }
 
-    // Someone may turn down a less secure way of being paid; asked again some weeks later they may agree.
     private func agreeing(_ e: inout GameEngine, _ id: Int, _ pid: Int, _ p: ContractTalk.Proposal) -> ContractTalk.Reply {
         var r = e.contractPropose(companyID: id, personID: pid, proposal: p)
         var tries = 0

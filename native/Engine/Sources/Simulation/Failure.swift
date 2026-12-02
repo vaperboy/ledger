@@ -36,14 +36,12 @@ public enum Failure {
             let left = (unpaid[l.id] ?? 0) - more
             repaidToLoans += l.balance - left
             if l.isGuaranteed {
-                // A loan the owner guaranteed passes to the owner, so its lender loses nothing.
                 s.loans[li].balance = left
                 s.loans[li].companyID = 0
                 s.loans[li].name += " (taken over by you)"
                 personalHit += left
                 if left < 1 { s.loans.remove(at: li) }
             } else {
-                // Limited liability: a lender without a guarantee loses what the company's things do not repay.
                 lendersLost += left
                 Banking.close(loanID: l.id, repaid: l.balance - left, state: &s)
             }
@@ -51,7 +49,6 @@ public enum Failure {
         let rest = assets - billsDue - repaidToLoans
         let billsLost = max(0, billsDue - max(0, assets - repaidToLoans))
         if rest > 0 && co.ownership > 0 { Payments.playerReceives(&s, rest * co.ownership / 100 * 0.2, label: "Remaining value from \(co.name)") }
-        // Money the company handed its owner while insolvent, and borrowed money it still owed, goes back to the creditors who lost out.
         let claw = jsRound(min(max(ClawBack.takenOut(s, co), borrowedHeld), lendersLost + billsLost))
         let back = ClawBack.collect(&s, amount: claw, from: co)
         s.companies[i].set("clawBk", claw)
@@ -96,7 +93,6 @@ public enum Failure {
             let today = Payday.dayNumber(week: s.week, day: s.day)
             let running = L.filter { $0.status == .open || $0.status == .closed }
             if running.isEmpty { continue }
-            // Missed loan calls and unpaid bills only end a chain when what is owed is more than the companies are worth.
             let covered = Valuation.canCoverDebts(s, trades: data.catalog)
             var reason: String?
             if !covered && running.contains(where: { $0.int("loanCall") > 0 && s.week >= $0.int("loanCall") }) { reason = "loan" }
@@ -164,7 +160,6 @@ public enum Failure {
         TaxSettlement.refresh(&s, data: data, context: context)
         CreditorPressure.weekly(&s, data: data)
         var od = s.rest["flags"]?["od"].int ?? 0
-        // Forced sales and game over belong to the bankruptcy phase: before it the overdraft clock stops at the final warning.
         let phase = data.balance.firstYear.bankruptcyActive(week: s.week)
         let choosingTaxPayment = s.inbox.contains { $0.status == "open" && $0.actionID == PersonalFinance.dueAction }
         if s.cash < -s.overdraftLimit && choosingTaxPayment {

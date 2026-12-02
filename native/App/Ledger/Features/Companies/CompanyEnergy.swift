@@ -10,17 +10,16 @@ struct FlatRow: View {
     var sub: String = ""
     var tint: Color? = nil
     var rule = true
-    @Environment(\.outsidePalette) private var palette
     var body: some View {
         VStack(spacing: 0) {
-            if rule { Hairline() }
+            if rule { MBHairline() }
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text(label.tidyText).mbText(.body, color: palette.ink)
-                    if !sub.isEmpty { Text(sub.tidyText).mbText(.caption, color: palette.inkFaint).fixedSize(horizontal: false, vertical: true) }
+                    Text(label.tidyText).mbText(.body, color: MB.ink)
+                    if !sub.isEmpty { Text(sub.tidyText).mbText(.caption, color: MB.inkFaint).fixedSize(horizontal: false, vertical: true) }
                 }
                 Spacer(minLength: MB.Space.s)
-                Text(value.tidyText).mbText(.rowFigure, color: tint ?? palette.ink).multilineTextAlignment(.trailing)
+                Text(value.tidyText).mbText(.rowFigure, color: tint ?? MB.ink).multilineTextAlignment(.trailing)
             }
             .padding(.vertical, MB.Space.s)
         }

@@ -40,7 +40,7 @@ struct GoalsContent: View {
                 GoalsPassStrip(pass: s.pass)
                     .padding(.horizontal, MB.Space.l).padding(.top, MB.Space.xs).padding(.bottom, MB.Space.s)
                 tabs(s)
-                SegmentPager(items: GoalsTab.allCases, selection: $tab) { (t: GoalsTab) in
+                MBPager(items: GoalsTab.allCases, selection: $tab) { (t: GoalsTab) in
                     ScrollViewReader { (proxy: ScrollViewProxy) in
                         ScrollView {
                             page(t, s)

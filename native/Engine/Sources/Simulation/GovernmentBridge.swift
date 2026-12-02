@@ -54,7 +54,6 @@ public enum GovernmentBridge {
         s.governmentWorld = w
     }
 
-    /// Takes the country's tax rates from the shared server world so the local screens and gains tax show what the real president set.
     public static func adoptRates(_ s: inout GameState, transferTax: Double, gainsTax: Double) {
         var w = world(s)
         guard var g = w.government, g.policy.transferTax != transferTax || g.policy.gainsTax != gainsTax else { return }
@@ -279,13 +278,11 @@ public enum GovernmentBridge {
             body += " It is shut for \(RouteRules.suspensionWeeks) weeks."
         }
         if a.closes {
-            // The company has no cash of its own: the account also carries the owner's other companies, so only the company and its things are taken.
             let own = s.companies[i].ownership
             s.companies[i].ownership = 0
             Failure.bankrupt(&s, companyIndex: i, reason: "closed", data: data, context: context, announce: false)
             s.companies[i].ownership = own
             s.credit = clamp(s.credit - RouteRules.closureCreditLoss, 0, 100)
-            // A closure is a bankruptcy for the banks too: its lenders' losses are clawed back and no new loans for two years.
             Banking.recordBankruptcy(&s)
             s.stats.bankruptcies += 1
             let claw = s.companies[i].num("clawBk")

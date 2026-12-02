@@ -4,9 +4,6 @@ import GameCore
 import OnlineLogic
 import Simulation
 
-// Supply between players through the server: every supplier is a player's company, and the player's own companies are
-// offered there for the lines their trades produce. Until the server has answered, and for deals made on the device
-// market, the device market answers instead, with the same shapes; a signed-in player never sees device listings.
 final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendable {
     var onChange: (() -> Void)?
 
@@ -50,8 +47,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         let mine: String? = lock.withLock { () -> String? in live && !me.isEmpty ? me : nil }
         return mine ?? (serverAuthoritative ? "" : device.ownerID)
     }
-
-    // MARK: Reading
 
     func listings(lineID: String) -> [SupplyListing] {
         let found: [SupplyListing]? = lock.withLock { () -> [SupplyListing]? in
@@ -100,9 +95,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
 
     func demandPosts(today: Int) -> [DemandPost] { device.demandPosts(today: today) }
 
-    // MARK: Deals
-
-    // The deal counts at once on the device and is sent to the server straight after; if the server refuses it, the buyer is told and the line falls back.
     func sign(buyerCompanyID: Int, lineID: String, listingID: String, unitsPerWeek: Int, today: Int) -> SupplySignResult {
         let previous: SupplyContract? = contract(buyerCompanyID: buyerCompanyID, lineID: lineID)
         guard SupabaseSupply.isServerListing(listingID) else {
@@ -138,7 +130,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         return r
     }
 
-    // Drops the deal of a company on a line and gives the room back. The caller holds the lock.
     private func release(buyerCompanyID: Int, lineID: String) {
         guard let k = contracts.firstIndex(where: { (c: SupplyContract) -> Bool in c.buyerCompanyID == buyerCompanyID && c.lineID == lineID }) else { return }
         let c: SupplyContract = contracts.remove(at: k)
@@ -169,7 +160,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         }
     }
 
-    // Deals the game no longer has are dropped here too, so the server stops them.
     func keep(only ids: Set<String>) {
         let gone: [SupplyContract] = lock.withLock { () -> [SupplyContract] in
             guard restored else { return [] }
@@ -195,8 +185,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         kick(now: true)
     }
 
-    // MARK: Weeks
-
     func advance(today: Int) -> [SupplyMarketEvent] {
         let fromDevice: [SupplyMarketEvent] = device.advance(today: today)
         let week: Int = today / 7
@@ -208,7 +196,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
             ended = []
             guard let last = processedWeek else { processedWeek = week; return out }
             guard week > last else { return out }
-            // Each game week the supplier delivers what its record says it delivers; the money to a real supplier moves on the server.
             var units: [String: Int] = [:]
             for c in contracts where SupabaseSupply.isServerListing(c.listingID) { units[c.listingID, default: 0] += c.unitsPerWeek }
             for (listingID, n) in units.sorted(by: { (a: (key: String, value: Int), b: (key: String, value: Int)) -> Bool in a.key < b.key }) {
@@ -235,9 +222,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         return fromServer + fromDevice.filter { (f: SupplyFallback) -> Bool in !known.contains(f.contract.id) }
     }
 
-    // MARK: Server
-
-    // What the player's companies offer and the currencies they buy in, as the game works them out each time it looks.
     func follow(offers: [OwnSupplyOffer], currencies: [String]) {
         let steady: [OwnSupplyOffer] = offers.map { (o: OwnSupplyOffer) -> OwnSupplyOffer in
             var x: OwnSupplyOffer = o
@@ -287,7 +271,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         }
     }
 
-    // One round with the server: own offers up, the market and the deals down, then both sides are made to agree.
     private func exchange() async -> Bool {
         guard let uid = await online.signedInUserID() else {
             lock.withLock { signedIn = false }
@@ -326,7 +309,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         }
     }
 
-    // The whole set goes up when it is new or a company or line came or went; a changed size waits ten minutes.
     private func sendOffers(_ offers: [OwnSupplyOffer]) async throws {
         let due: Bool = lock.withLock { () -> Bool in
             guard let sent = sentOffers else { return true }
@@ -347,8 +329,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         }
     }
 
-    // The device's deals lead: one the server lacks is signed there, one the server ended is ended here with its reason,
-    // and one the server still runs that the game no longer has is ended there.
     private func settle(_ deals: SupplyContractsRow) async throws {
         let ready: Bool = lock.withLock { restored }
         guard ready else { return }
@@ -386,7 +366,6 @@ final class SupabaseSupplyMarketService: SupplyMarketService, @unchecked Sendabl
         }
     }
 
-    // A deal the server will not run ends on the device too, and the buyer is told in the next round of events.
     private func drop(_ c: SupplyContract, reason: SupplyEnd) {
         lock.withLock {
             guard contracts.contains(where: { (x: SupplyContract) -> Bool in x.id == c.id }) else { return }

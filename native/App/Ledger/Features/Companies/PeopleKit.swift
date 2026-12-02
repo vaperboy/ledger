@@ -1,6 +1,5 @@
 import SwiftUI
 
-// The engine gives mood as a word; the portrait ring needs a share of the circle.
 enum MoodScale {
     static func value(_ word: String) -> Double? {
         switch word {
@@ -98,7 +97,6 @@ struct SeatPortrait: View {
     }
 }
 
-// Faces the player just hired or let go: only these animate on the wall; changes from the day apply quietly.
 @MainActor
 final class TeamWallMemory {
     static let shared = TeamWallMemory()

@@ -44,3 +44,7 @@ struct BankApp: View {
         tab = r.tab
     }
 }
+
+extension BankFmt {
+    func signed(_ v: Double) -> String { (v >= 0 ? "+" : "\u{2212}") + short(abs(v)) }
+}

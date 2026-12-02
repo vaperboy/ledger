@@ -67,7 +67,6 @@ protocol JointVentureService: Sendable {
     func offers(for friendID: String) async -> [JVOffer]
 }
 
-// What the game server holds for a company that real players own together.
 struct VenturePartner: Decodable, Equatable, Sendable {
     var memberID: String
     var name: String?
@@ -112,7 +111,6 @@ struct VentureMeetingItem: Decodable, Equatable, Identifiable, Sendable {
     var noShares: Double?
     var votes: [VentureVote]?
 
-    // The proposer's own number for the item, so a company can find its item again on the server.
     var ref: String { params["ref"].string }
 }
 
@@ -192,7 +190,6 @@ struct VentureBuybackRow: Decodable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey { case id, sellerID = "seller_id", price, status }
 }
 
-// The server's side of shared companies: invitations, the board, and offers for shares between real players.
 protocol VentureBoardService: Sendable {
     func ventures() async throws -> [VentureInfo]
     func createVenture(companyKey: String, name: String, value: Double, currency: String) async throws -> VentureInfo

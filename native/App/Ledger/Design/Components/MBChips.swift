@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Small text at a fixed design size and weight that still follows Dynamic Type, with tabular digits.
 private struct MBSmallText: ViewModifier {
     let size: CGFloat
     let weight: CGFloat
@@ -21,7 +20,6 @@ extension View {
     }
 }
 
-/// Press scale and a tick on release for the chips that are buttons.
 private struct MBChipPressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -48,7 +46,6 @@ private struct MBChipFeedback: ViewModifier {
     }
 }
 
-/// An answer or a filter: a glass capsule, or flat with a gold ring when selected.
 struct MBChip: View {
     let title: String
     var icon: MBIcon? = nil
@@ -86,7 +83,7 @@ struct MBChip: View {
     }
 }
 
-private struct MBTriangle: Shape {
+struct MBTriangle: Shape {
     var up: Bool
 
     func path(in rect: CGRect) -> Path {
@@ -105,7 +102,6 @@ private struct MBTriangle: Shape {
     }
 }
 
-/// A change pill: green up, red down, quiet when flat.
 struct MBPill: View {
     enum Direction { case up, down, flat }
 
@@ -145,7 +141,6 @@ struct MBPill: View {
     }
 }
 
-/// A state with a dot: healthy, tight, bad, closed or live.
 struct MBStatusPill: View {
     enum State { case ok, tight, bad, closed, live }
 
@@ -184,7 +179,6 @@ struct MBStatusPill: View {
     }
 }
 
-/// The line above a moment, such as "New contract · 2 Feb 2027".
 struct MBTag: View {
     let text: String
 
@@ -203,7 +197,6 @@ struct MBTag: View {
     }
 }
 
-/// The stamp that lands on a deal; plays its haptic and sound when it appears unless they are nil.
 struct MBSeal: View {
     enum Tone { case gold, alarm }
 
@@ -241,7 +234,6 @@ struct MBSeal: View {
     }
 }
 
-/// A count in a red capsule; it bumps when the count rises.
 struct MBBadge: View {
     let count: Int
     @State private var bumps = 0
@@ -281,7 +273,6 @@ struct MBBadge: View {
     }
 }
 
-/// A small gold dot that marks something new.
 struct MBNewDot: View {
     @State private var settled = false
 

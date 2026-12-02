@@ -37,7 +37,7 @@ struct StaffingPlanView: View {
                     .accessibilityIdentifier("empty-companyGone")
             }
         }
-        .centerSheetTitle("Staffing plan")
+        .mbSheetTitle("Staffing plan")
     }
 
     private static func build(_ e: GameEngine, _ id: Int) -> StaffingPlanSummary {

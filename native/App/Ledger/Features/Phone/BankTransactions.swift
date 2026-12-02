@@ -6,20 +6,20 @@ import Simulation
 enum BankTxGlyphs {
     static func category(_ id: String) -> String {
         switch id {
-        case "sales": return Glyph.arrowIn
+        case "sales": return MBGlyph.arrowIn
         case "purchases": return BankGlyph.bill
-        case "payroll": return Glyph.people
-        case "rent": return Glyph.home
-        case "marketing": return Glyph.market
-        case "insurance": return Glyph.lock
-        case "running": return Glyph.settings
+        case "payroll": return MBGlyph.people
+        case "rent": return MBGlyph.home
+        case "marketing": return MBGlyph.market
+        case "insurance": return MBGlyph.lock
+        case "running": return MBGlyph.settings
         case "interest", "loans": return BankGlyph.transfer
-        case "tax": return Glyph.reports
-        case "accounting": return Glyph.accounting
-        case "fines": return Glyph.warning
-        case "equipment": return Glyph.projects
-        case "owner": return Glyph.person
-        default: return Glyph.list
+        case "tax": return MBGlyph.reports
+        case "accounting": return MBGlyph.accounting
+        case "fines": return MBGlyph.warning
+        case "equipment": return MBGlyph.projects
+        case "owner": return MBGlyph.person
+        default: return MBGlyph.list
         }
     }
 

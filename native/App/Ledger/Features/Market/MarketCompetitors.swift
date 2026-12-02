@@ -2,7 +2,6 @@ import SwiftUI
 import GameCore
 import Simulation
 
-/// One market of the player's: a trade in a city and country.
 struct CompetitorMarket: Hashable, Identifiable {
     var trade: String
     var city: String
@@ -18,7 +17,6 @@ struct CompetitorMarket: Hashable, Identifiable {
     }
 }
 
-/// Other players' companies in each of the player's markets, nearest first. Offline it shows the last list seen.
 struct PlayerCompetitorsSection: View {
     var markets: [CompetitorMarket]
     @Environment(OnlineSession.self) private var online

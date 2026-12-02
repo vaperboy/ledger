@@ -102,7 +102,6 @@ final class PublicExchangeTests: XCTestCase {
 
     func testAServerStockTradesAtTheCloseAndTheBooksStayBalanced() throws {
         var e = try game()
-        // One account: the kiosk's own trade moves the same account, so the owner's side of it is read.
         let mine0 = e.state.cashFlow["me"] ?? 0
         let r = e.placeExchangeOrder(instrument: PublicExchange.worldIndex, side: .buy, shares: 100, limit: 120)
         guard case .placed = r else { return XCTFail("\(r)") }

@@ -2,8 +2,6 @@ import Foundation
 import GameCore
 import SaveSystem
 
-/// Writes saves on a background queue. Quick repeated saves collapse into the latest state after a short pause.
-/// Every method is called from the main thread; only the file writes run elsewhere.
 final class SaveWriter {
     private struct Job {
         var generation: Int
@@ -18,7 +16,6 @@ final class SaveWriter {
     private var latest: Job?
     private var timer: DispatchWorkItem?
     private var generation = 0
-    /// Called on the main thread with a short message when a write fails.
     var onFailure: ((String) -> Void)?
 
     init(store: SaveStore, delay: TimeInterval = 0.5) {
@@ -37,7 +34,6 @@ final class SaveWriter {
         queue.asyncAfter(deadline: .now() + delay, execute: item)
     }
 
-    /// Writes anything still waiting and returns once the file is on disk. Call before moving or reading save files.
     func flush() {
         timer?.cancel()
         timer = nil

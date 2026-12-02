@@ -96,7 +96,6 @@ public enum PlayerNewsRules {
             return "\(who)'s supplier, \(c), has now delivered \(n) units to other players' companies."
         case .acquisition:
             guard let other = e.otherName, let c = companyPhrase(e, namesVisible: namesVisible) else { return nil }
-            // "Sofie's Lund Bakery" reads well; "Sofie's a bakery" does not, so an unnamed company leads the sentence.
             if namesVisible, e.company != nil { return "\(who)'s \(c) acquired \(other)." }
             return "\(c.prefix(1).uppercased() + c.dropFirst()), run by \(who), acquired \(other)."
         case .newAssociation:
