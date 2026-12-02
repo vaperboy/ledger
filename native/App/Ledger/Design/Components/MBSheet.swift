@@ -179,7 +179,7 @@ struct MBSheet<Content: View>: View {
     private var dismissDrag: some Gesture {
         DragGesture(minimumDistance: 10)
             .onChanged { (v: DragGesture.Value) in
-                guard !locked else { return }
+                guard !locked, abs(v.translation.height) > abs(v.translation.width) else { return }
                 drag = MBSheetDrag.offset(translation: v.translation.height)
                 if v.translation.height > 110 {
                     if !crossed { crossed = true; MBHaptics.play(.detent) }

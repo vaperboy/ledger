@@ -6,6 +6,7 @@ struct MBPager<T: Hashable, Content: View>: View {
     var content: (T) -> Content
 
     @State private var position: T?
+    @State private var gate = MBPagerGate()
 
     init(items: [T], selection: Binding<T>, @ViewBuilder content: @escaping (T) -> Content) {
         self.items = items
@@ -35,7 +36,10 @@ struct MBPager<T: Hashable, Content: View>: View {
                 }
             }
             .scrollTargetLayout()
+            .background { MBDirectionLock().frame(width: 0, height: 0) }
         }
+        .scrollDisabled(gate.held)
+        .environment(\.mbPagerGate, gate)
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $position)
         .scrollIndicators(.hidden)

@@ -121,7 +121,7 @@ struct AuctionsApp: View {
     }
 
     private var content: some View {
-        ScrollView {
+        VStack(spacing: MB.Space.l) {
             VStack(spacing: MB.Space.l) {
                 HStack(spacing: MB.Space.m) {
                     MBSegmented(selection: $tab, items: [Part.live, Part.mine], title: { (t: Part) -> String in t == .live ? "Live" : "Mine" }, style: .tabs, label: "Auctions")
@@ -137,20 +137,28 @@ struct AuctionsApp: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .mbCard(lift: .flat)
                 }
-                if session.auctions == nil {
-                    ForEach(0..<4, id: \.self) { (_: Int) in MBSkeletonCard(kind: .half) }
-                } else if tab == .live {
-                    LiveAuctionsList(summary: summary, rarity: $rarity, opened: $opened)
-                } else {
-                    MyAuctionsList(summary: summary, opened: $opened, listing: $listing)
-                }
             }
             .padding(.horizontal, MB.Space.page)
             .padding(.top, MB.Space.s)
-            .padding(.bottom, MB.Space.xl)
-            .animation(MBMotion.tabContent, value: tab)
+            MBPager(items: [Part.live, Part.mine], selection: $tab) { (t: Part) in
+                ScrollView {
+                    VStack(spacing: MB.Space.l) {
+                        if session.auctions == nil {
+                            ForEach(0..<4, id: \.self) { (_: Int) in MBSkeletonCard(kind: .half) }
+                        } else if t == .live {
+                            LiveAuctionsList(summary: summary, rarity: $rarity, opened: $opened)
+                        } else {
+                            MyAuctionsList(summary: summary, opened: $opened, listing: $listing)
+                        }
+                    }
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.bottom, MB.Space.xl)
+                }
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+                .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
+            }
         }
-        .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
         .environment(\.mbScrolling, scrolling)
     }
 

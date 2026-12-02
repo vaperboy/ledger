@@ -14,7 +14,6 @@ struct MarketApp: View {
     @State private var ticker = MarketTickerSummary(items: [])
     @State private var headlines: [MBEvent] = []
     @State private var divert: MBDivertToken?
-    @State private var direction: CGFloat = 1
     @State private var exchangeProgress = LevelGates.Progress(fraction: 0, xpToGo: 0)
 
     var body: some View {
@@ -47,9 +46,6 @@ struct MarketApp: View {
                 divert = nil
             }
             .onChange(of: store.appRequest) { _, _ in take() }
-            .onChange(of: tab) { old, new in
-                direction = Self.index(new) > Self.index(old) ? 1 : -1
-            }
     }
 
     @ViewBuilder private var content: some View {
@@ -60,10 +56,7 @@ struct MarketApp: View {
                 MBSkeletonCard(kind: .half)
             }
         } else {
-            page(tab)
-                .id(tab)
-                .transition(.asymmetric(insertion: .offset(x: 12 * direction).combined(with: .opacity), removal: .opacity))
-                .animation(MBMotion.enter, value: tab)
+            MBPager(items: MarketUI.Tab.allCases, selection: $tab) { (t: MarketUI.Tab) in page(t) }
         }
     }
 
@@ -88,8 +81,6 @@ struct MarketApp: View {
             }
         }
     }
-
-    private static func index(_ t: MarketUI.Tab) -> Int { MarketUI.Tab.allCases.firstIndex(of: t) ?? 0 }
 
     private func tickerTap(_ id: String) {
         if id == "power" || id.hasPrefix("com:") {

@@ -140,7 +140,7 @@ struct MBEventCard: View, Equatable {
         .scaleEffect(entered || motion.reduceMotion ? 1 : 0.96)
         .simultaneousGesture(
             DragGesture(minimumDistance: 12)
-                .onChanged { v in drag = min(0, v.translation.width) }
+                .onChanged { v in if abs(v.translation.width) > abs(v.translation.height) { drag = min(0, v.translation.width) } }
                 .onEnded { v in
                     if v.translation.width < -80 {
                         withAnimation(MBMotion.exit) { drag = -400; gone = true }

@@ -58,7 +58,7 @@ struct MBHoldButton: View {
 
     var body: some View {
         face
-            .onLongPressGesture(minimumDuration: duration, maximumDistance: 40, perform: land, onPressingChanged: pressing)
+            .onLongPressGesture(minimumDuration: duration, maximumDistance: 12, perform: land, onPressingChanged: pressing)
             .opacity(isEnabled ? 1 : 0.4)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)

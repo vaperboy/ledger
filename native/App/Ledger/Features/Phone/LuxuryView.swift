@@ -62,14 +62,12 @@ struct LuxuryView: View {
                 .accessibilityIdentifier("luxury-tabs")
                 .mbReceiptTarget("luxury-tab-vault")
                 .padding(.horizontal, MB.Space.page)
-            Group {
-                switch tab {
+            MBPager(items: [Tab.showroom, Tab.vault], selection: $tab) { (t: Tab) in
+                switch t {
                 case .showroom: LuxuryShowroom { itemSheet = LuxuryID(id: $0) }
                 case .vault: LuxuryVaultTab(onInspect: { inspected = LuxuryPieceID(id: $0) }, onShowroom: { withAnimation(MBMotion.tabContent) { tab = .showroom } })
                 }
             }
-            .transition(.opacity)
-            .animation(MBMotion.tabContent, value: tab)
         }
     }
 }

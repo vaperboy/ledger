@@ -51,8 +51,8 @@ struct MBPayTalk: View {
                 }
                 .frame(height: disc)
                 .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 0).onChanged { (drag: DragGesture.Value) -> Void in
-                    let f = min(max((drag.location.x - disc / 2) / usable, 0), 1)
+                .mbHorizontalDrag(onMove: { (x: CGFloat) -> Void in
+                    let f = min(max((x - disc / 2) / usable, 0), 1)
                     move(to: track.range.lowerBound + span * Double(f))
                 })
             }

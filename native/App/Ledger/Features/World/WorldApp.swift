@@ -21,7 +21,6 @@ struct WorldApp: View {
     @State private var tab: WorldTab = .government
     @State private var room: WorldRoom?
     @State private var route: MarketRoute?
-    @State private var forward = true
 
     var body: some View {
         Group {
@@ -48,33 +47,13 @@ struct WorldApp: View {
         }
     }
 
-    private var tabBinding: Binding<WorldTab> {
-        Binding<WorldTab>(
-            get: { tab },
-            set: { (new: WorldTab) -> Void in
-                let all: [WorldTab] = WorldTab.allCases
-                forward = (all.firstIndex(of: new) ?? 0) >= (all.firstIndex(of: tab) ?? 0)
-                tab = new
-            })
-    }
-
-    private var pageTransition: AnyTransition {
-        if motion.reduceMotion { return .opacity }
-        return .asymmetric(insertion: .opacity.combined(with: .offset(x: forward ? 12 : -12)), removal: .opacity)
-    }
-
     private func shell(_ e: GameEngine) -> some View {
         VStack(spacing: 0) {
-            MBSegmented(selection: tabBinding, items: WorldTab.allCases, title: { (t: WorldTab) -> String in t.rawValue },
+            MBSegmented(selection: $tab, items: WorldTab.allCases, title: { (t: WorldTab) -> String in t.rawValue },
                         style: .tabs, label: "World sections", identifier: { (t: WorldTab) -> String in "world-tab-\(t.rawValue)" })
                 .padding(.horizontal, MB.Space.page)
                 .padding(.bottom, MB.Space.s)
-            ZStack {
-                tabPage(tab, e)
-                    .id(tab)
-                    .transition(pageTransition)
-            }
-            .animation(MBMotion.enter, value: tab)
+            MBPager(items: WorldTab.allCases, selection: $tab) { (t: WorldTab) in tabPage(t, e) }
         }
     }
 
