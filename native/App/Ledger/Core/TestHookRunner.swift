@@ -197,6 +197,9 @@ enum TestHookRunner {
             }
         case "suppliers": store.push(.suppliers)
         case "cabinet": store.push(.cabinet)
+        case "box":
+            guard let arg, let kind = BoxKind(rawValue: arg) else { return false }
+            store.push(.box(kind))
         case "customise": store.push(.customise)
         case "seasonPass": store.push(.seasonPass)
         case "galleryStates": store.push(.galleryStates)

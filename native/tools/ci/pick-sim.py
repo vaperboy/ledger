@@ -58,8 +58,8 @@ def main():
         kind = "large"
         pick = best(devices, PATTERNS[kind])
     if pick is None:
-        pick = devices[0]
-        print("%s not available, using %s" % (kind, pick["name"]), file=sys.stderr)
+        pick = best(devices, r"^iPhone (\d+)( Pro| Pro Max| Plus|e)?$") or devices[0]
+        print("%s not available among %s, using %s" % (kind, ", ".join(d["name"] for d in devices), pick["name"]), file=sys.stderr)
     print("%s\t%s" % (pick["name"], pick["udid"]))
 
 

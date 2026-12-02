@@ -867,7 +867,7 @@ struct BoxStage: View {
                     .buttonStyle(MBQuietButtonStyle())
             } else {
                 if showHold {
-                    MBHoldButton(title: holdTitle, doneTitle: "Opening", tone: .gold, duration: model.holdLength,
+                    MBHoldButton(title: holdTitle, doneTitle: "Opening", tone: .gold, duration: model.holdLength, identifier: "box-hold",
                                  riseSound: .boxBuild, landSound: nil, onPhase: model.holdPhase, action: model.commit)
                 }
                 if model.phase == .details, model.footerOn {

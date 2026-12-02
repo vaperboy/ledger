@@ -8,7 +8,7 @@ import Simulation
 final class EventRouterTests: XCTestCase {
     private func makeStore() async -> GameStore {
         let s = GameStore()
-        _ = await s.newGame(name: "Route", countryCode: "UK")
+        _ = await s.newGame(name: "Route", countryCode: "UK", tradeID: "kiosk", companyName: "Albion Ltd")
         return s
     }
 
@@ -76,11 +76,12 @@ final class EventRouterTests: XCTestCase {
         XCTAssertEqual(MBEventRouter.event(for: .message(sale), ctx)?.level, .alarm)
     }
 
-    func testSoldNoteUsesTheSaleID() async {
+    func testSoldNoteUsesTheSaleID() async throws {
         let store = await makeStore()
-        var engine = store.engine!
-        let id = engine.state.companies[0].id
-        let name = engine.state.companies[0].name
+        var engine = try XCTUnwrap(store.engine)
+        let first = try XCTUnwrap(engine.state.companies.first)
+        let id = first.id
+        let name = first.name
         engine.update { (s: inout GameState, _, _) -> Void in s.companies[0].status = .sold }
         let ctx = MBEventContext(engine: engine, phase: .day, netWorthBefore: 0)
         let note = JournalEntry(kind: .note, messageID: 0, from: "", title: "Sold \(name) for £1,000 to Buyer.", body: "", tone: "good", companyID: id, route: .report, week: engine.state.week)

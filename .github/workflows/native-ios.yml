@@ -461,7 +461,7 @@ jobs:
               -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" \
               -only-testing:LedgerUITests/FilmTests/$M -parallel-testing-enabled NO \
               -resultBundlePath "$RUNNER_TEMP/$M.xcresult" > "$FILM/$M.log" 2>&1 || echo "film $M: test failed"
-            kill -INT $REC; wait $REC || true
+            kill -INT $REC 2>/dev/null || true; wait $REC || true
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$M.xcresult" --output-path "$FILM/$M-att" || true
             tail -n 30 "$FILM/$M.log" > "$FILM/$M.tail.txt"; rm "$FILM/$M.log"
           done
