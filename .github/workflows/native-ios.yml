@@ -463,6 +463,27 @@ jobs:
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$M.xcresult" --output-path "$FILM/$M-att" || true
             tail -n 30 "$FILM/$M.log" > "$FILM/$M.tail.txt"; rm "$FILM/$M.log"
           done
+      - name: Backtrace of app crashes
+        if: always()
+        run: |
+          mkdir -p film/crashes
+          for R in $(ls -t ~/Library/Logs/DiagnosticReports/Ledger*.ips 2>/dev/null | head -n 4); do
+            cp "$R" film/crashes/ || true
+            echo "== crash report $R"
+            python3 -c "
+          import json,sys
+          t=open(sys.argv[1]).read().split('\\n',1)[1]; d=json.loads(t)
+          print('exception:', d.get('exception'), d.get('termination',{}).get('indicator'))
+          for k in ('asi','lastExceptionBacktrace'):
+              if d.get(k): print(k, json.dumps(d.get(k))[:3000])
+          imgs=d.get('usedImages',[])
+          for th in d.get('threads',[]):
+              if th.get('triggered'):
+                  for f in th.get('frames',[])[:60]:
+                      im=imgs[f.get('imageIndex',0)].get('name','?') if imgs else '?'
+                      print(' ', im, f.get('symbol','?'), f.get('sourceFile',''), f.get('sourceLine',''))
+          " "$R" || head -c 6000 "$R"
+          done
       - name: Upload the clips
         if: always()
         uses: actions/upload-artifact@v4

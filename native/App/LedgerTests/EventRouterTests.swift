@@ -6,9 +6,9 @@ import Simulation
 
 @MainActor
 final class EventRouterTests: XCTestCase {
-    private func makeStore() -> GameStore {
+    private func makeStore() async -> GameStore {
         let s = GameStore()
-        s.newGame(name: "Route", countryCode: "UK")
+        _ = await s.newGame(name: "Route", countryCode: "UK")
         return s
     }
 
@@ -58,8 +58,8 @@ final class EventRouterTests: XCTestCase {
         }
     }
 
-    func testOpenQuestionIsNotPosted() {
-        let ctx = context(makeStore())
+    func testOpenQuestionIsNotPosted() async {
+        let ctx = context(await makeStore())
         let open = message(title: "Hire a cleaner?", from: "Albion Ltd", status: "open", options: ["Yes", "No"])
         XCTAssertNil(MBEventRouter.event(for: .message(open), ctx))
         let fire = message(title: "Fire in the kitchen", from: "Albion Ltd", status: "open", options: ["Call them", "Wait"], ev: "p_fire_small")
@@ -68,16 +68,16 @@ final class EventRouterTests: XCTestCase {
         XCTAssertEqual(e?.choices.count, 2)
     }
 
-    func testRestoreKeepsOnlyAlarms() {
-        let ctx = context(makeStore(), phase: .restore)
+    func testRestoreKeepsOnlyAlarms() async {
+        let ctx = context(await makeStore(), phase: .restore)
         let good = message(title: "A good day", from: "Market", body: "Sales rose.", ev: "g_boom")
         XCTAssertNil(MBEventRouter.event(for: .message(good), ctx))
         let sale = message(title: "Albion Ltd is about to be sold", from: "Creditors", body: "The creditors will sell it.")
         XCTAssertEqual(MBEventRouter.event(for: .message(sale), ctx)?.level, .alarm)
     }
 
-    func testSoldNoteUsesTheSaleID() {
-        let store = makeStore()
+    func testSoldNoteUsesTheSaleID() async {
+        let store = await makeStore()
         var engine = store.engine!
         let id = engine.state.companies[0].id
         let name = engine.state.companies[0].name
@@ -87,8 +87,8 @@ final class EventRouterTests: XCTestCase {
         XCTAssertEqual(MBEventRouter.event(for: .journal(note), ctx)?.id, "sold-\(id)-\(engine.state.week)")
     }
 
-    func testAWeekOfJournalRoutes() {
-        let store = makeStore()
+    func testAWeekOfJournalRoutes() async {
+        let store = await makeStore()
         var e = store.engine!
         var total = 0
         for _ in 0..<7 {

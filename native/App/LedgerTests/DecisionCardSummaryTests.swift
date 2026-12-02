@@ -23,7 +23,7 @@ final class DecisionCardSummaryTests: XCTestCase {
     func testNoLeftYesRight() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let m = message()
-        e.state.inbox.append(m)
+        e.update { (s: inout GameState, _, _) -> Void in s.inbox.append(m) }
         let talk = try XCTUnwrap(MBTalkRouter.talk(for: m, in: e))
         XCTAssertEqual(talk.options.map { $0.title }, ["No", "Yes"])
         XCTAssertEqual(talk.options.map { $0.role }, [.refusal, .positive])
@@ -31,8 +31,10 @@ final class DecisionCardSummaryTests: XCTestCase {
 
     func testExpiryFraction() throws {
         var e = try GameEngine.showcase(wealthy: false)
-        e.state.week = 11
-        e.state.day = 0
+        e.update { (s: inout GameState, _, _) -> Void in
+            s.week = 11
+            s.day = 0
+        }
         let s = DecisionCardSummary.make(message(), in: e)
         XCTAssertEqual(try XCTUnwrap(s.expiry), 0.5, accuracy: 0.0001)
     }
@@ -47,7 +49,7 @@ final class DecisionCardSummaryTests: XCTestCase {
     func testChatAnswerAppliesOnce() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let m = message()
-        e.state.inbox.append(m)
+        e.update { (s: inout GameState, _, _) -> Void in s.inbox.append(m) }
         let talk = try XCTUnwrap(MBTalkRouter.talk(for: m, in: e))
         XCTAssertTrue(e.answerDecision(messageID: m.id, option: 0).applied)
         XCTAssertFalse(e.answerDecision(messageID: m.id, option: 0).applied)

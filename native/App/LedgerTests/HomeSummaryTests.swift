@@ -32,7 +32,7 @@ final class HomeSummaryTests: XCTestCase {
         let live: [Int] = e.state.companies.indices.filter { e.state.companies[$0].status.isLive }
         try XCTSkipIf(live.count < 2)
         let last: Int = try XCTUnwrap(live.last)
-        e.state.companies[last].raw["cash"] = .number(-500)
+        e.update { (s: inout GameState, _, _) -> Void in s.companies[last].raw["cash"] = .number(-500) }
         let troubled: Int = e.state.companies[last].id
         let s = HomeSummary.make(e, cards: [], seasonReady: 0)
         XCTAssertEqual(s.companies.first?.id, troubled)
