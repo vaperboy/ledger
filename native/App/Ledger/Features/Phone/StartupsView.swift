@@ -129,7 +129,14 @@ struct StartupsView: View {
                 .mbPageUnder(.projects)
                 .companyRouteDestinations()
                 .mbSheet(item: $sheet, title: "", detent: .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environment(store).environment(online) }
-                .onAppear { market.sync(store); if store.takeVenturesRequest() { part = .yours } }
+                .onAppear {
+                    market.sync(store)
+                    if store.takeVenturesRequest() { part = .yours }
+                    if let key = TestHooks.shared.startupsPart {
+                        TestHooks.shared.startupsPart = nil
+                        part = Part.allCases.first(where: { (p: Part) -> Bool in p.rawValue.lowercased().hasPrefix(key) || (key == "shares" && p == .shares) }) ?? .yours
+                    }
+                }
                 .onChange(of: store.appRequest) { _, _ in if store.takeVenturesRequest() { part = .yours } }
                 .onChange(of: store.rootToken(.projects)) { _, _ in part = .yours }
             }

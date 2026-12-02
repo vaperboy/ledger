@@ -64,6 +64,11 @@ struct MBPortrait: View {
         return MB.gain
     }
 
+    private var initials: String {
+        let words = name.split(separator: " ").prefix(2)
+        return words.compactMap { $0.first.map { String($0).uppercased() } }.joined()
+    }
+
     private var moodWord: String? {
         guard let mood else { return nil }
         if mood < 0.34 { return "low" }
@@ -135,9 +140,19 @@ struct MBPortrait: View {
         case .face(let key?):
             MBArt(key).brightness(0.12)
         case .face(nil):
-            MBIconView(.person, size: faceDiameter * 0.43, color: MB.inkSoft)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(MB.well)
+            Group {
+                if name.isEmpty {
+                    MBIconView(.person, size: faceDiameter * 0.43, color: MB.inkSoft)
+                } else {
+                    Text(initials)
+                        .font(.system(size: faceDiameter * 0.38, weight: .semibold, design: .rounded))
+                        .foregroundStyle(MB.inkSoft)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(MB.well)
         case .look(let look):
             AvatarHead(look: look, size: faceDiameter)
         }

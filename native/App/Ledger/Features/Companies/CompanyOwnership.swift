@@ -4,41 +4,6 @@ import Countries
 import Events
 import Simulation
 
-struct OwnershipBar: View {
-    struct Segment: Identifiable, Equatable, Sendable {
-        var id: String
-        var percent: Double
-        var rank: Int
-    }
-
-    var segments: [Segment]
-    var highlight: String? = nil
-
-    private func tint(_ s: Segment) -> Color {
-        if s.id == "you" { return MB.brass }
-        return [MB.info, MB.inkSoft, MB.inkFaint][s.rank % 3]
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            HStack(spacing: 2) {
-                ForEach(segments) { s in
-                    Capsule()
-                        .fill(tint(s))
-                        .opacity(highlight == nil || highlight == s.id ? 1 : 0.5)
-                        .frame(width: max(2, geo.size.width * s.percent / 100))
-                }
-                Spacer(minLength: 0)
-            }
-            .animation(MBMotion.gauge, value: segments)
-        }
-        .frame(height: 8)
-        .background(Capsule().fill(MB.well))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Ownership: you \(Int((segments.first?.percent ?? 0).rounded())) percent")
-    }
-}
-
 struct OwnershipSummary: ScreenSummary {
     struct HolderLine: Identifiable, Equatable, Sendable {
         var id: String { name }
@@ -67,8 +32,8 @@ struct OwnershipSummary: ScreenSummary {
         let lines = owners.map { h in
             HolderLine(name: h.name, percent: h.pct, profileWord: Shareholders.profileNames[h.profile] ?? "", mood: h.mood / 100, moodWord: h.moodWord, boardSeat: h.boardSeat, buyBackPrice: e.buyBackPrice(companyID: companyID, holder: h.name))
         }
-        var segments = [OwnershipBar.Segment(id: "you", percent: you, rank: 0)]
-        for (n, h) in lines.enumerated() { segments.append(OwnershipBar.Segment(id: h.name, percent: h.percent, rank: n)) }
+        var segments = [OwnershipBar.Segment(id: "you", label: "You", percent: you, isYou: true)]
+        for h in lines { segments.append(OwnershipBar.Segment(id: h.name, label: h.name, percent: h.percent, isYou: false)) }
         return OwnershipSummary(
             youPercent: you,
             segments: segments,
@@ -123,7 +88,7 @@ struct CompanyOwnershipSection: View {
         let bought = s.holders.filter { gone.contains($0.name) }.reduce(0) { $0 + $1.percent }
         let youPercent = s.youPercent + bought
         let merged = s.segments.filter { !gone.contains($0.id) }.map { seg in
-            seg.id == "you" ? OwnershipBar.Segment(id: "you", percent: youPercent, rank: 0) : seg
+            seg.isYou ? OwnershipBar.Segment(id: "you", label: "You", percent: youPercent, isYou: true) : seg
         }
         return VStack(alignment: .leading, spacing: MB.Space.m) {
             Text("You own").mbText(.cardTitle, color: MB.ink)
@@ -160,8 +125,9 @@ struct CompanyOwnershipSection: View {
         let id = company.id
         return VStack(alignment: .leading, spacing: 0) {
             MBRow(title: h.name, subtitle: "\(h.profileWord) \u{00B7} \(h.moodWord)", leading: {
-                if EmpireBuyerGlyph.isFund(h.name) {
-                    MBIconView(EmpireBuyerGlyph.icon, size: 18, color: MB.brass)
+                let glyph = EmpireBuyerGlyph.icon(forBuyer: h.name)
+                if glyph != .person {
+                    MBIconView(glyph, size: 18, color: MB.brass)
                         .frame(width: 36, height: 36)
                         .mbWell()
                 } else {

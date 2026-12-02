@@ -15,6 +15,7 @@ final class TestHooks {
     let calm: Bool
     var showGameOver: Bool
     var gallerySection: String?
+    var startupsPart: String?
     let urlsAllowed: Bool
     let firstLaunch: Bool
     var forceTitle = false
@@ -49,6 +50,7 @@ final class TestHooks {
         calm = a.contains("-ui-calm")
         showGameOver = a.contains("-showcase-gameover")
         gallerySection = nil
+        startupsPart = nil
         urlsAllowed = a.contains("-showcase")
         firstLaunch = a.contains("-showcase") && a.contains("-ui-first-launch")
     }

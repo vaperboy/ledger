@@ -16,6 +16,10 @@ enum NavRoute: Hashable {
     case suppliers
     case supplier(Int, String)
     case supplierOwner(SupplierOwnerRef)
+    case chain(Int)
+    case franchising(Int)
+    case startup(String)
+    case galleryEmpire(String)
     /// The player's artifacts and cards, and the screen where looks are put on.
     case cabinet, customise
     /// The Battle Pass levels.
@@ -42,6 +46,10 @@ enum NavRoute: Hashable {
         case .suppliers: return "suppliers"
         case .supplier(let id, let subject): return "supplier.\(id).\(subject)"
         case .supplierOwner(let r): return "supplierOwner.\(r.code).\(r.company)"
+        case .chain(let id): return "chain.\(id)"
+        case .franchising(let id): return "franchising.\(id)"
+        case .startup(let id): return "startup.\(id)"
+        case .galleryEmpire(let id): return "galleryEmpire.\(id)"
         case .cabinet: return "cabinet"
         case .customise: return "customise"
         case .seasonPass: return "seasonPass"

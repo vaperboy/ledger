@@ -125,7 +125,9 @@ enum TestHookRunner {
         case "home": store.selectTab(.company)
         case "store": store.selectTab(.custom)
         case "group": store.selectTab(.group)
-        case "startups": store.selectTab(.projects)
+        case "startups":
+            store.selectTab(.projects)
+            TestHooks.shared.startupsPart = arg ?? "yours"
         case "phone": store.selectTab(.phone)
         case "app":
             guard let arg, let app = PhoneApp(rawValue: arg) else { return false }
@@ -157,11 +159,33 @@ enum TestHookRunner {
             store.selectTab(.company)
             store.openHire(companyID: id)
         case "entity":
-            guard let e = store.engine, let arg, let index = Int(arg) else { return false }
+            guard let e = store.engine, let arg else { return false }
             let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
-            guard list.indices.contains(index) else { return false }
+            let section: String? = arg == "trade" ? (parts.count > 3 ? parts[3] : nil) : extra
+            let found: GroupEntity?
+            if arg == "chain" {
+                found = list.first(where: { (g: GroupEntity) -> Bool in g.isChain })
+            } else if arg == "trade" {
+                found = extra.flatMap { (trade: String) -> GroupEntity? in list.first(where: { (g: GroupEntity) -> Bool in e.state.company(g.companyID)?.type == trade }) }
+            } else {
+                found = Int(arg).flatMap { (index: Int) -> GroupEntity? in list.indices.contains(index) ? list[index] : nil }
+            }
+            guard let g = found else { return false }
             store.selectTab(.group)
-            store.push(.entity(list[index].id, GroupSection.from(key: extra ?? "overview")))
+            store.push(.entity(g.id, GroupSection.from(key: section ?? "overview")))
+        case "chain":
+            guard let e = store.engine, arg == "first", let s = e.chainSummaries.first else { return false }
+            store.selectTab(.group)
+            store.push(.chain(s.id))
+        case "franchising":
+            guard let e = store.engine, let arg,
+                  let id = e.state.companies.first(where: { $0.type == arg && $0.status.isLive && e.isFranchisor(companyID: $0.id) })?.id else { return false }
+            store.selectTab(.group)
+            store.push(.franchising(id))
+        case "galleryEmpire":
+            guard let arg else { return false }
+            store.selectTab(.group)
+            store.push(.galleryEmpire(arg))
         case "newCompany": store.push(.newCompany)
         case "market":
             if arg == "invest" {

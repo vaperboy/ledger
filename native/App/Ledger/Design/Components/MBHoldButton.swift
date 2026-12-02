@@ -9,12 +9,15 @@ struct MBHoldButton: View {
     var tone: Tone = .gold
     var duration: Double = 1.1
     let action: () -> Void
+    var awaits = false
+    var asyncAction: (() async -> Bool)? = nil
 
     var identifier = "confirm-go"
     @State private var progress: Double = 0
     @State private var holding = false
     @State private var landed = false
     @State private var scale: CGFloat = 1
+    @State private var waiting = false
     @Environment(\.isEnabled) private var isEnabled
 
     init(title: String, doneTitle: String, tone: Tone = .gold, duration: Double = 1.1, identifier: String = "confirm-go", action: @escaping () -> Void) {
@@ -26,6 +29,17 @@ struct MBHoldButton: View {
         self.action = action
     }
 
+    init(title: String, doneTitle: String, tone: Tone = .gold, duration: Double = 1.1, identifier: String = "confirm-go", awaits: Bool, action: @escaping () async -> Bool) {
+        self.title = title
+        self.doneTitle = doneTitle
+        self.tone = tone
+        self.duration = duration
+        self.identifier = identifier
+        self.action = {}
+        self.awaits = awaits
+        self.asyncAction = action
+    }
+
     private var colour: Color { tone == .gold ? MB.brass : MB.loss }
     private var ringColour: Color { tone == .gold ? MB.brassHi : MB.loss }
 
@@ -35,6 +49,7 @@ struct MBHoldButton: View {
             .opacity(isEnabled ? 1 : 0.4)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(title)
+            .accessibilityValue(waiting ? "Working" : "")
             .accessibilityHint("Double tap to confirm")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { land() }
@@ -44,10 +59,16 @@ struct MBHoldButton: View {
     private var face: some View {
         let shape = Capsule()
         return HStack(spacing: MB.Space.s) {
-            Text(landed ? doneTitle : title)
-                .mbText(.buttonL, color: colour)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
+            Group {
+                if waiting {
+                    MBLoadingDots(color: colour)
+                } else {
+                    Text(landed ? doneTitle : title)
+                        .mbText(.buttonL, color: colour)
+                        .lineLimit(1)
+                }
+            }
+            .frame(maxWidth: .infinity)
             ring
         }
         .padding(.leading, 20)
@@ -108,6 +129,22 @@ struct MBHoldButton: View {
         scale = 0.96
         withAnimation(MBMotion.reward) { scale = 1 }
         MBHaptics.play(.holdLand)
+        if let asyncAction {
+            waiting = true
+            Task { @MainActor in
+                let ok = await asyncAction()
+                waiting = false
+                if ok {
+                    MBSound.play(.stamp)
+                } else {
+                    landed = false
+                    withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
+                    MBHaptics.play(.refuse)
+                    MBSound.play(.refuse)
+                }
+            }
+            return
+        }
         MBSound.play(.stamp)
         DispatchQueue.main.async { action() }
         // The button stays usable if the screen does not leave: the fill and label return after a moment.
