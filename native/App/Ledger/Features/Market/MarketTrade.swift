@@ -235,7 +235,7 @@ struct MarketTradeFlow: View {
                     line("You buy", a.name)
                     line("Amount", cur.tidyDisplay(q.amount))
                     line("Price", cur.tidyDisplay(a.price))
-                    line("Units", PositionRow.unitsText(q.units))
+                    line("Units", MarketUnits.text(q.units))
                     line(q.feeLabel, q.fee > 0 ? cur.tidyDisplay(q.fee) : "None", tint: q.fee > 0 ? P.loss : nil)
                     line("Held by", MarketData.ownerName(e, payer))
                     Hairline()
@@ -255,7 +255,7 @@ struct MarketTradeFlow: View {
                 VStack(spacing: 0) {
                     line("You sell", whole ? "All of \(p.name)" : "\(Int(saturating: (fraction * 100).rounded()))% of \(p.name)")
                     line("Value sold", cur.tidyDisplay(q.amount))
-                    if q.units > 0 { line("Units", PositionRow.unitsText(q.units)) }
+                    if q.units > 0 { line("Units", MarketUnits.text(q.units)) }
                     line(q.feeLabel, q.fee > 0 ? cur.tidyDisplay(q.fee) : "None", tint: q.fee > 0 ? P.loss : nil)
                     if p.costKnown { line("Result", MarketFormat.money(q.realizedGain, cur), tint: P.change(q.realizedGain)) }
                     Hairline()

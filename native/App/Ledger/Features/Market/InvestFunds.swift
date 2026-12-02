@@ -1,50 +1,41 @@
 import SwiftUI
 import GameCore
 import Countries
-import Businesses
-import Finance
-import Events
-import Simulation
 
-/// Offers to invest that wait for an answer: a stake in a big company and the private equity funds open this year.
-/// What is already held shows with the positions above.
 struct InvestOffersSection: View {
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
-    var engine: GameEngine
-    @State private var fundOffer: FundSheetID?
+    var summary: InvestSummary
+    @Binding var ticket: MarketOrderKind?
 
     var body: some View {
-        let cur: Currency = engine.homeCurrency
-        let offers: [PrivateEquity.Offer] = engine.privateEquityOffersOnTable
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            if let o = engine.bigMeetingOffer {
-                MarketLabel(title: "Stake on offer")
-                BigMeetingOfferBlock(engine: engine, offer: o)
+        let cur: Currency? = store.engine?.homeCurrency
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            if let o = summary.bigMeetingOffer {
+                Text("Stake on offer").mbText(.cardTitle, color: MB.ink)
+                BigMeetingOfferBlock(offer: o)
             }
-            MarketLabel(title: "Funds open this year", note: offers.isEmpty ? "" : "\(offers.count)")
-            if offers.isEmpty {
-                Text("A new set of private equity funds opens every calendar year.").textStyle(.caption, tint: P.inkFaint)
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(offers.enumerated()), id: \.element.id) { item in
-                    if item.offset > 0 { Hairline() }
-                    offerRow(item.element, cur)
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack {
+                    Text("Funds open this year").mbText(.cardTitle, color: MB.ink)
+                    Spacer(minLength: MB.Space.s)
+                    if !summary.offers.isEmpty { Text("\(summary.offers.count)").mbText(.caption, color: MB.inkSoft) }
+                }
+                if summary.offers.isEmpty {
+                    MBEmptyState(drawing: .glyph(.calendar), title: "A new set of private equity funds opens every calendar year.")
+                } else if let cur {
+                    ForEach(summary.offers) { (o: FundOfferLine) in
+                        MBRow(title: o.name, subtitle: o.subtitle, trailing: {
+                            HStack(spacing: MB.Space.m) {
+                                MBMoney(amount: o.minimum, currency: cur, role: .rowFigure, kind: .amount)
+                                Button("Commit") { ticket = .fundCommit(offerID: o.id) }
+                                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                                    .accessibilityIdentifier("invest-fund-offer-\(o.id)")
+                            }
+                        })
+                    }
                 }
             }
+            .mbCard()
         }
-        .mbSheet(item: $fundOffer, title: { _ in "" }, detent: .fit) { (s: FundSheetID) in FundCommitSheet(offerID: s.id).environment(store) }
     }
-
-    private func offerRow(_ o: PrivateEquity.Offer, _ cur: Currency) -> some View {
-        LedgerRow(title: o.name,
-                  subtitle: "\(PrivateEquity.styles[o.style]?.name ?? o.style) \u{00B7} \(o.trackRecord)",
-                  value: cur.tidyShort(o.minimum), valueNote: "smallest commitment",
-                  pill: "Commit", pillTone: .good,
-                  identifier: "invest-fund-offer-\(o.id)") { fundOffer = FundSheetID(id: o.id) }
-    }
-}
-
-struct FundSheetID: Identifiable, Equatable {
-    var id: String
 }

@@ -1,78 +1,96 @@
 import SwiftUI
 import GameCore
 import Countries
-import Businesses
-import Finance
-import Events
 import Simulation
 
-/// A stake in a big company offered at a meeting: buy it partly on a bank loan, ask for a discount, or walk away.
 struct BigMeetingOfferBlock: View {
     @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var offer: BigMeeting.Offer
-    @State private var open = false
+    var offer: StakeOffer
     @State private var pending: PendingAction?
 
     var body: some View {
-        let o: BigMeeting.Offer = offer
-        let cur: Currency = engine.homeCurrency
-        let fin = engine.bigMeetingFinancing(price: o.price)
-        let weeksLeft: Int = max(0, o.expiresWeek - engine.state.week)
-        return VStack(alignment: .leading, spacing: 0) {
-            LedgerRow(title: "\(o.pct)% of \(o.target)",
-                      subtitle: "From \(o.seller), \(o.sellerCompany) \u{00B7} \(weeksLeft.weeksText) left",
-                      value: cur.tidyShort(o.price),
-                      pill: "Offer", pillTone: .good,
-                      chevron: false, identifier: "invest-group-offer") { open.toggle() }
-            if open {
-                VStack(alignment: .leading, spacing: Theme.Space.s) {
-                    FigureCard(items: [
-                        .init(label: "Price", value: cur.tidyShort(o.price)),
-                        .init(label: "You pay", value: cur.tidyShort(fin.own), sub: "from your cash"),
-                        .init(label: "Bank lends", value: cur.tidyShort(fin.borrow), sub: "over 10 years"),
-                    ])
-                    Text("Pays about \(cur.tidyShort(o.yearlyProfitShare)) a year in profit share; its value moves with the market.").textStyle(.caption, tint: Theme.inkFaint)
-                    if engine.bigMeetingRatesWarning() {
-                        Text("If rates rise two points the loan interest would cost more than the profit share.").textStyle(.caption, tint: Theme.warn)
-                    }
-                    WrapRow {
-                        Group {
-                            Button("Buy for \(cur.tidyShort(fin.own)) of your cash") { askBuy(o, fin.own, cur) }.buttonStyle(PrimaryButtonStyle(size: .compact))
-                            Button("Ask for 10% off") { counter() }.buttonStyle(SecondaryButtonStyle(size: .compact)).disabled(o.countered)
-                            Button("Walk away") { askWalk(o) }.buttonStyle(TertiaryButtonStyle(size: .compact))
-                        }
-                    }
+        let o: StakeOffer = offer
+        let cur: Currency? = store.engine?.homeCurrency
+        let tidy: (Double) -> String = { (v: Double) -> String in cur?.tidyShort(v) ?? "" }
+        let holds: Bool = cur.map { o.own > ConfirmThreshold.limit(step: ConfirmThreshold.step, currency: $0) } ?? false
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(spacing: MB.Space.m) {
+                ZStack {
+                    Circle().trim(from: 0, to: min(1, Double(o.weeksLeft) / 3))
+                        .stroke(MB.brass, style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 48, height: 48)
+                    MBIconView(.group, size: MB.Icon.l, color: MB.inkSoft)
+                        .frame(width: 44, height: 44)
+                        .mbWell(radius: 22)
                 }
-                .padding(.bottom, Theme.Space.m)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(o.seller).mbText(.name, color: MB.ink)
+                    Text("\(o.sellerCompany) \u{00B7} \(o.weeksLeft.weeksText) left").mbText(.caption, color: MB.inkSoft)
+                }
+                Spacer(minLength: MB.Space.s)
+            }
+            Text("\(o.pct)% of \(o.target) for \(tidy(o.price)): \(tidy(o.own)) from your cash, the bank lends \(tidy(o.borrow)) over 10 years.")
+                .mbText(.body, color: MB.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Pays about \(tidy(o.yearlyProfitShare)) a year in profit share; its value moves with the market.").mbText(.caption, color: MB.inkSoft)
+            if o.ratesWarning {
+                Text("If rates rise two points the loan interest would cost more than the profit share.").mbText(.caption, color: MB.caution)
+            }
+            HStack(spacing: MB.Space.s) {
+                Button("Walk away") { askWalk(o) }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .accessibilityIdentifier("invest-group-walk")
+                Button("Ask for 10% off") { counter() }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .regular))
+                    .disabled(o.countered)
+                    .accessibilityIdentifier("invest-group-counter")
+                if holds {
+                    MBHoldButton(title: "Buy for \(tidy(o.own))", doneTitle: "Bought", identifier: "invest-group-buy") { buy(o) }
+                } else {
+                    Button("Buy for \(tidy(o.own))") { buy(o) }
+                        .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                        .accessibilityIdentifier("invest-group-buy")
+                }
             }
         }
+        .mbCard()
+        .accessibilityIdentifier("invest-group-offer")
         .mbConfirm($pending)
     }
 
-    private func askBuy(_ o: BigMeeting.Offer, _ own: Double, _ cur: Currency) {
-        pending = PendingAction(title: "Buy \(o.pct)% of \(o.target)?",
-                                message: "The price is \(cur.tidyShort(o.price)): \(cur.tidyShort(own)) from your cash and the rest borrowed from the bank over ten years.",
-                                button: "Buy", amount: own, currency: cur, risk: "The loan stays even if the stake loses value.", tone: .investment, icon: "chart.pie") {
-            switch store.act({ $0.acceptBigMeetingOffer() }) {
-            case .ok?: store.show("You bought \(o.pct)% of \(o.target).", tone: "good")
-            case .needsOwnMoney(let need)?: MBHaptics.play(.refuse); store.show("You need \(cur.tidyShort(need)) in cash.", tone: "warn")
-            default: store.show("The offer has gone.", tone: "warn")
-            }
+    private func buy(_ o: StakeOffer) {
+        let cur: Currency? = store.engine?.homeCurrency
+        switch store.act({ $0.acceptBigMeetingOffer() }) {
+        case .ok?:
+            MBHaptics.play(.outcomeGood)
+            store.show("You bought \(o.pct)% of \(o.target).", tone: "good")
+        case .needsOwnMoney(let need)?:
+            MBHaptics.play(.refuse)
+            store.show("You need \(cur?.tidyShort(need) ?? "") in cash.", tone: "warn")
+        default:
+            store.show("The offer has gone.", tone: "warn")
         }
     }
 
     private func counter() {
         switch store.act({ $0.counterBigMeetingOffer() }) {
-        case .some(.some(true)): store.show("They agreed to 10% off.", tone: "good")
-        case .some(.some(false)): store.show("They walked away from the deal.", tone: "warn")
-        default: store.show("You already asked, or the offer has gone.", tone: "n")
+        case .some(.some(true)):
+            MBHaptics.play(.outcomeGood)
+            store.show("They agreed to 10% off.", tone: "good")
+        case .some(.some(false)):
+            MBHaptics.play(.outcomeBad)
+            store.show("They walked away from the deal.", tone: "warn")
+        default:
+            store.show("You already asked, or the offer has gone.", tone: "n")
         }
     }
 
-    private func askWalk(_ o: BigMeeting.Offer) {
+    private func askWalk(_ o: StakeOffer) {
         pending = PendingAction(title: "Walk away from \(o.target)?", message: "The offer is withdrawn and will not come back.", button: "Walk away", destructive: true, tone: .danger, icon: "xmark") {
-            store.settle(store.act { $0.walkAwayFromBigMeeting() }, "You walked away.", same: "The offer had already gone.")
+            withAnimation(MBMotion.exit) {
+                _ = store.settle(store.act { $0.walkAwayFromBigMeeting() }, "You walked away.", same: "The offer had already gone.")
+            }
         }
     }
 }
