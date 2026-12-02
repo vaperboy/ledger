@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Businesses
 import Simulation
+import OnlineLogic
 
 enum ListingFormat {
     static func money(_ v: Double, _ code: String) -> String {
@@ -68,6 +69,10 @@ enum ListingFormat {
     static func photo(_ family: String) -> String { ArtAsset.equipment(family) }
 }
 
+enum MarketWrite: Equatable {
+    case done, refused(String), answered
+}
+
 @MainActor
 final class PlayerMarketModel: ObservableObject {
     @Published var listings: [PlayerListing] = []
@@ -75,14 +80,28 @@ final class PlayerMarketModel: ObservableObject {
     @Published var loaded = false
     @Published var loadFailed = false
     @Published var busy = false
+    @Published var sending: Set<String> = []
+    @Published var soldAway: Set<String> = []
 
     var openDeals: Int { state.incoming.filter { (d: MarketDeal) -> Bool in d.isOpen }.count + state.outgoing.filter { (d: MarketDeal) -> Bool in d.status == "discussing" }.count }
+
+    private var actions: OnlineActions { OnlineActions.shared }
 
     func refresh(_ online: OnlineSession) async {
         guard online.isSignedIn else { listings = []; state = .empty; loaded = true; return }
         var failed = false
-        do { listings = try await online.service.marketBrowse(kind: nil) } catch { failed = true }
-        do { state = try await online.service.marketMine() } catch { failed = true }
+        let before: Set<String> = Set(listings.filter { (l: PlayerListing) -> Bool in l.status == "active" && !l.mine }.map(\.id))
+        do {
+            let fresh: [PlayerListing] = try await online.service.marketBrowse(kind: nil)
+            soldAway.formUnion(fresh.filter { (l: PlayerListing) -> Bool in l.status == "sold" && before.contains(l.id) }.map(\.id))
+            listings = fresh
+        } catch { failed = true }
+        do {
+            let mine: MarketState = try await online.service.marketMine()
+            let waitingListings: [PlayerListing] = state.listings.filter { (l: PlayerListing) -> Bool in sending.contains(l.id) }
+            let waitingDeals: [MarketDeal] = state.outgoing.filter { (d: MarketDeal) -> Bool in sending.contains(d.id) }
+            state = MarketState(listings: waitingListings + mine.listings, incoming: mine.incoming, outgoing: waitingDeals + mine.outgoing)
+        } catch { failed = true }
         loadFailed = failed
         loaded = true
     }
@@ -92,93 +111,177 @@ final class PlayerMarketModel: ObservableObject {
         await refresh(online)
     }
 
-    func buy(_ l: PlayerListing, store: GameStore, online: OnlineSession) async -> String? {
-        guard let e = store.engine else { return "Not ready." }
-        let cost: Double = e.internalAmount(l.price, currency: l.currency)
-        if e.state.cash < cost { return "You do not have the cash for this." }
-        busy = true
-        defer { busy = false }
-        do {
-            let d: MarketDeal = try await online.service.marketBuy(listingID: l.id)
-            let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.holdForDeal(dealID: d.id, amount: cost, label: "Marketplace: " + l.title) }
-            if let why = r?.reason { _ = try? await online.service.marketWithdraw(dealID: d.id); await refresh(online); return why }
-            await finish(store, online)
-            return nil
-        } catch { return OnlineWords.friendly(error) }
+    func buy(_ l: PlayerListing, store: GameStore, online: OnlineSession) async -> MarketWrite {
+        await request(l, op: "market_buy", price: l.price, args: ["p_listing": .string(l.id)], store: store, online: online)
     }
 
-    func offer(_ l: PlayerListing, price: Double, store: GameStore, online: OnlineSession) async -> String? {
-        guard let e = store.engine else { return "Not ready." }
+    func offer(_ l: PlayerListing, price: Double, store: GameStore, online: OnlineSession) async -> MarketWrite {
+        await request(l, op: "market_offer", price: price, args: ["p_listing": .string(l.id), "p_price": .number(price)], store: store, online: online)
+    }
+
+    private func request(_ l: PlayerListing, op: String, price: Double, args: [String: JSONScalar], store: GameStore, online: OnlineSession) async -> MarketWrite {
+        guard let e = store.engine else { return .refused("Not ready.") }
         let cost: Double = e.internalAmount(price, currency: l.currency)
-        if e.state.cash < cost { return "You do not have the cash for this." }
+        if e.state.cash < cost { return .refused("You do not have the cash for this.") }
+        let key: String = actions.makeKey()
+        let hold: String = "req-" + key
+        let label: String = "Marketplace: " + l.title
+        let held: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.holdForDeal(dealID: hold, amount: cost, label: label) }
+        if let why = held?.reason { return .refused(why) }
+        let row = MarketDeal(id: hold, listingID: l.id, role: "buyer", kind: op == "market_buy" ? "buy" : "offer", price: price, specialPrice: nil, finalPrice: nil,
+                             status: "pending", title: l.title, itemKind: l.kind, family: l.family, currency: l.currency, listingPrice: l.price, listingStatus: l.status,
+                             otherID: l.sellerID, otherName: l.sellerName, otherCode: l.sellerCode, otherOnline: l.sellerOnline, createdAt: Date().timeIntervalSince1970, answeredAt: nil)
+        var undone = false
         busy = true
         defer { busy = false }
-        do {
-            let d: MarketDeal = try await online.service.marketOffer(listingID: l.id, price: price)
-            let r: SettingResult? = store.act { (g: inout GameEngine) -> SettingResult in g.holdForDeal(dealID: d.id, amount: cost, label: "Marketplace: " + l.title) }
-            if let why = r?.reason { _ = try? await online.service.marketWithdraw(dealID: d.id); await refresh(online); return why }
+        let spec = WriteSpec(op: op, args: args, label: label, scope: "deal:new:" + l.id, overlay: .insert, needsLiveLink: true, timeToLive: nil,
+                             expect: l.rev.map { (r: Int) -> (table: String, id: String, rev: Int) in (table: "market_listings", id: l.id, rev: r) }, key: key)
+        let result: WriteResult = await actions.perform(spec, apply: { [weak self] in
+            MBHaptics.play(.pressMain)
+            self?.sending.insert(hold)
+            self?.state.outgoing.insert(row, at: 0)
+        }, undo: { [weak self] in
+            undone = true
+            store.act { (g: inout GameEngine) in g.releaseDealHold(dealID: hold) }
+            self?.drop(hold)
+        })
+        switch result {
+        case .done(let answer):
+            let dealID: String = Self.dealID(answer.raw)
+            if !dealID.isEmpty { store.act { (g: inout GameEngine) in g.renameDealHold(from: hold, to: dealID) } }
+            sending.remove(hold)
+            state.outgoing.removeAll { (d: MarketDeal) -> Bool in d.id == hold }
             await finish(store, online)
-            return nil
-        } catch { return OnlineWords.friendly(error) }
+            return .done
+        case .rolledBack(let voice):
+            if undone { await refresh(online); return .answered }
+            store.act { (g: inout GameEngine) in g.releaseDealHold(dealID: hold) }
+            drop(hold)
+            return .refused(voice.text)
+        case .pending:
+            return .answered
+        }
     }
 
-    func withdraw(_ d: MarketDeal, store: GameStore, online: OnlineSession) async -> String? {
+    private func drop(_ id: String) {
+        sending.remove(id)
+        state.outgoing.removeAll { (d: MarketDeal) -> Bool in d.id == id }
+        state.listings.removeAll { (l: PlayerListing) -> Bool in l.id == id }
+    }
+
+    private static func dealID(_ raw: JSONValue) -> String {
+        [raw["id"].string, raw["deal_id"].string, raw["dealID"].string].first { (s: String) -> Bool in !s.isEmpty } ?? ""
+    }
+
+    private func dealWrite(_ d: MarketDeal, op: String, args: [String: JSONScalar], label: String, store: GameStore, online: OnlineSession) async -> MarketWrite {
         busy = true
         defer { busy = false }
-        do {
-            _ = try await online.service.marketWithdraw(dealID: d.id)
+        let spec = WriteSpec(op: op, args: args, label: label, scope: "deal:" + d.id, overlay: nil, needsLiveLink: true, timeToLive: nil,
+                             expect: d.rev.map { (r: Int) -> (table: String, id: String, rev: Int) in (table: "market_offers", id: d.id, rev: r) })
+        var undone = false
+        let result: WriteResult = await actions.perform(spec, apply: { MBHaptics.play(.pressMain) }, undo: { undone = true })
+        switch result {
+        case .done:
             await finish(store, online)
-            return nil
-        } catch { return OnlineWords.friendly(error) }
+            return .done
+        case .rolledBack(let voice):
+            await refresh(online)
+            return undone ? .answered : .refused(voice.text)
+        case .pending:
+            return .answered
+        }
     }
 
-    func answer(_ d: MarketDeal, accept: Bool, store: GameStore, online: OnlineSession) async -> String? {
+    func withdraw(_ d: MarketDeal, store: GameStore, online: OnlineSession) async -> MarketWrite {
+        await dealWrite(d, op: "market_withdraw", args: ["p_deal": .string(d.id)], label: "Withdraw request", store: store, online: online)
+    }
+
+    func answer(_ d: MarketDeal, accept: Bool, store: GameStore, online: OnlineSession) async -> MarketWrite {
         if accept, let e = store.engine {
             let need: Double = e.internalAmount(d.specialPrice ?? d.price, currency: d.currency) - e.inventoryHeld(dealID: d.id)
-            if need > 0, e.state.cash < need { return "You do not have the cash for this." }
+            if need > 0, e.state.cash < need { return .refused("You do not have the cash for this.") }
         }
-        busy = true
-        defer { busy = false }
-        do {
-            _ = try await online.service.marketAnswer(dealID: d.id, accept: accept)
-            await finish(store, online)
-            return nil
-        } catch { return OnlineWords.friendly(error) }
+        return await dealWrite(d, op: "market_answer", args: ["p_deal": .string(d.id), "p_accept": .bool(accept)], label: "Answer " + d.otherName, store: store, online: online)
     }
 
-    func respond(_ d: MarketDeal, reply: MarketReply, price: Double?, store: GameStore, online: OnlineSession) async -> String? {
-        busy = true
-        defer { busy = false }
-        do {
-            _ = try await online.service.marketRespond(dealID: d.id, reply: reply, price: price)
-            await finish(store, online)
-            return nil
-        } catch { return OnlineWords.friendly(error) }
+    func respond(_ d: MarketDeal, reply: MarketReply, price: Double?, store: GameStore, online: OnlineSession) async -> MarketWrite {
+        var args: [String: JSONScalar] = ["p_deal": .string(d.id), "p_action": .string(reply.rawValue)]
+        if let price { args["p_price"] = .number(price) }
+        return await dealWrite(d, op: "market_respond", args: args, label: "Answer " + d.otherName, store: store, online: online)
     }
 
-    func list(itemID: String, price: Double, store: GameStore, online: OnlineSession) async -> String? {
-        guard let e = store.engine else { return "Not ready." }
-        if let why = e.inventoryListingProblem(itemID: itemID) { return why }
-        guard let payload = e.inventoryListingPayload(itemID: itemID) else { return "That item is gone." }
+    func list(itemID: String, price: Double, store: GameStore, online: OnlineSession) async -> MarketWrite {
+        guard let e = store.engine else { return .refused("Not ready.") }
+        if let why = e.inventoryListingProblem(itemID: itemID) { return .refused(why) }
+        guard let payload = e.inventoryListingPayload(itemID: itemID),
+              let encoded = try? JSONEncoder().encode(payload), let item = String(data: encoded, encoding: .utf8) else { return .refused("That item is gone.") }
+        let key: String = actions.makeKey()
+        let hold: String = "req-" + key
+        let title: String = e.inventoryItems.first { (i: InventoryItem) -> Bool in i.id == itemID }?.title ?? payload["title"].string
+        let row = PlayerListing(id: hold, sellerID: "me", sellerName: "You", sellerCode: nil, avatarColour: nil, avatarIcon: nil, sellerCountry: nil, sellerLevel: nil,
+                                sellerOnline: true, sellerLastSeen: nil, kind: payload["kind"].string, title: title, item: payload, price: price, currency: e.homeCurrencyCode,
+                                status: "active", postedAt: Date().timeIntervalSince1970, mine: true, offerUsed: false, myDeal: nil)
+        var undone = false
         busy = true
         defer { busy = false }
-        do {
-            let l: PlayerListing = try await online.service.marketList(item: payload, price: price, currency: e.homeCurrencyCode)
-            store.act { (g: inout GameEngine) in g.lockInventory(itemID: itemID, listingID: l.id) }
+        let spec = WriteSpec(op: "market_list", args: ["p_item": .string(item), "p_price": .number(price), "p_currency": .string(e.homeCurrencyCode)],
+                             label: "List " + title, scope: "listing:new:" + itemID, overlay: .insert, needsLiveLink: true, timeToLive: nil, expect: nil, key: key)
+        let result: WriteResult = await actions.perform(spec, apply: { [weak self] in
+            MBHaptics.play(.pressMain)
+            store.act { (g: inout GameEngine) in g.lockInventory(itemID: itemID, listingID: hold) }
+            self?.sending.insert(hold)
+            self?.state.listings.insert(row, at: 0)
+        }, undo: { [weak self] in
+            undone = true
+            store.act { (g: inout GameEngine) in g.unlockInventory(itemID: itemID) }
+            self?.drop(hold)
+        })
+        switch result {
+        case .done(let answer):
+            let listingID: String = answer.raw["id"].string
+            if !listingID.isEmpty {
+                store.act { (g: inout GameEngine) in
+                    g.unlockInventory(itemID: itemID)
+                    g.lockInventory(itemID: itemID, listingID: listingID)
+                }
+            }
+            drop(hold)
             await refresh(online)
-            return nil
-        } catch { return OnlineWords.friendly(error) }
+            return .done
+        case .rolledBack(let voice):
+            if undone { return .answered }
+            store.act { (g: inout GameEngine) in g.unlockInventory(itemID: itemID) }
+            drop(hold)
+            return .refused(voice.text)
+        case .pending:
+            return .answered
+        }
     }
 
-    func cancel(_ l: PlayerListing, store: GameStore, online: OnlineSession) async -> String? {
+    func cancel(_ l: PlayerListing, store: GameStore, online: OnlineSession) async -> MarketWrite {
         busy = true
         defer { busy = false }
-        do {
-            try await online.service.marketCancel(listingID: l.id)
+        let spec = WriteSpec(op: "market_cancel", args: ["p_listing": .string(l.id)], label: "Take down " + l.title, scope: "listing:" + l.id,
+                             overlay: .remove, needsLiveLink: false, timeToLive: 3600, expect: nil)
+        var undone = false
+        let result: WriteResult = await actions.perform(spec, apply: { [weak self] in
+            MBHaptics.play(.pressMain)
             store.act { (g: inout GameEngine) in g.unlockInventory(itemID: l.itemID) }
+            self?.state.listings.removeAll { (x: PlayerListing) -> Bool in x.id == l.id }
+        }, undo: { [weak self] in
+            undone = true
+            store.act { (g: inout GameEngine) in g.lockInventory(itemID: l.itemID, listingID: l.id) }
+            if let me = self { Task { await me.refresh(online) } }
+        })
+        switch result {
+        case .done:
             await refresh(online)
-            return nil
-        } catch { return OnlineWords.friendly(error) }
+            return .done
+        case .rolledBack(let voice):
+            return undone ? .answered : .refused(voice.text)
+        case .pending:
+            return .done
+        }
     }
 }
 
@@ -257,7 +360,11 @@ struct MarketAcceptBar: View {
     }
 
     @MainActor private func accept(_ d: MarketDeal, _ total: Double) async -> BrandPayResult {
-        if let why = await model.answer(d, accept: true, store: store, online: online) { return .refused(why) }
+        switch await model.answer(d, accept: true, store: store, online: online) {
+        case .refused(let why): return .refused(why)
+        case .answered: return .refused("")
+        case .done: break
+        }
         return .paid(MBReceiptSummary(id: "mk." + d.id, app: .marketplace, brand: "Marketplace",
                                       lines: [MBReceiptLine(id: d.id, name: d.title, amount: total)], total: total,
                                       totalCaption: "Paid to " + d.otherName, currencyCode: d.currency, dateText: store.marketDate(),
@@ -354,16 +461,19 @@ struct PlayerDealChat: View {
         }
     }
 
-    private func send(_ success: String, _ work: @escaping () async -> String?) -> MBTalkStep {
+    private func send(_ success: String, _ work: @escaping () async -> MarketWrite) -> MBTalkStep {
         Task { @MainActor in
-            if let why = await work() {
+            switch await work() {
+            case .refused(let why):
                 MBHaptics.play(.refuse)
                 store.show(why, tone: "bad")
-            } else {
+            case .done:
                 store.show(success, tone: "good")
+            case .answered:
+                break
             }
-            onClose()
         }
+        onClose()
         return MBTalkStep(messages: [MBChatMessage(id: nextID("sys"), kind: .system, text: "Sending your request")], options: [], status: .waiting)
     }
 }
@@ -392,6 +502,7 @@ struct PlayerListingPage: View {
             }
         }
         .mbConfirm($pending)
+        .mbLive(topics: [.market], screen: .marketOrExchange) { await model.refresh(online) }
     }
 
     private func content(_ l: PlayerListing) -> some View {
@@ -416,6 +527,7 @@ struct PlayerListingPage: View {
                     Text(l.title).mbText(.screenTitle).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     MBPill(text: l.kind.capitalized, direction: .flat)
                     Spacer(minLength: 0)
+                    if l.status == "sold" { MBStatusPill(text: "Sold", state: .closed).mbLivePulse(model.soldAway.contains(l.id)) }
                 }
                 .mbStagger(0)
                 HStack(spacing: MB.Space.gutter) {
@@ -540,13 +652,16 @@ struct PlayerListingPage: View {
         .background(MB.ground)
     }
 
-    private func run(_ success: String, _ work: @escaping () async -> String?) {
+    private func run(_ success: String, _ work: @escaping () async -> MarketWrite) {
         Task { @MainActor in
-            if let why = await work() {
+            switch await work() {
+            case .refused(let why):
                 MBHaptics.play(.refuse)
                 store.show(why, tone: "bad")
-            } else {
+            case .done:
                 store.show(success, tone: "good")
+            case .answered:
+                break
             }
         }
     }
@@ -556,6 +671,7 @@ struct MarketDealsView: View {
     @Environment(GameStore.self) var store
     @Environment(OnlineSession.self) private var online
     @ObservedObject var model: PlayerMarketModel
+    @Environment(\.mbMotion) private var motion
     @State private var discussing: MarketDeal? = nil
     @State private var special: Double = 0
 
@@ -568,14 +684,22 @@ struct MarketDealsView: View {
                 if !model.state.incoming.isEmpty {
                     Text("Wants to buy from you").mbText(.name)
                     ForEach(model.state.incoming) { (d: MarketDeal) in dealCard(d) }
+                        .animation(MBMotion.enter, value: model.state.incoming.map(\.id))
                 }
                 if !model.state.outgoing.isEmpty {
                     Text("Your requests").mbText(.name)
                     ForEach(model.state.outgoing) { (d: MarketDeal) in dealCard(d) }
+                        .animation(MBMotion.enter, value: model.state.outgoing.map(\.id))
                 }
             }
         }
         .refreshable { await model.refresh(online) }
+        .mbLive(topics: [.market], screen: .marketOrExchange) { await model.refresh(online) }
+        .onChange(of: model.state.incoming.map(\.id)) { (old: [String], new: [String]) in
+            guard !old.isEmpty || model.loaded, !Set(new).subtracting(old).isEmpty else { return }
+            MBHaptics.play(.tick)
+            MBSound.play(.toast)
+        }
         .accessibilityIdentifier("mk-deals")
         .mbSheet(item: $discussing, title: { _ in "Lower the price" }, detent: .fit) { (d: MarketDeal) in
             VStack(alignment: .leading, spacing: MB.Space.m) {
@@ -593,13 +717,16 @@ struct MarketDealsView: View {
         }
     }
 
-    private func run(_ success: String, tone: String = "n", _ work: @escaping () async -> String?) {
+    private func run(_ success: String, tone: String = "n", _ work: @escaping () async -> MarketWrite) {
         Task { @MainActor in
-            if let why = await work() {
+            switch await work() {
+            case .refused(let why):
                 MBHaptics.play(.refuse)
                 store.show(why, tone: "bad")
-            } else {
+            case .done:
                 store.show(success, tone: tone)
+            case .answered:
+                break
             }
         }
     }
@@ -609,7 +736,7 @@ struct MarketDealsView: View {
         case "accepted": return (text: "Accepted", state: .ok)
         case "declined", "withdrawn": return (text: "Declined", state: .closed)
         case "discussing": return d.isBuyer ? (text: "Price offered", state: .tight) : (text: "Waiting for them", state: .live)
-        default: return d.isBuyer ? (text: "Waiting for them", state: .live) : (text: "Price offered", state: .tight)
+        default: return d.isBuyer ? (text: "Waiting for the seller", state: .live) : (text: "Price offered", state: .tight)
         }
     }
 
@@ -637,6 +764,9 @@ struct MarketDealsView: View {
         .padding(MB.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .mbCard(lift: .flat)
+        .mbPending(model.sending.contains(d.id))
+        .mbLivePulse(!d.isBuyer && d.status == "pending")
+        .transition(motion.reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
         .accessibilityIdentifier(d.isBuyer ? "mk-outgoing-\(d.id)" : "mk-incoming-\(d.id)")
     }
 
@@ -695,6 +825,7 @@ struct MarketSellView: View {
                 inventory(e)
             }
             .refreshable { await model.refresh(online) }
+            .mbLive(topics: [.market], screen: .marketOrExchange) { await model.refresh(online) }
             .accessibilityIdentifier("mk-sell")
             .mbConfirm($pending)
         }
@@ -730,8 +861,10 @@ struct MarketSellView: View {
                         MBRow(title: l.title, subtitle: store.marketShort(l.price, code: l.currency)) {
                             Button("Take down") { askTakeDown(l) }
                                 .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                                .disabled(model.sending.contains(l.id))
                                 .accessibilityIdentifier("mk-take-down-\(l.id)")
                         }
+                        .mbPending(model.sending.contains(l.id))
                         .transition(.opacity)
                     }
                 }
@@ -745,11 +878,14 @@ struct MarketSellView: View {
     private func askTakeDown(_ l: PlayerListing) {
         pending = PendingAction(title: "Take down", message: "The item goes back to your inventory. Open requests on it are closed and the money goes back to the buyers.", button: "Take down") {
             Task { @MainActor in
-                if let why = await model.cancel(l, store: store, online: online) {
+                switch await model.cancel(l, store: store, online: online) {
+                case .refused(let why):
                     MBHaptics.play(.refuse)
                     store.show(why, tone: "bad")
-                } else {
+                case .done:
                     store.show("Taken down. It is back in your inventory.", tone: "n")
+                case .answered:
+                    break
                 }
             }
         }
@@ -1018,12 +1154,15 @@ struct InventoryItemPage: View {
                 listing = false
                 let p: Double = price
                 Task { @MainActor in
-                    if let why = await model.list(itemID: i.id, price: p, store: store, online: online) {
+                    switch await model.list(itemID: i.id, price: p, store: store, online: online) {
+                    case .refused(let why):
                         MBHaptics.play(.refuse)
                         store.show(why, tone: "bad")
-                    } else {
+                    case .done:
                         store.show("\(i.title) is for sale.", tone: "good")
                         onClose()
+                    case .answered:
+                        break
                     }
                 }
             }

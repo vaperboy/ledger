@@ -2,6 +2,8 @@ import Foundation
 import Observation
 import GameCore
 import OnlineLogic
+import Businesses
+import Simulation
 
 struct WriteSpec {
     var op: String
@@ -12,6 +14,7 @@ struct WriteSpec {
     var needsLiveLink: Bool
     var timeToLive: Double?
     var expect: (table: String, id: String, rev: Int)?
+    var key: String?
 
     var wireArgs: [String: JSONScalar] {
         var out: [String: JSONScalar] = args
@@ -75,7 +78,7 @@ final class OnlineActions {
 
     func perform(_ spec: WriteSpec, apply: (() -> Void)? = nil, undo: (() -> Void)? = nil) async -> WriteResult {
         let reused: String? = unknown[spec.scope]
-        let key: String = reused ?? RequestKey.make()
+        let key: String = reused ?? spec.key ?? RequestKey.make()
         if reused == nil {
             if spec.needsLiveLink && !link.canWrite { return .rolledBack(ConflictVoice.transport(.offline)) }
             ledger.begin(Overlay(id: key, scope: spec.scope, kind: spec.overlay ?? .mark("sending"), startedAt: clock()))
@@ -116,6 +119,22 @@ final class OnlineActions {
             unknown[spec.scope] = key
             watch(key, scope: spec.scope)
             return .pending(key: key)
+        }
+    }
+
+    func settleRequestHolds(_ store: GameStore) async {
+        guard let e = store.engine else { return }
+        let held: [String] = PlayerInventory.holds(e.state).keys.filter { (id: String) -> Bool in id.hasPrefix("req-") }.sorted()
+        for hold in held {
+            let key: String = String(hold.dropFirst(4))
+            guard ledger.all.allSatisfy({ (o: Overlay) -> Bool in o.id != key }), queue.items.allSatisfy({ (i: WriteIntent) -> Bool in i.id != key }), unknown.values.allSatisfy({ (k: String) -> Bool in k != key }) else { continue }
+            guard let status = try? await service.requestStatus(key: key) else { continue }
+            let dealID: String = status.result?["id"].string ?? ""
+            if status.done, !dealID.isEmpty {
+                store.act { (g: inout GameEngine) in g.renameDealHold(from: hold, to: dealID) }
+            } else if !status.done {
+                store.act { (g: inout GameEngine) in g.releaseDealHold(dealID: hold) }
+            }
         }
     }
 
