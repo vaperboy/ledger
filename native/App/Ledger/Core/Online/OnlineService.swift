@@ -113,7 +113,7 @@ struct FriendRequest: Codable, Hashable, Identifiable, Sendable {
     var sentAt: Date
 }
 
-struct FriendsOverview: Codable, Sendable {
+struct FriendsOverview: Codable, Equatable, Sendable {
     var friends: [PlayerProfile]
     var incoming: [FriendRequest]
     var outgoing: [FriendRequest]

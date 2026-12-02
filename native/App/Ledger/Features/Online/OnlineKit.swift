@@ -89,19 +89,6 @@ struct OnlineLine: View {
     }
 }
 
-struct OfflineNote: View {
-    @Environment(OnlineSession.self) private var online
-
-    var body: some View {
-        if online.offline && online.isSignedIn {
-            MBStatusPill(text: "Offline. It reconnects by itself.", state: .closed)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("online-offline")
-        }
-    }
-}
-
 struct OnlineGroup<Content: View>: View {
     var title: String
     var footer: String = ""

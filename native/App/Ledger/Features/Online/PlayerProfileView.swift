@@ -18,8 +18,6 @@ struct PlayerProfileView: View {
     @State private var reportSent = false
     @State private var showAbout = false
 
-    private static let loadLimit: UInt64 = 12_000_000_000
-
     init(playerID: String, preset: PlayerProfile? = nil, knownName: String? = nil) {
         self.playerID = playerID
         self.preset = preset
@@ -189,13 +187,6 @@ struct PlayerProfileView: View {
         attempt = mine
         loading = true
         failure = nil
-        Task {
-            try? await Task.sleep(nanoseconds: Self.loadLimit)
-            if attempt == mine && loading {
-                loading = false
-                if profile == nil { failure = "This is taking too long. Check your connection and try again." }
-            }
-        }
         do {
             let loaded: PlayerProfile = try await online.service.profile(id: playerID)
             guard attempt == mine else { return }

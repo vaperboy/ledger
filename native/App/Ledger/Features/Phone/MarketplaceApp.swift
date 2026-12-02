@@ -491,7 +491,7 @@ struct MarketplaceApp: View {
                 MBEmptyState(drawing: .nothingYet, title: "Sign in to see what other players are selling.")
             } else if playersGrid.tiles.isEmpty {
                 if !players.loaded {
-                    OnlineListState(phase: .loading) { Task { await players.refresh(online) } }
+                    OnlineSkeletonList(kind: .half)
                 } else if players.loadFailed {
                     MBEmptyState(drawing: .nothingFound, title: OnlineWords.loadFailed, actionTitle: "Try again", action: { Task { await players.refresh(online) } }, kind: .error)
                 } else {

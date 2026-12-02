@@ -35,6 +35,8 @@ struct FriendsScreen: View {
     @State private var flightStart = false
     @State private var flightEnd = false
     @State private var ringFlash: String?
+    @State private var loadFailure: String?
+    @State private var updated: Date?
 
     var body: some View {
         MBScroll {
@@ -48,18 +50,26 @@ struct FriendsScreen: View {
     }
 
     @ViewBuilder private var signedIn: some View {
-        OfflineNote()
         searchGroup
-        if let o = overview {
-            if !o.incoming.isEmpty { incomingGroup(o.incoming) }
-            if !o.outgoing.isEmpty { outgoingGroup(o.outgoing) }
-            friendsGroup(o.friends)
-            FriendPlayGroups(friends: o.friends)
-        } else if let failure {
-            OnlineListState(phase: .failed(failure)) { self.failure = nil; Task { await reload() } }
-        } else {
-            OnlineListState(phase: .loading) { Task { await reload() } }
+        OnlineScreenBody(phase: phase, skeleton: .strip, retry: { Task { await reload() } }) { (o: FriendsOverview) in
+            VStack(spacing: MB.Space.l) {
+                if !o.incoming.isEmpty { incomingGroup(o.incoming) }
+                if !o.outgoing.isEmpty { outgoingGroup(o.outgoing) }
+                friendsGroup(o.friends)
+                FriendPlayGroups(friends: o.friends)
+            }
         }
+        .mbOnline(updated: updated) { await reload() }
+        if overview != nil, let failure { Text(failure).mbText(.caption, color: MB.loss).frame(maxWidth: .infinity) }
+    }
+
+    private var phase: OnlineScreenPhase<FriendsOverview> {
+        if let o = overview {
+            if let loadFailure { return .failed(loadFailure, stale: o, updated: updated) }
+            return .ready(o, updated: updated ?? Date())
+        }
+        if let loadFailure { return .failed(loadFailure, stale: nil, updated: nil) }
+        return .loading
     }
 
     private var searchGroup: some View {
@@ -320,7 +330,13 @@ struct FriendsScreen: View {
 
     private func reload() async {
         guard online.isSignedIn else { overview = nil; return }
-        do { overview = try await online.service.friends(); failure = nil } catch { failure = OnlineWords.friendly(error) }
+        do {
+            overview = try await online.service.friends()
+            updated = Date()
+            loadFailure = nil
+        } catch {
+            loadFailure = "Could not load friends. Check your connection and try again."
+        }
     }
 
     private func search() async {
