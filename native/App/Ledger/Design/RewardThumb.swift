@@ -428,7 +428,7 @@ extension GameStore {
         case .wardrobe: push(.customise)
         case .wallet: openApp(.store)
         case .bank: openApp(.bank)
-        case .pass: openSeasonPass()
+        case .pass: openGoals(tab: .season)
         }
     }
 }

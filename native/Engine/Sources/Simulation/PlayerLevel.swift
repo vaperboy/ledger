@@ -5,16 +5,25 @@ import Businesses
 public struct ProfileProgress: Codable, Equatable, Sendable {
     public var xp: Int
     public var seen: [String]?
+    public var seasonXP: [String: Int]?
 
-    public init(xp: Int = 0, seen: [String]? = nil) {
+    public init(xp: Int = 0, seen: [String]? = nil, seasonXP: [String: Int]? = nil) {
         self.xp = xp
         self.seen = seen
+        self.seasonXP = seasonXP
     }
 
-    public func merged(with other: ProfileProgress) -> ProfileProgress {
+    public func merged(with other: ProfileProgress, today: Int = SeasonCatalog.today()) -> ProfileProgress {
         let both: [String]? = seen == nil && other.seen == nil ? nil : Array(Set((seen ?? []) + (other.seen ?? []))).sorted()
-        return ProfileProgress(xp: max(xp, other.xp), seen: both)
+        var seasons: [String: Int] = [:]
+        for (k, v) in (seasonXP ?? [:]).merging(other.seasonXP ?? [:], uniquingKeysWith: { (a: Int, b: Int) -> Int in max(a, b) }) {
+            guard let n = Int(k), let current = SeasonCatalog.number(onDay: today), n <= current, v > 0 else { continue }
+            seasons[k] = v
+        }
+        return ProfileProgress(xp: max(xp, other.xp), seen: both, seasonXP: seasons.isEmpty ? nil : seasons)
     }
+
+    public func seasonXP(_ number: Int) -> Int { max(0, seasonXP?[String(number)] ?? 0) }
 }
 
 public enum PlayerLevel {
@@ -45,11 +54,17 @@ public enum PlayerLevel {
     }
 
     @discardableResult
-    public static func award(_ s: inout GameState, _ points: Int) -> Int {
+    public static func award(_ s: inout GameState, _ points: Int, today: Int = SeasonCatalog.today()) -> Int {
         guard points > 0 else { return 0 }
         let before: Int = info(s).level
         var v = s.rest["lvl"] ?? .object([:])
         v["xp"] = .number(Double(max(0, v["xp"].int) + points))
+        if let season = SeasonCatalog.number(onDay: today) {
+            var earned: [String: JSONValue] = v["sx"].object
+            let key: String = String(season)
+            earned[key] = .number(Double(max(0, earned[key]?.int ?? 0) + points))
+            v["sx"] = .object(earned)
+        }
         s.rest["lvl"] = v
         let after: Int = info(s).level
         if after > before {
@@ -58,12 +73,20 @@ public enum PlayerLevel {
         return points
     }
 
+    static func seasonXPs(_ s: GameState) -> [String: Int]? {
+        let earned: [String: JSONValue] = (s.rest["lvl"] ?? .null)["sx"].object
+        let out: [String: Int] = earned.mapValues { (v: JSONValue) -> Int in max(0, v.int) }.filter { (e: (key: String, value: Int)) -> Bool in e.value > 0 }
+        return out.isEmpty ? nil : out
+    }
+
+    public static func seasonXP(_ s: GameState, season: Int) -> Int { max(0, seasonXPs(s)?[String(season)] ?? 0) }
+
     static func seenIDs(_ s: GameState) -> [String]? {
         guard let v = s.rest["lvl"], !v["seen"].isNull else { return nil }
         return v["seen"].array.map { $0.string }
     }
 
-    public static func profile(of s: GameState) -> ProfileProgress { ProfileProgress(xp: info(s).xp, seen: seenIDs(s)) }
+    public static func profile(of s: GameState) -> ProfileProgress { ProfileProgress(xp: info(s).xp, seen: seenIDs(s), seasonXP: seasonXPs(s)) }
 
     @discardableResult
     public static func adopt(_ s: inout GameState, profile p: ProfileProgress) -> ProfileProgress {
@@ -73,8 +96,9 @@ public enum PlayerLevel {
         s.rest["lvl"] = v
         let seen: [String] = merged.seen ?? LevelGates.reached(level: info(s).level)
         v["seen"] = .array(seen.map { JSONValue.string($0) })
+        v["sx"] = .object((merged.seasonXP ?? [:]).mapValues { (n: Int) -> JSONValue in .number(Double(n)) })
         s.rest["lvl"] = v
-        return ProfileProgress(xp: merged.xp, seen: seen)
+        return ProfileProgress(xp: merged.xp, seen: seen, seasonXP: merged.seasonXP)
     }
 
     public static func sweep(_ s: inout GameState) {

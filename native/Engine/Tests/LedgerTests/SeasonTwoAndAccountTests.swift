@@ -64,38 +64,33 @@ final class SeasonTwoAndAccountTests: XCTestCase {
         XCTAssertLessThanOrEqual(abs(s2 - easter2027), 7, "season 2 opens within a week of Easter 2027")
         XCTAssertEqual(SeasonCatalog.number(onDay: s2 - 1), 1)
         XCTAssertEqual(SeasonCatalog.number(onDay: s2), 2)
-        XCTAssertEqual(SeasonCatalog.number(onDay: start1 - 30), 1)
+        XCTAssertNil(SeasonCatalog.number(onDay: start1 - 30))
+        XCTAssertEqual(SeasonCatalog.number(onDay: start1), 1)
     }
 
-    func testAPassAlignedToTheCalendarMovesToSeasonTwoWithTheCalendar() throws {
+    func testAPassMovesToSeasonTwoWithTheCalendar() throws {
         var p = SeasonPass(today: start1 + 40)
-        p.align(firstDay: start1, today: start1 + 40)
         XCTAssertEqual(p.seasonNumber, 1)
-        XCTAssertEqual(p.firstDay, start1)
-        p.xp = 180
+        p.earned = 180
         XCTAssertFalse(p.rollover(today: start1 + SeasonPass.seasonDays - 1))
         XCTAssertTrue(p.rollover(today: start1 + SeasonPass.seasonDays))
         XCTAssertEqual(p.seasonNumber, 2)
         XCTAssertEqual(p.seasonDef?.name, "Spring Market")
         XCTAssertEqual(p.reward(.free, tier: 1, today: start2)?.id, "outfit.s2.sprout")
         var q = SeasonPass(today: start1 + SeasonPass.seasonDays + 3)
-        q.xp = 600
-        q.align(firstDay: start1, today: start1 + SeasonPass.seasonDays + 3)
         XCTAssertEqual(q.seasonNumber, 2)
-        XCTAssertEqual(q.xp, 0, "a pass moved into a new season starts it fresh")
-        q.align(firstDay: start1, today: start1 + SeasonPass.seasonDays + 3)
-        q.xp = 50
-        q.align(firstDay: start1, today: start1 + SeasonPass.seasonDays + 4)
-        XCTAssertEqual(q.xp, 50, "aligning again changes nothing")
+        q.earned = 50
+        XCTAssertFalse(q.rollover(today: start1 + SeasonPass.seasonDays + 4), "rolling again inside the season changes nothing")
+        XCTAssertEqual(q.xp, 50)
     }
 
     func testXPRewardAndArtifactRewardClaim() {
-        var p = SeasonPass(today: 1)
-        p.season = 1
-        p.xp = SeasonPass.xpPerTier * 2
+        var p = SeasonPass(today: start2)
+        p.earned = SeasonPass.xpPerTier * 2
         guard case .claimed(let r) = p.claim(.free, tier: 2, isPlus: false, today: start2) else { return XCTFail("tier 2 xp boost") }
         XCTAssertEqual(r.kind, .xp)
-        XCTAssertEqual(p.xp, SeasonPass.xpPerTier * 2 + 60)
+        XCTAssertEqual(p.owedXP, 60, "the boost is paid as player XP, not added to the track")
+        XCTAssertEqual(p.xp, SeasonPass.xpPerTier * 2)
         XCTAssertFalse(TradeRules.isSellable(reward: r))
         let art: SeasonReward? = SeasonRewards.reward(.free, tier: 7, season: 2, today: start2)
         XCTAssertEqual(art?.kind, .artifact)
@@ -180,7 +175,7 @@ final class SeasonTwoAndAccountTests: XCTestCase {
     }
 
     private func ownedPass() -> SeasonPass {
-        var p = SeasonPass(today: 100)
+        var p = SeasonPass(today: SeasonCatalog.today())
         p.owned = ["plate.marble", "plate.walnut"]
         return p
     }
@@ -232,7 +227,7 @@ final class SeasonTwoAndAccountTests: XCTestCase {
     }
 
     func testAProfileCardIsClaimedByOneSaveToo() {
-        var p = SeasonPass(today: 1)
+        var p = SeasonPass(today: SeasonCatalog.today())
         let item = ArtifactItem(defID: "card.p.slate", serial: 5)
         p.activate(save: "A")
         XCTAssertEqual(p.equipProfileCard(item.id), .equipped)

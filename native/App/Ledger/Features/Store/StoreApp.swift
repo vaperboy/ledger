@@ -49,7 +49,6 @@ struct StoreApp: View {
     @State private var stageRequest: BoxStageRequest?
     @State private var boxPush: BoxPush?
     @State private var showSlots = false
-    @State private var showPass = false
     @State private var animates = !StoreOpening.played
 
     private var summaryKey: Int {
@@ -107,11 +106,10 @@ struct StoreApp: View {
         .offerCodeRedemption(isPresented: $showAppleCode) { _ in Task { await purchases.codeRedeemed() } }
         .navigationDestination(item: $boxPush) { (p: BoxPush) in BoxView(kind: p.kind) }
         .navigationDestination(isPresented: $showSlots) { StoreShelfView() }
-        .navigationDestination(isPresented: $showPass) { SeasonView() }
     }
 
     @ViewBuilder private func sections(_ proxy: ScrollViewProxy) -> some View {
-        StoreOffersSection(offer: summary.offer, ask: ask, openPass: { showPass = true })
+        StoreOffersSection(offer: summary.offer, ask: ask, openPass: { store.openGoals(tab: .season) })
             .modifier(StoreStagger(index: 0, on: animates))
         if summary.firstPurchaseOpen {
             StoreCard(size: .wide, name: "Your first gold pack", fact: "Bonus gold on the first pack you buy", scene: .file("offer.firstpurchase"),

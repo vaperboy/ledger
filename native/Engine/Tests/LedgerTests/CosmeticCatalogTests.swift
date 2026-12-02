@@ -56,7 +56,7 @@ final class CosmeticCatalogTests: XCTestCase {
             XCTAssertEqual(SeasonRewards.item(id)?.kind, .namePlate, id)
             XCTAssertTrue(GoldCosmetics.retired.contains { $0.id == id }, id)
         }
-        var p = SeasonPass(today: 20_000)
+        var p = SeasonPass(today: SeasonCatalog.today())
         p.owned = ["plate.marble", "gold.plate.copper"]
         XCTAssertEqual(p.equip("plate.marble"), .equipped, "an owned plate can still be worn")
     }
@@ -191,8 +191,8 @@ final class CosmeticCatalogTests: XCTestCase {
     }
 
     func testClaimingAnOutfitOwnsIt() {
-        var p = SeasonPass(today: 20_000)
-        p.xp = SeasonPass.xpPerTier
+        var p = SeasonPass(today: SeasonCatalog.today())
+        p.earned = SeasonPass.xpPerTier
         guard case .claimed(let r) = p.claim(.free, tier: 1, isPlus: false) else { return XCTFail("tier 1 should claim") }
         XCTAssertEqual(r.kind, .outfit)
         XCTAssertTrue(p.owned.contains("outfit.s1.pennant"))
@@ -259,7 +259,7 @@ final class CosmeticCatalogTests: XCTestCase {
     func testRetiredFramesRefundTheirGoldOnceAndOnlyOnce() throws {
         let sage: Int = try XCTUnwrap(RetiredCosmetics.refunds.first { $0.id == "gold.theme.sage" }?.gold)
         let indigo: Int = try XCTUnwrap(RetiredCosmetics.refunds.first { $0.id == "gold.theme.indigo" }?.gold)
-        var p = SeasonPass(today: 20_000)
+        var p = SeasonPass(today: SeasonCatalog.today())
         XCTAssertEqual(p.refundRetired(), 0, "nothing owned, nothing owed")
         p.owned = ["gold.theme.sage", "gold.theme.indigo", "plate.walnut"]
         XCTAssertEqual(p.refundRetired(), sage + indigo)
@@ -273,7 +273,7 @@ final class CosmeticCatalogTests: XCTestCase {
     func testRetiredPlatesBoughtWithGoldRefundOnceAndPrizesDoNot() throws {
         let price: [BoxRarity: Int] = [.common: 15, .rare: 35, .epic: 80]
         var owed = 0
-        var p = SeasonPass(today: 20_000)
+        var p = SeasonPass(today: SeasonCatalog.today())
         for c in GoldCosmetics.retired where c.item.kind == .namePlate && c.id.hasPrefix("gold.plate.") && c.rarity != .legendary {
             let refund: Int = try XCTUnwrap(RetiredCosmetics.refunds.first { $0.id == c.id }?.gold, c.id)
             XCTAssertEqual(refund, price[c.rarity], c.id)
@@ -288,7 +288,7 @@ final class CosmeticCatalogTests: XCTestCase {
 
     func testTheRefundSurvivesASaveAndCountsProfileIcons() throws {
         let diamond: Int = try XCTUnwrap(RetiredCosmetics.refunds.first { $0.id == "av.diamond" }?.gold)
-        var p = SeasonPass(today: 20_000)
+        var p = SeasonPass(today: SeasonCatalog.today())
         XCTAssertEqual(p.refundRetired(alsoOwned: ["av.diamond", "av.briefcase"]), diamond, "kept icons are not refunded")
         var back: SeasonPass = try JSONDecoder().decode(SeasonPass.self, from: JSONEncoder().encode(p))
         XCTAssertEqual(back, p)
@@ -411,7 +411,7 @@ final class CosmeticCatalogTests: XCTestCase {
     }
 
     func testACompanyBackdropNeverGoesOnThePlayerCard() {
-        var p = SeasonPass(today: 20_000)
+        var p = SeasonPass(today: SeasonCatalog.today())
         p.grantOwned("gold.backdrop.brickloft")
         XCTAssertNil(p.equipped["backdrop"], "a company backdrop is not put on the card")
         let refused: SeasonPass.EquipOutcome = p.equip("gold.backdrop.brickloft")

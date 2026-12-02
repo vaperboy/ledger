@@ -23,7 +23,6 @@ enum NavRoute: Hashable {
     case startup(String)
     case galleryEmpire(String)
     case cabinet, customise
-    case seasonPass
     case gallery
     case saves
     case galleryStates
@@ -61,7 +60,6 @@ enum NavRoute: Hashable {
         case .galleryEmpire(let id): return "galleryEmpire.\(id)"
         case .cabinet: return "cabinet"
         case .customise: return "customise"
-        case .seasonPass: return "seasonPass"
         case .gallery: return "gallery"
         case .saves: return "saves"
         case .galleryStates: return "gallery.states"

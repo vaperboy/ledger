@@ -251,8 +251,8 @@ final class GoldBoxesTests: XCTestCase {
         XCTAssertFalse(boxes.isEmpty); XCTAssertFalse(gold.isEmpty)
         XCTAssertTrue(gold.allSatisfy { $0.amount > 0 && $0.amount <= 50 }, "a little gold")
         XCTAssertTrue((boxes + gold).allSatisfy { !$0.kind.isEquippable })
-        var p = SeasonPass(today: 20_000)
-        p.xp = SeasonPass.tierCount * SeasonPass.xpPerTier
+        var p = SeasonPass(today: SeasonCatalog.today())
+        p.earned = SeasonPass.maxXP
         let got = p.claimAll(isPlus: true)
         let seasonBoxes = (p.seasonDef?.rewards ?? []).filter { $0.kind == .box }
         XCTAssertFalse(seasonBoxes.isEmpty)
@@ -260,7 +260,7 @@ final class GoldBoxesTests: XCTestCase {
     }
 
     func testBoughtCosmeticsEquipAndSlotsCount() {
-        var p = SeasonPass(today: 20_000)
+        var p = SeasonPass(today: SeasonCatalog.today())
         p.grantOwned("gold.backdrop.fog")
         XCTAssertEqual(p.equipped["backdrop"], "gold.backdrop.fog")
         p.grantOwned("gold.backdrop.slate")

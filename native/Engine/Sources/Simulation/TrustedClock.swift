@@ -34,6 +34,12 @@ public enum TrustedClock {
         Calendar(identifier: .gregorian).ordinality(of: .day, in: .era, for: now(local: local, uptime: uptime)) ?? 0
     }
 
+    public static func utcDay(local: Date = Date(), uptime: TimeInterval = ProcessInfo.processInfo.systemUptime) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? calendar.timeZone
+        return calendar.ordinality(of: .day, in: .era, for: now(local: local, uptime: uptime)) ?? 0
+    }
+
     public static func reset() {
         lock.lock(); defer { lock.unlock() }
         anchor = nil

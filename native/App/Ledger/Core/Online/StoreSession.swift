@@ -556,14 +556,14 @@ final class StoreSession {
             if let out = try? remote.body(ServerPassClaim.self, data) {
                 grantCollections(out.completed.compactMap { (id: String) -> ArtifactCollection? in ArtifactCatalog.collection(id) })
             }
-            SeasonModel.shared.serverClaimDone(track, tier: tier, kept: true)
+            SeasonModel.shared.serverClaimDone(track, tier: tier, kept: true, paid: true)
         } catch OnlineError.rejected(let why) {
             let already: Bool = why == StoreWireText.alreadyClaimed
-            SeasonModel.shared.serverClaimDone(track, tier: tier, kept: already)
+            SeasonModel.shared.serverClaimDone(track, tier: tier, kept: already, paid: false)
             if !already { problem = why }
         } catch {
             problem = problemText(error)
-            SeasonModel.shared.serverClaimDone(track, tier: tier, kept: false)
+            SeasonModel.shared.serverClaimDone(track, tier: tier, kept: false, paid: false)
         }
     }
 

@@ -6,113 +6,81 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     public static let seasonDays = SeasonCatalog.days(months: SeasonCatalog.monthsPerSeason)
     public static let tierCount = 50
     public static let xpPerTier = 180
-    public static let dailyXPCap = 60
-    public static let cashStreakWeeks = 4
+    public static let maxXP = tierCount * xpPerTier
 
-    public enum Source: String, Codable, Sendable, CaseIterable {
-        case weekReport, dailyGoal, cashStreak, loanRepaid, profitMonth, milestone, decision, event
-        public var xp: Int {
-            switch self {
-            case .weekReport: return 15
-            case .dailyGoal: return 10
-            case .cashStreak: return 25
-            case .loanRepaid: return 40
-            case .profitMonth: return 30
-            case .milestone: return 50
-            case .decision: return 2
-            case .event: return 2
-            }
-        }
-        public var title: String {
-            switch self {
-            case .weekReport: return "Finish a week report"
-            case .dailyGoal: return "Finish two daily missions"
-            case .cashStreak: return "Keep cash positive for \(SeasonPass.cashStreakWeeks) weeks"
-            case .loanRepaid: return "Repay a loan"
-            case .profitMonth: return "Close a month in profit"
-            case .milestone: return "Reach a career or country milestone"
-            case .decision: return "Answer a decision"
-            case .event: return "Answer an event"
-            }
-        }
-    }
-
-    public struct Snapshot: Codable, Equatable, Sendable {
-        public static let unknownMonths = -1
-        public var seed: Int, week: Int, cash: Double, profitMonths: Int, loans: Int, goals: Int
-        public var dailyDone: String
-        public var counters: [String: Int]
-        public init(seed: Int, week: Int, cash: Double, profitMonths: Int, loans: Int, goals: Int, dailyDone: String, counters: [String: Int] = [:]) {
-            self.seed = seed; self.week = week; self.cash = cash; self.profitMonths = profitMonths; self.loans = loans; self.goals = goals; self.dailyDone = dailyDone; self.counters = counters
-        }
-
-        enum CodingKeys: String, CodingKey { case seed, week, cash, profitMonths, loans, goals, dailyDone, counters }
-
-        public init(from decoder: Decoder) throws {
-            let c = try decoder.container(keyedBy: CodingKeys.self)
-            seed = try c.decode(Int.self, forKey: .seed)
-            week = try c.decode(Int.self, forKey: .week)
-            cash = try c.decode(Double.self, forKey: .cash)
-            profitMonths = try c.decodeIfPresent(Int.self, forKey: .profitMonths) ?? Self.unknownMonths
-            loans = try c.decode(Int.self, forKey: .loans)
-            goals = try c.decode(Int.self, forKey: .goals)
-            dailyDone = try c.decode(String.self, forKey: .dailyDone)
-            counters = try c.decodeIfPresent([String: Int].self, forKey: .counters) ?? [:]
-        }
-    }
-
-    static func profitMonths(_ s: GameState) -> Int {
-        var byMonth: [Int: Double] = [:]
-        for c in s.companies {
-            for m in c.monthlyHistory { byMonth[m.monthIndex, default: 0] += m.profit }
-        }
-        return byMonth.values.filter { $0 > 0 }.count
-    }
-
-    public static func snapshot(_ s: GameState) -> Snapshot {
-        let daily: String = (s.rest["dy59"]?["got"].int ?? 0) != 0 ? (s.rest["dy59"]?["d"].string ?? "") : ""
-        return Snapshot(seed: s.seed, week: s.week, cash: s.cash, profitMonths: profitMonths(s), loans: s.loans.count, goals: Career.goalsDone(s), dailyDone: daily, counters: PassMissions.counters(s))
-    }
-
-    public var firstDay: Int
     public var season: Int
-    public var xp: Int
+    public var earned: Int
+    public var carried: Int
+    public var boughtTiers: Int
+    public var owedXP: Int
     public var claimed: Set<String>
     public var owned: Set<String>
     public var equipped: [String: String]
-    public var xpDay: Int
-    public var xpToday: Int
-    public var cashStreak: Int
-    public var baseline: Snapshot?
     public var missedFree: Int?
     public var activeSave: String?
     public var otherLooks: [String: [String: String]]?
-    public var loginDay: Int?
-    public var missionProgress: [String: Int]?
-    public var missionDone: Set<String>?
     public var refunded: Set<String>?
 
     public init(today: Int) {
-        firstDay = today; season = 0; xp = 0; claimed = []; owned = []; equipped = [:]
-        xpDay = today; xpToday = 0; cashStreak = 0; baseline = nil
+        season = Self.seasonIndex(today: today)
+        earned = 0; carried = 0; boughtTiers = 0; owedXP = 0
+        claimed = []; owned = []; equipped = [:]
     }
 
-    public static func seasonIndex(firstDay: Int, today: Int) -> Int { max(0, (today - firstDay) / seasonDays) }
-    public var startDay: Int { firstDay + season * Self.seasonDays }
+    enum CodingKeys: String, CodingKey {
+        case season, earned, carried, boughtTiers, owedXP, claimed, owned, equipped, missedFree, activeSave, otherLooks, refunded
+    }
+
+    private struct Legacy: Decodable { var xp: Int? }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        season = try c.decodeIfPresent(Int.self, forKey: .season) ?? 0
+        earned = try c.decodeIfPresent(Int.self, forKey: .earned) ?? 0
+        let legacy: Int = c.contains(.carried) ? 0 : max(0, (try? Legacy(from: decoder))?.xp ?? 0)
+        carried = try c.decodeIfPresent(Int.self, forKey: .carried) ?? legacy
+        boughtTiers = try c.decodeIfPresent(Int.self, forKey: .boughtTiers) ?? 0
+        owedXP = try c.decodeIfPresent(Int.self, forKey: .owedXP) ?? 0
+        claimed = try c.decodeIfPresent(Set<String>.self, forKey: .claimed) ?? []
+        owned = try c.decodeIfPresent(Set<String>.self, forKey: .owned) ?? []
+        equipped = try c.decodeIfPresent([String: String].self, forKey: .equipped) ?? [:]
+        missedFree = try c.decodeIfPresent(Int.self, forKey: .missedFree)
+        activeSave = try c.decodeIfPresent(String.self, forKey: .activeSave)
+        otherLooks = try c.decodeIfPresent([String: [String: String]].self, forKey: .otherLooks)
+        refunded = try c.decodeIfPresent(Set<String>.self, forKey: .refunded)
+    }
+
+    public static func seasonIndex(today: Int) -> Int { (SeasonCatalog.number(onDay: today) ?? 1) - 1 }
+    public var seasonNumber: Int { season + 1 }
+    public var startDay: Int { SeasonCatalog.startDay(of: seasonNumber) ?? 0 }
     public var endDay: Int { startDay + Self.seasonDays }
     public func daysLeft(today: Int) -> Int { max(0, endDay - today) }
-    public var seasonNumber: Int { season + 1 }
     public var seasonDef: SeasonDef? { SeasonCatalog.active(seasonNumber) }
 
     public func reward(_ track: Track, tier t: Int, today: Int = SeasonCatalog.today()) -> SeasonReward? { SeasonRewards.reward(track, tier: t, season: seasonNumber, today: today) }
 
+    public func isCurrent(today: Int) -> Bool { Self.seasonIndex(today: today) == season }
+
     @discardableResult
     public mutating func rollover(today: Int) -> Bool {
-        let idx: Int = Self.seasonIndex(firstDay: firstDay, today: today)
+        let idx: Int = Self.seasonIndex(today: today)
         guard idx > season else { return false }
         missedFree = unclaimedFree
-        season = idx; xp = 0; claimed = []; xpDay = today; xpToday = 0; cashStreak = 0
+        restart(at: idx)
         return true
+    }
+
+    @discardableResult
+    public mutating func follow(serverSeason number: Int) -> Bool {
+        let idx: Int = max(0, number - 1)
+        guard idx != season else { return false }
+        missedFree = idx > season ? unclaimedFree : nil
+        restart(at: idx)
+        return true
+    }
+
+    private mutating func restart(at idx: Int) {
+        season = idx; earned = 0; carried = 0; boughtTiers = 0; claimed = []
     }
 
     public var unclaimedFree: Int {
@@ -137,11 +105,12 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     }
 
     public static func tier(forXP xp: Int) -> Int { min(tierCount, max(0, xp) / xpPerTier) }
-    public var tier: Int { Self.tier(forXP: xp) }
+    public var xp: Int { min(Self.maxXP, max(0, earned) + max(0, carried) + min(Self.tierCount, max(0, boughtTiers)) * Self.xpPerTier) }
+    public var highestClaimed: Int { claimed.compactMap { (k: String) -> Int? in Int(k.dropFirst()) }.max() ?? 0 }
+    public var tier: Int { max(Self.tier(forXP: xp), highestClaimed) }
     public var isComplete: Bool { tier >= Self.tierCount }
-    public var xpIntoTier: Int { isComplete ? 0 : xp % Self.xpPerTier }
+    public var xpIntoTier: Int { isComplete || tier > Self.tier(forXP: xp) ? 0 : xp % Self.xpPerTier }
     public var tierProgress: Double { isComplete ? 1 : Double(xpIntoTier) / Double(Self.xpPerTier) }
-    public func xpLeftToday(today: Int) -> Int { xpDay == today ? max(0, Self.dailyXPCap - xpToday) : Self.dailyXPCap }
 
     public var progressText: String {
         if isComplete { return "Season complete: all \(Self.tierCount) tiers reached" }
@@ -149,118 +118,26 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     }
 
     @discardableResult
-    public mutating func award(_ source: Source, today: Int, count: Int = 1) -> Int {
-        if xpDay != today { xpDay = today; xpToday = 0 }
-        let room: Int = max(0, Self.dailyXPCap - xpToday)
-        let top: Int = max(0, Self.tierCount * Self.xpPerTier - xp)
-        let granted: Int = min(source.xp * max(0, count), room, top)
-        xp += granted; xpToday += granted
-        return granted
-    }
-
-    @discardableResult
-    public mutating func addBonus(_ amount: Int) -> Int {
-        let top: Int = max(0, Self.tierCount * Self.xpPerTier - xp)
-        let granted: Int = min(max(0, amount), top)
-        xp += granted
-        return granted
-    }
-
-    public static let adBonusXP = 40
-
-    @discardableResult
-    public mutating func unlockTiers(_ count: Int) -> Int {
-        addBonus(max(0, count) * Self.xpPerTier)
-    }
-
-    @discardableResult
-    public mutating func observe(_ now: Snapshot, today: Int) -> Int {
+    public mutating func observe(_ profile: ProfileProgress, today: Int) -> Int {
         rollover(today: today)
-        defer { baseline = now }
-        var total = payLogin(today: today)
-        pruneMissions(today: today)
-        guard let b = baseline, b.seed == now.seed, now.week >= b.week else { cashStreak = 0; return total }
-        if now.week > b.week {
-            total += award(.weekReport, today: today)
-            if now.cash > 0 {
-                let before: Int = cashStreak
-                cashStreak += now.week - b.week
-                let hits: Int = cashStreak / Self.cashStreakWeeks - before / Self.cashStreakWeeks
-                if hits > 0 { total += award(.cashStreak, today: today, count: hits) }
-            } else { cashStreak = 0 }
-        }
-        if b.profitMonths >= 0, now.profitMonths > b.profitMonths { total += award(.profitMonth, today: today, count: now.profitMonths - b.profitMonths) }
-        if now.loans < b.loans { total += award(.loanRepaid, today: today, count: b.loans - now.loans) }
-        if now.goals > b.goals { total += award(.milestone, today: today, count: now.goals - b.goals) }
-        if !now.dailyDone.isEmpty && now.dailyDone != b.dailyDone { total += award(.dailyGoal, today: today) }
-        let decisions: Int = max(0, (now.counters["decision"] ?? 0) - (b.counters["decision"] ?? 0))
-        let events: Int = max(0, (now.counters["event"] ?? 0) - (b.counters["event"] ?? 0))
-        if decisions > 0 { total += award(.decision, today: today, count: decisions) }
-        if events > 0 { total += award(.event, today: today, count: events) }
-        for metric in ["advance", "decision", "event", "answered"] {
-            total += noteMission(metric, max(0, (now.counters[metric] ?? 0) - (b.counters[metric] ?? 0)), today: today)
-        }
-        total += addPassXP(max(0, (now.counters["missionXP"] ?? 0) - (b.counters["missionXP"] ?? 0)))
-        total += noteMission("weekReport", now.week - b.week, today: today)
-        if !now.dailyDone.isEmpty && now.dailyDone != b.dailyDone { total += noteMission("dailyGoal", 1, today: today) }
-        return total
+        guard isCurrent(today: today) else { return 0 }
+        let now: Int = min(Self.maxXP, profile.seasonXP(seasonNumber))
+        let gained: Int = max(0, now - earned)
+        earned += gained
+        return gained
     }
 
     @discardableResult
-    mutating func addPassXP(_ amount: Int) -> Int {
-        let top: Int = max(0, Self.tierCount * Self.xpPerTier - xp)
-        let granted: Int = min(max(0, amount), top)
-        xp += granted
+    public mutating func buyTiers(_ count: Int) -> Int {
+        let room: Int = max(0, Self.tierCount - boughtTiers)
+        let granted: Int = min(max(0, count), room)
+        boughtTiers += granted
         return granted
     }
 
-    mutating func payLogin(today: Int) -> Int {
-        guard loginDay != today else { return 0 }
-        loginDay = today
-        return addPassXP(PassMissions.loginXP)
-    }
-
-    @discardableResult
-    mutating func noteMission(_ metric: String, _ amount: Int, today: Int) -> Int {
-        guard amount > 0 else { return 0 }
-        var prog: [String: Int] = missionProgress ?? [:]
-        var done: Set<String> = missionDone ?? []
-        var paid = 0
-        for m in PassMissions.missions(metric: metric) {
-            let k: String = m.key(today: today)
-            if done.contains(k) { continue }
-            let n: Int = (prog[k] ?? 0) + amount
-            prog[k] = min(n, m.target)
-            if n >= m.target { done.insert(k); paid += addPassXP(m.xp) }
-        }
-        missionProgress = prog
-        missionDone = done
-        return paid
-    }
-
-    mutating func pruneMissions(today: Int) {
-        func live(_ k: String) -> Bool {
-            guard let p = PassMissions.Period.allCases.first(where: { (x: PassMissions.Period) -> Bool in k.hasPrefix(x.prefix) }),
-                  let digits = k.dropFirst().split(separator: ".").first, let n = Int(digits) else { return false }
-            return n == today / p.days
-        }
-        if let prog = missionProgress { missionProgress = prog.filter { (e: (key: String, value: Int)) -> Bool in live(e.key) } }
-        if let done = missionDone { missionDone = done.filter { (k: String) -> Bool in live(k) } }
-    }
-
-    public struct MissionRow: Equatable, Sendable, Identifiable {
-        public var mission: PassMissions.Mission
-        public var progress: Int
-        public var done: Bool
-        public var id: String { mission.id }
-    }
-
-    public func missionRows(_ period: PassMissions.Period, today: Int) -> [MissionRow] {
-        PassMissions.missions(period).map { (m: PassMissions.Mission) -> MissionRow in
-            let k: String = m.key(today: today)
-            let isDone: Bool = missionDone?.contains(k) == true
-            return MissionRow(mission: m, progress: isDone ? m.target : min(m.target, missionProgress?[k] ?? 0), done: isDone)
-        }
+    public mutating func matchBoughtTiers(server count: Int, replace: Bool) {
+        let n: Int = min(Self.tierCount, max(0, count))
+        boughtTiers = replace ? n : max(boughtTiers, n)
     }
 
     public enum Track: String, Codable, Sendable { case free = "f", premium = "p" }
@@ -270,6 +147,7 @@ public struct SeasonPass: Codable, Equatable, Sendable {
         case alreadyClaimed
         case tierNotReached
         case needsPlus
+        case seasonEnded
         case noReward
     }
 
@@ -282,25 +160,37 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     }
 
     public mutating func claim(_ track: Track, tier t: Int, isPlus: Bool, today: Int = SeasonCatalog.today()) -> ClaimResult {
+        guard isCurrent(today: today) else { return .seasonEnded }
         guard let r = reward(track, tier: t, today: today) else { return .noReward }
         if isClaimed(track, tier: t) { return .alreadyClaimed }
         if t > tier { return .tierNotReached }
         if track == .premium && !isPlus { return .needsPlus }
         claimed.insert(Self.key(track, t)); owned.insert(r.id)
-        if r.kind == .xp { addBonus(r.amount) }
+        if r.kind == .xp { owedXP += max(0, r.amount) }
         if equipped[r.kind.rawValue] == nil && r.kind.isEquippable && r.fitsPlayerCard { equipped[r.kind.rawValue] = r.id }
         return .claimed(r)
     }
 
-    public mutating func claimAll(isPlus: Bool) -> [SeasonReward] {
+    public mutating func claimAll(isPlus: Bool, today: Int = SeasonCatalog.today()) -> [SeasonReward] {
         var got: [SeasonReward] = []
         for t in 1...Self.tierCount {
             for track in [Track.free, .premium] {
-                if case .claimed(let r) = claim(track, tier: t, isPlus: isPlus) { got.append(r) }
+                if case .claimed(let r) = claim(track, tier: t, isPlus: isPlus, today: today) { got.append(r) }
             }
         }
         return got
     }
+
+    @discardableResult
+    public mutating func revoke(_ track: Track, tier t: Int) -> Bool {
+        guard claimed.remove(Self.key(track, t)) != nil else { return false }
+        if let r = seasonDef?.rewards.first(where: { (x: SeasonReward) -> Bool in x.tier == t && x.premium == (track == .premium) }), r.kind == .xp {
+            owedXP = max(0, owedXP - max(0, r.amount))
+        }
+        return true
+    }
+
+    public mutating func settle(xp paid: Int) { owedXP = max(0, owedXP - max(0, paid)) }
 
     public func claimableCount(isPlus: Bool) -> Int {
         (1...Self.tierCount).reduce(0) { n, t in n + [Track.free, .premium].filter { canClaim($0, tier: t, isPlus: isPlus) }.count }
@@ -361,15 +251,6 @@ public struct SeasonPass: Codable, Equatable, Sendable {
     }
 
     public mutating func unequip(_ kind: SeasonReward.Kind) { equipped[kind.rawValue] = nil }
-
-    public mutating func align(firstDay start: Int, today: Int) {
-        guard start != firstDay else { return }
-        firstDay = start
-        let idx: Int = Self.seasonIndex(firstDay: start, today: today)
-        if idx != season {
-            season = idx; xp = 0; claimed = []; xpDay = today; xpToday = 0; cashStreak = 0
-        }
-    }
 
     public static let profileCardKey = "profileCard"
 

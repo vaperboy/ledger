@@ -661,7 +661,7 @@ final class FilmTests: XCTestCase {
     func testF90_HomeClaimAll() {
         launch(["-ui-event", "mission.ready", "-ui-slow", "1"])
         hold(2)
-        app.buttons["home-rewards"].tap()
+        app.buttons["home-goals"].tap()
         hold(3)
     }
 

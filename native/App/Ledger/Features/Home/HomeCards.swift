@@ -190,8 +190,6 @@ struct HomeTilesRow: View, Equatable {
     let goal: GoalCardSummary?
     let waiting: Int
     @Environment(GameStore.self) private var store
-    @State private var holding: Int?
-    @State private var rewardsFrame: CGRect = .zero
 
     nonisolated static func == (a: HomeTilesRow, b: HomeTilesRow) -> Bool {
         a.week == b.week && a.currencyCode == b.currencyCode && a.rewardCount == b.rewardCount && a.onlySeason == b.onlySeason
@@ -200,26 +198,25 @@ struct HomeTilesRow: View, Equatable {
 
     var body: some View {
         let code: String = currencyCode
-        let shownRewards: Int = holding ?? rewardCount
         HStack(spacing: MB.Space.s) {
             tile("Week", id: "home-week", spoken: week.spoken, action: { store.openApp(.stats, request: .reports(.week)) }) {
                 MBRollingFigure(value: week.profit, format: { (v: Double) -> String in HomeMoney.signed(v, code: code) },
                                 tint: week.profit < -0.5 ? MB.loss : nil)
             }
-            tile("Rewards", id: "home-rewards", spoken: "\(shownRewards) rewards ready", action: claim) {
-                Text("\(shownRewards)").foregroundStyle(shownRewards > 0 ? MB.brass : MB.ink)
-                    .contentTransition(.numericText(value: Double(shownRewards)))
+            tile("Goals", id: "home-goals", spoken: rewardCount > 0 ? "\(rewardCount) rewards ready" : (goal?.title ?? "No goal"), action: openGoals) {
+                if rewardCount > 0 {
+                    Text("\(rewardCount)").foregroundStyle(MB.brass)
+                        .contentTransition(.numericText(value: Double(rewardCount)))
+                } else {
+                    Text(goal.map { (g: GoalCardSummary) -> String in "\(Int((g.fraction * 100).rounded()))%" } ?? "\u{2013}")
+                }
             }
-            .onGeometryChange(for: CGRect.self) { (p: GeometryProxy) -> CGRect in p.frame(in: .global) } action: { (r: CGRect) in rewardsFrame = r }
             .coachAnchor(.goalCard, enabled: rewardCount > 0)
-            tile("Goal", id: "home-goal", spoken: goal?.title ?? "No goal", action: { store.openGoals(tab: goal?.tab, focus: goal?.focus) }) {
-                Text(goal.map { (g: GoalCardSummary) -> String in "\(Int((g.fraction * 100).rounded()))%" } ?? "\u{2013}")
-            }
             tile("Waiting", id: "home-waiting", spoken: "\(waiting) waiting", action: { store.openApp(.inbox) }) {
                 Text("\(waiting)").foregroundStyle(waiting > 0 ? MB.brass : MB.ink)
             }
         }
-        .animation(MBMotion.enter, value: shownRewards)
+        .animation(MBMotion.enter, value: rewardCount)
         .accessibilityElement(children: .contain)
     }
 
@@ -249,20 +246,14 @@ struct HomeTilesRow: View, Equatable {
         .accessibilityIdentifier(id)
     }
 
-    private func claim() {
-        if rewardCount == 0 {
-            store.openGoals()
-            return
+    private func openGoals() {
+        if rewardCount > 0 && onlySeason {
+            store.openGoals(tab: .season)
+        } else if rewardCount > 0 {
+            store.openClaimableGoals()
+        } else {
+            store.openGoals(tab: goal?.tab, focus: goal?.focus)
         }
-        if onlySeason {
-            store.openSeasonPass()
-            return
-        }
-        let claims: [RewardClaim] = store.claimAllRewards()
-        let frames: [String: CGRect] = Dictionary(claims.map { (c: RewardClaim) -> (String, CGRect) in (c.id, rewardsFrame) }, uniquingKeysWith: { (a: CGRect, _: CGRect) -> CGRect in a })
-        ClaimCascade.play(claims, from: frames, pill: "home")
-        holding = claims.count
-        withAnimation(MBMotion.timed(.easeOut, 0.6)) { holding = 0 }
     }
 }
 

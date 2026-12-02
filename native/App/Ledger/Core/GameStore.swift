@@ -99,8 +99,6 @@ final class GameStore {
         openApp(.season, request: request)
     }
 
-    func openSeasonPass() { push(.seasonPass) }
-
     func openClaimableGoals() {
         guard let t = GoalsFeed.claimTarget(missions: missionsReady, claims: openGoalClaims) else { openGoals(); return }
         openGoals(tab: t.tab, focus: t.focus)
@@ -973,6 +971,8 @@ enum ProfileStore {
         guard let d = UserDefaults.standard.data(forKey: key), let p = try? JSONDecoder().decode(ProfileProgress.self, from: d) else { return ProfileProgress() }
         return p
     }
+
+    static var current: ProfileProgress { cache }
 
     static func record(_ p: ProfileProgress) {
         let merged: ProfileProgress = cache.merged(with: p)

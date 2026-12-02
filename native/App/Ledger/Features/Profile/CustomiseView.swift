@@ -232,7 +232,7 @@ struct CustomiseView: View {
         case .store:
             Button("See in the Store") { StoreFocus.shared.target = "store-shelf"; store.tab = .custom }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
         case .pass:
-            Button("See the Season Pass") { store.push(.seasonPass) }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
+            Button("See the Season Pass") { store.openGoals(tab: .season) }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
         case .boxes:
             Button("See boxes") { StoreFocus.shared.target = "store-boxes"; store.tab = .custom }.buttonStyle(MBSecondaryButtonStyle(size: .regular))
         case .other:

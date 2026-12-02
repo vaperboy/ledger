@@ -16,7 +16,15 @@ struct RewardClaim: Equatable {
 }
 
 extension GameStore {
+    func payOwedXP() {
+        let owed: Int = SeasonModel.shared.owedXP
+        guard owed > 0, !isAdvancing, engine != nil else { return }
+        act { (e: inout GameEngine) in e.update { s, _, _ in PlayerLevel.award(&s, owed) } }
+        SeasonModel.shared.settle(xp: owed)
+    }
+
     func syncMissions() {
+        payOwedXP()
         guard let e = engine else { return }
         var probe: GameEngine = e
         probe.syncMissions()
@@ -51,12 +59,5 @@ extension GameStore {
         var item: Unlockable?
         if case .reward = prize { item = prize }
         return RewardClaim(id: kind.rawValue + ":" + id, title: title, xp: 0, cash: cash, gold: 0, item: item)
-    }
-
-    func claimAllRewards() -> [RewardClaim] {
-        var out: [RewardClaim] = []
-        for e in missionsReady { if let c = claimMission(e) { out.append(c) } }
-        for c in openGoalClaims { if let r = claimGoal(c.kind, id: c.goalID) { out.append(r) } }
-        return out
     }
 }

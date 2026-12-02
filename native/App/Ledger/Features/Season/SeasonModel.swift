@@ -12,15 +12,31 @@ final class SeasonModel: ObservableObject {
     @Published private(set) var premiumSeason: Int?
 
     private init() {
-        let today: Int = GameStore.calendarDay()
+        let today: Int = SeasonCatalog.today()
         var loaded: SeasonPass?
         if let data = UserDefaults.standard.data(forKey: Self.key) { loaded = try? JSONDecoder().decode(SeasonPass.self, from: data) }
         var p: SeasonPass = loaded ?? SeasonPass(today: today)
-        if let start = SeasonCatalog.firstSeasonStart { p.align(firstDay: start, today: today) }
-        p.rollover(today: today)
+        p.observe(ProfileStore.current, today: today)
         pass = p
         premiumSeason = UserDefaults.standard.object(forKey: Self.premiumKey) as? Int
-        if loaded == nil { persist() }
+        persist()
+        watchCalendar()
+    }
+
+    private func watchCalendar() {
+        let names: [Notification.Name] = [UIApplication.didBecomeActiveNotification, UIApplication.significantTimeChangeNotification,
+                                          .NSSystemClockDidChange, .NSSystemTimeZoneDidChange, .NSCalendarDayChanged]
+        for name in names {
+            Task { @MainActor [weak self] in
+                for await _ in NotificationCenter.default.notifications(named: name) { self?.refreshSeason() }
+            }
+        }
+        Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                self?.refreshSeason()
+            }
+        }
     }
 
     func premiumOpen(plus: Bool, founder: Bool = false) -> Bool {
@@ -28,21 +44,32 @@ final class SeasonModel: ObservableObject {
     }
 
     func unlockPremium() {
+        refreshSeason()
         premiumSeason = pass.season
         UserDefaults.standard.set(pass.season, forKey: Self.premiumKey)
     }
 
     func unlockTiers(_ count: Int) {
+        guard !StoreSession.shared.isServerBacked else { return }
+        refreshSeason()
         var p: SeasonPass = pass
-        p.unlockTiers(count)
+        p.buyTiers(count)
         if p != pass { pass = p; persist() }
     }
 
-    var today: Int { GameStore.calendarDay() }
+    var today: Int { SeasonCatalog.today() }
 
     func observe(_ state: GameState) {
         var p: SeasonPass = pass
-        p.observe(SeasonPass.snapshot(state), today: today)
+        p.observe(ProfileStore.current, today: today)
+        if p != pass { pass = p; persist() }
+    }
+
+    var owedXP: Int { waiting.isEmpty ? pass.owedXP : 0 }
+
+    func settle(xp: Int) {
+        var p: SeasonPass = pass
+        p.settle(xp: xp)
         if p != pass { pass = p; persist() }
     }
 
@@ -55,21 +82,24 @@ final class SeasonModel: ObservableObject {
 
     func refreshSeason() {
         var p: SeasonPass = pass
-        if p.rollover(today: today) { pass = p; persist() }
+        p.observe(ProfileStore.current, today: today)
+        if p != pass { pass = p; persist() }
     }
 
     func claim(_ track: SeasonPass.Track, tier: Int, isPlus: Bool) -> SeasonPass.ClaimResult {
+        refreshSeason()
         guard StoreSession.shared.canSpend else { StoreSession.shared.problem = StoreError.offline.errorDescription; return .noReward }
         var p: SeasonPass = pass
-        let r: SeasonPass.ClaimResult = p.claim(track, tier: tier, isPlus: isPlus)
+        let r: SeasonPass.ClaimResult = p.claim(track, tier: tier, isPlus: isPlus, today: today)
         if case .claimed(let reward) = r { pass = p; persist(); forward(reward, track: track, tier: tier) }
         return r
     }
 
     func claimAll(isPlus: Bool) -> [SeasonReward] {
+        refreshSeason()
         guard StoreSession.shared.canSpend else { StoreSession.shared.problem = StoreError.offline.errorDescription; return [] }
         var p: SeasonPass = pass
-        let got: [SeasonReward] = p.claimAll(isPlus: isPlus)
+        let got: [SeasonReward] = p.claimAll(isPlus: isPlus, today: today)
         if !got.isEmpty {
             pass = p
             persist()
@@ -87,22 +117,25 @@ final class SeasonModel: ObservableObject {
         StoreSession.shared.receiveSeason(r, track: track, tier: tier)
     }
 
-    func serverClaimDone(_ track: SeasonPass.Track, tier: Int, kept: Bool) {
+    func serverClaimDone(_ track: SeasonPass.Track, tier: Int, kept: Bool, paid: Bool) {
         let key: String = Self.claimKey(track, tier)
         waiting.remove(key)
-        guard !kept else { return }
+        guard !paid else { return }
         var p: SeasonPass = pass
-        p.claimed.remove(key)
+        p.revoke(track, tier: tier)
+        if kept { p.claimed.insert(key) }
         if p != pass { pass = p; persist() }
     }
 
     func syncServer(_ info: ServerStoreInfo, replace: Bool) {
         var p: SeasonPass = pass
+        p.observe(ProfileStore.current, today: today)
+        p.follow(serverSeason: info.season)
         if info.season == p.seasonNumber {
             let server: Set<String> = Set(info.passClaims)
             p.claimed = replace ? server.union(waiting) : p.claimed.union(server)
-            let bought: Int = min(SeasonPass.tierCount, max(0, info.passBonusTiers)) * SeasonPass.xpPerTier
-            if p.xp < bought { p.addBonus(bought - p.xp) }
+            p.matchBoughtTiers(server: info.passBonusTiers, replace: replace)
+            p.observe(ProfileStore.current, today: today)
             if info.premium, premiumSeason != p.season {
                 premiumSeason = p.season
                 UserDefaults.standard.set(p.season, forKey: Self.premiumKey)
@@ -168,20 +201,6 @@ final class SeasonModel: ObservableObject {
         let out: SeasonPass.EquipOutcome = p.equipProfileCard(itemID, replacing: replacing)
         if p != pass { pass = p; persist() }
         return out
-    }
-
-    private static let adDayKey = "ledger.seasonAdDay"
-
-    var adBonusAvailable: Bool { UserDefaults.standard.integer(forKey: Self.adDayKey) != today }
-
-    @discardableResult
-    func grantAdBonus() -> Int {
-        guard adBonusAvailable else { return 0 }
-        var p: SeasonPass = pass
-        let xp: Int = p.addBonus(SeasonPass.adBonusXP)
-        UserDefaults.standard.set(today, forKey: Self.adDayKey)
-        if xp > 0 { pass = p; persist() }
-        return xp
     }
 
     private func persist() {

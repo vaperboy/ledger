@@ -176,7 +176,6 @@ extension NavRoute: Codable {
         case ("newCompany", 1): return .newCompany
         case ("cabinet", 1): return .cabinet
         case ("customise", 1): return .customise
-        case ("seasonPass", 1): return .seasonPass
         case ("gallery", 1): return .gallery
         case ("company", 2): return Int(parts[1]).map { NavRoute.company($0) }
         case ("company", 3):

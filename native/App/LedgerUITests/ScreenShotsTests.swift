@@ -516,7 +516,7 @@ final class ScreenShotsTests: FeatureTourCase {
             guard goTab("Home") else { return "no Home tab" }
             return ok(homeVisible(6), "Home did not show")
         }
-        page("home-goals") { ok(tapID("home-goal", wait: 2), "no goal strip on Home") }
+        page("home-goals") { ok(tapID("home-goals", wait: 2), "no goal strip on Home") }
         page("home-new-company") {
             toRoot()
             _ = goTab("Home")

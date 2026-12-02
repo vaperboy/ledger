@@ -152,7 +152,7 @@ public enum SeasonRewards {
 
     private static func x(_ id: String, _ tier: Int, _ prem: Bool, _ xp: Int) -> SeasonReward {
         SeasonReward(id: id, tier: tier, premium: prem, kind: .xp, title: "\(xp) XP boost",
-                     detail: "Added to your Season Pass XP at once. It lifts you towards the next tier and ignores the daily cap.", amount: xp)
+                     detail: "Added to your XP at once. It raises your level and lifts you towards the next tier.", amount: xp)
     }
 
     private static func g(_ id: String, _ tier: Int, _ prem: Bool, _ gold: Int) -> SeasonReward {

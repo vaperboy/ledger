@@ -103,7 +103,7 @@ public enum PlayMissions {
         let metric: String = parts.first ?? ""
         let scope: String = parts.count > 1 ? parts[1] : "all"
         switch metric {
-        case "advance", "decision", "event", "answered": return Double(PassMissions.counters(s)[metric] ?? 0)
+        case "advance", "decision", "event", "answered": return Double(MissionCounters.counters(s)[metric] ?? 0)
         case "weeks": return Double(s.week)
         case "rev": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + (c.books.total["rev"] ?? 0) }
         case "profit": return scoped(s, data, scope).reduce(0) { (n: Double, c: Company) -> Double in n + Books.profit(c.books.total) }
@@ -323,7 +323,6 @@ public enum PlayMissions {
             s.rest[storeKey] = root
             let xp: Int = rewardXP(minutes: mins)
             PlayerLevel.award(&s, xp)
-            PassMissions.note(&s, "missionXP", xp)
             let cash: Double = rewardCash(minutes: mins, cur)
             if cash > 0 { Ledger.move(&s, .me, cash, why: "Mission reward: " + title) }
             return .claimed(title: title, xp: xp, cash: cash, gold: rewardGold(minutes: mins))
@@ -334,15 +333,15 @@ public enum PlayMissions {
 
 public extension GameEngine {
     mutating func syncMissions(key: String? = nil, now: Date = Date()) {
-        let day: Int = SeasonCatalog.today()
+        let day: Int = TrustedClock.today()
         update { s, d, ctx in PlayMissions.sync(&s, data: d, currency: ctx.homeCurrency(s), today: day, key: key, now: now) }
     }
 
     func missionEntries(_ p: PlayMissions.Period) -> [PlayMissions.Entry] {
-        PlayMissions.entries(state, p, today: SeasonCatalog.today(), currency: homeCurrency)
+        PlayMissions.entries(state, p, today: TrustedClock.today(), currency: homeCurrency)
     }
 
-    var missionsReady: [PlayMissions.Entry] { PlayMissions.ready(state, today: SeasonCatalog.today(), currency: homeCurrency) }
+    var missionsReady: [PlayMissions.Entry] { PlayMissions.ready(state, today: TrustedClock.today(), currency: homeCurrency) }
 
     @discardableResult
     mutating func claimMission(_ p: PlayMissions.Period, id: String) -> PlayMissions.Result {
