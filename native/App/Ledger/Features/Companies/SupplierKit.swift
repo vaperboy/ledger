@@ -246,8 +246,15 @@ struct SupplierCompanyCard: View {
 struct SupplierLogo: View {
     var logoID: String = ""
     var name: String
+    var size: CGFloat = MBCrestWell.Size.s44.rawValue
 
     var body: some View {
+        mark
+            .scaleEffect(size / MBCrestWell.Size.s44.rawValue)
+            .frame(width: size, height: size)
+    }
+
+    @ViewBuilder private var mark: some View {
         if let art = EmpireArt.logo(logoID) {
             MBCrestWell(art: art, size: .s44, label: name)
         } else {

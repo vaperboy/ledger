@@ -260,7 +260,7 @@ struct HomeSummary: Equatable, Sendable {
             valueLabels: valueLabels, spoken: spoken)
     }
 
-    private static func expiryText(_ e: GameEngine) -> String {
+    @MainActor private static func expiryText(_ e: GameEngine) -> String {
         let pass = SeasonModel.shared.pass
         let left: Int = pass.daysLeft(today: SeasonCatalog.today())
         let date: Date = left > 0 ? Date().addingTimeInterval(Double(left) * 86_400) : Date()
