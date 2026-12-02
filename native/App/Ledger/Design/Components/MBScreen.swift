@@ -110,10 +110,11 @@ struct MBHeader: View {
 
     var body: some View {
         row
-            .frame(height: 44)
+            .frame(minHeight: MB.Space.touch)
             .padding(.horizontal, MB.Space.page)
-            .padding(.top, 6)
-            .frame(height: Self.height, alignment: .bottom)
+            .padding(.top, MB.Space.snug)
+            .padding(.bottom, MB.Space.xxs)
+            .frame(minHeight: Self.height, alignment: .bottom)
             .background(alignment: .top) { backdrop }
             .overlay(alignment: .bottom) {
                 Rectangle()
@@ -282,6 +283,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
                 content
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onPreferenceChange(MBScrolledKey.self) { scrolled = $0 }
         .background(MBGround(accent: accent == .brass ? nil : accent))
         .environment(\.mbAccent, accent)

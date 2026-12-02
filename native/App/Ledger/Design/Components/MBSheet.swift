@@ -35,10 +35,10 @@ struct MBSheet<Content: View>: View {
     let onClose: () -> Void
     @ViewBuilder var content: () -> Content
 
-    @Environment(\.dynamicTypeSize) private var type
     @State private var contentTitle = ""
     @State private var locked = false
     @State private var natural: CGFloat = 0
+    @State private var measured = false
     @State private var footerHeight: CGFloat = 0
     @State private var drag: CGFloat = 0
     @State private var crossed = false
@@ -49,7 +49,7 @@ struct MBSheet<Content: View>: View {
     private static var headerHeight: CGFloat { 64 }
 
     private var shownTitle: String { title.isEmpty ? contentTitle : title }
-    private var effective: MBSheetDetent { type >= .accessibility1 ? .full : detent }
+    static let heightShare: CGFloat = 0.85
 
     private var topShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(topLeadingRadius: MB.Radius.stage, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: MB.Radius.stage, style: .continuous)
@@ -88,11 +88,11 @@ struct MBSheet<Content: View>: View {
     }
 
     private func sheet(screen: CGSize) -> some View {
-        let cap: CGFloat = screen.height * 0.92
+        let cap: CGFloat = screen.height * Self.heightShare
         let fixed: CGFloat? = {
-            switch effective {
+            switch detent {
             case .fit: return nil
-            case .half: return screen.height * 0.55
+            case .half: return min(cap, screen.height * 0.55)
             case .full: return cap
             }
         }()
@@ -112,6 +112,8 @@ struct MBSheet<Content: View>: View {
                 .ignoresSafeArea(edges: .bottom)
         }
         .clipShape(topShape)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .opacity(fixed != nil || measured ? 1 : 0)
         .offset(y: drag)
         .accessibilityIdentifier("popup-card")
     }
@@ -152,6 +154,7 @@ struct MBSheet<Content: View>: View {
                 .padding(.bottom, MB.Space.page)
                 .onGeometryChange(for: CGFloat.self, of: { (g: GeometryProxy) -> CGFloat in g.size.height }) { (h: CGFloat) in
                     if abs(h - natural) > 0.5 { natural = h }
+                    measured = true
                 }
         }
         .scrollBounceBehavior(.basedOnSize)

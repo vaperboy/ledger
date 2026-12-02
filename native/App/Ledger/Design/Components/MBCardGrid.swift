@@ -98,7 +98,6 @@ struct MBGridLayout: Layout {
 @MainActor @Observable
 final class MBGridPacer {
     private(set) var shown: [MBGridItem]
-    private(set) var version = 0
     private(set) var isTouching = false
     @ObservationIgnored private var pending: [MBGridItem]?
     @ObservationIgnored private var lastPublish: ContinuousClock.Instant?
@@ -148,7 +147,6 @@ final class MBGridPacer {
         pending = nil
         lastPublish = ContinuousClock.now
         withAnimation(animation()) {
-            version += 1
             shown = items
         }
     }
@@ -224,8 +222,6 @@ struct MBCardGrid<Cell: View>: View {
                     ))
             }
         }
-        .id(motion.reduceMotion ? pacer.version : 0)
-        .transition(.opacity)
         .accessibilityElement(children: .contain)
         .simultaneousGesture(
             DragGesture(minimumDistance: 0)
