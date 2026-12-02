@@ -29,6 +29,7 @@ struct OpsPageDestination: View {
         case .equipment: CompanyEquipmentScreen(companyID: co.id)
         case .insurance: CompanyCoverageScreen(companyID: co.id)
         case .supply: CompanySupply(engine: e, company: co).mbScreen(title: "Suppliers", subtitle: co.name)
+        case .salesDesk: CompanySalesDesk(company: co).mbScreen(title: "Sales desk", subtitle: co.name)
         case .licences: CompanyLicences(engine: e, company: co).mbScreen(title: "Licences", subtitle: co.name)
         }
     }
