@@ -56,6 +56,7 @@ struct CompanyRouteDestination: View {
             case .reviewTalk(let c, let p): OwnerReviewHost(companyID: c, personID: p)
             case .buyerTalk(let c, let o): BuyerTalkSheet(companyID: c, offerID: o)
             case .bankerTalk(let id): BankerTalkHost(loanID: id)
+            case .loanTalk(let prefill): BankLoanApplyFlow(prefill: prefill)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

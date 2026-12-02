@@ -3,12 +3,57 @@ import GameCore
 import Countries
 import Simulation
 
+struct LoanApplyState {
+    var assessment: LoanAssessment
+    var currency: Currency
+}
+
+extension MBTalkRouter {
+    static let lender = MBTalkParty(name: "The bank", role: "Lender", icon: .bank)
+
+    static func loanApplication(_ s: LoanApplyState) -> MBTalk {
+        let a: LoanAssessment = s.assessment
+        let cur: Currency = s.currency
+        let symbol: String = cur.country.currencySymbol
+        var messages: [MBChatMessage] = []
+        func their(_ text: String) {
+            messages.append(MBChatMessage(id: "loan.a\(messages.count)", kind: .theirs, sender: lender, text: text))
+        }
+        guard a.approved else {
+            their("The bank would not lend to you now.")
+            their((a.refusal ?? "The bank would not lend to you at the moment.").tidyText)
+            return MBTalk(id: "loan.application", kind: .advisor, party: lender, title: "Loan application", status: .closed, messages: messages)
+        }
+        their("Here is what the bank can offer.")
+        let months: String = a.termOptions.min().map { (lo: Int) -> String in
+            let hi: Int = a.termOptions.max() ?? lo
+            return lo == hi ? "\(lo) months" : "\(lo) to \(hi) months"
+        } ?? "\(a.defaultTermMonths) months"
+        let example: String = a.examplesAtMaximum.first.map { cur.tidyDisplay($0.monthlyPayment) } ?? ""
+        var details: [MBChatOffer.Detail] = [
+            MBChatOffer.Detail(label: "Interest rate", value: Currency.percent(a.yearlyRate, decimals: 2) + " a year"),
+            MBChatOffer.Detail(label: "Repayment period", value: months)
+        ]
+        if !example.isEmpty { details.append(MBChatOffer.Detail(label: "Monthly at the maximum", value: example)) }
+        details.append(MBChatOffer.Detail(label: "Arrangement fee", value: Currency.percent(a.feeRate, decimals: 2)))
+        details.append(MBChatOffer.Detail(label: "Your credit band", value: a.creditBand))
+        messages.append(MBChatMessage(id: "loan.a\(messages.count)", kind: .offer,
+                                      offer: MBChatOffer(kindLine: "Maximum approved amount", amount: a.maximum, symbol: symbol, details: details)))
+        if a.personalGuarantee {
+            messages.append(MBChatMessage(id: "loan.a\(messages.count)", kind: .system, text: "You would be personally liable"))
+        }
+        for c in a.conditions { their(c.tidyText) }
+        return MBTalk(id: "loan.application", kind: .advisor, party: lender, title: "Loan application", status: .needsAnswer, messages: messages,
+                      options: [MBChatOption(id: "choose", title: "Choose an amount", role: .positive)])
+    }
+}
+
 struct BankLoanApplyFlow: View {
     @Environment(GameStore.self) var store
-    @Environment(\.dismiss) private var systemDismiss
-    @Environment(\.popupClose) private var popupClose
-    private func dismiss() { if let close = popupClose { close() } else { systemDismiss() } }
+    @Environment(\.dismiss) private var dismiss
     var prefill: Double? = nil
+    @State private var talk: MBTalk?
+    @State private var seen = 0
     @State private var step = 1
     @State private var amount = 0.0
     @State private var term = 36
@@ -16,404 +61,292 @@ struct BankLoanApplyFlow: View {
     @State private var name = ""
     @State private var proof: LoanDocuments.IncomeProof = .none
     @State private var papers: LoanDocuments.CompanyPapers = .none
-    @State private var agreed = false
     @State private var refusal: String?
-    @State private var approved: LoanApplicationOutcome?
-    @State private var pending: PendingAction?
+    @State private var assessment: LoanAssessment?
+    @State private var quote: LoanApplicationQuote?
+    @State private var clauses: [LoanClause] = []
+    @State private var showSchedule = false
+    @State private var seq = 0
 
     private let kind = "cons"
-    private static let stepCount = 3
+
+    private struct QuoteKey: Equatable {
+        var amount: Double
+        var term: Int
+    }
+
+    private enum PaperStage { case name, proof, company, final }
 
     var body: some View {
-        if let e = store.engine {
-            let cur: Currency = e.homeCurrency
-            let a: LoanAssessment = e.loanAssessment(kind: kind, companyID: nil)
-            let q: LoanApplicationQuote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term, companyID: nil)
-            VStack(spacing: 0) {
-                AppHeader(title: titleText, subtitle: subtitleText, onBack: { back() }, backLabel: "Back") {
-                    Button("Done") { dismiss() }.buttonStyle(SecondaryButtonStyle(size: .compact))
-                }
-                .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 8)
-                StepDots(step: step, count: Self.stepCount, labels: ["Offer", "Choose", "Confirm"]).padding(.bottom, 8)
-                ScrollView {
-                    stepContent(e, a, q, cur)
-                        .padding(.horizontal, 18).padding(.bottom, 20)
-                        .frame(maxWidth: 560).frame(maxWidth: .infinity)
-                }
-                .scrollIndicators(.hidden).noSidewaysDrag()
-                .scrollDismissesKeyboard(.interactively)
-            }
-            .navigationBarBackButtonHidden(true)
-            .toolbar(.hidden, for: .navigationBar)
-            .swipeBackEnabled(canStep: { approved == nil && step > 1 }, step: { back() })
-            .mbConfirm($pending)
-            .onAppear {
-                if name.isEmpty { name = e.state.player.name }
-                if let want = prefill, step == 1, amount == 0, a.approved {
-                    startChoosing(a)
-                    amount = min(a.maximum, max(a.minimum, want))
-                }
+        Group {
+            if let talk {
+                MBChatScreen(talk: talk, seen: seen, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o) },
+                             onPayChange: { (id: String, v: Double) -> Void in payChanged(id, v) })
+            } else {
+                Color.clear
             }
         }
-    }
-
-    private var titleText: String {
-        switch step {
-        case 1: return "Loan offer"
-        case 2: return "Choose your loan"
-        default: return "Confirm the loan"
-        }
-    }
-    private var subtitleText: String {
-        switch step {
-        case 1: return "What the bank can offer you"
-        case 2: return "Borrow what you need, up to the maximum"
-        default: return "Review it, then take the loan"
+        .task { build() }
+        .task(id: QuoteKey(amount: amount, term: term)) {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            guard !Task.isCancelled, step >= 2, let e = store.engine else { return }
+            quote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term, companyID: nil)
         }
     }
 
-    private func back() {
-        if approved != nil || step == 1 { dismiss() } else { Motion.animate(Motion.quickAnimation) { step -= 1 }; refusal = nil }
-    }
-
-    @ViewBuilder private func stepContent(_ e: GameEngine, _ a: LoanAssessment, _ q: LoanApplicationQuote, _ cur: Currency) -> some View {
-        switch step {
-        case 1:
-            LoanStepOffer(a: a, cur: cur, choose: { startChoosing(a) })
-        case 2:
-            LoanStepChoose(a: a, q: q, cur: cur, amount: $amount, term: $term, payInto: $payInto) { step = 3 }
-        default:
-            LoanStepSummary(q: q, cur: cur, payIntoName: payIntoName(a), personalGuarantee: a.personalGuarantee, refusal: refusal, approved: approved,
-                            clauses: e.loanAgreement(kind: kind, amount: amount, termMonths: term, companyID: nil),
-                            name: $name, proof: $proof, papers: $papers, agreed: $agreed,
-                            onApply: { confirmApply(a, q, cur) }, onDone: { dismiss() })
+    private func build() {
+        guard talk == nil, let e = store.engine else { return }
+        let a: LoanAssessment = e.loanAssessment(kind: kind, companyID: nil)
+        assessment = a
+        name = e.state.player.name
+        var t: MBTalk = MBTalkRouter.loanApplication(LoanApplyState(assessment: a, currency: e.homeCurrency))
+        if let want = prefill, a.approved {
+            startChoosing(a)
+            amount = min(a.maximum, max(a.minimum, want))
+            seen = t.messages.count
+            let block: MBTalkStep = chooseStep(a, e)
+            t.messages += block.messages
+            t.options = block.options
         }
+        talk = t
     }
 
     private func startChoosing(_ a: LoanAssessment) {
-        let step100: Double = max(1, (a.maximum / 100).rounded())
-        let suggested: Double = (a.maximum * 0.6 / step100).rounded() * step100
+        let unit: Double = max(1, (a.maximum / 100).rounded())
+        let suggested: Double = (a.maximum * 0.6 / unit).rounded() * unit
         amount = min(a.maximum, max(a.minimum, suggested))
         term = a.defaultTermMonths
         payInto = a.payoutAccounts.first?.id ?? .current
         step = 2
     }
 
-    private func payIntoName(_ a: LoanAssessment) -> String {
-        a.payoutAccounts.first(where: { $0.id == payInto })?.name ?? "the account"
+    private func payChanged(_ id: String, _ v: Double) {
+        guard let a = assessment else { return }
+        if id.hasPrefix("loan.amount") {
+            let unit: Double = max(1, (a.maximum / 100).rounded())
+            amount = min(a.maximum, max(a.minimum, (v / unit).rounded() * unit))
+        } else if id.hasPrefix("loan.term") {
+            term = Int(v.rounded())
+        }
     }
 
-    private func confirmApply(_ a: LoanAssessment, _ q: LoanApplicationQuote, _ cur: Currency) {
-        let into: String = payIntoName(a)
-        var message: String = "You borrow \(cur.tidyDisplay(q.amount)) for \(q.termMonths) months at \(Currency.percent(q.yearlyRate, decimals: 2)) a year. "
-        message += "\(cur.tidyDisplay(q.disbursal)) is paid into \(into) after the \(cur.tidyDisplay(q.fee)) arrangement fee; you owe the full amount, \(cur.tidyDisplay(q.monthlyPayment)) a month. "
-        message += a.personalGuarantee ? "You are personally liable for it. " : ""
-        message += "A missed instalment adds a penalty and lowers your credit."
-        pending = PendingAction(title: "Take this loan?", message: message, button: "Take the loan", alwaysAsk: true) { apply(cur) }
+    private func their(_ text: String) -> MBChatMessage {
+        seq += 1
+        return MBChatMessage(id: "loan.m\(seq)", kind: .theirs, sender: MBTalkRouter.lender, text: text)
     }
 
-    private func apply(_ cur: Currency) {
+    private func line(_ kind: MBChatMessage.Kind, text: String = "") -> MBChatMessage {
+        seq += 1
+        return MBChatMessage(id: "loan.m\(seq)", kind: kind, text: text)
+    }
+
+    private func amountTrack(_ a: LoanAssessment, _ symbol: String) -> MBChatMessage {
+        seq += 1
+        return MBChatMessage(id: "loan.amount\(seq)", kind: .payTrack, payTrack: MBPayTrackModel(
+            theirAsk: a.maximum, yourOffer: amount, range: a.minimum...a.maximum,
+            marks: [MBPayTrackModel.Mark(label: "Maximum", value: a.maximum)], currency: symbol))
+    }
+
+    private func termTrack(_ a: LoanAssessment) -> MBChatMessage {
+        let lo: Int = a.termOptions.min() ?? a.defaultTermMonths
+        let hi: Int = max(lo + 1, a.termOptions.max() ?? a.defaultTermMonths)
+        seq += 1
+        return MBChatMessage(id: "loan.term\(seq)", kind: .payTrack, payTrack: MBPayTrackModel(
+            theirAsk: Double(hi), yourOffer: Double(term), range: Double(lo)...Double(hi),
+            marks: [MBPayTrackModel.Mark(label: "Usual", value: Double(a.defaultTermMonths))]))
+    }
+
+    private func figures(_ q: LoanApplicationQuote, _ code: String) -> MBChatMessage {
+        seq += 1
+        return MBChatMessage(id: "loan.m\(seq)", kind: .figures, figures: [
+            MBChatFigure(label: "Each month", value: q.monthlyPayment, currency: code),
+            MBChatFigure(label: "Interest in all", value: q.totalInterest, currency: code),
+            MBChatFigure(label: "Paid out", value: q.disbursal, currency: code, tone: .gain)
+        ])
+    }
+
+    private func chooseOptions(_ a: LoanAssessment, _ q: LoanApplicationQuote) -> [MBChatOption] {
+        var options: [MBChatOption] = [
+            MBChatOption(id: "pct.25", title: "25%"),
+            MBChatOption(id: "pct.50", title: "50%"),
+            MBChatOption(id: "pct.75", title: "75%"),
+            MBChatOption(id: "pct.100", title: "Maximum")
+        ]
+        if a.payoutAccounts.count > 1 {
+            for acc in a.payoutAccounts { options.append(MBChatOption(id: "into.\(acc.id.rawValue)", title: "Pay it into \(acc.name)")) }
+        }
+        let valid: Bool = amount >= a.minimum && amount <= a.maximum + 0.5 && q.refusal == nil
+        options.append(MBChatOption(id: "continue", title: "Continue", role: .positive, blockedReason: valid ? nil : (q.refusal ?? "Choose an amount within the limits.").tidyText))
+        return options
+    }
+
+    private func chooseStep(_ a: LoanAssessment, _ e: GameEngine) -> MBTalkStep {
+        let q: LoanApplicationQuote = e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term, companyID: nil)
+        let code: String = e.homeCurrency.country.currencyCode
+        let symbol: String = e.homeCurrency.country.currencySymbol
+        return MBTalkStep(messages: [
+            their("How much would you like to borrow?"), amountTrack(a, symbol),
+            their("Over how many months?"), termTrack(a), figures(q, code)
+        ], options: chooseOptions(a, q), status: .needsAnswer)
+    }
+
+    private func currentQuote(_ e: GameEngine) -> LoanApplicationQuote {
+        if let q = quote, q.amount == amount, q.termMonths == term { return q }
+        return e.loanApplicationQuote(kind: kind, amount: amount, termMonths: term, companyID: nil)
+    }
+
+    private func answer(_ o: MBChatOption) -> MBTalkStep? {
+        guard let e = store.engine, let a = assessment else { return nil }
+        let cur: Currency = e.homeCurrency
+        switch o.id {
+        case "choose":
+            startChoosing(a)
+            return chooseStep(a, e)
+        case "pct.25", "pct.50", "pct.75", "pct.100":
+            let f: Double = (Double(o.id.dropFirst(4)) ?? 100) / 100
+            let unit: Double = max(1, (a.maximum / 100).rounded())
+            amount = min(a.maximum, max(a.minimum, (a.maximum * f / unit).rounded() * unit))
+            let q: LoanApplicationQuote = currentQuote(e)
+            return MBTalkStep(messages: [their("\(cur.tidyDisplay(amount)) it is."), amountTrack(a, cur.country.currencySymbol)],
+                              options: chooseOptions(a, q), status: .needsAnswer)
+        case "continue":
+            let q: LoanApplicationQuote = currentQuote(e)
+            guard q.refusal == nil, amount >= a.minimum, amount <= a.maximum + 0.5 else {
+                return MBTalkStep(messages: [their((q.refusal ?? "That amount is outside what the bank can lend.").tidyText)], options: chooseOptions(a, q), status: .needsAnswer)
+            }
+            quote = q
+            clauses = e.loanAgreement(kind: kind, amount: amount, termMonths: term, companyID: nil)
+            step = 3
+            return agreementStep(q, a, cur)
+        case "schedule":
+            showSchedule = true
+            let q: LoanApplicationQuote = currentQuote(e)
+            return MBTalkStep(messages: [scheduleCard(q, cur)], options: papersOptions(.final, q), status: .needsAnswer)
+        case "sign":
+            return apply(a, cur)
+        case "again":
+            return MBTalkStep(messages: [their("Check your papers, then sign again.")], options: papersOptions(.final, currentQuote(e)), status: .needsAnswer)
+        default:
+            break
+        }
+        if o.id.hasPrefix("into."), let p = LoanPayout(rawValue: String(o.id.dropFirst(5))) {
+            payInto = p
+            let into: String = a.payoutAccounts.first(where: { $0.id == p })?.name ?? "the account"
+            return MBTalkStep(messages: [their("Paid into \(into).")], options: chooseOptions(a, currentQuote(e)), status: .needsAnswer)
+        }
+        let q: LoanApplicationQuote = currentQuote(e)
+        if o.id == "name" { return paperStep(after: .name, q) }
+        if o.id.hasPrefix("proof."), let p = LoanDocuments.IncomeProof(rawValue: String(o.id.dropFirst(6))) {
+            proof = p
+            return paperStep(after: .proof, q)
+        }
+        if o.id.hasPrefix("papers."), let p = LoanDocuments.CompanyPapers(rawValue: String(o.id.dropFirst(7))) {
+            papers = p
+            return paperStep(after: .company, q)
+        }
+        return nil
+    }
+
+    private func agreementStep(_ q: LoanApplicationQuote, _ a: LoanAssessment, _ cur: Currency) -> MBTalkStep {
+        seq += 1
+        var messages: [MBChatMessage] = [
+            their("Here is the agreement."),
+            MBChatMessage(id: "loan.m\(seq)", kind: .offer, offer: MBChatOffer(
+                kindLine: "Loan agreement", amount: q.amount, symbol: cur.country.currencySymbol, details: [
+                    MBChatOffer.Detail(label: "Term", value: "\(q.termMonths) months"),
+                    MBChatOffer.Detail(label: "Arrangement fee", value: cur.tidyDisplay(q.fee)),
+                    MBChatOffer.Detail(label: "Monthly instalment", value: cur.tidyDisplay(q.monthlyPayment))
+                ])),
+            line(.system, text: "First payment due \(q.firstPaymentText)")
+        ]
+        for c in clauses { messages.append(their("\(c.title)\n\(c.body)")) }
+        messages.append(their("I need a few papers from you. What name should the loan carry?"))
+        return MBTalkStep(messages: messages, options: papersOptions(.name, q), status: .needsAnswer)
+    }
+
+    private func paperStep(after stage: PaperStage, _ q: LoanApplicationQuote) -> MBTalkStep {
+        var next: PaperStage = .final
+        switch stage {
+        case .name: next = q.needsIncomeProof ? .proof : (q.needsCompanyPapers ? .company : .final)
+        case .proof: next = q.needsCompanyPapers ? .company : .final
+        default: next = .final
+        }
+        let prompt: String
+        switch next {
+        case .proof: prompt = "What proof of income can you show?"
+        case .company: prompt = "Which company papers can you show?"
+        default: prompt = "That is everything. Sign when you are ready."
+        }
+        return MBTalkStep(messages: [their(prompt)], options: papersOptions(next, q), status: .needsAnswer)
+    }
+
+    private func papersOptions(_ stage: PaperStage, _ q: LoanApplicationQuote) -> [MBChatOption] {
+        switch stage {
+        case .name:
+            return [MBChatOption(id: "name", title: "Use \(name)", role: .positive)]
+        case .proof:
+            return LoanDocuments.IncomeProof.allCases.map { (p: LoanDocuments.IncomeProof) -> MBChatOption in
+                MBChatOption(id: "proof.\(p.rawValue)", title: Self.label(p))
+            }
+        case .company:
+            return LoanDocuments.CompanyPapers.allCases.map { (p: LoanDocuments.CompanyPapers) -> MBChatOption in
+                MBChatOption(id: "papers.\(p.rawValue)", title: Self.label(p))
+            }
+        case .final:
+            var options: [MBChatOption] = []
+            if !showSchedule { options.append(MBChatOption(id: "schedule", title: "Show the repayment schedule")) }
+            options.append(MBChatOption(id: "sign", title: "Sign the loan", consequence: "Holding to sign accepts the loan agreement.", role: .positive, holds: true))
+            return options
+        }
+    }
+
+    private func scheduleCard(_ q: LoanApplicationQuote, _ cur: Currency) -> MBChatMessage {
+        var details: [MBChatOffer.Detail] = q.schedule.prefix(6).map { (r: LoanScheduleRow) -> MBChatOffer.Detail in
+            MBChatOffer.Detail(label: r.dateText, value: cur.tidyShort(r.payment))
+        }
+        let more: Int = q.schedule.count - 6
+        if more > 0 { details.append(MBChatOffer.Detail(label: "and \(more) more", value: "")) }
+        seq += 1
+        return MBChatMessage(id: "loan.m\(seq)", kind: .offer, offer: MBChatOffer(
+            kindLine: "Repayment schedule", amount: q.monthlyPayment, symbol: cur.country.currencySymbol, unit: "a month", details: details))
+    }
+
+    private func apply(_ a: LoanAssessment, _ cur: Currency) -> MBTalkStep {
+        BankDisplay.shared.heldBalance = store.engine?.state.accountBalance
         let docs = LoanDocuments(fullName: name, incomeProof: proof, companyPapers: papers)
         let result: LoanApplicationOutcome? = store.act({ (e: inout GameEngine) -> LoanApplicationOutcome in
-            e.applyForLoan(kind: kind, amount: amount, termMonths: term, companyID: nil, documents: docs, agreed: agreed, payInto: payInto)
+            e.applyForLoan(kind: kind, amount: amount, termMonths: term, companyID: nil, documents: docs, agreed: true, payInto: payInto)
         })
+        let q: LoanApplicationQuote? = quote
         switch result {
-        case .approved(_, _, let disbursed)?:
-            MBHaptics.play(.sealThud)
-            approved = result
-            refusal = nil
-            store.show("\(cur.tidyShort(disbursed)) is in the account.", tone: "good")
+        case .approved(let loanID, _, let disbursed)?:
+            let lender: String = store.engine?.loanRecords(companyID: nil).first(where: { $0.id == loanID })?.lender ?? "The bank"
+            let rate: String = Currency.percent(q?.yearlyRate ?? a.yearlyRate, decimals: 2)
+            let text: String = "\(lender) lent you \(cur.tidyDisplay(amount)) over \(term) months at \(rate) a year."
+            let moment = MBEvent(id: "loan.approved.\(loanID)", level: .moment, family: .dealSigned, title: "Loan approved", text: text,
+                                 amount: disbursed, currencyCode: cur.country.currencyCode, companyID: nil, face: nil, crest: nil,
+                                 layout: .contract, seal: "Approved", painting: "moment.loan", feel: .momentRise, sound: .momentRise,
+                                 link: nil, choices: [], messageID: nil)
+            dismiss()
+            store.events.post(moment)
+            return MBTalkStep(messages: [line(.system, text: "Loan approved")], options: [], status: .resolved)
         case .refused(let why)?:
-            MBHaptics.play(.refuse); refusal = why
+            BankDisplay.shared.heldBalance = nil
+            refusal = why
+            return MBTalkStep(messages: [their(why.tidyText), line(.system, text: "Turned down")],
+                              options: [MBChatOption(id: "again", title: "Check my papers", role: .neutral)], status: .needsAnswer)
         case nil:
-            MBHaptics.play(.refuse); refusal = "The bank could not be reached."
-        }
-    }
-}
-
-private struct StepDots: View {
-    @Environment(\.outsidePalette) private var P
-    var step: Int
-    var count: Int
-    var labels: [String] = []
-    var body: some View {
-        VStack(spacing: 4) {
-            HStack(spacing: 6) {
-                ForEach(1...count, id: \.self) { n in
-                    Capsule().fill(n <= step ? P.accent : P.lineStrong).frame(width: n == step ? 26 : 10, height: 4)
-                }
-            }
-            if step >= 1 && step <= labels.count {
-                Text(labels[step - 1]).popupText(.caption)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(step) of \(count)")
-    }
-}
-
-private struct LoanStepOffer: View {
-    @Environment(\.outsidePalette) private var P
-    var a: LoanAssessment
-    var cur: Currency
-    var choose: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if a.approved {
-                IvoryPanel { LoanOfferPanel(a: a, cur: cur) }
-                conditions
-                QuietButton(title: "Choose an amount", fullWidth: true, action: choose)
-                    .accessibilityIdentifier("bank-loan-choose")
-            } else {
-                refused
-            }
+            BankDisplay.shared.heldBalance = nil
+            store.show("The bank could not be reached.", tone: "bad")
+            return MBTalkStep(messages: [], options: papersOptions(.final, q ?? currentQuoteFallback()), status: .needsAnswer)
         }
     }
 
-    private var refused: some View {
-        HStack(alignment: .top, spacing: 10) {
-            GlyphView(glyph: Glyph.warning, size: 18, weight: 1.6, tint: P.caution)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("The bank would not lend now").popupText(.button)
-                Text((a.refusal ?? "The bank would not lend to you at the moment.").tidyText).popupText(.subtitle).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(P.caution.opacity(0.10)))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(P.caution.opacity(0.45), lineWidth: 1))
-    }
-
-    private var conditions: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("CONDITIONS").capsLabel()
-            ForEach(Array(a.conditions.enumerated()), id: \.offset) { _, c in
-                Text(c.tidyText).popupText(.subtitle).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(.horizontal, 2)
-    }
-}
-
-private struct LoanOfferPanel: View {
-    @Environment(\.outsidePalette) private var P
-    var a: LoanAssessment
-    var cur: Currency
-
-    var body: some View {
-        let minTerm: Int = a.termOptions.min() ?? a.defaultTermMonths
-        let maxTerm: Int = a.termOptions.max() ?? a.defaultTermMonths
-        let example: LoanExample? = a.examplesAtMaximum.first(where: { $0.termMonths == a.defaultTermMonths }) ?? a.examplesAtMaximum.first
-        let period: String = minTerm == maxTerm ? "\(minTerm) months" : "\(minTerm) to \(maxTerm) months"
-        let instalment: String = example.map { cur.tidyDisplay($0.monthlyPayment) } ?? "\u{2013}"
-        let instalmentNote: String = example.map { "over \($0.termMonths) months" } ?? ""
-        VStack(alignment: .leading, spacing: 0) {
-            Text("Maximum approved amount").popupText(.subtitle)
-            Text(cur.tidyDisplay(a.maximum)).popupText(.hero)
-                .accessibilityIdentifier("bank-loan-maximum")
-            FlatRow(label: "Interest rate", value: Currency.percent(a.yearlyRate, decimals: 2) + " a year", rule: true)
-            FlatRow(label: "Repayment period", value: period)
-            FlatRow(label: "Monthly instalment at the maximum", value: instalment, sub: instalmentNote)
-            FlatRow(label: "Arrangement fee", value: Currency.percent(a.feeRate, decimals: 2), sub: "taken when the money is paid out")
-            FlatRow(label: "Your credit band", value: a.creditBand)
-            if a.personalGuarantee { FlatRow(label: "Guarantee", value: "You are personally liable") }
-        }
-    }
-}
-
-private struct LoanStepChoose: View {
-    @Environment(\.outsidePalette) private var P
-    var a: LoanAssessment
-    var q: LoanApplicationQuote
-    var cur: Currency
-    @Binding var amount: Double
-    @Binding var term: Int
-    @Binding var payInto: LoanPayout
-    var next: () -> Void
-
-    private var valid: Bool { amount >= a.minimum && amount <= a.maximum + 0.5 && q.refusal == nil }
-
-    private var blockedReason: String? {
-        if valid { return nil }
-        if let r = q.refusal { return r.tidyText }
-        return amount < a.minimum ? "The bank lends at least \(cur.tidyDisplay(a.minimum))." : "The bank approved up to \(cur.tidyDisplay(a.maximum))."
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            amountPanel
-            termCard
-            if a.payoutAccounts.count > 1 { payoutCard }
-            figures
-            PrimaryAction(title: "Continue", blockedReason: blockedReason, identifier: "bank-loan-continue", action: next)
-        }
-    }
-
-    private var amountPanel: some View {
-        let step: Double = max(1, (a.maximum / 100).rounded())
-        let slider = Binding<Double>(
-            get: { amount },
-            set: { v in amount = min(a.maximum, max(a.minimum, (v / step).rounded() * step)) })
-        return IvoryPanel {
-            LoanAmountPanel(cur: cur, amount: amount, minimum: a.minimum, maximum: a.maximum, slider: slider, setFraction: { f in
-                amount = min(a.maximum, max(a.minimum, f >= 1 ? a.maximum : (a.maximum * f / step).rounded() * step))
-            })
-        }
-    }
-
-    private var termCard: some View {
-        let lo = Double(q.minTermMonths), hi = Double(q.maxTermMonths)
-        let value = Binding<Double>(get: { Double(term) }, set: { term = Int(saturating: $0.rounded()) })
-        return Card(padding: 16, radius: Theme.Radius.hero) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("REPAYMENT PERIOD (MONTHS)").capsLabel()
-                HStack(spacing: 14) {
-                    VStack(spacing: 2) {
-                        LedgerSlider(value: value, in: lo...hi, step: 1).tint(P.accent)
-                        HStack {
-                            Text("\(q.minTermMonths)").textStyle(.caption, tint: P.inkFaint)
-                            Spacer()
-                            Text("\(q.maxTermMonths)").textStyle(.caption, tint: P.inkFaint)
-                        }
-                    }
-                    Text("\(q.termMonths)").popupText(.figure)
-                        .frame(width: 64, height: 46)
-                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.table, style: .continuous).strokeBorder(P.lineStrong, lineWidth: 1))
-                }
-            }
-        }
-    }
-
-    private var payoutCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("PAY THE LOAN INTO").capsLabel()
-            ForEach(a.payoutAccounts) { (acc: LoanPayoutAccount) in
-                ChoiceCard(title: acc.name, subtitle: "Balance " + cur.tidyShort(acc.balance), selected: payInto == acc.id) { payInto = acc.id }
-            }
-        }
-    }
-
-    @ViewBuilder private var figures: some View {
-        StatStrip(cells: [
-            .init(label: "Each month", value: cur.tidyShort(q.monthlyPayment)),
-            .init(label: "Interest in all", value: cur.tidyShort(q.totalInterest)),
-            .init(label: "Paid out", value: cur.tidyShort(q.disbursal), tint: P.gain),
-        ], ruled: false)
-        .padding(.vertical, 10).padding(.horizontal, 6)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).fill(P.card))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.row, style: .continuous).strokeBorder(P.line, lineWidth: 1))
-    }
-}
-
-private struct LoanAmountPanel: View {
-    @Environment(\.outsidePalette) private var P
-    var cur: Currency
-    var amount: Double
-    var minimum: Double
-    var maximum: Double
-    var slider: Binding<Double>
-    var setFraction: (Double) -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Choose amount").popupText(.subtitle)
-            Text(cur.tidyDisplay(amount)).popupText(.hero)
-                .accessibilityIdentifier("bank-loan-amount")
-            if maximum > minimum {
-                LedgerSlider(value: slider, in: minimum...maximum).tint(P.accent)
-                    .accessibilityIdentifier("bank-loan-slider")
-                HStack {
-                    Text(cur.tidyShort(minimum)).popupText(.caption)
-                    Spacer()
-                    Text(cur.tidyShort(maximum)).popupText(.caption)
-                }
-            }
-            HStack(spacing: 8) {
-                chip("25%", 0.25)
-                chip("50%", 0.5)
-                chip("75%", 0.75)
-                chip("Maximum", 1)
-            }
-            Text("The bank approved up to " + cur.tidyDisplay(maximum) + ". You can borrow less.").popupText(.caption)
-        }
-    }
-
-    private func chip(_ title: String, _ fraction: Double) -> some View {
-        Button {
-            MBHaptics.play(.select)
-            setFraction(fraction)
-        } label: {
-            Text(title).textStyle(.caption, tint: P.accent, weight: .medium).lineLimit(1).minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 34)
-                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(P.accent, lineWidth: 1))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityIdentifier("bank-loan-chip-" + title.lowercased())
-    }
-}
-
-private struct LoanStepPapers: View {
-    @Environment(\.outsidePalette) private var P
-    var q: LoanApplicationQuote
-    var cur: Currency
-    var clauses: [LoanClause]
-    @Binding var name: String
-    @Binding var proof: LoanDocuments.IncomeProof
-    @Binding var papers: LoanDocuments.CompanyPapers
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            formCard
-            agreementCard
-        }
-    }
-
-    private var formCard: some View {
-        Card(padding: 16, radius: Theme.Radius.hero) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("YOUR PAPERS").capsLabel()
-                Text("Full name").popupText(.caption)
-                TextField("Full name", text: $name)
-                    .textContentType(.name).autocorrectionDisabled()
-                    .popupField()
-                if q.needsIncomeProof { proofChoices }
-                if q.needsCompanyPapers { paperChoices }
-                Text("The bank checks these against its records and may turn the application down.").popupText(.caption)
-            }
-        }
-    }
-
-    private var proofChoices: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Proof of income").popupText(.caption).padding(.top, 4)
-            ForEach(LoanDocuments.IncomeProof.allCases, id: \.rawValue) { p in
-                ChoiceCard(title: Self.label(p), selected: proof == p) { proof = p }
-            }
-        }
-    }
-
-    private var paperChoices: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Company papers").popupText(.caption).padding(.top, 4)
-            ForEach(LoanDocuments.CompanyPapers.allCases, id: \.rawValue) { p in
-                ChoiceCard(title: Self.label(p), selected: papers == p) { papers = p }
-            }
-        }
-    }
-
-    private var agreementCard: some View {
-        Card(padding: 14, radius: Theme.Radius.hero) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("LOAN AGREEMENT").capsLabel()
-                ForEach(clauses) { c in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(c.title).popupText(.button)
-                        Text(c.body.tidyText).popupText(.subtitle).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-        }
+    private func currentQuoteFallback() -> LoanApplicationQuote {
+        quote ?? LoanApplicationQuote(kind: kind, amount: amount, termMonths: term, minimum: 0, maximum: 0, minTermMonths: term, maxTermMonths: term,
+                                      creditBand: "", yearlyRate: 0, feeRate: 0, fee: 0, disbursal: 0, monthlyPayment: 0, totalRepaid: 0,
+                                      totalInterest: 0, firstPaymentText: "", paymentDayText: "", schedule: [], refusal: nil,
+                                      needsIncomeProof: false, needsCompanyPapers: false)
     }
 
     private static func label(_ p: LoanDocuments.IncomeProof) -> String {
@@ -430,149 +363,6 @@ private struct LoanStepPapers: View {
         case .none: return "None"
         case .registration: return "Registration certificate"
         case .accounts: return "Company accounts"
-        }
-    }
-}
-
-private struct LoanAgreeBox: View {
-    @Environment(\.outsidePalette) private var P
-    @Binding var agreed: Bool
-
-    var body: some View {
-        Button { agreed.toggle(); MBHaptics.play(.select) } label: {
-            HStack(alignment: .top, spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(agreed ? P.accent : P.lineStrong, lineWidth: 1.5)
-                    if agreed { GlyphView(glyph: "M5 12 L10 17 L19 7", size: 14, weight: 2, tint: P.accent) }
-                }
-                .frame(width: 22, height: 22)
-                Text("I agree to the loan terms.")
-                    .popupText(.rowLabel).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityAddTraits(agreed ? .isSelected : [])
-        .accessibilityIdentifier("bank-loan-agree")
-    }
-}
-
-private struct LoanStepSummary: View {
-    @Environment(\.outsidePalette) private var P
-    var q: LoanApplicationQuote
-    var cur: Currency
-    var payIntoName: String
-    var personalGuarantee: Bool
-    var refusal: String?
-    var approved: LoanApplicationOutcome?
-    var clauses: [LoanClause]
-    @Binding var name: String
-    @Binding var proof: LoanDocuments.IncomeProof
-    @Binding var papers: LoanDocuments.CompanyPapers
-    @Binding var agreed: Bool
-    var onApply: () -> Void
-    var onDone: () -> Void
-    @State private var showSchedule = false
-    @State private var moreOpen = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if approved != nil { approvedBanner }
-            loanCard
-            repayCard
-            if let refusal { refusedCard(refusal) }
-            scheduleLink
-            if approved == nil {
-                LoanAgreeBox(agreed: $agreed)
-                DisclosureGroup("More options", isExpanded: $moreOpen) {
-                    LoanStepPapers(q: q, cur: cur, clauses: clauses, name: $name, proof: $proof, papers: $papers).padding(.top, 8)
-                }
-                .popupText(.rowLabel)
-                .onChange(of: refusal) { _, why in if why != nil { moreOpen = true } }
-                PrimaryAction(title: "Take the loan", blockedReason: agreed ? nil : "Tick that you agree to the terms first.", identifier: "bank-loan-confirm", action: onApply)
-            } else {
-                Button("Done", action: onDone).buttonStyle(PrimaryButtonStyle(fullWidth: true))
-                    .accessibilityIdentifier("bank-loan-done")
-            }
-        }
-    }
-
-    private var approvedBanner: some View {
-        HStack(spacing: 10) {
-            GlyphView(glyph: "M5 12 L10 17 L19 7", size: 18, weight: 2, tint: P.gain)
-            Text("Approved. \(cur.tidyDisplay(q.disbursal)) has been paid into \(payIntoName).").popupText(.body)
-        }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(P.gain.opacity(0.10)))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(P.gain.opacity(0.45), lineWidth: 1))
-    }
-
-    private func refusedCard(_ why: String) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            GlyphView(glyph: Glyph.warning, size: 18, weight: 1.6, tint: P.caution)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("The bank turned the application down").popupText(.button)
-                Text(why.tidyText).popupText(.subtitle).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).fill(P.caution.opacity(0.10)))
-        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).strokeBorder(P.caution.opacity(0.45), lineWidth: 1))
-    }
-
-    private var loanCard: some View {
-        Card(padding: 16, radius: Theme.Radius.hero) {
-            VStack(spacing: 0) {
-                line("Loan amount", cur.tidyDisplay(q.amount))
-                line("Loan term", "\(q.termMonths) months")
-                line("Arrangement fee (\(Currency.percent(q.feeRate, decimals: 2)))", q.fee > 0 ? "\u{2212}" + cur.tidyDisplay(q.fee) : cur.tidyDisplay(0), tint: q.fee > 0 ? P.loss : P.ink)
-                Hairline().padding(.vertical, 6)
-                line("Paid into", payIntoName)
-                line("Disbursal amount", cur.tidyDisplay(q.disbursal), tint: P.gain, strong: true)
-                if personalGuarantee { line("Guarantee", "You are personally liable") }
-            }
-        }
-    }
-
-    private var repayCard: some View {
-        Card(padding: 16, radius: Theme.Radius.hero) {
-            VStack(spacing: 0) {
-                line("Repayment amount", cur.tidyDisplay(q.totalRepaid))
-                line("Interest in total", cur.tidyDisplay(q.totalInterest))
-                line("Interest rate a year", Currency.percent(q.yearlyRate, decimals: 2))
-                line("First payment due", q.firstPaymentText)
-                Hairline().padding(.vertical, 6)
-                line("Monthly instalment", cur.tidyDisplay(q.monthlyPayment), tint: P.gain, strong: true)
-            }
-        }
-    }
-
-    private func line(_ label: String, _ value: String, tint: Color? = nil, strong: Bool = false) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label).textStyle(.body, tint: strong ? P.ink : P.inkSoft)
-            Spacer(minLength: 8)
-            Text(value).font(.system(size: strong ? 16 : 14, weight: strong ? .medium : .regular).monospacedDigit()).foregroundStyle(tint ?? P.ink)
-        }
-        .padding(.vertical, 5)
-    }
-
-    @ViewBuilder private var scheduleLink: some View {
-        Button { showSchedule.toggle(); MBHaptics.play(.select) } label: {
-            HStack {
-                Text(showSchedule ? "Hide repayment schedule" : "View repayment schedule").textStyle(.body, tint: P.accent).underline()
-                Spacer()
-            }.contentShape(Rectangle())
-        }.buttonStyle(PressableStyle())
-        if showSchedule { schedule }
-    }
-
-    private var schedule: some View {
-        let columns: [TableColumn] = [TableColumn(title: "Date"), TableColumn(title: "Pay", width: 78), TableColumn(title: "Left", width: 78)]
-        return SharpTable {
-            TableHeader(columns: columns)
-            ForEach(q.schedule) { r in
-                TableRow(columns: columns, title: r.dateText, note: "Payment \(r.number)", values: [cur.tidyShort(r.payment), cur.tidyShort(r.balance)])
-            }
         }
     }
 }
