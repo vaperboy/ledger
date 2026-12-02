@@ -38,7 +38,7 @@ struct PlayerCompetitorsSection: View {
                 if !loaded {
                     MBSkeletonCard(kind: .strip)
                     MBSkeletonCard(kind: .strip)
-                } else if lists.values.allSatisfy({ (l: [PlayerCompetitor]) -> Bool in l.isEmpty }) {
+                } else if lists.values.allSatisfy({ (l: [PlayerCompetitor]) -> Bool in !l.contains { (c: PlayerCompetitor) -> Bool in c.sameCity } }) {
                     let retry: Bool = fromCache || !online.isSignedIn
                     MBEmptyState.nothingYet(title: emptyTitle, actionTitle: retry ? "Try again" : nil,
                                  action: retry ? { Task { await load() } } : nil)
@@ -57,12 +57,12 @@ struct PlayerCompetitorsSection: View {
     }
 
     @ViewBuilder private func market(_ m: CompetitorMarket) -> some View {
-        let list: [PlayerCompetitor] = lists[m.id] ?? []
+        let list: [PlayerCompetitor] = (lists[m.id] ?? []).filter { (c: PlayerCompetitor) -> Bool in c.sameCity }
         if !list.isEmpty {
             let open: Bool = expanded.contains(m.id)
             let visible: [PlayerCompetitor] = open ? list : Array(list.prefix(Self.shown))
             VStack(alignment: .leading, spacing: MB.Space.xs) {
-                Text(m.trade + " \u{00B7} " + m.city).mbText(.caption, color: MB.inkFaint)
+                Text("\(m.trade) in \(m.city)").mbText(.caption, color: MB.inkFaint)
                 VStack(spacing: 0) {
                     ForEach(Array(visible.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PlayerCompetitor)) in
                         if pair.offset > 0 {
@@ -96,9 +96,8 @@ struct PlayerCompetitorsSection: View {
 
     private func rowBody(_ c: PlayerCompetitor) -> some View {
         let who: String = c.owner?.displayName ?? "Owner keeps to themselves"
-        let place: String = c.sameCity ? "" : " \u{00B7} " + c.city
         let size: String = Self.sizeWord(c.staff)
-        return MBRow(title: c.name, subtitle: who + place + " \u{00B7} " + c.health.title, chevron: c.owner != nil, leading: {
+        return MBRow(title: c.name, subtitle: who + " \u{00B7} " + c.health.title, chevron: c.owner != nil, leading: {
             PlayerAvatar(colour: c.owner?.avatarColour ?? 0, size: 36, seed: c.owner?.displayName ?? c.name, look: c.owner?.avatarLook)
         }, trailing: {
             VStack(alignment: .trailing, spacing: MB.Space.xs) {

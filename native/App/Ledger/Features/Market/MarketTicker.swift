@@ -19,26 +19,26 @@ struct MarketTickerSummary: ScreenSummary {
             let rows = e.exchangeMarket
             if let w = rows.first(where: { $0.id == PublicExchange.worldIndex }) {
                 out.append(MBTickerItem(id: w.id, label: "World Index", value: w.close, currency: cur, unit: "",
-                                        decimals: MBMoneyFormat.priceDecimals(w.close, cur), change: w.change * 100, headline: nil))
+                                        decimals: MBMoneyFormat.priceDecimals(w.close, cur), change: w.change, headline: nil))
             }
             if let r = rows.filter({ $0.id != PublicExchange.worldIndex }).max(by: { abs($0.change) < abs($1.change) }) {
                 out.append(MBTickerItem(id: r.id, label: r.name, value: r.close, currency: cur, unit: "",
-                                        decimals: MBMoneyFormat.priceDecimals(r.close, cur), change: r.change * 100, headline: nil))
+                                        decimals: MBMoneyFormat.priceDecimals(r.close, cur), change: r.change, headline: nil))
             }
         }
         let snap = EnergyMarket.snapshot(e.state)
-        out.append(MBTickerItem(id: "power", label: "Electricity", value: snap.priceIndex * 100, currency: nil, unit: "%",
-                                decimals: 0, change: snap.change * 100, headline: nil))
+        out.append(MBTickerItem(id: "power", label: "Electricity index, week", value: snap.priceIndex * 100, currency: nil, unit: "",
+                                decimals: 0, change: snap.weekChange, headline: nil))
         let goods = EnergyMarket.worldPrices(e.state).filter { $0.id != "power" }
             .sorted { abs($0.change) > abs($1.change) }.prefix(4)
         for row in goods {
-            out.append(MBTickerItem(id: "com:" + row.id, label: row.name, value: row.index * 100, currency: nil, unit: "%",
-                                    decimals: 0, change: row.change * 100, headline: nil))
+            out.append(MBTickerItem(id: "com:" + row.id, label: row.name + " index, week", value: row.index * 100, currency: nil, unit: "",
+                                    decimals: 0, change: row.weekChange, headline: nil))
         }
         if !exchangeOpen {
             for m in MarketData.movers(e).prefix(2) {
-                out.append(MBTickerItem(id: "mover:" + m.id, label: m.title, value: m.change, currency: nil, unit: m.points ? " pts" : "%",
-                                        decimals: 1, change: m.change, headline: nil))
+                out.append(MBTickerItem(id: "mover:" + m.id, label: m.title, value: m.points ? m.change : m.change * 100, currency: nil, unit: m.points ? " pts" : "%",
+                                        decimals: 1, change: m.points ? m.change / 100 : m.change, headline: nil))
             }
         }
         return MarketTickerSummary(items: Array(out.prefix(10)))

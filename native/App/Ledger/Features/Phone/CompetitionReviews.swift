@@ -44,8 +44,9 @@ struct ReviewsSummary: ScreenSummary {
             return ReviewCardLine(id: key, stars: l.stars, whenText: l.weeksAgo == 0 ? "This week" : "\(l.weeksAgo) wk ago",
                                   text: l.text.tidyMoney, whoText: who, isNew: isNew(key))
         }
-        return ReviewsSummary(companies: refs, chosenID: co.id, excludedNote: note, enough: r.enough, rating: r.rating, word: r.word,
-                              count: r.count, histogram: r.histogram, lines: lines)
+        let held: Bool = !lines.isEmpty
+        return ReviewsSummary(companies: refs, chosenID: co.id, excludedNote: note, enough: held && r.enough, rating: r.rating, word: r.word,
+                              count: held ? max(r.count, lines.count) : 0, histogram: r.histogram, lines: lines)
     }
 }
 
@@ -132,7 +133,7 @@ struct CompetitionReviews: View {
                 Text(s.word + " \u{00B7} " + (s.count == 1 ? "1 review" : "\(s.count) reviews")).mbText(.body, color: MB.inkSoft)
             } else {
                 Text("No rating yet").mbText(.bigFigure, color: MB.inkSoft)
-                Text(s.count == 1 ? "1 review so far" : "\(s.count) reviews so far").mbText(.caption, color: MB.inkFaint)
+                Text("No reviews so far").mbText(.caption, color: MB.inkFaint)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
