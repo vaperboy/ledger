@@ -9,7 +9,8 @@ final class SupabaseDeskService: DeskService, @unchecked Sendable {
         var params: [String: Any] = [:]
         if let sellerID { params["p_seller"] = sellerID }
         if let companyKey { params["p_company_key"] = companyKey }
-        return try online.decode([DeskPriceRow].self, try await online.rpcData("desk_price_lists", params, read: true))
+        let data = try await online.rpcData("desk_price_lists", params, read: true)
+        return try await online.decode([DeskPriceRow].self, data)
     }
 
     func publish(_ prices: [DeskPricePost], removed: [DeskPricePost]) async throws {
@@ -35,7 +36,8 @@ final class SupabaseDeskService: DeskService, @unchecked Sendable {
     }
 
     func inbox() async throws -> [DeskInboxRow] {
-        try online.decode([DeskInboxRow].self, try await online.rpcData("desk_inbox"))
+        let data = try await online.rpcData("desk_inbox")
+        return try await online.decode([DeskInboxRow].self, data)
     }
 
     func acknowledge(_ ids: [String]) async throws {
