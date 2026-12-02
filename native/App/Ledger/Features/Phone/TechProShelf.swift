@@ -13,12 +13,23 @@ extension TechProApp {
         }
     }
 
+    private var shelfIcon: MBIcon {
+        switch shelf {
+        case .all: return .storefront
+        case .sale: return .tag
+        case .dept(let c): return c.mbIcon
+        }
+    }
+
     @ViewBuilder var productsTab: some View {
         let key: String = "tp.shelf.\(companyID).\(shelfKey).\(sort.rawValue).\(query)"
         if let s = store.summary(key, { (e: GameEngine) -> TechProShelfSummary in
             TechProShelfSummary.make(e, companyID: companyID, shelf: shelf, sort: sort, query: query)
         }) {
             MBScroll {
+                PhoneMasthead(app: .techPro, kicker: "Shelf", title: shelf.title, detail: s.countLine) {
+                    MBIconTile(icon: shelfIcon, accent: PhoneApp.techPro.mbAccent, size: 44)
+                }
                 HStack(spacing: MB.Space.s) {
                     MBIconView(.magnifier, size: MB.Icon.m, color: MB.inkSoft)
                     MBField(text: $query, placeholder: "Search products")
@@ -26,10 +37,6 @@ extension TechProApp {
                 }
                 shelfChips(s)
                 sortChips
-                HStack {
-                    Text(s.countLine).mbText(.caption)
-                    Spacer(minLength: 0)
-                }
                 if s.tiles.isEmpty {
                     MBEmptyState(drawing: .emptySearch, title: "Nothing matches.", actionTitle: "Show everything", action: { shelf = .all; query = "" })
                         .frame(maxWidth: .infinity, minHeight: 280)

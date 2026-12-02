@@ -27,6 +27,27 @@ extension PhoneApp {
     }
 }
 
+struct MBIconTile: View {
+    let icon: MBIcon
+    let accent: MBAccent
+    var size: CGFloat = 60
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: MBAppIcon.corner(size), style: .continuous)
+        ZStack {
+            Color.clear
+                .frame(width: size, height: size)
+                .mbGlass(shape, tint: accent.color.opacity(0.14))
+            shape.strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair)
+            shape
+                .strokeBorder(LinearGradient(colors: [MB.cardTopLight, .clear], startPoint: .topLeading, endPoint: .center), lineWidth: MB.Stroke.hair)
+                .padding(MB.Stroke.hair)
+            MBIconView(icon, size: size * 0.43, color: accent.glyph)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
 struct MBAppIcon: View {
     let app: PhoneApp
     var size: CGFloat = 60
@@ -37,19 +58,7 @@ struct MBAppIcon: View {
     static func corner(_ size: CGFloat) -> CGFloat { size * 0.233 }
 
     var body: some View {
-        let accent = app.mbAccent
-        let shape = RoundedRectangle(cornerRadius: Self.corner(size), style: .continuous)
-        ZStack {
-            Color.clear
-                .frame(width: size, height: size)
-                .mbGlass(shape, tint: accent.color.opacity(0.14))
-            shape.strokeBorder(MB.cardEdge, lineWidth: MB.Stroke.hair)
-            shape
-                .strokeBorder(LinearGradient(colors: [MB.cardTopLight, .clear], startPoint: .topLeading, endPoint: .center), lineWidth: MB.Stroke.hair)
-                .padding(MB.Stroke.hair)
-            MBIconView(app.mbIcon, size: size * 0.43, color: accent.glyph)
-        }
-        .frame(width: size, height: size)
+        MBIconTile(icon: app.mbIcon, accent: app.mbAccent, size: size)
         .saturation(locked ? 0 : 1)
         .opacity(locked ? 0.5 : 1)
         .overlay(alignment: .bottomTrailing) {

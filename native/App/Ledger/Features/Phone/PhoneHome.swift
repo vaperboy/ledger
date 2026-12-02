@@ -145,7 +145,6 @@ struct PhoneHome: View {
             VStack(spacing: MB.Space.xs) {
                 PhoneIconTile(app: app, badge: badge, dot: dot, locked: reason != nil, rim: rim.contains(app), unlocking: unlocking.contains(app), reduceMotion: reduceMotion)
                     .mbShake(shake[app] ?? 0)
-                    .mbGrowSource(.app(app))
                 Text(app.title)
                     .mbText(.micro, color: reason != nil ? MB.inkFaint : MB.inkSoft)
                     .lineLimit(1)
@@ -201,7 +200,7 @@ private struct PhoneIconTile: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: MBAppIcon.corner(60), style: .continuous)
         ZStack {
-            MBAppIcon(app: app, size: 60, badge: badge, dot: dot, locked: locked)
+            MBAppIcon(app: app, size: 60, locked: locked)
             if unlocking {
                 MBAppIcon(app: app, size: 60, locked: true)
                     .opacity(grey)
@@ -226,6 +225,14 @@ private struct PhoneIconTile: View {
                     .allowsHitTesting(false)
             }
         }
+        .mbGrowSource(.app(app))
+        .overlay(alignment: .topTrailing) {
+            if badge > 0, !locked {
+                MBBadge(count: badge).offset(x: 6, y: -6)
+            } else if dot, !locked {
+                MBNewDot().offset(x: 3, y: -3)
+            }
+        }
         .task(id: unlocking) {
             guard unlocking else { return }
             grey = 1
@@ -242,6 +249,22 @@ private struct PhoneIconTile: View {
     }
 }
 
+private struct PhoneWidgetHeader<Trailing: View>: View {
+    let icon: MBIcon
+    let title: String
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: MB.Space.s) {
+            MBIconTile(icon: icon, accent: PhoneApp.bank.mbAccent, size: 28)
+            Text(title).mbText(.caption)
+            Spacer(minLength: 0)
+            trailing()
+        }
+        .frame(minHeight: 28)
+    }
+}
+
 private struct PhoneBalanceWidget: View {
     let s: PhoneHomeSummary
 
@@ -249,11 +272,9 @@ private struct PhoneBalanceWidget: View {
         let tone: MBSparkline.Tone = (s.balanceSpark.last ?? 0) >= (s.balanceSpark.first ?? 0) ? .gain : .loss
         let spoken: String = MBMoneyFormat.parts(s.balance, currency: s.currency, signed: false, short: false).spoken
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
-                MBAppIcon(app: .bank, size: 28, badge: nil)
-                Text("Bank").mbText(.caption)
-            }
+            PhoneWidgetHeader(icon: PhoneApp.bank.mbIcon, title: "Bank") { EmptyView() }
             MBRollingFigure(value: s.balance, currency: s.currency, role: .cardFigure, kind: .amount)
+            Spacer(minLength: 0)
             HStack {
                 Spacer(minLength: 0)
                 MBSparkline(points: s.balanceSpark, tone: tone)
@@ -261,7 +282,7 @@ private struct PhoneBalanceWidget: View {
                     .accessibilityHidden(true)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .mbCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Bank balance, \(spoken)")
@@ -273,24 +294,21 @@ private struct PhoneBillWidget: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
-                MBIconView(.calendar, size: MB.Icon.s, color: MB.brass)
-                    .frame(width: 28, height: 28)
-                    .mbWell(radius: 14)
-                Text("Next bill").mbText(.caption)
-                Spacer(minLength: 0)
+            PhoneWidgetHeader(icon: .calendar, title: "Next bill") {
                 if let bill = s.bill, bill.isDue { MBStatusPill(text: "Due", state: .tight) }
             }
             if let bill = s.bill {
                 Text(bill.title).mbText(.name).lineLimit(1)
                 MBMoney(amount: bill.amount, currency: s.currency, role: .rowFigure, kind: .cost)
+                Spacer(minLength: 0)
                 Text(bill.whenText).mbText(.caption)
             } else {
                 MBIconView(.check, size: MB.Icon.s, color: MB.gain)
+                Spacer(minLength: 0)
                 Text("No bills due").mbText(.caption)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .mbCard()
     }
 }

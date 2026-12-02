@@ -14,9 +14,38 @@ enum StayPhotos {
         }
     }
 
+    private static func kind(placeKind: String, category: PlaceMarket.Category) -> String {
+        switch placeKind {
+        case "office", "industrial", "warehouse", "clinic", "kitchen", "gym", "hotel", "yard": return placeKind
+        case "retail", "shop": return "shop"
+        default: return category == .offices ? "office" : "shop"
+        }
+    }
+
+    private static func variant(_ seed: String, street: StayStreet) -> Int {
+        let lane: Int
+        switch street {
+        case .busy: lane = 0
+        case .normal: lane = 1
+        case .quiet: lane = 2
+        }
+        return 1 + Int(ArtLibrary.stableHash(seed) % 4) * 3 + lane
+    }
+
+    private static func resolve(key: String, fallback: ArtSource?) -> ArtSource? {
+        ArtLibrary.premisesSource(key) ?? fallback
+    }
+
     static func source(_ o: PlaceMarket.Offer) -> ArtSource? {
-        let key: String = ArtLibrary.itemKey(group: "premises", familyKey: o.placeKind, seed: o.id + "#" + String(o.photoSlot)) ?? ""
-        return ArtLibrary.cellSource(.items, key) ?? ArtAsset.source(name(category: o.category, slot: o.photoSlot))
+        let street: StayStreet = StayStreet(location: o.listing.location)
+        let key: String = ArtLibrary.premisesKey(kind: kind(placeKind: o.placeKind, category: o.category), squareMetres: o.listing.squareMetres, variant: variant(o.id, street: street))
+        let items: String = ArtLibrary.itemKey(group: "premises", familyKey: o.placeKind, seed: o.id + "#" + String(o.photoSlot)) ?? ""
+        return resolve(key: key, fallback: ArtLibrary.cellSource(.items, items) ?? ArtAsset.source(name(category: o.category, slot: o.photoSlot)))
+    }
+
+    static func source(_ r: PlaceMarket.Rented) -> ArtSource? {
+        let key: String = ArtLibrary.premisesKey(kind: kind(placeKind: "", category: r.category), squareMetres: r.squareMetres, variant: variant(String(r.companyID) + r.placeName, street: .normal))
+        return resolve(key: key, fallback: ArtAsset.source(name(category: r.category, slot: r.photoSlot)))
     }
 }
 
@@ -227,7 +256,7 @@ struct AirStayRentedSummary: ScreenSummary {
             return StayRented(id: r.companyID, company: r.companyName, place: r.atHome ? "Working from home" : r.placeName,
                               line: r.atHome ? r.companyName : "\(r.companyName) \u{00B7} \(Int(r.squareMetres)) m\u{00B2} \u{00B7} \(r.cityName)",
                               statusText: text, statusState: state, rent: r.monthlyRent, showsRent: !r.atHome && !r.owned, currency: cur,
-                              photo: r.atHome ? nil : ArtAsset.source(StayPhotos.name(category: r.category, slot: r.photoSlot)), atHome: r.atHome,
+                              photo: r.atHome ? nil : StayPhotos.source(r), atHome: r.atHome,
                               canMove: !r.atHome && !r.owned && !e.placeTargets(from: r.companyID).isEmpty,
                               canGoHome: !r.atHome && r.isHomeTrade)
         }
@@ -440,11 +469,9 @@ struct AirStayApp: View {
                 searchField
                 if s.categories.count > 1 || s.focusName != nil { chipRow(s) }
                 if !s.offers.isEmpty {
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(s.resultsLine).mbText(.cardTitle)
-                        Text(s.citiesLine).mbText(.caption).lineLimit(2)
+                    PhoneMasthead(app: .airStay, kicker: chipTitle(s.chosen), title: s.resultsLine, detail: s.citiesLine) {
+                        MBIconTile(icon: chipIcon(s.chosen), accent: PhoneApp.airStay.mbAccent, size: 44)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if s.offers.isEmpty {
                     MBEmptyState.nothingFound(title: s.emptyText, actionTitle: query.isEmpty ? nil : "Clear search",
