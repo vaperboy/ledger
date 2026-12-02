@@ -112,3 +112,5 @@ testP10_HireTalk 10 4
 testP11_HireTalkReduced 8 4
 testP40_TenderBid 8 4
 testP20_ContractTalk 10 4
+testP50_Milestones 5 4
+testP51_JobBid 8 4
