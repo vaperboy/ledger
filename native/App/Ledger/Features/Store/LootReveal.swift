@@ -17,6 +17,10 @@ enum LootTiming {
     static let drumTicks: Int = 5
     static let waitCaption: Double = 1.0
     static let timeout: Double = 10.0
+    static let climbFull: Double = 0.32
+    static let climbShort: Double = 0.16
+    static let betweenBoxes: Double = 1.2
+    static let beforeSummary: Double = 1.0
 
     static func shakePhase(_ t: Double, lead: Double) -> Double {
         t * (0.9 + 1.1 * t / max(0.1, lead))
@@ -64,6 +68,7 @@ struct BoxShake: View {
     var kind: BoxKind
     var pulse: LootPulse
     var tone: Color
+    var glow: Color?
     var t: Double
     var clip: OpeningClip?
     var driver: ClipDriver
@@ -71,7 +76,7 @@ struct BoxShake: View {
     var side: CGFloat
 
     var body: some View {
-        let shade: Color = LootLight.shade(pulse.colour)
+        let shade: Color = glow ?? LootLight.shade(pulse.colour)
         let seam: CGPoint = CGPoint(x: side / 2, y: side / 2 - side * 0.06)
         ZStack {
             RadialGradient(colors: [shade.opacity(0.4 * pulse.gas), shade.opacity(0)], center: .center, startRadius: 0, endRadius: side * 0.8)

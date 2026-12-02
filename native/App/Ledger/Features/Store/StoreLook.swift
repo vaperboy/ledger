@@ -21,11 +21,18 @@ struct StoreSectionHeader: View {
     var title: String
     var ends: Date? = nil
     var info: (() -> Void)? = nil
+    var actionTitle: String? = nil
+    var action: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: MB.Space.s) {
             Text(title).mbText(.cardTitle).lineLimit(1).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
+            if let actionTitle, let action {
+                Button(action: action) { Text(actionTitle) }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
+                    .accessibilityIdentifier("store-open-all")
+            }
             if let ends {
                 TimelineView(.periodic(from: .now, by: 60)) { tl in
                     MBStatusPill(text: "Ends in " + StoreTimer.text(ends.timeIntervalSince(tl.date)), state: .live)

@@ -52,6 +52,7 @@ struct StoreApp: View {
         h.combine(season.pass.owned.count)
         h.combine(season.pass.tier)
         h.combine(session.state.firstPurchaseDone)
+        h.combine(session.state.boxes)
         h.combine(ads.freeMoneyLeft)
         return h.finalize()
     }
@@ -99,14 +100,8 @@ struct StoreApp: View {
 
     private var stockRow: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(spacing: MB.Space.s) {
-                Text("Your boxes").mbText(.cardTitle).lineLimit(1).accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                Button { store.openAllBoxes() } label: { Text("Open all") }
-                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
-                    .accessibilityIdentifier("store-open-all")
-            }
-            .padding(.horizontal, MB.Space.page)
+            StoreSectionHeader(title: "Your boxes", actionTitle: openAllTitle, action: openAll)
+                .padding(.horizontal, MB.Space.page)
             ScrollView(.horizontal) {
                 LazyHStack(spacing: MB.Space.gutter) {
                     ForEach(summary.stock, id: \.self) { (kind: BoxKind) in
@@ -192,6 +187,18 @@ struct StoreApp: View {
         }
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier(identifier)
+    }
+
+    private var stockTotal: Int { summary.stock.reduce(0) { (sum: Int, kind: BoxKind) -> Int in sum + session.state.count(kind) } }
+
+    private var openAllTitle: String { "Open all · \(stockTotal)" }
+
+    private func openAll() {
+        let queue = BoxQueue(stock: session.state.boxes, allowed: { (kind: BoxKind) -> Bool in !kind.isPaid || paidBoxesAllowed })
+        guard !queue.isEmpty else { return }
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) { stageRequest = .all(queue) }
     }
 
     private func grid(_ kinds: [BoxKind], @ViewBuilder card: @escaping (BoxKind) -> some View) -> some View {
