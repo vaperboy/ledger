@@ -75,7 +75,7 @@ struct CompanyCard: View, Equatable {
         let code: String = summary.currencyCode
         Button {
             MBHaptics.play(.tick)
-            if let onOpen { onOpen() } else { store.push(.company(summary.id), on: .company) }
+            if let onOpen { onOpen() } else { store.push(.company(summary.id)) }
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 MBPictureBand(art: summary.picture, kind: summary.kindLine.uppercased(),
@@ -140,7 +140,7 @@ struct HomeCompanyRow: View, Equatable {
         let code: String = summary.currencyCode
         Button {
             MBHaptics.play(.tick)
-            store.push(.company(summary.id), on: .company)
+            store.push(.company(summary.id))
         } label: {
             HStack(spacing: MB.Space.m) {
                 MBCrestWell(art: summary.crest, size: .s44, label: summary.name)
@@ -294,7 +294,7 @@ struct StartCompanyCard: View {
 
     var body: some View {
         MBEmptyState(drawing: .emptyHome, title: "Pick a trade, see the full start-up cost, then decide.",
-                     actionTitle: "Choose a trade", action: { store.push(.newCompany, on: .company) })
+                     actionTitle: "Choose a trade", action: { store.push(.newCompany) })
             .frame(maxWidth: .infinity)
             .mbCard()
             .accessibilityIdentifier("empty-home")

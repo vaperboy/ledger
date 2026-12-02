@@ -4,6 +4,7 @@ import GameCore
 enum GroupAddDestination: String, Identifiable, Hashable {
     case newCompany, franchise
     var id: String { rawValue }
+    var route: NavRoute { self == .newCompany ? .newCompany : .franchises }
 }
 
 struct GroupAddMenu: View {

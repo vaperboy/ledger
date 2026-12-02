@@ -6,7 +6,6 @@ import Simulation
 struct GroupView: View {
     @Environment(GameStore.self) var store
     @State private var showAddMenu = false
-    @State private var addDestination: GroupAddDestination?
     @State private var pendingAdd: GroupAddDestination?
     @State private var tab: GroupHomeTab = .overview
 
@@ -16,15 +15,14 @@ struct GroupView: View {
                 VStack(spacing: 0) {
                     if let e = store.engine {
                         GroupHome(engine: e, tab: $tab, onAdd: { showAddMenu = true },
-                                  onPick: { (g: GroupEntity, s: GroupSection) in MBHaptics.play(.tick); store.push(.entity(g.id, s), on: .group) })
+                                  onPick: { (g: GroupEntity, s: GroupSection) in MBHaptics.play(.tick); store.push(.entity(g.id, s)) })
                     }
                 }
                 .mbScreen(title: "Group", showsBack: false)
                 .mbPageUnder(.group)
                 .companyRouteDestinations()
-                .navigationDestination(item: $addDestination) { (d: GroupAddDestination) in addScreen(d) }
                 .mbSheet(isPresented: $showAddMenu, title: "Add to group", detent: .fit, onDismiss: {
-                    if let d = pendingAdd { addDestination = d; pendingAdd = nil }
+                    if let d = pendingAdd { store.push(d.route); pendingAdd = nil }
                 }) {
                     GroupAddMenu(onPick: { (d: GroupAddDestination) in
                         pendingAdd = d
@@ -33,7 +31,6 @@ struct GroupView: View {
                 }
                 .onChange(of: store.rootToken(.group)) { _, _ in
                     showAddMenu = false
-                    addDestination = nil
                     pendingAdd = nil
                     tab = .overview
                     withAnimation(MBMotion.enter) { proxy.scrollTo("group-top", anchor: .top) }
@@ -42,12 +39,6 @@ struct GroupView: View {
         }
     }
 
-    @ViewBuilder private func addScreen(_ d: GroupAddDestination) -> some View {
-        switch d {
-        case .newCompany: NewCompanyRoute()
-        case .franchise: FranchisesView()
-        }
-    }
 }
 
 struct GroupEntityScreen: View {

@@ -15,7 +15,7 @@ struct StatsApp: View {
                 Color.clear
             }
         }
-        .mbScreen(title: "Stats", subtitle: PhoneApp.stats.subtitle, accent: PhoneApp.stats.mbAccent)
+        .mbScreen(title: "Stats", accent: PhoneApp.stats.mbAccent)
         .navigationDestination(item: $pushed) { (k: ReportKind) in
             ReportsContent(kind: k).mbScreen(title: "Reports", subtitle: "Week, month and year")
         }

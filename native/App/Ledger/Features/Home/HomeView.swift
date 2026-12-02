@@ -39,10 +39,10 @@ struct HomeScreen: View {
         .mbSheet(isPresented: $showAll, title: "All companies", detent: .full, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
                 showAll = false
-                store.push(.company(id), on: .company)
+                store.push(.company(id))
             }, start: {
                 showAll = false
-                store.push(.newCompany, on: .company)
+                store.push(.newCompany)
             })
             .environment(store)
         }

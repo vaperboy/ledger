@@ -87,7 +87,7 @@ struct ChainSupplyOverview: View {
                     Text("None of your companies supply these stores. Wholesale covers the rest at a higher price.").mbText(.caption, color: MB.inkSoft)
                 }
                 ForEach(links) { l in
-                    NavigationLink(value: CompanyRoute.companyAt(l.buyerID, .operations)) {
+                    Button { MBHaptics.play(.tick); store.push(.companyAt(l.buyerID, .operations)) } label: {
                         MBRow(title: l.title, subtitle: l.detail, trailing: {
                             VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                                 MBStatusPill(text: "\(Int(saturating: (l.share * 100).rounded()))% delivered", state: l.share >= 0.9 ? .ok : .tight)
@@ -142,7 +142,7 @@ struct ChainSupplyOverview: View {
         VStack(alignment: .leading, spacing: 0) {
             MBRow(title: r.title, subtitle: "Usual: \(r.usual) · \(r.usualCount) of \(r.byStore.count) stores")
             ForEach(Array(r.exceptions.prefix(8)), id: \.storeID) { x in
-                NavigationLink(value: CompanyRoute.companyAt(x.storeID, .operations)) {
+                Button { MBHaptics.play(.tick); store.push(.companyAt(x.storeID, .operations)) } label: {
                     MBRow(title: x.store, subtitle: "Exception: \(x.provider)", chevron: true) {
                         MBIconView(.warning, size: 16, color: MB.caution)
                     }
@@ -164,7 +164,7 @@ struct ChainSupplyOverview: View {
             Text("\(following) of \(rule.plan.lines.count) stores follow it" + (kept.isEmpty ? "" : "; \(kept.count) keep their own") + (free.isEmpty ? "" : "; \(free.count) franchised decide themselves") + ".")
                 .mbText(.caption, color: kept.isEmpty ? MB.inkFaint : MB.caution).fixedSize(horizontal: false, vertical: true)
             ForEach(kept.prefix(8)) { l in
-                NavigationLink(value: CompanyRoute.companyAt(l.storeID, .operations)) {
+                Button { MBHaptics.play(.tick); store.push(.companyAt(l.storeID, .operations)) } label: {
                     MBRow(title: l.storeName, subtitle: "Keeps its own, locked by the rule: \(l.reason ?? "")", chevron: true) {
                         MBIconView(.lock, size: 16, color: MB.caution)
                     }

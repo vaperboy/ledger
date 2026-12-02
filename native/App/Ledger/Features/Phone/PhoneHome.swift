@@ -6,7 +6,6 @@ import Businesses
 struct PhoneHome: View {
     @Environment(GameStore.self) var store
     @Environment(\.ledgerReduceMotion) private var reduceMotion
-    private var path: PhonePath { PhonePath(store: store) }
     @State private var order: [PhoneApp] = PhoneLayout.saved()
     @State private var entering: Bool = !PhoneHomeEntrance.played
     @State private var unlocking: Set<PhoneApp> = []
@@ -96,7 +95,7 @@ struct PhoneHome: View {
 
     private func openApp(_ app: PhoneApp) {
         store.zoomSlots[NavRoute.app(app).key] = ""
-        path.append(.app(app))
+        store.openApp(app)
     }
 
     private func cell(_ app: PhoneApp, state: GateVisibility, badge: Int, s: PhoneHomeSummary?, ordered: [PhoneApp]) -> some View {
@@ -286,11 +285,6 @@ private struct PhoneWidgetRows: View {
         .buttonStyle(MBRowButtonStyle())
         .accessibilityIdentifier("phone-widget-market")
     }
-}
-
-@MainActor struct PhonePath {
-    var store: GameStore
-    func append(_ page: NavRoute) { store.setPhonePath(store.phonePath + [page]) }
 }
 
 enum PhoneLayout {
