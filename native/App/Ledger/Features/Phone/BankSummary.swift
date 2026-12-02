@@ -20,6 +20,11 @@ struct BankHomeSummary: ScreenSummary {
     var covered: Bool
     var investments: Double
     var fundBalance: Double?
+    var weekIn: Double
+    var weekOut: Double
+    var nextBillTitle: String?
+    var nextBillAmount: Double
+    var nextBillDate: String
 
     static func == (a: BankHomeSummary, b: BankHomeSummary) -> Bool {
         a.isOpen == b.isOpen && a.currency.country.currencyCode == b.currency.country.currencyCode && a.currency.rate == b.currency.rate
@@ -27,7 +32,8 @@ struct BankHomeSummary: ScreenSummary {
             && a.overdraftLimit == b.overdraftLimit && a.overdraftUsed == b.overdraftUsed && a.monthChange == b.monthChange
             && a.chart == b.chart && a.chartLabels == b.chartLabels && a.chartRange == b.chartRange
             && a.dueWithin30Days == b.dueWithin30Days && a.covered == b.covered && a.investments == b.investments
-            && a.fundBalance == b.fundBalance
+            && a.fundBalance == b.fundBalance && a.weekIn == b.weekIn && a.weekOut == b.weekOut
+            && a.nextBillTitle == b.nextBillTitle && a.nextBillAmount == b.nextBillAmount && a.nextBillDate == b.nextBillDate
     }
 
     static func make(_ e: GameEngine) -> BankHomeSummary {
@@ -54,6 +60,13 @@ struct BankHomeSummary: ScreenSummary {
         let lo = values.min() ?? 0
         let hi = values.max() ?? 0
         let pad = hi > lo ? (hi - lo) * 0.02 : 1
+        let today = e.state.week * 7 + e.state.day
+        var weekIn = 0.0
+        var weekOut = 0.0
+        for line in e.state.statement where line.week * 7 + line.day > today - 7 {
+            if line.amount >= 0 { weekIn += line.amount } else { weekOut -= line.amount }
+        }
+        let bill = e.financeOverview().upcoming.first { $0.amount > 0 }
         let name = e.state.player.name
         let digits = name.unicodeScalars.reduce(1237) { ($0 * 31 + Int($1.value)) % 10000 }
         return BankHomeSummary(
@@ -64,7 +77,8 @@ struct BankHomeSummary: ScreenSummary {
             monthChange: detail?.monthChange, chart: values, chartLabels: labels, chartRange: (lo - pad)...(hi + pad),
             dueWithin30Days: accounts.dueWithin30Days, covered: accounts.isCovered,
             investments: accounts.rows.first { $0.kind == .investments }?.balance ?? 0,
-            fundBalance: e.fundManager?.balance)
+            fundBalance: e.fundManager?.balance, weekIn: weekIn, weekOut: weekOut,
+            nextBillTitle: bill?.title, nextBillAmount: bill?.amount ?? 0, nextBillDate: bill?.dateText ?? "")
     }
 }
 

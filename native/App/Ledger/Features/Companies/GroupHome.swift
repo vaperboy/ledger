@@ -19,13 +19,11 @@ struct GroupHomeSummary: ScreenSummary {
         var id: String { entity.id }
     }
 
-    var card: MBBankCardSummary
     var waiting: [Waiting]
     var totalWaiting: Int
     var trend: [Double]
     var profit: Double
     var staff: Int
-    var companyCount: Int
 
     @MainActor static func make(_ e: GameEngine, list: [GroupEntity]) -> GroupHomeSummary {
         var waiting: [Waiting] = []
@@ -36,22 +34,11 @@ struct GroupHomeSummary: ScreenSummary {
             if n > 0 { waiting.append(Waiting(entity: g, count: n)); total += n }
         }
         let hist: DayHistory = e.dayHistory
-        let value: Double = e.netWorth.companies
-        let vc = DayHistory.change(hist.companies, days: 30)
         let ov: TeamOverview = e.teamOverview()
         let staff: Int = ov.companies.reduce(0) { (a: Int, l: TeamOverview.CompanyLine) -> Int in a + l.staff }
         let profit: Double = list.reduce(0) { (a: Double, g: GroupEntity) -> Double in a + g.profit }
-        let currency: Currency = e.homeCurrency
-        let holder: String = e.state.player.name
-        let label: String = e.state.loans.isEmpty ? "Group value" : "Group value before loans"
-        let count: Int = list.count
-        let card = MBBankCardSummary(
-            label: label, amount: value, currency: currency, changeMonth: vc?.amount, changeWeek: nil,
-            numberLine: "\(count) \(count == 1 ? "COMPANY" : "COMPANIES")  \u{2022}\u{2022}\u{2022}\u{2022}  GROUP",
-            holder: holder, holderCaption: "HOLDER", expCaption: "EXP", expText: "",
-            spoken: label + ", " + MBMoneyFormat.parts(value, currency: currency, signed: false, short: false).spoken)
-        return GroupHomeSummary(card: card, waiting: waiting, totalWaiting: total, trend: Array(hist.companies.suffix(90)),
-                                profit: profit, staff: staff, companyCount: count)
+        return GroupHomeSummary(waiting: waiting, totalWaiting: total, trend: Array(hist.companies.suffix(90)),
+                                profit: profit, staff: staff)
     }
 }
 
@@ -99,8 +86,7 @@ struct GroupOverviewTab: View {
 
     var body: some View {
         VStack(spacing: MB.Space.gutter) {
-            MBBankCard(summary: summary.card, style: .group, size: .group)
-                .frame(maxWidth: .infinity)
+            GroupStructureTab(engine: engine, onAdd: onAdd, onPick: onPick)
                 .id("group-top")
             figures
             GroupBrandLine(engine: engine)
@@ -113,14 +99,13 @@ struct GroupOverviewTab: View {
             .buttonStyle(MBSecondaryButtonStyle(size: .regular))
             .accessibilityIdentifier("group-add")
             .coachAnchor(.groupAdd)
-            GroupStructureTab(engine: engine, onAdd: onAdd, onPick: onPick)
             decisions
             PartnerSharesSection(part: .decisions)
         }
     }
 
     private var figures: some View {
-        let currency: Currency = summary.card.currency
+        let currency: Currency = engine.homeCurrency
         return VStack(spacing: MB.Space.s) {
             if summary.trend.count >= 2 {
                 MBSparkline(points: summary.trend, tone: (summary.trend.last ?? 0) >= (summary.trend.first ?? 0) ? .gain : .loss)

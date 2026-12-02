@@ -48,19 +48,7 @@ struct BankAccountScreen: View {
 
     private func hero(_ s: BankHomeSummary) -> some View {
         VStack(spacing: MB.Space.gutter) {
-            MBBankCard(
-                summary: MBBankCardSummary(
-                    label: s.balance < 0 ? "Overdrawn" : "Your account",
-                    amount: BankDisplay.shared.heldBalance ?? s.balance, currency: s.currency, changeMonth: s.monthChange,
-                    numberLine: "••••  ••••  ••••  " + s.lastFour, holder: s.holder, holderCaption: "HOLDER",
-                    expCaption: "EXP", expText: "--/--", spoken: "Balance " + BankFmt(store: store, company: nil).full(s.balance)),
-                style: .bank, size: .bank)
-                .frame(width: 340, height: 214)
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("bank-balance")
-            if s.overdraftUsed > 0 {
-                MBStatusPill(text: "Overdraft", state: .bad)
-            }
+            statement(s)
             MBGlowChart(points: s.chart, range: .month, labels: s.chartLabels, valueLabels: s.chartLabels.map { _ in "" })
                 .padding(MB.Space.l)
                 .frame(maxWidth: .infinity)
@@ -68,29 +56,55 @@ struct BankAccountScreen: View {
         }
     }
 
+    private func statement(_ s: BankHomeSummary) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(s.balance < 0 ? "Overdrawn" : "Balance").mbText(.caption, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
+                if s.overdraftUsed > 0 { MBStatusPill(text: "Overdraft", state: .bad) }
+            }
+            MBMoney(amount: BankDisplay.shared.heldBalance ?? s.balance, currency: s.currency, role: .heroFigure, kind: .amount)
+                .accessibilityIdentifier("bank-balance")
+            HStack(alignment: .top, spacing: MB.Space.m) {
+                statementFigure("Overdraft room") {
+                    MBMoney(amount: max(0, s.overdraftLimit - s.overdraftUsed), currency: s.currency, role: .rowFigure, kind: .amount)
+                }
+                statementFigure("In this week") {
+                    MBMoney(amount: s.weekIn, currency: s.currency, role: .rowFigure, kind: .change)
+                }
+                statementFigure("Out this week") {
+                    MBMoney(amount: s.weekOut, currency: s.currency, role: .rowFigure, kind: .cost)
+                }
+            }
+            if let title = s.nextBillTitle {
+                MBRow(title: title, subtitle: s.nextBillDate, trailing: { MBMoney(amount: s.nextBillAmount, currency: s.currency, role: .rowFigure, kind: .cost) })
+                    .accessibilityIdentifier("bank-next-bill")
+            }
+        }
+        .padding(MB.Space.l)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .mbCard()
+    }
+
+    private func statementFigure<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
+            Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+            value().lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private func gridItems(_ s: BankHomeSummary) -> [MBGridItem] {
         var items = [
-            MBGridItem(id: "acc.available", span: .half, kind: .half, priority: 0),
-            MBGridItem(id: "acc.due", span: .half, kind: .half, priority: 1),
-            MBGridItem(id: "acc.invest", span: .half, kind: .half, priority: 2)
+            MBGridItem(id: "acc.due", span: .half, kind: .half, priority: 0),
+            MBGridItem(id: "acc.invest", span: .half, kind: .half, priority: 1)
         ]
-        if s.fundBalance != nil { items.append(MBGridItem(id: "acc.fund", span: .half, kind: .half, priority: 3)) }
+        if s.fundBalance != nil { items.append(MBGridItem(id: "acc.fund", span: .half, kind: .half, priority: 2)) }
         return items
     }
 
     @ViewBuilder private func accountCard(_ id: String, _ s: BankHomeSummary) -> some View {
         switch id {
-        case "acc.available":
-            VStack(alignment: .leading, spacing: MB.Space.snug) {
-                Text("Can spend").mbText(.caption)
-                MBMoney(amount: s.available, currency: s.currency, role: .cardFigure, kind: .amount)
-                if s.overdraftLimit > 0 {
-                    Text("incl. overdraft " + BankFmt(store: store, company: nil).short(s.overdraftLimit)).mbText(.caption)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(MB.Space.l)
-            .mbCard()
         case "acc.due":
             VStack(alignment: .leading, spacing: MB.Space.snug) {
                 Text("Due in 30 days").mbText(.caption)
