@@ -58,7 +58,7 @@ struct FriendsScreen: View {
         } else if let failure {
             OnlineListState(phase: .failed(failure)) { self.failure = nil; Task { await reload() } }
         } else {
-            OnlineWaiting { Task { await reload() } }
+            OnlineListState(phase: .loading) { Task { await reload() } }
         }
     }
 
