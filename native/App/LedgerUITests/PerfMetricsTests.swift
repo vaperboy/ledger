@@ -30,7 +30,7 @@ final class PerfMetricsTests: XCTestCase {
     }
 
     private func dismissPopup() {
-        for id in ["popup-close", "report-continue", "alert-continue", "outcome-ok", "celebration-dismiss"] {
+        for id in ["popup-close", "report-continue", "alert-continue", "outcome-ok", "moment-continue"] {
             let b = app.buttons[id]
             if b.exists && b.isHittable { b.tap(); return }
         }

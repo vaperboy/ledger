@@ -74,7 +74,7 @@ extension ScreenShotsTests {
     // One played day pays the gold for the levels the showcase game already has.
     private func playOneDay() {
         guard goTab("Home"), tapID("next-day", wait: 4) else { return }
-        let first: [String] = ["report-continue", "daily-continue", "celebration-claim", "celebration-dismiss", "alert-continue"]
+        let first: [String] = ["report-continue", "daily-continue", "celebration-claim", "moment-continue", "alert-continue"]
         var n = 0
         while n < 8 && popupUp(n == 0 ? 6 : 2) {
             closePopup(prefer: first)

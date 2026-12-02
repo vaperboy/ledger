@@ -10,7 +10,7 @@ extension FeatureToursTests {
         while rounds < limit {
             guard popupUp(seen.isEmpty ? firstWait : 3) else { break }
             rounds += 1
-            let kinds: [String] = ["report-continue", "celebration-claim", "celebration-dismiss", "alert-continue", "error-ok", "ambition-later", "alarm-choice-0", "popup-close", "confirm-go"]
+            let kinds: [String] = ["report-continue", "celebration-claim", "moment-continue", "alert-continue", "error-ok", "ambition-later", "alarm-choice-0", "popup-close", "confirm-go"]
             let hs: [Hit] = hits()
             let kind: String = kinds.first { (k: String) -> Bool in hs.contains { $0.id == k } } ?? "unknown"
             seen.append(kind)

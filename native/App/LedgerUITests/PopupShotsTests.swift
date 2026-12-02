@@ -23,7 +23,7 @@ final class PopupShotsTests: CompanyBatchTourCase {
     }
 
     func closeAny() {
-        for id in ["popup-close", "report-continue", "alert-continue", "error-ok", "celebration-dismiss", "ambition-later"] {
+        for id in ["popup-close", "report-continue", "alert-continue", "error-ok", "moment-continue", "ambition-later"] {
             let b = app.buttons[id]
             if b.exists && b.isHittable { b.tap(); sleep(1); return }
         }
@@ -81,7 +81,7 @@ final class PopupShotsTests: CompanyBatchTourCase {
             return true
         }
         site("celebration") {
-            guard exists("celebration-claim", 2) || exists("celebration-dismiss", 2) else { return false }
+            guard exists("celebration-claim", 2) || exists("moment-continue", 2) else { return false }
             popup("celebration"); closeAny(); return true
         }
         site("unlock") {
