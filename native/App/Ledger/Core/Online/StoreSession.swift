@@ -547,7 +547,7 @@ final class StoreSession {
             problem = why
             return (0, why == StoreWireText.alreadyClaimed || why == StoreWireText.noReward)
         } catch {
-            problem = offlineText
+            problem = problemText(error)
             return (0, false)
         }
     }
@@ -611,8 +611,7 @@ final class StoreSession {
             SeasonModel.shared.serverClaimDone(track, tier: tier, kept: already)
             if !already { problem = why }
         } catch {
-            readOnly = true
-            problem = offlineText
+            problem = problemText(error)
             SeasonModel.shared.serverClaimDone(track, tier: tier, kept: false)
         }
     }

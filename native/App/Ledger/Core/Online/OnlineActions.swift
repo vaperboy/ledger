@@ -87,8 +87,9 @@ final class OnlineActions {
             finish(key, scope: spec.scope)
             return .done(result)
         case .refused(let why):
-            let voice: Voice = ConflictVoice.voice(serverKey: why, amount: "", context: .none)
-            if why == "other_device" { await claim() }
+            let refused: (key: String, voice: Voice) = Self.refusal(why, context: .none)
+            let voice: Voice = refused.voice
+            if refused.key == "other_device" { await claim() }
             if voice.rollBack {
                 rollBack(key, scope: spec.scope, voice: voice)
                 return .rolledBack(voice)
@@ -166,8 +167,9 @@ final class OnlineActions {
                 undos[intent.id] = nil
                 ledger.confirm(intent.id)
             } catch OnlineError.rejected(let why) {
-                let voice: Voice = ConflictVoice.voice(serverKey: why, amount: "", context: .queued)
-                queue.settle(intent.id, .rejected(serverKey: why), now: clock(), random: 0)
+                let refused: (key: String, voice: Voice) = Self.refusal(why, context: .queued)
+                let voice: Voice = refused.voice
+                queue.settle(intent.id, .rejected(serverKey: refused.key), now: clock(), random: 0)
                 retire(intent, text: ConflictVoice.queuedFailure(label: intent.label, reason: voice.text), tone: voice.tone)
             } catch {
                 queue.settle(intent.id, .retryLater(after: 0), now: clock(), random: Double.random(in: 0.5...1))
@@ -259,6 +261,14 @@ final class OnlineActions {
             }
             self?.drainTask = nil
         }
+    }
+
+    private static func refusal(_ why: String, context: ConflictContext) -> (key: String, voice: Voice) {
+        let known: String? = ConflictVoice.knownKeys.first { (k: String) -> Bool in
+            k == why || ConflictVoice.voice(serverKey: k, amount: "", context: context).text == why
+        }
+        guard let key = known else { return (why, Voice(text: why, rollBack: true, refetch: false, retry: false, tone: .warn)) }
+        return (key, ConflictVoice.voice(serverKey: key, amount: "", context: context))
     }
 
     private static func eventTone(_ t: Tone) -> MBEvent.Tone {

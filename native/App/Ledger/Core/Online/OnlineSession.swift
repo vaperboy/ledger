@@ -60,6 +60,11 @@ enum InviteLink {
     }
 }
 
+enum LeaseIssue: String, Identifiable {
+    case otherDevice, saveConflict
+    var id: String { rawValue }
+}
+
 @MainActor enum DeviceIdentity {
     private static let key = "ledger.online.deviceID"
 
@@ -97,6 +102,8 @@ final class OnlineSession {
     private(set) var pendingInvite: String?
     private(set) var signInOptions: [SignInProvider] = []
     var accountChoice: AccountChoice?
+    var leaseIssue: LeaseIssue?
+    private(set) var leasePaused = false
     var problem: String?
     var notice: String?
 
@@ -106,7 +113,6 @@ final class OnlineSession {
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
     @ObservationIgnored private var lastGameUpload: Date?
     @ObservationIgnored private var lastSaveRev: Int?
-    private(set) var saveConflict = false
     private static let boards: any LeaderboardService = LeaderboardBackend.make()
     private static let adminKey = "ledger.online.adminAccounts"
     private static let inviteKey = "ledger.online.pendingInvite"
@@ -282,14 +288,52 @@ final class OnlineSession {
         guard let data = try? JSONEncoder().encode(e.state) else { return }
         let info = AccountGameInfo(updatedAt: Date(), week: e.state.week, title: e.state.companies.first?.name ?? e.state.player.name)
         guard let text = AccountGameCodec.pack(stateJSON: data, info: info) else { return }
+        guard !leasePaused else { return }
         do {
-            let receipt: SaveReceipt = try await service.saveGame(slot: 0, payload: text, expect: lastSaveRev, force: false, device: DeviceIdentity.current)
+            let receipt: SaveReceipt = try await service.saveGame(slot: 0, payload: text, expect: lastSaveRev, force: force, device: DeviceIdentity.current)
             lastSaveRev = receipt.rev
-            saveConflict = false
             lastGameUpload = Date()
-        } catch OnlineError.rejected(let why) where why == "save_conflict" || why == ConflictVoice.voice(serverKey: "save_conflict", amount: "", context: .none).text {
-            saveConflict = true
+        } catch OnlineError.rejected(let why) {
+            if Self.refused(why, key: "other_device") { pauseForLease() }
+            if Self.refused(why, key: "save_conflict") { leaseIssue = .saveConflict }
         } catch {}
+    }
+
+    private static func refused(_ why: String, key: String) -> Bool {
+        why == key || why == ConflictVoice.voice(serverKey: key, amount: "", context: .none).text
+    }
+
+    private func pauseForLease() {
+        leasePaused = true
+        leaseIssue = .otherDevice
+    }
+
+    private func followLease() {
+        if OnlineActions.shared.leaseHeldElsewhere {
+            if !leasePaused { pauseForLease() }
+        } else {
+            leasePaused = false
+            if leaseIssue == .otherDevice { leaseIssue = nil }
+        }
+    }
+
+    func claimDevice(takeover: Bool) async {
+        await OnlineActions.shared.claim(takeover: takeover)
+        followLease()
+    }
+
+    func keepThisGame(from engine: GameEngine?) async {
+        leaseIssue = nil
+        await uploadGame(from: engine, force: true)
+    }
+
+    func loadNewerGame(into store: GameStore) async {
+        leaseIssue = nil
+        guard let text = try? await service.accountGame(), let json = AccountGameCodec.unpack(text) else {
+            problem = "The newer game could not be loaded."
+            return
+        }
+        notice = await store.restoreBackup(text: json) ?? "The newer game is on this phone now."
     }
 
     @discardableResult
@@ -337,7 +381,8 @@ final class OnlineSession {
         sharedWeek = nil
         lastGameUpload = nil
         lastSaveRev = nil
-        saveConflict = false
+        leasePaused = false
+        leaseIssue = nil
         OnlineActions.shared.signOut()
     }
 
@@ -491,6 +536,7 @@ final class OnlineSession {
             return
         } catch {}
         await OnlineActions.shared.claim()
+        followLease()
         await OnlineActions.shared.drain()
         await bookSettlements(store: store)
         if !store.isAdvancing { SupplyMarketStore.shared.sync(store) }
@@ -521,7 +567,13 @@ final class OnlineSession {
     }
 
     private func bookSettlements(store: GameStore) async {
-        guard !store.isAdvancing, store.engine != nil, let rows = try? await service.reserveSettlements(device: DeviceIdentity.current), !rows.isEmpty else { return }
+        guard !leasePaused, !store.isAdvancing, store.engine != nil else { return }
+        let rows: [OnlineSettlementRow]
+        do { rows = try await service.reserveSettlements(device: DeviceIdentity.current) } catch OnlineError.rejected(let why) {
+            if Self.refused(why, key: "other_device") { pauseForLease() }
+            return
+        } catch { return }
+        guard !rows.isEmpty else { return }
         let items: [OnlineSettlement] = rows.map { (r: OnlineSettlementRow) -> OnlineSettlement in
             OnlineSettlement(id: r.id, amount: SupabaseSupply.bookedAmount(r), currency: r.currency, kind: r.kind, label: r.label, companyKey: r.companyKey,
                              units: r.units, unitPrice: r.unitPrice, meta: r.meta)

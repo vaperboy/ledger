@@ -156,7 +156,7 @@ struct AuctionsApp: View {
 
     private func refresh() {
         guard let all = session.auctions?.auctions else { return }
-        let now: Double = Date().timeIntervalSince1970
+        let now: Double = OnlineLink.shared.serverNow.timeIntervalSince1970
         let me: String = GoldVault.meID
         if let before = marks { announce(before, all) }
         marks = Dictionary(all.map { (a: Auction) -> (String, AuctionMark) in (a.id, AuctionMark(leading: a.status == .live && a.leader == me)) }, uniquingKeysWith: { $1 })
@@ -220,7 +220,7 @@ struct AuctionClock: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { (context: TimelineViewDefaultContext) in
-            let left: Double = endsAt - context.date.timeIntervalSince1970
+            let left: Double = endsAt - context.date.addingTimeInterval(OnlineLink.shared.serverNow.timeIntervalSinceNow).timeIntervalSince1970
             let urgent: Bool = left > 0 && left < 10
             Text(StoreText.timeLeft(left))
                 .mbText(role, color: left < 10 ? MB.loss : MB.ink)
@@ -573,7 +573,7 @@ struct AuctionPopup: View {
     @ViewBuilder private func page(_ a: Auction) -> some View {
         let def: ArtifactDef? = ArtifactCatalog.def(a.item.defID)
         let card: CardDef? = CardCatalog.def(forItem: a.item.id)
-        let now: Double = Date().timeIntervalSince1970
+        let now: Double = OnlineLink.shared.serverNow.timeIntervalSince1970
         let live: Bool = a.isLive(at: now)
         VStack(alignment: .leading, spacing: MB.Space.m) {
             AuctionHero(item: a.item, height: 240)
@@ -637,7 +637,7 @@ struct AuctionPopup: View {
     }
 
     @ViewBuilder private func footer(_ auction: Auction?) -> some View {
-        let now: Double = Date().timeIntervalSince1970
+        let now: Double = OnlineLink.shared.serverNow.timeIntervalSince1970
         if let a = auction, a.isLive(at: now) {
             if a.seller == GoldVault.meID {
                 if a.bids.isEmpty {
