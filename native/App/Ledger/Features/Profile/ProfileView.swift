@@ -88,7 +88,7 @@ struct ProfileView: View {
     private func levelCard(_ s: ProfileSummary) -> some View {
         Button { MBHaptics.play(.tick); showLadder = true } label: {
             HStack(spacing: MB.Space.l) {
-                MBRingGauge(value: s.level.progress, label: "Level progress", tone: .brass, size: .s64, centreText: "\(s.level.level)")
+                MBRingGauge(value: s.level.progress, label: "Level progress", tone: .brass, size: .s64, centre: "\(s.level.level)")
                     .scaleEffect(seal)
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Level \(s.level.level)").mbText(.cardTitle, color: MB.ink)
@@ -186,7 +186,7 @@ struct ProfileView: View {
                 } else {
                     ForEach(list.prefix(5)) { (p: PlayerProfile) in
                         NavigationLink { PlayerProfileView(playerID: p.id) } label: {
-                            MBRow(title: p.displayName, subtitle: p.subline, chevron: true,
+                            MBRow(title: p.displayName, subtitle: p.subline(), chevron: true,
                                   leading: { MBPortrait(look: AvatarLook.generated(for: p.displayName), mood: nil, size: .s, label: p.displayName) },
                                   trailing: { EmptyView() })
                         }
