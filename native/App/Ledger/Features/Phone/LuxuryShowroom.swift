@@ -126,13 +126,14 @@ struct LuxuryPage: View {
     }
 
     private var picture: some View {
-        LuxuryPicture(source: page.photo)
+        let still: Bool = motion.reduceMotion
+        return LuxuryPicture(source: page.photo)
             .clipShape(UnevenRoundedRectangle(topLeadingRadius: MB.Radius.card, topTrailingRadius: MB.Radius.card, style: .continuous))
             .overlay(alignment: .topTrailing) {
                 if page.owned { MBStatusPill(text: "In your vault", state: .ok, overPicture: true).padding(MB.Space.s) }
             }
             .scrollTransition(.interactive, axis: .vertical) { content, phase in
-                if motion.reduceMotion { content } else { content.offset(y: phase.value * -24).scaleEffect(1 + abs(phase.value) * 0.04) }
+                content.offset(y: still ? 0 : phase.value * -24).scaleEffect(still ? 1 : 1 + abs(phase.value) * 0.04)
             }
     }
 

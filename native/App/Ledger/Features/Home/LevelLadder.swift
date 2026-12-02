@@ -18,7 +18,7 @@ struct LevelLadderView: View {
                         ForEach(1...PlayerLevel.maxLevel, id: \.self) { (level: Int) in row(level, info).id(level) }
                     }
                     MBInfoLine("Top level is \(PlayerLevel.maxLevel). XP comes from the ladder, daily goal and weekly play.", title: "Levels and XP",
-                             full: "XP comes from \(PlayerLevel.ladderXP) for each ladder step, \(PlayerLevel.dailyXP) for the daily goal and \(PlayerLevel.weekXP) for every week you play. Level outfits belong to your account and cannot be traded.", tint: nil)
+                             full: "XP comes from \(PlayerLevel.ladderXP) for each ladder step, \(PlayerLevel.dailyXP) for the daily goal and \(PlayerLevel.weekXP) for every week you play. Level outfits belong to your account and cannot be traded.")
                 }
                 .padding(.bottom, MB.Space.l)
             }
