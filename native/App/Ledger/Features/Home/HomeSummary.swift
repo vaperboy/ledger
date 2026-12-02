@@ -32,11 +32,7 @@ struct NetWorthSummary: Equatable, Sendable {
 
 struct WeekCardSummary: Equatable, Sendable {
     var profit: Double
-    var slots: [Double?]
-    var labels: [String]
-    var currentIndex: Int
     var spoken: String
-    var inProfit: Bool?
 }
 
 struct RewardsCardSummary: Equatable, Sendable {
@@ -87,7 +83,6 @@ struct HomeSummary: Equatable, Sendable {
 
     static let maxDecisions = 2
     static let maxEvents = 3
-    static let maxWide = 2
     static let maxCompanies = 8
 
     static let placeholder = HomeSummary(
@@ -97,7 +92,7 @@ struct HomeSummary: Equatable, Sendable {
                 label: "Net worth", amount: 0, currency: MBSample.currency, changeMonth: nil, changeWeek: nil,
                 numberLine: "", holder: "", holderCaption: "HOLDER", expCaption: "EXP", expText: "", spoken: "Net worth"),
             total: 0, currencyCode: "", series: [:], change: [:], labels: [:], valueLabels: [:], spoken: [:]),
-        week: WeekCardSummary(profit: 0, slots: Array(repeating: nil, count: 7), labels: ["M", "T", "W", "T", "F", "S", "S"], currentIndex: 0, spoken: "", inProfit: nil),
+        week: WeekCardSummary(profit: 0, spoken: ""),
         rewards: nil, companies: [], decisions: [], moreDecisions: 0, events: [], moreEvents: 0, goal: nil,
         bar: .placeholder,
         grid: [MBGridItem(id: "networth", span: .full, kind: .hero, priority: 100)],
@@ -148,25 +143,11 @@ struct HomeSummary: Equatable, Sendable {
         if moreDecisions > 0 { add("decisions.more", .full, .strip) }
         for ev in events { add("event.\(ev.id)", .full, .fit) }
         if moreEvents > 0 { add("events.more", .full, .strip) }
-        if rewards != nil {
-            add("week", .half, .half)
-            add("rewards", .half, .half)
-        } else {
-            add("week", .full, .half)
-        }
+        add("tiles", .full, .fit)
         let collapsed: Bool = companies.count > HomeSummary.maxCompanies
         let shown: [CompanyCardSummary] = collapsed ? Array(companies.prefix(HomeSummary.maxCompanies - 1)) : companies
-        var wide: Int = 0
-        for c in shown {
-            if c.attention >= 60 && wide < HomeSummary.maxWide {
-                wide += 1
-                add("company.\(c.id)", .full, .wide)
-            } else {
-                add("company.\(c.id)", .half, .half)
-            }
-        }
-        if collapsed { add("companies.all", .half, .half) }
-        if goal != nil { add("goal", .full, .strip) }
+        for c in shown { add("company.\(c.id)", .full, .fit) }
+        if collapsed { add("companies.all", .full, .strip) }
         if companies.isEmpty { add("start", .full, .fit) }
         return out
     }
@@ -276,18 +257,14 @@ struct HomeSummary: Equatable, Sendable {
     private static func makeWeek(_ e: GameEngine, live: [Company]) -> WeekCardSummary {
         let currency: Currency = e.homeCurrency
         let profit: Double = live.reduce(0) { (sum: Double, co: Company) -> Double in sum + Books.profit(co.books.week) }
-        let today: Int = min(6, max(0, e.state.day))
-        var slots: [Double?] = Array(repeating: nil, count: 7)
-        for d in 0...today {
-            slots[d] = live.reduce(0) { (sum: Double, co: Company) -> Double in sum + DailyTrade.soldOn(co, week: e.state.week, day: d)["r"].double }
-        }
-        let names: [String] = ["M", "T", "W", "T", "F", "S", "S"]
-        let labels: [String] = (0..<7).map { (i: Int) -> String in
-            names[GameCalendar.date(week: e.state.week, dayOffset: i).weekday % 7]
-        }
-        let inProfit: Bool? = profit > 0.5 ? true : profit < -0.5 ? false : nil
         let spoken: String = "This week, " + MBMoneyFormat.parts(profit, currency: currency, signed: true, short: false).spoken
-        return WeekCardSummary(profit: profit, slots: slots, labels: labels, currentIndex: today, spoken: spoken, inProfit: inProfit)
+        return WeekCardSummary(profit: profit, spoken: spoken)
+    }
+
+    private static func kindLine(_ co: Company, _ e: GameEngine) -> String {
+        let trade: String = e.tradeName(co)
+        let city: String = e.cityName(co)
+        return trade.caseInsensitiveCompare(co.name) == .orderedSame ? city : trade + " \u{00B7} " + city
     }
 
     static func makeCompany(_ co: Company, _ e: GameEngine, cards: [MBEvent]) -> CompanyCardSummary {
@@ -326,7 +303,7 @@ struct HomeSummary: Equatable, Sendable {
             reason = "Cash lasts \(max(0, Int(weeks))) weeks"
         }
         return CompanyCardSummary(
-            id: co.id, name: co.name, kindLine: e.tradeName(co) + " \u{00B7} " + e.cityName(co),
+            id: co.id, name: co.name, kindLine: kindLine(co, e),
             picture: .cell(sheet: "premises", cell: ArtLibrary.premisesKey(kind: e.data.catalog[co.type]?.premisesKind, squareMetres: nil, variant: co.id)),
             crest: .cell(sheet: "logos", cell: logo),
             status: status.1, statusText: status.0, weekProfit: weekProfit,

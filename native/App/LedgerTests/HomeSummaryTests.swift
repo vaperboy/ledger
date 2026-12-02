@@ -24,10 +24,10 @@ final class HomeSummaryTests: XCTestCase {
         s.decisions = [decision(9)]
         s.companies = [company(1), company(2)]
         s.goal = GoalCardSummary(label: "Goal", title: "Open a second shop", ready: false, count: 0, tab: nil, focus: nil)
-        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "networth.chart", "decision.9", "week", "company.1", "company.2", "goal"])
+        XCTAssertEqual(s.makeGrid().map(\.id), ["networth", "networth.chart", "decision.9", "tiles", "company.1", "company.2"])
     }
 
-    func testTroubleCompanyGrowsAndMovesUp() throws {
+    func testTroubleCompanyMovesUp() throws {
         var e = try GameEngine.showcase(wealthy: false)
         let live: [Int] = e.state.companies.indices.filter { e.state.companies[$0].status.isLive }
         try XCTSkipIf(live.count < 2)
@@ -36,16 +36,8 @@ final class HomeSummaryTests: XCTestCase {
         let troubled: Int = e.state.companies[last].id
         let s = HomeSummary.make(e, cards: [], seasonReady: 0)
         XCTAssertEqual(s.companies.first?.id, troubled)
-        let item = try XCTUnwrap(s.grid.first { $0.id == "company.\(troubled)" })
-        XCTAssertEqual(item.kind, .wide)
         let firstCompany = try XCTUnwrap(s.grid.firstIndex { $0.id.hasPrefix("company.") })
         XCTAssertEqual(s.grid[firstCompany].id, "company.\(troubled)")
-    }
-
-    func testAtMostTwoWide() {
-        var s = HomeSummary.placeholder
-        s.companies = (1...4).map { company($0, attention: 60) }
-        XCTAssertEqual(s.makeGrid().filter { $0.kind == .wide }.count, 2)
     }
 
     func testMoreThanEightCompaniesCollapse() {
@@ -53,6 +45,6 @@ final class HomeSummaryTests: XCTestCase {
         s.companies = (1...10).map { company($0) }
         let grid = s.makeGrid()
         XCTAssertEqual(grid.filter { $0.id.hasPrefix("company.") }.count, 7)
-        XCTAssertEqual(grid.last { $0.id == "companies.all" }?.span, .half)
+        XCTAssertEqual(grid.last { $0.id == "companies.all" }?.kind, .strip)
     }
 }

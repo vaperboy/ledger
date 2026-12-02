@@ -18,6 +18,11 @@ struct CompaniesView: View {
             HomeScreen()
                 .modifier(WelcomeBackHost())
                 .id(store.rootToken(.company))
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    NextDayBar(summary: barModel.summary, turning: store.isDayTurning, holding: store.dayTurn.holding, dialProgress: player.dialProgress)
+                        .padding(.horizontal, MB.Space.page)
+                        .padding(.bottom, NextDayBar.bottomOffset)
+                }
                 .overlay {
                     MB.scrimNight
                         .opacity(player.nightOpacity)
@@ -35,11 +40,6 @@ struct CompaniesView: View {
                                 store.skipDayTurn()
                             }
                     }
-                }
-                .overlay(alignment: .bottom) {
-                    NextDayBar(summary: barModel.summary, turning: store.isDayTurning, holding: store.dayTurn.holding, dialProgress: player.dialProgress)
-                        .padding(.horizontal, MB.Space.page)
-                        .padding(.bottom, NextDayBar.bottomOffset)
                 }
                 .overlay(alignment: .bottomLeading) {
                     AdGoldBubble()
