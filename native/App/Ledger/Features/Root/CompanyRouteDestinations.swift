@@ -42,7 +42,7 @@ struct CompanyRouteDestination: View {
                 SupplierOwnerProfile(ref: ref)
             case .chain(let id): ChainView(chainID: id)
             case .franchising(let id): FranchisingScreen(companyID: id)
-            case .startup(let id): StartupPageView(startupID: id)
+            case .startup(let id): StartupPageView(startupID: id).environment(\.outsidePalette, OutsidePalette.game)
             case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)
             case .cabinet: CabinetView()
             case .customise: CustomiseView()
@@ -55,7 +55,6 @@ struct CompanyRouteDestination: View {
             case .contractTalk(let c, let p, let t): ContractDiscussionHost(companyID: c, personID: p, startTopic: t)
             case .reviewTalk(let c, let p): OwnerReviewHost(companyID: c, personID: p)
             case .buyerTalk(let c, let o): BuyerTalkSheet(companyID: c, offerID: o)
-            case .startup(let id): StartupPageView(startupID: id).environment(\.outsidePalette, OutsidePalette.game)
             }
         }
         .onAppear { ScreenOpenTimer.end(route.key) }

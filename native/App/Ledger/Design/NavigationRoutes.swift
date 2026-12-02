@@ -34,7 +34,6 @@ enum NavRoute: Hashable {
     case contractTalk(Int, Int, ContractTalk.Topic?)
     case reviewTalk(Int, Int)
     case buyerTalk(Int, Int)
-    case startup(String)
 
     var key: String {
         switch self {
@@ -64,7 +63,6 @@ enum NavRoute: Hashable {
         case .contractTalk(let c, let p, _): return "contractTalk.\(c).\(p)"
         case .reviewTalk(let c, let p): return "reviewTalk.\(c).\(p)"
         case .buyerTalk(let c, let o): return "buyerTalk.\(c).\(o)"
-        case .startup(let id): return "startup.\(id)"
         }
     }
 
