@@ -154,6 +154,7 @@ struct InboxView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MB.Space.l)
         .mbCard()
+        .mbCardTint(PhoneApp.inbox.mbAccent.color)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("inbox-hero")
     }

@@ -184,10 +184,15 @@ struct NewsView: View {
     }
 
     private func weatherStrip(_ s: NewsFrontSummary) -> some View {
-        HStack(spacing: MB.Space.s) {
-            MBIconView(s.weatherIcon, size: MB.Icon.s, color: MB.inkSoft)
-            Text(s.weatherLine).mbText(.caption)
-            Spacer(minLength: 0)
+        VStack(spacing: MB.Space.s) {
+            MBHairline()
+            HStack(spacing: MB.Space.s) {
+                Text("The local business paper").mbText(.overline, color: PhoneApp.news.mbAccent.color)
+                Spacer(minLength: MB.Space.s)
+                MBIconView(s.weatherIcon, size: MB.Icon.s, color: MB.inkSoft)
+                Text(s.weatherLine).mbText(.caption).lineLimit(1)
+            }
+            MBHairline()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -223,6 +228,7 @@ struct NewsView: View {
                     MBStatusPill(text: "Warning", state: .bad).opacity(warnShown ? 1 : 0)
                 }
             }
+            Capsule().fill(PhoneApp.news.mbAccent.color).frame(width: 36, height: 3)
             Text(lead.headline).mbText(.momentTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
             if !lead.standfirst.isEmpty {
                 Text(lead.standfirst).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)

@@ -437,7 +437,7 @@ struct TechProApp: View {
         if s.isBlackFriday {
             heroBody(s).mbFeatureCard()
         } else {
-            heroBody(s).mbCard()
+            heroBody(s).mbCard().mbCardTint(PhoneApp.techPro.mbAccent.color)
         }
     }
 
