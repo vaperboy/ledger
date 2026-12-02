@@ -14,13 +14,13 @@ public enum EventRow: String, CaseIterable, Sendable {
     case stormComing, stormDamage, weatherForecast, bigWeatherWarning, countryEvent, inflation, macroShock
     case trophy, netWorthThreshold, profitStreak, levelUp, featureUnlocked, companyFeatureUnlocked, newRank, careerGoal, ladderGoal, ambition, richList, richListTopTen, businessAwards, top50, firstYear, weeklyRecord, annualReport, startupFounded
     case emergencyBoard, meetingItem, meetingResult, shareholderQuestion
-    case cashLow, firstCompanyFounded, laterCompanyFounded, hireSigned, loanApproved, luxuryAcquired, purchasePaid, orderFilled, seasonClaimed, boxOpened, actionRefused, saveError
+    case cashLow, firstSale, firstCompanyFounded, laterCompanyFounded, hireSigned, loanApproved, luxuryAcquired, purchasePaid, orderFilled, seasonClaimed, boxOpened, actionRefused, saveError
     case playerNotice, returnRecap, lockedNotice, otherNews, silent, alsoToday, moreUpdates
 
     public var isAppSourced: Bool {
         switch self {
         case .daySales, .bigPayment, .decisionAnswered, .prizeClaimed, .gameOver, .contractSigned, .featureUnlocked, .companyFeatureUnlocked, .weeklyRecord, .bigWeatherWarning,
-             .cashLow, .firstCompanyFounded, .laterCompanyFounded, .hireSigned, .loanApproved, .luxuryAcquired, .purchasePaid, .orderFilled, .seasonClaimed, .boxOpened, .actionRefused, .saveError,
+             .cashLow, .firstSale, .firstCompanyFounded, .laterCompanyFounded, .hireSigned, .loanApproved, .luxuryAcquired, .purchasePaid, .orderFilled, .seasonClaimed, .boxOpened, .actionRefused, .saveError,
              .playerNotice, .returnRecap, .lockedNotice, .alsoToday, .moreUpdates:
             return true
         default:

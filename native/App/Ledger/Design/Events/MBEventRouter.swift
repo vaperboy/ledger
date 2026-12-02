@@ -24,6 +24,8 @@ enum MBEventRouter {
             row = p.companyID == 0 ? .featureUnlocked : .companyFeatureUnlocked
         case .payment:
             row = .bigPayment
+        case .firstSale:
+            row = .firstSale
         case .cash:
             row = .cashLow
         case .weather:
@@ -122,7 +124,7 @@ enum MBEventRouter {
             title = p.title
             text = p.line
             companyID = p.companyID
-        case .celebration, .payment, .cash, .weather, .answer:
+        case .celebration, .payment, .firstSale, .cash, .weather, .answer:
             break
         }
         var e = MBEventKit.base(row, id: "row-\(row.rawValue)-\(MBEventKit.stableID(title + "|" + text))-\(ctx.absoluteDay)", ctx)

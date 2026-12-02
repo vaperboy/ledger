@@ -95,6 +95,9 @@ extension GameStore {
         if let p = turnPayload?.result.payment {
             postSource(.payment(amount: p.amount, from: p.from, companyID: 0), phase: .day)
         }
+        if let f = turnPayload?.result.firstSale {
+            postSource(.firstSale(amount: f.amount, from: f.from), phase: .day)
+        }
         events.endHold()
         pendingHome = nil
         var spoken: String = ""

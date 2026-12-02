@@ -21,6 +21,14 @@ public enum PlayStreak {
     public static let showFrom: Int = 3
 }
 
+public enum FirstSale {
+    public static func claim(_ s: inout GameState) -> Bool {
+        if s.rest["firstSale"] != nil { return false }
+        s.rest["firstSale"] = .object(["w": .number(Double(s.week))])
+        return true
+    }
+}
+
 public enum SessionHooks {
     public struct Reminder: Equatable, Sendable {
         public var id: String, title: String, body: String

@@ -63,6 +63,7 @@ struct LootPulse {
 struct BoxShake: View {
     var kind: BoxKind
     var pulse: LootPulse
+    var tone: Color
     var t: Double
     var clip: OpeningClip?
     var driver: ClipDriver
@@ -84,10 +85,10 @@ struct BoxShake: View {
                 TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { (_: TimelineViewDefaultContext) in
                     ZStack {
                         LootGas(t: t, amount: pulse.gas, color: shade, front: true, seam: seam, reach: side * 0.5)
-                        LootSparks(t: t, rise: pulse.burst, color: shade, count: 20, center: seam, reach: side * 0.5)
+                        LootSparks(t: t, rise: pulse.burst, color: pulse.burst > 0 ? tone : shade, count: 20, center: seam, reach: side * 0.5)
                     }
                 }
-                RadialGradient(colors: [MB.glint.opacity(0.9 * pulse.flash), MB.brassHi.opacity(0.7 * pulse.flash), MB.brassHi.opacity(0)],
+                RadialGradient(colors: [MB.glint.opacity(0.9 * pulse.flash), tone.opacity(0.7 * pulse.flash), tone.opacity(0)],
                                center: .center, startRadius: 0, endRadius: side * (0.3 + 0.6 * CGFloat(pulse.flash)))
                     .blendMode(.plusLighter)
             }
