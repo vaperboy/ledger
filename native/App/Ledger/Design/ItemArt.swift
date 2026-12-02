@@ -160,18 +160,6 @@ enum ArtAsset {
     }
 }
 
-private struct EquipmentTradeKey: EnvironmentKey {
-    static let defaultValue: String = ""
-}
-
-extension EnvironmentValues {
-    /// The trade of the company whose equipment is listed, for trade-specific equipment pictures.
-    var equipmentTrade: String {
-        get { self[EquipmentTradeKey.self] }
-        set { self[EquipmentTradeKey.self] = newValue }
-    }
-}
-
 struct SlotImage: View {
     var asset: String
     var glyph: String

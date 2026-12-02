@@ -162,7 +162,6 @@ struct CompanyEquipmentScreen: View {
                 MBEmptyState(drawing: .nothingFound, title: "This company no longer exists")
             }
         }
-        .environment(\.equipmentTrade, summary?.tradeID ?? "")
         .onChange(of: store.revision, initial: true) { _, _ in refresh() }
         .navigationDestination(item: $detail) { (t: EquipmentTarget) in
             EquipmentDetailScreen(companyID: companyID, target: t).environment(\.outsidePalette, P)
