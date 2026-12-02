@@ -109,8 +109,10 @@ struct GroupStructureTab: View {
                         }
                     }
                 } else {
-                    MBEmptyState.nothingYet(title: "One company so far. Found or buy another and it joins your group here.",
+                    MBEmptyState(drawing: .emptyGroup, title: "One company so far. Found or buy another and it joins your group here.",
                                  actionTitle: "Add to group", action: onAdd)
+                        .mbCard()
+                        .accessibilityIdentifier("empty-group")
                 }
             }
             .onAppear { seed(sum) }

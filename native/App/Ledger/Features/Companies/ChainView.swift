@@ -83,7 +83,13 @@ struct ChainView: View {
             }
             .navigationDestination(item: $boardKey) { route in BoardView(key: route.key) }
         } else {
-            MBEmptyState.nothingYet(title: "This chain no longer exists.", actionTitle: "Back to Group", action: { dismiss() })
+            MBScroll {
+                MBEmptyState(drawing: .emptyNetwork, title: "This chain no longer exists.", actionTitle: "Back to Group", action: { dismiss() })
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-network")
+            }
+            .mbScreen(title: "Chain", showsBack: true)
         }
     }
 
@@ -486,7 +492,13 @@ struct ChainRulesScreen: View {
             .scrollIndicators(.hidden)
             .mbScreen(title: "Chain rules", subtitle: sum.name, showsBack: true)
         } else {
-            MBEmptyState.nothingYet(title: "This chain no longer exists.", actionTitle: "Back to Group", action: { dismiss() })
+            MBScroll {
+                MBEmptyState(drawing: .emptyNetwork, title: "This chain no longer exists.", actionTitle: "Back to Group", action: { dismiss() })
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-network")
+            }
+            .mbScreen(title: "Chain", showsBack: true)
         }
     }
 }

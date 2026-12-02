@@ -31,7 +31,8 @@ struct BoardView: View {
         if let engine = store.engine {
             let companies: [Company] = ManagerModel.boardCompanies(engine.state, key: key)
             if companies.isEmpty {
-                MBEmptyState.nothingYet(title: "This board no longer meets.", action: nil)
+                MBEmptyState(drawing: .emptyBoardroom, title: "This board no longer meets.")
+                    .accessibilityIdentifier("empty-boardroom")
                     .mbScreen(title: "Board", showsBack: true)
             } else {
                 MBScroll {
@@ -42,7 +43,8 @@ struct BoardView: View {
                           showsBack: true)
             }
         } else {
-            MBEmptyState.nothingYet(title: "This board no longer meets.", action: nil)
+            MBEmptyState(drawing: .emptyBoardroom, title: "This board no longer meets.")
+                .accessibilityIdentifier("empty-boardroom")
                 .mbScreen(title: "Board", showsBack: true)
         }
     }

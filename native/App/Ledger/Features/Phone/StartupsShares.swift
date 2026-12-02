@@ -45,8 +45,12 @@ struct StartupSharesSection: View {
         let data = summary()
         let stakes: [Startups.Stake] = engine.startupStakes.filter { (s: Startups.Stake) -> Bool in s.live }
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            if data.holdings.isEmpty && stakes.isEmpty {
-                MBEmptyState.nothingYet(title: "You hold no startup shares. Back one under Browse.", actionTitle: "Browse", action: onBrowse)
+            if data.holdings.isEmpty && stakes.isEmpty && market.busy {
+                ForEach(0..<3, id: \.self) { (_: Int) in MBSkeletonCard(kind: .half) }
+            } else if data.holdings.isEmpty && stakes.isEmpty {
+                MBEmptyState(drawing: .emptyShares, title: "You hold no startup shares. Back one under Browse.", actionTitle: "Browse", action: onBrowse)
+                    .mbCard()
+                    .accessibilityIdentifier("empty-shares")
             }
             if !data.holdings.isEmpty {
                 Text("In players' startups").mbText(.overline, color: MB.inkSoft).accessibilityAddTraits(.isHeader)

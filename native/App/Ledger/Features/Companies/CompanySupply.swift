@@ -58,7 +58,9 @@ struct CompanySupply: View {
                     SupplyPageSummary.section(g.name, g.facts) { (f: SupplierFacts) in supplierRow(f) }
                 }
                 if summary.items.isEmpty && summary.groups.isEmpty {
-                    MBEmptyState.nothingYet(title: "Nothing to supply yet. Add a product or service and its suppliers show here.", action: nil)
+                    MBEmptyState(drawing: .emptySupply, title: "Nothing to supply yet. Add a product or service and its suppliers show here.")
+                        .mbCard()
+                        .accessibilityIdentifier("empty-supply")
                 }
                 InTransitSection(rows: summary.ships)
                 if summary.canOrder {
