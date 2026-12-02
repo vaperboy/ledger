@@ -181,6 +181,7 @@ struct MBChatScreen: View {
             talk.messages += step.messages
             talk.options = step.options
             talk.status = step.status
+            if let mood = step.mood { talk.party.mood = mood }
         }
         skip = false
         play()

@@ -52,7 +52,7 @@ struct MBChatAnswerCards: View {
         let blocked: Bool = o.blockedReason != nil
         let others: Bool = chosen != nil && chosen != o.id
         if holding == o.id {
-            MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: o.role == .refusal ? .danger : .gold, identifier: "chat-hold-\(o.id)") {
+            MBHoldButton(title: "Hold to sign", doneTitle: "Signed", tone: o.role == .refusal ? .danger : .gold, identifier: o.identifier ?? "chat-hold-\(o.id)") {
                 holding = nil
                 pick(o)
             }
@@ -67,7 +67,7 @@ struct MBChatAnswerCards: View {
                 }
                 .opacity(blocked ? 0.4 : others ? 0.3 : 1)
                 .animation(MBMotion.fade, value: chosen)
-                .accessibilityIdentifier("chat-answer-\(options.firstIndex(where: { $0.id == o.id }) ?? 0)")
+                .accessibilityIdentifier(o.identifier ?? "chat-answer-\(options.firstIndex(where: { $0.id == o.id }) ?? 0)")
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("\(o.title). \(o.blockedReason ?? o.consequence)")
                 .accessibilityAddTraits(.isButton)

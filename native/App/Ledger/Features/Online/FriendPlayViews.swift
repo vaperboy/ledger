@@ -33,7 +33,7 @@ struct FriendPlayGroups: View {
     private func avatar(_ r: RaceEntry) -> PlayerAvatar {
         if r.isYou, let me = online.profile { return PlayerAvatar(player: me, size: 44) }
         if let p = friends.first(where: { (f: PlayerProfile) -> Bool in f.id == r.id }) { return PlayerAvatar(player: p, size: 44) }
-        return PlayerAvatar(initials: String(r.name.prefix(1)).uppercased(), colour: 0, icon: nil, isYou: r.isYou, size: 44)
+        return PlayerAvatar(colour: 0, isYou: r.isYou, size: 44, seed: String(r.name.prefix(1)).uppercased())
     }
 
     private var raceGroup: some View {
