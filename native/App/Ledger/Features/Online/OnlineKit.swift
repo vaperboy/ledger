@@ -14,13 +14,25 @@ extension PlayerProfile {
     func subline(now: Date = Date()) -> String {
         var parts: [String] = countryCode.isEmpty ? [] : [OnlineCountry.name(countryCode)]
         if let l = level { parts.append("Level \(l)") }
-        if let t = lastSeen { parts.append(Self.seenText(t, now: now)) }
+        let line: String = statusLine(now: now)
+        if !line.isEmpty { parts.append(line) }
         return parts.joined(separator: " · ")
     }
 
-    var isOnline: Bool {
-        guard relation != .you, let t = lastSeen else { return false }
-        return Date().timeIntervalSince1970 - t < 300
+    func isOnline(now: Date) -> Bool {
+        guard relation != .you, privacy != .onlyMe else { return false }
+        if FriendPresence.shared.isOnline(id, now: now.timeIntervalSince1970) { return true }
+        guard let t = lastSeen else { return false }
+        return now.timeIntervalSince1970 - t < 150
+    }
+
+    func statusLine(now: Date) -> String {
+        if isOnline(now: now) { return "Online" }
+        let seen: Double? = FriendPresence.shared.lastSeen[id] ?? lastSeen
+        guard let t = seen, privacy != .onlyMe else { return "" }
+        let s: Double = max(0, now.timeIntervalSince1970 - t)
+        if s < 86_400 { return Self.seenText(t, now: now) }
+        return Date(timeIntervalSince1970: t).formatted(date: .abbreviated, time: .omitted)
     }
 
     private static func seenText(_ t: Double, now: Date) -> String {
@@ -37,6 +49,12 @@ struct PlayerRow<Trailing: View>: View {
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { (ctx: TimelineViewDefaultContext) in
+            content(now: ctx.date)
+        }
+    }
+
+    private func content(now: Date) -> some View {
         HStack(spacing: MB.Space.m) {
             ZStack(alignment: .bottomTrailing) {
                 if player.relation != .you, PlayerLookArt.backdrop(player.avatarLook) != nil {
@@ -44,7 +62,7 @@ struct PlayerRow<Trailing: View>: View {
                 } else {
                     PlayerAvatar(player: player, size: 40)
                 }
-                if player.isOnline {
+                if player.isOnline(now: now) {
                     Circle().fill(MB.gain).frame(width: 8, height: 8)
                         .mbLivePulse(true)
                         .accessibilityHidden(true)
@@ -52,9 +70,8 @@ struct PlayerRow<Trailing: View>: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(player.displayName).mbText(.name).lineLimit(1)
-                TimelineView(.periodic(from: .now, by: 60)) { (ctx: TimelineViewDefaultContext) in
-                    Text(player.subline(now: ctx.date)).mbText(.caption).lineLimit(1)
-                }
+                Text(player.subline(now: now)).mbText(.caption).lineLimit(1)
+                    .contentTransition(.opacity)
             }
             Spacer(minLength: MB.Space.s)
             trailing()

@@ -1,5 +1,6 @@
 import SwiftUI
 import GameCore
+import OnlineLogic
 import Businesses
 import Simulation
 
@@ -27,7 +28,6 @@ struct FriendsScreen: View {
     @State private var results: [PlayerProfile] = []
     @State private var searching = false
     @State private var failure: String?
-    @State private var rowError: [String: String] = [:]
     @State private var chat: PlayerProfile?
     @State private var chatGift = false
     @State private var avatarFrames: [String: CGRect] = [:]
@@ -37,6 +37,8 @@ struct FriendsScreen: View {
     @State private var ringFlash: String?
     @State private var loadFailure: String?
     @State private var updated: Date?
+    @State private var thread: ServerChatThread?
+    @State private var friendsKnown: Set<String> = []
 
     var body: some View {
         MBScroll {
@@ -46,7 +48,10 @@ struct FriendsScreen: View {
         .navigationDestination(item: $chat) { (f: PlayerProfile) in chatScreen(f) }
         .overlay { flightLayer }
         .task(id: online.isSignedIn) { await reload() }
+        .task(id: online.accountID) { await watchLive() }
         .task(id: query) { await search() }
+        .onAppear { FriendPresence.shared.begin() }
+        .onDisappear { FriendPresence.shared.end() }
     }
 
     @ViewBuilder private var signedIn: some View {
@@ -112,8 +117,12 @@ struct FriendsScreen: View {
     @ViewBuilder private func relationTag(_ p: PlayerProfile) -> some View {
         switch p.relation {
         case .none:
-            Button("Add") { act(id: p.id) { try await online.service.sendFriendRequest(to: p.id) } done: { store.tell("", "Request sent to \(p.displayName).", tone: "good") } }
-                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            if OnlineActions.shared.isPending(scope: "friend:\(p.id)") {
+                MBStatusPill(text: "Requested", state: .closed)
+            } else {
+                Button("Add") { sendRequest(p) }
+                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            }
         case .friend: MBStatusPill(text: "Friend", state: .ok)
         case .requestSent: MBStatusPill(text: "Requested", state: .closed)
         case .requestReceived: MBStatusPill(text: "Wants to be friends", state: .live)
@@ -129,22 +138,16 @@ struct FriendsScreen: View {
                     NavigationLink { PlayerProfileView(playerID: r.player.id, preset: r.player) } label: { PlayerRow(player: r.player) { EmptyView() } }
                         .buttonStyle(.plain)
                     HStack(spacing: MB.Space.s) {
-                        Button("Accept") {
-                            act(id: r.player.id) { try await online.service.acceptFriendRequest(from: r.player.id) } done: {
-                                events.post(MBEvent(id: "friend.\(r.player.id)", level: .toast, family: .personJoins, title: "",
-                                                    text: "You and \(r.player.displayName) are friends.", feel: .personJoin, sound: .personJoin))
-                            }
-                        }
+                        Button("Accept") { accept(r) }
                         .buttonStyle(MBPrimaryButtonStyle(size: .small))
                         Button("Decline") {
-                            act(id: r.player.id) { try await online.service.declineFriendRequest(from: r.player.id) } done: {
-                                store.tell("", "Request declined.", tone: "n")
-                            }
+                            let service: any OnlineService = online.service
+                            let id: String = r.player.id
+                            dropRequest(r) { try await service.declineFriendRequest(from: id) }
                         }
                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
                         Spacer()
                     }
-                    rowErrorLine(r.player.id)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(MB.Space.l)
@@ -160,10 +163,13 @@ struct FriendsScreen: View {
             ForEach(list) { (r: FriendRequest) in
                 VStack(alignment: .leading, spacing: 0) {
                     PlayerRow(player: r.player) {
-                        Button("Cancel") { act(id: r.player.id) { try await online.service.cancelFriendRequest(to: r.player.id) } }
+                        Button("Cancel") {
+                            let service: any OnlineService = online.service
+                            let id: String = r.player.id
+                            dropRequest(r) { try await service.cancelFriendRequest(to: id) }
+                        }
                             .buttonStyle(MBQuietButtonStyle())
                     }
-                    rowErrorLine(r.player.id)
                 }
             }
         }
@@ -212,16 +218,11 @@ struct FriendsScreen: View {
                 }
                 Spacer(minLength: 0)
             }
-            rowErrorLine(p.id)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MB.Space.l)
         .mbCard()
         .transition(.opacity.combined(with: .offset(y: 24)))
-    }
-
-    @ViewBuilder private func rowErrorLine(_ id: String) -> some View {
-        if let text = rowError[id] { Text(text).mbText(.caption, color: MB.loss) }
     }
 
     private func companyLine(_ p: PlayerProfile) -> String {
@@ -231,14 +232,23 @@ struct FriendsScreen: View {
 
     private func openChat(_ p: PlayerProfile, gift: Bool) {
         chatGift = gift
+        if let me = online.accountID { thread = ServerChatThread(thread: .friend(me, p.id), me: me, other: p.id) }
         chat = p
     }
 
     private func chatScreen(_ f: PlayerProfile) -> some View {
-        var talk: MBTalk = MBTalkRouter.friendTalk(f, thread: [])
+        var talk: MBTalk = MBTalkRouter.friendTalk(f, thread: thread?.messages ?? [])
         if chatGift { talk = giftTalk(talk, f) }
-        return MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o, friend: f) }, onSend: { (_: String) in })
+        let live: MBTalk? = thread.map { (t: ServerChatThread) -> MBTalk in
+            var l: MBTalk = MBTalkRouter.friendTalk(f, thread: t.messages)
+            if chatGift { l = giftTalk(l, f) }
+            return l
+        }
+        return MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o, friend: f) },
+                            onSend: { (text: String) in Task { await thread?.send(text) } }, live: live)
             .id(f.id + (chatGift ? "+" : "-"))
+            .onAppear { thread?.open() }
+            .onDisappear { thread?.close() }
     }
 
     private func giftTalk(_ base: MBTalk, _ f: PlayerProfile) -> MBTalk {
@@ -279,10 +289,7 @@ struct FriendsScreen: View {
     }
 
     private func sendGift(_ item: ArtifactItem, name: String, to friend: PlayerProfile) async {
-        let error: String? = await GiftSender.send(item, to: friend, online: online, store: store)
-        if let error {
-            rowError[friend.id] = error
-            store.show(error, tone: "warn")
+        guard await GiftSender.send(item, to: friend, online: online) else {
             chat = nil
             return
         }
@@ -349,20 +356,72 @@ struct FriendsScreen: View {
         if !Task.isCancelled { searching = false }
     }
 
-    private func act(id: String, call: @escaping () async throws -> Void, done: @escaping () -> Void = {}) {
+    private func sendRequest(_ p: PlayerProfile) {
+        MBHaptics.play(.tick)
+        let spec = WriteSpec(op: "send_friend_request", args: ["p_target": .string(p.id)], label: "Friend request to \(p.displayName)",
+                             scope: "friend:\(p.id)", overlay: .mark("requested"), needsLiveLink: false, timeToLive: 86_400)
+        Task { _ = await OnlineActions.shared.perform(spec) }
+    }
+
+    private func accept(_ r: FriendRequest) {
+        guard let o = overview else { return }
+        let before: FriendsOverview = o
+        let spec = WriteSpec(op: "accept_friend_request", args: ["p_from": .string(r.player.id)], label: "Friend request from \(r.player.displayName)",
+                             scope: "friend:\(r.player.id)", overlay: .insert, needsLiveLink: false, timeToLive: 86_400)
         Task {
-            do {
-                try await call()
-                rowError[id] = nil
-                done()
-            } catch {
-                let text: String = OnlineWords.friendly(error)
-                rowError[id] = text
-                store.show(text, tone: "warn")
-                return
-            }
-            await reload()
-            if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { await search() }
+            let result: WriteResult = await OnlineActions.shared.perform(spec, apply: {
+                withAnimation(MBMotion.exit) {
+                    overview?.incoming.removeAll { (q: FriendRequest) -> Bool in q.id == r.id }
+                    var p: PlayerProfile = r.player
+                    p.relation = .friend
+                    overview?.friends.insert(p, at: 0)
+                }
+            }, undo: { withAnimation(MBMotion.exit) { overview = before } })
+            if case .done = result { announceFriend(r.player) }
         }
+    }
+
+    private func dropRequest(_ r: FriendRequest, call: @escaping @Sendable () async throws -> Void) {
+        guard let o = overview else { return }
+        let before: FriendsOverview = o
+        let spec = WriteSpec(op: "drop_friend_request", args: ["p_player": .string(r.player.id)], label: "Friend request",
+                             scope: "friend:\(r.player.id)", overlay: .remove, needsLiveLink: false, timeToLive: nil, expect: nil,
+                             call: { () async throws -> JSONValue in
+                                 try await call()
+                                 return .null
+                             })
+        Task {
+            _ = await OnlineActions.shared.perform(spec, apply: {
+                withAnimation(MBMotion.exit) {
+                    overview?.incoming.removeAll { (q: FriendRequest) -> Bool in q.id == r.id }
+                    overview?.outgoing.removeAll { (q: FriendRequest) -> Bool in q.id == r.id }
+                }
+            }, undo: { withAnimation(MBMotion.exit) { overview = before } })
+        }
+    }
+
+    private func announceFriend(_ p: PlayerProfile) {
+        guard !friendsKnown.contains(p.id) else { return }
+        friendsKnown.insert(p.id)
+        events.post(MBEvent(id: "friend.\(p.id)", level: .toast, family: .personJoins, title: "",
+                            text: "You and \(p.displayName) are friends.", feel: .personJoin, sound: .personJoin))
+    }
+
+    private func watchLive() async {
+        guard let id = online.accountID else { return }
+        let ticket: LiveTicket = OnlineLive.shared.subscribe([.user(id)], screen: .other, owner: "friends") { (e: LiveEvent) in
+            guard e.kind == "friends" || e.isReset else { return }
+            Task { await pulse() }
+        }
+        defer { OnlineLive.shared.unsubscribe(ticket) }
+        while !Task.isCancelled { try? await Task.sleep(nanoseconds: 3_600_000_000_000) }
+    }
+
+    private func pulse() async {
+        let had: Set<String> = Set((overview?.friends ?? []).map { (p: PlayerProfile) -> String in p.id })
+        let first: Bool = overview == nil
+        await reload()
+        guard !first else { return }
+        for p in overview?.friends ?? [] where !had.contains(p.id) { announceFriend(p) }
     }
 }

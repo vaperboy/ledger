@@ -12,6 +12,7 @@ struct WriteSpec {
     var needsLiveLink: Bool
     var timeToLive: Double?
     var expect: (table: String, id: String, rev: Int)?
+    var call: (@Sendable () async throws -> JSONValue)? = nil
 
     var wireArgs: [String: JSONScalar] {
         var out: [String: JSONScalar] = args
@@ -82,7 +83,7 @@ final class OnlineActions {
             apply?()
             if let undo { undos[key] = undo }
         }
-        switch await attempt(spec.op, spec.wireArgs, key: key) {
+        switch await attempt(spec.op, spec.wireArgs, key: key, call: spec.call) {
         case .success(let result):
             finish(key, scope: spec.scope)
             return .done(result)
@@ -182,9 +183,10 @@ final class OnlineActions {
         case success(RunOnceResult), refused(String), signedOut, transport
     }
 
-    private func attempt(_ op: String, _ args: [String: JSONScalar], key: String) async -> Attempt {
+    private func attempt(_ op: String, _ args: [String: JSONScalar], key: String, call: (@Sendable () async throws -> JSONValue)?) async -> Attempt {
         for n in 0..<Self.attempts {
             do {
+                if let call { return .success(RunOnceResult(replayed: nil, raw: try await call())) }
                 return .success(try await service.runOnce(key: key, op: op, args: args, device: device()))
             } catch OnlineError.rejected(let why) {
                 return .refused(why)
