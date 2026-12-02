@@ -44,7 +44,7 @@ private struct GrowthLadder: View {
         HStack(alignment: .top, spacing: 0) {
             ForEach(0..<names.count, id: \.self) { (i: Int) in
                 if i > 0 {
-                    Rectangle().fill(i <= summary.current ? MB.brassHi : MB.hairStrong).frame(height: 2).padding(.top, 10)
+                    Rectangle().fill(i <= summary.current ? MB.brassHi : MB.hairStrong).frame(height: 2).padding(.top, MB.Space.m)
                 }
                 VStack(spacing: MB.Space.xs) {
                     node(i).frame(width: 22, height: 22)
@@ -58,7 +58,7 @@ private struct GrowthLadder: View {
         .accessibilityLabel("Growth: " + names[summary.current])
         .onAppear {
             guard !motion.reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { pulse = true }
+            withAnimation(MBMotion.fade.repeatForever(autoreverses: true)) { pulse = true }
         }
     }
 
@@ -68,7 +68,7 @@ private struct GrowthLadder: View {
         let locked: Bool = !reached && !summary.open[i]
         ZStack {
             if reached {
-                Circle().fill(MB.brassHi).frame(width: 14, height: 14).shadow(color: MB.glowHot, radius: 5)
+                Circle().fill(MB.brassHi).frame(width: 14, height: 14)
                 if i == summary.current { Circle().strokeBorder(MB.brassHi, lineWidth: 1.5).frame(width: 22, height: 22) }
             } else if locked {
                 Circle().fill(MB.inkFaint.opacity(0.3)).frame(width: 14, height: 14)

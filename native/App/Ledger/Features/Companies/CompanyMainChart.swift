@@ -53,7 +53,7 @@ struct CompanyMainChart: View {
             if v.count >= 2 { caption(v) }
             MBGlowChart(points: v, range: .year, labels: labelMarks(v.count), valueLabels: [],
                         emptyText: "The chart starts when the first month closes", negativeFill: true)
-                .animation(.easeInOut(duration: 0.25), value: v)
+                .animation(MBMotion.fade, value: v)
             if v.count >= 2 {
                 MBSegmented(selection: $span, items: [.half, .year, .all], title: { (s: Span) -> String in s.title }, style: .range, label: "Span")
             }

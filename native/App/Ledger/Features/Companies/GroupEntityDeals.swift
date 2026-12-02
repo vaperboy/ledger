@@ -92,7 +92,7 @@ struct GroupEntityOwnership: View {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     HStack(alignment: .top, spacing: MB.Space.m) {
                         MBCrestWell(art: nil, size: .s44, label: a.sender)
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: MB.Space.xxs) {
                             Text(a.title).mbText(.bodyStrong).fixedSize(horizontal: false, vertical: true)
                             Text(a.body).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                         }

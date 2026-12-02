@@ -152,7 +152,7 @@ struct ChainStaffShortages: View {
         let list: [Gap] = gaps
         if !list.isEmpty {
             PageGroup(title: "Short of staff", trailing: {
-                Text(list.count == 1 ? "1 place" : "\(list.count) places").textStyle(.caption, tint: Theme.warn)
+                Text(list.count == 1 ? "1 place" : "\(list.count) places").mbText(.caption, color: MB.caution)
             }) {
                 ForEach(list) { g in gapCard(g) }
             }
@@ -162,28 +162,28 @@ struct ChainStaffShortages: View {
     private func storeName(_ id: Int) -> String { engine.state.company(id)?.name ?? "Store" }
 
     private func gapCard(_ g: Gap) -> some View {
-        Card(padding: 12, radius: Theme.Radius.row) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    IconCircle(glyph: Glyph.warning, size: 34, tint: Theme.caution)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(storeName(g.storeID)).textStyle(.headline)
-                        Text("Needs a \(g.role)").textStyle(.caption, tint: Theme.warn)
+        Card(padding: 12, radius: MB.Radius.well) {
+            VStack(alignment: .leading, spacing: MB.Space.m) {
+                HStack(spacing: MB.Space.m) {
+                    MBIconView(.warning, size: MB.Icon.m, color: MB.caution).frame(width: 34, height: 34).mbWell(radius: MB.Radius.control)
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                        Text(storeName(g.storeID)).mbText(.name)
+                        Text("Needs a \(g.role)").mbText(.caption, color: MB.caution)
                     }
                     Spacer(minLength: 0)
                 }
                 if let from = g.spareAt {
                     CardLine()
-                    HStack(spacing: 8) {
-                        Text(storeName(from)).textStyle(.caption).lineLimit(1)
-                        GlyphView(glyph: Glyph.chevron, size: 11, weight: 2, tint: Theme.ivoryDim)
-                        Text(storeName(g.storeID)).textStyle(.caption).lineLimit(1)
+                    HStack(spacing: MB.Space.s) {
+                        Text(storeName(from)).mbText(.caption).lineLimit(1)
+                        MBIconView(.chevron, size: 11, color: MB.inkFaint)
+                        Text(storeName(g.storeID)).mbText(.caption).lineLimit(1)
                         Spacer(minLength: 8)
                         QuietButton(title: "Move one") { move(from: from, to: g.storeID, role: g.role) }
                     }
-                    Text("Has one spare; the worker changes store.").textStyle(.caption, tint: Theme.inkFaint)
+                    Text("Has one spare; the worker changes store.").mbText(.caption, color: MB.inkFaint)
                 } else {
-                    Text("No sister store has one to spare. Hire for it.").textStyle(.caption, tint: Theme.inkFaint)
+                    Text("No sister store has one to spare. Hire for it.").mbText(.caption, color: MB.inkFaint)
                 }
             }
         }

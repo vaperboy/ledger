@@ -59,7 +59,7 @@ struct CarBrandScreen: View {
             }
             .padding(MB.Space.l)
         }
-        .ledgerBackground()
+        
     }
 }
 
@@ -81,12 +81,12 @@ struct CarBrandList: View {
         let share: Double = t.standards.isEmpty ? 1 : Double(met) / Double(t.standards.count)
         return HStack(alignment: .center, spacing: MB.Space.m) {
             MBCrestWell(art: .file("trade.cardealer"), size: .s44, label: t.brand.name)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(t.brand.name).mbText(.name, color: MB.ink).lineLimit(1)
                 Text(t.brand.segment + " \u{00B7} \(t.years) years").mbText(.caption, color: MB.inkSoft).lineLimit(1)
             }
             Spacer(minLength: MB.Space.s)
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                 Text(Currency.percent(t.margin + t.bonus, decimals: 1)).mbText(.cardFigure)
                 Text("dealer margin").mbText(.micro, color: MB.inkFaint)
             }
@@ -109,9 +109,9 @@ struct CarBrandTermsView: View {
 
     var body: some View {
         ScrollView { content }
-            .ledgerBackground()
+            
             .scrollIndicators(.hidden)
-            .appScreen(title: terms.brand.name, subtitle: "Brand contract", tab: .company)
+            .mbScreen(title: terms.brand.name, subtitle: "Brand contract")
             .mbConfirm($pending)
     }
 
@@ -219,7 +219,7 @@ struct CarContractView: View {
             HStack(spacing: MB.Space.l) {
                 MBRingGauge(value: a.pace, label: "Pace", tone: a.pace >= 1 ? .gain : (a.pace >= 0.6 ? .brass : .loss), size: .s64,
                             centre: String(format: "%.2f", a.pace))
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text("Pace").mbText(.name)
                     Text("\(a.sold) of \(a.target) cars this year").mbText(.caption, color: MB.inkSoft)
                 }

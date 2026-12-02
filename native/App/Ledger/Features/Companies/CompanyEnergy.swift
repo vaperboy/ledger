@@ -15,14 +15,14 @@ struct FlatRow: View {
         VStack(spacing: 0) {
             if rule { Hairline() }
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(label.tidyText).textStyle(.body, tint: palette.ink)
-                    if !sub.isEmpty { Text(sub.tidyText).textStyle(.caption, tint: palette.inkFaint).fixedSize(horizontal: false, vertical: true) }
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(label.tidyText).mbText(.body, color: palette.ink)
+                    if !sub.isEmpty { Text(sub.tidyText).mbText(.caption, color: palette.inkFaint).fixedSize(horizontal: false, vertical: true) }
                 }
-                Spacer(minLength: Theme.Space.s)
-                Text(value.tidyText).textStyle(.body, tint: tint ?? palette.ink, numeric: true).multilineTextAlignment(.trailing)
+                Spacer(minLength: MB.Space.s)
+                Text(value.tidyText).mbText(.rowFigure, color: tint ?? palette.ink).multilineTextAlignment(.trailing)
             }
-            .padding(.vertical, Theme.Space.s)
+            .padding(.vertical, MB.Space.s)
         }
     }
 }
@@ -53,7 +53,7 @@ private struct EnergyFigure: View {
     let value: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(value).mbText(.cardFigure, color: MB.inkBright).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
             Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(2)
         }
@@ -80,12 +80,24 @@ struct CompanyEnergy: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            VStack(alignment: .leading, spacing: Theme.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.l) {
                 if company.type == "power" {
-                    MoreHeader(glyph: Glyph.invest, title: "Plant", blurb: "Your turbines, what they produce at the power price, and building more capacity.")
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+    HStack(spacing: MB.Space.m) {
+        MBIconView(.chartUp, size: MB.Icon.m, color: MB.brass)
+        Text("Plant").mbText(.cardTitle)
+    }
+    Text("Your turbines, what they produce at the power price, and building more capacity.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+}
                     plant(proxy)
                 } else {
-                    MoreHeader(glyph: Glyph.invest, title: "Fields", blurb: "Oil and gas fields, what they produce, and how to buy or find more.")
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
+    HStack(spacing: MB.Space.m) {
+        MBIconView(.chartUp, size: MB.Icon.m, color: MB.brass)
+        Text("Fields").mbText(.cardTitle)
+    }
+    Text("Oil and gas fields, what they produce, and how to buy or find more.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+}
                     oil
                 }
             }
@@ -118,7 +130,7 @@ struct CompanyEnergy: View {
         let cost = perMW * mw
         let index = engine.state.economy.power
         let empty = p == nil || ((p?.megawatts ?? 0) <= 0 && (p?.building ?? 0) <= 0)
-        return VStack(alignment: .leading, spacing: Theme.Space.l) {
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
             if empty {
                 MBEmptyState.nothingYet(title: "No generation yet", actionTitle: "Order capacity") {
                     withAnimation(MBMotion.enter) { proxy.scrollTo("buildMore", anchor: .top) }
@@ -241,7 +253,7 @@ struct CompanyEnergy: View {
         let peak = fields.map(\.weeklyBarrels).max() ?? 0
         let index = engine.state.economy.oil
         let stakeCost = engine.oilStakePrice(thousandBarrels: stakeKbbl)
-        return VStack(alignment: .leading, spacing: Theme.Space.l) {
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(alignment: .top, spacing: MB.Space.m) {
                     EnergyFigure(label: "Fields", value: "\(fields.filter { $0.state != "depleted" }.count)")
@@ -323,8 +335,14 @@ struct CompanySalmon: View {
         let fm = company.value("fm")
         let stocking = company.value("flags")["autoStock"].isNull || company.value("flags")["autoStock"].double != 0
         let harvesting = company.value("flags")["harvest"].isNull || company.value("flags")["harvest"].double != 0
-        return VStack(alignment: .leading, spacing: Theme.Space.l) {
-            MoreHeader(glyph: Glyph.world, title: "Fish", blurb: "The salmon in your pens, the price per kilo and whether to keep stocking and harvesting.")
+        return VStack(alignment: .leading, spacing: MB.Space.l) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+    HStack(spacing: MB.Space.m) {
+        MBIconView(.globe, size: MB.Icon.m, color: MB.brass)
+        Text("Fish").mbText(.cardTitle)
+    }
+    Text("The salmon in your pens, the price per kilo and whether to keep stocking and harvesting.").mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+}
             HStack(alignment: .top, spacing: MB.Space.m) {
                 EnergyFigure(label: "Fish", value: String(format: "%.0f k", cohorts.reduce(0) { $0 + $1.fish } / 1000))
                 EnergyFigure(label: "Biomass", value: "\(Int(saturating: fm["bio"].double.rounded())) t")

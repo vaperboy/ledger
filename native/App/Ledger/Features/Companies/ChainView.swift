@@ -73,7 +73,7 @@ struct ChainView: View {
                     }
                 }
             }
-            .animation(.easeInOut(duration: 0.15), value: sum.name)
+            .animation(MBMotion.fade, value: sum.name)
             .mbScreen(title: sum.name, subtitle: subtitle(e, sum), showsBack: true) {
                 MBRoundButton(icon: .edit, label: "Rename the chain") { newName = sum.name; renaming = true }
             }
@@ -159,7 +159,7 @@ private struct ChainTile: View {
     var sub: String = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(label).mbText(.caption, color: MB.inkSoft)
             Text(value).mbText(.cardFigure, color: MB.ink).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
             if !sub.isEmpty { Text(sub).mbText(.micro, color: MB.inkFaint).lineLimit(1) }
@@ -178,7 +178,7 @@ struct ChainFigures: View {
     var body: some View {
         let r = summary.reach
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Profit a month").mbText(.cardTitle, color: MB.ink)
                 MBRollingFigure(value: summary.profit, currency: currency, role: .heroFigure, kind: .change)
                 Text("on revenue of \(currency.tidyShort(summary.revenue)) a month").mbText(.caption, color: MB.inkSoft).lineLimit(1)
@@ -218,7 +218,7 @@ private struct ReachLadder: View {
                 Spacer(minLength: 0)
                 Text("\(reach.outlets)").mbText(.cardFigure, color: MB.ink).monospacedDigit()
             }
-            HStack(spacing: 4) {
+            HStack(spacing: MB.Space.xs) {
                 ForEach(0..<count, id: \.self) { i in
                     Capsule()
                         .fill(i <= current ? MB.litBrass : MB.brass.opacity(0.10))
@@ -399,7 +399,7 @@ struct ChainStoreComparison: View {
         let changed = Set(new.filter { old[$0.key] != nil && old[$0.key] != $0.value }.map(\.key))
         guard !changed.isEmpty else { return }
         flashed = changed
-        withAnimation(.easeOut(duration: 0.6)) { flashed = [] }
+        withAnimation(MBMotion.flashOut) { flashed = [] }
     }
 
     private func askClose(_ id: Int) {
@@ -451,7 +451,7 @@ struct ChainStoreComparison: View {
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text("\(rank)").mbText(.micro, color: MB.brassHi).monospacedDigit()
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, MB.Space.xs)
                     .background(Capsule().fill(MB.brassHi.opacity(flashed.contains(s.id) ? 1 : 0)))
                 Spacer(minLength: 0)
             }

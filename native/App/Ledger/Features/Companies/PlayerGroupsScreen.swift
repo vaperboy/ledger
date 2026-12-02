@@ -19,7 +19,7 @@ struct GroupCrestWell: View {
                 Circle().strokeBorder(MB.brass, lineWidth: MB.Stroke.rim)
             }
             .frame(width: size.rawValue, height: size.rawValue)
-            .padding(2)
+            .padding(MB.Space.xxs)
             .background(Circle().fill(MB.ground.opacity(0.8)))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label)
@@ -183,7 +183,7 @@ struct PlayerGroupEditor: View {
                 .lineLimit(1)
                 .id(name)
                 .transition(.opacity)
-                .animation(.easeInOut(duration: 0.15), value: name)
+                .animation(MBMotion.fade, value: name)
             Text(dues == 0 ? "No dues" : "Dues \(e.homeCurrency.tidyDisplay(Double(dues))) a month")
                 .mbText(.caption, color: MB.inkSoft)
                 .monospacedDigit()

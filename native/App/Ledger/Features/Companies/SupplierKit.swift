@@ -266,7 +266,7 @@ struct SupplierLogo: View {
                 MBIconView(.cart, size: MB.Icon.m, color: MB.brass)
             }
             .frame(width: 36, height: 36)
-            .padding(2)
+            .padding(MB.Space.xxs)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(name)
             .accessibilityAddTraits(.isImage)

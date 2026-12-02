@@ -96,11 +96,11 @@ struct CompanySetupScreen: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .task(id: store.revision) { build() }
         .mbSheet(isPresented: Binding(get: { signing != nil }, set: { if !$0 { signing = nil } }), detent: .fit) {
-            if let id = signing { DocumentSignSheet(companyID: company.id, documentID: id) { signing = nil }.environment(\.outsidePalette, OutsidePalette.game).presentationBackground(.clear) }
+            if let id = signing { DocumentSignSheet(companyID: company.id, documentID: id) { signing = nil }.presentationBackground(.clear) }
         }
         .mbSheet(isPresented: $appointing, detent: .fit) {
             ManagerSheet(companyID: company.id, candidates: $managerCands).environment(store)
-                .environment(\.outsidePalette, OutsidePalette.game).presentationBackground(.clear)
+                .presentationBackground(.clear)
         }
     }
 

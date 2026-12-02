@@ -86,7 +86,7 @@ struct ChainSupplyOverview: View {
                 ForEach(links) { l in
                     NavigationLink(value: CompanyRoute.companyAt(l.buyerID, .operations)) {
                         MBRow(title: l.title, subtitle: l.detail, trailing: {
-                            VStack(alignment: .trailing, spacing: 2) {
+                            VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                                 MBStatusPill(text: "\(Int(saturating: (l.share * 100).rounded()))% delivered", state: l.share >= 0.9 ? .ok : .tight)
                                 Text(currency.tidyShort(l.yearly) + " / yr").mbText(.rowFigure, color: MB.ink).monospacedDigit()
                             }

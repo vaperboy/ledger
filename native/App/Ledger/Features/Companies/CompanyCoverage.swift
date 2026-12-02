@@ -25,7 +25,7 @@ struct CompanyCoverageScreen: View {
                 .padding(.horizontal, MB.Space.l).padding(.top, MB.Space.s).padding(.bottom, MB.Space.page)
                 .frame(maxWidth: 560).frame(maxWidth: .infinity)
             }
-            .ledgerBackground()
+            
             .mbScreen(title: "Protection", subtitle: co.name)
             .mbConfirm($pending)
             .mbSheet(isPresented: sheetOpen, title: choosing == .law ? "Law firm" : "Insurer") {
@@ -37,7 +37,6 @@ struct CompanyCoverageScreen: View {
                 .frame(maxWidth: .infinity, minHeight: 360)
                 .padding(.top, MB.Space.xxl)
                 .accessibilityIdentifier("empty-companyGone")
-                .ledgerBackground()
         }
     }
 

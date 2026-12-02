@@ -72,7 +72,7 @@ struct LandedCostLines: View {
     private var bar: some View {
         let total: Double = max(0.0001, parts.reduce(0) { (acc: Double, p: Part) -> Double in acc + p.amount })
         return GeometryReader { (g: GeometryProxy) in
-            HStack(spacing: 2) {
+            HStack(spacing: MB.Space.xxs) {
                 ForEach(parts.filter { (p: Part) -> Bool in p.amount > 0 }) { (p: Part) in
                     Capsule().fill(p.colour).frame(width: max(3, (g.size.width - 4) * p.amount / total))
                 }

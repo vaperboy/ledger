@@ -28,8 +28,7 @@ struct ItemsList: View {
                 if summary.items.isEmpty && summary.needsFirstChoice {
                     FirstItemPicker(engine: engine, company: company, noun: noun, onAddOwn: onAdd, onChosen: onChosen)
                 } else if summary.items.isEmpty {
-                    EmptyState(glyph: summary.service ? Glyph.opsWrench : Glyph.opsBox, title: "Nothing is on sale yet",
-                               message: company.status == .open ? "Add what you sell." : "", centered: false)
+                    MBEmptyState.nothingYet(title: company.status == .open ? "Nothing is on sale yet. Add what you sell." : "Nothing is on sale yet.")
                 }
                 LazyVStack(spacing: 0) {
                     ForEach(Array(summary.items.enumerated()), id: \.element.id) { (i: Int, it: ItemRowSummary) in
@@ -60,10 +59,10 @@ struct ItemsList: View {
         let tint: Color = it.tone == .gain ? MB.gain : (it.tone == .loss ? MB.loss : MB.inkSoft)
         return Button { onOpen(it.id) } label: {
             MBRow(title: it.name, subtitle: it.subtitle, leading: {
-                ThumbnailView(kind: .trade, key: it.name, size: 36, shape: .square, glyph: it.isService ? Glyph.opsWrench : Glyph.opsBox)
+                MBIconView(it.isService ? .wrench : .forSale, size: MB.Icon.m, color: MB.inkSoft).frame(width: 36, height: 36).mbWell(radius: MB.Radius.slot)
                     .clipShape(RoundedRectangle(cornerRadius: MB.Radius.slot, style: .continuous))
             }, trailing: {
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     MBRollingFigure(value: it.price, currency: cur, role: .rowFigure, kind: .amount, feedback: false)
                     Text(it.note).mbText(.caption, color: tint)
                         .animation(MBMotion.flashOut, value: it.tone)
@@ -115,7 +114,7 @@ struct ItemPriceSheet: View {
             if let page, let cur {
                 content(page, cur)
             } else if loaded {
-                EmptyState(glyph: Glyph.opsBox, title: "This item no longer exists")
+                MBEmptyState.nothingFound(title: "This item no longer exists")
             } else {
                 MBSkeletonCard(kind: .wide)
             }
@@ -353,7 +352,7 @@ struct ItemPriceSheet: View {
                 HStack {
                     Text("More").mbText(.name)
                     Spacer(minLength: MB.Space.s)
-                    Image(systemName: showMore ? "chevron.up" : "chevron.down").font(.system(size: 12, weight: .semibold)).foregroundStyle(MB.inkFaint)
+                    MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint).rotationEffect(.degrees(showMore ? -90 : 90))
                 }
                 .frame(minHeight: MB.Space.touch)
                 .contentShape(Rectangle())

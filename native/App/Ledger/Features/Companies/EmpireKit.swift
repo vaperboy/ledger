@@ -70,11 +70,11 @@ struct OwnershipBar: View, Equatable {
             GeometryReader { geo in
                 let gaps = CGFloat(max(0, segments.count - 1)) * 2
                 let usable = max(0, geo.size.width - gaps)
-                HStack(spacing: 2) {
+                HStack(spacing: MB.Space.xxs) {
                     ForEach(segments) { (s: Segment) in
                         Capsule()
                             .fill(colours[s.id] ?? MB.inkSoft)
-                            .shadow(color: s.isYou ? MB.glowHot : .clear, radius: s.isYou ? 6 : 0)
+                            
                             .overlay { if highlight == s.id { Capsule().strokeBorder(MB.brassHi, lineWidth: 1.5) } }
                             .frame(width: usable * CGFloat(max(0, min(100, s.percent)) / 100))
                     }
@@ -87,7 +87,7 @@ struct OwnershipBar: View, Equatable {
             .animation(MBMotion.resolved(.gauge, motion), value: segments)
             WrapRow(spacing: MB.Space.m) {
                 ForEach(Array(segments.prefix(4))) { (s: Segment) in
-                    HStack(spacing: 6) {
+                    HStack(spacing: MB.Space.s) {
                         Circle().fill(colours[s.id] ?? MB.inkSoft).frame(width: 6, height: 6)
                         Text(s.isYou ? "You" : s.label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                         Text("\(Int(s.percent.rounded()))%").mbText(.smallFigure, color: MB.ink)

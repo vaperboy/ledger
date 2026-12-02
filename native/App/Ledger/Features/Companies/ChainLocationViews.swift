@@ -48,7 +48,7 @@ struct ChainHeadOffice: View {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 HStack(spacing: MB.Space.m) {
                     MBCrestWell(art: EmpireArt.trade(summary.tradeID), size: .s44, label: h.title)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text("Head office · \(head.cityName.isEmpty ? head.name : head.cityName)").mbText(.cardTitle, color: MB.ink).lineLimit(1)
                         Text(ChainWords.ownerText(engine, companyID: head.id)).mbText(.caption, color: MB.inkSoft)
                             .accessibilityIdentifier("chain-owner-line")
@@ -121,7 +121,7 @@ struct ChainLocationCard: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             HStack(alignment: .center, spacing: MB.Space.m) {
                 MBCrestWell(art: EmpireArt.trade(tradeID), size: .s44, label: place)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     HStack(spacing: MB.Space.s) {
                         Text(place).mbText(.name, color: MB.ink).lineLimit(1)
                         if isHead { MBStatusPill(text: "Head office", state: .live) }
@@ -281,7 +281,7 @@ struct ChainAddLocation: View {
     }
 
     private func tile(_ label: String, _ value: String, role: MBTextRole = .cardFigure) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(label).mbText(.caption, color: MB.inkSoft)
             Text(value).mbText(role, color: MB.ink).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
         }

@@ -96,7 +96,7 @@ private struct CustomerRatingCard: View {
     }
 
     private func splitLabel(_ title: String, _ share: Double, _ tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: MB.Space.xxs) {
             Text(String(format: "%.0f%%", share * 100)).mbText(.rowFigure, color: tint)
             Text(title).mbText(.caption, color: MB.inkSoft)
         }
@@ -107,7 +107,7 @@ private struct StarRow: View {
     var rating: Double
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: MB.Space.xxs) {
             ForEach(0..<5, id: \.self) { i in
                 Star(fill: min(1, max(0, rating - Double(i))), index: i)
             }
@@ -150,7 +150,7 @@ private struct RatioBar: View {
         let room: CGFloat = max(0, width - 2 * CGFloat(max(0, live.count - 1)))
         ZStack(alignment: .leading) {
             if track { Capsule().fill(MB.hair) }
-            HStack(spacing: 2) {
+            HStack(spacing: MB.Space.xxs) {
                 ForEach(Array(live.enumerated()), id: \.offset) { _, part in
                     Capsule().fill(part.1).frame(width: settled ? max(2, room * CGFloat(min(1, part.0))) : 0)
                 }
@@ -170,7 +170,7 @@ private struct WhoBuysCard: View {
     var body: some View {
         HStack(spacing: MB.Space.l) {
             MBRingGauge(value: share, label: "Business", tone: .brass, size: .s44, centre: String(format: "%.0f%%", share * 100))
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text("Who buys").mbText(.cardTitle, color: MB.ink)
                 Text(String(format: "%.0f%% private customers", (1 - share) * 100)).mbText(.caption, color: MB.inkSoft)
             }
@@ -221,7 +221,7 @@ private struct AccountCard: View {
             HStack(alignment: .top, spacing: MB.Space.m) {
                 MBPortrait(face: nil, name: account.name, mood: account.relationship, size: .m, label: account.name)
                     .mbGaugeSettle(account.relationship)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(account.name).mbText(.name, color: MB.ink)
                     Text("\(Rivals.relationshipWord(account.relationship)) \u{00B7} since week \(account.sinceWeek) \u{00B7} paid you \(cur.tidyShort(account.totalPaid))")
                         .mbText(.caption, color: MB.inkSoft)

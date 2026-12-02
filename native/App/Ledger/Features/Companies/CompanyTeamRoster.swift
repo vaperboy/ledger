@@ -20,12 +20,12 @@ struct TeamInitials: View {
 
     var body: some View {
         if name == nil {
-            IconCircle(glyph: Glyph.hire, size: size, tint: Theme.inkSoft)
+            MBIconView(.plus, size: MB.Icon.m, color: MB.inkSoft).frame(width: size, height: size).mbWell(radius: MB.Radius.control)
         } else {
             ZStack {
-                Circle().fill(Theme.accentWash)
+                Circle().fill(MB.brassWash)
                 Text(letters)
-                    .font(.serifTitle(size * 0.38)).foregroundStyle(Theme.accent)
+                    .font(.serifTitle(size * 0.38)).foregroundStyle(MB.brass)
                     .lineLimit(1).minimumScaleFactor(0.6).multilineTextAlignment(.center)
                     .padding(.horizontal, size * 0.08)
             }
@@ -38,13 +38,13 @@ struct TeamInitials: View {
 struct TeamBadge: View {
     @Environment(\.outsidePalette) private var P
     var text: String
-    var tint: Color = Theme.inkSoft
+    var tint: Color = MB.inkSoft
 
     var body: some View {
         Text(text.tidyText)
-            .textStyle(.caption, tint: tint, weight: .medium).lineLimit(1).minimumScaleFactor(0.8)
-            .padding(.horizontal, Theme.Space.s).padding(.vertical, Theme.Space.xxs)
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous).strokeBorder(P.line, lineWidth: 1))
+            .mbText(.caption, color: tint).lineLimit(1).minimumScaleFactor(0.8)
+            .padding(.horizontal, MB.Space.s).padding(.vertical, MB.Space.xxs)
+            .overlay(RoundedRectangle(cornerRadius: MB.Radius.control, style: .continuous).strokeBorder(MB.hair, lineWidth: 1))
     }
 }
 
@@ -54,7 +54,7 @@ struct PersonCard: View {
     var role: String
     var scope: String
     var note: String = ""
-    var noteTint: Color = Theme.inkFaint
+    var noteTint: Color = MB.inkFaint
     var wage: String? = nil
     var chevron = true
     var roleKey: String? = nil
@@ -66,7 +66,7 @@ struct PersonCard: View {
         self.face = row.face
     }
 
-    init(name: String?, role: String, scope: String, note: String = "", noteTint: Color = Theme.inkFaint, wage: String? = nil, chevron: Bool = true, roleKey: String? = nil, face: String? = nil) {
+    init(name: String?, role: String, scope: String, note: String = "", noteTint: Color = MB.inkFaint, wage: String? = nil, chevron: Bool = true, roleKey: String? = nil, face: String? = nil) {
         self.name = name; self.role = role; self.scope = scope
         self.note = note; self.noteTint = noteTint; self.wage = wage; self.chevron = chevron; self.roleKey = roleKey
         self.face = face
@@ -81,26 +81,26 @@ struct PersonCard: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: Theme.Space.m) {
+        HStack(alignment: .center, spacing: MB.Space.m) {
             portrait
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text((name ?? "Vacant").tidyText).textStyle(.headline, tint: name == nil ? P.inkSoft : P.ink).lineLimit(1)
-                Text((role + " \u{00B7} " + scope).tidyText).textStyle(.caption, tint: P.inkSoft).lineLimit(1)
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text((name ?? "Vacant").tidyText).mbText(.name, color: name == nil ? MB.inkSoft : MB.ink).lineLimit(1)
+                Text((role + " \u{00B7} " + scope).tidyText).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 if !note.isEmpty {
-                    Text(note.tidyText).textStyle(.caption, tint: noteTint)
+                    Text(note.tidyText).mbText(.caption, color: noteTint)
                         .fixedSize(horizontal: false, vertical: true).multilineTextAlignment(.leading)
                 }
             }
-            Spacer(minLength: Theme.Space.s)
+            Spacer(minLength: MB.Space.s)
             if let wage {
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(wage).textStyle(.headline, tint: P.ink, numeric: true).lineLimit(1)
-                    Text("a month").textStyle(.caption, tint: P.inkFaint)
+                    Text(wage).mbText(.rowFigure, color: MB.ink).lineLimit(1)
+                    Text("a month").mbText(.caption, color: MB.inkFaint)
                 }
             }
-            if chevron { LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: P.inkFaint) }
+            if chevron { MBIconView(.chevron, size: MB.Icon.s, color: MB.inkFaint) }
         }
-        .padding(.vertical, Theme.Space.m)
+        .padding(.vertical, MB.Space.m)
         .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
@@ -113,10 +113,10 @@ struct TeamGroup<Content: View, Trailing: View>: View {
     @ViewBuilder var content: () -> Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(alignment: .firstTextBaseline) {
-                Text(title).capsLabel()
-                Spacer(minLength: Theme.Space.s)
+                Text(title).mbText(.caption, color: MB.inkSoft)
+                Spacer(minLength: MB.Space.s)
                 trailing()
             }
             content()
@@ -132,7 +132,7 @@ extension TeamGroup where Trailing == EmptyView {
 
 struct TeamAction: View {
     var title: String
-    var tint: Color = Theme.accent
+    var tint: Color = MB.brass
     var action: () -> Void
 
     var body: some View {

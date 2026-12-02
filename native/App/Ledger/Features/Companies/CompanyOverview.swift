@@ -24,19 +24,19 @@ struct CompanyHero: View {
     @Environment(\.outsidePalette) private var P
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            Text(label.tidyText).textStyle(.label, tint: P.inkFaint)
-            HStack(alignment: .center, spacing: Theme.Space.m) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            Text(label.tidyText).mbText(.caption, color: MB.inkFaint)
+            HStack(alignment: .center, spacing: MB.Space.m) {
                 figure
                 Spacer(minLength: 0)
                 if trend.count >= 2 {
-                    Sparkline(values: trend, tint: changeTint ?? P.accent).frame(width: 88, height: 36).accessibilityHidden(true)
+                    Sparkline(values: trend, tint: changeTint ?? MB.brass).frame(width: 88, height: 36).accessibilityHidden(true)
                 }
             }
             if compareBefore != nil, let live {
-                HStack(spacing: Theme.Space.s) {
+                HStack(spacing: MB.Space.s) {
                     ChangeNote(now: live, before: compareBefore, against: compareAgainst, format: liveFormat ?? { (v: Double) -> String in String(Int(saturating: v)) }, step: .body)
-                    if !context.isEmpty { Text(context.tidyText).textStyle(.body, tint: P.inkSoft) }
+                    if !context.isEmpty { Text(context.tidyText).mbText(.body, color: MB.inkSoft) }
                 }
             } else if !change.isEmpty || !context.isEmpty { contextLine }
         }
@@ -46,12 +46,12 @@ struct CompanyHero: View {
 
     @ViewBuilder private var figure: some View {
         if let live, let liveFormat {
-            HStack(spacing: Theme.Space.s) {
+            HStack(spacing: MB.Space.s) {
                 if let gain, abs(gain) >= 0.5 { StockArrow(up: gain > 0, good: gain > 0, side: size * 0.4) }
                 MBRollingFigure(value: live, format: liveFormat, delta: true)
-                    .font(.system(size: size, weight: .medium, design: .serif))
-                    .mbTravelTarget(id: travelID, font: .system(size: size, weight: .medium, design: .serif))
-                    .foregroundStyle(tint ?? P.ink).lineLimit(2).minimumScaleFactor(0.8)
+                    .mbText(.heroFigure)
+                    .mbTravelTarget(id: travelID)
+                    .foregroundStyle(tint ?? MB.ink).lineLimit(2).minimumScaleFactor(0.8)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(((gain ?? 0) > 0.5 ? "up " : (gain ?? 0) < -0.5 ? "down " : "") + liveFormat(live))
@@ -61,14 +61,14 @@ struct CompanyHero: View {
     }
 
     @ViewBuilder private var plainFigure: some View {
-        let t = Text(value.tidyText).font(.system(size: size, weight: .medium, design: .serif).monospacedDigit())
-            .foregroundStyle(tint ?? P.ink).lineLimit(2).minimumScaleFactor(0.8)
+        let t = Text(value.tidyText).mbText(.heroFigure)
+            .foregroundStyle(tint ?? MB.ink).lineLimit(2).minimumScaleFactor(0.8)
         t
     }
 
     private var contextLine: some View {
         let sep: String = !change.isEmpty && !context.isEmpty ? "  \u{00B7}  " : ""
-        return (Text(change.tidyText).foregroundColor(changeTint ?? P.inkSoft) + Text((sep + context).tidyText).foregroundColor(P.inkSoft))
+        return (Text(change.tidyText).foregroundColor(changeTint ?? MB.inkSoft) + Text((sep + context).tidyText).foregroundColor(MB.inkSoft))
             .font(Font.step(.body, numeric: true))
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -82,11 +82,11 @@ struct PageGroup<Content: View, Trailing: View>: View {
     @Environment(\.outsidePalette) private var P
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
             if !title.isEmpty {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(title.tidyText).textStyle(.label, tint: P.inkFaint)
-                    Spacer(minLength: Theme.Space.s)
+                    Text(title.tidyText).mbText(.caption, color: MB.inkFaint)
+                    Spacer(minLength: MB.Space.s)
                     trailing()
                 }
             }

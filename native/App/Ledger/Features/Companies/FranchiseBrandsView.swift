@@ -74,7 +74,7 @@ private struct FranchiseApplySheet: View {
             default: break
             }
         }, onClose: onClose)
-        .environment(\.outsidePalette, OutsidePalette.game)
+        
     }
 }
 
@@ -175,7 +175,7 @@ struct FranchiseStepsList: View {
         .accessibilityIdentifier("franchise-steps")
         .onAppear {
             filled = doneCount
-            if !motion.reduceMotion { withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { pulse = true } }
+            if !motion.reduceMotion { withAnimation(MBMotion.fade.repeatForever(autoreverses: true)) { pulse = true } }
         }
         .onChange(of: doneCount) { _, now in
             withAnimation(MBMotion.gauge) { filled = now }
@@ -189,8 +189,8 @@ struct FranchiseStepsList: View {
     private func track(_ i: Int, _ st: FranchiseBrands.Step) -> some View {
         ZStack(alignment: .top) {
             if i < steps.count - 1 {
-                Rectangle().fill(MB.hair).frame(width: 2).padding(.top, 12).frame(maxHeight: .infinity)
-                Rectangle().fill(MB.brassHi).frame(width: 2).padding(.top, 12).frame(maxHeight: .infinity)
+                Rectangle().fill(MB.hair).frame(width: 2).padding(.top, MB.Space.m).frame(maxHeight: .infinity)
+                Rectangle().fill(MB.brassHi).frame(width: 2).padding(.top, MB.Space.m).frame(maxHeight: .infinity)
                     .scaleEffect(y: i < filled ? 1 : 0, anchor: .top)
             }
             node(st.state)
@@ -203,16 +203,16 @@ struct FranchiseStepsList: View {
         case .done:
             Circle().fill(MB.brassHi).frame(width: 10, height: 10)
                 .overlay { MBIconView(.check, size: 8, color: MB.brassInk) }
-                .padding(.top, 2)
+                .padding(.top, MB.Space.xxs)
         case .current, .waiting:
             Circle().stroke(MB.brassHi, lineWidth: 2).frame(width: 12, height: 12)
                 .background(Circle().fill(MB.ground))
                 .opacity(pulse ? 0.45 : 1)
-                .padding(.top, 1)
+                .padding(.top, MB.Space.xxs)
         case .blocked:
             MBIconView(.close, size: 12, color: MB.loss).background(Circle().fill(MB.ground))
         case .todo:
-            Circle().fill(MB.ground).overlay { Circle().stroke(MB.inkFaint, lineWidth: 1.5) }.frame(width: 10, height: 10).padding(.top, 2)
+            Circle().fill(MB.ground).overlay { Circle().stroke(MB.inkFaint, lineWidth: 1.5) }.frame(width: 10, height: 10).padding(.top, MB.Space.xxs)
         }
     }
 }
