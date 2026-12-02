@@ -67,6 +67,7 @@ struct SeasonView: View {
                 Spacer(minLength: MB.Space.s)
                 if s.ready > 0 {
                     Button("Claim all (\(s.ready))") { claimAll() }
+                        .accessibilityIdentifier("season-claim-all")
                         .buttonStyle(MBSecondaryButtonStyle(size: .small))
                 }
             }

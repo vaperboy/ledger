@@ -90,7 +90,7 @@ final class ScreenShotsTests: FeatureTourCase {
         let end: Date = Date().addingTimeInterval(limit)
         var home = false
         while Date() < end && !home {
-            let later: XCUIElement = app.buttons["ambition-later"].firstMatch
+            let later: XCUIElement = app.buttons["alarm-choice-0"].firstMatch
             if later.exists { ctap(later); pause(1) } else if popupUp() { closePopup() }
             var closes = 0
             while closes < 10 && popupUp(1) { closePopup(); closes += 1 }
@@ -283,8 +283,8 @@ final class ScreenShotsTests: FeatureTourCase {
     func openCompanyRow(_ n: Int) -> Bool {
         clearPopups()
         if !goTab("Home") { _ = tapBack(); _ = goTab("Home") }
-        if !has("home-companies-box", wait: 3) { clearPopups(); _ = goTab("Home") }
-        guard has("home-companies-box", wait: 6) else {
+        if find(wait: 3, { (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }) == nil { clearPopups(); _ = goTab("Home") }
+        guard find(wait: 6, { (h: Hit) -> Bool in h.id.hasPrefix("home-company-") }) != nil else {
             remark("company-home-\(n)", "no company list: " + hits().filter { (h: Hit) -> Bool in h.type == .button }.prefix(30).map { (h: Hit) -> String in h.id + "|" + h.label.prefix(18) }.joined(separator: ", "))
             return false
         }
@@ -313,14 +313,8 @@ final class ScreenShotsTests: FeatureTourCase {
 
     private func companyRows() -> [Hit] {
         let all: [Hit] = hits()
-        var box: CGRect = .null
-        for h in all where h.id == "home-companies-box" { box = box.union(h.frame) }
-        let area: CGRect = box.insetBy(dx: -2, dy: -2)
-        var rows: [Hit] = []
-        for h in all where h.type == .button && (h.id.isEmpty || h.id == "home-companies-box") {
-            if area.contains(CGPoint(x: h.frame.midX, y: h.frame.midY)) { rows.append(h) }
-        }
-        return rows.sorted { (a: Hit, b: Hit) -> Bool in a.frame.minY < b.frame.minY }
+        return all.filter { (h: Hit) -> Bool in h.type == .button && h.id.hasPrefix("home-company-") }
+            .sorted { (a: Hit, b: Hit) -> Bool in a.frame.minY < b.frame.minY }
     }
 
     func when(_ on: Bool, off: String, _ why: String, _ body: () -> Bool) -> String? {

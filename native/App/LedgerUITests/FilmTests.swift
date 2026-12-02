@@ -183,7 +183,7 @@ final class FilmTests: XCTestCase {
     func testF28_TabKeepsPlace() {
         launch(["-ui-slow", "4"])
         hold(1.5)
-        app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-company-'")).firstMatch.tap()
         hold(2.5)
         app.buttons["tab-Phone"].tap()
         hold(2.5)
@@ -194,7 +194,7 @@ final class FilmTests: XCTestCase {
     func testF29_GrowCompany() {
         launch(["-ui-slow", "4"])
         hold(1.5)
-        app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-company-'")).firstMatch.tap()
         hold(8)
     }
 
@@ -208,7 +208,7 @@ final class FilmTests: XCTestCase {
     func testF31_GrowReduced() {
         launch(["-ui-slow", "4", "-ui-reduce-motion", "YES"])
         hold(1.5)
-        app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-company-'")).firstMatch.tap()
         hold(6)
     }
 
@@ -671,7 +671,7 @@ final class FilmTests: XCTestCase {
         hold(1.5)
         app.buttons["box-open"].tap()
         hold(0.6)
-        app.buttons["box-hold"].press(forDuration: 1.6)
+        app.buttons["confirm-go"].press(forDuration: 1.6)
         hold(6)
     }
 
@@ -681,9 +681,9 @@ final class FilmTests: XCTestCase {
         hold(1.5)
         app.buttons["box-open"].tap()
         hold(0.6)
-        app.buttons["box-hold"].press(forDuration: 1.6)
+        app.buttons["confirm-go"].press(forDuration: 1.6)
         hold(5)
-        app.buttons["box-hold"].press(forDuration: 0.7)
+        app.buttons["confirm-go"].press(forDuration: 0.7)
         hold(2)
     }
 
@@ -693,7 +693,7 @@ final class FilmTests: XCTestCase {
         hold(1.5)
         app.buttons["box-open-ten"].tap()
         hold(0.6)
-        app.buttons["box-hold"].press(forDuration: 1.6)
+        app.buttons["confirm-go"].press(forDuration: 1.6)
         hold(6)
     }
 
@@ -703,7 +703,7 @@ final class FilmTests: XCTestCase {
         hold(1.5)
         app.buttons["box-open"].tap()
         hold(0.6)
-        app.buttons["box-hold"].press(forDuration: 1.6)
+        app.buttons["confirm-go"].press(forDuration: 1.6)
         hold(3)
     }
 

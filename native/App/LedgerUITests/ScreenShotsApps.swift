@@ -72,7 +72,7 @@ extension ScreenShotsTests {
 
     private func playOneDay() {
         guard goTab("Home"), tapID("next-day", wait: 4) else { return }
-        let first: [String] = ["report-continue", "daily-continue", "celebration-claim", "moment-continue", "alert-continue"]
+        let first: [String] = ["report-continue", "daily-continue", "alarm-choice-0", "moment-continue", "alert-continue"]
         var n = 0
         while n < 8 && popupUp(n == 0 ? 6 : 2) {
             closePopup(prefer: first)

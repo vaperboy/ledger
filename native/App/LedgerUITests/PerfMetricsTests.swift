@@ -37,7 +37,7 @@ final class PerfMetricsTests: XCTestCase {
     }
 
     private func firstCompany() -> XCUIElement {
-        app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-company-'")).firstMatch
     }
 
     private func goBack() {
