@@ -1,125 +1,159 @@
 import SwiftUI
 import Simulation
 
-struct PurchaseButton: View {
+struct StoreAppStoreButton: View {
+    enum Style { case pill, onGold, regular }
+
     @Environment(PurchaseManager.self) private var purchases
     var item: PurchaseItem
     var title: String = ""
-    var showsPrice: Bool = true
-    var minHeight: CGFloat = 40
-    var leave: (() -> Void)? = nil
     var identifier: String = ""
+    var style: Style = .pill
 
     var body: some View {
         let manager: PurchaseManager = purchases
         let price: String? = manager.price(item)
         let busy: Bool = manager.inFlight == item
-        let target: PurchaseItem = item
-        let closer: (() -> Void)? = leave
-        return Button {
-            MBHaptics.play(.tick)
-            if let closer {
-                closer()
-                StorePurchase.afterPopup { manager.request(target) }
-            } else {
-                manager.request(target)
-            }
-        } label: {
-            HStack(spacing: Theme.Space.xs) {
-                if busy { ProgressView().controlSize(.small).tint(Theme.accentInk) }
-                Text(label(price: price, busy: busy)).textStyle(.headline, tint: Theme.accentInk, numeric: true).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            .padding(.horizontal, Theme.Space.l).frame(minHeight: minHeight)
-            .background(Capsule().fill(Theme.accent))
+        let loadingPrices: Bool = price == nil && !manager.catalogLoaded
+        let unavailable: Bool = price == nil && manager.catalogLoaded
+        return Button { manager.request(item) } label: {
+            Text(label(price))
         }
-        .buttonStyle(PressableStyle())
+        .modifier(PurchaseButtonLook(style: style))
+        .environment(\.mbButtonLoading, busy)
         .disabled(manager.isBusy || price == nil)
-        .opacity(price == nil ? 0.55 : 1)
+        .accessibilityHint(unavailable ? (manager.catalogError ?? "Not available right now.") : "")
         .accessibilityIdentifier(identifier)
+        .opacity(loadingPrices ? 0.6 : 1)
     }
 
-    private func label(price: String?, busy: Bool) -> String {
-        if busy { return "Working..." }
-        guard let price else { return purchases.catalogLoaded ? "Unavailable" : "..." }
-        if title.isEmpty { return price }
-        return showsPrice ? title + " · " + price : title
+    private func label(_ price: String?) -> String {
+        guard let price else { return purchases.catalogLoaded ? "Unavailable" : "\u{2026}" }
+        return title.isEmpty ? price : title
+    }
+}
+
+private struct PurchaseButtonLook: ViewModifier {
+    var style: StoreAppStoreButton.Style
+
+    func body(content: Content) -> some View {
+        switch style {
+        case .pill: content.buttonStyle(MBSecondaryButtonStyle(size: .regular))
+        case .onGold: content.buttonStyle(MBSecondaryButtonStyle(size: .regular, onGold: true))
+        case .regular: content.buttonStyle(MBPrimaryButtonStyle(size: .regular))
+        }
     }
 }
 
 struct PurchaseNoticeCard: View {
     var notice: PurchaseNotice
     @Environment(PurchaseManager.self) private var purchases
-    @Environment(OnlineSession.self) private var online
     @Environment(\.popupClose) private var popupClose
     @Environment(\.dismiss) private var systemDismiss
 
-    private var tone: PopupTone {
+    private var tone: Color {
         switch notice.kind {
-        case .success: return .success
-        case .info: return .info
-        case .failure: return .danger
+        case .success: return MB.gain
+        case .info: return MB.info
+        case .failure: return MB.loss
         }
-    }
-
-    @State private var nudgesLink = false
-    private static let linkNudgeKey = "ledger.linkNudgeShown"
-
-    /// Once, after the first paid purchase on an account with no sign-in: gold and passes live on the account, so a new phone needs the link.
-    private var eligibleForLinkNudge: Bool {
-        notice.paid && online.isSignedIn && online.provider == nil && !UserDefaults.standard.bool(forKey: Self.linkNudgeKey)
     }
 
     private func close() { if let c = popupClose { c() } else { systemDismiss() } }
 
     var body: some View {
-        VStack(spacing: Theme.Space.s) {
-            Text(notice.title).textStyle(.title, tint: tone.color).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: MB.Space.s) {
+            Text(notice.title).mbText(.cardTitle, color: tone).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             ForEach(Array(notice.lines.enumerated()), id: \.offset) { (_: Int, line: String) in
-                Text(line).textStyle(.body, tint: Theme.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-            }
-            if nudgesLink {
-                Text("Your purchases are kept on this account. Link Sign in with Apple so you do not lose them on a new phone.")
-                    .textStyle(.body, tint: Theme.ink).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
-                SignInButtons()
+                Text(line).mbText(.body, color: MB.inkSoft).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("purchase-notice")
-        .onAppear {
-            guard eligibleForLinkNudge else { return }
-            nudgesLink = true
-            UserDefaults.standard.set(true, forKey: Self.linkNudgeKey)
-        }
         .mbSheetFooter {
             if let item = notice.retry {
-                VStack(spacing: Theme.Space.s) {
-                    Button { close(); Task { await purchases.buy(item) } } label: { Text("Retry payment") }
-                        .buttonStyle(PopupPrimaryCapsuleStyle(tone: .neutral))
-                        .accessibilityIdentifier("purchase-notice-retry")
-                    Button { close() } label: { Text("No thanks").textStyle(.caption, tint: Theme.inkFaint).frame(minHeight: 36) }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("purchase-notice-dismiss")
-                }
+                Button("Retry payment") { close(); Task { await purchases.buy(item) } }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                    .accessibilityIdentifier("purchase-notice-retry")
+                Button("No thanks") { close() }
+                    .buttonStyle(MBQuietButtonStyle())
+                    .accessibilityIdentifier("purchase-notice-dismiss")
             } else {
-                Button { close() } label: { Text("Done") }
-                    .buttonStyle(PopupPrimaryCapsuleStyle(tone: tone == .danger ? .neutral : tone))
+                Button("Done") { close() }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                     .accessibilityIdentifier("purchase-notice-done")
             }
         }
     }
 }
 
+private struct LinkNudgeCard: View {
+    @Environment(\.popupClose) private var popupClose
+    @Environment(\.dismiss) private var systemDismiss
+
+    var body: some View {
+        VStack(spacing: MB.Space.m) {
+            Text("Your purchases are kept on this account. Link Sign in with Apple so you do not lose them on a new phone.")
+                .mbText(.body, color: MB.inkSoft)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            SignInButtons()
+        }
+        .frame(maxWidth: .infinity)
+        .mbSheetFooter {
+            Button("Not now") { if let c = popupClose { c() } else { systemDismiss() } }
+                .buttonStyle(MBQuietButtonStyle())
+        }
+    }
+}
+
 struct PurchaseHost: ViewModifier {
     @Environment(PurchaseManager.self) private var purchases
+    @Environment(OnlineSession.self) private var online
+    @State private var shownID: String?
+    @State private var nudges = false
+    private let receipts = MBReceiptCenter.shared
+    private static let linkNudgeKey = "ledger.linkNudgeShown"
 
     func body(content: Content) -> some View {
-        let confirmation: Binding<PendingAction?> = Binding(get: { purchases.confirmation }, set: { purchases.confirmation = $0 })
         let notice: Binding<PurchaseNotice?> = Binding(get: { purchases.notice }, set: { purchases.notice = $0 })
+        let nudge: Binding<Bool> = Binding(get: { nudges }, set: { nudges = $0 })
         return content
-            .mbConfirm(confirmation)
             .mbSheet(item: notice, title: { _ in "Purchase" }, detent: .fit) { (n: PurchaseNotice) in
                 PurchaseNoticeCard(notice: n)
             }
+            .mbSheet(isPresented: nudge, title: "Keep your purchases", detent: .fit) { LinkNudgeCard() }
+            .onChange(of: purchases.receiptShown?.id) { _, _ in
+                guard let r = purchases.receiptShown else { return }
+                purchases.receiptShown = nil
+                let summary: MBReceiptSummary = Self.summary(r)
+                shownID = summary.id
+                receipts.show(summary)
+            }
+            .onChange(of: receipts.current?.id) { old, new in
+                guard let shownID, old == shownID, new != shownID else { return }
+                self.shownID = nil
+                offerLink()
+            }
+    }
+
+    static func summary(_ r: PurchaseSummary) -> MBReceiptSummary {
+        let lines: [MBReceiptLine] = r.rows.enumerated().map { (i: Int, row: PurchaseSummary.Row) -> MBReceiptLine in
+            MBReceiptLine(id: "\(i)", name: row.name, amount: 0, text: row.value)
+        }
+        return MBReceiptSummary(id: "store." + r.reference, app: .store, brand: "Store", lines: lines, total: 0, totalCaption: "Total",
+                                currencyCode: "", dateText: Date().formatted(date: .abbreviated, time: .omitted), reference: r.reference,
+                                targetID: "gold-pill-store", totalText: r.total)
+    }
+
+    private func offerLink() {
+        let eligible: Bool = online.isSignedIn && online.provider == nil && !UserDefaults.standard.bool(forKey: Self.linkNudgeKey)
+        guard eligible else { return }
+        UserDefaults.standard.set(true, forKey: Self.linkNudgeKey)
+        Task {
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            nudges = true
+        }
     }
 }

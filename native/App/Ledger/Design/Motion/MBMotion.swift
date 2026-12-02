@@ -63,6 +63,8 @@ enum MBMotion {
 
     static let stagger: Double = 0.035
 
+    static let sheetOutSeconds: Double = 0.45
+
     static var speed: Double { 1 / TestHooks.shared.slow }
 
     static func resolved(_ c: Curve, _ ctx: MBMotionContext = .shared) -> Animation {

@@ -6,6 +6,7 @@ struct MBReceiptLine: Equatable, Identifiable, Sendable {
     let id: String
     let name: String
     let amount: Double
+    var text: String? = nil
 }
 
 struct MBReceiptSummary: Equatable, Identifiable, Sendable {
@@ -19,10 +20,11 @@ struct MBReceiptSummary: Equatable, Identifiable, Sendable {
     let dateText: String
     let reference: String
     let targetID: String
+    let totalText: String?
 
     var id: String { reference + dateText }
 
-    init(id: String, app: PhoneApp, brand: String, lines: [MBReceiptLine], total: Double, totalCaption: String = "Paid now", currencyCode: String, dateText: String, reference: String, targetID: String) {
+    init(id: String, app: PhoneApp, brand: String, lines: [MBReceiptLine], total: Double, totalCaption: String = "Paid now", currencyCode: String, dateText: String, reference: String, targetID: String, totalText: String? = nil) {
         self.key = id
         self.app = app
         self.brand = brand
@@ -33,6 +35,7 @@ struct MBReceiptSummary: Equatable, Identifiable, Sendable {
         self.dateText = dateText
         self.reference = reference
         self.targetID = targetID
+        self.totalText = totalText
     }
 }
 
@@ -143,6 +146,7 @@ struct MBReceipt: View {
     private var currency: Currency? { MBReceiptMoney.currency(summary.currencyCode, store) }
 
     private var spokenTotal: String {
+        if let totalText = summary.totalText { return totalText }
         guard let currency else { return "" }
         return MBMoneyFormat.parts(summary.total, currency: currency, signed: false, short: false).spoken
     }
@@ -163,7 +167,9 @@ struct MBReceipt: View {
                     HStack(alignment: .firstTextBaseline) {
                         Text(line.name).mbText(.caption, color: MB.inkSoft).lineLimit(2)
                         Spacer(minLength: MB.Space.s)
-                        if let currency {
+                        if let text = line.text {
+                            Text(text).mbText(.smallFigure)
+                        } else if let currency {
                             MBMoney(amount: line.amount, currency: currency, role: .smallFigure, kind: .cost)
                         }
                     }
@@ -173,7 +179,9 @@ struct MBReceipt: View {
             MBHairline().padding(.vertical, MB.Space.m)
             VStack(spacing: MB.Space.xs) {
                 Text(summary.totalCaption).mbText(.caption)
-                if let currency {
+                if let totalText = summary.totalText {
+                    Text(totalText).mbText(.bigFigure)
+                } else if let currency {
                     MBMoney(amount: summary.total, currency: currency, role: .bigFigure, kind: .cost)
                 }
             }

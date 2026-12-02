@@ -26,12 +26,10 @@ private struct AdGoldBubbleBody: View {
     }
 
     var body: some View {
-        if !hidden {
-            TimelineView(.periodic(from: .now, by: 1)) { tl in
-                bubble(now: tl.date)
-            }
-            .transition(.opacity)
+        Group {
+            if !hidden { bubble }
         }
+        .animation(MBMotion.fade, value: hidden)
     }
 
     /// When the next ad can pay: the server's time, or a wait the server just named.
@@ -44,46 +42,50 @@ private struct AdGoldBubbleBody: View {
         return s
     }
 
-    @ViewBuilder private func bubble(now: Date) -> some View {
+    private var bubble: some View {
         let terms: ServerStoreInfo.AdTerms? = session.adTerms
         let left: Int = terms?.left ?? 1
         let gold: Int = terms?.gold ?? 1
-        let next: Date? = nextAt(now)
-        let ready: Bool = left > 0 && next == nil && !busy && (session.canSpend || !session.isServerBacked)
-        Button { watch() } label: {
+        let waiting: Date? = nextAt(Date())
+        let ready: Bool = left > 0 && waiting == nil && !busy && (session.canSpend || !session.isServerBacked)
+        return Button { watch() } label: {
             HStack(spacing: 6) {
                 if busy {
-                    ProgressView().controlSize(.small).tint(.white)
+                    MBLoadingDots(color: MB.brassHi)
                 } else if let paid {
-                    Text("+\(paid)").font(.system(size: 15, weight: .heavy)).monospacedDigit()
-                    MBCoin(size: 18)
+                    Text("+\(paid)").mbText(.buttonS)
+                    MBIconView(.coin, size: 16, color: MB.brassHi)
                 } else if left == 0 {
-                    Image(systemName: "moon.zzz.fill").font(.system(size: 13, weight: .bold))
-                    Text("Tomorrow").font(.system(size: 13, weight: .bold))
-                } else if let next {
-                    Image(systemName: "hourglass").font(.system(size: 13, weight: .bold))
-                    Text(Self.clock(next.timeIntervalSince(now))).font(.system(size: 14, weight: .bold)).monospacedDigit()
+                    MBIconView(.calendar, size: 14, color: MB.brassHi)
+                    Text("Tomorrow").mbText(.buttonS)
+                } else if let waiting {
+                    MBIconView(.hourglass, size: 14, color: MB.brassHi)
+                    TimelineView(.periodic(from: .now, by: 1)) { (tl: TimelineViewDefaultContext) in
+                        Text(Self.clock(waiting.timeIntervalSince(tl.date))).mbText(.buttonS).monospacedDigit()
+                    }
                 } else {
-                    Image(systemName: "play.fill").font(.system(size: 12, weight: .black))
-                    Text("+\(gold)").font(.system(size: 15, weight: .heavy)).monospacedDigit()
-                    MBCoin(size: 18)
+                    MBIconView(.play, size: 14, color: MB.brassHi)
+                    Text("+\(gold)").mbText(.buttonS)
+                    MBIconView(.coin, size: 16, color: MB.brassHi)
                 }
             }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 14).frame(minHeight: 44)
-            .background(Capsule().fill(ready || paid != nil ? MB.brass : MB.brass.opacity(0.55)))
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.35), lineWidth: 1))
-            .shadow(color: Color.black.opacity(0.25), radius: 6, y: 2)
+            .padding(.horizontal, 14)
+            .frame(height: 40)
+            .background(Capsule().fill(MB.chromeTop))
+            .overlay(Capsule().strokeBorder(MB.brassEdge, lineWidth: MB.Stroke.hair))
+            .mbLift(.chrome)
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(MBPressStyle())
         .disabled(!ready)
-        .accessibilityLabel(label(left: left, gold: gold, next: next, now: now))
+        .opacity(ready || paid != nil || busy ? 1 : 0.4)
+        .transition(.opacity)
+        .accessibilityLabel(label(left: left, gold: gold, next: waiting))
         .accessibilityIdentifier("ad-gold-bubble")
     }
 
-    private func label(left: Int, gold: Int, next: Date?, now: Date) -> String {
+    private func label(left: Int, gold: Int, next: Date?) -> String {
         if left == 0 { return "Ad gold: back tomorrow" }
-        if let next { return "Next ad for gold in " + Self.clock(next.timeIntervalSince(now)) }
+        if let next { return "Next ad for gold in " + Self.clock(next.timeIntervalSince(Date())) }
         return "Watch an ad for \(StoreText.gold(gold)). \(left) left today."
     }
 
@@ -93,7 +95,6 @@ private struct AdGoldBubbleBody: View {
     }
 
     private func watch() {
-        MBHaptics.play(.tick)
         busy = true
         Task {
             guard await ads.watchForGold() else { busy = false; return }
@@ -101,7 +102,6 @@ private struct AdGoldBubbleBody: View {
             busy = false
             switch out {
             case .paid(let n):
-                MBHaptics.play(.rewardRise)
                 paid = n
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
                 paid = nil

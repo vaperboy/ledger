@@ -316,9 +316,6 @@ final class StoreSession {
             case .cosmetic(let c):
                 state = try await store.buyCosmetic(c.id, owned: SeasonModel.shared.pass.owned)
                 SeasonModel.shared.grantOwned(c.id)
-            case .avatar(let d):
-                state = try await store.buyAvatar(d.id, owned: AvatarModel.shared.owned)
-                AvatarModel.shared.grant(d.id)
             case .service(_, let price):
                 state = try await store.spendGold(price)
             case .username(let price):
@@ -345,7 +342,6 @@ final class StoreSession {
             guard paidBoxesAllowed else { problem = StoreError.paidBoxesUnavailable.errorDescription; return false }
             kind = "bundle"; id = b.id
         case .cosmetic(let c): kind = "cosmetic"; id = c.id
-        case .avatar(let d): kind = "avatar"; id = d.id
         case .service(_, let price): kind = "service"; id = serviceID(price: price)
         case .username: kind = "service"; id = "usernameChange"
         case .moneyPack(let pack):
@@ -363,7 +359,6 @@ final class StoreSession {
         if let snap = try? remote.snapshot(data) { adopt(snap) }
         switch good {
         case .cosmetic(let c): SeasonModel.shared.grantOwned(c.id)
-        case .avatar(let d): AvatarModel.shared.grant(d.id)
         case .moneyPack(let pack):
             let claim: String = (try? remote.body(ServerSpend.self, data))?.claimID ?? request
             if moneyPackHandler?(pack.id, claim) != nil { await confirmMoney([claim]) }

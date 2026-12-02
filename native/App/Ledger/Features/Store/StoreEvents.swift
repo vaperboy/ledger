@@ -9,15 +9,14 @@ struct EventBoxesSection: View {
     @State private var showInfo = false
 
     var body: some View {
-        let boxes: [EventBox] = session.eventBoxes
-        let title: String = boxes.first?.setTitle ?? "Event boxes"
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            StoreBand(title: title, tint: StoreColors.pink, trailing: session.eventsEnd, info: { showInfo = true })
-            HStack(alignment: .top, spacing: Theme.Space.s) {
-                ForEach(boxes) { (b: EventBox) in
-                    NavigationLink { BoxView(kind: b.kind) } label: { EventBoxTile(box: b) }
-                        .buttonStyle(PressableStyle())
-                        .accessibilityIdentifier("store-event-" + b.kind.rawValue)
+        if !boxes.isEmpty {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                StoreSectionHeader(title: boxes.first?.setTitle ?? "Event boxes", ends: ends, info: { showInfo = true })
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.gutter), count: 3), spacing: MB.Space.gutter) {
+                    ForEach(boxes) { (b: EventBox) in
+                        EventBoxTile(box: b) { open(b.kind) }
+                            .accessibilityIdentifier("store-event-" + b.kind.rawValue)
+                    }
                 }
             }
             .mbSheet(isPresented: $showInfo, title: "Odds and rules", detent: .full, bleed: true) {

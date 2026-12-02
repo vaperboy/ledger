@@ -37,34 +37,6 @@ extension ServerStoreInfo.OfferLimit {
     var back: String { soldOut ? "Back in " + StoreTimer.text(resets.timeIntervalSince(TrustedClock.now())) : "" }
 }
 
-/// An App Store purchase as a lit price button.
-struct StoreAppStoreButton: View {
-    @Environment(PurchaseManager.self) private var purchases
-    var item: PurchaseItem
-    var title: String = ""
-    var identifier: String = ""
-    var minHeight: CGFloat = 48
-
-    var body: some View {
-        let manager: PurchaseManager = purchases
-        let price: String? = manager.price(item)
-        let busy: Bool = manager.inFlight == item
-        Button { MBHaptics.play(.tick); manager.request(item) } label: {
-            StorePricePill(text: label(price, busy: busy)).frame(maxWidth: .infinity, minHeight: minHeight)
-        }
-        .buttonStyle(MBPressStyle())
-        .disabled(manager.isBusy || price == nil)
-        .opacity(price == nil ? 0.6 : 1)
-        .accessibilityIdentifier(identifier)
-    }
-
-    private func label(_ price: String?, busy: Bool) -> String {
-        if busy { return "Working..." }
-        guard let price else { return purchases.catalogLoaded ? "Unavailable" : "..." }
-        return title.isEmpty ? price : title + "  " + price
-    }
-}
-
 /// The offer of the day: the season pass, or the featured bundle once the season is over.
 struct StoreOffersSection: View {
     @Environment(PurchaseManager.self) private var purchases
@@ -91,8 +63,8 @@ struct StoreOffersSection: View {
         } actions: {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(spacing: MB.Space.s) {
-                    purchase(.seasonBundle, prefix: "Pass", identifier: "plan-season-bundle")
-                    purchase(.seasonLevels, prefix: "Pass + \(GoldStore.seasonLevels.tiers) tiers", identifier: "plan-season-levels")
+                    StoreAppStoreButton(item: .seasonBundle, title: labeled(.seasonBundle, "Pass"), identifier: "plan-season-bundle", style: .onGold)
+                    StoreAppStoreButton(item: .seasonLevels, title: labeled(.seasonLevels, "Pass + \(GoldStore.seasonLevels.tiers) tiers"), identifier: "plan-season-levels", style: .onGold)
                 }
                 Text("The second also unlocks \(GoldStore.seasonLevels.tiers) tiers at once.").mbText(.caption, color: MB.brassInkSoft)
                 Button { MBHaptics.play(.tick); openPass() } label: { Text("See every reward").frame(maxWidth: .infinity, alignment: .trailing) }
@@ -131,15 +103,8 @@ struct StoreOffersSection: View {
         }
     }
 
-    private func purchase(_ item: PurchaseItem, prefix: String, identifier: String) -> some View {
-        let price: String? = purchases.price(item)
-        return Button { MBHaptics.play(.tick); purchases.request(item) } label: {
-            Text(prefix + " \u{00B7} " + (price ?? (purchases.catalogLoaded ? "n/a" : "...")))
-                .lineLimit(1).minimumScaleFactor(0.7).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(MBSecondaryButtonStyle(size: .regular, onGold: true))
-        .disabled(purchases.isBusy || price == nil)
-        .accessibilityIdentifier(identifier)
+    private func labeled(_ item: PurchaseItem, _ prefix: String) -> String {
+        purchases.price(item).map { (p: String) -> String in prefix + " \u{00B7} " + p } ?? ""
     }
 }
 
