@@ -15,9 +15,8 @@ extension ScreenShotsTests {
 
     func applyForLoan() -> Bool {
         guard tapID("bank-apply-loan"), tapID("bank-loan-choose"), tapID("bank-loan-continue") else { return false }
-        let sign: XCUIElement = app.buttons["bank-loan-sign"]
-        guard sign.waitForExistence(timeout: 3) else { return false }
-        sign.press(forDuration: 1.5)
+        guard let sign = hit("bank-loan-sign", wait: 3) else { return false }
+        hold(sign, 1.5)
         pause(4)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         pause(1)

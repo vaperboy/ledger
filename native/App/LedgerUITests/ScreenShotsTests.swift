@@ -90,8 +90,7 @@ final class ScreenShotsTests: FeatureTourCase {
         let end: Date = Date().addingTimeInterval(limit)
         var home = false
         while Date() < end && !home {
-            let later: XCUIElement = app.buttons["alarm-choice-0"].firstMatch
-            if later.exists { ctap(later); pause(1) } else if popupUp() { closePopup() }
+            if let later = hit("alarm-choice-0") { tapCenter(later); pause(1) } else if popupUp() { closePopup() }
             var closes = 0
             while closes < 10 && popupUp(1) { closePopup(); closes += 1 }
             if !popupUp() { _ = goTab("Home") }
@@ -184,9 +183,7 @@ final class ScreenShotsTests: FeatureTourCase {
     }
 
     func skipCoach() {
-        let q: XCUIElementQuery = app.buttons.matching(NSPredicate(format: "identifier IN %@", Self.coachIDs))
-        let b: XCUIElement = q.firstMatch
-        if b.exists, ctap(b) { pause(0.5) }
+        if let b = find({ Self.coachIDs.contains($0.id) && $0.type == .button }), tapCenter(b) { pause(0.5) }
     }
 
     func clearPopups(_ limit: Int = 6) {
@@ -246,9 +243,8 @@ final class ScreenShotsTests: FeatureTourCase {
     }
 
     func pressButton(_ id: String, wait: TimeInterval = 2) -> Bool {
-        let b: XCUIElement = button(id)
-        guard b.waitForExistence(timeout: wait) else { return false }
-        return ctap(b)
+        guard let b = find(wait: wait, { $0.id == id && $0.type == .button }) else { return false }
+        return tapCenter(b)
     }
 
     func buttonUp(prefix: String, wait: TimeInterval) -> Bool {
@@ -370,10 +366,9 @@ final class ScreenShotsTests: FeatureTourCase {
         }
         screen("terms") { ok(has("terms-accept", wait: 25), "no terms screen: the terms were already accepted on this simulator") }
         act {
-            let field: XCUIElement = app.textFields["terms-name"].firstMatch
-            if field.waitForExistence(timeout: 2), ctap(field) {
+            if let field = find(wait: 2, { $0.id == "terms-name" && $0.type == .textField }), tapCenter(field) {
                 pause(0.8)
-                field.typeText("Reviewer\n")
+                app.typeText("Reviewer\n")
                 pause(0.6)
             }
         }
@@ -418,9 +413,8 @@ final class ScreenShotsTests: FeatureTourCase {
             return ok(has("setup-start", wait: 5), "the sign step did not open")
         }
         screen("first-home", settle: 3) {
-            let start: XCUIElement = app.buttons["setup-start"]
-            guard start.exists else { return "no setup-start button" }
-            start.press(forDuration: 1.3)
+            guard let start = hit("setup-start") else { return "no setup-start button" }
+            hold(start, 1.3)
             if has("founding-continue", wait: 14) { _ = tapID("founding-continue", wait: 2) }
             return ok(buttonUp(prefix: "tab-", wait: 30), "the game did not start")
         }
