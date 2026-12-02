@@ -8,6 +8,21 @@ final class StoreFocus {
     var target: String?
 }
 
+enum StorePart: String, CaseIterable, Hashable {
+    case featured = "Featured", boxes = "Boxes", gold = "Gold", cosmetics = "Cosmetics", plans = "Plans"
+
+    init?(target: String) {
+        switch target {
+        case "store-offer": self = .featured
+        case "store-boxes": self = .boxes
+        case "store-gold": self = .gold
+        case "store-shelf": self = .cosmetics
+        case "store-plans": self = .plans
+        default: return nil
+        }
+    }
+}
+
 struct StoreApp: View {
     @Environment(OnlineSession.self) private var online
     @Environment(PurchaseManager.self) private var purchases
@@ -28,6 +43,7 @@ struct StoreApp: View {
     @State private var shortOfGold = false
     @State private var shortNeed = 0
     @State private var stageRequest: BoxStageRequest?
+    @State private var part: StorePart = .featured
 
     private var summaryKey: Int {
         var h = Hasher()
@@ -41,25 +57,20 @@ struct StoreApp: View {
     }
 
     var body: some View {
-        ScrollViewReader { proxy in
-            MBScroll {
-                sections(proxy)
+        VStack(spacing: MB.Space.s) {
+            if !summary.stock.isEmpty { stockRow }
+            MBSegmented(selection: $part, items: StorePart.allCases, title: { (p: StorePart) -> String in p.rawValue }, style: .tabs, label: "Store",
+                        identifier: { (p: StorePart) -> String in "store-part-" + p.rawValue.lowercased() })
+                .padding(.horizontal, MB.Space.page)
+            MBPager(items: StorePart.allCases, selection: $part) { (p: StorePart) in
+                MBScroll { page(p) }
             }
-            .onChange(of: focus.target) { _, new in
-                guard let new else { return }
-                scroll(proxy, to: new)
-                focus.target = nil
-            }
-            .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
-            .task(id: summaryKey) { refresh() }
-            .task {
-                try? await Task.sleep(for: .milliseconds(350))
-                guard let target = focus.target else { return }
-                scroll(proxy, to: target)
-                focus.target = nil
-            }
-            .onChange(of: session.state.cabinet.items.count) { _, _ in refresh() }
         }
+        .onChange(of: focus.target) { _, _ in takeFocus() }
+        .onAppear { takeFocus() }
+        .task { await session.load(); if !purchases.catalogLoaded { await purchases.loadProducts() } }
+        .task(id: summaryKey) { refresh() }
+        .onChange(of: session.state.cabinet.items.count) { _, _ in refresh() }
         .mbScreen(title: "Store", accent: MBAccent.store) {
             HStack(spacing: MB.Space.s) {
                 AdGoldBubble()
@@ -86,19 +97,48 @@ struct StoreApp: View {
         .offerCodeRedemption(isPresented: $showAppleCode) { _ in Task { await purchases.codeRedeemed() } }
     }
 
-    @ViewBuilder private func sections(_ proxy: ScrollViewProxy) -> some View {
+    private var stockRow: some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(spacing: MB.Space.s) {
+                Text("Your boxes").mbText(.cardTitle).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Button { store.openAllBoxes() } label: { Text("Open all") }
+                    .buttonStyle(MBPrimaryButtonStyle(size: .small))
+                    .accessibilityIdentifier("store-open-all")
+            }
+            .padding(.horizontal, MB.Space.page)
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: MB.Space.gutter) {
+                    ForEach(summary.stock, id: \.self) { (kind: BoxKind) in
+                        stockCard(kind).frame(width: 156)
+                    }
+                }
+                .padding(.horizontal, MB.Space.page)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+
+    @ViewBuilder private func page(_ p: StorePart) -> some View {
+        switch p {
+        case .featured: featured
+        case .boxes: boxes
+        case .gold: gold
+        case .cosmetics: cosmetics
+        case .plans: plans
+        }
+    }
+
+    @ViewBuilder private var featured: some View {
         StoreOffersSection(offer: summary.offer, ask: ask, openPass: { store.push(.seasonPass) })
         if summary.firstPurchaseOpen {
             StoreCard(size: .wide, name: "Your first gold pack", fact: "Bonus gold on the first pack you buy", scene: .file("offer.firstpurchase"),
-                      price: StorePricePill(text: "See packs"), action: { scroll(proxy, to: "store-gold") }) { EmptyView() }
+                      price: StorePricePill(text: "See packs"), action: { part = .gold }) { EmptyView() }
                 .accessibilityIdentifier("store-first-visit")
         }
-        if !summary.stock.isEmpty {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                StoreSectionHeader(title: "Your boxes")
-                grid(summary.stock) { (kind: BoxKind) in stockCard(kind) }
-            }
-        }
+    }
+
+    @ViewBuilder private var boxes: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             StoreSectionHeader(title: "Boxes", info: { showInfo = true })
             if !summary.paidBoxesAllowed {
@@ -108,16 +148,50 @@ struct StoreApp: View {
         }
         EventBoxesSection(boxes: summary.eventBoxes, ends: summary.eventEnds, open: { (kind: BoxKind) in store.push(.box(kind)) })
         StoreBundlesSection(bundles: summary.bundles, ask: ask)
-        ProPlansView(part: .packs).id("store-gold")
-        StoreMoneySection(money: summary.money, canSellForCash: session.canSellForCash, ask: ask, claimFree: claimFree)
         VStack(alignment: .leading, spacing: MB.Space.s) {
             StoreSectionHeader(title: "Card packs")
             grid(summary.cardPacks) { (kind: BoxKind) in boxCard(kind) }
         }
+    }
+
+    @ViewBuilder private var gold: some View {
+        ProPlansView(part: .packs)
+        StoreMoneySection(money: summary.money, canSellForCash: session.canSellForCash, ask: ask, claimFree: claimFree)
+        row("Free gold", icon: .coin, identifier: "store-free-gold") { showFreeGold = true }
+        Text(StoreText.goldRule).mbText(.caption).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var cosmetics: some View {
         StoreShelfSection(picks: summary.shelf, owned: summary.shelfOwned, ask: askShelf)
-        moreCard
+    }
+
+    @ViewBuilder private var plans: some View {
         ProPlansView(part: .offers)
+        VStack(spacing: 0) {
+            MBRowStack {
+                rowButton("Redeem a code", icon: .gift, identifier: "store-redeem") { redeemStart = ""; showRedeem = true }
+                rowButton("Save slots", icon: .store, identifier: "store-slots") { store.push(.storeShelf) }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .mbCard()
         footer
+    }
+
+    private func row(_ title: String, icon: MBIcon, identifier: String, action: @escaping () -> Void) -> some View {
+        VStack(spacing: 0) {
+            MBRowStack { rowButton(title, icon: icon, identifier: identifier, action: action) }
+        }
+        .frame(maxWidth: .infinity)
+        .mbCard()
+    }
+
+    private func rowButton(_ title: String, icon: MBIcon, identifier: String, action: @escaping () -> Void) -> some View {
+        Button { MBHaptics.play(.tick); action() } label: {
+            MBRow(title: title, chevron: true) { MBIconView(icon, size: MB.Icon.m, color: MB.brass) }
+        }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier(identifier)
     }
 
     private func grid(_ kinds: [BoxKind], @ViewBuilder card: @escaping (BoxKind) -> some View) -> some View {
@@ -143,30 +217,6 @@ struct StoreApp: View {
         .accessibilityIdentifier("store-stock-" + kind.rawValue)
     }
 
-    private var moreCard: some View {
-        VStack(spacing: 0) {
-            MBRowStack {
-                Button { MBHaptics.play(.tick); redeemStart = ""; showRedeem = true } label: {
-                    MBRow(title: "Redeem a code", chevron: true) { MBIconView(.gift, size: MB.Icon.m, color: MB.brass) }
-                }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("store-redeem")
-                Button { MBHaptics.play(.tick); store.push(.storeShelf) } label: {
-                    MBRow(title: "Save slots", chevron: true) { MBIconView(.store, size: MB.Icon.m, color: MB.brass) }
-                }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("store-slots")
-                Button { MBHaptics.play(.tick); showFreeGold = true } label: {
-                    MBRow(title: "Free gold", chevron: true) { MBIconView(.coin, size: MB.Icon.m, color: MB.brass) }
-                }
-                .buttonStyle(MBRowButtonStyle())
-                .accessibilityIdentifier("store-free-gold")
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .mbCard()
-    }
-
     private var footer: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             HStack(spacing: MB.Space.l) {
@@ -179,7 +229,6 @@ struct StoreApp: View {
                 Button { openURL(LedgerLinks.privacy) } label: { Text("Privacy") }
                     .buttonStyle(MBQuietButtonStyle(textOnly: true))
             }
-            Text(StoreText.goldRule).mbText(.caption).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -190,8 +239,10 @@ struct StoreApp: View {
         if next != summary { summary = next }
     }
 
-    private func scroll(_ proxy: ScrollViewProxy, to id: String) {
-        withAnimation(MBMotion.enter) { proxy.scrollTo(id, anchor: .top) }
+    private func takeFocus() {
+        guard let target = focus.target, let next = StorePart(target: target) else { return }
+        part = next
+        focus.target = nil
     }
 
     private func claimFree() {
