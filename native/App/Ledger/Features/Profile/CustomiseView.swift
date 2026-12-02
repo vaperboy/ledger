@@ -65,25 +65,38 @@ struct CustomiseView: View {
 
     private var content: some View {
         VStack(spacing: MB.Space.m) {
-            WardrobeStage(look: shownLook, backdrop: stageBackdrop, card: stageCard, flair: stageFlair, trying: trying, changeKey: changeKey)
-                .overlay(alignment: .bottomTrailing) {
-                    if trying {
-                        Button("Stop trying") { MBHaptics.play(.tick); stopTrying() }
-                            .buttonStyle(MBQuietButtonStyle(textOnly: true))
-                            .padding(MB.Space.m)
-                            .accessibilityIdentifier("customise-stop-trying")
-                    }
+            if let kind = tab.skinKind {
+                tabs
+                if bigType {
+                    SkinEquipView(kind: kind)
+                } else {
+                    ScrollView { SkinEquipView(kind: kind) }.scrollIndicators(.hidden)
                 }
-            MBSegmented(selection: $tab, items: WardrobeTab.allCases, title: { (t: WardrobeTab) -> String in t.rawValue }, style: .tabs, label: "Wardrobe")
-            swatchRow
-            if items.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: tab == .flair ? "Flairs come from the rich list and the Season Pass." : "Nothing to try on here yet.")
             } else {
-                carousel
-                actionRow
+                WardrobeStage(look: shownLook, backdrop: stageBackdrop, card: stageCard, flair: stageFlair, trying: trying, changeKey: changeKey)
+                    .overlay(alignment: .bottomTrailing) {
+                        if trying {
+                            Button("Stop trying") { MBHaptics.play(.tick); stopTrying() }
+                                .buttonStyle(MBQuietButtonStyle(textOnly: true))
+                                .padding(MB.Space.m)
+                                .accessibilityIdentifier("customise-stop-trying")
+                        }
+                    }
+                tabs
+                swatchRow
+                if items.isEmpty {
+                    MBEmptyState(drawing: .nothingYet, title: tab == .flair ? "Flairs come from the rich list and the Season Pass." : "Nothing to try on here yet.")
+                } else {
+                    carousel
+                    actionRow
+                }
+                if !bigType { Spacer(minLength: 0) }
             }
-            if !bigType { Spacer(minLength: 0) }
         }
+    }
+
+    private var tabs: some View {
+        MBSegmented(selection: $tab, items: WardrobeTab.allCases, title: { (t: WardrobeTab) -> String in t.rawValue }, style: .tabs, label: "Wardrobe")
     }
 
     private var stageBackdrop: SeasonReward? {

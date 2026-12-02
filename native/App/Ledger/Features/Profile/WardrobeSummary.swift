@@ -25,7 +25,15 @@ struct WardrobeItem: Equatable, Identifiable, Sendable {
 }
 
 enum WardrobeTab: String, CaseIterable {
-    case outfit = "Outfit", hair = "Hair", face = "Face", backdrop = "Backdrop", flair = "Flair"
+    case outfit = "Outfit", hair = "Hair", face = "Face", backdrop = "Backdrop", flair = "Flair", cards = "Cards", backgrounds = "Backgrounds"
+
+    var skinKind: MBSkinKind? {
+        switch self {
+        case .cards: return .bankCard
+        case .backgrounds: return .screenBackground
+        default: return nil
+        }
+    }
 }
 
 @MainActor
@@ -86,6 +94,7 @@ struct WardrobeSummary: ScreenSummary {
         case .face: return faces
         case .backdrop: return backdrops + cards
         case .flair: return flairs
+        case .cards, .backgrounds: return []
         }
     }
 

@@ -11,6 +11,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.mbMotion) private var motion
     @StateObject private var popups = PopupHost()
+    @ObservedObject private var season = SeasonModel.shared
 
     var body: some View {
         @Bindable var store = store
@@ -56,6 +57,7 @@ struct RootView: View {
         .overlay { MBReceiptHost() }
         .overlay(alignment: .topTrailing) { if FrameMeter.isOn { FrameMeterOverlay() } }
         .environment(\.popupHost, popups)
+        .environment(\.mbScreenBackground, MBSkinCatalog.background(store.equippedScreenBackground))
         .environment(\.outcomeStore, store)
         .environment(store.events)
         .mbSheet(isPresented: Binding(get: { store.errorText != nil }, set: { if !$0 { store.errorText = nil } }), title: store.errorIsSave ? "Not saved" : "Could not open", detent: .fit) {
