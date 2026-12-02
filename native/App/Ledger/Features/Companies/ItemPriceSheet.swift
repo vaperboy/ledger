@@ -76,33 +76,6 @@ struct ItemsList: View {
     }
 }
 
-struct ProfitBand: View {
-    var lo: Double
-    var hi: Double
-    var cost: Double
-    var price: Double
-
-    var body: some View {
-        GeometryReader { (g: GeometryProxy) in
-            let span: Double = max(1e-9, hi - lo)
-            let x: CGFloat = CGFloat(min(max((cost - lo) / span, 0), 1)) * g.size.width
-            let p: CGFloat = CGFloat(min(max((price - lo) / span, 0), 1)) * g.size.width
-            ZStack(alignment: .leading) {
-                HStack(spacing: 0) {
-                    Rectangle().fill(Theme.loss.opacity(0.45)).frame(width: x)
-                    Rectangle().fill(Theme.gain.opacity(0.45))
-                }
-                Rectangle().fill(Theme.ink).frame(width: 1.5).offset(x: max(0, x - 0.75))
-                Circle().fill(price >= cost ? Theme.gain : Theme.loss).frame(width: 8, height: 8).offset(x: max(0, p - 4))
-            }
-            .clipShape(Capsule())
-        }
-        .frame(height: 6)
-        .accessibilityHidden(true)
-    }
-}
-
-
 private struct PriceSheetLoad: Sendable {
     var page: ItemPageData?
     var curve: PriceCurve?
