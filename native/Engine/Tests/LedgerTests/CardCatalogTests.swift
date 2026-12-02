@@ -149,7 +149,7 @@ final class CardCatalogTests: XCTestCase {
     }
 
     func testProfileCardIsWornOnlyWhileItIsOwned() {
-        var p = SeasonPass(today: 0)
+        var p = SeasonPass(today: SeasonCatalog.today())
         var c = Cabinet()
         let item = CardCatalog.item(CardCatalog.def("card.p.aurora")!, roll: 0.9)
         let company = CardCatalog.item(CardCatalog.def("card.c.navy")!, roll: 0.9)
@@ -178,8 +178,8 @@ final class CardCatalogTests: XCTestCase {
         XCTAssertTrue(CardCatalog.levelRewards.allSatisfy { (CardCatalog.def($0.defID)?.rarity ?? .legendary) <= .rare })
         XCTAssertEqual(CardCatalog.levelRewards.map(\.level), CardCatalog.levelRewards.map(\.level).sorted())
         XCTAssertEqual(CardCatalog.levelRewards(upTo: 4).map(\.defID), ["card.p.slate", "card.c.navy"])
-        var p = SeasonPass(today: 0)
-        p.xp = SeasonPass.tierCount * SeasonPass.xpPerTier
+        var p = SeasonPass(today: SeasonCatalog.today())
+        p.earned = SeasonPass.maxXP
         let got = p.claimAll(isPlus: true).filter { $0.kind == .profileCard || $0.kind == .companyCard }
         let seasonCards = (p.seasonDef?.rewards ?? []).filter { $0.kind == .profileCard || $0.kind == .companyCard }
         XCTAssertFalse(seasonCards.isEmpty)

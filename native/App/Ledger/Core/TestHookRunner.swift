@@ -201,7 +201,7 @@ enum TestHookRunner {
             guard let arg, let kind = BoxKind(rawValue: arg) else { return false }
             store.push(.box(kind))
         case "customise": store.push(.customise)
-        case "seasonPass": store.push(.seasonPass)
+        case "seasonPass": store.openGoals(tab: .season)
         case "galleryStates": store.push(.galleryStates)
         case "paywall": ent.paywall = PaywallRequest(title: "Ledger Pro", feature: nil)
         case "gallery":

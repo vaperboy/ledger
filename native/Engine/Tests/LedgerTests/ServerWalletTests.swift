@@ -25,15 +25,13 @@ final class TrustedClockTests: XCTestCase {
         XCTAssertTrue(TrustedClock.isSynced)
     }
 
-    func testPassDayCannotBeFarmedByChangingTheDateOnceSynced() {
+    func testSeasonDayIsTheServerDayWhateverTheTimeZone() {
         TrustedClock.reset()
         TrustedClock.sync(serverTime: 1_800_000_000, uptime: 0)
-        let day: Int = SeasonCatalog.today()
-        XCTAssertEqual(day, TrustedClock.today(local: Date(timeIntervalSince1970: 0), uptime: ProcessInfo.processInfo.systemUptime))
-        var pass = SeasonPass(today: day)
-        let first: Int = pass.award(.weekReport, today: SeasonCatalog.today(), count: 10)
-        let second: Int = pass.award(.weekReport, today: SeasonCatalog.today(), count: 10)
-        XCTAssertEqual(first + second, SeasonPass.dailyXPCap)
+        let day: Int = TrustedClock.utcDay(local: Date(timeIntervalSince1970: 0), uptime: 0)
+        XCTAssertEqual(day, SeasonCatalog.eraDay(year: 2027, month: 1, day: 15))
+        XCTAssertEqual(TrustedClock.utcDay(local: Date(timeIntervalSince1970: 0), uptime: 16 * 3600 - 1), day, "08:00 UTC plus 16 hours opens the next UTC day in every zone")
+        XCTAssertEqual(TrustedClock.utcDay(local: Date(timeIntervalSince1970: 0), uptime: 16 * 3600), day + 1)
     }
 
     func testBadServerTimesAreIgnored() {

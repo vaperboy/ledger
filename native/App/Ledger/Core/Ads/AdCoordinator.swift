@@ -97,14 +97,6 @@ final class AdCoordinator {
         return paid
     }
 
-    var canOfferSeasonBonus: Bool { available && !isShowing && !entitlements.effective.isAdFree(now: Date()) && SeasonModel.shared.adBonusAvailable }
-
-    @discardableResult
-    func watchForSeasonBonus() async -> Int {
-        guard canOfferSeasonBonus, await rewardedFinished() else { return 0 }
-        return SeasonModel.shared.grantAdBonus()
-    }
-
     var canOfferPass: Bool { available && AdPolicy.canOfferPass(entitlements: entitlements.effective, now: Date(), ledger) }
 
     @discardableResult

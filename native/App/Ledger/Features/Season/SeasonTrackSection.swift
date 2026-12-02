@@ -2,7 +2,7 @@ import SwiftUI
 import GameCore
 import Simulation
 
-struct SeasonView: View {
+struct SeasonTrackSection: View {
     private enum Tab: String, CaseIterable, Hashable {
         case track = "Track", collection = "Collection"
     }
@@ -17,43 +17,22 @@ struct SeasonView: View {
     @State private var nodeFrames = SeasonNodeFrames()
 
     private var premium: Bool { model.premiumOpen(plus: ent.isPlus, founder: ent.isFounder) }
-    private var buildKey: Int { model.pass.xp &+ model.pass.claimed.count &+ (premium ? 1 : 0) }
-
-    private var subtitle: String {
-        guard let s = summary else { return "" }
-        return "Season \(s.season) \u{00B7} " + (s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left")
-    }
+    private var buildKey: Int { model.pass.xp &+ model.pass.claimed.count &+ model.pass.season &+ (premium ? 1 : 0) }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: MB.Space.l) {
             if let s = summary {
+                header(s)
                 MBSegmented(selection: $tab, items: Tab.allCases, title: { (t: Tab) -> String in t.rawValue }, style: .tabs, label: "Season sections")
-                    .padding(.horizontal, MB.Space.page)
-                    .padding(.top, MB.Space.xs)
-                    .padding(.bottom, MB.Space.s)
-                MBPager(items: Tab.allCases, selection: $tab) { (t: Tab) in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: MB.Space.l) {
-                            header(s)
-                            switch t {
-                            case .track:
-                                MBSeasonTrack(summary: s, onClaim: claim, onPreview: preview, nodeFrames: nodeFrames, focus: $focus)
-                            case .collection:
-                                collection(s)
-                            }
-                        }
-                        .padding(.horizontal, MB.Space.page)
-                        .padding(.bottom, MB.Space.l)
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize, axes: .vertical)
+                switch tab {
+                case .track:
+                    MBSeasonTrack(summary: s, onClaim: claim, onPreview: preview, nodeFrames: nodeFrames, focus: $focus)
+                case .collection:
+                    collection(s)
                 }
-            } else {
-                Spacer()
+                if !premium { unlockButton }
             }
         }
-        .mbScreen(title: "Season Pass", subtitle: subtitle, accent: PhoneApp.goals.mbAccent, trailing: { MBGoldPill(id: "season") })
-        .safeAreaInset(edge: .bottom) { if !premium { unlockBar } }
         .mbConfirm($pending)
         .task(id: buildKey) {
             model.refreshSeason()
@@ -72,6 +51,7 @@ struct SeasonView: View {
             HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                 Text("Tier \(s.tier)").mbText(.bigFigure).contentTransition(.numericText())
                 Text("of \(s.tierCount)").mbText(.caption, color: MB.inkSoft)
+                Text("Season \(s.season) \u{00B7} " + (s.daysLeft == 1 ? "1 day left" : "\(s.daysLeft) days left")).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 Spacer(minLength: MB.Space.s)
                 if s.ready > 0 {
                     Button("Claim all (\(s.ready))") { claimAll() }
@@ -92,7 +72,7 @@ struct SeasonView: View {
         .animation(MBMotion.enter, value: s.ready)
     }
 
-    private var unlockBar: some View {
+    private var unlockButton: some View {
         Button {
             store.selectTab(.custom)
             StoreFocus.shared.target = "store-offer"
@@ -100,10 +80,7 @@ struct SeasonView: View {
             Text("Unlock the premium track")
         }
         .buttonStyle(MBPrimaryButtonStyle(size: .large))
-        .padding(.horizontal, MB.Space.page)
-        .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity)
-        .background(LinearGradient(colors: [MB.ground.opacity(0), MB.ground], startPoint: .top, endPoint: .bottom))
         .accessibilityIdentifier("unlock-battle-pass")
     }
 
@@ -140,6 +117,7 @@ struct SeasonView: View {
     private func claim(_ tier: Int, _ track: SeasonPass.Track, _ from: CGRect) {
         switch model.claim(track, tier: tier, isPlus: premium) {
         case .claimed(let r):
+            store.payOwedXP()
             fly(r, from: from)
             MBHaptics.play(.rewardRise)
             MBSound.play(.reward)
@@ -154,6 +132,7 @@ struct SeasonView: View {
     private func claimAll() {
         let got: [SeasonReward] = model.claimAll(isPlus: premium)
         guard !got.isEmpty else { refuse(); return }
+        store.payOwedXP()
         MBHaptics.play(.rewardRise)
         MBSound.play(.reward)
         let frames: [String: CGRect] = nodeFrames.frames

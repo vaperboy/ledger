@@ -58,7 +58,6 @@ struct PassStripSummary: Equatable {
     var nextTier: Int
     var nextTitle: String
     var nextItemID: String
-    var note: String?
 }
 
 struct GoalsSummary: ScreenSummary {
@@ -117,11 +116,9 @@ struct GoalsSummary: ScreenSummary {
                 if let r = free ?? paid { next = r; break }
             }
         }
-        var seasonNote: String? = sp.endingNote(today: today, isPlus: premium)
-        if seasonNote == nil, let missed = sp.missedNote, left > SeasonPass.seasonDays - 7 { seasonNote = missed }
         let pass = PassStripSummary(seasonNumber: sp.seasonNumber, tier: sp.tier, complete: sp.isComplete, xpIntoTier: sp.xpIntoTier,
                                     tierProgress: sp.tierProgress, open: sp.claimableCount(isPlus: premium), daysLeft: left, nextTier: next?.tier ?? 0,
-                                    nextTitle: next?.title ?? "", nextItemID: next?.id ?? "", note: seasonNote)
+                                    nextTitle: next?.title ?? "", nextItemID: next?.id ?? "")
         return GoalsSummary(badges: badges, daily: daily, weekly: cards(.week), season: cards(.season),
                             ladder: GoalsFeed.missions(e, claims: claims).map(goal), career: career.open.map(goal), careerDone: career.finished,
                             rank: rank, level: e.playerLevel, streaks: streaks, weekDays: weekDays, pass: pass,

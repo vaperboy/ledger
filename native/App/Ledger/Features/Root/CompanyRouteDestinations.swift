@@ -47,7 +47,6 @@ struct CompanyRouteDestination: View {
             case .galleryEmpire(let id): GalleryEmpireStage(sampleID: id)
             case .cabinet: CabinetView()
             case .customise: CustomiseView()
-            case .seasonPass: SeasonView()
             case .gallery: GalleryScreen()
             case .saves: SaveSlotsView().mbScreen(title: "Saved careers", subtitle: "Each one is its own career", showsBack: true)
             case .galleryStates: StatesGallery()

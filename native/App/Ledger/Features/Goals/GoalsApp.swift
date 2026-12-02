@@ -37,8 +37,10 @@ struct GoalsContent: View {
     var body: some View {
         VStack(spacing: 0) {
             if let s = summary {
-                GoalsPassStrip(pass: s.pass)
-                    .padding(.horizontal, MB.Space.l).padding(.top, MB.Space.xs).padding(.bottom, MB.Space.s)
+                if tab != .season {
+                    GoalsPassStrip(pass: s.pass, open: { tab = .season })
+                        .padding(.horizontal, MB.Space.l).padding(.top, MB.Space.xs).padding(.bottom, MB.Space.s)
+                }
                 tabs(s)
                 MBPager(items: GoalsTab.allCases, selection: $tab) { (t: GoalsTab) in
                     ScrollViewReader { (proxy: ScrollViewProxy) in
@@ -57,7 +59,10 @@ struct GoalsContent: View {
                 Spacer()
             }
         }
-        .task(id: store.revision &+ season.pass.xp) { rebuild() }
+        .task(id: store.revision &+ season.pass.xp &+ season.pass.owedXP) {
+            store.payOwedXP()
+            rebuild()
+        }
         .onAppear { season.refreshSeason(); store.syncMissions(); takeTab() }
         .onChange(of: store.appRequest) { _, _ in takeTab() }
     }
@@ -94,8 +99,8 @@ struct GoalsContent: View {
                 WeekPlanner(days: s.weekDays, current: store.engine?.state.day ?? 0)
                 MissionSection(title: "This week's missions", rows: s.weekly, period: "this week", flash: flash, folded: folded, settle: settle)
             case .season:
-                if let note = s.pass.note { MBStatusPill(text: note, state: .tight) }
-                MissionSection(title: "This season's missions", rows: s.season, period: "this season", flash: flash, folded: folded, settle: settle)
+                SeasonTrackSection()
+                MissionSection(title: "This month's missions", rows: s.season, period: "this month", flash: flash, folded: folded, settle: settle)
             case .long:
                 LongTermPage(summary: s, flash: flash, folded: folded, settle: settle)
             }
@@ -135,11 +140,14 @@ struct GoalsContent: View {
 }
 
 struct GoalsPassStrip: View {
-    @Environment(GameStore.self) private var store
     let pass: PassStripSummary
+    let open: () -> Void
 
     var body: some View {
-        Button { MBHaptics.play(.tick); store.push(.seasonPass) } label: {
+        Button {
+            MBHaptics.play(.tick)
+            open()
+        } label: {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                     Text("Season Pass").mbText(.cardTitle)
@@ -179,7 +187,7 @@ struct GoalsPassStrip: View {
         }
         .buttonStyle(MBPressStyle())
         .accessibilityElement(children: .combine)
-        .accessibilityHint("Opens the Season Pass")
+        .accessibilityHint("Opens the Season tab")
         .accessibilityIdentifier("goals-pass")
     }
 

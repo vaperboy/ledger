@@ -9,7 +9,7 @@ final class NavigationRoutingTests: XCTestCase {
             .company(1), .newCompany, .market, .companyAt(1, .staff), .companyPart(1, .finances, "Ownership"), .ops(1, "Supply"),
             .companyCustomise(1), .dealerAddons(1), .companySettings(1), .hire(1), .app(.bank), .appTab(.news), .app(.profile),
             .entity("co1", .overview), .suppliers, .supplier(1, "line"), .chain(1), .franchising(1), .startup("s1"),
-            .galleryEmpire("e"), .cabinet, .customise, .seasonPass, .gallery, .saves, .galleryStates, .decisionChat(1),
+            .galleryEmpire("e"), .cabinet, .customise, .gallery, .saves, .galleryStates, .decisionChat(1),
             .abroad(1), .loanTalk(nil), .bankerTalk(1), .box(.cabinet), .trophies, .storeShelf, .franchises
         ]
     }
@@ -157,14 +157,6 @@ final class NavigationRoutingTests: XCTestCase {
         XCTAssertEqual(store.path(for: .custom), [.box(.grand)])
         store.push(.storeShelf)
         XCTAssertEqual(store.path(for: .custom), [.box(.grand), .storeShelf])
-    }
-
-    func testTheSeasonPassOpensUnderGoalsOnThePhone() {
-        let store = GameStore()
-        store.tab = .custom
-        store.push(.seasonPass)
-        XCTAssertEqual(store.tab, .phone)
-        XCTAssertEqual(store.phonePath, [.app(.goals), .seasonPass])
     }
 
     func testAnAppRequestSurvivesTheTabSwitch() {

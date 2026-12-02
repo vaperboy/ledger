@@ -12,7 +12,7 @@ extension NavRoute {
             return .group
         case .startup:
             return .projects
-        case .market, .gallery, .galleryStates, .galleryEmpire, .saves, .cabinet, .customise, .trophies, .seasonPass,
+        case .market, .gallery, .galleryStates, .galleryEmpire, .saves, .cabinet, .customise, .trophies,
              .decisionChat, .bankerTalk, .loanTalk, .app, .appTab:
             return .phone
         case .box, .storeShelf:
@@ -25,7 +25,6 @@ extension NavRoute {
         case .cabinet, .customise, .trophies: return [.app(.profile)]
         case .saves, .gallery: return [.app(.settings)]
         case .galleryStates, .galleryEmpire: return [.app(.settings), .gallery]
-        case .seasonPass: return [.app(.goals)]
         case .loanTalk, .bankerTalk: return [.app(.bank)]
         case .decisionChat: return [.app(.inbox)]
         default: return []

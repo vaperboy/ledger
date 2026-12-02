@@ -53,11 +53,11 @@ public enum SeasonCatalog {
     }
 
     public static func number(onDay day: Int) -> Int? {
-        guard let first = firstSeasonStart else { return nil }
-        return max(1, (day - first) / SeasonPass.seasonDays + 1)
+        guard let first = firstSeasonStart, day >= first else { return nil }
+        return (day - first) / SeasonPass.seasonDays + 1
     }
 
-    public static func today() -> Int { TrustedClock.today() }
+    public static func today() -> Int { TrustedClock.utcDay() }
 
     public static func isLive(_ number: Int, today: Int = SeasonCatalog.today()) -> Bool {
         guard let start = startDay(of: number) else { return true }

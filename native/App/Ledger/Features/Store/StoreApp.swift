@@ -125,7 +125,7 @@ struct StoreApp: View {
     }
 
     @ViewBuilder private var featured: some View {
-        StoreOffersSection(offer: summary.offer, ask: ask, openPass: { store.push(.seasonPass) })
+        StoreOffersSection(offer: summary.offer, ask: ask, openPass: { store.openGoals(tab: .season) })
         if summary.firstPurchaseOpen {
             StoreCard(size: .wide, name: "Your first gold pack", fact: "Bonus gold on the first pack you buy", scene: .file("offer.firstpurchase"),
                       price: StorePricePill(text: "See packs"), action: { part = .gold }) { EmptyView() }

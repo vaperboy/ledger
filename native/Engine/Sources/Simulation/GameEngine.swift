@@ -169,7 +169,7 @@ public struct GameEngine: Sendable {
         }
         if ok {
             ReportCounters.add(&state, ReportCounters.Key.answered, 1)
-            PassMissions.noteAnswer(&state, decision: isDecision)
+            MissionCounters.noteAnswer(&state, decision: isDecision)
         }
         return ok
     }
@@ -192,7 +192,7 @@ public struct GameEngine: Sendable {
     public mutating func nextDay() -> DayOutcome {
         let before = Set(state.inbox.map { $0.id })
         state.dayMode = true
-        PassMissions.note(&state, "advance")
+        MissionCounters.note(&state, "advance")
         var completed = false
         if state.isGameOver { return DayOutcome(newMessages: [], completedWeek: false, gameOver: true) }
         if state.day < 6 {

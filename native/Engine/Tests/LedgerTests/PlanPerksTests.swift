@@ -106,7 +106,7 @@ final class PlanPerksTests: XCTestCase {
         XCTAssertEqual(PlanPerks.cosmetics(for: .plusMonthly), [PlanPerks.plusFlair])
         XCTAssertEqual(PlanPerks.cosmetics(for: .founder), [PlanPerks.founderFlair])
         XCTAssertTrue(PlanPerks.cosmetics(for: .pro).isEmpty)
-        var pass = SeasonPass(today: 100)
+        var pass = SeasonPass(today: SeasonCatalog.today())
         pass.grantOwned(PlanPerks.plusFlair)
         XCTAssertTrue(pass.owned.contains(PlanPerks.plusFlair))
     }
