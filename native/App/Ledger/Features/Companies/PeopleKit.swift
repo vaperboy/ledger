@@ -36,7 +36,7 @@ struct SeatPortrait: View {
     @State private var arriving = false
     @State private var dropped = false
 
-    private var key: MBArtKey? { FaceKey(face).map { MBArtKey.face($0) } }
+    private var key: MBArtKey? { FaceKey(face) == nil ? nil : face.map { MBArtKey.face($0) } }
 
     var body: some View {
         ZStack {

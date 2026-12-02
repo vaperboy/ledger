@@ -130,23 +130,6 @@ extension TeamGroup where Trailing == EmptyView {
     }
 }
 
-struct TeamCardGroup<Content: View, Trailing: View>: View {
-    var title: String
-    @ViewBuilder var trailing: () -> Trailing
-    @ViewBuilder var content: () -> Content
-
-    var body: some View {
-        TeamGroup(title: title, trailing: trailing) {
-            Card(padding: Theme.Space.l, radius: Theme.Radius.medium) { content() }
-        }
-    }
-}
-extension TeamCardGroup where Trailing == EmptyView {
-    init(_ title: String, @ViewBuilder content: @escaping () -> Content) {
-        self.init(title: title, trailing: { EmptyView() }, content: content)
-    }
-}
-
 struct TeamAction: View {
     var title: String
     var tint: Color = Theme.accent
@@ -163,6 +146,22 @@ struct TeamAction: View {
     }
 }
 
+struct TeamSlotsSummary: ScreenSummary {
+    struct Slot: Equatable, Sendable {
+        var id: String
+        var title: String
+        var scope: String
+        var line: String
+        var personID: Int?
+        var name: String?
+        var face: String?
+        var wage: Double
+    }
+
+    var slots: [Slot]
+    var currency: Currency
+}
+
 struct CompanyTeamRoster: View {
     @Environment(GameStore.self) var store
     var engine: GameEngine
@@ -173,22 +172,37 @@ struct CompanyTeamRoster: View {
     struct SlotRef: Identifiable { var id: String }
 
     var body: some View {
-        let slots = engine.teamSlots(companyID: company.id)
-        if !CompanyManagement.showsRoster(company) && !slots.isEmpty {
-            let cur = engine.currency(for: company)
-            TeamGroup(title: "Management", trailing: {
-                let open = slots.filter { $0.personID == nil }.count
-                Text(open > 0 ? "\(open) vacant" : "all filled").textStyle(.caption, tint: open > 0 ? Theme.warn : Theme.inkFaint)
-            }) {
-                VStack(spacing: 0) {
-                    ForEach(Array(slots.enumerated()), id: \.element.id) { (n: Int, slot: ManagerModel.TeamSlot) in
-                        let row: ManagementRow = TeamSlotSheet.row(slot, company: company, engine: engine, cur: cur)
-                        if n > 0 { PersonRowRule() }
-                        Button { MBHaptics.play(.tick); openSlot = SlotRef(id: slot.id) } label: { PersonCard(row: row) }.buttonStyle(PressableStyle())
+        let cid: Int = company.id
+        let summary: TeamSlotsSummary? = store.summary("slots.\(cid)") { (e: GameEngine) -> TeamSlotsSummary in
+            let co: Company = e.state.company(cid) ?? company
+            let cur: Currency = e.currency(for: co)
+            let slots: [TeamSlotsSummary.Slot] = e.teamSlots(companyID: cid).map { (slot: ManagerModel.TeamSlot) -> TeamSlotsSummary.Slot in
+                let person: Person? = slot.personID.flatMap { e.state.people[$0] }
+                return TeamSlotsSummary.Slot(id: slot.id, title: slot.title, scope: TeamSlotSheet.scope(slot, company: co), line: TeamSlotSheet.line(slot, person: person),
+                                             personID: slot.personID, name: person?.name, face: person?.faceKey, wage: slot.monthlyWage)
+            }
+            return TeamSlotsSummary(slots: slots, currency: cur)
+        }
+        if let summary, !CompanyManagement.showsRoster(company), !summary.slots.isEmpty {
+            let open: Int = summary.slots.filter { $0.personID == nil }.count
+            VStack(alignment: .leading, spacing: MB.Space.s) {
+                HStack {
+                    Text("Management").mbText(.cardTitle)
+                    Spacer(minLength: MB.Space.s)
+                    Text(open > 0 ? "\(open) vacant" : "All filled").mbText(.caption, color: open > 0 ? MB.caution : MB.inkFaint)
+                }
+                ForEach(summary.slots, id: \.id) { (slot: TeamSlotsSummary.Slot) in
+                    Button { openSlot = SlotRef(id: slot.id) } label: {
+                        MBRow(title: slot.name ?? "Vacant", subtitle: "\(slot.title) \u{00B7} \(slot.scope)\n\(slot.line)", chevron: true,
+                              leading: { SeatPortrait(personID: slot.personID, face: slot.face, mood: nil, size: .s) },
+                              trailing: { if slot.personID != nil { MBMoney(amount: slot.wage, currency: summary.currency, role: .rowFigure, kind: .cost) } })
                     }
+                    .buttonStyle(MBRowButtonStyle())
                 }
             }
-            .mbSheet(item: $openSlot, detent: .fit) { ref in
+            .padding(MB.Space.l)
+            .mbCard()
+            .mbSheet(item: $openSlot, title: "Management post", detent: .full) { ref in
                 TeamSlotSheet(companyID: company.id, slotID: ref.id, candidates: Binding(get: { candidates[ref.id] ?? [] }, set: { candidates[ref.id] = $0 }))
                     .environment(store)
             }
@@ -196,12 +210,29 @@ struct CompanyTeamRoster: View {
     }
 }
 
+struct TeamSlotSummary: ScreenSummary {
+    var exists: Bool
+    var title: String
+    var scope: String
+    var detail: String
+    var personID: Int?
+    var name: String
+    var firstName: String
+    var face: String?
+    var wage: Double
+    var since: Int
+    var key: String
+    var regionalID: Int?
+    var budget: Int
+    var currency: Currency
+    var fee: Double
+}
+
 struct TeamSlotSheet: View {
     @Environment(GameStore.self) var store
     var companyID: Int
     var slotID: String
     @Binding var candidates: [Int]
-    @State private var pending: PendingAction?
 
     static func scope(_ slot: ManagerModel.TeamSlot, company: Company) -> String {
         switch slot.key { case "reg": return "region"; default: return "company" }
@@ -209,83 +240,88 @@ struct TeamSlotSheet: View {
 
     static func budget(of slot: ManagerModel.TeamSlot) -> Budget { Budget(rawValue: min(2, max(0, slot.level))) ?? .tight }
 
-    static func row(_ slot: ManagerModel.TeamSlot, company: Company, engine: GameEngine, cur: Currency) -> ManagementRow {
-        let person = slot.personID.flatMap { engine.state.people[$0] }
-        let line: String
-        if person == nil { line = slot.detail }
-        else if slot.key == "ceo" { line = "Budget \u{00B7} " + budget(of: slot).title }
-        else { line = "Since \(GameCalendar.dateString(week: slot.since, dayOffset: 0))" }
-        return ManagementRow(name: person?.name, role: slot.title, scope: scope(slot, company: company), line: line, wage: person == nil ? nil : cur.tidyShort(slot.monthlyWage),
-                             face: person?.faceKey)
+    static func line(_ slot: ManagerModel.TeamSlot, person: Person?) -> String {
+        if person == nil { return slot.detail }
+        if slot.key == "ceo" { return "Budget \u{00B7} " + budget(of: slot).title }
+        return "Since \(GameCalendar.dateString(week: slot.since, dayOffset: 0))"
     }
 
     var body: some View {
-        PeopleSheet(title: "Management post") {
-            if let e = store.engine, let co = e.state.company(companyID), let slot = e.teamSlots(companyID: companyID).first(where: { $0.id == slotID }) {
-                let cur = e.currency(for: co)
-                let head: ManagementRow = Self.row(slot, company: co, engine: e, cur: cur)
-                PersonCard(row: head, chevron: false)
-                if let pid = slot.personID, let p = e.state.people[pid] { filled(slot, p, co, cur) } else { vacant(slot, co, cur, e) }
+        let cid: Int = companyID
+        let sid: String = slotID
+        let s: TeamSlotSummary? = store.summary("slot.\(cid).\(sid)") { (e: GameEngine) -> TeamSlotSummary in
+            guard let co = e.state.company(cid), let slot = e.teamSlots(companyID: cid).first(where: { $0.id == sid }) else {
+                return TeamSlotSummary(exists: false, title: "", scope: "", detail: "", personID: nil, name: "", firstName: "", face: nil, wage: 0, since: 0, key: "", regionalID: nil, budget: 0,
+                                       currency: e.homeCurrency, fee: 0)
+            }
+            let cur: Currency = e.currency(for: co)
+            let p: Person? = slot.personID.flatMap { e.state.people[$0] }
+            return TeamSlotSummary(exists: true, title: slot.title, scope: Self.scope(slot, company: co), detail: slot.detail, personID: slot.personID, name: p?.name ?? "",
+                                   firstName: p?.name.split(separator: " ").first.map(String.init) ?? "them", face: p?.faceKey, wage: slot.monthlyWage,
+                                   since: slot.since, key: slot.key, regionalID: slot.regionalID, budget: Self.budget(of: slot).rawValue, currency: cur, fee: ManagerModel.searchFee(currency: cur))
+        }
+        VStack(alignment: .leading, spacing: MB.Space.l) {
+            if let s, s.exists {
+                head(s)
+                if s.personID != nil { filled(s) } else { vacant(s) }
             } else {
-                Text("This post no longer exists.").popupText(.body)
+                MBEmptyState(drawing: .nothingFound, title: "This post no longer exists.", action: nil)
             }
         }
-        .mbConfirm($pending)
+        .centerSheetTitle("Management post")
     }
 
-    @ViewBuilder private func filled(_ slot: ManagerModel.TeamSlot, _ p: Person, _ co: Company, _ cur: Currency) -> some View {
-        LedgerSection("Who") {
-            VStack(alignment: .leading, spacing: Theme.Space.s) {
-                FlatRow(label: p.name, value: "\(cur.tidyShort(slot.monthlyWage)) a month", rule: false)
-                Text("In the post since \(GameCalendar.dateString(week: slot.since, dayOffset: 0)).").popupText(.caption)
-                Text(slot.detail.tidyMoney).popupText(.caption)
-            }
+    private func head(_ s: TeamSlotSummary) -> some View {
+        VStack(spacing: MB.Space.xs) {
+            SeatPortrait(personID: s.personID, face: s.face, mood: nil, size: .l)
+            Text(s.personID == nil ? "Vacant" : s.name).mbText(.screenTitle)
+            Text("\(s.title) \u{00B7} \(s.scope)").mbText(.caption)
+            if s.personID != nil { MBMoney(amount: s.wage, currency: s.currency, role: .cardFigure, kind: .cost) }
         }
-        if slot.key == "ceo" {
-            let budget: Budget = Self.budget(of: slot)
-            let name: String = p.name
-            LedgerSection("Budget") {
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
-                    BudgetChip(budget: budget)
-                    BudgetPicker(budget: budget, name: name.split(separator: " ").first.map(String.init) ?? name) { (b: Budget) in
-                        store.settle(store.act { $0.setTeamBudget(companyID: co.id, budget: b) }, "\(name): budget \(b.title.lowercased()).", same: "That budget is set already.")
-                    }
-                }
-            }
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder private func filled(_ s: TeamSlotSummary) -> some View {
+        let cid: Int = companyID
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("In the post since \(GameCalendar.dateString(week: s.since, dayOffset: 0)).").mbText(.caption)
+            Text(s.detail.tidyMoney).mbText(.caption)
         }
-        Button("Let \(p.name.split(separator: " ").first.map(String.init) ?? "them") go…") {
-            pending = PendingAction(title: "Let \(p.name) go?",
-                                    message: "Cost: about one month of pay (\(cur.tidyShort(slot.monthlyWage))) plus employer costs as severance, paid now. Their work goes back to the manager (or to you).",
-                                    button: "Let go", destructive: true, tone: .danger, icon: "person.fill.xmark") {
-                let ok = store.act { $0.releaseTeam(companyID: co.id, key: slot.key, regionalID: slot.regionalID) } ?? false
+        if s.key == "ceo" {
+            let name: String = s.name
+            MBSlider(value: Binding<Double>(get: { Double(s.budget) }, set: { (v: Double) in
+                guard let b = Budget(rawValue: Int(v.rounded())), b.rawValue != s.budget else { return }
+                _ = store.settle(store.act { $0.setTeamBudget(companyID: cid, budget: b) }, "\(name): budget \(b.title.lowercased()).", same: "That budget is set already.")
+            }), range: 0...2, step: 1, marks: [MBSliderMark(value: 0, label: "Tight"), MBSliderMark(value: 1, label: "Normal"), MBSliderMark(value: 2, label: "Free")], label: "Budget")
+        }
+        MBHoldButton(title: "Hold to let \(s.firstName) go", doneTitle: "Let go", tone: .danger) {
+            let ok: Bool = store.act { $0.releaseTeam(companyID: cid, key: s.key, regionalID: s.regionalID) } ?? false
+            if let gone = s.personID { TeamWallMemory.shared.expectLeave(companyID: cid, ids: [gone]) }
+            MBHaptics.play(.refuse)
+            store.show(ok ? "\(s.name) has left. Severance is paid." : "They had already left.", tone: ok ? "n" : "warn")
+        }
+    }
+
+    @ViewBuilder private func vacant(_ s: TeamSlotSummary) -> some View {
+        let cid: Int = companyID
+        let fee: String = s.currency.tidyShort(s.fee)
+        Text(s.detail.tidyMoney).mbText(.body, color: MB.inkSoft)
+        MBHoldButton(title: candidates.isEmpty ? "Hold to search \u{00B7} \(fee)" : "Hold to search again \u{00B7} \(fee)", doneTitle: "Searched", tone: .gold, duration: 0.8) {
+            if let list = store.act({ $0.searchTeam(companyID: cid, key: s.key) }) ?? nil {
+                candidates = list.map { $0.id }
+                store.show((list.isEmpty ? "The search found no one." : "\(list.count) candidates found.") + " Search paid: \(fee).", tone: list.isEmpty ? "warn" : "n")
+            } else {
                 MBHaptics.play(.refuse)
-                store.show(ok ? "\(p.name) has left. Severance is paid." : "They had already left.", tone: ok ? "n" : "warn")
+                store.show("Not enough cash for the search (\(fee)).", tone: "warn")
             }
         }
-        .buttonStyle(TertiaryButtonStyle(size: .compact, tint: Theme.loss))
-    }
-
-    @ViewBuilder private func vacant(_ slot: ManagerModel.TeamSlot, _ co: Company, _ cur: Currency, _ e: GameEngine) -> some View {
-        let fee = ManagerModel.searchFee(currency: cur)
-        LedgerSection("Vacant") {
-            VStack(alignment: .leading, spacing: Theme.Space.m) {
-                Text(slot.detail.tidyMoney).popupText(.subtitle)
-                Button(candidates.isEmpty ? "Executive search · \(cur.tidyShort(fee))" : "Search again · \(cur.tidyShort(fee))") {
-                    pending = PendingAction(title: "Pay for an executive search?",
-                                            message: "Cost: \(cur.tidyShort(fee)), not refunded. Benefit: a shortlist for \(slot.title.lowercased()). Risk: none may suit.",
-                                            button: "Search for \(cur.tidyShort(fee))", amount: fee, currency: cur, tone: .info, icon: "magnifyingglass") {
-                        if let list = store.act({ $0.searchTeam(companyID: co.id, key: slot.key) }) ?? nil {
-                            candidates = list.map { $0.id }; MBHaptics.play(.tick)
-                            store.show((list.isEmpty ? "The search found no one." : "\(list.count) candidates found.") + " Search paid: \(cur.tidyShort(fee)).", tone: list.isEmpty ? "warn" : "n")
-                        } else { MBHaptics.play(.refuse); store.show("Not enough cash for the search (\(cur.tidyShort(fee))).", tone: "warn") }
-                    }
-                }.buttonStyle(TertiaryButtonStyle(size: .compact))
+        if let e = store.engine, let co = e.state.company(cid) {
+            let cur: Currency = e.currency(for: co)
+            let people: [Person] = candidates.compactMap { e.state.people[$0] }.filter { $0.employerID == 0 }
+            CandidateHireList(people: people, emptyText: candidates.isEmpty ? "Run a search to see candidates." : "Everyone on the shortlist has taken another job. Search again.") { p in
+                let request = HireRequest(post: .team(key: s.key), companyID: cid, personID: p.id, roleTitle: s.title, joinsInPlace: true, onHired: { candidates = [] })
+                CandidateHireRow(person: p, currency: cur, subtitle: CandidateClaims.line(e, p), market: e.goingRate(for: .team(key: s.key), companyID: cid), request: request)
             }
-        }
-        let people = candidates.compactMap { e.state.people[$0] }.filter { $0.employerID == 0 }
-        CandidateHireList(people: people, emptyText: candidates.isEmpty ? "Run a search to see candidates." : "Everyone on the shortlist has taken another job. Search again.") { p in
-            let request = HireRequest(post: .team(key: slot.key), companyID: co.id, personID: p.id, roleTitle: slot.title, onHired: { candidates = [] })
-            CandidateHireRow(person: p, currency: cur, subtitle: CandidateClaims.line(e, p), market: e.goingRate(for: .team(key: slot.key), companyID: co.id), request: request)
         }
     }
 }

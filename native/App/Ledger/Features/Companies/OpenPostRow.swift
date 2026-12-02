@@ -5,9 +5,13 @@ import Countries
 import Businesses
 import Simulation
 
+struct OpenPostSummary: ScreenSummary {
+    var route: VacancyRoute?
+    var hirerLine: String
+}
+
 struct OpenPostRow: View {
     @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
     var engine: GameEngine
     var vacancy: TeamOverview.Vacancy
     var first: Bool
@@ -16,30 +20,40 @@ struct OpenPostRow: View {
 
     var body: some View {
         let cur: Currency = engine.homeCurrency
-        let route: VacancyRoute? = engine.vacancyRoute(vacancy)
-        let hirerLine: String = engine.vacancyHirerLine(vacancy)
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
+        let v: TeamOverview.Vacancy = vacancy
+        let s: OpenPostSummary? = store.summary("vacancy.\(vacancy.id)") { (e: GameEngine) -> OpenPostSummary in
+            OpenPostSummary(route: e.vacancyRoute(v), hirerLine: e.vacancyHirerLine(v))
+        }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
             header
-            if !hirerLine.isEmpty {
-                Text(hirerLine.tidyText).textStyle(.caption).fixedSize(horizontal: false, vertical: true)
+            if let line = s?.hirerLine, !line.isEmpty {
+                Text(line.tidyText).mbText(.caption).fixedSize(horizontal: false, vertical: true)
             }
-            if let route {
+            if let route = s?.route {
                 actions(route, cur)
             }
         }
-        .padding(.vertical, Theme.Space.m)
-        .overlay(alignment: .top) { if !first { Hairline() } }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MB.Space.l)
+        .background(alignment: .topLeading) {
+            if vacancy.needed {
+                RadialGradient(colors: [MB.loss.opacity(0.085), .clear], center: .topLeading, startRadius: 0, endRadius: 130)
+                    .frame(width: 220, height: 130)
+                    .allowsHitTesting(false)
+            }
+        }
+        .mbCard(lift: .flat)
         .mbConfirm($pending)
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: Theme.Space.s) {
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(vacancy.title.tidyText).textStyle(.headline).lineLimit(1)
-                Text(vacancy.detail.tidyText).textStyle(.caption, tint: P.inkFaint).fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .center, spacing: MB.Space.s) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                Text(vacancy.title.tidyText).mbText(.name).lineLimit(1)
+                Text(vacancy.detail.tidyText).mbText(.caption).fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: Theme.Space.s)
-            AcctPill(text: vacancy.needed ? "Needed now" : "Open", tone: vacancy.needed ? .bad : .neutral)
+            Spacer(minLength: MB.Space.s)
+            MBStatusPill(text: vacancy.needed ? "Needed now" : "Open", state: vacancy.needed ? .bad : .closed)
         }
     }
 
@@ -47,12 +61,12 @@ struct OpenPostRow: View {
         let fee: String = cur.tidyShort(route.searchFee)
         let people: [Person] = candidates.compactMap { (id: Int) -> Person? in engine.state.people[id] }.filter { (p: Person) -> Bool in p.employerID == 0 }
         if candidates.isEmpty {
-            Button((vacancy.hirerName == nil ? "Find candidates" : "Search yourself") + " · \(fee)…") { MBHaptics.play(.tick); askToSearch(route, cur) }
-                .buttonStyle(TertiaryButtonStyle(size: .compact)).padding(.leading, -Theme.Space.s)
+            Button((vacancy.hirerName == nil ? "Find candidates" : "Search yourself") + " \u{00B7} \(fee)") { askToSearch(route, cur) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
         } else {
             CandidateHireList(people: people, emptyText: "Everyone on the list has taken another job. Search again.") { (p: Person) in
                 let request = HireRequest(post: route.post, companyID: route.companyID, chainID: route.chainID, city: route.city, personID: p.id, roleTitle: route.roleTitle,
-                                          onHired: { candidates = [] })
+                                          joinsInPlace: false, onHired: { candidates = [] })
                 CandidateHireRow(person: p, currency: cur, subtitle: CandidateClaims.line(engine, p),
                                  market: engine.goingRate(for: route.post, companyID: route.companyID), request: request)
             }

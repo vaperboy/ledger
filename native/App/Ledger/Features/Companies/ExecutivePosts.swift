@@ -5,157 +5,217 @@ import Finance
 import Businesses
 import Simulation
 
-struct ExecutivePosts: View {
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
-    var chainID: Int?
-    @State private var searching: String?
-    @State private var candidates: [Int] = []
-    @State private var pending: PendingAction?
-
-    struct Post: Identifiable {
+struct ExecutivePostsSummary: ScreenSummary {
+    struct Post: Equatable, Sendable, Identifiable {
         var id: String
         var level: ManagerModel.ExecLevel
         var scope: String
         var city: String?
         var regionalID: Int?
-        var rec: JSONValue
+        var personID: Int?
+        var name: String?
+        var face: String?
+        var wage: Double
+        var budget: Int
     }
 
-    private var posts: [Post] {
-        guard let cid = chainID else {
-            return [Post(id: "md", level: .md, scope: "group", city: nil, regionalID: nil, rec: engine.groupManagingDirector)]
+    var posts: [Post]
+    var limit: Double
+    var hasMD: Bool
+    var openCities: [String]
+    var cityLabels: [String: String]
+    var employer: String
+    var currency: Currency
+    var fee: Double
+}
+
+struct ExecutivePosts: View {
+    @Environment(GameStore.self) var store
+    var engine: GameEngine
+    var chainID: Int?
+    @State private var regionCity: String?
+    @State private var candidates: [String: [Int]] = [:]
+    @State private var pending: PendingAction?
+    @State private var sheet: Sheet?
+    @State private var budgetPost: String?
+
+    enum Sheet: Identifiable {
+        case limit, region
+        var id: String { self == .limit ? "limit" : "region" }
+    }
+
+    private static let limits: [Double] = [0, 250_000, 1_000_000, 5_000_000, 20_000_000]
+
+    private static func build(_ engine: GameEngine, _ chainID: Int?) -> ExecutivePostsSummary {
+        let cur: Currency = engine.homeCurrency
+        let live: [Company] = engine.state.companies.filter { (c: Company) -> Bool in c.status.isLive }
+        var labels: [String: String] = [:]
+        func person(_ rec: JSONValue) -> (Int?, String?, String?) {
+            if rec.isNull { return (nil, nil, nil) }
+            let p: Person? = engine.state.people[rec["npc"].int]
+            return (p?.id, p?.name, p?.faceKey)
         }
-        let ch = engine.state.rest["chains"]?.array.first { $0["id"].int == cid } ?? .null
-        var out = [Post(id: "ceo", level: .ceo56, scope: "chain", city: nil, regionalID: nil, rec: ch["ceo56"])]
-        let regs = engine.regionalManagers
-        let mgr = regs.first { $0["scope"].string == "chain:\(cid)" }
-        out.append(Post(id: "cm", level: .chainmgr, scope: "chain", city: nil, regionalID: mgr?["id"].int, rec: mgr ?? .null))
-        let cities = Set(engine.state.companies.filter { $0.status.isLive && !$0.value("chain").isNull && $0.value("chain").int == cid }.map { $0.cityID })
-        for city in cities.sorted() {
-            let r = regs.first { $0["scope"].string == "chain:\(cid):\(city)" }
-            if let r { out.append(Post(id: "rg\(city)", level: .region, scope: "region · \(cityLabel(city))", city: city, regionalID: r["id"].int, rec: r)) }
+        var posts: [ExecutivePostsSummary.Post] = []
+        var open: [String] = []
+        let employer: String
+        if let cid = chainID {
+            let ch: JSONValue = engine.state.rest["chains"]?.array.first { $0["id"].int == cid } ?? .null
+            let name: String = ch["name"].string
+            employer = name.isEmpty ? "your chain" : name
+            let regs: [JSONValue] = engine.regionalManagers
+            let ceo: (Int?, String?, String?) = person(ch["ceo56"])
+            posts.append(ExecutivePostsSummary.Post(id: "ceo", level: .ceo56, scope: "chain", city: nil, regionalID: nil, personID: ceo.0, name: ceo.1, face: ceo.2,
+                                                    wage: ch["ceo56"]["wage"].double, budget: Budget.of(ch["ceo56"]).rawValue))
+            let mgr: JSONValue? = regs.first { $0["scope"].string == "chain:\(cid)" }
+            let cm: (Int?, String?, String?) = person(mgr ?? .null)
+            posts.append(ExecutivePostsSummary.Post(id: "cm", level: .chainmgr, scope: "chain", city: nil, regionalID: mgr?["id"].int, personID: cm.0, name: cm.1, face: cm.2,
+                                                    wage: mgr?["wage"].double ?? 0, budget: Budget.of(mgr ?? .null).rawValue))
+            let cities: [String] = Set(live.filter { (c: Company) -> Bool in !c.value("chain").isNull && c.value("chain").int == cid }.map { (c: Company) -> String in c.cityID }).sorted()
+            for city in cities {
+                labels[city] = live.first { (c: Company) -> Bool in c.cityID == city }.map { engine.cityName($0) } ?? city
+                if let r = regs.first(where: { $0["scope"].string == "chain:\(cid):\(city)" }) {
+                    let pr: (Int?, String?, String?) = person(r)
+                    posts.append(ExecutivePostsSummary.Post(id: "rg\(city)", level: .region, scope: "region \u{00B7} \(labels[city] ?? city)", city: city, regionalID: r["id"].int,
+                                                            personID: pr.0, name: pr.1, face: pr.2, wage: r["wage"].double, budget: Budget.of(r).rawValue))
+                } else {
+                    open.append(city)
+                }
+            }
+        } else {
+            employer = engine.groupOfficeEmployer
+            let md: JSONValue = engine.groupManagingDirector
+            let pm: (Int?, String?, String?) = person(md)
+            posts.append(ExecutivePostsSummary.Post(id: "md", level: .md, scope: "group", city: nil, regionalID: nil, personID: pm.0, name: pm.1, face: pm.2,
+                                                    wage: md["wage"].double, budget: Budget.of(md).rawValue))
         }
-        return out
+        return ExecutivePostsSummary(posts: posts, limit: engine.state.rest["group"]?["big"].double ?? 0, hasMD: !engine.groupManagingDirector.isNull, openCities: open, cityLabels: labels,
+                                     employer: employer, currency: cur, fee: ManagerModel.searchFee(currency: cur))
     }
 
     var body: some View {
-        let cur = engine.homeCurrency
-        let list = posts
-        TeamBlock(chainID == nil ? "Group management" : "Chain management") {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(list.enumerated()), id: \.element.id) { n, p in
-                    if n > 0 { PersonRowRule() }
-                    row(p, cur)
+        let cid: Int? = chainID
+        let summary: ExecutivePostsSummary? = store.summary("exec.\(cid ?? -1)") { (e: GameEngine) -> ExecutivePostsSummary in Self.build(e, cid) }
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(chainID == nil ? "Group management" : "Chain management").mbText(.cardTitle)
+            if let s = summary {
+                ForEach(s.posts) { (p: ExecutivePostsSummary.Post) in
+                    row(p, s)
+                    if p.id != s.posts.last?.id { Divider().overlay(MB.hair) }
                 }
-                if chainID != nil { addRegional(cur) }
-                if chainID == nil, !engine.groupManagingDirector.isNull {
-                    let big = engine.state.rest["group"]?["big"].double ?? 0
-                    Hairline()
-                    Menu("Deals above \(big > 0 ? cur.tidyShort(big) : "any size") always come to you") {
-                        ForEach([0.0, 250_000, 1_000_000, 5_000_000, 20_000_000], id: \.self) { v in
-                            let amt = cur.scaledPrice(v)
-                            Button(v == 0 ? "No limit set" : cur.tidyShort(amt)) { store.settle(store.act { $0.setGroupLimit(v == 0 ? 0 : amt) }, v == 0 ? "No group limit." : "Deals above \(cur.tidyShort(amt)) come to you.", same: "That limit is already set.") }
-                        }
-                    }.textStyle(.body, tint: Theme.accent, weight: .medium).frame(minHeight: 44).padding(.top, Theme.Space.s)
+                if chainID != nil, !s.openCities.isEmpty {
+                    Button { sheet = .region } label: { MBRow(title: "Add a regional manager", chevron: true) }.buttonStyle(MBRowButtonStyle())
+                }
+                if chainID == nil, s.hasMD {
+                    Button { sheet = .limit } label: {
+                        MBRow(title: "Deals above \(s.limit > 0 ? s.currency.tidyShort(s.limit) : "any size") always come to you", chevron: true)
+                    }.buttonStyle(MBRowButtonStyle())
                 }
             }
         }
+        .padding(MB.Space.l)
+        .mbCard()
         .mbConfirm($pending)
-    }
-
-    private func askToRelease(_ r: Post) {
-        pending = PendingAction(title: "Let \(r.level.title.lowercased()) go?", message: "Severance of about a month's pay plus costs is paid now.", button: "Let go", destructive: true, tone: .danger, icon: "person.fill.xmark") {
-            let ok = store.act { $0.releaseExecutive(r.level, chainID: chainID, regionalID: r.regionalID) } ?? false
-            MBHaptics.play(.refuse)
-            store.show(ok ? "Let go. Severance is paid." : "They had already left.", tone: ok ? "n" : "warn")
+        .mbSheet(item: $sheet, title: "Group limit", detent: .fit) { (kind: Sheet) in
+            if let s = summary { picker(kind, s).environment(store) }
+        }
+        .mbSheet(item: $budgetPost, title: "Budget", detent: .fit) { (id: String) in
+            if let s = summary, let p = s.posts.first(where: { $0.id == id }) { budgetSheet(p).environment(store) }
         }
     }
 
-    private var employer: String {
-        guard let cid = chainID else { return engine.groupOfficeEmployer }
-        let name = engine.state.rest["chains"]?.array.first { $0["id"].int == cid }?["name"].string ?? ""
-        return name.isEmpty ? "your chain" : name
+    @ViewBuilder private func picker(_ kind: Sheet, _ s: ExecutivePostsSummary) -> some View {
+        VStack(spacing: 0) {
+            switch kind {
+            case .limit:
+                ForEach(Self.limits, id: \.self) { (v: Double) in
+                    let amt: Double = s.currency.scaledPrice(v)
+                    Button {
+                        _ = store.settle(store.act { $0.setGroupLimit(v == 0 ? 0 : amt) }, v == 0 ? "No group limit." : "Deals above \(s.currency.tidyShort(amt)) come to you.", same: "That limit is already set.")
+                        sheet = nil
+                    } label: { MBRow(title: v == 0 ? "No limit set" : s.currency.tidyShort(amt)) }
+                        .buttonStyle(MBRowButtonStyle())
+                }
+            case .region:
+                ForEach(s.openCities, id: \.self) { (city: String) in
+                    Button {
+                        regionCity = city
+                        sheet = nil
+                        pending = searchAction(.region, s, title: "a regional manager")
+                    } label: { MBRow(title: s.cityLabels[city] ?? city) }
+                        .buttonStyle(MBRowButtonStyle())
+                }
+            }
+        }
     }
 
-    private func cityLabel(_ id: String) -> String { engine.state.companies.first { $0.cityID == id }.map { engine.cityName($0) } ?? id }
+    private func budgetSheet(_ p: ExecutivePostsSummary.Post) -> some View {
+        let name: String = p.name ?? p.level.title
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            MBSlider(value: Binding<Double>(get: { Double(p.budget) }, set: { (v: Double) in
+                guard let b = Budget(rawValue: Int(v.rounded())), b.rawValue != p.budget else { return }
+                _ = store.settle(store.act { $0.setExecutiveBudget(p.level, chainID: chainID, regionalID: p.regionalID, budget: b) }, "\(name): budget \(b.title.lowercased()).", same: "That budget is set already.")
+            }), range: 0...2, step: 1, marks: [MBSliderMark(value: 0, label: "Tight"), MBSliderMark(value: 1, label: "Normal"), MBSliderMark(value: 2, label: "Free")], label: "Budget")
+        }
+    }
 
-    @ViewBuilder private func row(_ p: Post, _ cur: Currency) -> some View {
-        let person = p.rec.isNull ? nil : engine.state.people[p.rec["npc"].int]
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack(alignment: .center, spacing: Theme.Space.m) {
-                if let person {
-                    ThumbnailView(kind: .person, key: "executive", size: ThinPersonRow.portrait, initials: person.name, face: person.faceKey)
-                } else {
-                    TeamInitials(name: nil, size: ThinPersonRow.portrait)
-                }
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(person?.name ?? "Vacant").textStyle(.headline, tint: person == nil ? Theme.inkSoft : Theme.ink)
-                    Text(((p.level == .md ? "Group managing director" : p.level.title) + " \u{00B7} " + p.scope).tidyText).textStyle(.caption, tint: Theme.inkSoft)
-                    Text((person == nil ? "Would be employed by " : "Employed by ") + employer).textStyle(.caption, tint: Theme.inkFaint)
-                    if person == nil { Text(p.level.text.tidyMoney).textStyle(.caption, tint: Theme.inkFaint).fixedSize(horizontal: false, vertical: true) }
-                }
-                Spacer(minLength: Theme.Space.s)
-                if person != nil { Text(cur.tidyShort(p.rec["wage"].double)).textStyle(.headline, tint: Theme.ink, numeric: true) }
-            }
-            if let person {
-                let name: String = person.name
-                HStack(spacing: Theme.Space.l) {
-                    BudgetMenu(budget: Budget.of(p.rec), name: name) { (b: Budget) in
-                        store.settle(store.act { $0.setExecutiveBudget(p.level, chainID: chainID, regionalID: p.regionalID, budget: b) }, "\(name): budget \(b.title.lowercased()).", same: "That budget is set already.")
-                    }
-                    Spacer(minLength: 0)
-                    GroupRewardMenu(engine: engine, personID: p.rec["npc"].int, name: name)
-                    Button("Let go") { askToRelease(p) }.buttonStyle(TertiaryButtonStyle(size: .compact, tint: Theme.loss))
-                }.buttonStyle(TertiaryButtonStyle(size: .compact))
+    private func searchAction(_ level: ManagerModel.ExecLevel, _ s: ExecutivePostsSummary, title: String) -> PendingAction {
+        let fee: String = s.currency.tidyShort(s.fee)
+        let key: String = level == .region ? "rg\(regionCity ?? "")" : (s.posts.first(where: { $0.level == level })?.id ?? "")
+        return PendingAction(title: "Pay for an executive search?", message: "Cost: \(fee), not refunded. Benefit: a shortlist for \(title). Risk: none may suit.",
+                             button: "Search for \(fee)", amount: s.fee, currency: s.currency, tone: .info, icon: "magnifyingglass") {
+            if let list = store.act({ $0.searchExecutive(level) }) ?? nil {
+                candidates[key] = list.map { $0.id }
+                MBHaptics.play(.tick)
             } else {
-                searchButton(p, cur)
+                MBHaptics.play(.refuse)
+                store.show("Not enough cash for the search.", tone: "warn")
             }
-        }.padding(.vertical, Theme.Space.m)
-    }
-
-    @ViewBuilder private func searchButton(_ p: Post, _ cur: Currency) -> some View {
-        Button("Executive search · \(cur.tidyShort(ManagerModel.searchFee(currency: cur)))") {
-            if let list = store.act({ $0.searchExecutive(p.level) }) ?? nil { searching = p.id; candidates = list.map { $0.id }; MBHaptics.play(.tick) }
-            else { store.show("Not enough cash for the search.", tone: "warn") }
-        }
-        .buttonStyle(TertiaryButtonStyle(size: .compact)).padding(.leading, -Theme.Space.s)
-        if searching == p.id { candidateList(p, cur) }
-    }
-
-    @ViewBuilder private func candidateList(_ p: Post, _ cur: Currency) -> some View {
-        CandidateHireList(people: candidates.compactMap { engine.state.people[$0] }, emptyText: "Everyone on the shortlist has taken another job. Search again.") { c in
-            let request = HireRequest(post: .executive(p.level), companyID: nil, chainID: chainID, city: p.city ?? regionCity, personID: c.id, roleTitle: p.level.title,
-                                      onHired: { candidates = []; searching = nil; regionCity = nil })
-            CandidateHireRow(person: c, currency: cur, subtitle: CandidateClaims.line(engine, c), market: engine.goingRate(for: .executive(p.level)), request: request)
         }
     }
 
-    @ViewBuilder private func addRegional(_ cur: Currency) -> some View {
-        if let cid = chainID {
-            let have = Set(engine.regionalManagers.compactMap { r -> String? in
-                let parts = r["scope"].string.split(separator: ":").map(String.init)
-                return parts.count == 3 && parts[1] == String(cid) ? parts[2] : nil
-            })
-            let open = Set(engine.state.companies.filter { $0.status.isLive && !$0.value("chain").isNull && $0.value("chain").int == cid }.map { $0.cityID }).subtracting(have).sorted()
-            if !open.isEmpty {
-                Hairline()
-                Menu("Add a regional manager…") {
-                    ForEach(open, id: \.self) { city in
-                        Button(cityLabel(city)) { regionCity = city; startRegionSearch(cur) }
-                    }
-                }.font(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.gold).padding(.top, 8)
-                if let city = regionCity, searching == "rg\(city)" {
-                    candidateList(Post(id: "rg\(city)", level: .region, scope: "region", city: city, regionalID: nil, rec: .null), cur)
+    private func row(_ p: ExecutivePostsSummary.Post, _ s: ExecutivePostsSummary) -> some View {
+        let title: String = (p.level == .md ? "Group managing director" : p.level.title).tidyText
+        return VStack(alignment: .leading, spacing: MB.Space.s) {
+            HStack(alignment: .center, spacing: MB.Space.m) {
+                SeatPortrait(personID: p.personID, face: p.face, mood: nil, size: .m)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(p.name ?? "Vacant").mbText(.name, color: p.personID == nil ? MB.inkSoft : MB.ink)
+                    Text("\(title) \u{00B7} \(p.scope)".tidyText).mbText(.caption, color: MB.inkSoft)
+                    Text((p.personID == nil ? "Would be employed by " : "Employed by ") + s.employer).mbText(.caption)
+                    if p.personID == nil { Text(p.level.text.tidyMoney).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
                 }
+                Spacer(minLength: MB.Space.s)
+                if p.personID != nil { MBMoney(amount: p.wage, currency: s.currency, role: .rowFigure, kind: .cost) }
+            }
+            if let pid = p.personID {
+                HStack(spacing: MB.Space.s) {
+                    MBChip(title: "Budget \u{00B7} \(title)") { budgetPost = p.id }
+                    GroupRewardMenu(engine: engine, personID: pid, name: p.name ?? "")
+                }
+                MBHoldButton(title: "Hold to let go", doneTitle: "Let go", tone: .danger) {
+                    let ok: Bool = store.act { $0.releaseExecutive(p.level, chainID: chainID, regionalID: p.regionalID) } ?? false
+                    MBHaptics.play(.refuse)
+                    store.show(ok ? "Let go. Severance is paid." : "They had already left.", tone: ok ? "n" : "warn")
+                }
+            } else {
+                Button("Executive search \u{00B7} \(s.currency.tidyShort(s.fee))") {
+                    pending = searchAction(p.level, s, title: title.lowercased())
+                }
+                .buttonStyle(MBSecondaryButtonStyle(size: .small))
+                shortlist(p, s)
             }
         }
+        .padding(.vertical, MB.Space.s)
     }
 
-    @State private var regionCity: String?
-    private func startRegionSearch(_ cur: Currency) {
-        guard let city = regionCity else { return }
-        if let list = store.act({ $0.searchExecutive(.region) }) ?? nil { searching = "rg\(city)"; candidates = list.map { $0.id }; MBHaptics.play(.tick) }
-        else { store.show("Not enough cash for the search.", tone: "warn") }
+    @ViewBuilder private func shortlist(_ p: ExecutivePostsSummary.Post, _ s: ExecutivePostsSummary) -> some View {
+        if let ids = candidates[p.id], !ids.isEmpty {
+            let people: [Person] = ids.compactMap { engine.state.people[$0] }
+            CandidateHireList(people: people, emptyText: "Everyone on the shortlist has taken another job. Search again.") { (c: Person) in
+                let request = HireRequest(post: .executive(p.level), companyID: nil, chainID: chainID, city: p.city ?? regionCity, personID: c.id, roleTitle: p.level.title,
+                                          joinsInPlace: true, onHired: { candidates[p.id] = nil; regionCity = nil })
+                CandidateHireRow(person: c, currency: s.currency, subtitle: CandidateClaims.line(engine, c), market: engine.goingRate(for: .executive(p.level)), request: request)
+            }
+        }
     }
 }
