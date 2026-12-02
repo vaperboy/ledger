@@ -165,7 +165,7 @@ struct OrderPreview: Equatable {
         let f: Double = p.wholeOnly ? 1 : amount
         let q: MarketUI.TradePreview = MarketData.sellPreview(e, p, fraction: f)
         let range: ClosedRange<Double> = p.wholeOnly ? 1...1 : 0.25...1
-        return OrderPreview(name: p.name, kindLine: p.assetClass.title, price: p.price, priceChange: p.weekChange, cost: 0, receive: q.cashChange,
+        return OrderPreview(name: p.name, kindLine: p.assetClass.word, price: p.price, priceChange: p.weekChange, cost: 0, receive: q.cashChange,
                             fee: q.fee, feeLabel: q.feeLabel, cashNow: e.state.cash, cashAfter: q.cashAfter, lines: [], refusal: q.refusal,
                             sliderRange: range, sliderStep: 0.25, isWaitingOrder: false, currencyCode: cur.country.currencyCode)
     }

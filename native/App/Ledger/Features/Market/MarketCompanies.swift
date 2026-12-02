@@ -160,7 +160,7 @@ struct CompanyInMarketPage: View {
     }
 
     private var exchangeLink: some View {
-        Button { next = .exchange } label: {
+        Button { next = .prices } label: {
             MBRow(title: "Raw materials and energy", chevron: true)
                 .padding(.horizontal, MB.Space.m)
                 .mbCard()

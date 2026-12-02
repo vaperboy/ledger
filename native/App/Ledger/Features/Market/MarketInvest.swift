@@ -3,6 +3,7 @@ import GameCore
 import Countries
 import Businesses
 import Finance
+import Events
 import Simulation
 
 enum MarketUnits {
