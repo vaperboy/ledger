@@ -1,0 +1,144 @@
+import XCTest
+import GameCore
+import Finance
+import Simulation
+@testable import Businesses
+
+final class SalesDeskTests: XCTestCase {
+    private func request(_ id: String, buyer: String, qty: Int, price: Double, week: Int = 1) -> DeskRequest {
+        DeskRequest(id: id, buyerKey: buyer, buyerName: buyer, product: "parts", quantity: qty, offered: price, deliveryWeeks: 1, receivedWeek: week, status: .accepted)
+    }
+
+    func testAllocationGivesEveryoneTheirQuantityWhenStockCovers() {
+        let given = SalesDesk.allocate([request("a", buyer: "x", qty: 40, price: 10), request("b", buyer: "y", qty: 50, price: 12)], stock: 100, rules: DeskRules())
+        XCTAssertEqual(given["a"], 40)
+        XCTAssertEqual(given["b"], 50)
+    }
+
+    func testAllocationServesHigherPriceFirstWhenShort() {
+        let given = SalesDesk.allocate([request("a", buyer: "x", qty: 60, price: 10), request("b", buyer: "y", qty: 60, price: 12)], stock: 80, rules: DeskRules())
+        XCTAssertEqual(given["b"], 60)
+        XCTAssertEqual(given["a"], 20)
+    }
+
+    func testAllocationServesPriorityBuyerBeforePrice() {
+        let rules = DeskRules(priorityBuyers: ["x"])
+        let given = SalesDesk.allocate([request("a", buyer: "x", qty: 60, price: 8), request("b", buyer: "y", qty: 60, price: 12)], stock: 80, rules: rules)
+        XCTAssertEqual(given["a"], 60)
+        XCTAssertEqual(given["b"], 20)
+    }
+
+    func testAllocationCapsOneBuyerShareWhenShort() {
+        let rules = DeskRules(maxBuyerShare: 0.5)
+        let given = SalesDesk.allocate([request("a", buyer: "x", qty: 90, price: 12), request("b", buyer: "y", qty: 90, price: 10)], stock: 100, rules: rules)
+        XCTAssertEqual(given["a"], 50)
+        XCTAssertEqual(given["b"], 50)
+    }
+
+    func testAllocationGivesNothingWithoutStock() {
+        XCTAssertEqual(SalesDesk.allocate([request("a", buyer: "x", qty: 10, price: 10)], stock: 0, rules: DeskRules())["a"], 0)
+    }
+
+    func testManagerAcceptsAtOrAboveTheMinimumPrice() {
+        let r = request("a", buyer: "x", qty: 10, price: 90)
+        XCTAssertEqual(SalesDesk.managerAnswer(r, listPrice: 100, rules: DeskRules(minPriceShare: 0.9)), .accept)
+    }
+
+    func testManagerCountersJustBelowTheMinimumAndDeclinesFarBelow() {
+        let rules = DeskRules(minPriceShare: 0.9)
+        XCTAssertEqual(SalesDesk.managerAnswer(request("a", buyer: "x", qty: 10, price: 80), listPrice: 100, rules: rules), .counter(90))
+        XCTAssertEqual(SalesDesk.managerAnswer(request("b", buyer: "x", qty: 10, price: 50), listPrice: 100, rules: rules), .decline)
+    }
+
+    func testManagerGivesPriorityBuyersAnAllowance() {
+        let rules = DeskRules(minPriceShare: 0.9, priorityBuyers: ["x"])
+        XCTAssertEqual(SalesDesk.managerAnswer(request("a", buyer: "x", qty: 10, price: 86), listPrice: 100, rules: rules), .accept)
+        XCTAssertEqual(SalesDesk.managerAnswer(request("b", buyer: "y", qty: 10, price: 86), listPrice: 100, rules: rules), .counter(90))
+    }
+
+    func testRulesAreClamped() {
+        let r = DeskRules(minPriceShare: 9, maxBuyerShare: 0)
+        XCTAssertEqual(r.minPriceShare, 1.5)
+        XCTAssertEqual(r.maxBuyerShare, 0.1)
+    }
+
+    func testRequestRoundTripsThroughJSON() {
+        let r = DeskRequest(id: "7-1", buyerKey: "k", buyerName: "Shop", buyerCompanyID: 3, product: "parts", quantity: 12, offered: 9.5, counter: 11, deliveryWeeks: 2,
+                            receivedWeek: 4, dueWeek: 6, allocated: 8, status: .countered)
+        XCTAssertEqual(DeskRequest(json: r.json), r)
+    }
+
+    private func factory() throws -> (GameEngine, Int) {
+        var e = try GameEngine.newGame(countryCode: "UK", playerName: "Tester", seed: 777)
+        var id = 0
+        e.update { s, data, ctx in
+            Ledger.move(&s, .me, 400_000_000, why: "Test funds")
+            guard case .success(let i) = CompanySetup.create(&s, tradeID: "factory", cityID: s.player.cityID, data: data, context: ctx) else { return }
+            let est = CompanySetup.estimate(tradeID: "factory", cityID: s.player.cityID, size: 1, state: s, data: data)
+            _ = Payments.injectCash(&s, companyID: i, amount: (est?.total ?? 1_000_000) * 1.6 + 3_000_000)
+            _ = CompanySetup.quickSetup(&s, companyID: i, data: data)
+            id = i
+        }
+        XCTAssertNotEqual(id, 0)
+        for _ in 0..<(8 * 7) { e.nextDay() }
+        return (e, id)
+    }
+
+    func testPriceListDrivesPublishedOffers() throws {
+        var (e, id) = try factory()
+        XCTAssertTrue(e.ownSupplyOffers.filter { $0.companyID == id }.isEmpty)
+        let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
+        XCTAssertNil(product.listPrice)
+        XCTAssertEqual(e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice), .done)
+        XCTAssertEqual(e.ownSupplyOffers.filter { $0.companyID == id }.map { $0.lineID }, [product.id])
+        e.removeDeskPrice(companyID: id, product: product.id)
+        XCTAssertTrue(e.ownSupplyOffers.filter { $0.companyID == id }.isEmpty)
+    }
+
+    func testPriceOutsideTheBandIsRefused() throws {
+        var (e, id) = try factory()
+        let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
+        if case .refused = e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice * 5) {} else { XCTFail("expected refusal") }
+        if case .refused = e.setDeskPrice(companyID: id, product: "nonsense", price: 10) {} else { XCTFail("expected refusal") }
+    }
+
+    func testUnsoldStockPilesUpAndCostsStorage() throws {
+        var (e, id) = try factory()
+        let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
+        e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice)
+        for _ in 0..<14 { e.nextDay() }
+        let summary = try XCTUnwrap(e.salesDesk(companyID: id))
+        XCTAssertGreaterThan(summary.unsoldUnits, 0)
+        XCTAssertGreaterThan(summary.storagePerWeek, 0)
+    }
+
+    func testAcceptedRequestIsAllocatedAndDelivered() throws {
+        var (e, id) = try factory()
+        let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
+        e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice)
+        for _ in 0..<14 { e.nextDay() }
+        let rid = try XCTUnwrap(e.receiveDeskRequest(companyID: id, buyerKey: "shop", buyerName: "Shop", product: product.id, quantity: 1, price: product.referencePrice, deliveryWeeks: 1))
+        XCTAssertEqual(e.acceptDeskRequest(companyID: id, requestID: rid), .done)
+        XCTAssertEqual(SalesDesk.requests(e.state, companyID: id).first { $0.id == rid }?.allocated, 1)
+        for _ in 0..<14 { e.nextDay() }
+        XCTAssertEqual(SalesDesk.requests(e.state, companyID: id).first { $0.id == rid }?.status, .delivered)
+    }
+
+    func testSellerCannotDeliverStockItDoesNotHave() throws {
+        var (e, id) = try factory()
+        let product = try XCTUnwrap(e.salesDesk(companyID: id)?.products.first)
+        e.setDeskPrice(companyID: id, product: product.id, price: product.referencePrice)
+        e.update { s, _, _ in
+            _ = SalesDesk.receive(&s, companyID: id, buyerKey: "a", buyerName: "A", product: product.id, quantity: 500, price: product.referencePrice, deliveryWeeks: 1, requestID: "r1")
+            _ = SalesDesk.accept(&s, companyID: id, requestID: "r1")
+        }
+        let request = try XCTUnwrap(SalesDesk.requests(e.state, companyID: id).first)
+        XCTAssertEqual(request.allocated, 0)
+        XCTAssertEqual(SalesDesk.stock(e.state, companyID: id, product: product.id), 0)
+    }
+
+    func testManagerMustBeAnEmployeeOfTheCompany() throws {
+        var (e, id) = try factory()
+        XCTAssertEqual(e.setDeskManager(companyID: id, personID: -123456), .refused("Hire this person into the company first."))
+    }
+}

@@ -38,6 +38,7 @@ public enum CompanyWeek {
             KeyAccounts.weekly(&s, i, bd, data: data)
             SalesWays.weekly(&s, i, bd, data: data)
             VolumeContracts.weekly(&s, i, bd, data: data)
+            SalesDesk.weekly(&s, i, bd, data: data)
             if bd.family == "project" { ProjectWeek.afterWeek(&s, i, bd, data: data) }
             ItemModels.resizeOrders(&s, i, data: data)
         }

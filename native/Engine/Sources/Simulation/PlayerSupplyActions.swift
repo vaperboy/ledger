@@ -12,7 +12,7 @@ public struct StockOrderBasis: Equatable, Sendable {
 }
 
 public struct OwnSupplyOffer: Equatable, Sendable {
-    public static let maxUnits = 500
+    public static let maxUnits = SalesDesk.maxWeeklyUnits
 
     public var companyID: Int
     public var companyName: String
@@ -36,11 +36,12 @@ public extension GameEngine {
         let world = World(state: state, data: data)
         var out: [OwnSupplyOffer] = []
         for co in state.companies where co.status == .open {
-            guard let bd = data.catalog[co.type], SupplyMarketBooks.capacity(co, bd: bd).maxUnits > 0, co.lastWeekRevenue > 0 else { continue }
-            let lines: [SupplyMarketCatalogue.Line] = SupplyMarketCatalogue.supplyableLines(tradeID: bd.id)
+            guard let bd = data.catalog[co.type], SupplyMarketBooks.capacity(co, bd: bd).maxUnits > 0 else { continue }
+            let listed: Set<String> = Set(SalesDesk.listedProducts(state, companyID: co.id))
+            let lines: [SupplyMarketCatalogue.Line] = SalesDesk.lines(bd).filter { listed.contains($0.id) }
             guard !lines.isEmpty else { continue }
             let country: Country = world.country(co)
-            let units: Int = SupplyNeed.units(weekly: co.lastWeekRevenue * 0.5 / Double(lines.count), costIndex: country.costIndex)
+            let units: Int = SalesDesk.weeklyOutput(co, bd, world)
             let city: String = data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? ""
             for line in lines {
                 out.append(OwnSupplyOffer(companyID: co.id, companyName: co.name, tradeID: bd.id, city: city, country: country.code, currency: country.currencyCode,
