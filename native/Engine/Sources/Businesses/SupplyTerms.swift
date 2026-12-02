@@ -85,7 +85,7 @@ public enum SupplyTerms {
 
     public static func goodsTerm(_ s: GameState, _ co: Company, data: GameData) -> Term? {
         guard let id = agreedGoodsTerm(co), let t = vendorTerm(id), !t.isMonthEnd else { return nil }
-        guard let v = Suppliers.goodsVendor(s, company: co, data: data), v.relationship >= t.minRelationship else { return nil }
+        guard let v = Suppliers.goodsVendor(s, company: co, data: data), !v.isStandard, v.relationship >= t.minRelationship else { return nil }
         return t
     }
 
@@ -97,7 +97,7 @@ public enum SupplyTerms {
             if !tm.isNull { var o = tm.object; o.removeValue(forKey: "goods"); if o.isEmpty { s.companies[i].raw.removeValue(forKey: "pterm") } else { s.companies[i].set("pterm", .object(o)) } }
             return true
         }
-        guard let id, let t = vendorTerm(id), let v = Suppliers.goodsVendor(s, company: s.companies[i], data: data), v.relationship >= t.minRelationship else { return false }
+        guard let id, let t = vendorTerm(id), let v = Suppliers.goodsVendor(s, company: s.companies[i], data: data), !v.isStandard, v.relationship >= t.minRelationship else { return false }
         if tm.isNull { tm = .object([:]) }
         tm["goods"] = .string(id)
         s.companies[i].set("pterm", tm)
@@ -119,7 +119,7 @@ public enum SupplyTerms {
 
     public static func repairTerm(_ s: GameState, _ co: Company, data: GameData) -> Term? {
         guard let id = agreedRepairTerm(co), let t = vendorTerm(id), !t.isMonthEnd else { return nil }
-        guard let v = Suppliers.repairVendor(s, company: co, data: data), v.relationship >= t.minRelationship else { return nil }
+        guard let v = Suppliers.repairVendor(s, company: co, data: data), !v.isStandard, v.relationship >= t.minRelationship else { return nil }
         return t
     }
 
@@ -131,7 +131,7 @@ public enum SupplyTerms {
             if !tm.isNull { var o = tm.object; o.removeValue(forKey: "fix"); if o.isEmpty { s.companies[i].raw.removeValue(forKey: "pterm") } else { s.companies[i].set("pterm", .object(o)) } }
             return true
         }
-        guard let id, let t = vendorTerm(id), let v = Suppliers.repairVendor(s, company: s.companies[i], data: data), v.relationship >= t.minRelationship else { return false }
+        guard let id, let t = vendorTerm(id), let v = Suppliers.repairVendor(s, company: s.companies[i], data: data), !v.isStandard, v.relationship >= t.minRelationship else { return false }
         if tm.isNull { tm = .object([:]) }
         tm["fix"] = .string(id)
         s.companies[i].set("pterm", tm)
@@ -368,7 +368,7 @@ public enum SupplyTerms {
         for i in s.companies.indices where s.companies[i].status.isLive && !s.companies[i].value("pterm")["fix"].isNull {
             let co = s.companies[i]
             guard let id = agreedRepairTerm(co), let t = vendorTerm(id) else { continue }
-            let v = Suppliers.repairVendor(s, company: co, data: data)
+            let v = Suppliers.repairVendor(s, company: co, data: data).flatMap { $0.isStandard ? nil : $0 }
             if v == nil || v!.relationship < t.minRelationship {
                 _ = setRepairTerm(&s, companyID: co.id, term: nil, data: data)
                 s.addDeskNotice("ops", company: co, data: data, title: "\(v?.name ?? "Your repair supplier") ends your \(t.name.lowercased()) terms",
@@ -378,7 +378,7 @@ public enum SupplyTerms {
         for i in s.companies.indices where s.companies[i].status.isLive && !s.companies[i].value("pterm").isNull {
             let co = s.companies[i]
             guard let id = agreedGoodsTerm(co), let t = vendorTerm(id) else { continue }
-            let v = Suppliers.goodsVendor(s, company: co, data: data)
+            let v = Suppliers.goodsVendor(s, company: co, data: data).flatMap { $0.isStandard ? nil : $0 }
             if v == nil || v!.relationship < t.minRelationship {
                 _ = setGoodsTerm(&s, companyID: co.id, term: nil, data: data)
                 s.addDeskNotice("ops", company: co, data: data, title: "\(v?.name ?? "Your supplier") ends your \(t.name.lowercased()) terms",

@@ -263,7 +263,7 @@ public enum AppointmentServices {
               let it = SalesItems.items(co, bd).first(where: { $0.id == itemID }), let sp = spec(trade: co.type, itemName: it.name),
               let row = SalesItems.rows(s, companyID: companyID, data: data).first(where: { $0.id == itemID }) else { return nil }
         let rec = ItemModels.record(co, itemID: itemID)
-        let cost = rec.map { ItemModels.unitCost($0, weeksHeld: $0.since.map { s.week - $0 } ?? 0, supplierDiscount: ItemModels.supplierDiscount(s, $0)) }
+        let cost = rec.map { ItemModels.unitCost($0, weeksHeld: $0.since.map { s.week - $0 } ?? 0) }
             ?? ItemModels.fallbackCost(market: row.marketPrice, bd)
         let hours = Double(sp.minutes) / 60
         let perHour: Double? = sp.isRetail || hours <= 0 ? nil : (row.price - cost) * Double(sp.seats) / hours

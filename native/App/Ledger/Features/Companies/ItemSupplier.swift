@@ -6,27 +6,17 @@ import Businesses
 import Simulation
 
 enum SupplierSubject: Identifiable, Hashable {
-    case item(String)
     case line(String)
 
     var id: String {
         switch self {
-        case .item(let i): return "item:" + i
         case .line(let l): return "line:" + l
         }
     }
 
     init?(id: String) {
-        if id.hasPrefix("item:") { self = .item(String(id.dropFirst(5))) }
-        else if id.hasPrefix("line:") { self = .line(String(id.dropFirst(5))) }
-        else { return nil }
-    }
-
-    init(_ ask: SupplyAsk, itemID: String) {
-        switch ask {
-        case .item: self = .item(itemID)
-        case .line(let l): self = .line(l)
-        }
+        guard id.hasPrefix("line:") else { return nil }
+        self = .line(String(id.dropFirst(5)))
     }
 }
 
@@ -37,7 +27,6 @@ fileprivate enum SupplierRank: Int, CaseIterable, Hashable {
 }
 
 private enum SupplierAction {
-    case vendor(String)
     case offer(SupplyOfferRow)
     case listing(SupplyListing)
 }
@@ -70,17 +59,15 @@ fileprivate struct SupplierSheet {
     var lineTitle: String
     var goodsTier: Bool
     var need: String
-    var cooldown: Int = 0
     var endFee: Double?
-    var itemID: String?
 }
 
 private struct SupplierSheetSummary {
     var now: SupplierChoice?
-    var hasOthers: Bool
     var noMatch: Bool
     var own: [SupplierChoice]
     var players: [SupplierChoice]
+    var wholesale: [SupplierChoice]
     var unavailable: [SupplierChoice]
     var suggested: SupplierChoice?
     var choosable: Bool
@@ -91,9 +78,10 @@ private struct SupplierSheetSummary {
         let others: [SupplierChoice] = all.filter { (c: SupplierChoice) -> Bool in matches(c, sheet, query) }
         let usable: [SupplierChoice] = ranked(others.filter { (c: SupplierChoice) -> Bool in c.blocked == nil }, rank)
         let fine: SupplierChoice? = usable.first(where: { (c: SupplierChoice) -> Bool in c.fit == .fine })
-        return SupplierSheetSummary(now: now, hasOthers: !all.isEmpty, noMatch: others.isEmpty && !all.isEmpty,
+        return SupplierSheetSummary(now: now, noMatch: others.isEmpty && !all.isEmpty,
                                     own: usable.filter { (c: SupplierChoice) -> Bool in c.company.isOwn },
-                                    players: usable.filter { (c: SupplierChoice) -> Bool in !c.company.isOwn },
+                                    players: usable.filter { (c: SupplierChoice) -> Bool in !c.company.isOwn && !c.company.isWholesale },
+                                    wholesale: usable.filter { (c: SupplierChoice) -> Bool in c.company.isWholesale },
                                     unavailable: others.filter { (c: SupplierChoice) -> Bool in c.blocked != nil },
                                     suggested: now == nil ? (fine ?? usable.first) : nil, choosable: now != nil || !usable.isEmpty)
     }
@@ -239,41 +227,15 @@ struct SupplierPopup: View {
 
     private func makeSheet(_ e: GameEngine, _ co: Company) -> SupplierSheet? {
         switch subject {
-        case .item(let id): return itemSheet(e, co, id)
         case .line(let id): return lineSheet(e, co, id)
         }
-    }
-
-    private func itemSheet(_ e: GameEngine, _ co: Company, _ id: String) -> SupplierSheet? {
-        guard let p = e.itemPage(companyID: companyID, itemID: id), !p.offers.isEmpty else { return nil }
-        let cur: Currency = e.currency(for: co)
-        let currentID: String? = p.record?.supplierID
-        let need: Int = e.itemMonthlyNeed(companyID: companyID, itemID: id)
-        let target: Int = Self.sellerTarget(e, id)
-        let shown: [ItemModels.SupplyLine] = p.offers.enumerated().filter { (n: Int, o: ItemModels.SupplyLine) -> Bool in n < target || o.vendorID == currentID }.map { (_, o: ItemModels.SupplyLine) -> ItemModels.SupplyLine in o }
-        let choices: [SupplierChoice] = shown.map { (o: ItemModels.SupplyLine) -> SupplierChoice in
-            let mine: Bool = o.vendorID == currentID
-            var company: SupplierCompany = SupplierCompany.from(o, engine: e)
-            company.backdropID = Self.fillBackdrop(company.name)
-            return SupplierChoice(id: o.vendorID, company: company, price: itemAmount(o.buyPrice, cur) + " a unit", trust: o.reliability,
-                                  delivery: o.leadDays > 0 ? "\(o.leadDays) days" : "", cost: o.buyPrice, current: mine,
-                                  blocked: !mine && o.fit == .cannot ? "Cannot supply what it needs" : nil, action: .vendor(o.vendorID), fit: o.fit)
-        }
-        let weeks: Int = e.itemRepickWeeksLeft(companyID: companyID, itemID: id)
-        let fee: Double? = currentID == nil ? nil : e.itemCancelFee(companyID: companyID, itemID: id)
-        return SupplierSheet(title: "Who supplies \(p.item.name)?", subtitle: "It needs about \(need) units a month. Pick who you buy them from.", currency: cur,
-                             choices: choices, governed: nil, weekly: 0, lineID: nil, lineTitle: p.item.name, goodsTier: false, need: "\(need) units a month",
-                             cooldown: weeks, endFee: fee, itemID: id)
     }
 
     private func lineSheet(_ e: GameEngine, _ co: Company, _ id: String) -> SupplierSheet? {
         guard let row = e.supplyLines(companyID: companyID).flatMap({ $0.rows }).first(where: { $0.id == id }) else { return nil }
         let cur: Currency = e.currency(for: co)
         let contract: SupplyContract? = market.service.contract(buyerCompanyID: companyID, lineID: id)
-        let realCount: Int = row.governed == nil ? market.service.listings(lineID: id).filter { (l: SupplyListing) -> Bool in e.playerSupplyAllowed(companyID: companyID, listing: l) }.count : 0
-        let fillIns: [SupplyOfferRow] = row.offers.filter { (o: SupplyOfferRow) -> Bool in o.fillSlot != nil }.sorted { (a: SupplyOfferRow, b: SupplyOfferRow) -> Bool in (a.fillSlot ?? 0) < (b.fillSlot ?? 0) }
-        let kept: Set<String> = Set(Suppliers.shownFillIns(fillIns.map { (o: SupplyOfferRow) -> (id: String, isCurrent: Bool) in (id: o.id, isCurrent: o.isCurrent) }, target: Self.sellerTarget(e, id), real: realCount))
-        let own: [SupplierChoice] = Self.oneRowPerCompany(row.offers.filter { (o: SupplyOfferRow) -> Bool in o.isOwn || kept.contains(o.id) }.map { (o: SupplyOfferRow) -> SupplierChoice in
+        let own: [SupplierChoice] = Self.oneRowPerCompany(row.offers.filter { (o: SupplyOfferRow) -> Bool in o.isOwn || o.isWholesale }.map { (o: SupplyOfferRow) -> SupplierChoice in
             var cost: Double = 1
             if let w = o.weekly, let base = row.weekly, base > 0 { cost = w / base }
             var blocked: String? = o.blocked
@@ -287,14 +249,14 @@ struct SupplierPopup: View {
             choices.append(contentsOf: listingChoices(e, row, cur, contract))
         }
         if contract != nil, !choices.contains(where: { (c: SupplierChoice) -> Bool in c.current }),
-           let o = row.offers.first(where: { (x: SupplyOfferRow) -> Bool in x.isCurrent && x.fillSlot == nil && !x.isOwn }) {
+           let o = row.offers.first(where: { (x: SupplyOfferRow) -> Bool in x.isCurrent && !x.isWholesale && !x.isOwn }) {
             choices.append(SupplierChoice(id: "o:" + o.id, company: SupplierCompany.from(o, engine: e), price: o.weekly.map { cur.short($0) + " a week" } ?? "Paid per job",
                                           trust: o.trust, delivery: Self.leadText(o.lead), cost: 1, current: true, blocked: nil, action: .offer(o), fit: o.fit, quality: o.quality))
         }
         return SupplierSheet(title: "Who supplies \(row.title.lowercased())?", subtitle: "You need about \(row.need) units a week. Pick who you buy them from.", currency: cur,
                              choices: choices, governed: row.governed, weekly: row.weekly ?? 0, lineID: id, lineTitle: row.title, goodsTier: row.input == "goods",
-                             need: "\(row.need) units a week", cooldown: 0,
-                             endFee: contract == nil ? nil : e.playerSupplyCancelFee(companyID: companyID, lineID: id), itemID: nil)
+                             need: "\(row.need) units a week",
+                             endFee: contract == nil ? nil : e.playerSupplyCancelFee(companyID: companyID, lineID: id))
     }
 
     private func listingChoices(_ e: GameEngine, _ row: SupplyRow, _ cur: Currency, _ contract: SupplyContract?) -> [SupplierChoice] {
@@ -320,12 +282,6 @@ struct SupplierPopup: View {
                                   action: .listing(l), fit: fit, quality: SupplyMarketWords.quality(l.qualityTier))
         }
     }
-
-    private static func sellerTarget(_ e: GameEngine, _ key: String) -> Int {
-        Suppliers.sellerTarget(line: key, day: SupplyMarketStore.today(e))
-    }
-
-    private static func fillBackdrop(_ name: String) -> String { SupplierCompany.fillBackdrop(name) }
 
     private static func oneRowPerCompany(_ list: [SupplierChoice]) -> [SupplierChoice] {
         Suppliers.onePerCompany(list, company: { (c: SupplierChoice) -> Int? in c.company.companyID }, isCurrent: { (c: SupplierChoice) -> Bool in c.current },
@@ -362,10 +318,6 @@ struct SupplierPopup: View {
             }
             if let g = s.governed { Text(g).mbText(.caption, color: MB.caution) }
             if s.goodsTier { goodsTier() }
-            if s.cooldown > 0 {
-                Text("You changed this supplier recently. You can pick another one in \(s.cooldown) \(s.cooldown == 1 ? "week" : "weeks"). The first pick is free.")
-                    .mbText(.caption, color: MB.caution)
-            }
             if let now = sum.now {
                 heading("Your supplier now")
                 row(now, locked: true)
@@ -379,12 +331,15 @@ struct SupplierPopup: View {
                 Text("No supplier chosen yet.").mbText(.caption, color: MB.caution)
             }
             if sum.noMatch { Text("No supplier matches that search.").mbText(.caption, color: MB.inkSoft) }
-            if !sum.hasOthers && sum.now == nil && !loading { Text("No player sells this yet.").mbText(.caption, color: MB.inkSoft) }
+            if sum.own.isEmpty && sum.players.isEmpty && sum.unavailable.isEmpty && !loading {
+                Text("No company supplies this yet. Wholesale covers it at a higher price.").mbText(.caption, color: MB.inkSoft)
+            }
             if sum.own.count + sum.players.count > 1 {
                 MBSegmented(selection: $rank, items: SupplierRank.allCases, title: { (r: SupplierRank) -> String in r.title }, style: .range, label: "Order suppliers")
             }
             section("Your companies", sum.own, s)
             section("Other players", sum.players, s)
+            section("Wholesale", sum.wholesale, s)
             if loading && s.lineID != nil {
                 MBSkeletonCard(kind: .strip)
                 MBSkeletonCard(kind: .strip)
@@ -407,7 +362,7 @@ struct SupplierPopup: View {
             VStack(spacing: 0) {
                 ForEach(Array(list.enumerated()), id: \.element.id) { (n: Int, c: SupplierChoice) in
                     if n > 0 { MBHairline() }
-                    row(c, locked: s.governed != nil || s.cooldown > 0)
+                    row(c, locked: s.governed != nil)
                 }
             }
         }
@@ -551,7 +506,6 @@ struct SupplierPopup: View {
 
     private func apply(_ c: SupplierChoice, _ s: SupplierSheet) {
         switch c.action {
-        case .vendor(let vendor): chooseVendor(vendor, c.name)
         case .listing(let l): signListing(l, s)
         case .offer(let o): chooseOffer(o)
         }
@@ -576,13 +530,9 @@ struct SupplierPopup: View {
         }
     }
 
-    private func fallbackName(_ s: SupplierSheet) -> String {
-        store.engine?.defaultSellerName(companyID: companyID, line: s.lineID) ?? "its default seller"
-    }
-
     private func askEnd(_ s: SupplierSheet, fee: Double) {
         pending = PendingAction(title: "End this supply?",
-                                message: "Ending the supply costs a fee of two weeks of the order. \(s.lineTitle) then goes back to " + fallbackName(s) + ".",
+                                message: "Ending the supply costs a fee of two weeks of the order. \(s.lineTitle) then goes back to " + Wholesale.name + ".",
                                 button: "End the contract", destructive: true, alwaysAsk: true, amount: fee, currency: s.currency, tone: .danger, icon: "xmark.circle",
                                 run: { endSupply(s) })
     }
@@ -590,23 +540,11 @@ struct SupplierPopup: View {
     private func endSupply(_ s: SupplierSheet) {
         let id: Int = companyID
         var why: String?
-        if let item = s.itemID {
-            let r: SettingResult? = store.act { $0.cancelItemSupplier(companyID: id, itemID: item) }
-            if case .refused(let w)? = r { why = w }
-        } else if let line = s.lineID {
+        if let line = s.lineID {
             why = market.end(store, companyID: id, lineID: line)
         }
         if let why { MBHaptics.play(.refuse); message = why; return }
         store.saved("supply ended")
-        onClose()
-    }
-
-    private func chooseVendor(_ vendor: String, _ name: String) {
-        guard case .item(let item) = subject else { return }
-        let id: Int = companyID
-        let r = store.act { $0.setItemSupplier(companyID: id, itemID: item, vendorID: vendor) }
-        if case .refused(let why)? = r { MBHaptics.play(.refuse); message = why; return }
-        if r?.didChange == true { store.saved("supplied by " + name) }
         onClose()
     }
 

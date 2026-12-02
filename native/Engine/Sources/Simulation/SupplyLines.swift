@@ -28,17 +28,13 @@ public struct SupplyOfferRow: Identifiable, Equatable, Sendable {
     public var logoID: String = ""
     public var tradeID: String = ""
     public var city: String = ""
-    public var size: String = ""
     public var staff: Int = 0
-    public var weeksTrading: Int = 0
     public var priceLevel: String = ""
-    public var free: Int?
     public var fit: SupplyFit = .fine
+    public var isWholesale: Bool = false
     public var isOwn: Bool = false
     public var companyID: Int? = nil
     public var backdropID: String = ""
-
-    public var fillSlot: Int? = nil
 }
 
 public struct SupplyRow: Identifiable, Equatable, Sendable {
@@ -59,11 +55,6 @@ public struct SupplyRow: Identifiable, Equatable, Sendable {
     public var input: String? = nil
     public var canSwitch: Bool { offers.contains { !$0.isCurrent && $0.blocked == nil } }
     public var now: SupplyOfferRow? { offers.first { $0.isCurrent } }
-}
-
-public enum SupplyAsk: Equatable, Sendable {
-    case item
-    case line(String)
 }
 
 public struct SupplyGroup: Identifiable, Equatable, Sendable {
@@ -94,21 +85,6 @@ public extension GameEngine {
             let rs = rows.filter { $0.group == g }
             return rs.isEmpty ? nil : SupplyGroup(name: g, rows: rs)
         }
-    }
-
-    func defaultSellerName(companyID: Int, line: String?) -> String? {
-        guard let co = state.company(companyID), let bd = data.catalog[co.type], let id = line ?? SupplyMap.stockLine(bd.id)?.line else { return nil }
-        return Suppliers.lineSuppliers(state, company: co, line: id, data: data).first?.name
-    }
-
-    func supplyAsk(companyID: Int, itemID: String) -> SupplyAsk? {
-        if !ItemModels.offers(state, companyID: companyID, itemID: itemID, data: data).isEmpty { return .item }
-        guard let co = state.company(companyID), let bd = data.catalog[co.type], let stock = SupplyCatalogue.stockLine(co, bd), stock.input != "goods",
-              SupplyCatalogue.chosenID(co, line: stock.id) == nil,
-              salesItems(companyID: companyID).first(where: { $0.id == itemID })?.isService == true,
-              let row = supplyLines(companyID: companyID).flatMap({ $0.rows }).first(where: { $0.id == stock.id }),
-              row.governed == nil, row.canSwitch else { return nil }
-        return .line(stock.id)
     }
 
     @discardableResult
@@ -164,20 +140,10 @@ public extension GameEngine {
     private func supplyPriceLevel(_ factor: Double) -> String { factor < 0.97 ? "Cheaper" : factor > 1.03 ? "Dearer" : "Usual price" }
     private func supplyCostIndex(_ co: Company) -> Double { World(state: state, data: data).country(co).costIndex }
 
-    private func supplierFacts(_ row: inout SupplyOfferRow, _ v: SupplyPlayers.Supplier?, need: Int) {
-        guard let v else { return }
-        row.owner = v.owner
-        row.ownerCode = v.ownerCode
-        row.logoID = v.logoID
-        row.fillSlot = v.slot
-        row.tradeID = v.tradeID
-        row.city = v.city
-        row.size = SupplyPlayers.sizeWord(v)
-        row.staff = v.staff
-        row.weeksTrading = v.weeksTrading
-        let free = SupplyPlayers.free(v, need: Double(need))
-        row.free = Int(saturating: free.rounded(.down))
-        row.fit = row.isCurrent ? SupplyFit.of(free: free + Double(need), need: Double(need)) : SupplyFit.of(free: free, need: Double(need))
+    private func wholesaleFacts(_ row: inout SupplyOfferRow) {
+        row.isWholesale = true
+        row.source = Wholesale.name
+        row.detail = "National wholesale price"
     }
 
     private func ownRows(_ co: Company, _ k: SupplierInput, line: String, lead: String, marketWeekly: Double?, shownNow: Double?) -> [SupplyOfferRow] {
@@ -220,7 +186,6 @@ public extension GameEngine {
         let marketWeekly = weekly.map { $0 / max(0.01, nowPF) }
         let curPF = linked ? (kindInput?.current?.priceFactor ?? 1) : nowPF
         let shownNow: Double? = marketWeekly.map { $0 * curPF }
-        let pool: [SupplyPlayers.Supplier] = Suppliers.lineSuppliers(state, company: co, line: line.id, data: data)
         var offers: [SupplyOfferRow] = []
         if line.input == "goods" || line.input == "repair", let inp = input {
             for o in inp.options where o.vendorID != nil {
@@ -234,12 +199,11 @@ public extension GameEngine {
                     detail = d > 0 ? "Cuts upkeep bills by \(Int(saturating: (d * 100).rounded()))%" : "Standard upkeep bills"
                 }
                 let goods: Bool = line.input == "goods"
-                let supplier = pool.first { $0.id == o.vendorID }
                 var row = SupplyOfferRow(id: o.id, name: o.name, detail: detail, quality: goods ? supplyClassWord(co) : "Solid", reliability: supplyStarsWord(o.reliability),
-                                         trust: supplier?.reliability, source: "Player", lead: supplyLeadWord(line.leadDays), weekly: w,
+                                         trust: Wholesale.reliability, source: "Player", lead: supplyLeadWord(line.leadDays), weekly: w,
                                          weeklyVsNow: vs, isCurrent: o.isCurrent && !linked, blocked: o.blocked, change: .input(inp.id, o.change))
                 row.priceLevel = supplyPriceLevel(o.priceFactor ?? 1)
-                supplierFacts(&row, supplier, need: need)
+                if o.vendorID == Wholesale.id { wholesaleFacts(&row) }
                 offers.append(row)
             }
         } else if line.tiers {
@@ -253,7 +217,7 @@ public extension GameEngine {
                                          trust: o.reliability, source: "Player", lead: supplyLeadWord(o.leadDays), weekly: w, weeklyVsNow: vs,
                                          isCurrent: !linked && o.id == cur?.id, blocked: nil, change: .catalogue(line: line.id, offer: o.id))
                 row.priceLevel = supplyPriceLevel(o.priceFactor)
-                supplierFacts(&row, pool.first { $0.id == o.id }, need: need)
+                if o.isStandard { wholesaleFacts(&row) }
                 offers.append(row)
             }
         }
@@ -272,11 +236,11 @@ public extension GameEngine {
         let weekly: Double? = i.yearlySpend.map { $0 / 52 }
         var offers: [SupplyOfferRow] = []
         let lead: String = supplyLeadWord(spec?.lead ?? 1)
-        if let usual = i.options.first(where: { $0.kind == .outside }), let v = Suppliers.lineSuppliers(state, company: co, line: i.id, data: data).first {
-            var row = SupplyOfferRow(id: v.id, name: v.name, detail: v.owner, quality: "Solid", reliability: SupplyCatalogue.reliabilityWord(v.reliability), trust: v.reliability,
-                                     source: "Player", lead: lead, weekly: weekly, weeklyVsNow: nil, isCurrent: usual.isCurrent, blocked: nil, change: .input(i.id, .outside))
-            row.priceLevel = supplyPriceLevel(1)
-            supplierFacts(&row, v, need: need)
+        if let usual = i.options.first(where: { $0.kind == .outside }) {
+            var row = SupplyOfferRow(id: Wholesale.id, name: Wholesale.name, detail: "", quality: "Solid", reliability: SupplyCatalogue.reliabilityWord(Wholesale.reliability), trust: Wholesale.reliability,
+                                     source: Wholesale.name, lead: lead, weekly: weekly, weeklyVsNow: nil, isCurrent: usual.isCurrent, blocked: nil, change: .input(i.id, .outside))
+            row.priceLevel = supplyPriceLevel(Wholesale.priceFactor)
+            wholesaleFacts(&row)
             offers.append(row)
         }
         offers += ownRows(co, i, line: i.id, lead: lead, marketWeekly: weekly, shownNow: weekly)

@@ -75,42 +75,40 @@ final class SupplyMapTests: XCTestCase {
         XCTAssertEqual(SupplyFit.cannot.mark, "Cannot supply")
     }
 
-    func testSupplierCompaniesLookLikePlayersAndTheStandardOneKeepsTodaysBalance() throws {
-        let book = try CountryBook.bundled()
-        let list = SupplyPlayers.list(seed: 5, countryCode: "NO", line: "upkeep", trades: ["handy", "electrician", "plumber"], count: 4, countries: book)
-        XCTAssertEqual(list.count, 4)
-        XCTAssertEqual(list.map { $0.tradeID }, ["handy", "electrician", "plumber", "handy"])
-        let std = list[0]
-        XCTAssertTrue(std.isStandard)
-        XCTAssertEqual(std.tier, 1); XCTAssertEqual(std.quality, 0)
-        XCTAssertGreaterThanOrEqual(std.reliability, 0.97)
-        let code = try NSRegularExpression(pattern: #"^[A-Z2-9]{3}-[A-Z2-9]{4}$"#)
-        for s in list {
-            XCTAssertFalse(s.name.isEmpty); XCTAssertFalse(s.owner.isEmpty); XCTAssertFalse(s.city.isEmpty); XCTAssertFalse(s.logoID.isEmpty)
-            XCTAssertEqual(code.numberOfMatches(in: s.ownerCode, range: NSRange(s.ownerCode.startIndex..., in: s.ownerCode)), 1, s.ownerCode)
-            XCTAssertTrue(SupplyPlayers.isSupplierID(s.id))
-            XCTAssertEqual(SupplyPlayers.supplier(seed: 5, id: s.id, countries: book), s, "an id always brings back the same company")
-            XCTAssertNotNil(LogoCatalogue.logo(s.logoID))
-        }
-        XCTAssertEqual(Set(list.map { $0.id }).count, list.count)
-        XCTAssertEqual(list, SupplyPlayers.list(seed: 5, countryCode: "NO", line: "upkeep", trades: ["handy", "electrician", "plumber"], count: 4, countries: book))
-        XCTAssertFalse(SupplyPlayers.isSupplierID("V-NO-3"))
+    func testWholesaleIsTheOnlyEngineSupplierAndIsNeverANamedFirm() throws {
+        let opened = try open("cafe")
+        let e = opened.0
+        let co = try XCTUnwrap(e.state.company(opened.1))
+        let all = e.supplierCandidates(companyID: co.id, scope: "goods")
+        XCTAssertEqual(all.map { $0.id }, [Wholesale.id])
+        let w = try XCTUnwrap(all.first)
+        XCTAssertTrue(w.isStandard)
+        XCTAssertEqual(w.name, "Wholesale")
+        XCTAssertTrue(w.owner.isEmpty)
+        XCTAssertEqual(w.reliability, Wholesale.reliability)
+        XCTAssertGreaterThan(Wholesale.priceFactor, 1, "wholesale is dearer than a supplier you sign")
+        XCTAssertNil(Suppliers.vendor(e.state, id: "S-UK-food-wholesale-0", data: e.data), "made-up supplier firms no longer exist")
     }
 
-    func testNoLineIsEverLeftWithoutTwoSuppliers() throws {
+    func testALineWithoutASignedSupplierBuysWholesale() throws {
         let opened = try open("cafe")
-        var e = opened.0
+        let e = opened.0
         let id = opened.1
-        e.setRealSuppliers(count: 500)
-        XCTAssertEqual(e.removeFakePlayers(), 1)
         let co = try XCTUnwrap(e.state.company(id))
-        for n in SupplyMap.needs(co.type) where !(SupplyMap.line(n.line)?.automatic ?? true) {
-            XCTAssertGreaterThanOrEqual(Suppliers.lineSuppliers(e.state, company: co, line: n.line, data: e.data).count, Suppliers.minimumSuppliers, n.line)
+        let bd = try XCTUnwrap(e.data.catalog[co.type])
+        for line in SupplyCatalogue.lines(co, bd) where !line.automatic {
+            let offers = SupplyCatalogue.offers(e.state, co, bd, line: line, data: e.data)
+            XCTAssertEqual(offers.map { $0.id }, [Wholesale.id], line.id)
+            XCTAssertGreaterThan(try XCTUnwrap(offers.first).priceFactor, 1, line.id)
+            XCTAssertTrue(try XCTUnwrap(offers.first).owner.isEmpty, line.id)
         }
         for r in e.supplyLines(companyID: id).flatMap({ $0.rows }) {
             XCTAssertNotNil(r.now, "\(r.id) has a supplier in use")
-            XCTAssertFalse(["Market", "Standard supplier", "Outside suppliers", "No fixed supplier"].contains(r.current), r.current)
-            for o in r.offers where !o.isOwn { XCTAssertFalse(o.owner.isEmpty, "\(r.id) \(o.name) has an owner like any player company") }
+            for o in r.offers where !o.isOwn {
+                XCTAssertTrue(o.isWholesale, "\(r.id) \(o.name) is wholesale, not a named firm")
+                XCTAssertEqual(o.name, "Wholesale")
+                XCTAssertEqual(o.priceLevel == "Dearer" || o.priceLevel == "Usual price", true, o.priceLevel)
+            }
         }
     }
 
@@ -176,13 +174,10 @@ final class SupplyMapTests: XCTestCase {
         XCTAssertNil(sc["pack"]); XCTAssertNil(sc["supplies"])
         for (line, v) in sc {
             XCTAssertNotNil(SupplyMap.need("cafe", line: line), line)
-            XCTAssertTrue(SupplyPlayers.isSupplierID(v.string), "\(line) → \(v.string)")
+            XCTAssertTrue(v.string.hasPrefix("P:"), "\(line) → \(v.string)")
         }
-        let src = co.value("src")["v"].string
-        XCTAssertTrue(src == "auto" || SupplyPlayers.isSupplierID(src), src)
-        if src != "auto" { XCTAssertEqual(Suppliers.relationship(moved.state, src), 50, "the relationship carries over") }
-        let fix = co.value("fixv").string
-        XCTAssertTrue(fix == "auto" || SupplyPlayers.isSupplierID(fix), fix)
+        XCTAssertEqual(co.value("src")["v"].string, "auto")
+        XCTAssertEqual(co.value("fixv").string, "auto")
         XCTAssertFalse((moved.state.rest["agree"] ?? .null)["goods"].string.hasPrefix("V-"), "board agreements no longer name a made-up vendor")
         XCTAssertTrue(co.value("scw").isNull)
         let contracts = PlayerSupply.contracts(moved.state)
@@ -190,7 +185,7 @@ final class SupplyMapTests: XCTestCase {
         XCTAssertNotNil(Suppliers.goodsVendor(moved.state, company: co, data: data))
         XCTAssertFalse(SupplyMigration.needed(moved.state))
         var again = moved.state
-        XCTAssertEqual(SupplyMigration.run(&again, countries: data.countries, nouns: data.catalog.tables.raw["FAM_NOUN"]), 0, "runs once")
+        XCTAssertEqual(SupplyMigration.run(&again), 0, "runs once")
         XCTAssertEqual(again, moved.state)
     }
 

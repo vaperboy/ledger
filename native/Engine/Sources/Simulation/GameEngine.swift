@@ -22,7 +22,7 @@ public struct GameEngine: Sendable {
         Markets.refreshNames(&state, country: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         MarketBook.backfillCostBases(&state)
         HeldMoney.normalise(&state)
-        SupplyMigration.run(&state, countries: data.countries, nouns: data.catalog.tables.raw["FAM_NOUN"])
+        SupplyMigration.run(&state)
         NumberStyle.home = NumberStyle(home: data.countries.resolve(state.homeCountryCode, orHome: state.homeCountryCode))
         self.state = state
         self.data = data

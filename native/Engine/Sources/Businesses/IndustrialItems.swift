@@ -321,7 +321,7 @@ public enum IndustrialItems {
         let list = SalesItems.items(co, bd)
         let qTotal = list.reduce(0.0) { $0 + $1.unitShare }
         let rec = ItemModels.record(co, itemID: itemID)
-        let cost = rec.map { ItemModels.unitCost($0, weeksHeld: $0.since.map { s.week - $0 } ?? 0, supplierDiscount: ItemModels.supplierDiscount(s, $0)) }
+        let cost = rec.map { ItemModels.unitCost($0, weeksHeld: $0.since.map { s.week - $0 } ?? 0) }
             ?? ItemModels.fallbackCost(market: row.marketPrice, bd)
         let wage = wagePerHour(co)
         let perWeek = rate(co, bd, spec: sp, q: it.unitShare, qTotal: qTotal, row: row)

@@ -47,7 +47,6 @@ final class FoodRecipesTests: XCTestCase {
                 let r = try XCTUnwrap(ItemModels.record(co, itemID: row.id), "\(t) \(row.name)")
                 XCTAssertTrue(r.model == .made || r.model == .stk, t)
                 XCTAssertGreaterThan(r.cost, 0, row.name)
-                XCTAssertNotNil(r.supplierID, "\(t) \(row.name) has a supplier")
                 XCTAssertGreaterThan(r.stock, 0)
                 let w = row.revenueWeight
                 inputs += w * r.cost / row.marketPrice

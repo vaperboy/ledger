@@ -118,10 +118,6 @@ final class TutorialTests: XCTestCase {
     func testChoosingASupplierNeverMovesTheGuide() throws {
         let (e0, id, item) = try atSetPrice()
         var e = e0
-        if let page = e.itemPage(companyID: id, itemID: item.id),
-           let other = page.offers.first(where: { $0.vendorID != page.record?.supplierID && $0.fit != .cannot }) {
-            _ = e.setItemSupplier(companyID: id, itemID: item.id, vendorID: other.vendorID)
-        }
         if let row = e.supplyLines(companyID: id).flatMap({ $0.rows }).first(where: { $0.canSwitch }),
            let other = row.offers.first(where: { !$0.isCurrent && $0.blocked == nil }) {
             _ = e.chooseSupply(companyID: id, change: other.change)

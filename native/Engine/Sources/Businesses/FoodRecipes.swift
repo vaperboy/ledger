@@ -107,8 +107,6 @@ public enum FoodRecipes {
         public var boughtIn: Bool
         public var lines: [Line]
         public var inputCost: Double
-        public var supplierDiscount: Double
-        public var supplierName: String?
         public var spoilageCost: Double
         public var unitCost: Double
         public var price: Double
@@ -133,15 +131,13 @@ public enum FoodRecipes {
               let row = SalesItems.rows(s, companyID: companyID, data: data).first(where: { $0.id == itemID }),
               let r = recipe(trade: co.type, itemID: itemID, name: row.name) else { return nil }
         let k = scales(trade: co.type, bd)
-        let disc = ItemModels.supplierDiscount(s, rec)
         let lines = r.inputs.map { Line(name: $0.name, qty: $0.qty, cost: row.marketPrice * $0.share * k.inputs) }
         let listInputs = lines.reduce(0.0) { $0 + $1.cost }
-        let input = listInputs * (1 - disc)
+        let input = listInputs
         let spoil = row.marketPrice * r.spoilage * k.spoilage
         let shown = price ?? row.price
         let cap = capacity(r, spec: specs[co.type], co)
-        let vendor = rec.supplierID.flatMap { Suppliers.vendor(s, id: $0, data: data)?.name }
-        return Card(recipeName: r.name, boughtIn: r.boughtIn, lines: lines, inputCost: input, supplierDiscount: disc, supplierName: vendor, spoilageCost: spoil,
+        return Card(recipeName: r.name, boughtIn: r.boughtIn, lines: lines, inputCost: input, spoilageCost: spoil,
                     unitCost: input + spoil, price: shown, foodCostPercent: shown > 0 ? input / shown : 0, labourMinutes: r.minutes, batch: r.batch, perShift: r.perShift,
                     capacityPerWeek: cap, weeklyUnits: row.weeklyUnits, capacityUse: cap > 0 ? row.weeklyUnits / cap : 0, shelfDays: r.shelfDays, leadDays: r.leadDays,
                     allergens: r.allergens, seasonNote: seasonNote(r, week: s.week))
@@ -162,11 +158,6 @@ public enum FoodRecipes {
     }
 
     static func coverWeeks(_ r: Recipe) -> Double { Double(max(1, r.coverDays)) / 7 }
-
-    static func bestSupplier(_ s: GameState, _ co: Company, data: GameData) -> String? {
-        Suppliers.candidates(s, company: co, scope: "goods", data: data)
-            .max { ($0.relationship, $0.rating) < ($1.relationship, $1.rating) }?.id
-    }
 
     static func plans(_ r: Recipe, rec: ItemModels.Record, units: Double, cap: Double, week: Int) -> [ItemModels.Plan] {
         var out: [ItemModels.Plan] = []
@@ -219,14 +210,12 @@ public enum FoodRecipes {
         let rows = SalesItems.rows(s, companyID: companyID, data: data)
         let k = scales(trade: type, bd)
         var n = 0
-        let supplier = bestSupplier(s, s.companies[i], data: data)
         for row in rows where !row.isService {
             guard let r = recipe(trade: type, itemID: row.id, name: row.name) else { continue }
             let co = s.companies[i]
             var rec = ItemModels.record(co, itemID: row.id) ?? ItemModels.Record(id: row.id, model: .made)
             if rec.model == .stk, rec.stock > 0, !rec.plans.contains(where: { $0.kind == planKind }) { continue }
             fill(&rec, r, spec: spec, co: co, market: row.marketPrice, k: k, units: row.weeklyUnits, week: s.week)
-            if rec.supplierID == nil { rec.supplierID = supplier }
             ItemModels.put(&s, i, rec)
             n += 1
         }

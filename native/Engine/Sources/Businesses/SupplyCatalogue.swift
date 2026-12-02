@@ -86,18 +86,14 @@ public enum SupplyCatalogue {
     public static func qualityWord(tier: Int) -> String { qualityWords[min(2, max(0, tier))] }
     public static func reliabilityWord(_ r: Double) -> String { r < 0.9 ? "Patchy" : r < 0.96 ? "Steady" : "Dependable" }
 
-    static func offer(_ p: SupplyPlayers.Supplier, line: Line, _ s: GameState) -> Offer {
-        let r = Suppliers.relationship(s, p.id)
-        let disc = Suppliers.relationshipDiscount(r)
-        return Offer(id: p.id, name: p.name, owner: p.owner, tier: p.tier, priceFactor: tierPrice[min(2, max(0, p.tier))] * (1 - disc), reliability: p.reliability,
-                     termsDays: [0, line.termsDays, line.termsDays * 2][min(2, max(0, p.tier))], leadDays: line.leadDays + (p.tier == 0 ? 1 : 0),
-                     relationshipWord: Suppliers.relationshipWord(r), tradeID: p.tradeID, ownerCode: p.ownerCode, city: p.city, logoID: p.logoID, quality: p.quality,
-                     capacityFactor: p.capacityFactor, load: p.load, staff: p.staff, weeksTrading: p.weeksTrading, isStandard: p.isStandard)
+    static func wholesaleOffer(line: Line) -> Offer {
+        Offer(id: Wholesale.id, name: Wholesale.name, owner: "", tier: 1, priceFactor: Wholesale.priceFactor, reliability: Wholesale.reliability, termsDays: line.termsDays,
+              leadDays: line.leadDays, relationshipWord: nil, quality: Wholesale.quality, capacityFactor: Wholesale.capacityFactor, load: Wholesale.load, isStandard: true)
     }
 
     public static func offers(_ s: GameState, _ co: Company, _ bd: Trade, line: Line, data: GameData) -> [Offer] {
         guard !line.automatic else { return [] }
-        var out = Suppliers.lineSuppliers(s, company: co, line: line.id, data: data).map { offer($0, line: line, s) }
+        var out: [Offer] = [wholesaleOffer(line: line)]
         if let c = PlayerSupply.contract(s, buyer: co.id, line: line.id) { out.append(PlayerSupply.offer(c, line: line)) }
         return out
     }

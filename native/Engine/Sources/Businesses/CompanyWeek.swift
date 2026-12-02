@@ -39,7 +39,6 @@ public enum CompanyWeek {
             SalesWays.weekly(&s, i, bd, data: data)
             VolumeContracts.weekly(&s, i, bd, data: data)
             if bd.family == "project" { ProjectWeek.afterWeek(&s, i, bd, data: data) }
-            ItemModels.resizeOrders(&s, i, data: data)
         }
     }
 
@@ -299,7 +298,7 @@ public enum CompanyWeek {
         }
         co.inventory += step
         s.companies[i] = co
-        AccountingLedger.note(category: "cogs", label: "Stock and supplier purchases", ref: Suppliers.goodsVendor(s, company: co, data: data).map { "supplier:\($0.id)" } ?? "")
+        AccountingLedger.note(category: "cogs", label: "Stock and supplier purchases", ref: "")
         Ledger.moveRaw(&s, .company(co.id), -step)
         co = s.companies[i]
         let hold = co.inventory * [0.0004, 0.0008, 0.0016][pol]

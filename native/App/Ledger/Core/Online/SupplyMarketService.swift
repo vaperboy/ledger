@@ -115,20 +115,6 @@ protocol SupplyMarketService: AnyObject {
         }
         let posts: [DemandPost] = service.demandPosts(today: today)
         if posts != e.playerDemandPosts { _ = store.act { $0.savePlayerDemand(posts) } }
-        if !(service is SupabaseSupplyMarketService) {
-            let real: Int = realSuppliers()
-            if Suppliers.realSuppliers(e.state) != real { _ = store.act { $0.setRealSuppliers(count: real) } }
-        }
-        if FakePlayers.removed && !e.fakePlayersRemoved { _ = store.act { $0.removeFakePlayers() } }
-    }
-
-    func realSuppliers() -> Int {
-        let lines: [String] = Array(Set(SupplyMarketCatalogue.supplies.values.flatMap { (l: [String]) -> [String] in l })).sorted()
-        var owners: Set<String> = []
-        for line in lines {
-            for l in service.listings(lineID: line) where !FakePlayers.isFake(ownerID: l.ownerID) { owners.insert(l.ownerID) }
-        }
-        return owners.count
     }
 
     func accountDeleted(_ store: GameStore) {

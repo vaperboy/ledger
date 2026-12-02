@@ -35,7 +35,7 @@ struct SupplierCompany: Equatable {
     var isOwn: Bool = false
     var backdropID: String = ""
     var companyID: Int? = nil
-    var isFill: Bool = false
+    var isWholesale: Bool = false
 
     var ownerRef: SupplierOwnerRef { SupplierOwnerRef(code: ownerCode, name: owner, company: name, trade: trade, city: city) }
 
@@ -43,21 +43,10 @@ struct SupplierCompany: Equatable {
 
     static func tradeName(_ e: GameEngine?, _ id: String) -> String { e?.data.catalog[id]?.name ?? "" }
 
-    private static let fillBackdropIDs: [String] = SeasonRewards.all
-        .filter { (r: SeasonReward) -> Bool in r.kind == .backdrop && r.fitsCompany }
-        .map { (r: SeasonReward) -> String in r.id }
-        .sorted()
-
-    static func fillBackdrop(_ name: String) -> String {
-        let h: Int = abs(EmblemCatalog.hash("banner" + name))
-        let ids: [String] = fillBackdropIDs
-        return h % 5 < 3 && !ids.isEmpty ? ids[(h / 5) % ids.count] : ""
-    }
-
     static func from(_ o: SupplyOfferRow, engine e: GameEngine?) -> SupplierCompany {
         SupplierCompany(name: o.name, trade: tradeName(e, o.tradeID), city: o.city, logoID: o.logoID, owner: o.isOwn ? "" : o.owner, ownerCode: o.ownerCode,
-                        size: o.size, staff: o.staff, weeksTrading: o.weeksTrading, reliability: o.trust, priceLevel: o.priceLevel, isOwn: o.isOwn,
-                        backdropID: o.fillSlot != nil ? fillBackdrop(o.name) : o.backdropID, companyID: o.companyID, isFill: o.fillSlot != nil)
+                        staff: o.staff, reliability: o.trust, priceLevel: o.priceLevel, isOwn: o.isOwn, isWholesale: o.isWholesale,
+                        backdropID: o.backdropID, companyID: o.companyID)
     }
 
     static func from(_ l: SupplyListing, engine e: GameEngine?) -> SupplierCompany {
@@ -73,11 +62,6 @@ struct SupplierCompany: Equatable {
                                size: cap < 80 ? "Small" : cap < 240 ? "Mid-sized" : "Large", weeksTrading: l.record.weeksTrading,
                                reliability: l.record.ordersTotal == 0 ? nil : l.record.deliveredShare, priceLevel: SupplyMarketWords.price(l.priceTier),
                                isOwn: l.companyID != nil, backdropID: backdrop, companyID: l.companyID)
-    }
-
-    static func from(_ s: ItemModels.SupplyLine, engine e: GameEngine?) -> SupplierCompany {
-        SupplierCompany(name: s.vendorName, trade: tradeName(e, s.tradeID), city: s.city, logoID: s.logoID, owner: s.owner, ownerCode: s.ownerCode,
-                        reliability: s.reliability, priceLevel: s.discount > 0.0001 ? NumberStyle.home.percent(s.discount, decimals: 0) + " below list" : "List price")
     }
 }
 
@@ -110,78 +94,22 @@ struct SupplierOwnerRef: Hashable {
 }
 
 struct SupplierOwnerProfile: View {
-    @Environment(GameStore.self) private var store
     var ref: SupplierOwnerRef
 
     var body: some View {
         if let p = OnlineDirectoryCache.players.first(where: { (q: PlayerProfile) -> Bool in q.code == ref.code }) {
             PlayerProfileView(playerID: p.id)
         } else {
-            PlayerProfileView(playerID: "supplier:" + ref.code, preset: Self.profile(ref, week: store.engine?.state.week ?? 0))
+            MBEmptyState.nothingFound(title: "This owner is not listed.")
         }
-    }
-
-    private final class Cache: @unchecked Sendable {
-        private let lock = NSLock()
-        private var held: [SupplierOwnerRef: PlayerProfile] = [:]
-
-        func profile(_ r: SupplierOwnerRef, _ make: () -> PlayerProfile) -> PlayerProfile {
-            lock.lock()
-            defer { lock.unlock() }
-            if let p = held[r] { return p }
-            let p: PlayerProfile = make()
-            held[r] = p
-            return p
-        }
-    }
-
-    private static let cache = Cache()
-    private static let epoch: Double = 1_767_225_600
-
-    static func profile(_ r: SupplierOwnerRef, week: Int = 0) -> PlayerProfile {
-        cache.profile(r) { build(r, week: week) }
-    }
-
-    private static func build(_ r: SupplierOwnerRef, week: Int) -> PlayerProfile {
-        let id: String = "supplier:" + r.code
-        let h: Int = abs(EmblemCatalog.hash("owner" + r.code + r.name))
-        let pool: [String] = ["Early player", "Cash positive", "Debt free", "Hired fifty", "Five-star shop", "Season one", "First profit"]
-        let badges: [String] = Array(Set([pool[h % pool.count], pool[(h / 7) % pool.count]])).sorted()
-        let health: [OnlineCompanyHealth] = [.steady, .growing, .thriving]
-        let backdrops: [String] = SeasonRewards.all.filter { (x: SeasonReward) -> Bool in x.kind == .backdrop && x.fitsPlayerCard }.map { (x: SeasonReward) -> String in x.id }.sorted()
-        var worn: [String: String] = [:]
-        if !backdrops.isEmpty && h % 5 < 4 { worn["backdrop"] = backdrops[(h / 5) % backdrops.count] }
-        let look: String = ProfileLookCode.encode(avatar: AvatarLook.generated(for: r.name + r.code), worn: worn, badges: [])
-        var companies: [OnlineCompany] = [OnlineCompany(id: id, name: r.company, trade: r.trade, city: r.city, countryCode: "", health: health[h % health.count])]
-        let last: String = r.name.split(separator: " ").last.map { (x: Substring) -> String in String(x) } ?? r.name
-        let words: [String] = ["Holdings", "Trading", "Services", "Partners", "Group"]
-        let trades: [String] = ["Retail", "Wholesale", "Services", "Property", "Transport", "Food"]
-        for k in 0..<((h / 11) % 3) {
-            companies.append(OnlineCompany(id: id + ":" + String(k), name: last + " " + words[(h / (13 + k)) % words.count], trade: trades[(h / (17 + k)) % trades.count],
-                                           city: r.city, countryCode: "", health: health[(h / (19 + k)) % health.count]))
-        }
-        let privacies: [PrivacyLevel] = [.everyone, .everyone, .everyone, .friends, .friends, .onlyMe]
-        let privacy: PrivacyLevel = privacies[(h / 23) % privacies.count]
-        let ago: Double = Double(1 + h % 90) * 3_600
-        let p = PlayerProfile(id: id, code: r.code, displayName: r.name, avatarColour: AvatarCatalog.colour(for: r.name), countryCode: "",
-                              level: 4 + h % 24, badges: badges, privacy: privacy, companyCount: companies.count, companies: companies,
-                              gameWeek: 20 + h % 300, tradesCompleted: 30 + (h / 3) % 900, relation: .none,
-                              avatarIcon: AvatarCatalog.simulatedIcon(for: r.name), lastSeen: epoch + Double(week) * 604_800 - ago, avatarLook: look)
-        return ProfileVisibility.apply(p, relation: .none)
     }
 }
 
 struct SupplierCompanyCard: View {
-    @Environment(GameStore.self) private var store
     @Environment(OnlineSession.self) private var online: OnlineSession?
     @ObservedObject private var owners: SupplierOwners = SupplierOwners.shared
     var company: SupplierCompany
     var onOpenOwner: (() -> Void)? = nil
-
-    private var owner: PlayerProfile? {
-        if company.ownerCode.isEmpty { return nil }
-        return company.isFill ? SupplierOwnerProfile.profile(company.ownerRef, week: store.engine?.state.week ?? 0) : owners.profiles[company.ownerCode]
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
@@ -189,6 +117,8 @@ struct SupplierCompanyCard: View {
             header
             if company.isOwn {
                 YoursMark()
+            } else if company.isWholesale {
+                Text("No owner. Bought at the national wholesale price.").mbText(.caption, color: MB.inkSoft)
             } else if !company.owner.isEmpty {
                 ownerRow
             }
@@ -201,7 +131,7 @@ struct SupplierCompanyCard: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .task(id: company.ownerCode) { if let online, !company.isFill { await owners.load(code: company.ownerCode, online: online) } }
+        .task(id: company.ownerCode) { if let online { await owners.load(code: company.ownerCode, online: online) } }
     }
 
     @ViewBuilder private var banner: some View {

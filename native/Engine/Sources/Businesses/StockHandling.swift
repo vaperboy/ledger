@@ -38,7 +38,7 @@ public enum StockHandling {
         let amount = jsRound(min(target * 0.9 - co.inventory, limit, room))
         guard amount > 0 else { return nil }
         s.companies[ci].inventory += amount
-        AccountingLedger.note(category: "cogs", label: "Stock and supplier purchases", ref: Suppliers.goodsVendor(s, company: co, data: data).map { "supplier:\($0.id)" } ?? "")
+        AccountingLedger.note(category: "cogs", label: "Stock and supplier purchases", ref: "")
         Ledger.moveRaw(&s, .company(co.id), -amount)
         return amount
     }

@@ -4,7 +4,9 @@ import Countries
 
 public enum SupplyMigration {
     static let flag = "supmap"
-    public static let version = 1
+    public static let version = 2
+
+    static func retired(_ id: String) -> Bool { id.hasPrefix("V-") || id.hasPrefix("S-") }
 
     public static func needed(_ s: GameState) -> Bool { (s.rest[flag] ?? .null).int < version }
 
@@ -17,35 +19,13 @@ public enum SupplyMigration {
         }
     }
 
-    public static func supplierFor(vendor id: String, seed: Int, countryCode cc: String, line: String, buyer: String, countries: CountryBook, nouns: JSONValue) -> String? {
-        let p = id.split(separator: "-").map(String.init)
-        guard p.count == 3, p[0] == "V", let n = Int(p[2]) else { return nil }
-        let pool = EquipmentMarket.vendorPool(seed: seed, countryCode: p[1], countries: countries, nouns: nouns)
-        let q = pool.indices.contains(n) ? pool[n].vendor.quality : 0
-        let slot = q < -0.12 ? 1 : q > 0.12 ? 2 : 0
-        let trades = SupplyMap.suppliers(line: line, buyer: buyer)
-        guard slot > 0, !trades.isEmpty else { return nil }
-        return SupplyPlayers.id(countryCode: cc, line: line, trade: trades[slot % trades.count], slot: slot)
-    }
-
     @discardableResult
-    public static func run(_ s: inout GameState, countries: CountryBook, nouns: JSONValue) -> Int {
+    public static func run(_ s: inout GameState) -> Int {
         guard needed(s) else { return 0 }
         var changed = 0
-        let seed = s.seed
-        var relationCopies: [(from: String, to: String)] = []
         for i in s.companies.indices {
             let co = s.companies[i]
             let trade = co.type
-            let cc = co.countryCode
-            let stock = SupplyMap.stockLine(trade)?.line
-            let upkeep = SupplyMap.needs(trade).first { $0.line == "upkeep" || $0.line == "machines" }?.line
-            func mapped(_ id: String, line: String?) -> String? {
-                guard let line, id.hasPrefix("V-") else { return nil }
-                let to = supplierFor(vendor: id, seed: seed, countryCode: cc, line: line, buyer: trade, countries: countries, nouns: nouns)
-                if let to { relationCopies.append((id, to)) }
-                return to
-            }
             let sc = co.value("sc").object
             if !sc.isEmpty {
                 var next: [String: JSONValue] = [:]
@@ -53,38 +33,34 @@ public enum SupplyMigration {
                     guard let line = newLine(old, trade: trade) else { continue }
                     let id = v.string
                     if id.hasPrefix("P:") { next[line] = v }
-                    else if id.hasPrefix("V-"), let to = mapped(id, line: line) { next[line] = .string(to) }
                 }
                 s.companies[i].set("sc", .object(next)); changed += 1
             }
             var src = co.value("src")
-            if !src.isNull, src["v"].string.hasPrefix("V-") {
-                let to: String = mapped(src["v"].string, line: stock) ?? "auto"
-                src["v"] = .string(to); s.companies[i].set("src", src); changed += 1
+            if !src.isNull, retired(src["v"].string) {
+                src["v"] = .string("auto"); s.companies[i].set("src", src); changed += 1
             }
             let fix = co.value("fixv")
-            if !fix.isNull, fix.string.hasPrefix("V-") {
-                let to: String = mapped(fix.string, line: upkeep) ?? "auto"
-                s.companies[i].set("fixv", .string(to)); changed += 1
+            if !fix.isNull, retired(fix.string) {
+                s.companies[i].set("fixv", .string("auto")); changed += 1
             }
             var items = co.value("itemsv2").object
             var itemsChanged = false
-            for (k, r) in items where r["v"].string.hasPrefix("V-") {
+            for (k, r) in items where retired(r["v"].string) {
                 var x = r
-                if let to = mapped(r["v"].string, line: stock) { x["v"] = .string(to) }
-                else if let first = stock.map({ SupplyPlayers.id(countryCode: cc, line: $0, trade: SupplyMap.suppliers(line: $0, buyer: trade).first ?? "wholesale", slot: 0) }) { x["v"] = .string(first) }
+                x["v"] = .null
                 items[k] = x; itemsChanged = true
             }
             if itemsChanged { s.companies[i].set("itemsv2", .object(items)); changed += 1 }
             var sdl = co.value("sdl")
             if !sdl.isNull {
-                for (scope, line) in [("goods", stock), ("fix", upkeep)] where sdl[scope]["v"].string.hasPrefix("V-") {
-                    if let to = mapped(sdl[scope]["v"].string, line: line) { sdl[scope]["v"] = .string(to) } else { var o = sdl.object; o.removeValue(forKey: scope); sdl = .object(o) }
+                for scope in ["goods", "fix"] where retired(sdl[scope]["v"].string) {
+                    var o = sdl.object; o.removeValue(forKey: scope); sdl = .object(o)
                 }
                 let cool = sdl["cool"].object
                 if !cool.isEmpty {
                     var next: [String: JSONValue] = [:]
-                    for (k, v) in cool { if k.hasPrefix("V-") { if let to = mapped(k, line: stock) { next[to] = v } } else { next[k] = v } }
+                    for (k, v) in cool where !retired(k) { next[k] = v }
                     sdl["cool"] = .object(next)
                 }
                 s.companies[i].set("sdl", sdl)
@@ -92,31 +68,27 @@ public enum SupplyMigration {
             let snx = co.value("snx").object
             if !snx.isEmpty {
                 var next: [String: JSONValue] = [:]
-                for (k, v) in snx { if k.hasPrefix("V-") { if let to = mapped(k, line: stock) { next[to] = v } } else { next[k] = v } }
+                for (k, v) in snx where !retired(k) { next[k] = v }
                 s.companies[i].set("snx", .object(next))
             }
             var fr = co.value("franchise")
             if fr["fran"].bool {
-                for (input, line) in [("goods", stock), ("repair", upkeep)] where fr["supStd"][input]["id"].string.hasPrefix("V-") {
-                    fr["supStd"][input]["id"] = .string(mapped(fr["supStd"][input]["id"].string, line: line) ?? "auto")
+                for input in ["goods", "repair"] where retired(fr["supStd"][input]["id"].string) {
+                    fr["supStd"][input]["id"] = .string("auto")
                 }
                 s.companies[i].set("franchise", fr)
             }
             if !co.value("scw").isNull { s.companies[i].set("scw", .null) }
         }
-        if var vr = s.rest["vr"], !vr.isNull {
-            for c in relationCopies where vr[c.to].isNull && !vr[c.from].isNull { vr[c.to] = vr[c.from] }
-            s.rest["vr"] = vr
-        }
         if var a = s.rest["agree"] {
-            for scope in ["goods", "fix"] where a[scope].string.hasPrefix("V-") { a[scope] = .null }
+            for scope in ["goods", "fix"] where retired(a[scope].string) { a[scope] = .null }
             s.rest["agree"] = a
         }
         if let chains = s.rest["chains"]?.array {
             s.rest["chains"] = .array(chains.map { (ch: JSONValue) -> JSONValue in
                 var c = ch
                 var sup = c["rules"]["sup"].object
-                for (k, v) in sup where v["id"].string.hasPrefix("V-") { sup.removeValue(forKey: k) }
+                for (k, v) in sup where retired(v["id"].string) { sup.removeValue(forKey: k) }
                 if !c["rules"]["sup"].isNull { c["rules"]["sup"] = .object(sup) }
                 return c
             })

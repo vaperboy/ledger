@@ -272,7 +272,7 @@ public enum SupplyDeals {
         guard let sc = scope(input), let i = s.companyIndex(companyID), s.companies[i].status.isLive else { return .notNeeded("Only stock and upkeep suppliers are negotiated.") }
         let co = s.companies[i]
         if governedBy(s, co, input: input) != nil { return .notAllowed }
-        guard Suppliers.candidates(s, company: co, scope: sc, data: d).contains(where: { $0.id == vendorID }) else { return .notAllowed }
+        guard Suppliers.candidates(s, company: co, scope: sc, data: d).contains(where: { $0.id == vendorID && !$0.isStandard }) else { return .notAllowed }
         let now = s.week
         if let until = coolUntil(co, vendorID: vendorID, week: now) { return .cooling(until: until) }
         let switchTo: SupplierSwitch = input == "goods" ? .goodsVendor(vendorID) : .repairVendor(vendorID)

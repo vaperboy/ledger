@@ -13,7 +13,6 @@ struct SupplyPageSummary: ScreenSummary {
         var facts: [SupplierFacts]
     }
 
-    var items: [SupplierFacts]
     var groups: [Group]
     var ships: [InTransitSection.Ship]
     var canOrder: Bool
@@ -22,9 +21,6 @@ struct SupplyPageSummary: ScreenSummary {
         let lines: [SupplyGroup] = e.supplyLines(companyID: co.id)
         let rows: [SupplyRow] = lines.flatMap { (g: SupplyGroup) -> [SupplyRow] in g.rows }
         let inputs: [SupplierInput] = e.supplierInputs(companyID: co.id)
-        let items: [SupplierFacts] = e.salesItems(companyID: co.id).compactMap { (it: SalesItem) -> SupplierFacts? in
-            SupplierFacts.make(e, co, .item(it.id), market: market)
-        }
         let groups: [Group] = lines.map { (g: SupplyGroup) -> Group in
             Group(id: g.id, name: g.name, facts: g.rows.compactMap { (r: SupplyRow) -> SupplierFacts? in
                 SupplierFacts.make(e, co, .line(r.id), market: market, rows: rows, inputs: inputs)
@@ -34,7 +30,7 @@ struct SupplyPageSummary: ScreenSummary {
         let ships: [InTransitSection.Ship] = e.shipmentsOnTheWay(companyID: co.id).map { (r: Shipments.Row) -> InTransitSection.Ship in
             InTransitSection.Ship(row: r, goods: cur.short(r.goods))
         }
-        return SupplyPageSummary(items: items, groups: groups, ships: ships, canOrder: e.stockOrderBasis(companyID: co.id) != nil)
+        return SupplyPageSummary(groups: groups, ships: ships, canOrder: e.stockOrderBasis(companyID: co.id) != nil)
     }
 }
 
@@ -52,13 +48,10 @@ struct CompanySupply: View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
             yourSupply()
             if let summary {
-                if !summary.items.isEmpty {
-                    SupplyPageSummary.section("Items", summary.items) { (f: SupplierFacts) in supplierRow(f) }
-                }
                 ForEach(summary.groups) { (g: SupplyPageSummary.Group) in
                     SupplyPageSummary.section(g.name, g.facts) { (f: SupplierFacts) in supplierRow(f) }
                 }
-                if summary.items.isEmpty && summary.groups.isEmpty {
+                if summary.groups.isEmpty {
                     MBEmptyState(drawing: .emptySupply, title: "Nothing to supply yet. Add a product or service and its suppliers show here.")
                         .mbCard()
                         .accessibilityIdentifier("empty-supply")

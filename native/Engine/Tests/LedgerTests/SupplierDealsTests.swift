@@ -61,32 +61,19 @@ final class SupplierDealsTests: XCTestCase {
         XCTAssertEqual(e.switchSupplier(companyID: hotel, input: "goods", to: .ownCompany(cleaning, mode: "mkt")), .notAllowed)
     }
 
-    func testGoodsSupplierChoiceAndRelationshipImprovesTheTerms() throws {
+    func testGoodsAreBoughtWholesaleUnlessASupplierIsSigned() throws {
         var e = try ChainsTests.engine()
         let cafe = ChainsTests.start(&e, "cafe")
         ChainsTests.play(&e, days: 8 * 7)
         let goods = try XCTUnwrap(e.supplierInputs(companyID: cafe).first { $0.id == "goods" })
-        let vendors = goods.options.filter { $0.kind == .outsideVendor }
-        XCTAssertFalse(vendors.isEmpty)
-        XCTAssertTrue(goods.options.allSatisfy { $0.vendorID != nil }, "no let-the-market-decide choice")
-        XCTAssertTrue(vendors.allSatisfy { SupplyPlayers.isSupplierID($0.vendorID ?? "") }, "every goods supplier is a player company")
-        let pick = try XCTUnwrap(vendors.first { $0.vendorID != goods.current?.vendorID })
-        let before = try XCTUnwrap(pick.priceFactor)
-        XCTAssertNotNil(pick.nextLevel, "a stranger has a next relationship level")
+        XCTAssertEqual(goods.options.map { $0.vendorID }, [Wholesale.id])
+        let only = try XCTUnwrap(goods.options.first)
+        XCTAssertEqual(only.name, Wholesale.name)
+        XCTAssertTrue(only.isCurrent)
+        XCTAssertFalse(only.negotiable, "nobody to negotiate with at wholesale")
         XCTAssertEqual(e.switchSupplier(companyID: cafe, input: "goods", to: .goodsVendor("V-XX-0")), .notAllowed)
-        XCTAssertEqual(e.switchSupplier(companyID: cafe, input: "goods", to: .goodsVendor(pick.vendorID!)), .ok)
-        XCTAssertEqual(e.currentGoodsSupplier(companyID: cafe)?.id, pick.vendorID)
-
-        e.update { s, _, _ in Suppliers.bumpPublic(&s, pick.vendorID!, by: 60) }
-        let after = try XCTUnwrap(e.supplierInputs(companyID: cafe).first { $0.id == "goods" }?.options.first { $0.vendorID == pick.vendorID })
-        XCTAssertTrue(after.isCurrent)
-        XCTAssertLessThan(try XCTUnwrap(after.priceFactor), before)
-        XCTAssertGreaterThan(after.discount ?? 0, pick.discount ?? 0)
-
-        XCTAssertEqual(e.switchSupplier(companyID: cafe, input: "goods", to: .goodsVendor("auto")), .ok)
-        let standard = try XCTUnwrap(e.currentGoodsSupplier(companyID: cafe))
-        XCTAssertTrue(standard.isStandard, "clearing the choice goes back to the line's standard supplier")
-        XCTAssertEqual(try XCTUnwrap(e.supplierInputs(companyID: cafe).first { $0.id == "goods" }?.current).vendorID, standard.id)
+        XCTAssertEqual(e.switchSupplier(companyID: cafe, input: "goods", to: .goodsVendor("S-UK-food-wholesale-1")), .notAllowed)
+        XCTAssertTrue(try XCTUnwrap(e.currentGoodsSupplier(companyID: cafe)).isStandard)
     }
 
     func testBusinessCustomerNeedsARelationshipAndRepairChoiceWorks() throws {

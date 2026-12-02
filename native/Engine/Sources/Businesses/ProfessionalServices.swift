@@ -161,7 +161,7 @@ public enum ProfessionalServices {
         let c = costs(co, bd, ts, sp, market: row.marketPrice, ticket: ticket, data: data)
         let rec = ItemModels.record(co, itemID: itemID)
         let held = rec.flatMap { r in r.since.map { s.week - $0 } } ?? 0
-        let unit = c.cost * (1 - (rec.map { ItemModels.supplierDiscount(s, $0) } ?? 0)) + c.prep + (rec?.holdingPerWeek ?? 0) * Double(max(0, held))
+        let unit = c.cost + c.prep + (rec?.holdingPerWeek ?? 0) * Double(max(0, held))
         let p = price ?? row.price
         let live = ItemModels.liveProfit(price: p, cost: unit)
         let hpb = ts.hoursPerBlock

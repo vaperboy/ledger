@@ -16,8 +16,9 @@ final class CounterpartMeetingTests: XCTestCase {
 
     func testSupplierLunch() throws {
         var (e, id) = try game()
-        let vid = try XCTUnwrap(e.supplierCandidates(companyID: id, scope: "goods").first).id
-        XCTAssertTrue(SupplyPlayers.isSupplierID(vid), "the café's stock comes from a player supplier company")
+        let vid = "V-UK-0"
+        XCTAssertNotNil(Suppliers.vendor(e.state, id: vid, data: e.data))
+        XCTAssertEqual(e.lunchWithSupplier(vendorID: Wholesale.id), .unknown, "wholesale has nobody to meet")
         let cost = e.homeCurrency.scaledPrice(5000)
         let cash0 = e.state.cash
         XCTAssertEqual(e.lunchWithSupplier(vendorID: vid), .ok)
@@ -37,7 +38,7 @@ final class CounterpartMeetingTests: XCTestCase {
 
     func testSupplierLunchNeedsCash() throws {
         var (e, id) = try game()
-        let vid = try XCTUnwrap(e.supplierCandidates(companyID: id, scope: "goods").first).id
+        let vid = "V-UK-0"
         e.update { s, _, _ in Ledger.move(&s, .me, -(s.cash - 100), why: "Spend") }
         let cash = e.state.cash
         XCTAssertEqual(e.lunchWithSupplier(vendorID: vid), .cash)
