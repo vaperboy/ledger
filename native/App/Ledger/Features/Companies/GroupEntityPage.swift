@@ -4,102 +4,97 @@ import Countries
 import Businesses
 import Simulation
 
+struct EntityOverviewSummary: ScreenSummary {
+    var profit: Double
+    var revenue: Double
+    var staff: Int
+    var brand: Double
+    var isOpen: Bool
+    var openText: String
+    var franchised: Int
+    var waiting: Int
+    var currency: Currency
+    var hero: MBTradeHeroSummary?
+
+    @MainActor static func make(_ e: GameEngine, entity: GroupEntity) -> EntityOverviewSummary {
+        let cos: [Company] = entity.members.compactMap { (id: Int) -> Company? in e.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
+        var staff: Int = 0
+        var open: Int = 0
+        var franchised: Int = 0
+        var revenue: Double = 0
+        var profit: Double = 0
+        for c in cos {
+            staff += c.staff.count + (c.managerID != nil ? 1 : 0)
+            if c.status == .open { open += 1 }
+            if e.isFranchisor(companyID: c.id) { franchised += e.franchiseSystem(companyID: c.id)["units"].array.count }
+            let f = e.financeOverview(companyID: c.id)
+            revenue += f.monthRevenue
+            profit += f.monthProfit
+        }
+        let openText: String = entity.isChain ? "\(open) of \(cos.count)" : (open > 0 ? "Open" : "Closed")
+        let waiting: Int = e.boardKey(companyID: entity.companyID).map { (k: String) -> Int in e.boardOpenDecisions(key: k) } ?? 0
+        return EntityOverviewSummary(profit: profit, revenue: revenue, staff: staff, brand: e.brandValue(companyID: entity.companyID), isOpen: open > 0,
+                                     openText: openText, franchised: franchised, waiting: waiting, currency: e.homeCurrency,
+                                     hero: entity.isChain ? nil : CompanyPageSummary.make(e, companyID: entity.companyID).hero)
+    }
+}
+
 struct GroupEntityPage: View {
     @Environment(GameStore.self) var store
     var entity: GroupEntity
     @Binding var section: GroupSection
-    var onBack: () -> Void
+    @Binding var grow: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-                .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.xs)
-            if let e = store.engine {
-                let shown: [GroupSection] = visibleSections(e)
-                GroupSectionBar(tab: $section, badges: badges(e), sections: shown)
-                    .padding(.top, Theme.Space.s)
-                SegmentPager(items: shown, selection: $section) { (s: GroupSection) in
-                    screen(e, s)
-                }
-                .id(entity.id)
-                .onAppear { if !shown.contains(section) { section = .overview } }
-                .onChange(of: shown) { _, now in if !now.contains(section) { section = .overview } }
-            }
+        let sum: EntityOverviewSummary? = store.summary("entityOverview." + entity.id) { (e: GameEngine) -> EntityOverviewSummary in
+            EntityOverviewSummary.make(e, entity: entity)
         }
-    }
-
-    @ViewBuilder private func screen(_ e: GameEngine, _ s: GroupSection) -> some View {
-        ScrollScreen(spacing: Theme.Space.xl, top: Theme.Space.l) { content(e, s) }
-            .environment(\.insideCard, true)
-    }
-
-    private func visibleSections(_ e: GameEngine) -> [GroupSection] { GroupSection.allCases }
-
-    private func badges(_ e: GameEngine) -> [GroupSection: Int] {
-        guard let key = e.boardKey(companyID: entity.companyID) else { return [:] }
-        let n: Int = e.boardOpenDecisions(key: key)
-        return n > 0 ? [.board: n] : [:]
-    }
-
-    private var header: some View {
-        let ch = GroupFmt.change(entity, store)
-        let trend: [Double] = Array(entity.trend.suffix(90))
-        var amount: String = ""
-        if entity.hasChange && abs(entity.changeAmount) >= 1 { amount = (entity.changeAmount >= 0 ? "+" : "\u{2212}") + store.short(abs(entity.changeAmount)) }
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack(alignment: .center, spacing: Theme.Space.xs) {
-                Button { MBHaptics.play(.tick); onBack() } label: {
-                    LedgerGlyph(glyph: Glyph.back, size: Theme.Icon.medium, tint: Theme.ink)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(PressableStyle())
-                .padding(.leading, -Theme.Space.m)
-                .accessibilityLabel("Back to Group")
-                .accessibilityIdentifier("group-back")
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(entity.name).textStyle(.headline).lineLimit(1)
-                    Text(entity.kind + " \u{00B7} Group view").textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-            }
-            HStack(alignment: .bottom, spacing: Theme.Space.m) {
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    MBRollingFigure(value: entity.value, format: { (v: Double) -> String in store.short(v) }, delta: true).textStyle(.display, numeric: true)
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                        Text(amount.isEmpty ? ch.text : ch.text + "  " + amount).textStyle(.caption, tint: ch.tint, numeric: true).lineLimit(1)
-                        if entity.hasChange { Text("in 30 days").textStyle(.caption, tint: Theme.inkFaint).lineLimit(1) }
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                Spacer(minLength: Theme.Space.s)
-                if trend.count >= 2 {
-                    Sparkline(values: trend, tint: (trend.last ?? 0) >= (trend.first ?? 0) ? Theme.accent : Theme.loss, filled: false)
-                        .frame(width: 96, height: 36)
-                        .padding(.bottom, Theme.Space.xs)
-                        .accessibilityHidden(true)
+        VStack(spacing: MB.Space.s) {
+            if let e = store.engine, let sum {
+                MBSegmented(selection: $section, items: GroupSection.allCases, title: { (s: GroupSection) -> String in s.rawValue }, style: .tabs,
+                            label: "Company sections", identifier: { (s: GroupSection) -> String in "group-tab-" + s.rawValue },
+                            badges: sum.waiting > 0 ? [GroupSection.board: sum.waiting] : [:])
+                    .padding(.horizontal, MB.Space.page)
+                    .padding(.top, MB.Space.s)
+                SegmentPager(items: GroupSection.allCases, selection: $section) { (s: GroupSection) in
+                    MBScroll { content(e, s, sum) }
+                        .environment(\.insideCard, true)
                 }
             }
         }
+        .mbScreen(title: entity.name, subtitle: entity.kind, showsBack: true)
     }
 
-    @ViewBuilder private func content(_ e: GameEngine, _ s: GroupSection) -> some View {
+    @ViewBuilder private func hero(_ sum: EntityOverviewSummary) -> some View {
+        if let h = sum.hero {
+            MBTradeHero(summary: h)
+        } else if let chainID = entity.chainID {
+            VStack(spacing: MB.Space.m) {
+                MBHeroFigure(label: "Chain value", amount: entity.value, currency: sum.currency,
+                             delta: entity.hasChange ? entity.changeAmount : nil, deltaCaption: "in 30 days")
+                ChainNetworkCard(chainID: chainID)
+            }
+            .padding(MB.Space.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .mbCard()
+        }
+    }
+
+    @ViewBuilder private func content(_ e: GameEngine, _ s: GroupSection, _ sum: EntityOverviewSummary) -> some View {
         switch s {
         case .overview:
-            VStack(alignment: .leading, spacing: Theme.Space.xl) {
-                GroupEntityOverview(engine: e, entity: entity)
+            VStack(alignment: .leading, spacing: MB.Space.gutter) {
+                hero(sum)
+                GroupEntityOverview(summary: sum, entity: entity)
+                GroupEntityActions(entity: entity, grow: $grow)
                 GroupEntityManagement(engine: e, entity: entity)
-                GroupEntityActions(entity: entity)
             }
         case .board: GroupBoardroom(engine: e, entity: entity)
         case .money:
-            VStack(alignment: .leading, spacing: Theme.Space.xl) {
+            VStack(alignment: .leading, spacing: MB.Space.gutter) {
                 GroupEntityMoney(engine: e, entity: entity)
-                VStack(alignment: .leading, spacing: Theme.Space.m) {
-                    Text("Owners and sales").textStyle(.label, tint: Theme.inkFaint)
+                VStack(alignment: .leading, spacing: MB.Space.m) {
+                    Text("Owners and sales").mbText(.cardTitle, color: MB.inkBright)
                     GroupEntityOwnership(engine: e, entity: entity)
                 }
             }
@@ -108,98 +103,69 @@ struct GroupEntityPage: View {
 }
 
 struct GroupEntityOverview: View {
-    @Environment(GameStore.self) var store
-    var engine: GameEngine
+    var summary: EntityOverviewSummary
     var entity: GroupEntity
 
-    private struct Stat: Identifiable {
-        var id: String { label }
-        var label: String
-        var value: String
-        var tint: Color = Theme.ivory
-        static let moneyLabels: Set<String> = ["Profit", "Revenue"]
+    private var items: [MBGridItem] {
+        ["profit", "revenue", "staff", "brand", "open", "franchised"].enumerated().map { (n: Int, id: String) -> MBGridItem in
+            MBGridItem(id: id, span: .half, kind: .half, priority: 100 - n)
+        }
     }
 
     var body: some View {
-        let cos: [Company] = entity.members.compactMap { (id: Int) -> Company? in engine.state.company(id) }.filter { (c: Company) -> Bool in c.status.isLive }
-        let list: [Stat] = stats(cos)
-        let money: [Stat] = list.filter { (s: Stat) -> Bool in Stat.moneyLabels.contains(s.label) }
-        let facts: [Stat] = list.filter { (s: Stat) -> Bool in !Stat.moneyLabels.contains(s.label) }
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
-            FigureRow(items: money.map { (s: Stat) -> KeyFigures.Item in KeyFigures.Item(label: s.label, value: s.value, tint: s.tint, sub: "this month") }, columns: 3, size: .figure, combineCells: true)
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: Theme.Space.m), GridItem(.flexible(), spacing: Theme.Space.m)], alignment: .leading, spacing: Theme.Space.m) {
-                ForEach(facts) { (s: Stat) in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(s.label).textStyle(.caption, tint: Theme.inkFaint).lineLimit(1)
-                        Text(s.value).textStyle(.body, tint: s.tint, weight: .medium).lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityElement(children: .combine)
-                }
+        MBCardGrid(items: items) { (item: MBGridItem) in tile(item.id) }
+    }
+
+    @ViewBuilder private func tile(_ id: String) -> some View {
+        switch id {
+        case "profit": fact("Profit") { MBMoney(amount: summary.profit, currency: summary.currency, role: .cardFigure, kind: .change) }
+        case "revenue": fact("Revenue") { MBMoney(amount: summary.revenue, currency: summary.currency, role: .cardFigure) }
+        case "staff": fact("Employees") { Text("\(summary.staff)").mbText(.cardFigure, color: MB.inkBright) }
+        case "brand":
+            fact("Brand") {
+                MBRingGauge(value: min(max(summary.brand / 100, 0), 1), label: "Brand \(Int(summary.brand.rounded())) of 100", tone: .brass, size: .s44)
+                    .mbGaugeSettle(summary.brand)
             }
+        case "open": fact(entity.isChain ? "Stores open" : "Open") { MBStatusPill(text: summary.openText, state: summary.isOpen ? .ok : .closed) }
+        default: fact("Franchised out") { Text("\(summary.franchised)").mbText(.cardFigure, color: MB.inkBright) }
         }
     }
 
-    private func stats(_ cos: [Company]) -> [Stat] {
-        var staff: Int = 0
-        var open: Int = 0
-        var franchised: Int = 0
-        var revenue: Double = 0
-        var profit: Double = 0
-        var franchisors: Int = 0
-        for c in cos {
-            staff += c.staff.count + (c.managerID != nil ? 1 : 0)
-            if c.status == .open { open += 1 }
-            if engine.isFranchisor(companyID: c.id) {
-                franchisors += 1
-                franchised += engine.franchiseSystem(companyID: c.id)["units"].array.count
-            }
-            let f = engine.financeOverview(companyID: c.id)
-            revenue += f.monthRevenue
-            profit += f.monthProfit
+    private func fact<V: View>(_ label: String, @ViewBuilder _ value: () -> V) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text(label).mbText(.caption, color: MB.inkSoft).lineLimit(1)
+            value().lineLimit(1).minimumScaleFactor(0.7)
         }
-        var out: [Stat] = []
-        out.append(Stat(label: entity.isChain ? "Stores open" : "Open", value: entity.isChain ? "\(open) of \(cos.count)" : (open > 0 ? "Yes" : "Closed")))
-        out.append(Stat(label: "Franchised out", value: franchised == 0 ? "None" : "\(franchised) \(franchised == 1 ? "franchisee" : "franchisees")"))
-        out.append(Stat(label: "Employees", value: "\(staff)"))
-        out.append(Stat(label: "Profit", value: store.short(profit), tint: Theme.change(profit)))
-        out.append(Stat(label: "Revenue", value: store.short(revenue)))
-        let brand: Double = engine.brandValue(companyID: entity.companyID)
-        out.append(Stat(label: "Brand", value: BrandWords.label(score: brand)))
-        if entity.isChain {
-            out.append(Stat(label: "Stores in the chain", value: "\(cos.count)"))
-            out.append(Stat(label: "Franchise brands", value: franchisors == 0 ? "None" : "\(franchisors)"))
-        }
-        return out
+        .padding(MB.Space.m)
+        .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+        .mbCard()
+        .accessibilityElement(children: .combine)
     }
 }
 
 struct GroupEntityActions: View {
     @Environment(GameStore.self) var store
     var entity: GroupEntity
-    @State private var grow = false
+    @Binding var grow: Bool
 
     var body: some View {
-        HStack(spacing: Theme.Space.s) {
-            Button { MBHaptics.play(.tick); grow = true } label: { Text("Grow") }
-                .buttonStyle(SecondaryButtonStyle(size: .compact, tint: Theme.accent))
+        HStack(spacing: MB.Space.s) {
+            Button("Grow") { MBHaptics.play(.tick); grow = true }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("group-grow")
-            Button { MBHaptics.play(.tick); store.openCompany(entity.companyID) } label: { Text("Open company") }
-                .buttonStyle(SecondaryButtonStyle(size: .compact))
+            Button("Open company") { MBHaptics.play(.tick); store.openCompany(entity.companyID) }
+                .buttonStyle(MBSecondaryButtonStyle(size: .regular))
                 .accessibilityIdentifier("group-open-company")
             Spacer(minLength: 0)
         }
-        .navigationDestination(isPresented: $grow) { GroupGrowScreen(entity: entity) }
     }
 }
 
 struct GroupGrowScreen: View {
-    @Environment(GameStore.self) var store
     var entity: GroupEntity
 
     var body: some View {
-        SettingsPage(title: "Grow", subtitle: entity.name) {
-            EntityExpansionView(companyID: entity.companyID)
-        }
+        MBScroll { EntityExpansionView(companyID: entity.companyID) }
+            .mbScreen(title: "Grow", subtitle: entity.name, showsBack: true)
     }
 }

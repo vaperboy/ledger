@@ -17,57 +17,37 @@ struct GroupEntityManagement: View {
         let members: [Company] = liveMembers
         let chosen: Int = picked ?? entity.companyID
         let co: Company? = members.first { (c: Company) -> Bool in c.id == chosen } ?? engine.state.company(entity.companyID)
-        VStack(alignment: .leading, spacing: Theme.Space.xl) {
+        VStack(alignment: .leading, spacing: MB.Space.xl) {
             if members.count > 1 { picker(members, selected: co?.id ?? chosen) }
             if let co {
                 people(co)
             } else {
-                Text("This company no longer exists.").textStyle(.body, tint: Theme.inkFaint)
+                Text("This company no longer exists.").mbText(.body, color: MB.inkFaint)
             }
         }
     }
 
     private func picker(_ members: [Company], selected: Int) -> some View {
-        WrapRow(spacing: Theme.Space.s) {
-            ForEach(members) { (c: Company) in
-                pickChip(c, on: c.id == selected)
+        ScrollView(.horizontal) {
+            HStack(spacing: MB.Space.s) {
+                ForEach(members) { (c: Company) in
+                    let id: Int = c.id
+                    MBChip(title: c.name, isSelected: id == selected) {
+                        MBHaptics.play(.select)
+                        withAnimation(MBMotion.pill) { picked = id }
+                    }
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func pickChip(_ c: Company, on: Bool) -> some View {
-        let id: Int = c.id
-        return Button { MBHaptics.play(.select); picked = id } label: {
-            Text(c.name).textStyle(.body, tint: on ? Theme.ink : Theme.inkFaint, weight: on ? .semibold : .regular)
-                .lineLimit(1)
-                .padding(.horizontal, Theme.Space.m).frame(minHeight: 44)
-                .background(Capsule().fill(on ? Theme.accentWash : Theme.surface))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : [.isButton])
-    }
-
-    private func delegationSentence(_ line: DelegationLine, _ co: Company) -> String {
-        let runner: String? = engine.groupManagement().lines.first(where: { (l: GroupManagement.Line) -> Bool in l.id == co.id })?.runner?.name
-        func who(_ role: String) -> String {
-            switch role {
-            case "Manager": return runner ?? "the manager"
-            case "You", "You (a reminder)": return "you"
-            case "Staff": return "the staff"
-            default: return "the " + role.lowercased()
-            }
-        }
-        return "Complaints go to \(who(line.complaints)). Hiring is approved by \(who(line.rehire))."
+        .scrollIndicators(.hidden)
     }
 
     @ViewBuilder private func people(_ co: Company) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            Text("PEOPLE").capsLabel()
-            if let line = engine.delegationLines().first(where: { (d: DelegationLine) -> Bool in d.id == co.id }) {
-                Text(delegationSentence(line, co))
-                    .textStyle(.caption, tint: Theme.inkSoft).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            Text("People").mbText(.cardTitle, color: MB.inkBright)
+            if let sentence = store.summary("groupMgmt", { (e: GameEngine) -> GroupDelegationSummary in GroupDelegationSummary.make(e) })?.sentences[co.id] {
+                Text(sentence)
+                    .mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("management-delegation")
             }
             CompanyManagement(engine: engine, company: co, showAll: true)
@@ -79,10 +59,13 @@ struct GroupEntityManagement: View {
 
     private func hireRow(_ co: Company) -> some View {
         let n: Int = engine.applicants(companyID: co.id).count
-        return LedgerRow(leading: .glyph(Glyph.hire), title: "Hire", subtitle: "Pick a role, see applicants, make an offer",
-                         value: n == 0 ? "" : "\(n) waiting", identifier: "group-hire") {
-            store.openHire(companyID: co.id)
+        return Button { MBHaptics.play(.tick); store.openHire(companyID: co.id) } label: {
+            MBRow(title: "Hire", subtitle: "Pick a role, see applicants, make an offer", chevron: true,
+                  leading: { MBIconView(.personPlus, size: 20, color: MB.brass) },
+                  trailing: { if n > 0 { Text("\(n) waiting").mbText(.caption, color: MB.inkSoft) } })
         }
+        .buttonStyle(MBRowButtonStyle())
+        .accessibilityIdentifier("group-hire")
     }
 
     @ViewBuilder private func openPosts(_ co: Company) -> some View {
@@ -99,5 +82,27 @@ struct GroupEntityManagement: View {
                 }
             }
         }
+    }
+}
+
+struct GroupDelegationSummary: ScreenSummary {
+    var sentences: [Int: String]
+
+    static func make(_ e: GameEngine) -> GroupDelegationSummary {
+        let lines: [GroupManagement.Line] = e.groupManagement().lines
+        var out: [Int: String] = [:]
+        for d in e.delegationLines() {
+            let runner: String? = lines.first(where: { (l: GroupManagement.Line) -> Bool in l.id == d.id })?.runner?.name
+            func who(_ role: String) -> String {
+                switch role {
+                case "Manager": return runner ?? "the manager"
+                case "You", "You (a reminder)": return "you"
+                case "Staff": return "the staff"
+                default: return "the " + role.lowercased()
+                }
+            }
+            out[d.id] = "Complaints go to \(who(d.complaints)). Hiring is approved by \(who(d.rehire))."
+        }
+        return GroupDelegationSummary(sentences: out)
     }
 }

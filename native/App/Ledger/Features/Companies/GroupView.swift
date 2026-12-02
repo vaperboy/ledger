@@ -7,40 +7,38 @@ struct GroupView: View {
     @Environment(GameStore.self) var store
     @State private var showAddMenu = false
     @State private var addDestination: GroupAddDestination?
+    @State private var pendingAdd: GroupAddDestination?
     @State private var tab: GroupHomeTab = .overview
 
     var body: some View {
         NavigationStack(path: Binding(get: { store.path(for: .group) }, set: { store.setPath($0, for: .group) })) {
-            VStack(spacing: 0) {
-                if let e = store.engine {
-                    landing(e)
-                        .id(store.rootToken(.group))
+            ScrollViewReader { (proxy: ScrollViewProxy) in
+                VStack(spacing: 0) {
+                    if let e = store.engine {
+                        GroupHome(engine: e, tab: $tab, onAdd: { showAddMenu = true },
+                                  onPick: { (g: GroupEntity, s: GroupSection) in MBHaptics.play(.tick); store.push(.entity(g.id, s), on: .group) })
+                    }
+                }
+                .mbScreen(title: "Group", showsBack: false, isTabRoot: true)
+                .mbPageUnder(.group)
+                .companyRouteDestinations()
+                .navigationDestination(item: $addDestination) { (d: GroupAddDestination) in addScreen(d) }
+                .mbSheet(isPresented: $showAddMenu, title: "Add to group", detent: .fit, onDismiss: {
+                    if let d = pendingAdd { addDestination = d; pendingAdd = nil }
+                }) {
+                    GroupAddMenu(onPick: { (d: GroupAddDestination) in
+                        pendingAdd = d
+                        showAddMenu = false
+                    })
+                }
+                .onChange(of: store.rootToken(.group)) { _, _ in
+                    showAddMenu = false
+                    addDestination = nil
+                    pendingAdd = nil
+                    tab = .overview
+                    withAnimation(MBMotion.enter) { proxy.scrollTo("group-top", anchor: .top) }
                 }
             }
-            .ledgerBackground()
-            .toolbar(.hidden, for: .navigationBar)
-            .mbPageUnder(.group)
-            .companyRouteDestinations()
-            .navigationDestination(item: $addDestination) { (d: GroupAddDestination) in addScreen(d) }
-            .mbSheet(isPresented: $showAddMenu) {
-                GroupAddMenu(onPick: { (d: GroupAddDestination) in
-                    showAddMenu = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { addDestination = d }
-                })
-                .environment(store)
-            }
-            .onChange(of: store.rootToken(.group)) { _, _ in showAddMenu = false; addDestination = nil; tab = .overview }
-        }
-    }
-
-    private func landing(_ e: GameEngine) -> some View {
-        VStack(spacing: 0) {
-            Text("Group").textStyle(.title).lineLimit(1)
-                .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.xs)
-            GroupHome(engine: e, tab: $tab, onAdd: { showAddMenu = true },
-                      onPick: { (g: GroupEntity, s: GroupSection) in MBHaptics.play(.tick); store.push(.entity(g.id, s), on: .group) })
         }
     }
 
@@ -48,7 +46,6 @@ struct GroupView: View {
         switch d {
         case .newCompany: NewCompanyRoute()
         case .franchise: FranchisesView()
-        case .club: ClubMarketView()
         }
     }
 }
@@ -58,49 +55,32 @@ struct GroupEntityScreen: View {
     @Environment(\.dismiss) private var dismiss
     var entityID: String
     @State private var section: GroupSection
+    @State private var didLeave = false
+    @State private var grow = false
 
     init(entityID: String, section: GroupSection) {
         self.entityID = entityID
         _section = State(initialValue: section)
     }
 
+    private var entity: GroupEntity? {
+        guard let e = store.engine else { return nil }
+        return (GroupEntities.cached(store) ?? GroupEntities.build(e)).first(where: { (g: GroupEntity) -> Bool in g.id == entityID })
+    }
+
     var body: some View {
         Group {
-            if let e = store.engine, let entity = (GroupEntities.cached(store) ?? GroupEntities.build(e)).first(where: { (g: GroupEntity) -> Bool in g.id == entityID }) {
-                GroupEntityPage(entity: entity, section: $section, onBack: { dismiss() })
-                    .safeAreaInset(edge: .top, spacing: 0) { EntityBreadcrumb(entity: entity, section: section, onGroup: { dismiss() }) }            } else {
-                EmptyState(glyph: Glyph.group, title: "This company is no longer in your group")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let entity {
+                GroupEntityPage(entity: entity, section: $section, grow: $grow)
+                    .navigationDestination(isPresented: $grow) { GroupGrowScreen(entity: entity) }
+            } else {
+                MBGround()
+                    .task {
+                        guard !didLeave else { return }
+                        didLeave = true
+                        dismiss()
+                    }
             }
         }
-        .ledgerBackground()
-        .navigationBarBackButtonHidden(true)
-        .swipeBackEnabled()
-        .toolbar(.hidden, for: .navigationBar)
-    }
-}
-
-struct EntityBreadcrumb: View {
-    @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
-    var entity: GroupEntity
-    var section: GroupSection
-    var onGroup: () -> Void
-
-    var body: some View {
-        if let e = store.engine {
-            let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
-            StructureCrumbs(crumbs: crumbs(e, list))
-                .padding(.horizontal, Theme.Space.page)
-                .background(P == .game ? Color.clear : P.ground)
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("entity-breadcrumb")
-        }
-    }
-
-    private func crumbs(_ e: GameEngine, _ list: [GroupEntity]) -> [StructureCrumb] {
-        var out: [StructureCrumb] = [StructureCrumb(id: "group", title: "Group", action: onGroup)]
-        out.append(StructureCrumb(id: "here", title: entity.name))
-        return out
     }
 }

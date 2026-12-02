@@ -31,6 +31,7 @@ struct OwnershipBar: View, Equatable {
         var label: String
         var percent: Double
         var isYou: Bool
+        var color: Color? = nil
     }
 
     var segments: [Segment]
@@ -47,7 +48,9 @@ struct OwnershipBar: View, Equatable {
         var out: [String: Color] = [:]
         var index = 0
         for s in segments {
-            if s.isYou {
+            if let c = s.color {
+                out[s.id] = c
+            } else if s.isYou {
                 out[s.id] = MB.brassHi
             } else {
                 out[s.id] = index < palette.count ? palette[index] : MB.inkSoft

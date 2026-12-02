@@ -1,6 +1,7 @@
 import SwiftUI
 import GameCore
 import Countries
+import Finance
 import Businesses
 import Simulation
 
@@ -9,15 +10,23 @@ struct GroupRewardMenu: View {
     var engine: GameEngine
     var personID: Int
     var name: String
-    @State private var pending: PendingAction?
+    @State private var listing = false
+    @State private var picked: Reward?
+    @State private var confirming: Confirming?
 
-    private struct Reward: Identifiable {
+    struct Reward: Identifiable, Equatable {
         var id: String
         var title: String
         var kind: StaffPromises.Kind
         var percent: Double = 0.05
         var expense: String = ""
         var workingPercent: Double = 100
+    }
+
+    private struct Confirming: Identifiable {
+        let id = UUID()
+        var reward: Reward
+        var preview: GroupRewardPreview
     }
 
     private var rewards: [Reward] {
@@ -38,30 +47,75 @@ struct GroupRewardMenu: View {
     }
 
     var body: some View {
-        Menu {
-            ForEach(rewards) { r in Button(r.title) { confirm(r) } }
-        } label: {
-            Text("Reward")
-        }
-        .menuStyle(.button)
-        .buttonStyle(SecondaryButtonStyle(size: .compact, tint: Theme.accent))
-        .accessibilityIdentifier("group-reward")
-        .mbConfirm($pending)
+        Button("Reward") { MBHaptics.play(.tick); listing = true }
+            .buttonStyle(MBSecondaryButtonStyle(size: .small))
+            .accessibilityIdentifier("group-reward")
+            .mbSheet(isPresented: $listing, title: "Reward " + name, detent: .fit, onDismiss: {
+                if let r = picked { picked = nil; confirm(r) }
+            }) {
+                MBRowStack {
+                    ForEach(rewards) { (r: Reward) in
+                        Button { MBHaptics.play(.tick); picked = r; listing = false } label: {
+                            MBRow(title: r.title, subtitle: cost(r))
+                        }
+                        .buttonStyle(MBRowButtonStyle())
+                    }
+                }
+            }
+            .mbSheet(item: $confirming, detent: .fit) { (c: Confirming) in
+                confirmBody(c)
+            }
+    }
+
+    private func preview(_ r: Reward) -> GroupRewardPreview {
+        engine.groupRewardPreview(personID: personID, kind: r.kind, percent: r.percent, expense: r.expense, workingPercent: r.workingPercent)
+    }
+
+    private func cost(_ r: Reward) -> String {
+        let cur: Currency = engine.homeCurrency
+        let pv: GroupRewardPreview = preview(r)
+        if pv.oneOffCost > 0 { return "Costs \(cur.tidyShort(pv.oneOffCost)) once" }
+        if pv.employerCostPerMonth != 0 { return "Costs \(cur.tidyShort(pv.employerCostPerMonth)) more a month" }
+        return "No cost"
     }
 
     private func confirm(_ r: Reward) {
-        let cur: Currency = engine.homeCurrency
-        let pv: GroupRewardPreview = engine.groupRewardPreview(personID: personID, kind: r.kind, percent: r.percent, expense: r.expense, workingPercent: r.workingPercent)
-        var parts: [String] = pv.lines
-        if pv.wageAfter != pv.wageBefore { parts.append("Pay a month: \(cur.tidyShort(pv.wageBefore)) to \(cur.tidyShort(pv.wageAfter)).") }
-        if pv.employerCostPerMonth != 0 { parts.append("Costs the group \(cur.tidyShort(pv.employerCostPerMonth)) more a month with employer charges.") }
-        if pv.oneOffCost > 0 { parts.append("Costs \(cur.tidyShort(pv.oneOffCost)) once, paid now.") }
-        parts.append("Any promise of this kind to \(name) counts as kept.")
-        let amount: Double? = pv.oneOffCost > 0 ? pv.oneOffCost : nil
-        pending = PendingAction(title: "\(r.title) for \(name)?", message: parts.joined(separator: " "), button: "Do it", amount: amount, currency: cur) { run(r) }
+        confirming = Confirming(reward: r, preview: preview(r))
     }
 
-    private func run(_ r: Reward) {
+    private func confirmBody(_ c: Confirming) -> some View {
+        let cur: Currency = engine.homeCurrency
+        let pv: GroupRewardPreview = c.preview
+        return VStack(alignment: .leading, spacing: MB.Space.m) {
+            Text("\(c.reward.title) for \(name)?").mbText(.cardTitle, color: MB.inkBright)
+            if pv.wageAfter != pv.wageBefore {
+                HStack(spacing: MB.Space.m) {
+                    MBMoney(amount: pv.wageBefore, currency: cur, role: .cardFigure)
+                    MBIconView(.arrowRight, size: 16, color: MB.inkSoft)
+                    MBMoney(amount: pv.wageAfter, currency: cur, role: .cardFigure)
+                    Text("a month").mbText(.caption, color: MB.inkSoft)
+                }
+            }
+            ForEach(pv.lines, id: \.self) { (l: String) in
+                Text(l).mbText(.body, color: MB.ink).fixedSize(horizontal: false, vertical: true)
+            }
+            if pv.employerCostPerMonth != 0 {
+                Text("Costs the group \(cur.tidyShort(pv.employerCostPerMonth)) more a month with employer charges.").mbText(.caption, color: MB.inkSoft)
+            }
+            if pv.oneOffCost > 0 {
+                Text("Costs \(cur.tidyShort(pv.oneOffCost)) once, paid now.").mbText(.caption, color: MB.inkSoft)
+            }
+            Text("Any promise of this kind to \(name) counts as kept.").mbText(.caption, color: MB.inkSoft)
+            Button("Do it") { MBHaptics.play(.tick); confirming = nil; run(c.reward, pv) }
+                .buttonStyle(MBPrimaryButtonStyle(size: .regular))
+                .frame(maxWidth: .infinity)
+            Button("Not now") { confirming = nil }
+                .buttonStyle(MBQuietButtonStyle(role: .cancel, textOnly: true))
+                .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func run(_ r: Reward, _ pv: GroupRewardPreview) {
         let pid = personID
         let current: Int = GroupPeople.level(engine.state, personID: pid)
         let ok: Bool?
@@ -73,7 +127,19 @@ struct GroupRewardMenu: View {
         case .betterConditions, .futureBenefits: ok = store.act { $0.groupSetExpense(personID: pid, item: r.expense, on: true) }
         case .percentageChange: ok = store.act { $0.groupSetPercent(personID: pid, percent: r.workingPercent) }
         }
-        if ok == true { store.show("\(r.title): done for \(name).", tone: "good") }
-        else { MBHaptics.play(.refuse); store.show("That could not be done now: it may already be the case, or the cash is short.", tone: "warn") }
+        let cur: Currency = engine.homeCurrency
+        if ok == true {
+            MBHaptics.play(.outcomeGood)
+            MBSound.play(.outcomeGood)
+            store.show("\(name) gets \(r.title). Wage now \(cur.tidyShort(pv.wageAfter)).", tone: "good")
+        } else {
+            MBHaptics.play(.refuse)
+            let short: Double = pv.oneOffCost - Payments.liquid(engine.state)
+            if pv.oneOffCost > 0 && short > 0 {
+                store.show("Not enough cash: \(cur.tidyShort(short)) short.", tone: "warn")
+            } else {
+                store.show("\(name) already has this.", tone: "warn")
+            }
+        }
     }
 }

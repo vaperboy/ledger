@@ -23,57 +23,6 @@ enum GroupSection: String, CaseIterable, Hashable {
     }
 }
 
-struct GroupSectionBar<Tab: Hashable & RawRepresentable>: View where Tab.RawValue == String {
-    @Binding var tab: Tab
-    var badges: [Tab: Int] = [:]
-    var sections: [Tab]
-    var idPrefix: String = "group-tab-"
-    var anchors: [Tab: CoachStop] = [:]
-    @Environment(\.outsidePalette) private var P
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 0) { cells(equal: true) }.padding(.horizontal, Theme.Space.page)
-            ScrollViewReader { (reader: ScrollViewProxy) in
-                ScrollView(.horizontal) {
-                    HStack(spacing: Theme.Space.xs) { cells(equal: false) }
-                }
-                .scrollIndicators(.hidden)
-                .contentMargins(.horizontal, Theme.Space.page, for: .scrollContent)
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.06),
-                                             .init(color: .black, location: 0.94), .init(color: .clear, location: 1)],
-                                     startPoint: .leading, endPoint: .trailing))
-                .onAppear { reader.scrollTo(tab, anchor: .center) }
-                .onChange(of: tab) { _, now in Motion.animate(Motion.quickAnimation) { reader.scrollTo(now, anchor: .center) } }
-            }
-        }
-        .background(alignment: .bottom) { Hairline() }
-    }
-
-    private func cells(equal: Bool) -> some View {
-        ForEach(sections, id: \.self) { (t: Tab) in
-            Button { tab = t; MBHaptics.play(.select) } label: { cell(t.rawValue, on: tab == t, badge: badges[t] ?? 0, equal: equal) }
-                .buttonStyle(PressableStyle())
-                .coachAnchor(anchors[t] ?? .groupStructure, enabled: anchors[t] != nil)
-                .accessibilityAddTraits(tab == t ? [.isButton, .isSelected] : [.isButton])
-                .accessibilityIdentifier(idPrefix + t.rawValue)
-                .id(t)
-        }
-    }
-
-    private func cell(_ text: String, on: Bool, badge: Int, equal: Bool) -> some View {
-        HStack(spacing: Theme.Space.xs) {
-            Text(text).textStyle(.body, tint: on ? P.accent : P.inkFaint, weight: on ? .semibold : .regular)
-                .lineLimit(1).fixedSize()
-            RedBubble(count: badge, size: .small)
-        }
-        .padding(.horizontal, equal ? Theme.Space.xs : Theme.Space.m)
-        .frame(maxWidth: equal ? .infinity : nil, minHeight: 44)
-        .overlay(alignment: .bottom) { if on { Rectangle().fill(P.accent).frame(height: 1.5) } }
-        .contentShape(Rectangle())
-    }
-}
-
 struct GroupEntity: Identifiable, Equatable {
     var id: String
     var companyID: Int
@@ -165,8 +114,8 @@ enum GroupEntities {
 @MainActor
 enum GroupFmt {
     static func change(_ amount: Double, _ share: Double?, has: Bool, _ store: GameStore) -> (text: String, tint: Color) {
-        guard has else { return ("No history yet", Theme.ivoryMuted) }
-        guard abs(amount) >= 1 else { return ("No change", Theme.ivoryMuted) }
+        guard has else { return ("No history yet", MB.inkSoft) }
+        guard abs(amount) >= 1 else { return ("No change", MB.inkSoft) }
         let up: Bool = amount >= 0
         let size: String
         if let share {
@@ -174,7 +123,7 @@ enum GroupFmt {
         } else {
             size = store.short(abs(amount))
         }
-        return ("\(up ? "\u{25B2}" : "\u{25BC}") \(size)", up ? Theme.gain : Theme.loss)
+        return ((up ? "+" : "\u{2212}") + size, up ? MB.gain : MB.loss)
     }
 
     static func change(_ g: GroupEntity, _ store: GameStore) -> (text: String, tint: Color) {

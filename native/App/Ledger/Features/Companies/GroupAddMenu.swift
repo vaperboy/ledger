@@ -1,43 +1,39 @@
 import SwiftUI
 import GameCore
-import Countries
-import Businesses
-import Simulation
 
 enum GroupAddDestination: String, Identifiable, Hashable {
-    case newCompany, franchise, club
+    case newCompany, franchise
     var id: String { rawValue }
 }
 
 struct GroupAddMenu: View {
-    @Environment(GameStore.self) var store
-    @Environment(\.outsidePalette) private var P
     var onPick: (GroupAddDestination) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            row(.newCompany, title: "New company", line: "Any trade, any city", id: "group-add-company")
-            row(.franchise, title: "Apply to franchises", line: "Open offers from brands and other players", id: "group-add-franchise")
+        VStack(spacing: MB.Space.s) {
+            tile(.newCompany, icon: .plus, title: "New company", line: "Any trade, any city", id: "group-add-company")
+            tile(.franchise, icon: .handshake, title: "Take a franchise", line: "Open offers from brands and other players", id: "group-add-franchise")
         }
-        .centerSheetTitle("Add to group")
     }
 
-    private func row(_ d: GroupAddDestination, title: String, line: String, id: String) -> some View {
-        HStack(spacing: Theme.Space.s) {
-            Button { MBHaptics.play(.tick); onPick(d) } label: {
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(title).popupText(.button)
-                    Text(line).popupText(.caption)
+    private func tile(_ d: GroupAddDestination, icon: MBIcon, title: String, line: String, id: String) -> some View {
+        Button { MBHaptics.play(.tick); onPick(d) } label: {
+            HStack(spacing: MB.Space.m) {
+                MBIconView(icon, size: 20, color: MB.brass)
+                    .frame(width: 44, height: 44)
+                    .mbWell(radius: 22)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).mbText(.name, color: MB.ink)
+                    Text(line).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(minHeight: 48)
-                .contentShape(Rectangle())
+                Spacer(minLength: MB.Space.s)
             }
-            .buttonStyle(PressableStyle())
-            .accessibilityIdentifier(id)
-            GlyphView(glyph: Glyph.chevron, size: 12, weight: 2, tint: Theme.ivoryDim)
+            .padding(.horizontal, MB.Space.l)
+            .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
+            .mbCard()
+            .contentShape(Rectangle())
         }
-        .padding(.vertical, Theme.Space.xs)
-        .overlay(alignment: .top) { Rectangle().fill(Theme.divider).frame(height: 1) }
+        .buttonStyle(MBPressStyle())
+        .accessibilityIdentifier(id)
     }
 }
