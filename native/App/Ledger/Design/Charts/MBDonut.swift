@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct MBDonut: View {
-    struct Slice: Equatable, Identifiable {
+    struct Slice: Hashable, Identifiable {
         let id: String
         let label: String
         let value: Double

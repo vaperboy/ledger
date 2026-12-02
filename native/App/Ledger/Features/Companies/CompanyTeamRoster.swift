@@ -225,6 +225,12 @@ struct TeamSlotSheet: View {
 
     static func budget(of slot: ManagerModel.TeamSlot) -> Budget { Budget(rawValue: min(2, max(0, slot.level))) ?? .tight }
 
+    static func row(_ slot: ManagerModel.TeamSlot, company: Company, engine: GameEngine, cur: Currency) -> ManagementRow {
+        let person: Person? = slot.personID.flatMap { engine.state.people[$0] }
+        return ManagementRow(name: person?.name, role: slot.title, scope: scope(slot, company: company), line: line(slot, person: person),
+                             wage: person == nil ? nil : cur.tidyShort(slot.monthlyWage), face: person?.faceKey)
+    }
+
     static func line(_ slot: ManagerModel.TeamSlot, person: Person?) -> String {
         if person == nil { return slot.detail }
         if slot.key == "ceo" { return "Budget \u{00B7} " + budget(of: slot).title }

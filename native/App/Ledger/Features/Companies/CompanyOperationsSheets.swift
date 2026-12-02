@@ -6,6 +6,7 @@ import Simulation
 
 struct OpsPageDestination: View {
     @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
     var part: OpsPart
     var companyID: Int
 

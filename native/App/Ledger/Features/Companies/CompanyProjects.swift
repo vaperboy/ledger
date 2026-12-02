@@ -313,7 +313,7 @@ private struct DevelopmentList: View {
                 Spacer(minLength: MB.Space.s)
                 MBRingGauge(value: stageDone(p), label: "Stage", tone: .brass, size: .s44, style: .segments(3)).mbGaugeSettle(stageDone(p))
                 MBRingGauge(value: p.units > 0 ? Double(p.sold) / Double(p.units) : 0, label: "\(p.sold) of \(p.units) sold", tone: .gain, size: .s44)
-                    .mbGaugeSettle(p.sold)
+                    .mbGaugeSettle(Double(p.sold))
             }
             Text("land \(store.short(p.land, in: company)) · build \(store.short(p.build, in: company))").mbText(.caption)
             if p.loanBalance > 0 {
