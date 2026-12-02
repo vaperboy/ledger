@@ -203,10 +203,6 @@ enum TestHookRunner {
             TestHooks.shared.gallerySection = arg
             store.selectTab(.phone)
             store.push(.gallery)
-        case "galleryEmpire":
-            guard let arg else { return false }
-            store.selectTab(.group)
-            store.push(.galleryEmpire(arg))
         case "gameOver": TestHooks.shared.showGameOver = true
         case "title": TestHooks.shared.forceTitle = true
         case "tutorial":

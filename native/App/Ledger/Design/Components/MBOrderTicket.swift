@@ -2,15 +2,18 @@ import SwiftUI
 import GameCore
 import Countries
 
-struct MBOrderTicket<Extra: View>: View {
-    enum Phase: Equatable { case idle, working, filled(String), refused(String) }
+enum MBOrderPhase: Equatable { case idle, working, filled(String), refused(String) }
 
-    struct Line: Equatable, Identifiable {
-        let id: String
-        var label: String
-        var amount: Double?
-        var text: String?
-    }
+struct MBOrderLine: Equatable, Identifiable {
+    let id: String
+    var label: String
+    var amount: Double?
+    var text: String?
+}
+
+struct MBOrderTicket<Extra: View>: View {
+    typealias Phase = MBOrderPhase
+    typealias Line = MBOrderLine
 
     var subject: String
     var crest: MBArtKey?
@@ -26,6 +29,7 @@ struct MBOrderTicket<Extra: View>: View {
     var tone: MBHoldButton.Tone
     @Binding var phase: Phase
     var onHold: () async -> Phase
+    var onFilled: ((String) -> Void)?
     var figureFormat: ((Double) -> String)?
     var figureKind: MBMoney.Kind
     var sealText: String?
@@ -36,7 +40,7 @@ struct MBOrderTicket<Extra: View>: View {
 
     init(subject: String, crest: MBArtKey? = nil, caption: String, amount: Binding<Double>, range: ClosedRange<Double>?, step: Double,
          marks: [(Double, String)] = [], currencyCode: String, lines: [Line], holdTitle: String, doneTitle: String,
-         tone: MBHoldButton.Tone, phase: Binding<Phase>, onHold: @escaping () async -> Phase,
+         tone: MBHoldButton.Tone, phase: Binding<Phase>, onHold: @escaping () async -> Phase, onFilled: ((String) -> Void)? = nil,
          figureFormat: ((Double) -> String)? = nil, figureKind: MBMoney.Kind = .cost, sealText: String? = "Filled",
          blockedReason: String? = nil, @ViewBuilder extra: @escaping () -> Extra) {
         self.subject = subject
@@ -53,6 +57,7 @@ struct MBOrderTicket<Extra: View>: View {
         self.tone = tone
         _phase = phase
         self.onHold = onHold
+        self.onFilled = onFilled
         self.figureFormat = figureFormat
         self.figureKind = figureKind
         self.sealText = sealText
@@ -160,6 +165,19 @@ struct MBOrderTicket<Extra: View>: View {
         Task { @MainActor in
             let result: Phase = await onHold()
             phase = result
+            guard case .filled(let text) = result, let onFilled else { return }
+            try? await Task.sleep(for: .milliseconds(900))
+            onFilled(text)
         }
+    }
+}
+
+extension MBOrderTicket where Extra == EmptyView {
+    init(subject: String, crest: MBArtKey? = nil, caption: String, amount: Binding<Double>, range: ClosedRange<Double>?, step: Double,
+         marks: [(Double, String)] = [], currencyCode: String, lines: [Line], holdTitle: String, doneTitle: String,
+         tone: MBHoldButton.Tone, phase: Binding<Phase>, onFilled: ((String) -> Void)? = nil, onHold: @escaping () async -> Phase) {
+        self.init(subject: subject, crest: crest, caption: caption, amount: amount, range: range, step: step, marks: marks,
+                  currencyCode: currencyCode, lines: lines, holdTitle: holdTitle, doneTitle: doneTitle, tone: tone, phase: phase,
+                  onHold: onHold, onFilled: onFilled) { EmptyView() }
     }
 }

@@ -169,7 +169,7 @@ struct StartupsView: View {
                 case .browse:
                     StartupBrowseSection(sheet: $sheet).coachTopStrip(.venturesBacking, height: 56)
                 case .shares:
-                    StartupSharesSection(engine: e, sheet: $sheet)
+                    StartupSharesSection(engine: e, sheet: $sheet, onBrowse: { part = .browse })
                 }
             }
         }

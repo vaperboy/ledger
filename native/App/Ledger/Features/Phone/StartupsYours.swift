@@ -155,7 +155,7 @@ struct YourStartupsSection: View {
         let word: String = phase == "live" ? "On sale" : phase == "ready" ? "Ready" : phase == "beta" ? "Testing" : "Building"
         let listing = listings[f.id]
         return StartupCardModel(
-            id: f.id, name: f.name, tradeKey: StartupBrowseSection.tradeKey(f.sectorName, engine),
+            id: f.id, name: f.name, tradeKey: StartupText.tradeKey(f.sectorName, engine),
             productLine: "\(f.productName.isEmpty ? f.sectorName : f.productName) \u{00B7} \(f.stageName) \u{00B7} \(Int(saturating: f.ownership.rounded()))% yours",
             worth: f.valuation * f.ownership / 100, cash: f.cash, currency: cur,
             progress: phase == "live" ? 1 : (p?.progress ?? 0), phaseWord: word, runwayWeeks: f.runwayWeeks,
@@ -449,7 +449,7 @@ struct FoundStartupSheet: View {
         let plan = e.startupPlan(sector: sec.id, who: whoNow, seedMultiple: seed)
         let quote: CrowdStartups.FoundQuote? = CrowdStartups.foundQuote(e.state, sector: sec.id, who: whoNow, seedMultiple: seed, planFactor: factor, context: e.context)
         VStack(alignment: .leading, spacing: MB.Space.l) {
-            PitchCardPreview(sectorName: sec.name, tradeKey: StartupBrowseSection.tradeKey(sec.name, e), productName: product.name, modelName: model.name,
+            PitchCardPreview(sectorName: sec.name, tradeKey: StartupText.tradeKey(sec.name, e), productName: product.name, modelName: model.name,
                              builders: whoNow == "self" ? 0 : whoNow == "c4" ? 4 : 2, cost: quote?.plan.cost ?? 0, currency: cur, pitch: pitch)
             Text("Sector").mbText(.cardTitle, color: MB.ink)
             ScrollView(.horizontal) {
@@ -532,7 +532,7 @@ struct FoundStartupSheet: View {
 
     private func commit(_ sec: StartupProducts.Sector, _ productID: String, _ modelID: String, _ whoNow: String, _ q: CrowdStartups.FoundQuote, _ cur: Currency) {
         let seedNow: Double = seed, factorNow: Double = factor, text: String = pitch
-        let crest: MBArtKey? = store.engine.map { (e: GameEngine) -> MBArtKey in EmpireArt.trade(StartupBrowseSection.tradeKey(sec.name, e)) }
+        let crest: MBArtKey? = store.engine.map { (e: GameEngine) -> MBArtKey in EmpireArt.trade(StartupText.tradeKey(sec.name, e)) }
         Task { @MainActor in
             let r: StartupMarketResult = await market.found(store, online: online, sector: sec.id, product: productID, model: modelID, who: whoNow,
                                                             seed: seedNow, planFactor: factorNow, pitch: text)
@@ -685,7 +685,7 @@ struct StartupLaunchSheet: View {
         case .ok?:
             store.post(MBEvent(id: "startup-launched-\(f.id)", level: .moment, family: .dealSigned, title: "Launched", text: "\(f.name) is on sale. Sales start next week.", amount: price,
                                currencyCode: engine.homeCurrency.country.currencyCode, companyID: f.id, face: nil,
-                               crest: EmpireArt.trade(StartupBrowseSection.tradeKey(f.sectorName, engine)), layout: .contract, seal: "Launched",
+                               crest: EmpireArt.trade(StartupText.tradeKey(f.sectorName, engine)), layout: .contract, seal: "Launched",
                                painting: "moment.launch", feel: .sealThud, sound: .stamp, link: nil, choices: [], messageID: nil))
             dismiss()
         case .notReady?: store.show("The product is not finished yet.", tone: "warn")
