@@ -132,7 +132,7 @@ struct AtlasApp: View {
             }
             .accessibilityIdentifier("atlas-home")
         } else {
-            MBEmptyState(drawing: .emptyPolicies, title: "Start a company to insure it.", action: nil)
+            MBEmptyState(drawing: .emptyPolicies, title: "Start a company to insure it.", actionTitle: "Start a company", action: { store.push(.newCompany) })
                 .frame(maxWidth: .infinity, minHeight: 360)
                 .padding(.top, MB.Space.xxl)
                 .accessibilityIdentifier("empty-policies")
