@@ -175,9 +175,7 @@ struct ArtifactDetailCard: View {
             ForEach(friends) { (f: PlayerProfile) in
                 Button {
                     Task {
-                        problem = await GiftSender.send(item, to: f, online: online, store: store)
-                        problemTone = MB.loss
-                        if problem == nil { onDone() }
+                        if await GiftSender.send(item, to: f, online: online) { onDone() }
                     }
                 } label: {
                     MBRow(title: f.displayName, leading: { MBPortrait(face: nil, name: f.displayName, mood: nil, size: .s, label: f.displayName, ring: .none) }, trailing: { EmptyView() })

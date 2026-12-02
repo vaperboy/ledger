@@ -163,4 +163,11 @@ final class OnlineActionsTests: XCTestCase {
         XCTAssertTrue(actions.queue.items.isEmpty)
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.fileURL(accountID: "other").path))
     }
+
+    func testFriendThreadKeyIgnoresOrder() {
+        XCTAssertEqual(ChatThreadKey.friend("b7", "a3"), ChatThreadKey.friend("a3", "b7"))
+        XCTAssertEqual(ChatThreadKey.friend("b7", "a3").key, "friend:a3:b7")
+        XCTAssertEqual(ChatThreadKey.deal("9").key, "deal:9")
+        XCTAssertEqual(ChatThreadKey.venture("4").key, "venture:4")
+    }
 }

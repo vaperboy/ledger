@@ -59,13 +59,21 @@ struct PlayerProfileView: View {
     }
 
     private func send(_ target: ReportTarget, _ reason: ReportReason, _ note: String) {
+        let service: any OnlineService = online.service
+        let id: String = target.id
+        let spec = WriteSpec(op: "report_player", args: ["p_target": .string(id), "p_reason": .string(reason.rawValue)], label: "Report",
+                             scope: "report:\(id)", overlay: nil, needsLiveLink: true, timeToLive: nil, expect: nil,
+                             call: { () async throws -> JSONValue in
+                                 try await service.report(id, reason: reason, note: note)
+                                 return .null
+                             })
         Task {
-            do {
-                try await online.service.report(target.id, reason: reason, note: note)
+            switch await OnlineActions.shared.perform(spec) {
+            case .done:
                 store.tell("", "Report sent. Thank you.", tone: "good")
                 reportSent = true
-            } catch {
-                store.show(OnlineWords.friendly(error), tone: "warn")
+            case .rolledBack, .pending:
+                store.show("The report was not sent. Try again.", tone: "warn")
             }
         }
     }

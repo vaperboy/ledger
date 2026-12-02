@@ -1,4 +1,5 @@
 import SwiftUI
+import GameCore
 import Simulation
 
 struct FriendPlayGroups: View {
@@ -6,6 +7,7 @@ struct FriendPlayGroups: View {
     @Environment(OnlineSession.self) private var online
     @Environment(MBEventCenter.self) private var events
     var friends: [PlayerProfile]
+    @State private var previousOrder: [String]?
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.l) {
@@ -18,11 +20,29 @@ struct FriendPlayGroups: View {
             }
         }
         .task(id: friends.map { (p: PlayerProfile) -> String in p.id }) { await reload() }
+        .task(id: online.accountID) { await watchLive() }
+        .onChange(of: model.race.map { (r: RaceEntry) -> String in r.id }) { (old: [String], _: [String]) in previousOrder = old }
     }
 
     private func reload() async {
         await FriendPlayModel.shared.refresh(engine: store.engine, friends: friends, service: online.service)
     }
+
+    private func watchLive() async {
+        guard let id = online.accountID else { return }
+        let ticket: LiveTicket = OnlineLive.shared.subscribe([.user(id), .world], screen: .other, owner: "friend-play") { (e: LiveEvent) in
+            guard e.kind == "friends" || e.topic == .world || e.isReset else { return }
+            Task { await reload() }
+        }
+        defer { OnlineLive.shared.unsubscribe(ticket) }
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 120_000_000_000)
+            guard !Task.isCancelled else { break }
+            await reload()
+        }
+    }
+
+    private var orderChanged: Bool { previousOrder != nil && previousOrder != model.race.map { (r: RaceEntry) -> String in r.id } }
 
     private var model: FriendPlayModel { FriendPlayModel.shared }
 
@@ -43,6 +63,7 @@ struct FriendPlayGroups: View {
             } else {
                 VStack(alignment: .leading, spacing: MB.Space.s) {
                     RacePodium(entries: Array(model.race.prefix(3)), avatar: { (r: RaceEntry) -> PlayerAvatar in avatar(r) })
+                        .mbLivePulse(orderChanged)
                     ForEach(Array(model.race.prefix(8).enumerated().dropFirst(3)), id: \.element.id) { (i: Int, r: RaceEntry) in
                         MBRow(title: r.isYou ? "You" : r.name, leading: {
                             Text("\(i + 1)").mbText(.rowFigure, color: MB.inkFaint).monospacedDigit().frame(width: 24, alignment: .leading)
@@ -147,16 +168,25 @@ enum GiftOptions {
 }
 
 @MainActor enum GiftSender {
-    static func send(_ item: ArtifactItem, to friend: PlayerProfile, online: OnlineSession, store: GameStore) async -> String? {
-        guard FriendPlayModel.shared.canGift else { return "You have already sent a gift today." }
-        guard await StoreSession.shared.giveAway(item) else { return StoreSession.shared.problem }
-        do {
-            try await online.service.sendGift(to: friend.id, item: item, fromName: online.profile?.displayName ?? "A friend")
-            FriendPlayModel.shared.markGift()
-            return nil
-        } catch {
-            await StoreSession.shared.receiveGift(item)
-            return (error as? LocalizedError)?.errorDescription ?? "The gift could not be sent. It is back in your cabinet."
+    static func send(_ item: ArtifactItem, to friend: PlayerProfile, online: OnlineSession) async -> Bool {
+        guard FriendPlayModel.shared.canGift else {
+            OnlineActions.shared.toast?(MBEvent.toast("You have already sent a gift today.", tone: .warn))
+            return false
         }
+        guard await StoreSession.shared.giveAway(item) else { return false }
+        let service: any OnlineService = online.service
+        let from: String = online.profile?.displayName ?? "A friend"
+        let to: String = friend.id
+        let spec = WriteSpec(op: "send_friend_gift", args: ["p_to": .string(to), "p_def_id": .string(item.defID), "p_serial": .number(Double(item.serial))],
+                             label: "Gift to \(friend.displayName)", scope: "gift:\(to):\(item.id)", overlay: .remove, needsLiveLink: false,
+                             timeToLive: 21_600, expect: nil,
+                             call: { () async throws -> JSONValue in
+                                 try await service.sendGift(to: to, item: item, fromName: from)
+                                 return .null
+                             })
+        let result: WriteResult = await OnlineActions.shared.perform(spec, undo: { Task { await StoreSession.shared.receiveGift(item) } })
+        if case .rolledBack = result { return false }
+        FriendPlayModel.shared.markGift()
+        return true
     }
 }
