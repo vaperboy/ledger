@@ -166,3 +166,8 @@ testF8cK3_Reduced 6 4
 testF8cL1_Profile 5 5
 testF8cL2_Report 4 4
 testF8cN1_Gallery 6 4
+testF100_ThirtyDays 190 1 2
+testF101_AllMoments 180 1 4
+testF102_ReducedMoments 180 1 4
+testF103_ReducedDayTurn 12 4
+testF104_StatesFirstTime 8 4

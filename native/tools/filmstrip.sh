@@ -22,7 +22,8 @@ gh api "repos/$R/actions/artifacts/$ID/zip" > "$W/film.zip"
 unzip -q "$W/film.zip" -d "$W/film"
 
 written=()
-while read -r M WIN S _; do
+while read -r M WIN S FPS _; do
+  FPS=${FPS:-12}
   case "$M" in ''|\#*) continue ;; esac
   if [ ${#ONLY[@]} -gt 0 ]; then
     keep=0
@@ -35,7 +36,7 @@ while read -r M WIN S _; do
   fi
   # Each sheet holds 24 frames; the label is real (unslowed) time since the start of the cut.
   ffmpeg -loglevel error -y -sseof -$((WIN + 1)) -i "$W/film/$M.mp4" \
-    -vf "fps=12,scale=300:-2,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='%{eif\:n*1000/(12*$S)\:d} ms':x=8:y=8:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6,tile=8x3:padding=4:color=black" \
+    -vf "fps=$FPS,scale=300:-2,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='%{eif\:n*1000/($FPS*$S)\:d} ms':x=8:y=8:fontsize=20:fontcolor=white:box=1:boxcolor=black@0.6,tile=8x3:padding=4:color=black" \
     -q:v 4 "$OUT/$M-%02d.jpg"
   for f in "$OUT/$M"-[0-9][0-9].jpg; do
     [ -e "$f" ] && written+=("$f")

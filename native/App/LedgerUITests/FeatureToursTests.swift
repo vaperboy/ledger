@@ -271,12 +271,4 @@ final class FeatureToursTests: FeatureTourCase {
             return isSelected("company-tab-team") ? .pass() : .fail("an edge swipe did not return to Team (\(signature().text))")
         }
     }
-
-    func testT99_Summary() {
-        let block: String = log.finish()
-        let a: XCTAttachment = XCTAttachment(string: block)
-        a.name = "tour-result"
-        a.lifetime = .keepAlways
-        add(a)
-    }
 }

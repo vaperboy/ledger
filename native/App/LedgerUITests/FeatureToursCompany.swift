@@ -53,7 +53,7 @@ extension FeatureToursTests {
             guard goTab("Home"), tapID("next-day", wait: 3) else { break }
             played += 1
             var n = 0
-            while n < 8 && popupUp(n == 0 ? 6 : 2) { closePopup(prefer: ["report-continue", "celebration-claim", "celebration-dismiss", "alert-continue"]); n += 1 }
+            while n < 8 && popupUp(n == 0 ? 6 : 2) { closePopup(prefer: ["report-continue", "celebration-claim", "moment-continue", "alert-continue"]); n += 1 }
             if until() { break }
         }
         return played

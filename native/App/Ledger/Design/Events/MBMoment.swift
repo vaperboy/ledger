@@ -626,7 +626,7 @@ private struct MBMomentScene: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(MBPrimaryButtonStyle(size: .large))
-        .accessibilityIdentifier("celebration-dismiss")
+        .accessibilityIdentifier("moment-continue")
         .opacity(ready && !exiting ? 1 : 0)
         .offset(y: ready ? 0 : 16)
         .allowsHitTesting(ready)

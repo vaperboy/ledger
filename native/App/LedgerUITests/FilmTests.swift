@@ -502,7 +502,7 @@ final class FilmTests: XCTestCase {
         hold(1.5)
         url("event?name=ev.businessAwards")
         hold(3)
-        app.buttons["celebration-dismiss"].tap()
+        app.buttons["moment-continue"].tap()
         hold(4)
     }
 
