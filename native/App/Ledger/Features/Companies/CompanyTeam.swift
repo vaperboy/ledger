@@ -57,7 +57,7 @@ struct CompanyTeam: View {
         .mbSheet(isPresented: $showLayoff, title: "Lay off", detent: .fit) {
             LayoffSheet(companyID: id, counts: summary?.layoffCounts ?? [], onClose: { showLayoff = false })
         }
-        .mbSheet(item: $store.workerPopup, title: { _ in "Worker" }, detent: .full) { w in
+        .mbSheet(item: Binding<WorkerPopupRef?>(get: { store.workerPopup }, set: { store.workerPopup = $0 }), title: { _ in "Worker" }, detent: .full) { w in
             WorkerProfileSheet(companyID: w.companyID, employeeID: w.id)
         }
         .mbSheet(isPresented: $managerOpen, title: "Manager", detent: .full) {

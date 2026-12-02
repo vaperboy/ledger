@@ -162,31 +162,31 @@ struct ChainStaffShortages: View {
     private func storeName(_ id: Int) -> String { engine.state.company(id)?.name ?? "Store" }
 
     private func gapCard(_ g: Gap) -> some View {
-        Card(padding: 12, radius: MB.Radius.well) {
-            VStack(alignment: .leading, spacing: MB.Space.m) {
-                HStack(spacing: MB.Space.m) {
-                    MBIconView(.warning, size: MB.Icon.m, color: MB.caution).frame(width: 34, height: 34).mbWell(radius: MB.Radius.control)
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        Text(storeName(g.storeID)).mbText(.name)
-                        Text("Needs a \(g.role)").mbText(.caption, color: MB.caution)
-                    }
-                    Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: MB.Space.m) {
+            HStack(spacing: MB.Space.m) {
+                MBIconView(.warning, size: MB.Icon.m, color: MB.caution).frame(width: 34, height: 34).mbWell(radius: MB.Radius.control)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    Text(storeName(g.storeID)).mbText(.name)
+                    Text("Needs a \(g.role)").mbText(.caption, color: MB.caution)
                 }
-                if let from = g.spareAt {
-                    MBHairline()
-                    HStack(spacing: MB.Space.s) {
-                        Text(storeName(from)).mbText(.caption).lineLimit(1)
-                        MBIconView(.chevron, size: 11, color: MB.inkFaint)
-                        Text(storeName(g.storeID)).mbText(.caption).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Button("Move one") { move(from: from, to: g.storeID, role: g.role) }.buttonStyle(MBSecondaryButtonStyle())
-                    }
-                    Text("Has one spare; the worker changes store.").mbText(.caption, color: MB.inkFaint)
-                } else {
-                    Text("No sister store has one to spare. Hire for it.").mbText(.caption, color: MB.inkFaint)
+                Spacer(minLength: 0)
+            }
+            if let from = g.spareAt {
+                MBHairline()
+                HStack(spacing: MB.Space.s) {
+                    Text(storeName(from)).mbText(.caption).lineLimit(1)
+                    MBIconView(.chevron, size: 11, color: MB.inkFaint)
+                    Text(storeName(g.storeID)).mbText(.caption).lineLimit(1)
+                    Spacer(minLength: 8)
+                    Button("Move one") { move(from: from, to: g.storeID, role: g.role) }.buttonStyle(MBSecondaryButtonStyle())
                 }
+                Text("Has one spare; the worker changes store.").mbText(.caption, color: MB.inkFaint)
+            } else {
+                Text("No sister store has one to spare. Hire for it.").mbText(.caption, color: MB.inkFaint)
             }
         }
+        .padding(MB.Space.m)
+        .mbCard(radius: MB.Radius.well)
     }
 
     private func move(from: Int, to: Int, role: String) {

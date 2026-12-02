@@ -78,13 +78,13 @@ struct GroupEntityManagement: View {
             v.companyID == co.id || (entity.chainID != nil && v.chainID == entity.chainID)
         }
         if !mine.isEmpty {
-            Card(padding: MB.Space.xs, radius: MB.Radius.stage) {
-                VStack(spacing: 0) {
-                    ForEach(Array(mine.enumerated()), id: \.element.id) { (n: Int, v: TeamOverview.Vacancy) in
-                        OpenPostRow(engine: engine, vacancy: v, first: n == 0)
-                    }
+            VStack(spacing: 0) {
+                ForEach(Array(mine.enumerated()), id: \.element.id) { (n: Int, v: TeamOverview.Vacancy) in
+                    OpenPostRow(engine: engine, vacancy: v, first: n == 0)
                 }
             }
+            .padding(MB.Space.xs)
+            .mbCard(radius: MB.Radius.stage)
         }
     }
 }

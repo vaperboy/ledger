@@ -277,7 +277,7 @@ struct TeamWall: View {
 
     private func groupTile(_ g: TeamWallSummary.RoleGroup, _ currency: Currency) -> some View {
         Button {
-            withAnimation(MBMotion.resolved(MBMotion.enter, motion)) {
+            withAnimation(MBMotion.resolved(.enter, motion)) {
                 if openGroups.contains(g.id) { openGroups.remove(g.id) } else { openGroups.insert(g.id) }
             }
         } label: {
@@ -325,7 +325,7 @@ struct TeamWall: View {
         let gone = before.subtracting(after).intersection(memory.leaves)
         let added = after.subtracting(before).intersection(memory.joins)
         guard !gone.isEmpty || !added.isEmpty else {
-            withAnimation(MBMotion.resolved(MBMotion.fade, motion)) { shown = next }
+            withAnimation(MBMotion.resolved(.fade, motion)) { shown = next }
             return
         }
         if !gone.isEmpty {
@@ -336,10 +336,10 @@ struct TeamWall: View {
                     MBHaptics.play(.personLeave)
                     MBSound.play(.personLeave)
                 }
-                withAnimation(MBMotion.resolved(MBMotion.fade, motion)) { _ = leaving.insert(id) }
+                withAnimation(MBMotion.resolved(.fade, motion)) { _ = leaving.insert(id) }
             }
             await pause(0.3)
-            withAnimation(MBMotion.resolved(MBMotion.exit, motion)) {
+            withAnimation(MBMotion.resolved(.exit, motion)) {
                 shown = next
                 leaving = []
             }
@@ -349,7 +349,7 @@ struct TeamWall: View {
             arriving = added
             MBHaptics.play(.personJoin)
             MBSound.play(.personJoin)
-            withAnimation(MBMotion.resolved(MBMotion.enter, motion)) { shown = next }
+            withAnimation(MBMotion.resolved(.enter, motion)) { shown = next }
             await pause(0.6)
             arriving = []
         }

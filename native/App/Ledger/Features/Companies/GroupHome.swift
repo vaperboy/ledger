@@ -242,7 +242,7 @@ struct GroupPeopleSummary: ScreenSummary {
         let office: [Line] = ov.members.filter { (m: TeamOverview.Member) -> Bool in m.companyID == nil && m.chainID == nil && m.id != "md" }
             .map { (m: TeamOverview.Member) -> Line in memberLine(m, nil) }
         var issues: [Int: Int] = [:]
-        for i in ov.issues where i.beyondAuthority { issues[i.companyID, default: 0] += 1 }
+        for i in ov.issues where i.beyondAuthority { if let id = i.companyID { issues[id, default: 0] += 1 } }
         var blocks: [Block] = []
         for g in list {
             let ids: Set<Int> = Set(g.isChain ? g.members : [g.companyID])
