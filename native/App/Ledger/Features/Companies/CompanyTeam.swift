@@ -15,7 +15,7 @@ struct CompanyTeam: View {
 
     var body: some View {
         let id = company.id
-        let summary = store.summary("team.\(id)") { TeamWallSummary.make($0, companyID: id) }
+        let summary = store.summary("team.\(id)") { TeamWallSummary.make($0, companyID: id) } ?? nil
         let currency: Currency? = store.memo("team-currency.\(id)") { e in e.state.company(id).map { e.currency(for: $0) } } ?? nil
         VStack(spacing: MB.Space.gutter) {
             if let summary, let currency {
