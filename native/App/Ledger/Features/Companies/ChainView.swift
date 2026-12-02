@@ -8,6 +8,7 @@ import Simulation
 
 struct ChainView: View {
     @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
     var chainID: Int
     @State private var pending: PendingAction?
     @State private var renaming = false
@@ -67,7 +68,13 @@ struct ChainView: View {
                 renamePopup(sum, cur)
             }
         } else {
-            Text("This chain no longer exists.").foregroundStyle(Theme.ivoryMuted).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
+            MBScroll {
+                MBEmptyState(drawing: .glyph(.emptyNetwork), title: "This chain no longer exists.", actionTitle: "Back to Group", action: { dismiss() })
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-network")
+            }
+            .mbScreen(title: "Chain", showsBack: true)
         }
     }
 
@@ -321,6 +328,7 @@ struct ChainStoreComparison: View {
 /// The one screen for chain-wide rules: what stores charge, order, pay and spend on marketing.
 struct ChainRulesScreen: View {
     @Environment(GameStore.self) var store
+    @Environment(\.dismiss) private var dismiss
     var chainID: Int
 
     var body: some View {
@@ -329,7 +337,13 @@ struct ChainRulesScreen: View {
                 ChainRulesSection(engine: e, chainID: chainID)
             }
         } else {
-            Text("This chain no longer exists.").foregroundStyle(Theme.ivoryMuted).frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
+            MBScroll {
+                MBEmptyState(drawing: .glyph(.emptyNetwork), title: "This chain no longer exists.", actionTitle: "Back to Group", action: { dismiss() })
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-network")
+            }
+            .mbScreen(title: "Chain", showsBack: true)
         }
     }
 }

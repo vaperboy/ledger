@@ -86,7 +86,9 @@ struct BoardReviews: View {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 Text("Quarterly review").mbText(.cardTitle, color: MB.ink)
                 if s.rows.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "Nobody runs it but you.", action: nil)
+                    MBEmptyState(drawing: .glyph(.emptyBoardroom), title: "Nobody runs it but you. A board forms when you sell shares.")
+                        .mbCard()
+                        .accessibilityIdentifier("empty-boardroom")
                 } else {
                     VStack(spacing: 0) {
                         ForEach(s.rows) { (r: BoardReviewSummary.ReviewRow) in row(r) }

@@ -87,7 +87,10 @@ struct FranchisesView: View {
             if let e = store.engine,
                let shelf = store.memo("summary.franchiseShelf", { (g: GameEngine) -> FranchiseShelfSummary in FranchiseShelfSummary.make(g) }) {
                 if shelf.lines.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "No brand takes franchisees right now.", action: nil)
+                    MBEmptyState(drawing: .glyph(.emptyFranchise), title: "No brand takes franchisees right now. New brands open their doors each season.")
+                        .frame(maxWidth: .infinity, minHeight: 360)
+                        .padding(.top, MB.Space.xxl)
+                        .accessibilityIdentifier("empty-franchise")
                 } else {
                     hero(shelf, e.homeCurrency)
                 }
