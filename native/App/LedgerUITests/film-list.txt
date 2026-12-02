@@ -111,3 +111,4 @@ testP03_TeamReduced 6 4
 testP10_HireTalk 10 4
 testP11_HireTalkReduced 8 4
 testP40_TenderBid 8 4
+testP20_ContractTalk 10 4

@@ -112,45 +112,6 @@ enum HireOutcomeWords {
     }
 }
 
-struct SpeechBubble: View {
-    @Environment(\.outsidePalette) private var P
-    var text: String
-    var mine: Bool
-
-    var body: some View {
-        let big: CGFloat = Theme.Radius.large, small: CGFloat = Theme.Space.xs
-        let shape = UnevenRoundedRectangle(topLeadingRadius: big, bottomLeadingRadius: mine ? big : small, bottomTrailingRadius: mine ? small : big, topTrailingRadius: big, style: .continuous)
-        HStack(spacing: 0) {
-            if mine { Spacer(minLength: 44) }
-            Text(text.tidyMoney).textStyle(.body).lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, Theme.Space.m).padding(.vertical, Theme.Space.s)
-                .background(shape.fill(mine ? P.accentWash : P.surface))
-            if !mine { Spacer(minLength: 44) }
-        }
-    }
-}
-
-struct AskOfferCard: View {
-    @Environment(\.outsidePalette) private var P
-    var label: String
-    var figure: String
-    var note: String
-    var noteTint: Color = Theme.inkSoft
-    var outlined = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            Text(label).textStyle(.label)
-            Text(figure).textStyle(.title).lineLimit(1).minimumScaleFactor(0.7)
-            Text(note.tidyText).textStyle(.caption, tint: noteTint).lineLimit(2)
-        }
-        .padding(.horizontal, Theme.Space.l).padding(.vertical, Theme.Space.m)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.medium, style: .continuous).fill(outlined ? P.accentWash : P.surface))
-    }
-}
-
 struct CandidateGauges: Equatable, Sendable {
     var claims: Double
     var years: Double?
