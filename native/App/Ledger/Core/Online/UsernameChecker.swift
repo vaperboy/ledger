@@ -50,12 +50,12 @@ final class UsernameChecker: ObservableObject {
 
 struct UsernameStatusLine: View {
     @ObservedObject var checker: UsernameChecker
-    var goodTint: Color = Theme.gain
-    var badTint: Color = Theme.loss
+    var goodTint: Color = MB.gain
+    var badTint: Color = MB.loss
 
     var body: some View {
         if let l = checker.line {
-            Text(l.text).textStyle(.caption, tint: l.good ? goodTint : badTint)
+            Text(l.text).mbText(.caption, color: l.good ? goodTint : badTint)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("username-status")
         }

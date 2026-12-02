@@ -51,14 +51,14 @@ private struct TestAdScreen: View {
     @State private var left = 3
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("TEST AD").font(.system(size: 34, weight: .black)).foregroundStyle(.white)
-            Text("Debug build only. A real ad network is not connected.").font(.body).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.center)
-            Text(left > 0 ? "Closes in \(left)" : "Done").font(.headline.monospacedDigit()).foregroundStyle(.white)
+        VStack(spacing: MB.Space.l) {
+            Text("TEST AD").mbText(.momentTitle, color: MB.ink)
+            Text("Debug build only. A real ad network is not connected.").mbText(.body, color: MB.ink).multilineTextAlignment(.center)
+            Text(left > 0 ? "Closes in \(left)" : "Done").mbText(.rowFigure, color: MB.ink)
         }
-        .padding(32)
+        .padding(MB.Space.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(red: 0.45, green: 0.18, blue: 0.75).ignoresSafeArea())
+        .background(MB.ground.ignoresSafeArea())
         .accessibilityIdentifier("test-ad")
         .task {
             while left > 0 {

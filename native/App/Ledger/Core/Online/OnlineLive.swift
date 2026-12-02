@@ -40,7 +40,7 @@ struct LiveDependencies {
             accountID: { nil },
             quality: { OnlineLink.shared.quality },
             constrained: { OnlineLink.shared.constrained },
-            lowPower: { ProcessInfo.processInfo.isLowPowerModeEnabled },
+            lowPower: { MBMotionContext.shared.lowPower },
             now: { ProcessInfo.processInfo.systemUptime },
             sleep: { try? await Task.sleep(nanoseconds: UInt64(max(0, $0) * 1_000_000_000)) },
             random: { Double.random(in: 0...1) }
