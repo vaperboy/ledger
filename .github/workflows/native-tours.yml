@@ -77,6 +77,12 @@ jobs:
           ONLYARGS=""
           for t in $TESTS; do case "$t" in */*) ONLYARGS="$ONLYARGS -only-testing:LedgerUITests/$t";; *) ONLYARGS="$ONLYARGS -only-testing:LedgerUITests/FeatureToursTests/$t";; esac; done
           echo "== shard $SHARD: $TESTS"
+          UDID=$(echo "$LINE" | cut -f2)
+          xcrun simctl boot "$UDID" 2>/dev/null || true
+          xcrun simctl bootstatus "$UDID" -b >/dev/null 2>&1 || true
+          mkdir -p "$RUNNER_TEMP/video"
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force "$RUNNER_TEMP/video/tour-$SHARD.mp4" > "$RUNNER_TEMP/video/rec.log" 2>&1 &
+          echo "REC_PID=$!" >> "$GITHUB_ENV"
           TEST_RUNNER_TOUR_OUT="$RUNNER_TEMP/tour/result.txt" xcodebuild test -project Ledger.xcodeproj -scheme Ledger \
             $ONLYARGS \
             -destination "platform=iOS Simulator,id=$(echo "$LINE" | cut -f2)" \
@@ -108,6 +114,17 @@ jobs:
             tail -n 30 "$RUNNER_TEMP/tours.log"
             exit 1
           fi
+      - name: Stop the tour video
+        if: always() && env.SKIP != '1'
+        run: |
+          [ -n "$REC_PID" ] && kill -INT "$REC_PID" 2>/dev/null; sleep 5; cat "$RUNNER_TEMP/video/rec.log" 2>/dev/null | tail -3; ls -la "$RUNNER_TEMP/video" 2>/dev/null
+      - name: Upload the tour video
+        if: always() && env.SKIP != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: tour-video-${{ matrix.shard }}
+          path: ${{ runner.temp }}/video/*.mp4
+          if-no-files-found: ignore
       - name: Print the result file (also after a timeout)
         if: always() && env.SKIP != '1'
         run: |

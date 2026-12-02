@@ -51,26 +51,36 @@ def main():
     if kind not in PATTERNS:
         sys.exit("usage: pick-sim.py small|large|pro")
     listing = json.loads(simctl("list", "devices", "available", "-j"))["devices"]
-    runtimes = [k for k in listing if "SimRuntime.iOS-" in k]
+    runtimes = sorted((k for k in listing if "SimRuntime.iOS-" in k and runtime_version(k) >= (18,)), key=runtime_version, reverse=True)
     if not runtimes:
         sys.exit("no iOS simulator runtime on this runner")
-    runtime = max(runtimes, key=runtime_version)
+    print("runtimes: " + ", ".join("%s (%s)" % (r.split(".")[-1], ", ".join(d["name"] for d in listing[r] if d["name"].startswith("iPhone"))) for r in runtimes), file=sys.stderr)
+    single = lambda r: [d for d in listing[r] if d["name"].startswith("iPhone") and d["name"] != "iPhone Duo"]
+
+    for runtime in runtimes:
+        pick = best(single(runtime), PATTERNS[kind])
+        if pick:
+            return done(pick, runtime)
+    types = json.loads(simctl("list", "devicetypes", "-j"))["devicetypes"]
+    print("iPhone types: " + ", ".join(t["name"] for t in types if t["name"].startswith("iPhone")), file=sys.stderr)
+    for runtime in runtimes:
+        for k in [kind, "pro", "large", "small"]:
+            pick = create(types, k, runtime)
+            if pick:
+                return done(pick, runtime)
+    for runtime in runtimes:
+        if single(runtime):
+            return done(best(single(runtime), r"^iPhone") or single(runtime)[0], runtime)
+    runtime = runtimes[0]
     devices = [d for d in listing[runtime] if d["name"].startswith("iPhone")]
     if not devices:
         sys.exit("no iPhone simulator in " + runtime)
+    print("only %s available, using %s" % (", ".join(d["name"] for d in devices), devices[0]["name"]), file=sys.stderr)
+    done(devices[0], runtime)
 
-    pick = best(devices, PATTERNS[kind])
-    if pick is None:
-        types = json.loads(simctl("list", "devicetypes", "-j"))["devicetypes"]
-        print("iPhone types: " + ", ".join(t["name"] for t in types if t["name"].startswith("iPhone")), file=sys.stderr)
-        pick = create(types, kind, runtime)
-        if pick is None and kind == "small":
-            print("no small iPhone on this runner, using large", file=sys.stderr)
-            kind = "large"
-            pick = best(devices, PATTERNS[kind]) or create(types, kind, runtime)
-    if pick is None:
-        pick = best(devices, r"^iPhone (\d+)( Pro| Pro Max| Plus|e)?$") or devices[0]
-        print("%s not available among %s, using %s" % (kind, ", ".join(d["name"] for d in devices), pick["name"]), file=sys.stderr)
+
+def done(pick, runtime):
+    print("picked %s on %s" % (pick["name"], runtime), file=sys.stderr)
     print("%s\t%s" % (pick["name"], pick["udid"]))
 
 
