@@ -37,14 +37,12 @@ struct CompaniesView: View {
                     }
                 }
                 .overlay(alignment: .bottom) {
+                    MBDockBackdrop(height: MB.Space.nextDayClearance)
+                }
+                .overlay(alignment: .bottom) {
                     NextDayBar(summary: barModel.summary, turning: store.isDayTurning, holding: store.dayTurn.holding, dialProgress: player.dialProgress)
                         .padding(.horizontal, MB.Space.page)
                         .padding(.bottom, NextDayBar.bottomOffset)
-                }
-                .overlay(alignment: .bottomLeading) {
-                    AdGoldBubble()
-                        .padding(.leading, MB.Space.page)
-                        .padding(.bottom, NextDayBar.bottomOffset + 60 + MB.Space.m)
                 }
                 .onAppear { if let s = barSummary { barModel.summary = s } }
                 .onChange(of: barSummary) { _, s in

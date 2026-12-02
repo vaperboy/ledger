@@ -5,8 +5,6 @@ import Finance
 import Businesses
 
 struct HomeScreen: View {
-    static let bottomClearance: CGFloat = 136
-
     @Environment(GameStore.self) private var store
     @Environment(Entitlements.self) private var ent
     @Environment(\.mbAmbient) private var ambient
@@ -36,7 +34,7 @@ struct HomeScreen: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             MBHeader(home: headerInfo, onProfile: { store.openProfile() }, onGold: { store.openApp(.store) })
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: Self.bottomClearance) }
+        .mbBottomInset(MB.Space.nextDayClearance)
         .background(MBGround(accent: nil))
         .mbSheet(isPresented: $showAll, title: "All companies", detent: .full, bleed: true) {
             AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in

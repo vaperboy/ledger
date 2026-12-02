@@ -133,7 +133,7 @@ struct StartupsView: View {
                             .scrollDismissesKeyboard(.interactively)
                     }
                 }
-                .mbScreen(title: "Startups", isTabRoot: true)
+                .mbScreen(title: "Startups")
                 .mbPageUnder(.projects)
                 .companyRouteDestinations()
                 .mbSheet(item: $sheet, title: { _ in "" }, detent: sheet?.detent ?? .fit) { (s: StartupSheet) in StartupSheetContent(sheet: s).environment(store).environment(online) }

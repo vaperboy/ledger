@@ -90,7 +90,7 @@ struct PhoneHome: View {
             PhoneHomeEntrance.played = true
         }
         .onChange(of: openApps) { _, now in sweep(now) }
-        .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: MB.Space.tabBarClearance) }
+        .mbBottomInset()
         .toolbar(.hidden, for: .navigationBar)
         .accessibilityIdentifier("phone-home")
         .mbPageUnder(.phone)

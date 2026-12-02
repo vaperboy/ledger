@@ -19,6 +19,7 @@ extension MB {
         static let touch: CGFloat = 44
         static let row: CGFloat = 52
         static let tabBarClearance: CGFloat = 80
+        static let nextDayClearance: CGFloat = 136
     }
 
     enum Radius {
