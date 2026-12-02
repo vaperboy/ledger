@@ -113,7 +113,7 @@ struct YourStartupsSection: View {
                 Text("\(r.exits) exit\(r.exits == 1 ? "" : "s") \u{00B7} \(r.fails) failure\(r.fails == 1 ? "" : "s")").mbText(.caption, color: MB.inkFaint)
             }
             if live.isEmpty {
-                MBEmptyState(drawing: .nothingYet,
+                MBEmptyState.nothingYet(
                              title: "You run no startup. Put in the seed money and pick who builds it; other players can back it in three stages.",
                              actionTitle: "Open a startup", action: { sheet = .found })
             }

@@ -447,7 +447,7 @@ struct AirStayApp: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if s.offers.isEmpty {
-                    MBEmptyState(drawing: .nothingFound, title: s.emptyText, actionTitle: query.isEmpty ? nil : "Clear search",
+                    MBEmptyState.nothingFound(title: s.emptyText, actionTitle: query.isEmpty ? nil : "Clear search",
                                  action: query.isEmpty ? nil : { query = "" })
                 } else {
                     LazyVStack(spacing: MB.Space.gutter) {
@@ -519,7 +519,7 @@ struct AirStayApp: View {
         let s = store.summary("stay.listing.\(id).\(b).\(p).\(f)") { AirStayListingSummary.make($0, offerID: id, buy: b, payerID: p, focus: f) }
         if let s {
             if s.available { listingBody(s) } else {
-                MBEmptyState(drawing: .nothingFound, title: "This place is no longer offered.", actionTitle: "Back to Explore", action: { back() })
+                MBEmptyState.nothingFound(title: "This place is no longer offered.", actionTitle: "Back to Explore", action: { back() })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {
@@ -627,7 +627,7 @@ struct AirStayApp: View {
         if let s {
             MBScroll {
                 if s.rows.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "None of your companies rents a place.", actionTitle: "Explore places", action: { tab = .explore })
+                    MBEmptyState.nothingYet(title: "None of your companies rents a place.", actionTitle: "Explore places", action: { tab = .explore })
                 } else {
                     MBHeroFigure(label: "Rent a month", amount: s.monthly, currency: s.currency, deltaCaption: s.placesLine)
                         .frame(maxWidth: .infinity, alignment: .leading)

@@ -13,12 +13,12 @@ final class MBIconTests: XCTestCase {
     }
 
     func testGlyphsParse() {
-        let box = CGRect(x: 0, y: 0, width: 24, height: 24).insetBy(dx: -0.5, dy: -0.5)
         for icon in MBIcon.allCases {
             guard let glyph = icon.glyph else { continue }
+            let box = CGRect(origin: .zero, size: icon.viewBox).insetBy(dx: -0.5, dy: -0.5)
             let path = SVGPathData.parse(glyph)
             XCTAssertFalse(path.isEmpty, "\(icon) does not parse")
-            XCTAssertTrue(box.contains(path.boundingRect), "\(icon) leaves the 24-unit box")
+            XCTAssertTrue(box.contains(path.boundingRect), "\(icon) leaves its box")
         }
     }
 

@@ -273,7 +273,7 @@ struct TechProProduct: View {
                 MBScroll { content(s) }
                     .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar(s) }
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "This product is not sold to this company.", actionTitle: "Back to the store", action: onBack)
+                MBEmptyState.nothingFound(title: "This product is not sold to this company.", actionTitle: "Back to the store", action: onBack)
             }
         }
         .accessibilityIdentifier("tp-item")
@@ -303,7 +303,7 @@ struct TechProProduct: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Choose a supplier").mbText(.cardTitle)
             if s.suppliers.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "Nothing on offer right now. New offers appear as the weeks go by.", actionTitle: "Back", action: onBack)
+                MBEmptyState.nothingYet(title: "Nothing on offer right now. New offers appear as the weeks go by.", actionTitle: "Back", action: onBack)
             }
             VStack(spacing: 0) {
                 ForEach(s.suppliers) { (r: TechSupplier) in

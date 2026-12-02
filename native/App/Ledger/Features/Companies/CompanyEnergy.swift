@@ -120,7 +120,7 @@ struct CompanyEnergy: View {
         let empty = p == nil || ((p?.megawatts ?? 0) <= 0 && (p?.building ?? 0) <= 0)
         return VStack(alignment: .leading, spacing: Theme.Space.l) {
             if empty {
-                MBEmptyState(drawing: .nothingYet, title: "No generation yet", actionTitle: "Order capacity") {
+                MBEmptyState.nothingYet(title: "No generation yet", actionTitle: "Order capacity") {
                     withAnimation(MBMotion.enter) { proxy.scrollTo("buildMore", anchor: .top) }
                 }
             } else if let p {
@@ -255,7 +255,7 @@ struct CompanyEnergy: View {
             }
             .energyCard()
             if fields.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "No fields yet")
+                MBEmptyState.nothingYet(title: "No fields yet")
             } else {
                 LazyVGrid(columns: energyColumns, spacing: MB.Space.m) {
                     ForEach(fields, id: \.id) { (f: EnergyModel.FieldInfo) in fieldCard(f, peak: peak) }

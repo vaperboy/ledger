@@ -64,8 +64,6 @@ enum MBIcon: String, CaseIterable {
     case list
     case exchange
     case unlock
-    case eye
-    case cloudOff
     case sun
     case cloud
     case rain
@@ -112,6 +110,110 @@ enum MBIcon: String, CaseIterable {
     case emptyReports
     case emptySeason
     case emptyCabinet
+    case emptyEquipment
+    case emptyShowroom
+    case emptyYard
+    case emptyPens
+    case emptyCompanyGone
+    case emptyProducts
+    case emptyCustomers
+    case emptyGroup
+    case emptyBoardroom
+    case emptyNetwork
+    case emptyFranchise
+    case emptySupply
+    case emptyStartups
+    case emptyShares
+    case emptyPartners
+    case emptyStatements
+    case emptyLoans
+    case emptyActivity
+    case emptyDesk
+    case emptyNews
+    case emptyReviews
+    case emptyRentals
+    case emptyBasket
+    case emptyPolicies
+    case emptyVault
+    case emptyMarketplace
+    case emptyAuctions
+    case emptyPortfolio
+    case emptyExchange
+    case emptyFriends
+    case accounting
+    case adminKey
+    case airStay
+    case arrowIn
+    case atlas
+    case auctionGavel
+    case civicDome
+    case clock
+    case deskNotebook
+    case exit
+    case marketplace
+    case opsBox
+    case opsWrench
+    case ovCalendar
+    case ovCoin
+    case ovShield
+    case people
+    case rankPodium
+    case ring
+    case rivalsFlag
+    case save
+    case search
+    case suppliers
+    case techPro
+    case chevronUpChevronDown
+    case sparkles
+    case xmarkCircle
+
+    static let emptyDrawings: Set<MBIcon> = [
+        .emptyHome,
+        .emptyInbox,
+        .emptyReports,
+        .emptySeason,
+        .emptyCabinet,
+        .emptyEquipment,
+        .emptyShowroom,
+        .emptyYard,
+        .emptyPens,
+        .emptyCompanyGone,
+        .emptyProducts,
+        .emptyCustomers,
+        .emptyGroup,
+        .emptyBoardroom,
+        .emptyNetwork,
+        .emptyFranchise,
+        .emptySupply,
+        .emptyStartups,
+        .emptyShares,
+        .emptyPartners,
+        .emptyStatements,
+        .emptyLoans,
+        .emptyActivity,
+        .emptyDesk,
+        .emptyNews,
+        .emptyReviews,
+        .emptyRentals,
+        .emptyBasket,
+        .emptyPolicies,
+        .emptyVault,
+        .emptyMarketplace,
+        .emptyAuctions,
+        .emptyPortfolio,
+        .emptyExchange,
+        .emptyFriends,
+        .emptyTeam,
+        .emptyApplicants,
+        .emptyContracts,
+        .emptyProjects,
+        .emptyLicences,
+    ]
+
+    var viewBox: CGSize {
+        Self.emptyDrawings.contains(self) ? CGSize(width: 120, height: 80) : CGSize(width: 24, height: 24)
+    }
 
     /// The SF Symbol name, or nil for a drawn case.
     var symbol: String? {
@@ -177,8 +279,6 @@ enum MBIcon: String, CaseIterable {
         case .list: return "list.bullet"
         case .exchange: return "building.columns"
         case .unlock: return "lock.open"
-        case .eye: return "eye"
-        case .cloudOff: return "icloud.slash"
         case .sun: return "sun.max"
         case .cloud: return "cloud"
         case .rain: return "cloud.rain"
@@ -190,6 +290,9 @@ enum MBIcon: String, CaseIterable {
         case .filter: return "line.3.horizontal.decrease"
         case .more: return "ellipsis"
         case .tag: return "tag"
+        case .chevronUpChevronDown: return "chevron.up.chevron.down"
+        case .sparkles: return "sparkles"
+        case .xmarkCircle: return "xmark.circle"
         default: return nil
         }
     }
@@ -232,6 +335,60 @@ enum MBIcon: String, CaseIterable {
         case .emptyReports: return MBGlyph.emptyReports
         case .emptySeason: return MBGlyph.emptySeason
         case .emptyCabinet: return MBGlyph.emptyCabinet
+        case .emptyEquipment: return MBGlyph.emptyEquipment
+        case .emptyShowroom: return MBGlyph.emptyShowroom
+        case .emptyYard: return MBGlyph.emptyYard
+        case .emptyPens: return MBGlyph.emptyPens
+        case .emptyCompanyGone: return MBGlyph.emptyCompanyGone
+        case .emptyProducts: return MBGlyph.emptyProducts
+        case .emptyCustomers: return MBGlyph.emptyCustomers
+        case .emptyGroup: return MBGlyph.emptyGroup
+        case .emptyBoardroom: return MBGlyph.emptyBoardroom
+        case .emptyNetwork: return MBGlyph.emptyNetwork
+        case .emptyFranchise: return MBGlyph.emptyFranchise
+        case .emptySupply: return MBGlyph.emptySupply
+        case .emptyStartups: return MBGlyph.emptyStartups
+        case .emptyShares: return MBGlyph.emptyShares
+        case .emptyPartners: return MBGlyph.emptyPartners
+        case .emptyStatements: return MBGlyph.emptyStatements
+        case .emptyLoans: return MBGlyph.emptyLoans
+        case .emptyActivity: return MBGlyph.emptyActivity
+        case .emptyDesk: return MBGlyph.emptyDesk
+        case .emptyNews: return MBGlyph.emptyNews
+        case .emptyReviews: return MBGlyph.emptyReviews
+        case .emptyRentals: return MBGlyph.emptyRentals
+        case .emptyBasket: return MBGlyph.emptyBasket
+        case .emptyPolicies: return MBGlyph.emptyPolicies
+        case .emptyVault: return MBGlyph.emptyVault
+        case .emptyMarketplace: return MBGlyph.emptyMarketplace
+        case .emptyAuctions: return MBGlyph.emptyAuctions
+        case .emptyPortfolio: return MBGlyph.emptyPortfolio
+        case .emptyExchange: return MBGlyph.emptyExchange
+        case .emptyFriends: return MBGlyph.emptyFriends
+        case .accounting: return MBGlyph.accounting
+        case .adminKey: return MBGlyph.adminKey
+        case .airStay: return MBGlyph.airStay
+        case .arrowIn: return MBGlyph.arrowIn
+        case .atlas: return MBGlyph.atlas
+        case .auctionGavel: return MBGlyph.auctionGavel
+        case .civicDome: return MBGlyph.civicDome
+        case .clock: return MBGlyph.clock
+        case .deskNotebook: return MBGlyph.deskNotebook
+        case .exit: return MBGlyph.exit
+        case .marketplace: return MBGlyph.marketplace
+        case .opsBox: return MBGlyph.opsBox
+        case .opsWrench: return MBGlyph.opsWrench
+        case .ovCalendar: return MBGlyph.ovCalendar
+        case .ovCoin: return MBGlyph.ovCoin
+        case .ovShield: return MBGlyph.ovShield
+        case .people: return MBGlyph.people
+        case .rankPodium: return MBGlyph.rankPodium
+        case .ring: return MBGlyph.ring
+        case .rivalsFlag: return MBGlyph.rivalsFlag
+        case .save: return MBGlyph.save
+        case .search: return MBGlyph.search
+        case .suppliers: return MBGlyph.suppliers
+        case .techPro: return MBGlyph.techPro
         default: return nil
         }
     }
@@ -291,10 +448,10 @@ struct MBIconView: View {
                     .font(.system(size: size, weight: size >= 20 ? .light : .regular))
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(color)
-            } else if let path = icon.glyph {
-                LedgerIcon(svg: path)
-                    .stroke(color, style: StrokeStyle(lineWidth: size / 24 * MB.Stroke.icon, lineCap: .round, lineJoin: .round))
-                    .frame(width: size, height: size)
+            } else if icon.glyph != nil {
+                MBGlyphShape(icon: icon)
+                    .stroke(color, style: StrokeStyle(lineWidth: MB.Stroke.icon * size / icon.viewBox.height, lineCap: .round, lineJoin: .round))
+                    .frame(width: size * icon.viewBox.width / icon.viewBox.height, height: size)
             }
         }
         .accessibilityHidden(true)

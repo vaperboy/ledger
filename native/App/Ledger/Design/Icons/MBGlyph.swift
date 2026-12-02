@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// Drawn icon paths on a 24-unit grid, read by `SVGPathData`; stroked round-capped like SF Symbols light.
 enum MBGlyph {
@@ -28,13 +28,79 @@ enum MBGlyph {
     static let contactless = "M6.83 9.17 A4 4 0 0 1 6.83 14.83 M8.95 7.05 A7 7 0 0 1 8.95 16.95 M11.07 4.93 A10 10 0 0 1 11.07 19.07 M13.19 2.81 A13 13 0 0 1 13.19 21.19"
     static let emptySearch = "M10.5 4 A6.5 6.5 0 1 0 10.5 17 A6.5 6.5 0 1 0 10.5 4 M15.3 15.3 L20.5 20.5"
     static let emptyTeam = "M9 8.5 A3 3 0 1 0 9 2.5 A3 3 0 1 0 9 8.5 M3 20 V17 A4 4 0 0 1 7 13 H11 A4 4 0 0 1 15 17 V20 M17 4 A3 3 0 0 1 17 10 M18.5 13.5 A4 4 0 0 1 21 17 V20"
+    static let emptyApplicants = "M5 3 H15 L19 7 V21 H5 Z M15 3 V7 H19 M9 12 A2 2 0 1 0 9 16 A2 2 0 1 0 9 12 M13 16 H16 M13 12.5 H16 M8 20 V19 A1 1 0 0 1 9 18 H9"
+    static let emptyContracts = "M5 3 H19 V21 H5 Z M8.5 8 H15.5 M8.5 11.5 H15.5 M8.5 15 H12 M13 18.5 C14 16.5 15 16.5 15.5 18 C16 19 17 17.5 17.5 17"
+    static let emptyProjects = "M3 20 H21 M5 20 V9 L12 4 L19 9 V20 M9 20 V14 H15 V20 M12 4 V2"
+    static let emptyLicences = "M3 5 H21 V19 H3 Z M6 9 H11 M6 12 H11 M6 15 H9 M14 9 A2.5 2.5 0 1 0 14 14 A2.5 2.5 0 1 0 14 9 M12.5 14 L12 18 L14 17 L16 18 L15.5 14"
     static let emptyHome = "M20 70 H100 M28 70 V34 H92 V70 M24 34 L30 20 H90 L96 34 Z M36 20 V34 M48 20 V34 M60 20 V34 M72 20 V34 M84 20 V34 M52 70 V48 H68 V70 M36 44 H46 V56 H36 Z M74 44 H84 V56 H74 Z"
     static let emptyInbox = "M18 20 H102 V66 H18 Z M18 20 L60 46 L102 20 M48 58 L55 64 L70 50"
     static let emptyReports = "M30 12 H86 A4 4 0 0 1 90 16 V64 H34 A4 4 0 0 1 30 60 Z M30 60 A4 4 0 0 1 34 56 H90 M42 24 H78 M42 32 H70 M76 64 V76 L80 72 L84 76 V64"
     static let emptySeason = "M12 50 H92 M19 50 A5 5 0 1 0 29 50 A5 5 0 1 0 19 50 M43 50 A5 5 0 1 0 53 50 A5 5 0 1 0 43 50 M67 50 A5 5 0 1 0 77 50 A5 5 0 1 0 67 50 M104 50 V22 M104 22 H116 L112 28 L116 34 H104"
     static let emptyCabinet = "M14 70 V30 A12 12 0 0 1 38 30 V70 Z M48 70 V30 A12 12 0 0 1 72 30 V70 Z M82 70 V30 A12 12 0 0 1 106 30 V70 Z M10 74 H110"
-    static let emptyApplicants = "M5 3 H15 L19 7 V21 H5 Z M15 3 V7 H19 M9 12 A2 2 0 1 0 9 16 A2 2 0 1 0 9 12 M13 16 H16 M13 12.5 H16 M8 20 V19 A1 1 0 0 1 9 18 H9"
-    static let emptyContracts = "M5 3 H19 V21 H5 Z M8.5 8 H15.5 M8.5 11.5 H15.5 M8.5 15 H12 M13 18.5 C14 16.5 15 16.5 15.5 18 C16 19 17 17.5 17.5 17"
-    static let emptyProjects = "M3 20 H21 M5 20 V9 L12 4 L19 9 V20 M9 20 V14 H15 V20 M12 4 V2"
-    static let emptyLicences = "M3 5 H21 V19 H3 Z M6 9 H11 M6 12 H11 M6 15 H9 M14 9 A2.5 2.5 0 1 0 14 14 A2.5 2.5 0 1 0 14 9 M12.5 14 L12 18 L14 17 L16 18 L15.5 14"
+    static let emptyEquipment = "M18 68 L40 46 M35 41 A10 10 0 1 1 45 51 M62 38 H102 V70 H62 Z M62 38 L70 30 H110 L102 38 M102 70 L110 62 V30"
+    static let emptyShowroom = "M16 58 V48 L30 46 L40 34 H78 L92 46 L104 48 V58 Z M28 58 A7 7 0 1 0 42 58 M78 58 A7 7 0 1 0 92 58 M58 34 V46 M10 72 H110"
+    static let emptyYard = "M10 70 H110 M20 70 V30 M46 70 V30 M72 70 V30 M98 70 V30 M10 30 H110 M30 50 H36 M56 50 H62 M82 50 H88"
+    static let emptyPens = "M20 46 A40 14 0 1 0 100 46 A40 14 0 1 0 20 46 M34 46 A26 8 0 1 0 86 46 A26 8 0 1 0 34 46 M46 20 C50 16 54 16 58 20 C62 24 66 24 70 20 C74 16 78 16 82 20"
+    static let emptyCompanyGone = "M22 70 V26 H98 V70 M18 26 H102 M28 34 H92 M28 42 H92 M28 50 H92 M28 58 H92 M28 66 H92 M10 70 H110"
+    static let emptyProducts = "M28 18 H64 L92 46 L64 74 H28 Z M40 32 A4 4 0 1 0 48 32 A4 4 0 1 0 40 32 M40 54 H70"
+    static let emptyCustomers = "M14 62 H106 M20 62 V72 M100 62 V72 M46 62 A14 14 0 0 1 74 62 M60 48 V42 M55 42 H65"
+    static let emptyGroup = "M50 70 V26 H70 V70 M56 34 H64 M56 44 H64 M56 54 H64 M18 70 V40 H38 V70 M82 70 V40 H102 V70 M10 70 H110"
+    static let emptyBoardroom = "M30 30 H90 A10 10 0 0 1 100 40 V44 A10 10 0 0 1 90 54 H30 A10 10 0 0 1 20 44 V40 A10 10 0 0 1 30 30 Z M54 12 H66 V22 H54 Z M54 62 H66 V72 H54 Z"
+    static let emptyNetwork = "M54 40 A6 6 0 1 0 66 40 A6 6 0 1 0 54 40 M66 40 H82 M88 40 H94 M100 40 H106 M56 35 L46 23 M42 18 L38 13 M56 45 L46 57 M42 62 L38 67"
+    static let emptyFranchise = "M14 70 V40 H48 V70 M10 40 L18 30 H44 L52 40 M72 70 V40 H106 V70 M68 40 L76 30 H102 L110 40 M55 54 H65 M61 50 L65 54 L61 58"
+    static let emptySupply = "M30 34 H70 V64 H30 Z M30 44 H70 M24 70 H76 M28 64 V70 M50 64 V70 M72 64 V70 M80 49 H104 M98 43 L104 49 L98 55"
+    static let emptyStartups = "M24 26 H96 V72 H24 Z M60 14 L44 58 M60 14 L76 58 M52 38 H68 M57 11 A3 3 0 1 0 63 11 A3 3 0 1 0 57 11"
+    static let emptyShares = "M26 16 H84 L94 26 V66 H26 Z M84 16 V26 H94 M38 32 H82 M38 40 H74 M60 56 A6 6 0 1 0 72 56 A6 6 0 1 0 60 56"
+    static let emptyPartners = "M26 32 A10 10 0 1 0 46 32 A10 10 0 1 0 26 32 M18 62 C18 50 54 50 54 62 M74 32 A10 10 0 1 0 94 32 A10 10 0 1 0 74 32 M66 62 C66 50 102 50 102 62"
+    static let emptyStatements = "M28 10 H92 V70 H28 Z M28 22 H92 M40 10 V70 M46 32 H84 M46 40 H84 M46 48 H84 M62 58 H84 V66 H62 Z"
+    static let emptyLoans = "M40 40 A20 20 0 1 0 80 40 A20 20 0 1 0 40 40 M50 40 L57 47 L71 33"
+    static let emptyActivity = "M14 62 H106 M14 18 V62 M24 50 H38 M44 50 H58 M64 50 H78 M84 50 H98"
+    static let emptyDesk = "M12 46 H108 M20 46 V72 M100 46 V72 M70 46 V40 H90 V46 M80 40 L74 22 L88 14 M86 14 L96 22 M40 40 H60 V46 H40 Z"
+    static let emptyNews = "M24 16 H96 V68 H24 Z M24 16 L20 20 V64 L24 68 M34 26 H86 M34 34 H58 M34 42 H58 M34 50 H58 M66 34 H86 V54 H66 Z"
+    static let emptyReviews = "M22 18 H98 V54 H52 L38 66 V54 H22 Z M44 36 A3 3 0 1 0 50 36 A3 3 0 1 0 44 36 M57 36 A3 3 0 1 0 63 36 A3 3 0 1 0 57 36 M70 36 A3 3 0 1 0 76 36 A3 3 0 1 0 70 36"
+    static let emptyRentals = "M24 40 A12 12 0 1 0 48 40 A12 12 0 1 0 24 40 M48 40 H96 M86 40 V50 M76 40 V48"
+    static let emptyBasket = "M18 36 H102 L94 68 H26 Z M36 36 L50 14 M84 36 L70 14 M40 46 V58 M60 46 V58 M80 46 V58"
+    static let emptyPolicies = "M60 10 L86 18 V38 C86 54 76 66 60 72 C44 66 34 54 34 38 V18 Z M60 28 V52 M48 40 H72"
+    static let emptyVault = "M24 14 H96 V70 H24 Z M44 42 A16 16 0 1 0 76 42 A16 16 0 1 0 44 42 M60 26 V32 M60 52 V58 M44 42 H50 M70 42 H76"
+    static let emptyMarketplace = "M16 30 H104 L98 18 H22 Z M22 30 V70 M98 30 V70 M22 50 H98 M40 50 V70 M80 50 V70"
+    static let emptyAuctions = "M30 70 H70 M38 70 V62 H62 V70 M46 46 L72 20 L84 32 L58 58 Z M78 26 L98 46"
+    static let emptyPortfolio = "M56 16 A24 24 0 1 0 80 40 H56 Z M64 10 A24 24 0 0 1 88 34 H64 Z"
+    static let emptyExchange = "M20 16 H56 V68 H20 Z M64 16 H100 V68 H64 Z M28 28 H48 M28 38 H44 M72 28 H92 M72 38 H88"
+    static let emptyFriends = "M30 30 A10 10 0 1 0 50 30 A10 10 0 1 0 30 30 M22 62 C22 48 58 48 58 62 M78 36 V52 M70 44 H86"
+    static let accounting = "M5 4 H19 V20 H5 Z M8 8 H16 M8 12 H16 M8 16 H12"
+    static let adminKey = "M12 3 L19 6 V11 C19 15.5 16 19 12 21 C8 19 5 15.5 5 11 V6 Z M12 9 V13 M12 16 V16.5"
+    static let airStay = "M3 11 L12 4 L21 11 M5.5 9.5 V20 H18.5 V9.5 M9.5 20 V14 H14.5 V20"
+    static let arrowIn = "M17 7 L7 17 M7 9 V17 H15"
+    static let atlas = "M12 3 L19 6 V12 C19 16 16 19 12 21 C8 19 5 16 5 12 V6 Z M12 8.5 A3.5 3.5 0 1 0 12 15.5 A3.5 3.5 0 1 0 12 8.5 M8.5 12 H15.5"
+    static let auctionGavel = "M10 4 L16 10 L13 13 L7 7 Z M11 12 L4 19 M13 20 H21"
+    static let civicDome = "M4 20 H20 M6 20 V11 M10 20 V11 M14 20 V11 M18 20 V11 M3 11 H21 L12 4 Z"
+    static let clock = "M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4 M12 8 V12 L15 14"
+    static let deskNotebook = "M6 4 H17 V20 H6 Z M9 4 V20 M12 8 H15 M12 11 H15"
+    static let exit = "M10 4 H5 V20 H10 M9 12 H20 M16 8 L20 12 L16 16"
+    static let marketplace = "M4 12 L12 4 H20 V12 L12 20 Z M16 8 A1 1 0 1 0 16 8.01"
+    static let opsBox = "M4 8 L12 4 L20 8 V17 L12 21 L4 17 Z M4 8 L12 12 L20 8 M12 12 V21"
+    static let opsWrench = "M14 4 L20 10 L17 13 L11 7 Z M12 9 L4 18 L6 20 L15 12"
+    static let ovCalendar = "M5 5 H19 V20 H5 Z M5 10 H19 M9 3 V7 M15 3 V7"
+    static let ovCoin = "M12 3 A9 9 0 1 0 12 21 A9 9 0 1 0 12 3 M9 12 H15 M9 9 H15"
+    static let ovShield = "M12 3 L19 6 V12 C19 16 16 19 12 21 C8 19 5 16 5 12 V6 Z"
+    static let people = "M3 20 C3 15 15 15 15 20 M15 15 C19 14.5 21.5 16.5 21.5 20 M9 5 A3 3 0 1 0 9 11 A3 3 0 1 0 9 5"
+    static let rankPodium = "M3 20 H21 M4 20 V13 H9 V20 M9 20 V7 H15 V20 M15 20 V15 H20 V20"
+    static let ring = "M12 4 A8 8 0 1 0 12 20 A8 8 0 1 0 12 4"
+    static let rivalsFlag = "M7 4 V20 M7 5 H18 L15 8.5 L18 12 H7"
+    static let save = "M5 4 H16 L19 7 V20 H5 Z M8 4 V9 H15 V4 M8 20 V14 H16 V20"
+    static let search = "M11 4 A7 7 0 1 0 11 18 A7 7 0 1 0 11 4 M16 16 L20 20"
+    static let suppliers = "M3 7 H14 V17 H3 Z M14 10 H18 L21 13 V17 H14 M7 19 A1.5 1.5 0 1 0 7 22 M17 19 A1.5 1.5 0 1 0 17 22"
+    static let techPro = "M5 8 H19 L18 21 H6 Z M9 8 V6.5 A3 3 0 0 1 15 6.5 V8 M9.5 13 H14.5"
+}
+
+struct MBGlyphShape: Shape {
+    let icon: MBIcon
+
+    func path(in rect: CGRect) -> Path {
+        let box = icon.viewBox
+        let s = min(rect.width / box.width, rect.height / box.height)
+        let dx = rect.minX + (rect.width - box.width * s) / 2
+        let dy = rect.minY + (rect.height - box.height * s) / 2
+        return SVGPathData.cached(icon.glyph ?? "").applying(CGAffineTransform(a: s, b: 0, c: 0, d: s, tx: dx, ty: dy))
+    }
 }

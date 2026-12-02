@@ -99,7 +99,7 @@ struct SeasonView: View {
 
     @ViewBuilder private func collection(_ s: SeasonSummary) -> some View {
         if s.collection.isEmpty {
-            MBEmptyState(drawing: .glyph(.emptySeason), title: "Rewards you claim from the pass stand here.")
+            MBEmptyState(drawing: .emptySeason, title: "Rewards you claim from the pass stand here.")
                 .frame(maxWidth: .infinity)
                 .mbCard()
                 .accessibilityIdentifier("empty-season")

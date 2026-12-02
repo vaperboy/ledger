@@ -199,7 +199,7 @@ struct StartCompanyCard: View {
     @Environment(GameStore.self) private var store
 
     var body: some View {
-        MBEmptyState(drawing: .glyph(.emptyHome), title: "Pick a trade, see the full start-up cost, then decide.",
+        MBEmptyState(drawing: .emptyHome, title: "Pick a trade, see the full start-up cost, then decide.",
                      actionTitle: "Choose a trade", action: { store.push(.newCompany, on: .company) })
             .frame(maxWidth: .infinity)
             .mbCard()

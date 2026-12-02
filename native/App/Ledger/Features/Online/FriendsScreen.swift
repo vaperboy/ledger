@@ -179,7 +179,7 @@ struct FriendsScreen: View {
         VStack(alignment: .leading, spacing: MB.Space.s) {
             Text("Friends").mbText(.cardTitle).padding(.horizontal, MB.Space.xs)
             if list.isEmpty {
-                MBEmptyState(drawing: .glyph(.team), title: "No friends yet. Search above to add one.")
+                MBEmptyState(drawing: .team, title: "No friends yet. Search above to add one.")
             } else {
                 LazyVStack(spacing: MB.Space.s) {
                     ForEach(list) { (p: PlayerProfile) in friendRow(p) }

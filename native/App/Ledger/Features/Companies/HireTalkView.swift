@@ -370,7 +370,7 @@ struct HireTalkHost: View {
                 MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in answer(o, built) }, onSend: nil,
                              live: live, onPayChange: { (_: String, v: Double) -> Void in drag(v) })
             } else if gone {
-                MBEmptyState(drawing: .nothingFound, title: "This person is no longer on the market.", action: nil).mbScreen(title: "Hire")
+                MBEmptyState.nothingFound(title: "This person is no longer on the market.", action: nil).mbScreen(title: "Hire")
             } else {
                 Color.clear
             }

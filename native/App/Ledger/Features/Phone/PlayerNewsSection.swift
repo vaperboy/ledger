@@ -53,7 +53,7 @@ struct PlayerNewsSection: View {
         } else if shown.isEmpty && online.offline && events.isEmpty {
             MBEmptyState.error(title: "Player news could not load.", retry: { Task { await load() } })
         } else if shown.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: emptyText, action: nil)
+            MBEmptyState.nothingYet(title: emptyText, action: nil)
         } else {
             LazyVStack(spacing: MB.Space.gutter) {
                 ForEach(shown) { (line: PlayerNewsLine) in

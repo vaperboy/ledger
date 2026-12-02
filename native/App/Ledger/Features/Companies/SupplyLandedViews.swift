@@ -95,7 +95,7 @@ struct StockOrderPopup: View {
         if let e = store.engine, let co = e.state.company(companyID), let basis = e.stockOrderBasis(companyID: companyID) {
             content(e, co, basis)
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This company holds no stock to order.", action: nil)
+            MBEmptyState.nothingFound(title: "This company holds no stock to order.", action: nil)
         }
     }
 
@@ -115,7 +115,7 @@ struct StockOrderPopup: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             shelf(basis, units: units, cur: cur)
             if rows.isEmpty {
-                MBEmptyState(drawing: .nothingFound, title: "No player offers stock your trade uses right now.", action: nil)
+                MBEmptyState.nothingFound(title: "No player offers stock your trade uses right now.", action: nil)
             }
             LazyVStack(spacing: MB.Space.m) {
                 ForEach(Array(rows.prefix(6)), id: \.id) { (r: SupplyLanded.Row) in

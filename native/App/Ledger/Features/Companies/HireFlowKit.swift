@@ -224,7 +224,7 @@ struct CandidateHireList<Row: View>: View {
                 if !people.isEmpty { Text("\(people.count)").mbText(.caption) }
             }
             if people.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: emptyText)
+                MBEmptyState.nothingYet(title: emptyText)
             }
             ForEach(Array(shown.enumerated()), id: \.element.id) { n, p in
                 row(p).mbStagger(n)

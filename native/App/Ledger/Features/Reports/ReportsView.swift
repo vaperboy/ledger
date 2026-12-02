@@ -44,7 +44,7 @@ struct ReportsContent: View {
         if let s = summary, s.kind == kind {
             if s.reports.isEmpty {
                 MBScroll {
-                    MBEmptyState(drawing: .glyph(.emptyReports), title: "The first report arrives at the end of your first full week.")
+                    MBEmptyState(drawing: .emptyReports, title: "The first report arrives at the end of your first full week.")
                         .accessibilityIdentifier("empty-reports")
                         .frame(maxWidth: .infinity, minHeight: 360)
                         .padding(.top, MB.Space.xxl)

@@ -285,7 +285,7 @@ struct MarketplaceApp: View {
                                    onBack: { back() })
                 .id(l.id + String(s.companyID))
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This listing is gone.", actionTitle: "Back", action: { back() })
+            MBEmptyState.nothingFound(title: "This listing is gone.", actionTitle: "Back", action: { back() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -462,7 +462,7 @@ struct MarketplaceApp: View {
                         if let lot = s.lotText { MBStatusPill(text: lot, state: s.lotTight ? .tight : .ok).accessibilityIdentifier("mk-lot-line") }
                     }
                     if s.tiles.isEmpty {
-                        MBEmptyState(drawing: .nothingFound, title: "Nothing matches. New listings appear as the days go by.",
+                        MBEmptyState.nothingFound(title: "Nothing matches. New listings appear as the days go by.",
                                      actionTitle: filter == .all ? nil : "Show all listings", action: filter == .all ? nil : { filter = .all })
                     } else {
                         grid(s.tiles, open: { (id: String) -> MarketplaceRoute in .listing(id) }, prefix: "mk-listing-")
@@ -470,7 +470,7 @@ struct MarketplaceApp: View {
                 }
                 .accessibilityIdentifier("mk-grid")
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "Nothing to buy for. Start a company first.")
+                MBEmptyState.nothingYet(title: "Nothing to buy for. Start a company first.")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {
@@ -488,14 +488,14 @@ struct MarketplaceApp: View {
                 }
             }
             if !online.isSignedIn {
-                MBEmptyState(drawing: .nothingYet, title: "Sign in to see what other players are selling.")
+                MBEmptyState.nothingYet(title: "Sign in to see what other players are selling.")
             } else if playersGrid.tiles.isEmpty {
                 if !players.loaded {
                     OnlineSkeletonList(kind: .half)
                 } else if players.loadFailed {
-                    MBEmptyState(drawing: .nothingFound, title: OnlineWords.loadFailed, actionTitle: "Try again", action: { Task { await players.refresh(online) } }, kind: .error)
+                    MBEmptyState.error(title: OnlineWords.loadFailed, retry: { Task { await players.refresh(online) } })
                 } else {
-                    MBEmptyState(drawing: .nothingYet, title: "Nothing here yet. Be the first to list something.")
+                    MBEmptyState.nothingYet(title: "Nothing here yet. Be the first to list something.")
                 }
             } else {
                 grid(playersGrid.tiles, open: { (id: String) -> MarketplaceRoute in .playerListing(id) }, prefix: "mk-player-")

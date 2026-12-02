@@ -42,7 +42,7 @@ struct PlayerCompetitorsSection: View {
                     MBSkeletonCard(kind: .strip)
                 } else if lists.values.allSatisfy({ (l: [PlayerCompetitor]) -> Bool in l.isEmpty }) {
                     let retry: Bool = fromCache || !online.isSignedIn
-                    MBEmptyState(drawing: .nothingYet, title: emptyTitle, actionTitle: retry ? "Try again" : nil,
+                    MBEmptyState.nothingYet(title: emptyTitle, actionTitle: retry ? "Try again" : nil,
                                  action: retry ? { Task { await load() } } : nil)
                 } else {
                     ForEach(markets) { (m: CompetitorMarket) in market(m) }

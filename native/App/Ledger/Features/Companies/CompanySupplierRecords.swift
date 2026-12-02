@@ -104,7 +104,7 @@ struct CompanySupplierRecordPage: View {
                         purchases(s, co, fmt)
                     }
                 } else {
-                    MBEmptyState(drawing: .nothingFound, title: "This supplier is no longer on record.", action: nil)
+                    MBEmptyState.nothingFound(title: "This supplier is no longer on record.", action: nil)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }

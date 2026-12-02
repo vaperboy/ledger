@@ -83,7 +83,7 @@ struct ChainView: View {
             }
             .navigationDestination(item: $boardKey) { route in BoardView(key: route.key) }
         } else {
-            MBEmptyState(drawing: .nothingYet, title: "This chain no longer exists.", actionTitle: "Back to Group", action: { dismiss() })
+            MBEmptyState.nothingYet(title: "This chain no longer exists.", actionTitle: "Back to Group", action: { dismiss() })
         }
     }
 
@@ -368,7 +368,7 @@ struct ChainStoreComparison: View {
             if summary.stores.count > 12 {
                 MBField(text: $query, placeholder: "Search locations or cities")
             }
-            if all.isEmpty { MBEmptyState(drawing: .nothingFound, title: "No location matches.") }
+            if all.isEmpty { MBEmptyState.nothingFound(title: "No location matches.") }
             if sort == .city {
                 let cities = Array(Set(all.map { $0.cityName })).sorted()
                 ForEach(cities, id: \.self) { city in
@@ -486,7 +486,7 @@ struct ChainRulesScreen: View {
             .scrollIndicators(.hidden)
             .mbScreen(title: "Chain rules", subtitle: sum.name, showsBack: true)
         } else {
-            MBEmptyState(drawing: .nothingYet, title: "This chain no longer exists.", actionTitle: "Back to Group", action: { dismiss() })
+            MBEmptyState.nothingYet(title: "This chain no longer exists.", actionTitle: "Back to Group", action: { dismiss() })
         }
     }
 }

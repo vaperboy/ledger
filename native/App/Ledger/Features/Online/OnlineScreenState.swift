@@ -8,7 +8,7 @@ enum OnlineScreenPhase<Value: Equatable>: Equatable {
 }
 
 struct OnlineSkeletonList: View {
-    var kind: MBSkeletonKind = .strip
+    var kind: MBGridItem.Kind = .strip
     var count = 3
     @State private var armed = false
 
@@ -31,9 +31,9 @@ struct OnlineSkeletonList: View {
 
 struct OnlineScreenBody<Value: Equatable, Content: View>: View {
     let phase: OnlineScreenPhase<Value>
-    var skeleton: MBSkeletonKind = .strip
+    var skeleton: MBGridItem.Kind = .strip
     var skeletonCount = 3
-    var emptyDrawing: MBEmptyDrawing = .nothingYet
+    var emptyDrawing: MBIcon = .emptyTray
     var retry: () -> Void = {}
     @ViewBuilder let content: (Value) -> Content
 
@@ -72,7 +72,7 @@ struct OnlineScreenBody<Value: Equatable, Content: View>: View {
                         content(stale)
                     }
                 } else {
-                    MBEmptyState(drawing: .error, title: text, actionTitle: "Try again", action: retry, kind: .error)
+                    MBEmptyState.error(title: text, retry: retry)
                 }
             }
         }

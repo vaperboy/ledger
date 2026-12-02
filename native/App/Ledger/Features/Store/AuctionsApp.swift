@@ -81,7 +81,7 @@ struct AuctionsApp: View {
     var body: some View {
         Group {
             if StoreGate.access(countryCode: online.profile?.countryCode) == .hidden {
-                MBEmptyState(drawing: .nothingYet, title: "Auctions are not offered where you are.", action: nil)
+                MBEmptyState.nothingYet(title: "Auctions are not offered where you are.", action: nil)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 content
@@ -380,7 +380,7 @@ struct LiveAuctionsList: View {
                 }
             }
             if list.isEmpty {
-                MBEmptyState(drawing: .nothingFound, title: "No auctions are running right now. Check back soon.", action: nil)
+                MBEmptyState.nothingFound(title: "No auctions are running right now. Check back soon.", action: nil)
                     .frame(maxWidth: .infinity)
             } else {
                 LazyVStack(spacing: MB.Space.l) {
@@ -413,7 +413,7 @@ struct MyAuctionsList: View {
             group("You are selling", "A piece comes off sale if nobody bids and you cancel; with bids it runs to the end.", summary.selling)
             group("Ended", "", summary.ended)
             if !summary.hasMine {
-                MBEmptyState(drawing: .nothingYet, title: "You have no bids or listings yet.", action: nil)
+                MBEmptyState.nothingYet(title: "You have no bids or listings yet.", action: nil)
                     .frame(maxWidth: .infinity)
             }
             sellable

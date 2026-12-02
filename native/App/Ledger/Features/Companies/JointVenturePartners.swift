@@ -40,7 +40,7 @@ struct JointVenturePartnersCard: View {
                 MBRoundButton(icon: .info, label: "How partners work", size: 32) { rulesOpen = true }
             }
             if solo {
-                MBEmptyState(drawing: .nothingYet, title: "You own it alone. Invite a friend to take a share.", actionTitle: "Invite a friend", action: { inviteOpen = true })
+                MBEmptyState.nothingYet(title: "You own it alone. Invite a friend to take a share.", actionTitle: "Invite a friend", action: { inviteOpen = true })
             } else {
                 OwnershipBar(segments: stakes.map { (s: JointVenture.Stake) -> OwnershipBar.Segment in
                     OwnershipBar.Segment(id: s.id, label: s.isYou ? "You" : jvFirstName(s.name), percent: s.pct, isYou: s.isYou)
@@ -247,9 +247,9 @@ struct JVInviteSheet: View {
 
     @ViewBuilder private func form(_ e: GameEngine, _ cur: Currency, fair: Double, price: Double) -> some View {
         if !loaded {
-            MBSkeletonCard(kind: .row)
+            MBSkeletonCard(kind: .fit)
         } else if friends.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: "Add a friend first.", actionTitle: "Find friends", action: { dismiss(); onFindFriends() })
+            MBEmptyState.nothingYet(title: "Add a friend first.", actionTitle: "Find friends", action: { dismiss(); onFindFriends() })
         } else {
             JVSection(title: "Who") { friendPicker }
             shareSection(e)

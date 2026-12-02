@@ -48,7 +48,7 @@ struct GovernmentNewsSection: View {
                         item(pair.element, order: pair.offset + 1)
                     }
                 } else {
-                    MBEmptyState(drawing: .nothingYet, title: "No announcements yet.")
+                    MBEmptyState.nothingYet(title: "No announcements yet.")
                 }
                 Button { store.openApp(.world) } label: {
                     MBRow(title: "Open the World app", chevron: true)

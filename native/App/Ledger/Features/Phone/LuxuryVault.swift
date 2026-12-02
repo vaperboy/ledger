@@ -80,7 +80,7 @@ struct LuxuryVaultTab: View {
                 VStack(alignment: .leading, spacing: MB.Space.l) {
                     header(s, e.homeCurrency)
                     if s.pieces.isEmpty {
-                        MBEmptyState(drawing: .nothingYet, title: "What you buy in the showroom is kept here.",
+                        MBEmptyState.nothingYet(title: "What you buy in the showroom is kept here.",
                                      actionTitle: "Open the showroom", action: onShowroom)
                     } else {
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.m), GridItem(.flexible(), spacing: MB.Space.m)], spacing: MB.Space.m) {

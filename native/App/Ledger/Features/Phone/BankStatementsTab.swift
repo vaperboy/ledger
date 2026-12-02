@@ -97,7 +97,7 @@ struct BankStatementsTab: View {
             .frame(maxWidth: .infinity)
             .mbCard()
         } else {
-            MBEmptyState(drawing: .nothingYet,
+            MBEmptyState.nothingYet(
                          title: "No \(kind.rawValue) has closed yet. The first statement appears at the end of the first \(kind.rawValue).",
                          action: nil)
                 .padding(MB.Space.l)
@@ -192,7 +192,7 @@ struct BankStatementsTab: View {
                             style: .range, label: "Costs period")
             }
             if lines.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "No costs booked yet.", action: nil)
+                MBEmptyState.nothingYet(title: "No costs booked yet.", action: nil)
             } else {
                 let slices = Self.slices(lines)
                 HStack(spacing: MB.Space.gutter) {

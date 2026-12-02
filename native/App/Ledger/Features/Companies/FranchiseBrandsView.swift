@@ -87,7 +87,7 @@ struct FranchisesView: View {
             if let e = store.engine,
                let shelf = store.memo("summary.franchiseShelf", { (g: GameEngine) -> FranchiseShelfSummary in FranchiseShelfSummary.make(g) }) {
                 if shelf.lines.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "No brand takes franchisees right now.", action: nil)
+                    MBEmptyState.nothingYet(title: "No brand takes franchisees right now.", action: nil)
                 } else {
                     hero(shelf, e.homeCurrency)
                 }
@@ -524,9 +524,9 @@ struct BrandMeetingView: View {
             if let session, let talk, summary?.blocked == nil {
                 MBChatScreen(talk: talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in session.answer(o, store: store) }, onSend: nil, onBack: { leave(session) })
             } else if let summary, let why = summary.blocked {
-                MBEmptyState(drawing: .nothingYet, title: why).mbScreen(title: summary.name, subtitle: summary.subtitle, showsBack: true)
+                MBEmptyState.nothingYet(title: why).mbScreen(title: summary.name, subtitle: summary.subtitle, showsBack: true)
             } else if loaded {
-                MBEmptyState(drawing: .nothingFound, title: "This brand is not taking franchisees now.").mbScreen(title: "Franchise brand", showsBack: true)
+                MBEmptyState.nothingFound(title: "This brand is not taking franchisees now.").mbScreen(title: "Franchise brand", showsBack: true)
             } else {
                 Color.clear
             }
@@ -579,7 +579,7 @@ struct StartFranchisedView: View {
                 content(e, b, t, country, cur, city)
                     .mbScreen(title: "Start under \(b.name)", showsBack: true)
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "These terms have expired.", actionTitle: "Meet the brand again", action: { meeting = true })
+                MBEmptyState.nothingYet(title: "These terms have expired.", actionTitle: "Meet the brand again", action: { meeting = true })
                     .mbScreen(title: "Start under the brand", showsBack: true)
             }
         }
@@ -588,7 +588,7 @@ struct StartFranchisedView: View {
 
     @ViewBuilder private func content(_ e: GameEngine, _ b: FranchiseBrands.Brand, _ t: FranchiseBrands.Terms, _ country: Country, _ cur: Currency, _ city: String) -> some View {
         if city.isEmpty {
-            MBEmptyState(drawing: .error, title: "This country has no city to open in.", action: nil)
+            MBEmptyState.error(title: "This country has no city to open in.", retry: nil)
         } else {
             let pick = rentIndex.map { NewCompanyPlan.Pick(listingIndex: $0, buy: buying) }
             let fp = e.franchiseStartPlan(brandID: brandID, cityID: city, pick: pick)
@@ -597,7 +597,7 @@ struct StartFranchisedView: View {
                 if let fp {
                     plan(e, b, t, fp, cur: cur, city: city, pick: pick)
                 } else {
-                    MBEmptyState(drawing: .nothingFound, title: "These premises cannot be priced now. Choose another city.", action: nil)
+                    MBEmptyState.nothingFound(title: "These premises cannot be priced now. Choose another city.", action: nil)
                 }
             }
         }

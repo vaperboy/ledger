@@ -134,7 +134,7 @@ struct ProjectTimelineDetail: View {
                 .mbCard()
             } else {
                 VStack(spacing: MB.Space.s) {
-                    MBEmptyState(drawing: .nothingFound, title: "This project is finished or has been decided.", action: nil)
+                    MBEmptyState.nothingFound(title: "This project is finished or has been decided.", action: nil)
                     Text("Finished work is counted in the company's Projects section.").mbText(.caption)
                 }
             }

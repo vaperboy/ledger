@@ -206,7 +206,7 @@ struct InboxView: View {
             MBEmptyState.nothingFound(title: "No message matches \u{201C}\(query)\u{201D}.")
                 .padding(.top, MB.Space.xl)
         } else {
-            MBEmptyState(drawing: .glyph(.emptyInbox), title: "No messages yet. Staff, customers and the bank write to you here.")
+            MBEmptyState(drawing: .emptyInbox, title: "No messages yet. Staff, customers and the bank write to you here.")
                 .accessibilityIdentifier("empty-inbox")
                 .frame(maxWidth: .infinity, minHeight: 360)
                 .padding(.top, MB.Space.xxl)

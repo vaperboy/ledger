@@ -21,7 +21,7 @@ struct FirstItemPicker: View {
         Group {
             if let choices, !leaving {
                 if choices.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "There is nothing ready to sell yet. Add your own \(noun).", actionTitle: "Add your own", action: onAddOwn)
+                    MBEmptyState.nothingYet(title: "There is nothing ready to sell yet. Add your own \(noun).", actionTitle: "Add your own", action: onAddOwn)
                 } else {
                     content(choices)
                 }

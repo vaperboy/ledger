@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import Observation
+import GameCore
 import Simulation
 import OnlineLogic
 
@@ -237,7 +238,7 @@ private struct GalleryPortraitSample: View {
 private struct GalleryStatesSample: View {
     var body: some View {
         VStack(spacing: MB.Space.l) {
-            MBEmptyState(drawing: .nothingYet, title: "Nothing here yet.", actionTitle: "Add one", action: {})
+            MBEmptyState.nothingYet(title: "Nothing here yet.", actionTitle: "Add one", action: {})
             MBSkeletonCard(kind: .half)
             MBLockedCard(title: "Startups", requirement: "Unlocks at level 12", progress: 0.75, progressText: "Level 9 of 12")
         }
@@ -520,6 +521,14 @@ enum GalleryCatalog {
             GallerySection(id: "home", title: "Home", entries: [
                 GalleryEntry(id: "gallery-home-turn", title: "Day turn", note: "Plays the day on Home.", changesGame: true,
                              run: { s, _ in _ = TestHookRunner.fire(.day, store: s) }),
+                GalleryEntry(id: "gallery-home-trouble", title: "Company in trouble", note: "The first company runs out of cash and moves to the top.", changesGame: true,
+                             run: { s, _ in
+                                 _ = s.act { (e: inout GameEngine) -> Void in
+                                     e.update { (st: inout GameState, _, _) -> Void in
+                                         if let i = st.companies.indices.first(where: { st.companies[$0].status.isLive }) { st.companies[i].raw["cash"] = .number(-500) }
+                                     }
+                                 }
+                             }),
             ]),
             GallerySection(id: "stats", title: "Stats", entries: [
                 screen("app:stats").withID("gallery-stats-open"),
@@ -552,6 +561,7 @@ enum GalleryCatalog {
                 GalleryEntry(id: "gallery-first-founder", title: "Founder card stages", note: "The founder card through its five stages.", changesGame: false,
                              run: { s, ent in GalleryViewPresenter.present(GalleryFounderHost(), store: s, ent: ent) }),
             ]),
+            stage10,
         ]
     }
 }

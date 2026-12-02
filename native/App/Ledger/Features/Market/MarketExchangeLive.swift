@@ -155,12 +155,12 @@ struct ExchangeLivePage: View {
         if let e = store.engine {
             MBScroll {
                 if !model.live {
-                    MBEmptyState(drawing: .glyph(.cloudOff), title: "The players' exchange is offline. Sign in to trade other players' shares.")
+                    MBEmptyState(drawing: .cloudOff, title: "The players' exchange is offline. Sign in to trade other players' shares.")
                 } else if !model.loaded {
                     MBSkeletonCard(kind: .half)
                     MBSkeletonCard(kind: .half)
                 } else if model.failed && model.board.isEmpty {
-                    MBEmptyState(drawing: .error, title: "Could not reach the exchange. This page tries again by itself.")
+                    MBEmptyState.error(title: "Could not reach the exchange. This page tries again by itself.", retry: nil)
                 } else {
                     content(e)
                 }
@@ -189,7 +189,7 @@ struct ExchangeLivePage: View {
         if !model.me.holdings.isEmpty { holdings(e) }
         Text("Companies of other players").mbText(.cardTitle, color: MB.ink).frame(maxWidth: .infinity, alignment: .leading)
         if others.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: "No other company is listed yet. When another player lists a company, its shares can be bought here.")
+            MBEmptyState.nothingYet(title: "No other company is listed yet. When another player lists a company, its shares can be bought here.")
         } else {
             LazyVStack(spacing: MB.Space.s) {
                 ForEach(others) { (l: LiveListing) in listing(e, l) }

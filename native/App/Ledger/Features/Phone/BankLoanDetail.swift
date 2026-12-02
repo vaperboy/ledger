@@ -112,7 +112,7 @@ struct LoanDetailSheet: View {
                     .transition(.asymmetric(insertion: .opacity.combined(with: .offset(x: 12)), removal: .opacity.combined(with: .offset(x: -12))))
                 }
             } else {
-                MBEmptyState(drawing: .nothingYet, title: "This loan is paid off.", action: nil)
+                MBEmptyState.nothingYet(title: "This loan is paid off.", action: nil)
             }
         }
         .onAppear { shown = live }
@@ -197,7 +197,7 @@ struct LoanDetailSheet: View {
                 .accessibilityIdentifier("loan-schedule")
             if let rows = schedule {
                 if rows.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "Nothing is left to schedule.", action: nil)
+                    MBEmptyState.nothingYet(title: "Nothing is left to schedule.", action: nil)
                 } else {
                     LazyVStack(spacing: 0) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { (n: Int, r: LoanScheduleRow) in

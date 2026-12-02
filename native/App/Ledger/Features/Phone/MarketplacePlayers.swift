@@ -497,7 +497,7 @@ struct PlayerListingPage: View {
             if let l = listing {
                 content(l)
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "This listing is gone.", actionTitle: "Back", action: { onClose() })
+                MBEmptyState.nothingFound(title: "This listing is gone.", actionTitle: "Back", action: { onClose() })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
@@ -678,7 +678,7 @@ struct MarketDealsView: View {
     var body: some View {
         MBScroll {
             if model.state.incoming.isEmpty && model.state.outgoing.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "Requests you send and receive show up here.", action: nil)
+                MBEmptyState.nothingYet(title: "Requests you send and receive show up here.", action: nil)
             }
             LazyVStack(alignment: .leading, spacing: MB.Space.gutter) {
                 if !model.state.incoming.isEmpty {
@@ -903,7 +903,7 @@ struct MarketSellView: View {
             }
             Text("Things you own and can sell, repair or keep.").mbText(.caption)
             if items.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "Buy something here, or move a vehicle or machine in from a company.", action: nil)
+                MBEmptyState.nothingYet(title: "Buy something here, or move a vehicle or machine in from a company.", action: nil)
             } else {
                 LazyVStack(spacing: MB.Space.xs) {
                     ForEach(items) { (i: InventoryItem) in inventoryRow(e, i) }
@@ -954,7 +954,7 @@ struct MarketPickItemSheet: View {
         let pieces: [Luxury.Piece] = e.map { (g: GameEngine) -> [Luxury.Piece] in Luxury.pieces(g.state).filter { (p: Luxury.Piece) -> Bool in p.companyID == 0 && g.luxurySaleProblem(pieceID: p.id) == nil } } ?? []
         return VStack(alignment: .leading, spacing: MB.Space.s) {
             if free.isEmpty && pieces.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "Move a vehicle or machine in from a company, or buy something here.", action: nil)
+                MBEmptyState.nothingYet(title: "Move a vehicle or machine in from a company, or buy something here.", action: nil)
             } else if let e {
                 ScrollView {
                     LazyVGrid(columns: columns, spacing: MB.Space.gutter) {
@@ -1055,7 +1055,7 @@ struct InventoryItemPage: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { actions(e, i) }
             .mbSheet(isPresented: $listing, title: "List for sale", detent: .fit) { listSheet(e, i) }
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "That item is gone.", actionTitle: "Back", action: { onClose() })
+            MBEmptyState.nothingFound(title: "That item is gone.", actionTitle: "Back", action: { onClose() })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }

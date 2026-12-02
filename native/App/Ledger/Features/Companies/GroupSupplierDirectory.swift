@@ -58,7 +58,7 @@ struct GroupSupplierDirectory: View {
         if let sum {
             let sameForAll: Bool = sum.companies.count > 1 && (sum.hasRules || wantsShared)
             if sum.companies.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "No companies yet. Open a company and its suppliers show here.")
+                MBEmptyState.nothingYet(title: "No companies yet. Open a company and its suppliers show here.")
             } else {
                 if sum.companies.count > 1 {
                     VStack(alignment: .leading, spacing: MB.Space.xs) {

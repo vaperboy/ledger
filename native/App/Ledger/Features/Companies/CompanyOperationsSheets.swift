@@ -36,7 +36,7 @@ struct OpsPageDestination: View {
         if e.tradeInfo(companyID: co.id)?.family == "rent" {
             CompanyProperties(engine: e, company: co).mbScreen(title: "Properties", subtitle: co.name)
         } else {
-            MBEmptyState(drawing: .nothingYet, title: "Premises are in AirStay", actionTitle: "Find a place in AirStay", action: { store.openAirStay(companyID: co.id) })
+            MBEmptyState.nothingYet(title: "Premises are in AirStay", actionTitle: "Find a place in AirStay", action: { store.openAirStay(companyID: co.id) })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .mbScreen(title: "Premises", subtitle: co.name)
         }

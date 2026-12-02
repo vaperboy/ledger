@@ -109,7 +109,7 @@ struct GroupStructureTab: View {
                         }
                     }
                 } else {
-                    MBEmptyState(drawing: .nothingYet, title: "One company so far. Found or buy another and it joins your group here.",
+                    MBEmptyState.nothingYet(title: "One company so far. Found or buy another and it joins your group here.",
                                  actionTitle: "Add to group", action: onAdd)
                 }
             }

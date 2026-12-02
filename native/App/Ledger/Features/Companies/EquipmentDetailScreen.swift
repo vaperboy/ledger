@@ -155,7 +155,7 @@ struct EquipmentDetailScreen: View {
             if let f = summary {
                 content(f)
             } else if gone {
-                MBEmptyState(drawing: .nothingFound, title: "This item is gone")
+                MBEmptyState.nothingFound(title: "This item is gone")
                     .onAppear { dismiss() }
             } else {
                 Color.clear

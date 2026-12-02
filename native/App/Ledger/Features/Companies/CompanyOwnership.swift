@@ -62,7 +62,7 @@ struct CompanyOwnershipSection: View {
         let live = s.holders.filter { !gone.contains($0.name) }
         VStack(alignment: .leading, spacing: MB.Space.l) {
             if s.holders.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "You are the only owner.")
+                MBEmptyState.nothingYet(title: "You are the only owner.")
             } else {
                 summaryCard(s)
                 VStack(spacing: 0) {

@@ -86,7 +86,7 @@ struct BoardReviews: View {
             VStack(alignment: .leading, spacing: MB.Space.m) {
                 Text("Quarterly review").mbText(.cardTitle, color: MB.ink)
                 if s.rows.isEmpty {
-                    MBEmptyState(drawing: .nothingYet, title: "Nobody runs it but you.", action: nil)
+                    MBEmptyState.nothingYet(title: "Nobody runs it but you.", action: nil)
                 } else {
                     VStack(spacing: 0) {
                         ForEach(s.rows) { (r: BoardReviewSummary.ReviewRow) in row(r) }
@@ -234,7 +234,7 @@ struct OwnerReviewHost: View {
             if let built {
                 MBChatScreen(talk: built.talk, onAnswer: { (o: MBChatOption) -> MBTalkStep? in built.flow.answer(o) })
             } else if loaded {
-                MBEmptyState(drawing: .nothingYet, title: "They are not here any more.", action: nil)
+                MBEmptyState.nothingYet(title: "They are not here any more.", action: nil)
                     .mbScreen(title: "Review", showsBack: true)
             } else {
                 MBGround().ignoresSafeArea()

@@ -86,7 +86,7 @@ struct ShadowScreen: View {
                 } else if let co = company(s) {
                     listPage(co, s)
                 } else {
-                    MBEmptyState(drawing: .glyph(.warning), title: "You need an open company. Nothing here works without one.", actionTitle: "Open a company", action: { store.push(.newCompany) })
+                    MBEmptyState(drawing: .warning, title: "You need an open company. Nothing here works without one.", actionTitle: "Open a company", action: { store.push(.newCompany) })
                 }
             }
             .id(step)

@@ -146,7 +146,7 @@ struct RecordScreen: View {
                 Text("\(s.standing) standing").mbText(.caption, color: s.standing > 0 ? MB.loss : MB.inkSoft)
             }
             if s.cases.isEmpty {
-                MBEmptyState(drawing: .glyph(.check), title: "A clean record. No convictions stand against you.")
+                MBEmptyState(drawing: .check, title: "A clean record. No convictions stand against you.")
             } else {
                 ForEach(s.cases) { (c: RecordCase) in caseCard(c) }
             }

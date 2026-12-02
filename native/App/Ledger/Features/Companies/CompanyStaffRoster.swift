@@ -175,7 +175,7 @@ struct TeamWall: View {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         let hits = (wall.toCheck + wall.everyone).filter { $0.name.lowercased().contains(q) || $0.roleName.lowercased().contains(q) }
         if hits.isEmpty {
-            MBEmptyState(drawing: .nothingFound, title: "No one matches \"\(query)\"")
+            MBEmptyState.nothingFound(title: "No one matches \"\(query)\"")
         } else {
             LazyVStack(spacing: 0) {
                 ForEach(Array(hits.enumerated()), id: \.element.id) { n, f in

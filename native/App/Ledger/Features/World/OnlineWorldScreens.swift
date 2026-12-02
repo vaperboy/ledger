@@ -65,8 +65,7 @@ struct ServerWorldGate<Content: View>: View {
                 content(s)
             }
         } else if case .failed(let why) = world.phase {
-            MBEmptyState(drawing: .error, title: "The shared world did not open. " + why, actionTitle: "Try again",
-                         action: { Task { @MainActor in await world.refresh(store: store, force: true) } })
+            MBEmptyState.error(title: "The shared world did not open. " + why, retry: { Task { @MainActor in await world.refresh(store: store, force: true) } })
                 .frame(maxWidth: .infinity, minHeight: 240)
         } else {
             VStack(spacing: MB.Space.gutter) {

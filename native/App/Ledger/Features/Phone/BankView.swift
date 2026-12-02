@@ -4,15 +4,6 @@ import Countries
 import Finance
 import Simulation
 
-extension MBEmptyDrawing {
-    static let emptyStatements = MBEmptyDrawing.glyph(.ledgerMark)
-    static let emptyLoans = MBEmptyDrawing.glyph(.bank)
-    static let emptyActivity = MBEmptyDrawing.glyph(.list)
-    static let emptyDesk = MBEmptyDrawing.glyph(.question)
-    static let emptyNews = MBEmptyDrawing.glyph(.newspaper)
-    static let emptyReviews = MBEmptyDrawing.glyph(.star)
-}
-
 struct LoanCardSummary: Equatable, Sendable, Identifiable {
     let id: Int
     let name: String

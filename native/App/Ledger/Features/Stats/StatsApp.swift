@@ -135,7 +135,7 @@ struct StatsApp: View {
 
     @ViewBuilder private func records(_ s: StatsSummary) -> some View {
         if s.records.isEmpty {
-            MBEmptyState(drawing: .glyph(.trophy), title: "Your best weeks and biggest wins appear here as you play.")
+            MBEmptyState(drawing: .trophy, title: "Your best weeks and biggest wins appear here as you play.")
                 .frame(maxWidth: .infinity)
                 .mbCard()
                 .accessibilityIdentifier("stats-records")

@@ -71,7 +71,7 @@ struct MarketOverviewPage: View {
 
     @ViewBuilder private func hero(_ s: MarketOverviewSummary) -> some View {
         if s.lines.isEmpty {
-            MBEmptyState(drawing: .glyph(.chartUp), title: "No market yet. Open a company to enter one.")
+            MBEmptyState(drawing: .chartUp, title: "No market yet. Open a company to enter one.")
         } else {
             HStack(spacing: MB.Space.m) {
                 MBRingGauge(value: s.share ?? 0, label: "Your share of your markets", tone: .brass, size: .s96, centre: centre(s.share))

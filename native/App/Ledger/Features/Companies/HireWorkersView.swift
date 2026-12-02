@@ -114,7 +114,7 @@ struct HireWorkersView: View {
            let s = store.summary("hire.\(companyID)", { (g: GameEngine) -> HireScreenSummary in HireScreenSummary.make(g, companyID: companyID) }), s.available {
             screen(s, e.currency(for: co))
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This company is not available.").mbScreen(title: "Hire")
+            MBEmptyState.nothingFound(title: "This company is not available.").mbScreen(title: "Hire")
         }
     }
 

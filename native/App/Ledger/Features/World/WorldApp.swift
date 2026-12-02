@@ -84,7 +84,7 @@ struct WorldApp: View {
             if let r = store.cachedWorldRead {
                 WorldOverview(e: e, r: r) { (w: WorldRoom) in room = w }
             } else {
-                MBEmptyState(drawing: .error, title: "The state's books did not open.", actionTitle: "Try again", action: { store.ensureWorld() })
+                MBEmptyState.error(title: "The state's books did not open.", retry: { store.ensureWorld() })
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         case .countries:

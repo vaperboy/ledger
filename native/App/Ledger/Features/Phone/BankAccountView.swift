@@ -16,7 +16,7 @@ struct BankAccountScreen: View {
                 if s.isOpen {
                     content(s)
                 } else {
-                    MBEmptyState(drawing: .nothingYet, title: "This account is closed.", action: nil)
+                    MBEmptyState.nothingYet(title: "This account is closed.", action: nil)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }

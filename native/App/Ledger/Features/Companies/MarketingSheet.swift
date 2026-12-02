@@ -99,7 +99,7 @@ struct MarketingSheet: View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
             header(s)
             if s.rows.isEmpty {
-                MBEmptyState(drawing: .nothingYet, title: "No marketing channels are open yet")
+                MBEmptyState.nothingYet(title: "No marketing channels are open yet")
             } else {
                 ForEach(s.rows) { (r: MarketingSummary.Row) in row(r, s) }
             }

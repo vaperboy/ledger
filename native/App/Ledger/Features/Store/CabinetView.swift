@@ -31,7 +31,7 @@ struct CabinetView: View {
         VStack(alignment: .leading, spacing: MB.Space.gutter) {
             Text("Your pieces").mbText(.cardTitle, color: MB.ink)
             if s.pieces.isEmpty {
-                MBEmptyState(drawing: .glyph(.emptyCabinet), title: "Pieces from boxes, the Season Pass and auctions stand here.",
+                MBEmptyState(drawing: .emptyCabinet, title: "Pieces from boxes, the Season Pass and auctions stand here.",
                              actionTitle: "Open the Store", action: { store.selectTab(.custom) })
                     .accessibilityIdentifier("empty-cabinet")
                     .frame(maxWidth: .infinity, minHeight: 360)

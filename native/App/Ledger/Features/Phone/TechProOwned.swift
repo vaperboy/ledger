@@ -77,7 +77,7 @@ struct TechProOwnedView: View {
 
     @ViewBuilder private func content(_ s: TechProOwnedSummary) -> some View {
         if s.owned.isEmpty && s.missing.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: "Nothing bought yet.", actionTitle: "Browse the store") { onBuy("") }
+            MBEmptyState.nothingYet(title: "Nothing bought yet.", actionTitle: "Browse the store") { onBuy("") }
         } else {
             HStack(spacing: MB.Space.l) {
                 MBRingGauge(value: s.health ?? 0, label: "Condition", tone: (s.health ?? 0) >= 0.8 ? .gain : ((s.health ?? 0) >= 0.48 ? .brass : .loss), size: .s64)
