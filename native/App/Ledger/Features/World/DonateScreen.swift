@@ -79,7 +79,7 @@ struct DonateScreen: View {
         let a: Double? = amount()
         return VStack(alignment: .leading, spacing: MB.Space.l) {
             Text("What this does not buy").mbText(.cardTitle, color: MB.ink)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: MB.Space.s) {
                 noLine("No office and no vote.")
                 noLine("No price support and no favours.")
                 noLine("The gift is public, with your name, and is final.")
@@ -134,7 +134,7 @@ struct DonateScreen: View {
                 Text("Roll of donors").mbText(.cardTitle, color: MB.ink)
                 Spacer(minLength: MB.Space.s)
                 if !s.entries.isEmpty {
-                    HStack(spacing: 6) {
+                    HStack(spacing: MB.Space.s) {
                         Text("Given in all").mbText(.caption, color: MB.inkSoft)
                         MBMoney(amount: s.total, currency: r.cur, role: .rowFigure, kind: .amount)
                     }

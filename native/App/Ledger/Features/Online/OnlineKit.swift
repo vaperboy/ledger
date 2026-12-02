@@ -68,7 +68,7 @@ struct PlayerRow<Trailing: View>: View {
                         .accessibilityHidden(true)
                 }
             }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(player.displayName).mbText(.name).lineLimit(1)
                 Text(player.subline(now: now)).mbText(.caption).lineLimit(1)
                     .contentTransition(.opacity)
@@ -92,7 +92,7 @@ struct OnlineLine: View {
     var body: some View {
         HStack(spacing: MB.Space.m) {
             LedgerGlyph(glyph: glyph, tint: tint)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: MB.Space.xxs) {
                 Text(title).mbText(.name).fixedSize(horizontal: false, vertical: true)
                 if !note.isEmpty { Text(note).mbText(.caption).fixedSize(horizontal: false, vertical: true) }
             }
@@ -146,7 +146,7 @@ struct OnlineCompanyList: View {
             VStack(alignment: .leading, spacing: 0) {
                 if i > 0 { Divider().overlay(MB.hair) }
                 HStack(spacing: MB.Space.m) {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
                         Text(c.name).mbText(.name).lineLimit(2)
                         Text(c.trade + " · " + c.city + ", " + OnlineCountry.name(c.countryCode)).mbText(.caption).lineLimit(2)
                     }

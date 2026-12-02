@@ -359,7 +359,7 @@ struct MarketAllocationBar: View {
 
     var body: some View {
         let room: CGFloat = max(0, width - CGFloat(max(0, lines.count - 1)) * 2)
-        HStack(spacing: 2) {
+        HStack(spacing: MB.Space.xxs) {
             ForEach(Array(lines.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PositionLine)) in
                 Capsule()
                     .fill(colors[pair.offset % colors.count])

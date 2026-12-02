@@ -89,7 +89,7 @@ struct WorldCountriesPage: View {
                     .frame(width: 36, height: 36)
                     .mbWell(radius: 18)
             } trailing: {
-                VStack(alignment: .trailing, spacing: 2) {
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     if !value.isEmpty { Text(value).mbText(.caption, color: MB.ink) }
                     Text(MarketWords.level(c.demand) + " demand").mbText(.caption, color: MB.inkSoft)
                 }
@@ -268,7 +268,7 @@ struct CountryPage: View {
     private func figures(_ s: CountryPageSummary) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: MB.Space.s), count: 3), spacing: MB.Space.s) {
             ForEach(s.figures) { (f: CountryPageSummary.Figure) in
-                VStack(spacing: 4) {
+                VStack(spacing: MB.Space.xs) {
                     Text(f.value).mbText(.rowFigure, color: MB.inkBright).lineLimit(1).minimumScaleFactor(0.7)
                     Text(f.label).mbText(.caption, color: MB.inkSoft).lineLimit(1).minimumScaleFactor(0.8)
                 }

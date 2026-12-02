@@ -123,7 +123,7 @@ struct CompanyInMarketPage: View {
     private func compareRow(_ r: MarketUI.CompareRow) -> some View {
         let subtitle: String = [r.sizeWord, r.moneyWord].filter { !$0.isEmpty }.joined(separator: " \u{00B7} ")
         return MBRow(title: r.mine ? "You" : r.name, subtitle: subtitle, isNew: r.mine, trailing: {
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: .trailing, spacing: MB.Space.xs) {
                 Text(r.shareText).mbText(.rowFigure, color: MB.ink)
                 if !r.priceText.isEmpty { Text(r.priceText).mbText(.caption, color: MB.inkSoft) }
                 if r.forSale { MBTag(text: "For sale") }
@@ -137,7 +137,7 @@ struct CompanyInMarketPage: View {
                 Text("What wins here").mbText(.cardTitle, color: MB.ink)
                 ForEach(s.wins, id: \.self) { (w: String) in
                     HStack(alignment: .top, spacing: MB.Space.s) {
-                        Circle().fill(MB.brass).frame(width: 6, height: 6).padding(.top, 6)
+                        Circle().fill(MB.brass).frame(width: 6, height: 6).padding(.top, MB.Space.s)
                         Text(w).mbText(.body, color: MB.ink)
                     }
                 }

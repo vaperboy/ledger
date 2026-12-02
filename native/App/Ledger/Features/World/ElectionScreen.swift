@@ -75,7 +75,7 @@ struct BallotRow: View {
                     .trim(from: 0, to: motion.reduceMotion ? 1 : drawn)
                     .stroke(accent.color, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
                     .opacity(motion.reduceMotion ? drawn : 1)
-                    .padding(3)
+                    .padding(MB.Space.xxs)
             }
             .frame(width: 30, height: 30)
             .opacity(selectable || marked ? 1 : 0.35)
@@ -94,7 +94,7 @@ struct BallotRow: View {
                     Text("No promises made.").mbText(.caption, color: MB.inkFaint)
                 } else {
                     ForEach(Array(candidate.promises.enumerated()), id: \.offset) { (_: Int, p: String) in
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                             Circle().fill(MB.brass).frame(width: 5, height: 5)
                             Text(p).mbText(.caption, color: MB.inkSoft)
                         }
@@ -137,7 +137,7 @@ struct BallotSlip: View {
         HStack(spacing: MB.Space.m) {
             ZStack {
                 RoundedRectangle(cornerRadius: MB.Radius.tick, style: .continuous).strokeBorder(MB.ink, lineWidth: 2)
-                BallotMark().stroke(MBAccent.ballot.color, style: StrokeStyle(lineWidth: 2.4, lineCap: .round)).padding(3)
+                BallotMark().stroke(MBAccent.ballot.color, style: StrokeStyle(lineWidth: 2.4, lineCap: .round)).padding(MB.Space.xxs)
             }
             .frame(width: 30, height: 30)
             Text(name).mbText(.name).lineLimit(1)
@@ -234,7 +234,7 @@ struct ElectionScreen: View {
             Text("Election of the president").mbText(.cardTitle)
             HStack(alignment: .top, spacing: 0) {
                 ForEach(0..<4, id: \.self) { (i: Int) in
-                    VStack(spacing: 6) {
+                    VStack(spacing: MB.Space.s) {
                         ZStack {
                             Circle().strokeBorder(s.phase.checked(i) || s.phase.current(i) ? accent.color : MB.hairStrong, lineWidth: MB.Stroke.rim)
                             if s.phase.checked(i) {
@@ -608,7 +608,7 @@ struct StandForm: View {
                 Text(summary.candidates.first { $0.isMe }?.name ?? "You").mbText(.screenTitle)
                 if !manifesto.isEmpty { Text(manifesto).mbText(.body, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true) }
                 ForEach(chosen.indices, id: \.self) { (i: Int) in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
                         Circle().fill(MB.brass).frame(width: 5, height: 5)
                         Text("\(chosen[i].title) \(CivicWords.pct1(chosen[i].value))").mbText(.caption, color: MB.inkSoft)
                     }

@@ -97,7 +97,7 @@ struct GovernmentNewsSection: View {
         staggered(
             HStack(alignment: .top, spacing: MB.Space.m) {
                 Text(n.date).mbText(.micro, color: MB.inkFaint).frame(width: 74, alignment: .leading)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
                     Text(n.text).mbText(.bodyStrong, color: MB.ink).fixedSize(horizontal: false, vertical: true)
                     if n.tone != "n" { Text(n.toneWord).mbText(.caption, color: toneColor(n.tone)) }
                 }
