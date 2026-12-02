@@ -4,83 +4,162 @@ import Simulation
 import Finance
 import Businesses
 
-struct HomeSummary<Companies: View>: View {
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(GameStore.self) var store
+struct HomeScreen: View {
+    static let bottomClearance: CGFloat = 136
+
+    @Environment(GameStore.self) private var store
     @Environment(Entitlements.self) private var ent
+    @Environment(\.mbAmbient) private var ambient
+    @Environment(\.mbMotion) private var motion
+    @Environment(\.mbZoomNamespace) private var zoomNS
     @ObservedObject private var streak = StreakModel.shared
-    var engine: GameEngine
-    var compact: Bool = false
-    var fills: Bool = false
-    var chart: Bool = true
-    @ViewBuilder var companies: () -> Companies
+    @State private var summary = HomeSummary.placeholder
+    @State private var range: NetWorthCardRange = .month
+    @State private var pacer = MBGridPacer()
+    private let board = DecisionBoard.shared
+    @State private var seasonReady: Int = 0
+    @State private var flashes: [Int: CompanyCard.Flash] = [:]
+    @State private var showAll = false
 
     var body: some View {
-        let e = engine
-        // One column on a single rhythm: the strips under the net worth are plain rows split by hairlines, not separate boxes.
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            VStack(alignment: .leading, spacing: compact ? Theme.Space.s : Theme.Space.m) {
-                HomeTopLine(name: playerName, dateText: "\(e.homeCountry.flag) \(e.date)", engine: e)
-                if e.cashIsTight { cashTightLine }
-                if ent.plusEndedNotice {
-                    Text("Plus has ended. Your saves are safe.").textStyle(.caption)
-                        .accessibilityIdentifier("plus-ended-line")
-                }
-                if sizeClass == .regular {
-                    NetWorthCard(engine: e, chartHeight: 64) { store.openApp(.stats) }.frame(maxWidth: .infinity)
-                } else {
-                    NetWorthCard(engine: e, chartHeight: chart ? (compact ? 24 : 32) : 0) { store.openApp(.stats) }
-                }
+        ScrollViewReader { (proxy: ScrollViewProxy) in
+            MBScroll {
+                MBCardGrid(items: pacer.shown) { (item: MBGridItem) in cell(item).id(item.id) }
             }
-            VStack(alignment: .leading, spacing: 0) {
-                HomeGoalCards()
-                HomePassCard()
-                HomeWorldStrip()
+            .onChange(of: HomeScrollTarget.shared.request) { _, request in
+                guard let request else { return }
+                let target: String? = request == "first.decision" ? summary.decisions.first.map { "decision.\($0.id)" } : request
+                if let target { withAnimation(MBMotion.enter) { proxy.scrollTo(target, anchor: .top) } }
+                HomeScrollTarget.shared.request = nil
             }
-            companies()
-            if fills { Self.gap }
         }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            MBHeader(home: headerInfo, onProfile: { store.openProfile() }, onGold: { store.openApp(.store) })
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: Self.bottomClearance) }
+        .background(MBGround(accent: nil))
+        .mbSheet(isPresented: $showAll, title: "All companies", detent: .full, bleed: true) {
+            AllCompaniesList(companies: summary.companies, canStart: summary.canStartCompany, open: { (id: Int) in
+                showAll = false
+                store.push(.company(id), on: .company)
+            }, start: {
+                showAll = false
+                store.push(.newCompany, on: .company)
+            })
+            .environment(store)
+        }
+        .task(id: store.revision) { refresh() }
+        .task(id: store.events.cards.map(\.id)) { refresh() }
+        .onChange(of: store.isDayTurning) { _, turning in if !turning { refresh() } }
+        .onChange(of: store.dayTurn.gate) { _, _ in post() }
         .task {
             guard !streak.openedToday else { return }
             let reward: LoginReward? = await streak.openToday()
             if let reward { store.tell("Daily streak", reward.text, tone: "good") }
         }
-    }
-
-    private static var gap: some View { Spacer(minLength: 0) }
-
-    private var playerName: String {
-        let n = engine.state.player.name
-        return n.isEmpty ? "there" : n
-    }
-
-    private var cashTightLine: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-            Circle().fill(Theme.warn).frame(width: 6, height: 6).accessibilityHidden(true)
-            Text("Cash is tight. A bill waits until tomorrow.").textStyle(.caption, tint: Theme.warn)
-                .fixedSize(horizontal: false, vertical: true)
+        .onAppear {
+            store.ambient = ambient
+            store.motion = motion
+            store.premiumOpen = SeasonModel.shared.premiumOpen(plus: ent.isPlus, founder: ent.isFounder)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("cash-tight-banner")
+        .onChange(of: ent.isPlus) { _, plus in
+            store.premiumOpen = SeasonModel.shared.premiumOpen(plus: plus, founder: ent.isFounder)
+        }
+        .modifier(MorningCardHost())
     }
-}
 
-struct HomeTopLine: View {
-    @Environment(GameStore.self) var store
-    var name: String
-    var dateText: String
-    var engine: GameEngine
+    private var headerInfo: MBHomeHeaderInfo {
+        let h: HomeHeaderSummary = summary.header
+        return MBHomeHeaderInfo(name: h.name, level: h.level, levelProgress: h.levelProgress, date: h.dateText,
+                                gold: StoreSession.shared.gold, look: ProfileLocal.shared.avatar)
+    }
 
-    var body: some View {
-        HStack(alignment: .center, spacing: Theme.Space.s) {
-            HomeProfileButton(engine: engine)
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(dateText).textStyle(.label, tint: Theme.inkFaint).lineLimit(1).minimumScaleFactor(0.7)
-                Text(name).textStyle(.title).lineLimit(1).minimumScaleFactor(0.6)
+    private func refresh() {
+        guard !store.isDayTurning, let e = store.engine else { return }
+        let ready: Int = store.seasonRewardsReady()
+        let next: HomeSummary = HomeSummary.make(e, cards: store.events.cards, seasonReady: ready)
+        seasonReady = ready
+        guard next != summary else { return }
+        let before: Set<String> = Set(summary.grid.map(\.id))
+        let arrived: Bool = next.grid.contains { (i: MBGridItem) -> Bool in
+            !before.contains(i.id) && (i.id.hasPrefix("decision.") || i.id.hasPrefix("event."))
+        }
+        let first: Bool = summary == .placeholder
+        withAnimation(MBMotion.enter) { summary = next }
+        pacer.propose(next.grid)
+        if arrived && !first {
+            MBHaptics.play(.cardLand)
+            MBSound.play(.toast)
+        }
+    }
+
+    private func post() {
+        guard let next = store.pendingHome else { return }
+        let old: HomeSummary = summary
+        for (i, company) in next.companies.enumerated() {
+            guard let k = summary.companies.firstIndex(where: { $0.id == company.id }) else { continue }
+            let delay: Double = 0.05 + Double(min(i, 5)) * 0.06
+            let change: Double = company.weekProfit - old.companies[k].weekProfit
+            withAnimation(MBMotion.roll.delay(delay)) { summary.companies[k] = company }
+            if abs(change) > 0.5 {
+                let flash: CompanyCard.Flash = change > 0 ? .gain : .loss
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(delay))
+                    flashes[company.id] = flash
+                }
             }
-            Spacer(minLength: Theme.Space.xxs)
-            MBGoldPill(id: "home")
-            HomeRoundButton(glyph: Glyph.inbox, label: "Inbox", badge: store.appBadge(.inbox), identifier: "home-inbox") { store.openApp(.inbox) }
+        }
+        withAnimation(MBMotion.roll.delay(0.1)) {
+            summary.netWorth = next.netWorth
+            summary.week = next.week
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.70))
+            board.clearResolved()
+            var merged: HomeSummary = next
+            let newest: [MBEvent] = Array(store.events.cards.reversed())
+            merged.events = Array(newest.prefix(HomeSummary.maxEvents))
+            merged.moreEvents = max(0, newest.count - merged.events.count)
+            merged.grid = merged.makeGrid()
+            withAnimation(MBMotion.enter) { summary = merged }
+            pacer.propose(merged.grid)
+            flashes = [:]
+        }
+    }
+
+    @ViewBuilder private func cell(_ item: MBGridItem) -> some View {
+        let id: String = item.id
+        if id == "networth" {
+            NetWorthBankCard(summary: summary.netWorth)
+        } else if id == "networth.chart" {
+            NetWorthChartCard(summary: summary.netWorth, range: $range)
+        } else if id == "week" {
+            WeekCard(summary: summary.week, currencyCode: summary.netWorth.currencyCode)
+        } else if id == "rewards", let rewards = summary.rewards {
+            HomeRewardsCard(count: rewards.count, onlySeason: seasonReady > 0 && seasonReady == rewards.count)
+        } else if id == "decisions.more" {
+            StripCard(title: "\(summary.moreDecisions) more \(summary.moreDecisions == 1 ? "decision" : "decisions")", icon: .flag) {
+                store.openApp(.inbox)
+            }
+        } else if id == "events.more" {
+            StripCard(title: "\(summary.moreEvents) more \(summary.moreEvents == 1 ? "update" : "updates")", icon: .chevron) {
+                store.openApp(.inbox)
+            }
+        } else if id == "companies.all" {
+            StripCard(title: "All companies (\(summary.companies.count))", icon: .factory) { showAll = true }
+                .accessibilityIdentifier("show-all-companies")
+        } else if id == "goal", let goal = summary.goal {
+            HomeGoalCard(next: goal)
+        } else if id == "start" {
+            StartCompanyCard()
+        } else if id.hasPrefix("decision."), let d = summary.decisions.first(where: { "decision.\($0.id)" == id }) {
+            HomeDecisionCard(summary: d, board: board, currencyCode: summary.netWorth.currencyCode)
+        } else if id.hasPrefix("event."), let ev = summary.events.first(where: { "event.\($0.id)" == id }) {
+            MBEventCard(event: ev, onOpen: { if let link = ev.link { store.push(link) } }, onDismiss: { store.events.dismissCard(ev.id) })
+        } else if id.hasPrefix("company."), let c = summary.companies.first(where: { "company.\($0.id)" == id }) {
+            CompanyCard(summary: c, wide: item.kind == .wide, first: summary.companies.first?.id == c.id, flash: flashes[c.id])
+        } else {
+            Color.clear
         }
     }
 }
@@ -92,179 +171,6 @@ extension GameEngine {
     }
 }
 
-struct NetWorthCard: View {
-    @Environment(GameStore.self) var store
-    @Environment(Entitlements.self) private var ent
-    var engine: GameEngine
-    var chartHeight: CGFloat = 40
-    var onInsights: () -> Void
-    @State private var snap: NetWorthSnap?
-    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 42
-    private static let days = 365
-
-    struct NetWorthSnap {
-        var series: [Double]
-        var week: Double?
-        var month: Double?
-        var weekAgo: Double?
-        var monthAgo: Double?
-    }
-
-    private func takeSnap() -> NetWorthSnap {
-        let hist = store.dayHistoryNow ?? engine.dayHistory
-        return NetWorthSnap(series: store.netWorthSeriesNow(days: Self.days), week: DayHistory.change(hist.netWorth, days: 7)?.amount,
-                            month: DayHistory.change(hist.netWorth, days: 30)?.amount,
-                            weekAgo: Self.past(hist.netWorth, days: 7), monthAgo: Self.past(hist.netWorth, days: 30))
-    }
-
-    private static func past(_ series: [Double], days: Int) -> Double? {
-        guard series.count >= 2 else { return nil }
-        return series[max(0, series.count - 1 - days)]
-    }
-
-    var body: some View {
-        let nw = store.netWorthNow ?? engine.netWorth
-        let hist = store.dayHistoryNow ?? engine.dayHistory
-        let blocked: Bool = store.holdsHomeFigures
-        let held: NetWorthSnap? = blocked ? snap : nil
-        let week: Double? = held != nil ? held?.week : DayHistory.change(hist.netWorth, days: 7)?.amount
-        let month: Double? = held != nil ? held?.month : DayHistory.change(hist.netWorth, days: 30)?.amount
-        let series: [Double] = held?.series ?? store.netWorthSeriesNow(days: Self.days)
-        let weekAgo: Double? = held != nil ? held?.weekAgo : Self.past(hist.netWorth, days: 7)
-        let monthAgo: Double? = held != nil ? held?.monthAgo : Self.past(hist.netWorth, days: 30)
-        Button { MBHaptics.play(.tick); onInsights() } label: {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                    Text("Net worth").textStyle(.label, tint: Theme.inkFaint)
-                    Spacer(minLength: Theme.Space.s)
-                    HStack(spacing: Theme.Space.xxs) {
-                        if !ent.isPro { LedgerGlyph(glyph: Glyph.lock, size: 12, tint: Theme.inkFaint) }
-                        Text("Insights").textStyle(.caption, tint: Theme.inkSoft)
-                        LedgerGlyph(glyph: Glyph.chevron, size: Theme.Icon.small, tint: Theme.inkFaint)
-                    }
-                }
-                HeldValue(live: nw.total) { (v: Double) in
-                    MBRollingFigure(value: v, format: { (x: Double) -> String in store.money(x) }, delta: true, feedback: true, netWorthBefore: v)
-                        .font(.hero(heroSize))
-                        .foregroundStyle(v < 0 ? Theme.loss : Theme.ink)
-                        .minimumScaleFactor(0.8).lineLimit(2)
-                }
-                changeLine(today: store.dayChip?.profit, week: week, month: month)
-                balanceRow(personal: engine.state.accountBalance, arriving: nw.arriving, held: nw.heldInBids, total: nw.total, weekAgo: weekAgo, monthAgo: monthAgo)
-                if series.count >= 2 && chartHeight > 0 {
-                    let rising: Bool = (series.last ?? 0) >= (series.first ?? 0)
-                    LiveSparkline(values: series, tint: rising ? Theme.gain : Theme.loss, filled: true)
-                        .frame(height: chartHeight)
-                        .accessibilityHidden(true)
-                        .padding(.top, Theme.Space.xs)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, Theme.Space.xs)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(PressableStyle())
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(ent.isPro ? "Opens Insights" : "Opens Insights, part of Ledger Pro")
-        .accessibilityIdentifier("home-insights")
-        .coachAnchor(.happened)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { store.events.heroFrame = $0 }
-        .onAppear { if snap == nil { snap = takeSnap() } }
-        .onChange(of: nw.total) { _, _ in if !store.holdsHomeFigures { snap = takeSnap() } }
-        .onChange(of: blocked) { _, now in if !now { snap = takeSnap() } }
-    }
-
-    @ViewBuilder private func changeLine(today: Double?, week: Double?, month: Double?) -> some View {
-        let first: (Double?, String) = today != nil ? (today, "profit today") : (month, "in 30 days")
-        if first.0 == nil && week == nil {
-            // A new game has no history yet: one line says so instead of two.
-            Text("No change yet: play a day to see it move").textStyle(.body, tint: Theme.inkFaint).lineLimit(1).minimumScaleFactor(0.8)
-                .accessibilityIdentifier("home-today")
-        } else {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: Theme.Space.s) {
-                changeText(first.0, first.1)
-                Text("·").textStyle(.caption, tint: Theme.inkFaint)
-                changeText(week, "this week")
-            }
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                changeText(first.0, first.1)
-                changeText(week, "this week")
-            }
-        }
-        .accessibilityIdentifier("home-today")
-        }
-    }
-
-    private func balanceRow(personal: Double, arriving: Double, held: Double, total: Double, weekAgo: Double?, monthAgo: Double?) -> some View {
-        HStack(alignment: .top, spacing: Theme.Space.m) {
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text("Your account").textStyle(.caption, tint: Theme.inkFaint).lineLimit(1).minimumScaleFactor(0.8)
-                HeldValue(live: personal) { (v: Double) in
-                    MBRollingFigure(value: v, format: { (x: Double) -> String in store.short(x) }, delta: true)
-                        .textStyle(.body, tint: v < 0 ? Theme.loss : Theme.ink, numeric: true, weight: .medium).lineLimit(1)
-                }
-                if held >= 0.5 {
-                    Text(store.short(held) + " held in bids").textStyle(.caption, tint: Theme.inkFaint, numeric: true).lineLimit(1)
-                }
-                if abs(arriving) >= 0.5 {
-                    Text((arriving > 0 ? "+" : "\u{2212}") + store.short(abs(arriving)) + " arriving").textStyle(.caption, tint: Theme.inkFaint, numeric: true).lineLimit(1)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            pastColumn("A week ago", then: weekAgo, now: total)
-            pastColumn("A month ago", then: monthAgo, now: total)
-        }
-        .padding(.top, Theme.Space.xxs)
-        .accessibilityIdentifier("home-balances")
-    }
-
-    private func pastColumn(_ title: String, then: Double?, now: Double) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            Text(title).textStyle(.caption, tint: Theme.inkFaint).lineLimit(1).minimumScaleFactor(0.8)
-            if let then {
-                let d: Double = now - then
-                Text(store.short(then)).textStyle(.body, numeric: true, weight: .medium).lineLimit(1)
-                if abs(d) > 0.5 {
-                    Text((d > 0 ? "▲ " : "▼ ") + store.short(abs(d))).textStyle(.caption, tint: Theme.change(d), numeric: true).lineLimit(1)
-                }
-            } else {
-                Text("–").textStyle(.body, tint: Theme.inkFaint)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    @ViewBuilder private func changeText(_ c: Double?, _ unit: String) -> some View {
-        if let c {
-            HStack(spacing: Theme.Space.xs) {
-                ArrowAmount(gain: c, format: { (v: Double) -> String in store.short(v) }, live: true, roll: true, step: .body, weight: .medium)
-                Text(unit).textStyle(.body, tint: Theme.inkSoft)
-            }
-            .lineLimit(1)
-        } else {
-            Text("No change yet " + unit).textStyle(.body, tint: Theme.inkFaint).lineLimit(1)
-        }
-    }
-}
-
-struct HomeGroupLabel<Trailing: View>: View {
-    var title: String
-    @ViewBuilder var trailing: () -> Trailing
-    var body: some View {
-        HStack(alignment: .center, spacing: Theme.Space.s) {
-            Text(title).textStyle(.label, tint: Theme.inkFaint).lineLimit(1)
-            Spacer(minLength: Theme.Space.s)
-            trailing()
-        }
-        .frame(minHeight: 28)
-    }
-}
-
-extension HomeGroupLabel where Trailing == EmptyView {
-    init(_ title: String) { self.init(title: title, trailing: { EmptyView() }) }
-}
-
 extension GameStore {
     func openHiring() {
         let posts = (engine?.teamOverview().vacancies ?? []).filter { $0.companyID != nil && $0.scope != "chain" }
@@ -273,14 +179,5 @@ extension GameStore {
         } else if let id = engine?.state.companies.first(where: { $0.status.isLive })?.id {
             push(.companyAt(id, .staff))
         }
-    }
-}
-
-extension View {
-    /// A Home strip drawn as a plain row under a hairline, so the screen reads as one list.
-    func homeRow() -> some View {
-        self.padding(.vertical, Theme.Space.s)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .top) { Hairline() }
     }
 }

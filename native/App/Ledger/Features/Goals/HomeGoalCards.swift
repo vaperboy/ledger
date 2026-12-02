@@ -2,65 +2,21 @@ import SwiftUI
 import GameCore
 import Simulation
 
-struct HomeGoalPick: ScreenSummary {
-    var next: GoalsFeed.Next?
-}
-
-struct HomeGoalCards: View {
-    @Environment(GameStore.self) var store
+struct HomeRewardsCard: View {
+    let count: Int
+    let onlySeason: Bool
+    @Environment(GameStore.self) private var store
     @State private var holding: Int?
-    @State private var leaving = false
     @State private var frame: CGRect = .zero
 
     var body: some View {
-        let pick: HomeGoalPick? = store.summary("homegoal") { (e: GameEngine) -> HomeGoalPick in
-            let claims: [GoalClaims.Claimable] = e.claimableGoals(now: Date()).filter { (c: GoalClaims.Claimable) -> Bool in c.kind != .daily }
-            let missions: [PlayMissions.Entry] = PlayMissions.Period.allCases.flatMap { (p: PlayMissions.Period) -> [PlayMissions.Entry] in e.missionEntries(p) }
-            return HomeGoalPick(next: GoalsFeed.next(e, missions: missions, claims: claims))
-        }
-        let waiting: Int? = (pick?.next?.ready ?? false) ? pick?.next?.count : nil
-        Group {
-            if leaving {
-                EmptyView()
-            } else if let count = holding ?? waiting {
-                HomeRewardsCard(count: count, onClaim: claim)
-                    .onGeometryChange(for: CGRect.self) { (p: GeometryProxy) -> CGRect in p.frame(in: .global) } action: { (r: CGRect) in frame = r }
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
-            } else if let next = pick?.next {
-                HomeGoalCard(next: next)
-            }
-        }
-        .animation(MBMotion.exit, value: leaving)
-        .coachAnchor(.goalCard)
-    }
-
-    private func claim() {
-        let claims: [RewardClaim] = store.claimAllRewards()
-        let frames: [String: CGRect] = Dictionary(claims.map { (c: RewardClaim) -> (String, CGRect) in (c.id, frame) }, uniquingKeysWith: { (a: CGRect, _: CGRect) -> CGRect in a })
-        ClaimCascade.play(claims, from: frames, pill: "home")
-        holding = claims.count
-        withAnimation(.easeOut(duration: 0.6)) { holding = 0 }
-        Task { @MainActor in
-            try? await Task.sleep(for: .seconds(0.9))
-            leaving = true
-            holding = nil
-            try? await Task.sleep(for: .seconds(0.4))
-            leaving = false
-        }
-    }
-}
-
-struct HomeRewardsCard: View {
-    let count: Int
-    let onClaim: () -> Void
-
-    var body: some View {
+        let shown: Int = holding ?? count
         HStack(alignment: .center, spacing: MB.Space.m) {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Rewards ready").mbText(.caption, color: MB.brassInk).fontWeight(.heavy)
-                Text("\(count)").mbText(.heroFigure, color: MB.brassInk).monospacedDigit()
-                    .contentTransition(.numericText(value: Double(count)))
-                Button(action: onClaim) {
+                Text("\(shown)").mbText(.heroFigure, color: MB.brassInk).monospacedDigit()
+                    .contentTransition(.numericText(value: Double(shown)))
+                Button(action: claim) {
                     HStack(spacing: MB.Space.xs) {
                         Text("Claim")
                         MBIconView(.chevron, size: 12, color: MB.brassPale)
@@ -74,16 +30,30 @@ struct HomeRewardsCard: View {
             MBArt(.file("reward.gold.55"), contentMode: .fit).frame(width: 72, height: 72)
         }
         .padding(MB.Space.l)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .mbFeatureCard()
+        .onGeometryChange(for: CGRect.self) { (p: GeometryProxy) -> CGRect in p.frame(in: .global) } action: { (r: CGRect) in frame = r }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("home-goal")
+        .accessibilityIdentifier("home-rewards")
+    }
+
+    private func claim() {
+        if onlySeason {
+            MBHaptics.play(.tick)
+            store.openSeasonPass()
+            return
+        }
+        let claims: [RewardClaim] = store.claimAllRewards()
+        let frames: [String: CGRect] = Dictionary(claims.map { (c: RewardClaim) -> (String, CGRect) in (c.id, frame) }, uniquingKeysWith: { (a: CGRect, _: CGRect) -> CGRect in a })
+        ClaimCascade.play(claims, from: frames, pill: "home")
+        holding = claims.count
+        withAnimation(.easeOut(duration: 0.6)) { holding = 0 }
     }
 }
 
 struct HomeGoalCard: View {
     @Environment(GameStore.self) var store
-    let next: GoalsFeed.Next
+    let next: GoalCardSummary
 
     var body: some View {
         Button {
@@ -108,6 +78,7 @@ struct HomeGoalCard: View {
         .buttonStyle(MBPressStyle())
         .animation(MBMotion.enter, value: next.title)
         .accessibilityElement(children: .combine)
+        .coachAnchor(.goalCard)
         .accessibilityHint("Opens your goals")
         .accessibilityIdentifier("home-goal")
     }

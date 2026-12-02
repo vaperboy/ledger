@@ -102,6 +102,7 @@ final class GameStore {
     @ObservationIgnored var ambient: MBAmbient?
     @ObservationIgnored var motion: MBMotionContext?
     @ObservationIgnored var turnPayload: DayTurnPayload?
+    @ObservationIgnored var pendingHome: HomeSummary?
     @ObservationIgnored var turnTask: Task<Void, Never>?
     @ObservationIgnored var premiumOpen: Bool = false
     private(set) var reportSheet: ReportDigest?
@@ -555,7 +556,7 @@ final class GameStore {
             let result: DayResult = await Task.detached(priority: .userInitiated) { DayCompute.run(start, today: today, mark: mark) }.value
             guard let self else { return }
             let seasonReady: Int = self.seasonRewardsReady()
-            let payload: DayTurnPayload = await Task.detached(priority: .userInitiated) { DayTurnPayload.make(result, seasonReady: seasonReady) }.value
+            let payload: DayTurnPayload = await Task.detached(priority: .userInitiated) { await DayTurnPayload.make(result, seasonReady: seasonReady) }.value
             self.arrive(payload)
             DispatchQueue.main.async { Perf.end(.dayAdvance, span) }
             self.endDayTask()

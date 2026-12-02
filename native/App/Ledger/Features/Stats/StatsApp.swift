@@ -6,6 +6,7 @@ struct StatsApp: View {
     @Environment(GameStore.self) var store
     @Environment(Entitlements.self) private var ent
     @State private var pushed: ReportKind?
+    @State private var range: NetWorthCardRange = .month
 
     var body: some View {
         Group {
@@ -35,7 +36,7 @@ struct StatsApp: View {
                 MBGridItem(id: "company.\(c.id)", span: .half, kind: .half, priority: c.id)
             }) { (item: MBGridItem) in
                 if let c = s.companies.first(where: { (c: CompanyCardSummary) -> Bool in "company.\(c.id)" == item.id }) {
-                    CompanyCard(summary: c)
+                    CompanyCard(summary: c, wide: false, first: false, onOpen: { store.openCompany(c.id, section: .finances) })
                 }
             }
             VStack(spacing: MB.Space.gutter) {
@@ -62,7 +63,7 @@ struct StatsApp: View {
     @ViewBuilder private func topCell(_ item: MBGridItem, _ s: StatsSummary) -> some View {
         switch item.id {
         case "networth": NetWorthBankCard(summary: s.netWorth)
-        case "networth.chart": NetWorthChartCard(summary: s.netWorth)
+        case "networth.chart": NetWorthChartCard(summary: s.netWorth, range: $range)
         case "level": levelCard(s)
         case "days": daysCard(s)
         default: weekCard(s)
@@ -182,68 +183,5 @@ struct StatsApp: View {
         }
         .frame(maxWidth: .infinity)
         .mbCard()
-    }
-}
-
-struct NetWorthBankCard: View {
-    @Environment(GameStore.self) private var store
-    let summary: NetWorthSummary
-    @ObservedObject private var season = SeasonModel.shared
-
-    var body: some View {
-        MBBankCard(summary: summary.card, style: .net, skin: MBSkinCatalog.skin(season.pass.equipped[SeasonReward.Kind.bankCard.rawValue]), onTap: { store.openApp(.stats) })
-            .accessibilityIdentifier("stats-networth")
-    }
-}
-
-struct NetWorthChartCard: View {
-    let summary: NetWorthSummary
-    @State private var range: NetWorthCardRange = .month
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            Text("Net worth over time").mbText(.cardTitle, color: MB.ink)
-            MBSegmented(selection: $range, items: NetWorthCardRange.allCases, title: { (r: NetWorthCardRange) in r.rawValue }, style: .range, label: "Range")
-            MBGlowChart(points: summary.series[range] ?? [], range: range, labels: summary.labels[range] ?? [],
-                        valueLabels: summary.valueLabels[range] ?? [], accessibilityValue: summary.spoken[range] ?? "")
-                .frame(height: MBGlowChart.height)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-        .accessibilityIdentifier("stats-networth-chart")
-    }
-}
-
-struct CompanyCard: View {
-    @Environment(GameStore.self) private var store
-    let summary: CompanyCardSummary
-
-    var body: some View {
-        Button {
-            MBHaptics.play(.tick)
-            store.openCompany(summary.id, section: .finances)
-        } label: {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(spacing: MB.Space.s) {
-                    MBArt(summary.crest, contentMode: .fill)
-                        .frame(width: 36, height: 36)
-                        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.thumb, style: .continuous))
-                    Spacer(minLength: 0)
-                    MBStatusPill(text: summary.statusText, state: summary.status)
-                }
-                Text(summary.name).mbText(.name, color: MB.ink).lineLimit(1)
-                Text(profit).mbText(.rowFigure, color: summary.weekProfit < 0 ? MB.loss : MB.inkBright).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .mbCard()
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("stats-company-\(summary.id)")
-    }
-
-    private var profit: String {
-        guard let co = store.engine?.state.companies.first(where: { (c: Company) -> Bool in c.id == summary.id }) else { return "" }
-        return store.short(summary.weekProfit, in: co)
     }
 }

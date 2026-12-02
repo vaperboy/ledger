@@ -86,9 +86,9 @@ struct StatsSummary: Equatable, Sendable, ScreenSummary {
         if s.stats.dividendsReceived > 0 { totals.append(Total(label: "Dividends you received", amount: s.stats.dividendsReceived)) }
         let live: [Company] = s.companies.filter { (c: Company) -> Bool in c.status.isLive }
         return StatsSummary(
-            netWorth: HomeScreenSummary.makeNetWorth(e, liveCount: live.count), level: info.level, rank: e.careerStatus.rank.title, levelProgress: info.progress,
+            netWorth: HomeSummary.makeNetWorth(e, liveCount: live.count), level: info.level, rank: e.careerStatus.rank.title, levelProgress: info.progress,
             days: s.week * 7 + s.day,
-            companies: live.map { (c: Company) -> CompanyCardSummary in HomeScreenSummary.makeCompany(c, e, cards: []) },
+            companies: live.map { (c: Company) -> CompanyCardSummary in HomeSummary.makeCompany(c, e, cards: []) },
             week: week, totals: totals,
             records: Records(bestWeek: m.bestWeek, bestStreak: m.bestStreak, companiesSold: s.stats.companiesSold),
             reviewOpen: Gates.reviewOpen(s), insights: InsightsSummary.make(e))

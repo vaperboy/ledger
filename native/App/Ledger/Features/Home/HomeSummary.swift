@@ -67,9 +67,10 @@ struct GoalCardSummary: Equatable, Sendable {
     var count: Int
     var tab: GoalsTab?
     var focus: String?
+    var fraction: Double = 0
 }
 
-struct HomeScreenSummary: Equatable, Sendable {
+struct HomeSummary: Equatable, Sendable {
     var header: HomeHeaderSummary
     var netWorth: NetWorthSummary
     var week: WeekCardSummary
@@ -89,7 +90,7 @@ struct HomeScreenSummary: Equatable, Sendable {
     static let maxWide = 2
     static let maxCompanies = 8
 
-    static let placeholder = HomeScreenSummary(
+    static let placeholder = HomeSummary(
         header: HomeHeaderSummary(name: "", level: 1, levelProgress: 0, dateText: "", avatar: nil),
         netWorth: NetWorthSummary(
             card: MBBankCardSummary(
@@ -103,7 +104,7 @@ struct HomeScreenSummary: Equatable, Sendable {
         canStartCompany: false)
 
     @MainActor
-    static func make(_ e: GameEngine, cards: [MBEvent], seasonReady: Int) -> HomeScreenSummary {
+    static func make(_ e: GameEngine, cards: [MBEvent], seasonReady: Int) -> HomeSummary {
         let live: [Company] = e.state.liveCompanies
         let netWorth: NetWorthSummary = makeNetWorth(e, liveCount: live.count)
         let week: WeekCardSummary = makeWeek(e, live: live)
@@ -122,10 +123,10 @@ struct HomeScreenSummary: Equatable, Sendable {
         let newest: [MBEvent] = Array(cards.reversed())
         let events: [MBEvent] = Array(newest.prefix(maxEvents))
         let goal: GoalCardSummary? = GoalsFeed.next(e, missions: missions, claims: claims).map { (n: GoalsFeed.Next) -> GoalCardSummary in
-            GoalCardSummary(label: n.label, title: n.title, ready: n.ready, count: n.count, tab: n.tab, focus: n.focus)
+            GoalCardSummary(label: n.label, title: n.title, ready: n.ready, count: n.count, tab: n.tab, focus: n.focus, fraction: n.fraction)
         }
         let canStart: Bool = e.canStartCompany
-        var summary = HomeScreenSummary(
+        var summary = HomeSummary(
             header: makeHeader(e), netWorth: netWorth, week: week, rewards: rewards, companies: companies,
             decisions: decisions, moreDecisions: max(0, allDecisions.count - decisions.count),
             events: events, moreEvents: max(0, newest.count - events.count), goal: goal,
@@ -153,11 +154,11 @@ struct HomeScreenSummary: Equatable, Sendable {
         } else {
             add("week", .full, .half)
         }
-        let collapsed: Bool = companies.count > HomeScreenSummary.maxCompanies
-        let shown: [CompanyCardSummary] = collapsed ? Array(companies.prefix(HomeScreenSummary.maxCompanies - 1)) : companies
+        let collapsed: Bool = companies.count > HomeSummary.maxCompanies
+        let shown: [CompanyCardSummary] = collapsed ? Array(companies.prefix(HomeSummary.maxCompanies - 1)) : companies
         var wide: Int = 0
         for c in shown {
-            if c.attention >= 60 && wide < HomeScreenSummary.maxWide {
+            if c.attention >= 60 && wide < HomeSummary.maxWide {
                 wide += 1
                 add("company.\(c.id)", .full, .wide)
             } else {
