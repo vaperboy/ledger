@@ -65,7 +65,7 @@ final class Entitlements {
         case .off: break
         }
         #endif
-        if StoreSession.shared.isAdmin { return EntitlementSnapshot(owned: snapshot.owned.union([.pro, .plusYearly]), plusExpires: Date.distantFuture, passExpires: snapshot.passExpires) }
+        if StoreSession.shared.adminPowers { return EntitlementSnapshot(owned: snapshot.owned.union([.pro, .plusYearly]), plusExpires: Date.distantFuture, passExpires: snapshot.passExpires) }
         return snapshot
     }
     var isPro: Bool { effective.isPro(now: now) }

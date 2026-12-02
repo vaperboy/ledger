@@ -129,6 +129,8 @@ struct AuditEntry: Codable, Identifiable, Hashable, Sendable {
         case "player_grant": return "Sent to a player"
         case "event_force": return "Event set forced"
         case "admin_self": return "Test tool used"
+        case "bots_pause": return "Bots paused or resumed"
+        case "bots_count": return "Bot count changed"
         default: return action.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }

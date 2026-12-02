@@ -30,12 +30,14 @@ struct XRayScan: Equatable, Sendable {
 @MainActor @Observable
 final class StoreSession {
     static let shared = StoreSession()
+    private static let viewAsFreeKey = "ledger.admin.viewAsFree"
 
     private(set) var state = StoreState()
     private(set) var auctions: AuctionsSnapshot?
     private(set) var loaded = false
     private(set) var server: ServerStoreInfo?
     private(set) var readOnly = false
+    private(set) var viewAsFree = UserDefaults.standard.bool(forKey: StoreSession.viewAsFreeKey)
     var problem: String?
     private(set) var notes: [String] = []
     private(set) var pendingOpening: BoxOpening?
@@ -278,7 +280,7 @@ final class StoreSession {
     @discardableResult
     func buy(_ good: GoldGood, paidBoxesAllowed: Bool) async -> Bool {
         problem = nil
-        guard isAdmin || available >= good.price else { problem = StoreError.notEnoughGold(missing: good.price - available).errorDescription; return false }
+        guard adminPowers || available >= good.price else { problem = StoreError.notEnoughGold(missing: good.price - available).errorDescription; return false }
         if let remote { return await buyOnServer(good, remote: remote, paidBoxesAllowed: paidBoxesAllowed) }
         do {
             switch good {
@@ -318,7 +320,7 @@ final class StoreSession {
         case .moneyPack(let pack):
             guard canSellForCash else { problem = "Open a game to buy money."; return false }
             let used: Int = server?.moneyWeek.used ?? 0
-            guard isAdmin || MoneyPacks.fitsThisWeek(pack, used: used) else {
+            guard adminPowers || MoneyPacks.fitsThisWeek(pack, used: used) else {
                 let room: Int = MoneyPacks.weeklyRoom(used: used)
                 problem = room == 0 ? "You have bought all the money allowed this week. Try again in a few days."
                     : "This week you can spend \(room) more gold on money."
@@ -612,6 +614,14 @@ final class StoreSession {
     }
 
     var isAdmin: Bool { server?.isAdmin ?? false }
+    var adminPowers: Bool { isAdmin && !viewAsFree }
+
+    func setViewAsFree(_ on: Bool) {
+        guard viewAsFree != on else { return }
+        viewAsFree = on
+        UserDefaults.standard.set(on, forKey: Self.viewAsFreeKey)
+        adminHandler?(isAdmin)
+    }
     var isSupporter: Bool { server?.supporter ?? false }
     var adTerms: ServerStoreInfo.AdTerms? { server?.ads }
     var betaRedeemed: Bool { server?.betaRedeemed ?? false }

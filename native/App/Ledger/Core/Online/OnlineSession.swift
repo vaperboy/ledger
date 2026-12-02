@@ -190,6 +190,7 @@ final class OnlineSession {
         do { s = try await service.accountStatus() } catch { return }
         status = s
         setAdmin(s.isAdmin)
+        if StoreSession.shared.isAdmin != s.isAdmin { await StoreSession.shared.load() }
         isBetaTester = s.isBetaTester ?? false
         await WorldRulesSync.refresh()
     }

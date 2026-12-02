@@ -44,7 +44,7 @@ struct MBGoldPill: View {
         .onAppear { shown = session.gold }
         .onChange(of: session.gold) { old, new in roll(from: old, to: new) }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(session.isAdmin ? "Unlimited gold" : StoreText.gold(session.gold))
+        .accessibilityLabel(session.adminPowers ? "Unlimited gold" : StoreText.gold(session.gold))
         .accessibilityHint("Opens the Store")
         .accessibilityAddTraits(.isButton)
         .accessibilityIdentifier("gold-pill-\(id)")
@@ -52,7 +52,7 @@ struct MBGoldPill: View {
 
     @ViewBuilder private var figure: some View {
         Group {
-            if session.isAdmin {
+            if session.adminPowers {
                 Text("Unlimited").mbText(.button, color: MB.brassPale)
             } else {
                 Text(shown, format: .number)
