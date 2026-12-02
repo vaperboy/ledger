@@ -156,35 +156,44 @@ extension FeatureToursTests {
         }
     }
 
+    private func holdReceipt(_ name: String, prepare: () -> Bool, hold id: String) {
+        step(name) {
+            toastCleanup()
+            guard prepare() else { return .skip("screen not reachable in this game") }
+            let before: TourSig = signature()
+            let button: XCUIElement = app.buttons[id]
+            guard button.waitForExistence(timeout: 3) else { return .fail("no \(id) button: " + tabState()) }
+            button.press(forDuration: 1.3)
+            let receipt: XCUIElement = app.otherElements["receipt"]
+            guard receipt.waitForExistence(timeout: 3) else { return .fail("no receipt within 3 s of holding \(id)") }
+            receipt.tap()
+            pause(0.5)
+            if receipt.exists { return .fail("the receipt did not close") }
+            let after: TourSig = signature()
+            if before.back && !after.back { return .fail("closing the receipt popped the screen to a root: \(before.text) -> \(after.text)") }
+            return health(name)
+        }
+    }
+
     func testT22_ShopsAndInsurance() {
-        let buy: [String] = ["mk-buy"]
-        roundTrip("marketplace: Buy -> confirm, Cancel keeps the listing", closeWith: ["confirm-cancel"], prepare: { openPhoneApp("Marketplace") && tapPrefix("mk-listing-", wait: 5) }) {
-            driveUntilPopup(buy)
-        }
-        roundTrip("marketplace: Buy -> confirm, Buy never pops to a root", closeWith: ["confirm-go"], leavesScreen: true,
-                  prepare: { openPhoneApp("Marketplace") && tapPrefix("mk-listing-", wait: 5) }) { driveUntilPopup(buy) }
-        roundTrip("airstay: Rent -> confirm, Cancel keeps the listing", closeWith: ["confirm-cancel"], prepare: { openPhoneApp("AirStay") && tapPrefix("stay-listing-", wait: 5) }) {
-            driveUntilPopup(["stay-rent", "stay-continue"])
-        }
-        roundTrip("airstay: Rent -> confirm, Rent it never pops to a root", closeWith: ["confirm-go"], leavesScreen: true,
-                  prepare: { openPhoneApp("AirStay") && tapPrefix("stay-listing-", wait: 5) }) { driveUntilPopup(["stay-rent", "stay-continue"]) }
-        let checkout: [String] = ["tp-view-basket", "tp-checkout", "tp-continue", "tp-pay"]
         func fillBasket() -> Bool {
             guard openPhoneApp("TechPro") else { return false }
             _ = tapID("tp-shop-now", wait: 3)
             guard tapPrefix("tp-tile-", wait: 5) else { return false }
             return tapID("tp-add", wait: 4)
         }
-        roundTrip("techpro: checkout Pay -> confirm, Cancel keeps checkout", closeWith: ["confirm-cancel"], prepare: { fillBasket() }) { driveUntilPopup(checkout) }
-        roundTrip("techpro: checkout Pay -> confirm, Pay never pops to a root", closeWith: ["confirm-go"], leavesScreen: true, prepare: { fillBasket() }) { driveUntilPopup(checkout) }
-        roundTrip("atlas: cancel a policy -> confirm, Cancel keeps Atlas", closeWith: ["confirm-cancel"], prepare: { openPhoneApp("Insurance") }) {
+        holdReceipt("marketplace: Buy holds to the receipt, the receipt closes and keeps the listing",
+                    prepare: { openPhoneApp("Marketplace") && tapPrefix("mk-listing-", wait: 5) && tapID("mk-message", wait: 3) }, hold: "mk-buy")
+        holdReceipt("airstay: Rent holds to the receipt, the receipt closes and keeps the listing",
+                    prepare: { openPhoneApp("AirStay") && tapPrefix("stay-listing-", wait: 5) }, hold: "stay-rent")
+        holdReceipt("techpro: checkout holds to the receipt, the receipt closes and keeps the store",
+                    prepare: { fillBasket() && tapID("tp-checkout", wait: 3) }, hold: "tp-pay")
+        roundTrip("atlas: a covered policy's cancel sheet closes and keeps Atlas", prepare: { openPhoneApp("Insurance") }) {
             driveUntilPopup(["prefix:atlas-cancel-"])
         }
-        roundTrip("atlas: cancel a policy -> confirm, Cancel policy never pops to a root", closeWith: ["confirm-go"], leavesScreen: true, prepare: { openPhoneApp("Insurance") }) {
-            driveUntilPopup(["prefix:atlas-cancel-"])
-        }
-        roundTrip("atlas: get a quote -> confirm, Cancel keeps Atlas", closeWith: ["confirm-cancel"], prepare: { openPhoneApp("Insurance") }) {
-            driveUntilPopup(["atlas-get-quote", "atlas-confirm"])
+        step("atlas: a policy card opens its hold-to-buy page") {
+            guard openPhoneApp("Insurance"), tapPrefix("atlas-policy-", wait: 5) else { return .skip("no policy card") }
+            return has("atlas-confirm", wait: 4) ? health("atlas policy") : .fail("no atlas-confirm after opening a policy")
         }
     }
 
@@ -332,8 +341,10 @@ extension FeatureToursTests {
             guard find(wait: 4, { $0.id == "plan-plus" }) != nil else { return .fail("no plan-plus card on the Store tab") }
             return health("store plans")
         }
-        roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapPrefix("luxury-inspect-", wait: 4) || tapID("luxury-hero", wait: 2) }
-        roundTrip("market: open a listing -> deal popup closes and keeps the listing", prepare: { openPhoneApp("Marketplace") && tapPrefix("mk-listing-", wait: 5) }) { tapID("mk-discuss", wait: 3) }
+        roundTrip("luxury: item sheet closes and keeps the showroom", prepare: { openPhoneApp("Luxury") }) { tapID("luxury-hero", wait: 2) }
+        roundTrip("market: open a listing -> deal popup closes and keeps the listing", prepare: { openPhoneApp("Marketplace") && tapPrefix("mk-listing-", wait: 5) }) {
+            tapID("mk-message", wait: 3) && tapID("mk-discuss", wait: 3)
+        }
         step("news: the business paper link opens and Back returns") {
             guard openPhoneApp("News"), tapID("news-paper-link", wait: 4) else { return .skip("no paper link") }
             let h: R = health("news paper")
