@@ -1,0 +1,2 @@
+# Exceptions to design-guard.py: one per line as "<rule id> | <path under native/App/Ledger> | <source line, whitespace collapsed>".
+# Each entry has a comment line above it saying why. Stale entries fail the run.
