@@ -145,7 +145,7 @@ struct SidebarShell: View {
             if !chosen { store.selectTab(tab); MBHaptics.play(.select) }
         } label: {
             HStack(spacing: MB.Space.s) {
-                SidebarLabel(title: tab.title, symbol: store.tabLockReason(tab) != nil ? "lock" : tab.symbol)
+                SidebarLabel(title: tab.title, icon: store.tabLockReason(tab) != nil ? .lock : tab.mbIcon)
                     .mbText(.body, color: chosen ? MB.ink : MB.inkSoft)
                 Spacer(minLength: MB.Space.s)
                 if tab == .phone && store.waitingCount > 0 { MBBadge(count: store.waitingCount) }

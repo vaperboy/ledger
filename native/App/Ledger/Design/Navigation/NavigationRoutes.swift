@@ -152,12 +152,12 @@ extension GameEngine {
 
 struct SidebarLabel: View {
     var title: String
-    var symbol: String
+    var icon: MBIcon
     var body: some View {
         Label {
             Text(title)
         } icon: {
-            MBSymbolView(symbol).frame(width: 28, alignment: .center)
+            MBIconView(icon, size: MB.Icon.m, color: MB.inkSoft).frame(width: 28, alignment: .center)
         }
     }
 }
