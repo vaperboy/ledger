@@ -23,7 +23,7 @@ final class FeatureToursTests: FeatureTourCase {
         _ = goTab("Home")
         step("home: Next day is in view without scrolling") { primaryInView("next-day") }
         step("home: the companies list shows at most 6 rows or a 'Show all'") {
-            guard goTab("Home"), find(wait: 4, { $0.id == "home-companies-box" }) != nil else { return .fail("no home-companies-box") }
+            guard goTab("Home"), find(wait: 4, { $0.id.hasPrefix("home-company-") }) != nil else { return .fail("no home-companies-box") }
             let rows: Int = hits().filter { $0.type == .button && $0.label.contains("\u{00B7}") && !$0.id.hasPrefix("home-") }.count
             if has("show-all-companies") { return .pass("\(rows) rows + Show all") }
             return rows <= 6 ? .pass("\(rows) rows") : .fail("\(rows) company rows and no Show all")

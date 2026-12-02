@@ -9,7 +9,7 @@ final class LazyPagesTests: TourCase {
 
     func testCompanyPagesBuildNeighboursOnly() {
         XCTAssertTrue(waitForHome())
-        let first = app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-company-'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         first.tap()
         XCTAssertTrue(page(0).waitForExistence(timeout: 10))

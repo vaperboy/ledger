@@ -53,7 +53,7 @@ extension FeatureToursTests {
             guard goTab("Home"), tapID("next-day", wait: 3) else { break }
             played += 1
             var n = 0
-            while n < 8 && popupUp(n == 0 ? 6 : 2) { closePopup(prefer: ["report-continue", "celebration-claim", "moment-continue", "alert-continue"]); n += 1 }
+            while n < 8 && popupUp(n == 0 ? 6 : 2) { closePopup(prefer: ["report-continue", "alarm-choice-0", "moment-continue", "alert-continue"]); n += 1 }
             if until() { break }
         }
         return played
@@ -221,17 +221,17 @@ extension FeatureToursTests {
         }
         step("sales: typing a price in the price field sets it") {
             guard onSales, openCompany("Caf"), tapID("company-tab-sales"), openFirstItem() else { return .skip("no item popup") }
-            guard let f = bringIn({ $0.id == "typed-price" && $0.type == .textField }, wait: 3) else { return .skip("no typed-price field") }
+            guard let f = bringIn({ $0.id == "item-price-field" && $0.type == .textField }, wait: 3) else { return .skip("no typed-price field") }
             let before: String = readout()
             touch(f)
-            let field: XCUIElement = app.textFields["typed-price"].firstMatch
+            let field: XCUIElement = app.textFields["item-price-field"].firstMatch
             guard field.waitForExistence(timeout: 2) else { closePopup(); return .fail("the field is not editable") }
             let old: String = (field.value as? String) ?? ""
             let num: Double = Double(old.filter { "0123456789.".contains($0) }) ?? 0
             guard num > 0 else { closePopup(); return .skip("the field shows no price to start from ('\(old)')") }
             field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: max(old.count, 8)) + String(format: "%.2f", num * 1.05))
             pause(0.4)
-            if !tapID("typed-price-action", wait: 1) { field.typeText("\n") }
+            if !tapID("item-price-set", wait: 1) { field.typeText("\n") }
             pause(1)
             let changed: Bool = readout() != before
             closePopup(); _ = waitPopupGone(3)

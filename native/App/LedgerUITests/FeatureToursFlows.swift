@@ -10,16 +10,16 @@ extension FeatureToursTests {
         while rounds < limit {
             guard popupUp(seen.isEmpty ? firstWait : 3) else { break }
             rounds += 1
-            let kinds: [String] = ["report-continue", "celebration-claim", "moment-continue", "alert-continue", "error-ok", "ambition-later", "alarm-choice-0", "popup-close", "confirm-go"]
+            let kinds: [String] = ["report-continue", "alarm-choice-0", "moment-continue", "alert-continue", "error-ok", "alarm-choice-0", "alarm-choice-0", "popup-close", "confirm-go"]
             let hs: [Hit] = hits()
             let kind: String = kinds.first { (k: String) -> Bool in hs.contains { $0.id == k } } ?? "unknown"
             seen.append(kind)
             problems.append(contentsOf: rawProblems("popup \(kind)"))
             if kind == "report-continue" {
                 closePopup(prefer: ["report-continue"])
-            } else if kind == "celebration-claim" {
+            } else if kind == "alarm-choice-0" {
                 let before: TourSig = signature()
-                _ = tapID("celebration-claim", wait: 2)
+                _ = tapID("alarm-choice-0", wait: 2)
                 let gone: Bool = waitPopupGone(3)
                 let after: TourSig = signature()
                 if !gone { reward = .fail("the reward popup did not close after Claim") }
@@ -133,7 +133,7 @@ extension FeatureToursTests {
         step("inbox: answer in the detail -> the detail closes, the waiting count drops") {
             guard let before = inboxWithDecision(days: 2) else { return .skip("no decision waiting") }
             guard tapID("inbox-row", wait: 4) else { return .skip("no row to open") }
-            guard let opt = bringIn({ $0.id == "inbox-option" && $0.type == .button }, wait: 4) else { toRoot(); return .skip("the first message has no answer buttons") }
+            guard let opt = bringIn({ $0.id == "inbox-inline-option" && $0.type == .button }, wait: 4) else { toRoot(); return .skip("the first message has no answer buttons") }
             var problems: [String] = rawProblems("inbox detail")
             touch(opt)
             if popupUp(1), has("confirm-go") { problems.append(contentsOf: rawProblems("inbox confirm")); closePopup(prefer: ["confirm-go"]) }
@@ -147,7 +147,7 @@ extension FeatureToursTests {
             guard goTab("Home") else { return .fail("no Home") }
             guard tapWhere(wait: 2, { $0.id == "suggestion-row" }) else { return .skip("no decision row in Needs you") }
             guard popupUp(2) else { return .skip("the row opened a page, not a decision (\(signature().text))") }
-            guard let opt = find(wait: 2, { $0.id == "inbox-option" && $0.type == .button }) else { closePopup(); return .skip("the popup is not a decision") }
+            guard let opt = find(wait: 2, { $0.id == "inbox-inline-option" && $0.type == .button }) else { closePopup(); return .skip("the popup is not a decision") }
             touch(opt)
             if popupUp(1), has("confirm-go") { closePopup(prefer: ["confirm-go"]) }
             let outcome: String = find(wait: 3, { $0.id == "event-toast" })?.label ?? ""

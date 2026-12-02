@@ -3,7 +3,7 @@ import XCTest
 final class TabKeepsPlaceTests: TourCase {
     func testCompanyPageSurvivesTabSwitch() {
         XCTAssertTrue(waitForHome())
-        let first = app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-company-'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         first.tap()
         XCTAssertTrue(app.buttons["back-button"].waitForExistence(timeout: 10))
@@ -16,7 +16,7 @@ final class TabKeepsPlaceTests: TourCase {
 
     func testReselectPopsToRoot() {
         XCTAssertTrue(waitForHome())
-        let first = app.descendants(matching: .any)["home-companies-box"].buttons.firstMatch
+        let first = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-company-'")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         first.tap()
         XCTAssertTrue(app.buttons["back-button"].waitForExistence(timeout: 10))

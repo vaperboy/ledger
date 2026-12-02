@@ -103,10 +103,10 @@ class FeatureTourCase: XCTestCase {
     static var zeroReported: Set<String> = []
 
     static let popupIDs: [String] = ["popup-backdrop", "popup-close", "confirm-go", "confirm-cancel", "report-continue", "report-open", "moment-continue",
-                                     "celebration-claim", "celebration-next-goal", "alert-continue", "error-ok", "unlock-go", "ambition-later", "alarm-choice-0",
+                                     "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok", "unlock-go", "alarm-choice-0", "alarm-choice-0",
                                      "paywall-pass"]
-    static let closeIDs: [String] = ["popup-close", "confirm-cancel", "report-continue", "moment-continue", "celebration-claim", "celebration-next-goal", "alert-continue", "error-ok",
-                                     "ambition-later", "alarm-choice-0", "paywall-pass"]
+    static let closeIDs: [String] = ["popup-close", "confirm-cancel", "report-continue", "moment-continue", "alarm-choice-0", "celebration-next-goal", "alert-continue", "error-ok",
+                                     "alarm-choice-0", "alarm-choice-0", "paywall-pass"]
 
     override func setUp() {
         super.setUp()
@@ -121,7 +121,7 @@ class FeatureTourCase: XCTestCase {
         let end: Date = Date().addingTimeInterval(420)
         var home = false
         while Date() < end && !home {
-            let later: XCUIElement = app.buttons["ambition-later"].firstMatch
+            let later: XCUIElement = app.buttons["alarm-choice-0"].firstMatch
             if later.exists { ctap(later); pause(1) } else if popupUp() { closePopup() }
             var closes = 0
             while closes < 10 && popupUp(1) { closePopup(); closes += 1 }
@@ -174,7 +174,7 @@ class FeatureTourCase: XCTestCase {
     func homeVisible(_ t: TimeInterval = 8) -> Bool {
         var n = 0
         while n < 3 && popupUp(n == 0 ? 0.5 : 1) { closePopup(prefer: ["report-continue"]); n += 1 }
-        return find(wait: t) { $0.id == "home-companies-box" || $0.label == "Net worth" || $0.label == "NET WORTH" || $0.id == "next-day" } != nil
+        return find(wait: t) { $0.id.hasPrefix("home-company-") || $0.label == "Net worth" || $0.label == "NET WORTH" || $0.id == "next-day" } != nil
     }
 
     func elem(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
@@ -487,7 +487,7 @@ class FeatureTourCase: XCTestCase {
         if Self.companyMisses >= 3 { return false }
         guard goTab("Home") else { return false }
         let words: [String] = [part] + (part.hasPrefix("Caf") ? ["Café", "Cafe", "Coffee"] : []) + (part.hasPrefix("Gym") ? ["Fitness"] : [])
-        _ = find(wait: 4) { $0.id == "home-companies-box" }
+        _ = find(wait: 4) { $0.id.hasPrefix("home-company-") }
         for w in words {
             let pred: (Hit) -> Bool = { ($0.type == .button || $0.type == .cell) && $0.label.range(of: w, options: [.caseInsensitive, .diacriticInsensitive]) != nil && !$0.id.hasPrefix("home-") && !$0.id.hasPrefix("tab-") }
             if tapWhere(wait: 1.5, pred) {

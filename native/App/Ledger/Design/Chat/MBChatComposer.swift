@@ -36,9 +36,11 @@ struct MBChatComposer: View {
                         }
                     }
                     .accessibilityLabel(placeholder)
+                    .accessibilityIdentifier("chat-composer")
                 MBRoundButton(icon: .arrowRight, label: "Send", size: 40, lit: true, action: send)
                     .disabled(trimmed.isEmpty)
                     .opacity(trimmed.isEmpty ? 0.4 : 1)
+                    .accessibilityIdentifier("chat-send")
             }
         }
         .padding(MB.Space.l)
