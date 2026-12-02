@@ -195,7 +195,7 @@ struct CompanySalesDesk: View {
             }
             ForEach(Array(s.orders.enumerated()), id: \.element.id) { (n: Int, o: SalesDeskPageSummary.Order) in
                 if n > 0 { MBHairline().padding(.leading, MBRowMetrics.separatorInset) }
-                orderRow(o, cur)
+                orderRow(o, cur).coachAnchor(.deskOrder, enabled: n == 0)
             }
         }
     }
