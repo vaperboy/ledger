@@ -42,6 +42,7 @@ struct FoundingMoment: View {
     @State private var cashShown: Double = 0
     @State private var underlineShown = true
     @State private var chromeOut = false
+    @State private var gone = false
 
     private var center: FoundingCenter { FoundingCenter.shared }
 
@@ -74,12 +75,14 @@ struct FoundingMoment: View {
                 .contentShape(Rectangle())
             }
             .ignoresSafeArea()
+            .opacity(gone ? 0 : 1)
             .accessibilityAddTraits(.isModal)
             .onAppear {
                 titleFocused = true
                 cashShown = s.cashAfter
                 costShown = s.cost
             }
+            .task(id: center.phase) { await travel() }
         }
     }
 
@@ -246,6 +249,15 @@ struct FoundingMoment: View {
         .disabled(!center.engineReady)
         .accessibilityIdentifier("founding-continue")
         .opacity(chromeOut ? 0 : 1)
+    }
+
+    private func travel() async {
+        guard center.phase == .travelling else { return }
+        withAnimation(MBMotion.fade) { chromeOut = true }
+        withAnimation(MBMotion.exit) { gone = true }
+        try? await Task.sleep(for: .milliseconds(420))
+        MBHaptics.play(.close)
+        center.landed()
     }
 
     private func moneyText(_ v: Double, _ currency: Currency) -> String {

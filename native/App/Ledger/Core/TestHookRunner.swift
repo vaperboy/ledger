@@ -21,11 +21,15 @@ enum TestEvent: String, CaseIterable {
     case year = "year"
     case morning = "morning"
     case bankLoanApproved = "bank.loanApproved"
+    case founding = "founding"
+    case foundingFirst = "founding.first"
+    case launchLine = "launch"
+    case tutorialDone = "tutorial.done"
 
     /// True for events that play the real game forward or change saved state.
     var changesGame: Bool {
         switch self {
-        case .day, .week, .alert, .reward, .decision, .month, .year, .morning: return true
+        case .day, .week, .alert, .reward, .decision, .month, .year, .morning, .tutorialDone: return true
         default: return false
         }
     }
@@ -77,8 +81,38 @@ enum TestHookRunner {
                 store.act { (e: inout GameEngine) -> Void in _ = e.nextDay(); if let r = e.pendingReportPrompt() { e.dismissReportPrompt(r) } }
             }
             store.nextDay()
+        case .founding:
+            return beginSampleFounding(store: store, first: false)
+        case .foundingFirst:
+            return beginSampleFounding(store: store, first: true)
+        case .launchLine:
+            LaunchState.shared.phase = .drawing
+            LaunchState.shared.arrivalPending = true
+        case .tutorialDone:
+            store.tutorialFinish()
+            store.noteTutorialDone()
         }
         return true
+    }
+
+    static weak var online: OnlineSession?
+
+    /// Starts the founding moment for the first company of the showcase game without changing the game.
+    private static func beginSampleFounding(store: GameStore, first: Bool) -> Bool {
+        guard let e = store.engine, let co = e.state.companies.first(where: { $0.status.isLive }) else { return false }
+        let cost: Double = 48_000
+        let city: String = e.data.countries.city(co.cityID, preferring: co.countryCode)?.city.name ?? ""
+        FoundingCenter.shared.begin(FoundingMoment.Summary(
+            companyName: co.name, tradeID: co.type, tradeName: e.data.catalog[co.type]?.name ?? "", cityName: city,
+            cost: cost, cashBefore: e.state.cash + cost, cashAfter: e.state.cash, loan: 0, currency: e.homeCurrency,
+            dateText: GameCalendar.dateString(week: e.state.week), first: first, companyID: co.id,
+            opensLine: first ? "Opens today" : "Opens when set-up is done"), events: store.events)
+        return true
+    }
+
+    private static func sampleAccountOffer() -> AccountSwitchOffer {
+        AccountSwitchOffer(provider: .apple, playerID: "sample", name: "Alex",
+                           savedGame: AccountGameInfo(updatedAt: Date(), week: 12, title: "Harbour Cafe"))
     }
 
     /// Opens the screen a route names. Grammar: words split on ":" (`app:bank`, `company:cafe:customers`, `gallery:popups`).
@@ -146,6 +180,13 @@ enum TestHookRunner {
             store.selectTab(.phone)
             store.push(.gallery)
         case "gameOver": TestHooks.shared.showGameOver = true
+        case "title": TestHooks.shared.forceTitle = true
+        case "tutorial":
+            store.tutorialReplay()
+            store.selectTab(.company)
+        case "accountChoice":
+            guard let online, online.isSignedIn else { return false }
+            online.accountChoice = .chooseGame(sampleAccountOffer())
         default: return false
         }
         return true

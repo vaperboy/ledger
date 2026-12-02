@@ -16,7 +16,9 @@ struct RootView: View {
         @Bindable var store = store
         return ZStack {
             Group {
-                if let e = store.engine, !store.isLoadingSave {
+                if TestHooks.shared.urlsAllowed && (TestHooks.shared.firstLaunch || TestHooks.shared.forceTitle) {
+                    StartView()
+                } else if let e = store.engine, !store.isLoadingSave, !FoundingCenter.shared.holdsSetup || FoundingCenter.shared.phase == .travelling {
                     if store.showsGameOverPage { GameOverView(engine: e).transition(.opacity) } else { GameShell() }
                 } else if !store.isLoadingSave {
                     StartView().onAppear { Perf.launchEnded() }
@@ -24,8 +26,10 @@ struct RootView: View {
             }
             .environment(\.mbArrival, LaunchState.shared.arrivalPending)
             if LaunchState.shared.phase != .done || store.isLoadingSave { LaunchLine().transition(.opacity) }
+            if FoundingCenter.shared.isActive { FoundingMoment().transition(.identity).zIndex(10) }
         }
         .animation(MBMotion.resolved(.fade, motion), value: store.isLoadingSave)
+        .onAppear { TestHookRunner.online = online }
         .onChange(of: store.isLoadingSave) { _, loading in
             if loading { LaunchState.shared.phase = .drawing; LaunchState.shared.arrivalPending = true }
         }

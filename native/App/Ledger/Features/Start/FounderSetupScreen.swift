@@ -452,9 +452,6 @@ struct FounderSetupScreen: View {
             cardStage = .stamped
             FoundingCenter.shared.engineReady = false
             store.errorText = nil
-            let build: Task<Bool, Never> = Task { @MainActor in
-                await store.newGame(name: ProfileLocal.shared.name, countryCode: draft.countryCode, story: .fresh, tradeID: draft.tradeID, companyName: name, channel: channel)
-            }
             try? await Task.sleep(for: .milliseconds(550))
             if let currency {
                 withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.exit) { leaving = true }
@@ -465,7 +462,7 @@ struct FounderSetupScreen: View {
                     loan: draft.termsLoan ?? 0, currency: currency, dateText: Self.since, first: true, companyID: nil, opensLine: "Opens today"),
                     events: store.events)
             }
-            let ok: Bool = await build.value
+            let ok: Bool = await store.newGame(name: ProfileLocal.shared.name, countryCode: draft.countryCode, story: .fresh, tradeID: draft.tradeID, companyName: name, channel: channel)
             FoundingCenter.shared.engineReady = true
             if ok {
                 if let id = store.engine?.state.companies.first?.id { FoundingCenter.shared.attach(companyID: id) }

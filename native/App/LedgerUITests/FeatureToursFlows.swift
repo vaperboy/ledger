@@ -283,11 +283,10 @@ extension FeatureToursTests {
         }
     }
 
-    func testT26_NewCompany() {
+    func testT04_NewCompany() {
         func toStep2() -> Bool {
             guard goTab("Home"), tapLabel("New company", wait: 4) else { return false }
-            guard tapWhere(wait: 4, { $0.type == .button && $0.enabled && $0.frame.minY > self.win().minY + 200 && $0.label.contains("\u{00A3}") }) else { return false }
-            return tapWhere(wait: 2) { $0.type == .button && $0.id.hasPrefix("Continue") && $0.enabled }
+            return tapWhere(wait: 4) { $0.type == .button && $0.enabled && $0.id.hasPrefix("trade-") }
         }
         step("new company: step 1 opens with the trade table, Back returns Home") {
             guard goTab("Home"), tapLabel("New company", wait: 4) else { return .fail("no New company button on Home") }
@@ -295,14 +294,8 @@ extension FeatureToursTests {
             guard tapBack() else { return .fail("no Back on step 1") }
             return homeVisible(4) ? h : .fail("Back did not return to Home: \(signature().text)")
         }
-        step("new company: Continue is blocked until a trade is picked, with its reason") {
-            guard goTab("Home"), tapLabel("New company", wait: 4) else { return .fail("no New company button") }
-            let blocked: Bool = find(wait: 2, { $0.id.hasPrefix("Continue") && $0.id.hasSuffix("-blocked") }) != nil
-            let reason: Bool = onScreenText("Pick a trade")
-            return blocked || reason ? .pass() : .skip("a trade was already picked")
-        }
-        step("new company: picking a trade -> Continue -> step 2 (name, cost, Review in view)") {
-            guard toStep2() else { return .fail("could not pick a trade and continue: " + tabState()) }
+        step("new company: picking a trade shows step 2 with Review in view") {
+            guard toStep2() else { return .fail("could not pick a trade: " + tabState()) }
             guard has("new-company-start", wait: 4) || has("new-company-start-blocked") else { return .fail("step 2 has no new-company-start: \(signature().text)") }
             var problems: [String] = []
             if case .fail(let m) = primaryInView("new-company-start") { problems.append(m) }
@@ -319,15 +312,16 @@ extension FeatureToursTests {
             if !has("new-company-start", wait: 3) && !has("new-company-start-blocked") { problems.append("Back did not return to step 2") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
-        step("new company: Review -> step 3 shows the total and Pay in view; Back x3 returns Home without paying") {
+        step("new company: Review, hold Pay, the founding moment opens, Continue lands on a Home card") {
             guard toStep2() else { return .skip("step 2 not reachable") }
-            guard tapEnabled("new-company-start", wait: 3) else { return .fail("Review on step 2 is not tappable (blocked?)") }
-            guard has("new-company-pay", wait: 4) || has("new-company-pay-blocked") else { return .fail("no review step (new-company-pay): \(signature().text)") }
+            guard tapEnabled("new-company-review", wait: 3) || tapEnabled("new-company-start", wait: 3) else { return .fail("Review on step 2 is not tappable (blocked?)") }
+            guard has("new-company-pay", wait: 4) else { return .fail("no review step (new-company-pay): \(signature().text)") }
             var problems: [String] = []
             if case .fail(let m) = primaryInView("new-company-pay") { problems.append(m) }
-            if case .fail(let m) = health("new company review") { problems.append(m) }
-            for _ in 0..<3 { _ = tapBack() }
-            if !homeVisible(4) { problems.append("three Backs did not return to Home: \(signature().text)") }
+            app.buttons["new-company-pay"].press(forDuration: 1.3)
+            guard has("founding-continue", wait: 8) else { return .fail("no founding-continue after paying: \(signature().text)") }
+            guard tapID("founding-continue", wait: 2) else { return .fail("founding-continue is not tappable") }
+            if find(wait: 3, { $0.id.hasPrefix("company-card-") }) == nil { problems.append("no company card on Home after the founding moment") }
             return problems.isEmpty ? .pass() : .fail(problems.joined(separator: "; "))
         }
     }

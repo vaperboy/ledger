@@ -22,6 +22,8 @@ struct StartView: View {
     @State private var markDrawn: CGFloat = 0
     @State private var revealed = false
 
+    private var hasSave: Bool { !TestHooks.shared.firstLaunch && store.hasSavedGame }
+
     private var replacedLine: String {
         if let s = summary { return "\(s.playerName)'s game (week \(s.week + 1), \(s.companies) \(s.companies == 1 ? "company" : "companies")) will be replaced." }
         return "The saved game that could not be opened will be replaced."
@@ -122,7 +124,7 @@ struct StartView: View {
                     Task { await store.loadCurrent(); refreshSummary() }
                 })
                 newGameButton
-            } else if store.hasSavedGame {
+            } else if hasSave {
                 careerCard
                 Button("Continue") {
                     if Terms.accepted {
