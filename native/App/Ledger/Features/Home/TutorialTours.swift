@@ -18,6 +18,7 @@ enum CoachStop: Hashable {
     case phoneGrid, phoneInbox, phoneBank
     case companyTabs, companyPage
     case appHeader
+    case supplierRow, deskOrder, rivalRow
 }
 
 struct CoachAnchorKey: PreferenceKey {
@@ -143,6 +144,15 @@ enum CoachTours {
         appTour(.bank),
         appTour(.market),
         appTour(.atlas),
+        CoachTour(id: "playerSupplier", trigger: .route(.company), marks: [
+            CoachMark(stop: .supplierRow, text: "Suppliers are other players. Open one to see their price and lead time, then choose.", button: "Done"),
+        ]),
+        CoachTour(id: "playerBuyer", trigger: .route(.company), marks: [
+            CoachMark(stop: .deskOrder, text: "This request comes from another player's store. Accept, counter or decline.", button: "Done"),
+        ]),
+        CoachTour(id: "playerRival", trigger: .route(.app(.market)), marks: [
+            CoachMark(stop: .rivalRow, text: "Rivals are players too. Open one to see how they price and how they are doing.", button: "Done"),
+        ], delay: 1.5),
     ]
 
     private static func appTour(_ app: PhoneApp) -> CoachTour {
