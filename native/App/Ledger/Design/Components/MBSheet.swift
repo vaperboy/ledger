@@ -49,7 +49,7 @@ struct MBSheet<Content: View>: View {
     private static var headerHeight: CGFloat { 64 }
 
     private var shownTitle: String { title.isEmpty ? contentTitle : title }
-    static let heightShare: CGFloat = 0.85
+    static var heightShare: CGFloat { 0.85 }
 
     private var topShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(topLeadingRadius: MB.Radius.stage, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: MB.Radius.stage, style: .continuous)
