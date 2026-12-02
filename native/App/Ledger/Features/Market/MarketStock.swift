@@ -65,7 +65,7 @@ struct MarketStockPage: View {
             MBSparkline(points: Array(s.history.suffix(30)), tone: row.change >= 0 ? .gain : .loss)
                 .frame(maxWidth: .infinity)
                 .frame(height: 56)
-            MarketBandBar(low: row.low, high: row.high, dayLow: row.dayLow, dayHigh: row.dayHigh, close: row.close, style: .hero,
+            MarketBandBar(low: row.low, high: row.high, dayLow: row.dayLow, dayHigh: row.dayHigh, close: row.close,
                           lowText: MBMoneyFormat.price(row.low, cur).text, highText: MBMoneyFormat.price(row.high, cur).text,
                           rangeText: MBMoneyFormat.price(row.dayLow, cur).text + " to " + MBMoneyFormat.price(row.dayHigh, cur).text,
                           spoken: "Price band " + MBMoneyFormat.price(row.low, cur).text + " to " + MBMoneyFormat.price(row.high, cur).text + ", close " + MBMoneyFormat.price(row.close, cur).text)
@@ -104,12 +104,16 @@ struct MarketStockPage: View {
         if !s.orders.isEmpty {
             VStack(alignment: .leading, spacing: MB.Space.s) {
                 Text("Open orders in this share").mbText(.cardTitle, color: MB.ink)
-                ForEach(s.orders) { (o: ExchangeOpenOrder) in
-                    ExchangeOrderCard(order: o, name: row.name, cur: cur, day: s.day) {
-                        let ok: Bool? = store.act { (g: inout GameEngine) -> Bool in g.cancelExchangeOrder(id: o.id) }
-                        if ok == true { store.show("Order cancelled.") }
+                VStack(spacing: 0) {
+                    ForEach(Array(s.orders.enumerated()), id: \.element.id) { (pair: (offset: Int, element: ExchangeOpenOrder)) in
+                        if pair.offset > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                        ExchangeOrderCard(order: pair.element, name: row.name, cur: cur, day: s.day) {
+                            let ok: Bool? = store.act { (g: inout GameEngine) -> Bool in g.cancelExchangeOrder(id: pair.element.id) }
+                            if ok == true { store.show("Order cancelled.") }
+                        }
                     }
                 }
+                .mbCard(lift: .flat)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

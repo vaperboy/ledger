@@ -10,15 +10,6 @@ enum MarketBoardWords {
     static func closeWord(day: Int) -> String { day <= 4 ? "the close on \(weekdays[day])" : "the close on Monday" }
 
     static func daysWord(_ n: Int) -> String { n <= 0 ? "today" : (n == 1 ? "tomorrow" : "in \(n) days") }
-
-    static func kindWord(_ kind: String) -> String {
-        switch kind {
-        case "srv": return "Index"
-        case "com": return "Raw material"
-        case "own": return "Yours"
-        default: return "Player"
-        }
-    }
 }
 
 struct PositionLine: Equatable, Sendable {
@@ -241,13 +232,31 @@ struct MarketExchangePage: View {
             ForEach(bell?.fills ?? [], id: \.id) { (f: MarketCloseMemory.SeenOrder) in
                 fillCard(f).transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
             }
-            ForEach(s.orders) { (o: ExchangeOpenOrder) in
-                ExchangeOrderCard(order: o, name: s.orderNames[o.id] ?? o.instrument, cur: s.currency, day: s.day) { cancel(o) }
-                    .transition(.opacity)
+            if !s.orders.isEmpty {
+                VStack(spacing: 0) {
+                    HStack(spacing: MB.Space.s) {
+                        Text("Side").mbText(.micro, color: MB.inkSoft)
+                        Spacer(minLength: MB.Space.s)
+                        Text("Shares at limit").mbText(.micro, color: MB.inkSoft)
+                    }
+                    .padding(.vertical, MB.Space.s)
+                    ForEach(Self.book(s.orders)) { (o: ExchangeOpenOrder) in
+                        Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
+                        ExchangeOrderCard(order: o, name: s.orderNames[o.id] ?? o.instrument, cur: s.currency, day: s.day) { cancel(o) }
+                            .transition(.opacity)
+                    }
+                }
+                .mbCard(lift: .flat)
             }
         }
         .animation(MBMotion.exit, value: s.orders.map { (o: ExchangeOpenOrder) -> Int in o.id })
         .animation(MBMotion.enter, value: (bell?.fills ?? []).count)
+    }
+
+    private static func book(_ orders: [ExchangeOpenOrder]) -> [ExchangeOpenOrder] {
+        let sells: [ExchangeOpenOrder] = orders.filter { (o: ExchangeOpenOrder) -> Bool in o.side == .sell }.sorted { (a: ExchangeOpenOrder, b: ExchangeOpenOrder) -> Bool in a.limit > b.limit }
+        let buys: [ExchangeOpenOrder] = orders.filter { (o: ExchangeOpenOrder) -> Bool in o.side == .buy }.sorted { (a: ExchangeOpenOrder, b: ExchangeOpenOrder) -> Bool in a.limit > b.limit }
+        return sells + buys
     }
 
     private func fillCard(_ f: MarketCloseMemory.SeenOrder) -> some View {
@@ -267,14 +276,24 @@ struct MarketExchangePage: View {
             if s.rows.isEmpty {
                 MBEmptyState.nothingYet(title: "No shares to show yet. Prices appear after the market's first close.")
             } else {
-                LazyVStack(spacing: MB.Space.s) {
-                    ForEach(Array(s.rows.enumerated()), id: \.element.id) { (pair: (offset: Int, element: ExchangeRow)) in
-                        let settled: Bool = bell.map { (b: BellState) -> Bool in pair.offset < b.settled } ?? true
-                        ExchangeShareCard(row: pair.element, currency: s.currency, history: s.histories[pair.element.id] ?? [], settled: settled) {
-                            open(.stock(pair.element.id))
+                VStack(spacing: 0) {
+                    HStack(spacing: MB.Space.s) {
+                        Text("Share").mbText(.micro, color: MB.inkSoft)
+                        Spacer(minLength: MB.Space.s)
+                        Text("Last close and day").mbText(.micro, color: MB.inkSoft)
+                    }
+                    .padding(.vertical, MB.Space.s)
+                    LazyVStack(spacing: 0) {
+                        ForEach(Array(s.rows.enumerated()), id: \.element.id) { (pair: (offset: Int, element: ExchangeRow)) in
+                            let settled: Bool = bell.map { (b: BellState) -> Bool in pair.offset < b.settled } ?? true
+                            Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair)
+                            ExchangeShareCard(row: pair.element, currency: s.currency, history: s.histories[pair.element.id] ?? [], settled: settled) {
+                                open(.stock(pair.element.id))
+                            }
                         }
                     }
                 }
+                .mbCard(lift: .flat)
             }
         }
     }
@@ -285,9 +304,13 @@ struct MarketExchangePage: View {
                 Text("Your shares").mbText(.cardTitle, color: MB.ink)
                 MarketAllocationBar(lines: s.positions)
                 Text("Realised " + MarketFormat.money(s.realised, s.currency)).mbText(.caption, color: MB.inkSoft)
-                ForEach(s.positions, id: \.id) { (p: PositionLine) in
-                    ExchangePositionCard(line: p, currency: s.currency) { open(.stock(p.id)) }
+                VStack(spacing: 0) {
+                    ForEach(Array(s.positions.enumerated()), id: \.element.id) { (pair: (offset: Int, element: PositionLine)) in
+                        if pair.offset > 0 { Rectangle().fill(MB.hair).frame(height: MB.Stroke.hair) }
+                        ExchangePositionCard(line: pair.element, currency: s.currency) { open(.stock(pair.element.id)) }
+                    }
                 }
+                .mbCard(lift: .flat)
             }
             ForEach(s.listed) { (r: ExchangeRow) in
                 Button {
@@ -400,31 +423,30 @@ struct ExchangeShareCard: View {
             MBHaptics.play(.tick)
             action()
         } label: {
-            VStack(alignment: .leading, spacing: MB.Space.s) {
-                HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
-                    VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                        if row.kind == "own" {
-                            MBStatusPill(text: "Yours", state: .live)
-                        } else {
-                            Text(MarketBoardWords.kindWord(row.kind)).mbText(.micro, color: MB.inkSoft)
-                        }
+            HStack(spacing: MB.Space.s) {
+                Capsule()
+                    .fill(shownChange > 0.00005 ? MB.gain : (shownChange < -0.00005 ? MB.loss : MB.inkFaint))
+                    .frame(width: 3, height: 34)
+                VStack(alignment: .leading, spacing: MB.Space.xxs) {
+                    HStack(spacing: MB.Space.xs) {
                         Text(row.name).mbText(.name, color: MB.ink).lineLimit(1)
+                        if row.kind == "own" { MBStatusPill(text: "Yours", state: .live) }
                     }
-                    Spacer(minLength: MB.Space.s)
+                    status
+                }
+                Spacer(minLength: MB.Space.xs)
+                if history.count >= 2 {
+                    MBSparkline(points: history, tone: marketTone(row.change >= 0)).frame(width: 52, height: 24)
+                }
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
                     MarketPriceFigure(value: shownClose, currency: currency, role: .rowFigure)
                     MBPill(text: MarketFormat.percent(shownChange, decimals: 2), direction: marketDirection(shownChange))
                         .animation(MBMotion.fade, value: settled)
                 }
-                HStack(spacing: MB.Space.m) {
-                    MarketBandBar(low: row.low, high: row.high, dayLow: row.dayLow, dayHigh: row.dayHigh, close: shownClose, style: .row)
-                    if history.count >= 2 {
-                        MBSparkline(points: history, tone: marketTone(row.change >= 0)).frame(width: 64, height: 28)
-                    }
-                }
-                status
             }
+            .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard(lift: .flat)
+            .contentShape(Rectangle())
             .opacity(settled ? 1 : 0.55)
             .animation(MBMotion.fade, value: settled)
         }
@@ -462,16 +484,17 @@ struct ExchangeOrderCard: View {
 
     var body: some View {
         let buy: Bool = order.side == .buy
-        VStack(alignment: .leading, spacing: MB.Space.s) {
-            HStack(alignment: .firstTextBaseline, spacing: MB.Space.s) {
+        VStack(alignment: .leading, spacing: MB.Space.xs) {
+            HStack(alignment: .center, spacing: MB.Space.s) {
+                Capsule().fill(buy ? MB.gain : MB.loss).frame(width: 3, height: 34)
                 MBStatusPill(text: buy ? "Buy" : "Sell", state: buy ? .ok : .bad)
                 Text(name).mbText(.name, color: MB.ink).lineLimit(1)
                 Spacer(minLength: MB.Space.s)
                 Text("\(order.shares.formatted()) at " + MBMoneyFormat.price(order.limit, cur).text).mbText(.rowFigure, color: MB.inkBright).lineLimit(1)
             }
-            Text(meaning).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
-            HStack {
-                Spacer()
+            HStack(alignment: .top, spacing: MB.Space.s) {
+                Text(meaning).mbText(.caption, color: MB.inkSoft).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
                 Button("Cancel") {
                     MBHaptics.play(.tick)
                     cancel()
@@ -480,8 +503,8 @@ struct ExchangeOrderCard: View {
                 .accessibilityIdentifier("exchange-cancel-\(order.id)")
             }
         }
+        .padding(.vertical, MB.Space.s)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
     }
 }
 
@@ -509,8 +532,9 @@ struct ExchangePositionCard: View {
                     if let share { Text("(" + MarketFormat.percent(share) + ")").mbText(.caption, color: MB.change(line.result)) }
                 }
             }
+            .padding(.vertical, MB.Space.s)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .mbCard()
+            .contentShape(Rectangle())
         }
         .buttonStyle(MBPressStyle())
         .accessibilityIdentifier("exchange-position-\(line.id)")

@@ -24,12 +24,13 @@ enum MarketPhoto {
 }
 
 struct MarketCard: View {
-    static let bandHeight: CGFloat = 66
+    static let bandHeight: CGFloat = 104
 
     let tile: MarketTile
     let namespace: Namespace.ID
 
     @Environment(GameStore.self) private var store
+    @Environment(\.mbAccent) private var accent
 
     private var status: (text: String, state: MBStatusPill.State)? {
         guard let online = tile.online else { return nil }
@@ -57,22 +58,23 @@ struct MarketCard: View {
                 if let currency {
                     MBMoney(amount: tile.amount, currency: currency, role: .cardFigure, kind: .cost)
                 }
-                Text(tile.title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading)
+                Text(tile.title).mbText(.name).lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 if !tile.detailLine.isEmpty {
-                    Text(tile.detailLine).mbText(.caption).lineLimit(1)
+                    Text(tile.detailLine).mbText(.caption).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: MB.Space.xs) {
+                HStack(alignment: .top, spacing: MB.Space.xs) {
                     PlayerAvatar(colour: tile.colour, size: 24, seed: tile.initials)
-                    Text(tile.seller).mbText(.caption).lineLimit(1)
+                    Text(tile.seller).mbText(.caption, color: MB.ink).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 if !tile.note.isEmpty {
-                    Text(tile.note).mbText(.caption, color: MB.caution).lineLimit(1)
+                    Text(tile.note).mbText(.caption, color: MB.caution).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(MB.Space.m)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .mbCard(lift: .flat)
+        .overlay(alignment: .bottom) { Rectangle().fill(accent.color).frame(height: 2) }
         .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         .overlay(alignment: .topLeading) {
             if tile.fresh { MBNewDot().padding(MB.Space.s) }

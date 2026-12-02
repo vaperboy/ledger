@@ -298,37 +298,41 @@ struct AuctionHero: View {
 struct AuctionLiveCard: View {
     var card: AuctionCardInfo
     var currency: Currency?
+    @Environment(\.mbAccent) private var accent
 
     var body: some View {
         VStack(alignment: .leading, spacing: MB.Space.m) {
-            AuctionHero(item: card.item, height: 200)
+            AuctionHero(item: card.item, height: 156)
                 .overlay(alignment: .topLeading) {
                     MBStatusPill(text: "Live", state: .live, overPicture: true).padding(MB.Space.s)
                 }
                 .overlay(alignment: .topTrailing) {
-                    AuctionClock(endsAt: card.endsAt, role: .pill)
-                        .padding(.horizontal, MB.Space.m)
-                        .padding(.vertical, MB.Space.xs)
-                        .background(Capsule().fill(MB.scrim))
-                        .padding(MB.Space.s)
+                    if let s = card.stance { MBStatusPill(text: s.text, state: s.state, overPicture: true).padding(MB.Space.s) }
                 }
             HStack(spacing: MB.Space.s) {
                 Text(card.title).mbText(.name).lineLimit(1)
                 if let r = card.rarity { Text(r.title).mbText(.caption, color: MBRarity(r).color) }
                 Spacer(minLength: 0)
-                if let s = card.stance { MBStatusPill(text: s.text, state: s.state) }
             }
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .bottom) {
                 VStack(alignment: .leading, spacing: MB.Space.xxs) {
-                    Text("Current bid").mbText(.caption, color: MB.inkSoft)
+                    Text("Current bid").mbText(.caption, color: accent.color)
                     AuctionFigure(value: card.price, currency: currency, role: .cardFigure)
                 }
                 Spacer(minLength: MB.Space.s)
-                Text(card.bids == 1 ? "1 bid" : "\(card.bids) bids").mbText(.caption, color: MB.inkSoft)
+                VStack(alignment: .trailing, spacing: MB.Space.xxs) {
+                    Text(card.bids == 1 ? "1 bid" : "\(card.bids) bids").mbText(.caption, color: MB.inkSoft)
+                    HStack(spacing: MB.Space.xs) {
+                        MBIconView(.clock, size: 16, color: MB.inkSoft)
+                        AuctionClock(endsAt: card.endsAt, role: .rowFigure)
+                    }
+                }
             }
         }
         .padding(MB.Space.m)
         .mbCard(lift: .flat)
+        .overlay(alignment: .top) { Rectangle().fill(accent.color).frame(height: 3) }
+        .clipShape(RoundedRectangle(cornerRadius: MB.Radius.card, style: .continuous))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -377,7 +381,9 @@ struct LiveAuctionsList: View {
                     ForEach(BoxRarity.allCases, id: \.self) { (r: BoxRarity) in
                         MBChip(title: r.title, isSelected: rarity == r) { rarity = r }
                     }
+                    .padding(.vertical, MB.Space.xs)
                 }
+                .scrollClipDisabled()
             }
             if list.isEmpty {
                 MBEmptyState(drawing: .emptyAuctions, title: "No auctions are running right now. Check back soon.", action: nil)
