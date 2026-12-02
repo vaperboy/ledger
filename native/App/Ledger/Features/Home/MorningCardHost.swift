@@ -69,7 +69,7 @@ struct MorningCardHost: ViewModifier {
     }
 
     private func land(_ s: MorningSummary) async {
-        await Motion.sleep(reduceMotion ? 0.15 : 0.45)
+        await MBMotion.sleep(reduceMotion ? 0.15 : 0.45)
         guard !Task.isCancelled else { return }
         if s.cashLow {
             MBHaptics.play(.cashLow)
@@ -80,7 +80,7 @@ struct MorningCardHost: ViewModifier {
     }
 
     private func idle() async {
-        await Motion.sleep(UIAccessibility.isVoiceOverRunning ? 16 : 8)
+        await MBMotion.sleep(UIAccessibility.isVoiceOverRunning ? 16 : 8)
         guard !Task.isCancelled else { return }
         finish(feedback: false)
     }

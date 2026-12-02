@@ -117,7 +117,7 @@ private struct GalleryLoop<Content: View>: View {
         content(on)
             .task {
                 while !Task.isCancelled {
-                    await Motion.sleep(interval)
+                    await MBMotion.sleep(interval)
                     on.toggle()
                 }
             }
@@ -143,7 +143,7 @@ private struct GalleryRollingSample: View {
             .padding(.top, 18)
             .task {
                 while !Task.isCancelled {
-                    await Motion.sleep(1.5)
+                    await MBMotion.sleep(1.5)
                     high.toggle()
                 }
             }
@@ -157,9 +157,9 @@ private struct GalleryEdgeSample: View {
         RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.clear).frame(height: 56)
             .mbEdgeFlash(color, radius: 12)
             .task {
-                await Motion.sleep(0.3)
+                await MBMotion.sleep(0.3)
                 color = MB.gain
-                await Motion.sleep(1.4)
+                await MBMotion.sleep(1.4)
                 color = MB.loss
             }
     }
@@ -171,9 +171,9 @@ private struct GalleryShakeSample: View {
     var body: some View {
         Text(verbatim: "Not enough cash").mbText(.body, color: MB.loss).mbShake(count)
             .task {
-                await Motion.sleep(0.3)
+                await MBMotion.sleep(0.3)
                 count += 1
-                await Motion.sleep(1.2)
+                await MBMotion.sleep(1.2)
                 count += 1
             }
     }
@@ -186,7 +186,7 @@ private struct GalleryTabPillSample: View {
         MBSegmented(selection: $selection, items: [0, 1, 2], title: { (i: Int) -> String in ["Day", "Week", "Year"][i] }, style: .tabs, label: "Range")
             .task {
                 while !Task.isCancelled {
-                    await Motion.sleep(1.5)
+                    await MBMotion.sleep(1.5)
                     selection = (selection + 1) % 3
                 }
             }
@@ -204,7 +204,7 @@ private struct GalleryGridSample: View {
                 .mbCard(lift: .flat)
         }
         .task {
-            await Motion.sleep(0.4)
+            await MBMotion.sleep(0.4)
             withAnimation(MBMotion.enter) {
                 if inserts {
                     items.insert(MBGridItem(id: "new", span: .full, kind: .fit, priority: 0), at: 1)
@@ -227,7 +227,7 @@ private struct GalleryPortraitSample: View {
     var body: some View {
         MBPortrait(face: nil, mood: nil, size: .m, label: "Sample", ring: .thinning(value))
             .task {
-                await Motion.sleep(0.8)
+                await MBMotion.sleep(0.8)
                 withAnimation(MBMotion.gauge) { value = 0.2 }
             }
     }
@@ -305,7 +305,7 @@ private struct GalleryTriggered<Content: View>: View {
 
     var body: some View {
         content(on).task {
-            await Motion.sleep(0.3)
+            await MBMotion.sleep(0.3)
             on = true
         }
     }
@@ -447,7 +447,7 @@ enum GalleryCatalog {
                     c.gauge = 0.2
                     c.show(.gauge)
                     Task { @MainActor in
-                        await Motion.sleep(0.6)
+                        await MBMotion.sleep(0.6)
                         c.gauge = 0.8
                     }
                 },
@@ -455,7 +455,7 @@ enum GalleryCatalog {
                     c.thin = 0.5
                     c.show(.thin)
                     Task { @MainActor in
-                        await Motion.sleep(0.6)
+                        await MBMotion.sleep(0.6)
                         c.thin = 0.2
                     }
                 },

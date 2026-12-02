@@ -58,7 +58,7 @@ struct ConfettiBurst: View {
         Group {
             if !finished && !MBMotionContext.shared.lowPower {
                 TimelineView(.animation) { timeline in
-                    canvas(elapsed: Motion.elapsed(timeline.date, since: start))
+                    canvas(elapsed: MBMotion.elapsed(timeline.date, since: start))
                 }
             }
         }
@@ -66,7 +66,7 @@ struct ConfettiBurst: View {
         .accessibilityHidden(true)
         .task {
             start = Date()
-            await Motion.sleep(ConfettiPiece.duration + 0.1)
+            await MBMotion.sleep(ConfettiPiece.duration + 0.1)
             finished = true
         }
     }

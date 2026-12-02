@@ -236,7 +236,7 @@ enum TestHookRunner {
         hooks.applyWindowSpeed()
         if hooks.calm {
             store.calmDown()
-            await Motion.sleep(3 / hooks.slow)
+            await MBMotion.sleep(3 / hooks.slow)
             // The second pass catches what Companies queues when it appears.
             store.calmDown()
         }

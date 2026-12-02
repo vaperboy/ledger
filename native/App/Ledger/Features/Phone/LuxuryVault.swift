@@ -343,7 +343,7 @@ struct LuxuryInspectSheet: View {
         withAnimation(motion.reduceMotion ? MBMotion.fade : .easeInOut(duration: 0.4 / MBMotion.speed)) { grey = true }
         store.show("Sold for \(store.money(v)).", tone: "good")
         Task { @MainActor in
-            await Motion.sleep(0.9)
+            await MBMotion.sleep(0.9)
             dismiss()
         }
     }

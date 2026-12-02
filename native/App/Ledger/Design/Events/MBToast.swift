@@ -63,7 +63,7 @@ struct MBToast: View {
             feedback()
             if event.cueTwice {
                 Task {
-                    await Motion.sleep(0.5)
+                    await MBMotion.sleep(0.5)
                     MBHaptics.play(.cashLow)
                 }
             }
@@ -113,7 +113,7 @@ struct MBToastHost: View {
                 MBToast(event: e)
                     .transition(.mbToast)
                     .task(id: e.id) {
-                        await Motion.sleep(center.toastDuration(e, voiceOver: UIAccessibility.isVoiceOverRunning))
+                        await MBMotion.sleep(center.toastDuration(e, voiceOver: UIAccessibility.isVoiceOverRunning))
                         guard !Task.isCancelled else { return }
                         center.dismissToast(e.id)
                     }

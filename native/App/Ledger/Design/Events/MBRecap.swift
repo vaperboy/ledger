@@ -37,7 +37,7 @@ struct MBRecapCard: View {
     }
 
     private func flare() async {
-        await Motion.sleep(reduceMotion ? 0 : 0.2)
+        await MBMotion.sleep(reduceMotion ? 0 : 0.2)
         guard !Task.isCancelled else { return }
         onFlare()
         guard !reduceMotion else { return }
@@ -292,19 +292,19 @@ struct MBRecapStage: View {
             onFigureLand()
             return
         }
-        await Motion.sleep(0.15)
+        await MBMotion.sleep(0.15)
         guard !Task.isCancelled else { return }
         withAnimation(MBMotion.enter) { headIn = true }
-        await Motion.sleep(0.15)
+        await MBMotion.sleep(0.15)
         guard !Task.isCancelled else { return }
         figureIn = true
-        await Motion.sleep(0.7)
+        await MBMotion.sleep(0.7)
         guard !Task.isCancelled else { return }
         onFigureLand()
-        await Motion.sleep(0.05)
+        await MBMotion.sleep(0.05)
         guard !Task.isCancelled else { return }
         withAnimation(.easeOut(duration: 0.2)) { storyIn = true }
-        await Motion.sleep(0.15)
+        await MBMotion.sleep(0.15)
         guard !Task.isCancelled else { return }
         cardsIn = true
     }

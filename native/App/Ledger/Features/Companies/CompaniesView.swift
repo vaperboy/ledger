@@ -89,11 +89,11 @@ struct CompaniesView: View {
 
     private var missingTop: CGFloat {
         guard let own = ownInsets else { return 0 }
-        return max(0, Theme.windowInsets.top - own.top)
+        return max(0, MB.windowInsets.top - own.top)
     }
     private var missingBottom: CGFloat {
         guard let own = ownInsets else { return 0 }
-        return max(0, Theme.windowInsets.bottom - own.bottom)
+        return max(0, MB.windowInsets.bottom - own.bottom)
     }
 
     @ViewBuilder private func homeScreen(_ e: GameEngine, rows: [(co: Company, h: CompanyHealth)]) -> some View {

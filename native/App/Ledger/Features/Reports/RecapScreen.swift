@@ -38,7 +38,7 @@ struct RecapHost: ViewModifier {
         leaving = true
         MBHaptics.play(.close)
         Task { @MainActor in
-            await Motion.sleep(reduceMotion ? 0.15 : 0.25)
+            await MBMotion.sleep(reduceMotion ? 0.15 : 0.25)
             store.finishRecap(ads: ads)
         }
     }

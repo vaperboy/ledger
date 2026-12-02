@@ -140,7 +140,7 @@ private struct MBSealLand: ViewModifier {
                 withAnimation(motion.reduceMotion ? MBMotion.fade : MBMotion.reward) { landed = true }
                 guard !motion.reduceMotion else { return }
                 Task { @MainActor in
-                    await Motion.sleep(0.30)
+                    await MBMotion.sleep(0.30)
                     withAnimation(.easeOut(duration: 0.4).speed(MBMotion.speed)) { specks = true }
                 }
             }
@@ -197,7 +197,7 @@ private struct MBEdgeFlash: ViewModifier {
                 shownColor = new
                 withAnimation(MBMotion.flashIn) { lit = true }
                 Task { @MainActor in
-                    await Motion.sleep(0.32)
+                    await MBMotion.sleep(0.32)
                     withAnimation(MBMotion.flashOut) { lit = false }
                 }
             }

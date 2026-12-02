@@ -145,7 +145,7 @@ struct MBEventCard: View, Equatable {
                     if v.translation.width < -80 {
                         withAnimation(MBMotion.exit) { drag = -400; gone = true }
                         Task {
-                            await Motion.sleep(0.3)
+                            await MBMotion.sleep(0.3)
                             onDismiss()
                         }
                     } else {
@@ -339,7 +339,7 @@ struct MBEventCard: View, Equatable {
     private func run() async {
         var clock = 0.0
         func wait(until t: Double) async {
-            if t > clock { await Motion.sleep(t - clock); clock = t }
+            if t > clock { await MBMotion.sleep(t - clock); clock = t }
         }
         withAnimation(MBMotion.enter) { entered = true }
         if isRivalPair { clock = 0 }

@@ -441,7 +441,7 @@ struct FoundCompanyScreen: View {
                 opensLine: "Opens when set-up is done"), events: store.events)
             if let note { store.tell("", note, tone: "warn") }
             Task {
-                await Motion.sleep(0.25)
+                await MBMotion.sleep(0.25)
                 store.popToRoot(store.tab)
             }
         case .refused(let why):

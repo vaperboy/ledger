@@ -191,7 +191,7 @@ private struct MBArrivalStep: ViewModifier {
             .scaleEffect(!active || shown || reduceMotion ? 1 : 0.96)
             .task {
                 guard active else { return }
-                await Motion.sleep(reduceMotion ? 0 : 0.06 * Double(min(index, 7)))
+                await MBMotion.sleep(reduceMotion ? 0 : 0.06 * Double(min(index, 7)))
                 withAnimation(reduceMotion ? .easeOut(duration: 0.15).speed(MBMotion.speed) : MBMotion.enter) { shown = true }
             }
     }
@@ -251,7 +251,7 @@ struct MBCardGrid<Cell: View>: View {
         .onChange(of: items) { _, next in
             pacer.propose(next)
         }
-        .task { if arriving { await Motion.sleep(1.2); arrived = true } }
+        .task { if arriving { await MBMotion.sleep(1.2); arrived = true } }
     }
 }
 

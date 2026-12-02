@@ -306,3 +306,25 @@ struct MBField: View {
         return focused ? accent.color : MB.hair
     }
 }
+
+
+struct KeyboardDismiss: ViewModifier {
+    static func hide() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .background(Color.clear.contentShape(Rectangle()).onTapGesture { Self.hide() })
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { Self.hide() }.accessibilityIdentifier("keyboard-done")
+                }
+            }
+    }
+}
+
+extension View {
+    func keyboardDismissable() -> some View { modifier(KeyboardDismiss()) }
+}

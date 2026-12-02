@@ -148,10 +148,6 @@ struct PopupBody<Content: View>: View {
     }
 }
 
-extension HireFeedback {
-    var popupRole: PopupRole { isHired ? .effect : .risk }
-}
-
 struct PopupSection<Content: View>: View {
     @Environment(\.outsidePalette) private var P
     var title: String = ""
