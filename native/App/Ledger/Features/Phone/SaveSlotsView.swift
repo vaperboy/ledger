@@ -15,8 +15,6 @@ struct SaveSlotsView: View {
     @State private var renameInvalid = false
     @State private var pending: PendingAction? = nil
     @State private var showInfo = false
-    @State private var backedUp: Date? = CloudBackup.lastBackup
-    @State private var backingUp = false
 
     struct SlotRow: Identifiable {
         var id: String
@@ -37,7 +35,6 @@ struct SaveSlotsView: View {
             }
             ForEach(rows) { (r: SlotRow) in careerCard(r) }
             newCareer
-            if CloudConfig.iCloudReady { cloud }
         }
         .task { reload() }
         .mbConfirm($pending)
@@ -222,53 +219,4 @@ struct SaveSlotsView: View {
         }
     }
 
-    private var cloudLine: String {
-        backedUp.map { "Last backup " + $0.formatted(date: .abbreviated, time: .shortened) } ?? "No backup yet"
-    }
-
-    private var cloud: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                Text("Cloud backup").mbText(.cardTitle, color: MB.ink)
-                ProMark(feature: .cloudBackup)
-            }
-            Text(cloudLine).mbText(.caption, color: MB.inkSoft)
-            HStack(spacing: 12) {
-                Button("Back up now") { ent.run(.cloudBackup, "Cloud backup") { backUp() } }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
-                    .environment(\.mbButtonLoading, backingUp)
-                    .disabled(store.engine == nil || backingUp)
-                Button("Restore") { ent.run(.cloudBackup, "Cloud backup") { askRestore() } }
-                    .buttonStyle(MBSecondaryButtonStyle(size: .small))
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .mbCard()
-    }
-
-    private func backUp() {
-        guard let text = store.backupText() else { return }
-        backingUp = true
-        if let problem = CloudBackup.back(up: text) {
-            store.show(problem + ".", tone: "warn")
-        } else {
-            backedUp = CloudBackup.lastBackup
-            store.show("Backed up.", tone: "good")
-        }
-        backingUp = false
-    }
-
-    private func askRestore() {
-        guard let text = CloudBackup.restoreText() else {
-            store.show("No backup found.", tone: "warn")
-            return
-        }
-        pending = PendingAction(title: "Restore the backup?", message: "For a new phone: the backup opens only if it is newer than what this phone has.", button: "Restore backup", alwaysAsk: true) {
-            Task {
-                if let problem = await store.restoreBackup(text: text) { store.show(problem, tone: "warn") } else { store.show("Backup restored.", tone: "good") }
-                reload()
-            }
-        }
-    }
 }

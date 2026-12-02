@@ -11,7 +11,6 @@ struct SettingsView: View {
     @State private var sounds = SoundCues.enabled
     @State private var reminders: Bool = Reminders.enabled
     @State private var pushOn: Set<PushCategory> = Set(PushAlerts.enabledCategories)
-    @State private var askStep = ConfirmThreshold.step
     @State private var pending: PendingAction?
     @State private var showAdmin = false
 
@@ -33,7 +32,6 @@ struct SettingsView: View {
         }
         .scrollIndicators(.hidden)
         .modifier(SettingsBackdrop(embedded: embedded))
-        .onChange(of: askStep) { _, v in ConfirmThreshold.step = v; store.saved("asking before spending: " + askLabel(v).lowercased()) }
         .onChange(of: haptics) { _, v in MBHaptics.enabled = v; if v { MBHaptics.play(.pressMain) }; store.saved("haptic feedback " + (v ? "on" : "off")) }
         .onChange(of: sounds) { _, v in SoundCues.enabled = v; store.saved("sounds " + (v ? "on" : "off")) }
         .onChange(of: reminders) { _, v in Reminders.enabled = v; store.saved("reminders " + (v ? "on" : "off")) }
@@ -176,11 +174,6 @@ struct SettingsView: View {
                 if inGame { await store.quitToMenu() }
             }
         }
-    }
-
-    private func askLabel(_ step: Int) -> String {
-        guard step > 0, let cur = store.engine?.homeCurrency else { return "Always ask" }
-        return "Under " + cur.tidyShort(ConfirmThreshold.limit(step: step, currency: cur)).tidyMoney
     }
 
     private var rule: some View { Hairline().padding(.leading, Theme.Icon.medium + Theme.Space.m) }
