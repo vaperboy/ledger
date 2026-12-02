@@ -1,7 +1,7 @@
 import Countries
 import SwiftUI
 
-struct MBTradeHeroSummary: Equatable {
+struct MBTradeHeroSummary: Equatable, Sendable {
     var companyID: Int
     var routeKey: String
     var name: String

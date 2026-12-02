@@ -46,6 +46,12 @@ struct CompanyDetailView: View {
     @State private var salesPart: SalesPart = .sales
     @State private var moneyPart: CompanyMoneyPart = .summary
     @State private var appliedPart = false
+    @State private var heroScrolledAway = false
+    @State private var forward = true
+    @State private var peers: GroupPeers?
+    @State private var switcherOpen = false
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.mbMotion) private var motion
 
     init(companyID: Int, initial: CompanyTab? = nil, part: String? = nil) {
         self.companyID = companyID
@@ -54,106 +60,195 @@ struct CompanyDetailView: View {
     }
 
     var body: some View {
-        if let e = store.engine, let co = e.state.company(companyID), co.status == .setup {
-            ScrollView {
-                CompanySetupScreen(engine: e, company: co)
-                    .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.xs).padding(.bottom, Theme.Space.l)
-                    .frame(maxWidth: 1100).frame(maxWidth: .infinity)
-            }
-            .scrollIndicators(.hidden)
-            .appScreen(title: "Setup", subtitle: co.name) { StatusChip(company: co) }
-        } else if let e = store.engine, let co = e.state.company(companyID) {
-            let tabs: [CompanyTab] = Self.tabs(co, e)
-            let pagerSelection: Binding<CompanyTab> = Binding(get: { tabs.contains(segment) ? segment : CompanyTab.overview }, set: { segment = $0 })
-            VStack(spacing: 0) {
-                tabBar(tabs)
-                    .coachAnchor(.companyTabs)
-                    .padding(.top, Theme.Space.xxs).padding(.bottom, Theme.Space.s)
-                SegmentPager(items: tabs, selection: pagerSelection) { (t: CompanyTab) in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: Theme.Space.l) {
-                            content(t, co, e)
-                        }
-                        .padding(.horizontal, Theme.Space.page).padding(.top, Theme.Space.xs).padding(.bottom, Theme.Space.xl)
-                        .frame(maxWidth: 1100).frame(maxWidth: .infinity)
-                    }
-                    .scrollIndicators(.hidden)
-                    .scrollBounceBehavior(.basedOnSize)
-                    .scrollDismissesKeyboard(.interactively)
-                }
-                .coachTopStrip(.companyPage, height: 150)
-            }
-            .appScreen(title: co.name, subtitle: ([e.tradeName(co), e.cityName(co)] + [contextLine(co, e)].compactMap { $0 }).joined(separator: " \u{00B7} ").tidyText, backdrop: LookKit.companyBackdrop(e, co.id)) {
-                HStack(spacing: Theme.Space.s) {
-                    if co.status == .open { HealthChip(label: e.companyHealth(co).label) } else { StatusChip(company: co) }
-                    CompanyCustomiseButton(companyID: co.id)
-                }
-            }
-            .onAppear { applyPart(tabs); openSalesForGuide(tabs) }
-        } else {
-            EmptyState(glyph: Glyph.home, title: "This company no longer exists").frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
-        }
-    }
-
-    /// A Manage page opens as a route of its own, so whatever is opened from it comes back to it and not to the company.
-    private var opsPage: Binding<OpsPart> {
-        Binding(get: { OpsPart.setup }, set: { (p: OpsPart) in if p != .setup { store.push(.ops(companyID, p.rawValue)) } })
-    }
-
-    private func tabPill(_ tabs: [CompanyTab]) -> some View {
-        SegmentedPill(items: tabs, title: { $0.rawValue }, selection: $segment, identifier: { "company-tab-\($0.id)" })
-    }
-
-    private func tabBar(_ tabs: [CompanyTab]) -> some View {
-        ViewThatFits(in: .horizontal) {
-            tabPill(tabs).padding(.horizontal, Theme.Space.page)
-            ScrollViewReader { (reader: ScrollViewProxy) in
-                ScrollView(.horizontal) {
-                    tabPill(tabs).fixedSize(horizontal: true, vertical: false)
+        if let e = store.engine {
+            let summary: CompanyPageSummary = store.summary("company.\(companyID)") { (engine: GameEngine) -> CompanyPageSummary in
+                CompanyPageSummary.make(engine, companyID: companyID)
+            } ?? CompanyPageSummary.make(e, companyID: companyID)
+            if !summary.exists {
+                MBEmptyState(drawing: .nothingFound, title: "This company no longer exists", actionTitle: "Back", action: { dismiss() })
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .mbScreen(title: "")
+            } else if summary.isSetup, let co = e.state.company(companyID) {
+                ScrollView {
+                    CompanySetupScreen(engine: e, company: co)
+                        .padding(.horizontal, MB.Space.page).padding(.top, MB.Space.xs).padding(.bottom, MB.Space.l)
+                        .frame(maxWidth: 560).frame(maxWidth: .infinity)
                 }
                 .scrollIndicators(.hidden)
-                .contentMargins(.horizontal, Theme.Space.page, for: .scrollContent)
-                .onAppear { reader.scrollTo(segment, anchor: .center) }
-                .onChange(of: segment) { (_: CompanyTab, now: CompanyTab) in Motion.animate(Motion.quickAnimation) { reader.scrollTo(now, anchor: .center) } }
+                .mbScreen(title: "Setup", subtitle: co.name) { MBStatusPill(text: "Setting up", state: .live) }
+            } else if let co = e.state.company(companyID) {
+                page(summary, co, e)
             }
+        } else {
+            MBScroll {
+                MBSkeletonCard(kind: .hero)
+                MBSkeletonCard(kind: .half)
+                MBSkeletonCard(kind: .half)
+            }
+            .mbScreen(title: "")
         }
     }
 
-    @ViewBuilder private func content(_ tab: CompanyTab, _ co: Company, _ e: GameEngine) -> some View {
+    private func page(_ summary: CompanyPageSummary, _ co: Company, _ e: GameEngine) -> some View {
+        let tabs: [CompanyTab] = summary.tabs
+        let current: CompanyTab = tabs.contains(segment) ? segment : .overview
+        return ScrollViewReader { (proxy: ScrollViewProxy) in
+            ScrollView {
+                LazyVStack(spacing: MB.Space.gutter, pinnedViews: [.sectionHeaders]) {
+                    MBTradeHero(summary: summary.hero)
+                        .id("hero")
+                        .coachTopStrip(.companyPage, height: 150)
+                    Section {
+                        Group { content(current, co, e, summary) }
+                            .id(current)
+                            .transition(.asymmetric(
+                                insertion: .opacity.combined(with: .offset(x: motion.reduceMotion ? 0 : (forward ? 12 : -12))),
+                                removal: .opacity))
+                            .animation(MBMotion.enter, value: current)
+                    } header: {
+                        tabStrip(tabs, current).id("tabs")
+                    }
+                }
+                .padding(.horizontal, MB.Space.page)
+                .padding(.top, MB.Space.m)
+                .padding(.bottom, MB.Space.xl)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: Bool.self) { (g: ScrollGeometry) -> Bool in g.contentOffset.y > 170 } action: { (_: Bool, now: Bool) in
+                heroScrolledAway = now
+            }
+            .onChange(of: segment) { (_: CompanyTab, _: CompanyTab) in
+                guard heroScrolledAway else { return }
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { proxy.scrollTo("tabs", anchor: .top) }
+            }
+        }
+        .mbScreen(title: summary.title, subtitle: "", showsBack: true, titleVisible: heroScrolledAway) {
+            HStack(spacing: MB.Space.s) {
+                if e.state.companies.count > 1 { switcherButton(e) }
+                CompanyCustomiseButton(companyID: companyID)
+            }
+        }
+        .mbSheet(isPresented: $switcherOpen, title: "Your companies", detent: .fit) {
+            if let peers { switcherSheet(peers, e) }
+        }
+        .onAppear { applyPart(tabs); openSalesForGuide(tabs) }
+    }
+
+    private func tabStrip(_ tabs: [CompanyTab], _ current: CompanyTab) -> some View {
+        let binding: Binding<CompanyTab> = Binding(get: { current }, set: { (t: CompanyTab) in change(to: t, in: tabs) })
+        return MBSegmented(selection: binding, items: tabs, title: { (t: CompanyTab) -> String in t.rawValue }, style: .tabs,
+                           label: "Company sections", identifier: { (t: CompanyTab) -> String in "company-tab-\(t.id)" })
+            .coachAnchor(.companyTabs)
+            .padding(.vertical, MB.Space.s)
+            .frame(maxWidth: .infinity)
+            .background(MB.ground)
+    }
+
+    private func change(to t: CompanyTab, in tabs: [CompanyTab]) {
+        let old: Int = tabs.firstIndex(of: segment) ?? 0
+        let new: Int = tabs.firstIndex(of: t) ?? 0
+        forward = new > old
+        segment = t
+    }
+
+    private func switcherButton(_ e: GameEngine) -> some View {
+        MBRoundButton(icon: .group, label: "Switch company") {
+            peers = GroupPeers.make(store, e, companyID: companyID)
+            switcherOpen = true
+        }
+    }
+
+    private func switcherSheet(_ peers: GroupPeers, _ e: GameEngine) -> some View {
+        VStack(alignment: .leading, spacing: MB.Space.s) {
+            if let g = peers.entity {
+                Button {
+                    switcherOpen = false
+                    store.push(.entity(g.id, .overview))
+                } label: {
+                    MBRow(title: "\(g.name) in Group", chevron: true, leading: {
+                        MBIconView(.group, size: MB.Icon.m, color: MB.brass)
+                    }, trailing: { EmptyView() })
+                }
+                .buttonStyle(MBPressStyle())
+                .accessibilityIdentifier("company-open-group")
+            }
+            if let family = peers.family, peers.familyIDs.count > 1 {
+                Text(family.isChain ? "Stores of \(family.name)" : family.name).mbText(.caption, color: MB.inkSoft)
+                ForEach(peers.familyIDs.filter { (x: Int) -> Bool in x != companyID }, id: \.self) { (id: Int) in companyRow(id, e) }
+            }
+            if !peers.otherIDs.isEmpty {
+                Text(peers.family == nil ? "Your companies" : "Other companies").mbText(.caption, color: MB.inkSoft)
+                ForEach(peers.otherIDs, id: \.self) { (id: Int) in companyRow(id, e) }
+            }
+        }
+        .padding(.horizontal, MB.Space.page)
+    }
+
+    @ViewBuilder private func companyRow(_ id: Int, _ e: GameEngine) -> some View {
+        if let co = e.state.company(id) {
+            Button {
+                switcherOpen = false
+                store.replaceTop(with: route.with(company: id))
+            } label: {
+                MBRow(title: co.name, subtitle: e.cityName(co), leading: {
+                    MBCrestWell(art: TradeArt.crest(logoID: e.companyLogoID(companyID: id), tradeID: co.type), size: .s44, label: co.name)
+                        .scaleEffect(0.9)
+                }, trailing: { EmptyView() })
+            }
+            .buttonStyle(MBPressStyle())
+            .accessibilityIdentifier("company-switch-\(id)")
+        }
+    }
+
+    private var route: NavRoute { .company(companyID) }
+
+    private func openOps(_ p: OpsPart) { store.push(.ops(companyID, p.rawValue)) }
+
+    @ViewBuilder private func content(_ tab: CompanyTab, _ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> some View {
         let a: [CompanySection] = Self.availableSections(co, e)
-        switch tab {
-        case .overview:
-            CompanyOverview(engine: e, company: co,
-                            openPage: { (p: OverviewPage) in openPage(p, co, e) },
-                            openTab: { (t: CompanyTab) in Motion.animate(Motion.quickAnimation) { segment = t } },
-                            openOps: { (p: OpsPart) in opsPage.wrappedValue = p },
-                            openMoney: { (m: CompanyMoneyPart) in moneyPart = m; statsPart = .finances; Motion.animate(Motion.quickAnimation) { segment = .stats } })
-            if JointVenturePartnersCard.applies(co, e) {
-                if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: e, company: co) } else { LevelLockCard(feature: .jointVentures) }
-            }
-            if CompanySoftwareSection.applies(co, e) { CompanySoftwareSection(engine: e, company: co).id(co.id) }
-        case .team:
-            CompanyTeam(engine: e, company: co)
-        case .manage:
-            if a.contains(.operations) {
-                CompanyOperations(engine: e, company: co, part: opsPage)
-            } else {
-                CompanyClub(engine: e, company: co)
-            }
-            CompanyCloseButton(engine: e, company: co)
-        case .sales:
-            salesContent(co, e)
-        case .stats:
-            let parts: [StatsPart] = StatsPart.allCases
-            if parts.count > 1 {
-                SegmentedPill(items: parts, title: { $0.rawValue }, selection: $statsPart, identifier: { "stats-part-\($0.rawValue.lowercased())" })
-            }
-            switch statsPart {
-            case .finances:
-                CompanyMoney(engine: e, company: co, part: $moneyPart)
-                CompanyMorePages(engine: e, company: co, pages: [.book])
-            case .customers:
-                CompanyCustomers(engine: e, company: co)
+        VStack(alignment: .leading, spacing: MB.Space.gutter) {
+            switch tab {
+            case .overview:
+                CompanyOverview(engine: e, company: co,
+                                openPage: { (p: OverviewPage) in openPage(p, co, e) },
+                                openTab: { (t: CompanyTab) in withAnimation(MBMotion.enter) { change(to: t, in: summary.tabs) } },
+                                openOps: { (p: OpsPart) in openOps(p) },
+                                openMoney: { (m: CompanyMoneyPart) in
+                                    moneyPart = m
+                                    statsPart = .finances
+                                    withAnimation(MBMotion.enter) { change(to: .stats, in: summary.tabs) }
+                                })
+                if JointVenturePartnersCard.applies(co, e) {
+                    if store.levelOpen(.jointVentures) { JointVenturePartnersCard(engine: e, company: co) } else { LevelLockCard(feature: .jointVentures) }
+                }
+                if CompanySoftwareSection.applies(co, e) { CompanySoftwareSection(engine: e, company: co).id(co.id) }
+            case .team:
+                CompanyTeam(engine: e, company: co)
+            case .manage:
+                if a.contains(.operations) {
+                    CompanyOperations(engine: e, company: co, part: Binding<OpsPart>(get: { OpsPart.supply }, set: { (p: OpsPart) in openOps(p) }))
+                } else {
+                    CompanyClub(engine: e, company: co)
+                }
+                CompanyCloseButton(engine: e, company: co)
+            case .sales:
+                salesContent(co, e, summary)
+            case .stats:
+                MBSegmented(selection: $statsPart, items: StatsPart.allCases, title: { (p: StatsPart) -> String in p.rawValue }, style: .tabs,
+                            label: "Stats sections", identifier: { (p: StatsPart) -> String in "stats-part-\(p.rawValue.lowercased())" })
+                switch statsPart {
+                case .finances:
+                    CompanyMoney(engine: e, company: co, part: $moneyPart)
+                    CompanyMorePages(engine: e, company: co, pages: [.book])
+                case .customers:
+                    CompanyCustomers(engine: e, company: co)
+                }
             }
         }
     }
@@ -168,11 +263,15 @@ struct CompanyDetailView: View {
         }
     }
 
-    private func show(_ t: CompanyTab) { Motion.animate(Motion.quickAnimation) { segment = t } }
+    private func show(_ t: CompanyTab) {
+        guard let e = store.engine, let co = e.state.company(companyID) else { return }
+        withAnimation(MBMotion.enter) { change(to: t, in: Self.tabs(co, e)) }
+    }
 
-    @ViewBuilder private func salesContent(_ co: Company, _ e: GameEngine) -> some View {
-        if Self.hasProjects(co, e) {
-            SegmentedPill(items: SalesPart.allCases, title: { $0.rawValue }, selection: $salesPart, identifier: { "sales-part-" + $0.rawValue.lowercased() })
+    @ViewBuilder private func salesContent(_ co: Company, _ e: GameEngine, _ summary: CompanyPageSummary) -> some View {
+        if summary.hasProjects {
+            MBSegmented(selection: $salesPart, items: SalesPart.allCases, title: { (p: SalesPart) -> String in p.rawValue }, style: .tabs,
+                        label: "Sales sections", identifier: { (p: SalesPart) -> String in "sales-part-" + p.rawValue.lowercased() })
             if salesPart == .projects {
                 CompanyProjectsPage(engine: e, company: co)
             } else {
@@ -200,14 +299,6 @@ struct CompanyDetailView: View {
         }
         if let m = CompanyMoneyPart(rawValue: part) { moneyPart = m }
         if let sp = StatsPart(rawValue: part) { statsPart = sp }
-    }
-
-    private func contextLine(_ co: Company, _ e: GameEngine) -> String? {
-        var parts: [String] = []
-        if let ch = e.chainOf(companyID: co.id) { parts.append("Store of " + (ch["name"].string.isEmpty ? "your chain" : ch["name"].string)) }
-        let runner: String = CompanyRunner.of(co, e).short
-        if !runner.isEmpty { parts.append(runner) }
-        return parts.isEmpty ? nil : parts.joined(separator: " \u{00B7} ")
     }
 
     static func tabs(_ co: Company, _ e: GameEngine) -> [CompanyTab] {
@@ -270,5 +361,35 @@ struct CompanyDetailView: View {
         var list = CompanySection.allCases.filter { $0 != .setup && !extra.contains($0) }
         if !own.isEmpty { list.insert(contentsOf: own, at: 1) }
         return list
+    }
+}
+
+@MainActor
+struct GroupPeers {
+    var entity: GroupEntity?
+    var family: GroupEntity?
+    var familyIDs: [Int]
+    var otherIDs: [Int]
+
+    static func make(_ store: GameStore, _ e: GameEngine, companyID: Int) -> GroupPeers {
+        let list: [GroupEntity] = GroupEntities.cached(store) ?? GroupEntities.build(e)
+        let family: GroupEntity? = list.first(where: { (g: GroupEntity) -> Bool in g.isChain && g.members.contains(companyID) })
+        let familyIDs: [Int] = (family?.members ?? []).filter { (id: Int) -> Bool in e.state.company(id) != nil }
+        var others: [Int] = []
+        for g in list {
+            let ids: [Int] = g.isChain ? g.members : [g.companyID]
+            for id in ids where id != companyID && !familyIDs.contains(id) && !others.contains(id) && e.state.company(id) != nil {
+                others.append(id)
+            }
+        }
+        return GroupPeers(entity: GroupEntities.find(list, companyID: companyID), family: family, familyIDs: familyIDs, otherIDs: others)
+    }
+
+    func context(companyID: Int) -> String {
+        if let family, let i = familyIDs.firstIndex(of: companyID) {
+            return "\(family.name) \u{00B7} \(family.isChain ? "store " : "")\(i + 1) of \(familyIDs.count)"
+        }
+        let n: Int = otherIDs.count + 1
+        return n > 1 ? "Your group \u{00B7} \(n) companies" : "Your group"
     }
 }

@@ -77,7 +77,7 @@ private struct MBHeaderHelpButton: View {
 /// The one header: a back button, a title block and a trailing slot, or the Home variant with the player's avatar and gold.
 struct MBHeader: View {
     private enum Content {
-        case plain(title: String, subtitle: String, showsBack: Bool, trailing: AnyView)
+        case plain(title: String, subtitle: String, showsBack: Bool, titleVisible: Bool, trailing: AnyView)
         case home(MBHomeHeaderInfo, onProfile: () -> Void, onGold: () -> Void)
     }
 
@@ -89,8 +89,8 @@ struct MBHeader: View {
     @Environment(\.mbHeaderHelp) private var help
 
     init<Trailing: View>(title: String, subtitle: String = "", showsBack: Bool = true, scrolled: Bool = false,
-                         accent: MBAccent = .brass, @ViewBuilder trailing: () -> Trailing) {
-        content = .plain(title: title, subtitle: subtitle, showsBack: showsBack, trailing: AnyView(trailing()))
+                         accent: MBAccent = .brass, titleVisible: Bool = true, @ViewBuilder trailing: () -> Trailing) {
+        content = .plain(title: title, subtitle: subtitle, showsBack: showsBack, titleVisible: titleVisible, trailing: AnyView(trailing()))
         self.scrolled = scrolled
         self.accent = accent
     }
@@ -143,7 +143,7 @@ struct MBHeader: View {
 
     @ViewBuilder private var row: some View {
         switch content {
-        case let .plain(title, subtitle, showsBack, trailing):
+        case let .plain(title, subtitle, showsBack, titleVisible, trailing):
             HStack(spacing: MB.Space.m) {
                 if showsBack {
                     MBRoundButton(icon: .back, label: "Back", size: 32) { dismiss() }
@@ -157,6 +157,8 @@ struct MBHeader: View {
                         Text(subtitle).mbText(.caption, color: MB.inkSoft).lineLimit(1)
                     }
                 }
+                .opacity(titleVisible ? 1 : 0)
+                .animation(MBMotion.fade, value: titleVisible)
                 Spacer(minLength: MB.Space.s)
                 if let help { MBHeaderHelpButton(help: help) }
                 trailing
@@ -263,6 +265,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
     let isTabRoot: Bool
     let loading: Bool
     let error: (() -> Void)?
+    let titleVisible: Bool
     let trailing: Trailing
     let pinned: Pinned
     @State private var scrolled = false
@@ -288,7 +291,7 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
         .swipeBackEnabled()
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
-                MBHeader(title: title, subtitle: subtitle, showsBack: showsBack, scrolled: scrolled, accent: accent) { trailing }
+                MBHeader(title: title, subtitle: subtitle, showsBack: showsBack, scrolled: scrolled, accent: accent, titleVisible: titleVisible) { trailing }
                 pinned
             }
         }
@@ -301,22 +304,22 @@ private struct MBScreenModifier<Trailing: View, Pinned: View>: ViewModifier {
 extension View {
     /// The one way to make a screen: ground, header, swipe-back, tab-bar clearance, and the loading and error states.
     func mbScreen<Trailing: View>(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
-                                  isTabRoot: Bool = false, loading: Bool = false, error: (() -> Void)? = nil,
+                                  isTabRoot: Bool = false, titleVisible: Bool = true, loading: Bool = false, error: (() -> Void)? = nil,
                                   @ViewBuilder trailing: () -> Trailing) -> some View {
         modifier(MBScreenModifier(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, isTabRoot: isTabRoot,
-                                  loading: loading, error: error, trailing: trailing(), pinned: EmptyView()))
+                                  loading: loading, error: error, titleVisible: titleVisible, trailing: trailing(), pinned: EmptyView()))
     }
 
     func mbScreen<Pinned: View>(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
-                                isTabRoot: Bool = false, loading: Bool = false, error: (() -> Void)? = nil,
+                                isTabRoot: Bool = false, titleVisible: Bool = true, loading: Bool = false, error: (() -> Void)? = nil,
                                 @ViewBuilder pinned: () -> Pinned) -> some View {
         modifier(MBScreenModifier(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, isTabRoot: isTabRoot,
-                                  loading: loading, error: error, trailing: EmptyView(), pinned: pinned()))
+                                  loading: loading, error: error, titleVisible: titleVisible, trailing: EmptyView(), pinned: pinned()))
     }
 
     func mbScreen(title: String, subtitle: String = "", accent: MBAccent = .brass, showsBack: Bool = true,
-                  isTabRoot: Bool = false, loading: Bool = false, error: (() -> Void)? = nil) -> some View {
+                  isTabRoot: Bool = false, titleVisible: Bool = true, loading: Bool = false, error: (() -> Void)? = nil) -> some View {
         mbScreen(title: title, subtitle: subtitle, accent: accent, showsBack: showsBack, isTabRoot: isTabRoot,
-                 loading: loading, error: error) { EmptyView() }
+                 titleVisible: titleVisible, loading: loading, error: error) { EmptyView() }
     }
 }
