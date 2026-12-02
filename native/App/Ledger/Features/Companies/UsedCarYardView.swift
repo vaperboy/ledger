@@ -192,8 +192,9 @@ struct UsedCarYardSection: View {
     @ViewBuilder private func carsBlock(_ s: UsedCarYardSummary) -> some View {
         header("Cars", trailing: s.stockText)
         if s.cars.isEmpty {
-            MBEmptyState(drawing: .nothingYet, title: "The yard is empty", actionTitle: "Buy cars in Marketplace", action: { store.openApp(.marketplace) })
-                .frame(maxWidth: .infinity)
+            MBEmptyState(drawing: .emptyYard, title: "The yard is empty. Buy cars in Marketplace to sell them here.", actionTitle: "Buy cars in Marketplace", action: { store.openApp(.marketplace) })
+                .mbCard()
+                .accessibilityIdentifier("empty-yard")
         } else {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: MB.Space.gutter), GridItem(.flexible(), spacing: MB.Space.gutter)], spacing: MB.Space.gutter) {
                 ForEach(s.cars) { (c: UsedCarYardSummary.Car) in carCard(c) }

@@ -5,6 +5,7 @@ import Businesses
 import Simulation
 
 struct CompanyCoverageScreen: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var pending: PendingAction?
@@ -32,7 +33,11 @@ struct CompanyCoverageScreen: View {
             }
             .task { if needsAdvisers { store.act { $0.prepareAdvisers(companyID: companyID) } } }
         } else {
-            EmptyState(glyph: Glyph.home, title: "This company no longer exists").frame(maxWidth: .infinity, maxHeight: .infinity).ledgerBackground()
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
+                .accessibilityIdentifier("empty-companyGone")
+                .ledgerBackground()
         }
     }
 

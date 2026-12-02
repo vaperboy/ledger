@@ -194,9 +194,9 @@ private struct KeyAccountsSection: View {
                 Text("\(summary.accounts.count) of \(summary.accountLimit)").mbText(.caption, color: MB.inkSoft)
             }
             if summary.accounts.isEmpty {
-                Text("None yet.").mbText(.body, color: MB.inkSoft)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                MBEmptyState(drawing: .emptyCustomers, title: "No business customers yet. Accounts open as your reputation grows.")
                     .mbCard()
+                    .accessibilityIdentifier("empty-customers")
             }
             ForEach(summary.accounts) { (a: CustomersSummary.Account) in
                 AccountCard(engine: engine, company: company, entry: a)

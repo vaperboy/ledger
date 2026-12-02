@@ -133,6 +133,7 @@ struct EquipmentSummary {
 }
 
 struct CompanyEquipmentScreen: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     @Environment(\.outsidePalette) private var P
     var companyID: Int
@@ -146,9 +147,10 @@ struct CompanyEquipmentScreen: View {
             if let s = summary {
                 MBScroll {
                     if !s.relevant {
-                        MBEmptyState(drawing: .nothingYet, title: "No equipment yet", actionTitle: "Open TechPro") {
-                            store.openApp(.techPro)
-                        }
+                        MBEmptyState(drawing: .emptyEquipment, title: "No equipment yet. Machines you buy in TechPro work here.", actionTitle: "Open TechPro", action: { store.openApp(.techPro) })
+                            .frame(maxWidth: .infinity, minHeight: 360)
+                            .padding(.top, MB.Space.xxl)
+                            .accessibilityIdentifier("empty-equipment")
                     } else {
                         header(s)
                         missing(s)
@@ -159,7 +161,10 @@ struct CompanyEquipmentScreen: View {
                     }
                 }
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "This company no longer exists")
+                MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-companyGone")
             }
         }
         .onChange(of: store.revision, initial: true) { _, _ in refresh() }

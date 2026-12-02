@@ -4,10 +4,6 @@ import Countries
 import Businesses
 import Simulation
 
-extension MBEmptyDrawing {
-    static let emptyProjects = MBEmptyDrawing.glyph(.projects)
-}
-
 extension ProjectBoard: @retroactive @unchecked Sendable {}
 
 struct ProjectBoardSummary: ScreenSummary {
@@ -202,6 +198,8 @@ private struct DevelopmentList: View {
             if active.isEmpty {
                 MBEmptyState(drawing: .emptyProjects, title: "No project yet. Buy land, wait for zoning, build, then sell.",
                              actionTitle: "Start a project", action: { showStart = true })
+                .mbCard()
+                .accessibilityIdentifier("empty-projects")
             }
             ForEach(active, id: \.id) { (p: ProjectBoard.DevelopmentRow) in projectCard(p) }
             if !board.finishedDevelopments.isEmpty {

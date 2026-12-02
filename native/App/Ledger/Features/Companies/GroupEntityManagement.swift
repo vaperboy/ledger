@@ -4,6 +4,7 @@ import Businesses
 import Simulation
 
 struct GroupEntityManagement: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     var engine: GameEngine
     var entity: GroupEntity
@@ -22,7 +23,10 @@ struct GroupEntityManagement: View {
             if let co {
                 people(co)
             } else {
-                Text("This company no longer exists.").mbText(.body, color: MB.inkFaint)
+                MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-companyGone")
             }
         }
     }

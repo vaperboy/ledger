@@ -172,7 +172,10 @@ struct JVInviteSheet: View {
                     let price: Double = privatePrice(e, fair: fair)
                     form(e, cur, fair: fair, price: price)
                 } else {
-                    Text("This company no longer exists.").mbText(.body, color: MB.inkSoft)
+                    MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                        .frame(maxWidth: .infinity, minHeight: 360)
+                        .padding(.top, MB.Space.xxl)
+                        .accessibilityIdentifier("empty-companyGone")
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

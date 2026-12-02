@@ -18,6 +18,7 @@ struct StaffingPlanSummary: ScreenSummary {
 }
 
 struct StaffingPlanView: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var chainAsk: String?
@@ -30,7 +31,10 @@ struct StaffingPlanView: View {
             if let s = store.summary("staffing.\(companyID)", { (e: GameEngine) -> StaffingPlanSummary in Self.build(e, companyID) }), s.exists {
                 plan(s)
             } else {
-                MBEmptyState(drawing: .nothingFound, title: "This company no longer exists.", action: nil)
+                MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                    .frame(maxWidth: .infinity, minHeight: 360)
+                    .padding(.top, MB.Space.xxl)
+                    .accessibilityIdentifier("empty-companyGone")
             }
         }
         .centerSheetTitle("Staffing plan")

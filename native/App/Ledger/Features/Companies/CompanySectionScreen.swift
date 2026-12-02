@@ -19,7 +19,10 @@ struct CompanySectionScreen: View {
             }
             .mbScreen(title: title(co), subtitle: co.name)
         } else {
-            MBEmptyState.nothingFound(title: "This company no longer exists")
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
+                .accessibilityIdentifier("empty-companyGone")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .mbScreen(title: section.rawValue)
         }

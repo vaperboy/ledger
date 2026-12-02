@@ -51,6 +51,7 @@ struct ManagerSheetSummary: ScreenSummary {
 }
 
 struct ManagerSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     var companyID: Int
     @Binding var candidates: [Int]
@@ -123,7 +124,10 @@ struct ManagerSheet: View {
                 if s.managerID != nil { manage(s, e, co, cur) } else if s.levelOpen { hire(s, e, co, cur) } else { locked(e) }
             }
         } else {
-            MBEmptyState(drawing: .nothingFound, title: "This company no longer exists.", action: nil)
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
+                .accessibilityIdentifier("empty-companyGone")
         }
     }
 

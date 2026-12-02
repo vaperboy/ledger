@@ -172,6 +172,7 @@ struct ResearchRow: View {
 }
 
 struct ResearchSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(GameStore.self) var store
     var companyID: Int
     @State private var pending: PendingAction?
@@ -186,7 +187,10 @@ struct ResearchSheet: View {
         } else if let e = store.engine, let co = e.state.company(companyID) {
             content(e, co)
         } else {
-            EmptyState(glyph: Glyph.home, title: "This company no longer exists")
+            MBEmptyState(drawing: .emptyCompanyGone, title: "This company no longer exists.", actionTitle: "Back", action: { dismiss() })
+                .frame(maxWidth: .infinity, minHeight: 360)
+                .padding(.top, MB.Space.xxl)
+                .accessibilityIdentifier("empty-companyGone")
         }
     }
 

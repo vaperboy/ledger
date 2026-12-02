@@ -146,6 +146,11 @@ struct CompanySales: View {
             CompanyInventorySection(companyID: company.id, tradeID: company.type)
         } else if company.type == CarDealer.tradeID {
             CarDealerSection(engine: engine, company: company)
+        } else if s.items.isEmpty && !s.needsFirstChoice {
+            MBEmptyState(drawing: .emptyProducts, title: "Nothing on sale yet. Add a product or service to start taking money.",
+                         actionTitle: "Add a product", action: { sheet = .newItem(s.service) })
+                .mbCard()
+                .accessibilityIdentifier("empty-products")
         } else {
             ItemsList(engine: engine, company: company, summary: s, cur: cur,
                       onOpen: { (id: String) in sheet = .price(id) }, onAdd: { sheet = .newItem(s.service) },
